@@ -12,6 +12,14 @@
      else. The view's Loaded / Unloaded are passed out as MapViewLoaded / MapViewUnloaded; MainWindow.NativeMap.cs does
      the hand-over work.
 
+     THE MARKERS (the view's Overlay, kept on their places by NativeMaps' MapItemsPanel): the radar-site KEYS, the user
+     location RETICLE and the search PIN, the WinUI port of radar-sites.js / markers.js with their CSS look. What they show
+     is Markers (MapMarkersMirror: what the page was told). Clicks, the chevron and the reticle's drag go out as events.
+
+        ╭──────────────╮    glyph + ICAO = one button: LOAD the site (an offline key's does nothing)
+        │ (( KTLX   v  │    chevron     = the site menu (MainWindow's SiteMenu)
+        ╰──────────────╯    face, hover and edge are chrome; the glyph, name and chevron INK is the status (DATA)
+
      THE POPUP LAYER: a Canvas over the view holding the one MapPopupCard (ShowPopup / ClosePopup). The Canvas has no
      background, so the map under it still gets every click; only the card itself takes them. -->
 <UserControl x:Class="Anvil.Controls.Composites.NativeMapHost"
@@ -19,14 +27,193 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:nativemaps="using:NativeMaps.WinUI"
              xmlns:local="using:Anvil.Controls.Composites"
+             xmlns:services="using:Anvil.Services"
+             xmlns:converters="using:Anvil.Converters"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d">
 
+    <UserControl.Resources>
+      <ResourceDictionary>
+        <!-- A converter, not an x:Bind function: the inks are bound inside the key's DataTemplate. -->
+        <converters:HexToBrushConverter x:Key="HexToBrush"/>
+
+        <!-- The key's CHROME: one gray face, hover face and edge in both themes (radar-site-keys.css). -->
+        <SolidColorBrush x:Key="SiteKeyFaceBrush" Color="#FF2B2D31"/>
+        <SolidColorBrush x:Key="SiteKeyHoverBrush" Color="#FF36393E"/>
+        <SolidColorBrush x:Key="SiteKeyEdgeBrush" Color="#FF4A4E55"/>
+
+        <!-- The key's two zones are borderless buttons whose hover lifts the face one step; disabled (an offline key's
+             body) keeps the face and the ink, so only the missing hover says it is inert. -->
+        <Style x:Key="SiteKeyZoneButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="CornerRadius" Value="0"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="VerticalAlignment" Value="Stretch"/>
+            <Setter Property="UseSystemFocusVisuals" Value="True"/>
+        </Style>
+
+        <ResourceDictionary.ThemeDictionaries>
+            <ResourceDictionary x:Key="Default">
+                <!-- markers.css, dark: the reticle's and pin's ink and their casing ring, and the pin's name chip. -->
+                <SolidColorBrush x:Key="MapMarkerInkBrush" Color="#FF2F8FFF"/>
+                <SolidColorBrush x:Key="MapMarkerRingBrush" Color="#FFFFFFFF"/>
+                <SolidColorBrush x:Key="MapPlaceChipTextBrush" Color="#FFFFFFFF"/>
+                <SolidColorBrush x:Key="MapPlaceChipBrush" Color="#D90A0C10"/>
+                <SolidColorBrush x:Key="MapPlaceChipEdgeBrush" Color="#40FFFFFF"/>
+            </ResourceDictionary>
+            <ResourceDictionary x:Key="Light">
+                <SolidColorBrush x:Key="MapMarkerInkBrush" Color="#FF1668C9"/>
+                <SolidColorBrush x:Key="MapMarkerRingBrush" Color="#FF1A1A1A"/>
+                <SolidColorBrush x:Key="MapPlaceChipTextBrush" Color="#FF101010"/>
+                <SolidColorBrush x:Key="MapPlaceChipBrush" Color="#EBFAFAFA"/>
+                <SolidColorBrush x:Key="MapPlaceChipEdgeBrush" Color="#2E000000"/>
+            </ResourceDictionary>
+        </ResourceDictionary.ThemeDictionaries>
+      </ResourceDictionary>
+    </UserControl.Resources>
+
     <Grid>
         <nativemaps:MapView x:Name="NativeMapView"
                             x:Load="{x:Bind IsActive, Mode=OneWay}"
-                            Loaded="OnNativeMapViewLoaded" Unloaded="OnNativeMapViewUnloaded"/>
+                            Loaded="OnNativeMapViewLoaded" Unloaded="OnNativeMapViewUnloaded">
+            <nativemaps:MapView.Overlay>
+                <Grid>
+                    <!-- The radar-site keys. A hidden key is Collapsed (radar-sites.js's VISIBILITY RULES, in Markers). -->
+                    <ItemsControl ItemsSource="{x:Bind Markers.Keys, Mode=OneWay}" IsTabStop="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <nativemaps:MapItemsPanel/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="services:RadarSiteKey">
+                                <Grid nativemaps:MapItemsPanel.Longitude="{x:Bind Longitude}"
+                                      nativemaps:MapItemsPanel.Latitude="{x:Bind Latitude}"
+                                      Visibility="{x:Bind IsShown, Mode=OneWay}"
+                                      ToolTipService.ToolTip="{x:Bind Tooltip, Mode=OneWay}"
+                                      CornerRadius="6" Background="{StaticResource SiteKeyFaceBrush}">
+                                    <!-- SELECTED: the lifted face, edged in the key's own ink. -->
+                                    <Border Background="{StaticResource SiteKeyHoverBrush}" Visibility="{x:Bind IsSelected, Mode=OneWay}"/>
+                                    <Grid>
+                                        <Grid.Resources>
+                                            <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SiteKeyHoverBrush"/>
+                                            <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SiteKeyHoverBrush"/>
+                                            <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="Transparent"/>
+                                        </Grid.Resources>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="22"/>
+                                        </Grid.ColumnDefinitions>
+                                        <!-- LOAD: the network glyph and the ICAO. -->
+                                        <Button Style="{StaticResource SiteKeyZoneButtonStyle}" IsEnabled="{x:Bind CanLoad, Mode=OneWay}"
+                                                Tag="{x:Bind Id}" Click="OnSiteKeyLoadClick"
+                                                AutomationProperties.Name="{x:Bind Name}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Grid Width="22" Height="22">
+                                                    <!-- NEXRAD: a radar sweep (a dot and two arcs). -->
+                                                    <Viewbox Width="15" Height="15" Visibility="{x:Bind IsNexrad}">
+                                                        <Canvas Width="18" Height="18">
+                                                            <Ellipse Canvas.Left="3.1" Canvas.Top="12.1" Width="2.8" Height="2.8"
+                                                                     Fill="{x:Bind Ink, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
+                                                            <Path Data="M4.5,9 A4.5,4.5 0 0 1 9,13.5 M4.5,4 A9.5,9.5 0 0 1 14,13.5"
+                                                                  StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                                  Stroke="{x:Bind Ink, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
+                                                        </Canvas>
+                                                    </Viewbox>
+                                                    <!-- TDWR: a plane. -->
+                                                    <Viewbox Width="15" Height="15" Visibility="{x:Bind IsTdwr}">
+                                                        <Path Width="24" Height="24"
+                                                              Data="M12,2 C12.6,2 13,2.9 13,4 V9.2 L20,13.2 V15.1 L13,13.1 V17 L15,18.5 V20 L12,19 L9,20 V18.5 L11,17 V13.1 L4,15.1 V13.2 L11,9.2 V4 C11,2.9 11.4,2 12,2 Z"
+                                                              Fill="{x:Bind Ink, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
+                                                    </Viewbox>
+                                                    <!-- Research: a flask. -->
+                                                    <Viewbox Width="15" Height="15" Visibility="{x:Bind IsResearch}">
+                                                        <Path Width="24" Height="24"
+                                                              Data="M9,3 H15 M10,3 V8 L5.6,16.3 A1.9,1.9 0 0 0 7.3,19 H16.7 A1.9,1.9 0 0 0 18.4,16.3 L14,8 V3"
+                                                              StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                                              Stroke="{x:Bind Ink, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
+                                                    </Viewbox>
+                                                </Grid>
+                                                <TextBlock Text="{x:Bind Id}" Margin="3,0,7,0" VerticalAlignment="Center"
+                                                           Style="{StaticResource CaptionTextStyle}" FontWeight="Bold" CharacterSpacing="25"
+                                                           Foreground="{x:Bind Ink, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
+                                            </StackPanel>
+                                        </Button>
+                                        <!-- MENU: the chevron, live even on an offline key. -->
+                                        <Button Grid.Column="1" Style="{StaticResource SiteKeyZoneButtonStyle}" HorizontalAlignment="Stretch"
+                                                Tag="{x:Bind Id}" Click="OnSiteKeyMenuClick" AutomationProperties.Name="Site menu">
+                                            <Viewbox Width="13" Height="13">
+                                                <Path Width="24" Height="24" Data="M6,9 L12,15 L18,9"
+                                                      StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                                      Stroke="{x:Bind ChevronInk, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
+                                            </Viewbox>
+                                        </Button>
+                                    </Grid>
+                                    <!-- The edge: chrome, or the key's ink while it is the loaded site. -->
+                                    <Border BorderThickness="1" CornerRadius="6" BorderBrush="{StaticResource SiteKeyEdgeBrush}" IsHitTestVisible="False"/>
+                                    <Border BorderThickness="1" CornerRadius="6" IsHitTestVisible="False"
+                                            Visibility="{x:Bind IsSelected, Mode=OneWay}"
+                                            BorderBrush="{x:Bind Ink, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <nativemaps:MapItemsPanel>
+                        <!-- The SEARCH PIN: a teardrop whose tip is on the place, its name in a chip to the right. -->
+                        <Grid x:Name="PlacePin" Width="28" Height="38"
+                              nativemaps:MapItemsPanel.Longitude="{x:Bind PlaceLongitude(Markers.Place), Mode=OneWay}"
+                              nativemaps:MapItemsPanel.Latitude="{x:Bind PlaceLatitude(Markers.Place), Mode=OneWay}"
+                              nativemaps:MapItemsPanel.Anchor="0.5,1"
+                              Visibility="{x:Bind HasPoint(Markers.Place), Mode=OneWay}"
+                              ToolTipService.ToolTip="{x:Bind PointLabel(Markers.Place), Mode=OneWay}"
+                              Background="Transparent"
+                              PointerPressed="OnPlacePinPointerPressed" PointerReleased="OnPlacePinPointerReleased">
+                            <Path Data="M14,36 C14,36 3,22.5 3,13.5 A11,11 0 1 1 25,13.5 C25,22.5 14,36 14,36 Z"
+                                  Fill="{ThemeResource MapMarkerInkBrush}" Stroke="{ThemeResource MapMarkerRingBrush}"
+                                  StrokeThickness="2.5" StrokeLineJoin="Round"/>
+                            <Ellipse Width="8" Height="8" Margin="10,9.5,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
+                                     Fill="{ThemeResource MapMarkerRingBrush}"/>
+                            <!-- The chip sits outside the pin's box (a Canvas does not grow), so the tip stays the anchor. -->
+                            <Canvas IsHitTestVisible="False">
+                                <Border Canvas.Left="30" Canvas.Top="5" Padding="7,2" CornerRadius="4" BorderThickness="1"
+                                        Background="{ThemeResource MapPlaceChipBrush}" BorderBrush="{ThemeResource MapPlaceChipEdgeBrush}"
+                                        Visibility="{x:Bind HasLabel(Markers.Place), Mode=OneWay}">
+                                    <TextBlock Style="{StaticResource CaptionTextStyle}" FontWeight="Medium"
+                                               Foreground="{ThemeResource MapPlaceChipTextBrush}"
+                                               Text="{x:Bind PointLabel(Markers.Place), Mode=OneWay}"/>
+                                </Border>
+                            </Canvas>
+                        </Grid>
+
+                        <!-- The USER LOCATION reticle: a ring with four ticks standing off it and a collared core, casing
+                             under ink. Draggable: a drag refines the fix, a click selects it. -->
+                        <Grid x:Name="UserReticle" Width="36" Height="36"
+                              nativemaps:MapItemsPanel.Longitude="{x:Bind PlaceLongitude(Markers.UserLocation), Mode=OneWay}"
+                              nativemaps:MapItemsPanel.Latitude="{x:Bind PlaceLatitude(Markers.UserLocation), Mode=OneWay}"
+                              Visibility="{x:Bind HasPoint(Markers.UserLocation), Mode=OneWay}"
+                              ToolTipService.ToolTip="{x:Bind PointLabel(Markers.UserLocation), Mode=OneWay}"
+                              Background="Transparent"
+                              PointerPressed="OnReticlePointerPressed" PointerMoved="OnReticlePointerMoved"
+                              PointerReleased="OnReticlePointerReleased" PointerCaptureLost="OnReticlePointerCaptureLost">
+                            <!-- XAML strokes an ellipse INSIDE its size: a ring of radius 9 with a 5.5 stroke is 9 + 2.75 out. -->
+                            <Ellipse Width="23.5" Height="23.5" Stroke="{ThemeResource MapMarkerRingBrush}" StrokeThickness="5.5"/>
+                            <Path Data="M18,7 V3.5 M18,29 V32.5 M7,18 H3.5 M29,18 H32.5" Stroke="{ThemeResource MapMarkerRingBrush}"
+                                  StrokeThickness="5.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                            <Ellipse Width="20.5" Height="20.5" Stroke="{ThemeResource MapMarkerInkBrush}" StrokeThickness="2.5"/>
+                            <Path Data="M18,7 V3.5 M18,29 V32.5 M7,18 H3.5 M29,18 H32.5" Stroke="{ThemeResource MapMarkerInkBrush}"
+                                  StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                            <Ellipse Width="9" Height="9" Fill="{ThemeResource MapMarkerRingBrush}"/>
+                            <Ellipse Width="6" Height="6" Fill="{ThemeResource MapMarkerInkBrush}"/>
+                        </Grid>
+                    </nativemaps:MapItemsPanel>
+                </Grid>
+            </nativemaps:MapView.Overlay>
+        </nativemaps:MapView>
         <Canvas x:Name="PopupLayer">
             <local:MapPopupCard x:Name="PopupCard" Visibility="Collapsed"
                                 CloseRequested="OnPopupCloseRequested" SizeChanged="OnPopupCardSizeChanged"/>

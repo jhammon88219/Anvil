@@ -24,6 +24,20 @@ namespace NativeMaps.WinUI
 		public static readonly DependencyProperty MapStyleProperty = DependencyProperty.Register(
 			nameof(MapStyle), typeof(MapStyle), typeof(MapView), new PropertyMetadata(ProtomapsTheme.Light, OnMapStyleChanged));
 
+		public static readonly DependencyProperty OverlayProperty = DependencyProperty.Register(
+			nameof(Overlay), typeof(UIElement), typeof(MapView), new PropertyMetadata(null));
+
+		/// <summary>
+		/// XAML shown over the map, filling the view: markers, pins and other controls. Put items that belong to map places
+		/// in a <see cref="MapItemsPanel"/> (as an ItemsControl's panel, or on its own) and they follow the map as it moves.
+		/// Only the elements themselves take the pointer; empty space lets presses through to pan the map.
+		/// </summary>
+		public UIElement? Overlay
+		{
+			get => (UIElement?)GetValue(OverlayProperty);
+			set => SetValue(OverlayProperty, value);
+		}
+
 		/// <summary>The latitude at the middle of the view, in degrees north.</summary>
 		public double CenterLatitude
 		{

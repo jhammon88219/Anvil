@@ -453,6 +453,21 @@ namespace NativeMaps.WinUI
 			return false;
 		}
 
+		/// <summary>
+		/// The map location under <paramref name="position"/> (device-independent pixels on the view), for dropping
+		/// something where the user pointed or dragged. False when the point looks above the horizon of a tilted view.
+		/// </summary>
+		public bool TryPointToLocation(Windows.Foundation.Point position, out GeoPoint location)
+		{
+			if (!Camera.TryScreenToWorld(position.X, position.Y, out var world))
+			{
+				location = default;
+				return false;
+			}
+			location = WebMercator.ToGeo(new WorldPoint(world.X - Math.Floor(world.X), world.Y));
+			return true;
+		}
+
 		// The tile of this source the map is drawing at a point of the main world copy (the deepest, should several cover
 		// it), or null when none does.
 		private VisibleTile? TileUnder(ITileSource source, double x, double y)

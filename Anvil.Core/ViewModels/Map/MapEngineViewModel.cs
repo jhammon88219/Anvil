@@ -58,7 +58,7 @@ namespace Anvil.ViewModels
 			new("Place + road labels", true),
 			new("Radar", false),
 			new("Rings + ruler", false),
-			new("Radar site markers", false),
+			new("Radar site markers", true),
 			new("SPC outlook", false),
 			new("Watches", true),
 			new("Warnings", true),
@@ -71,7 +71,7 @@ namespace Anvil.ViewModels
 			new("Past alerts", true),
 			new("States + isolation", true),
 			new("County names", false),
-			new("Location + place pins", false),
+			new("Location + place pins", true),
 			new("Double / Quad panes", false),
 			new("Online tiles", true),
 		];

@@ -29,5 +29,12 @@
             x:Name="MapSwapChainPanel"
             SizeChanged="OnPanelSizeChanged"
             CompositionScaleChanged="OnPanelCompositionScaleChanged" />
+
+        <!--
+            The app's XAML over the map (Overlay): markers, pins, buttons kept on map places by a MapItemsPanel. Inside
+            the input grid, so a press on an element that does not handle it (empty space, a plain shape) still pans the
+            map, while a button keeps its own clicks.
+        -->
+        <ContentPresenter Content="{x:Bind Overlay, Mode=OneWay}" />
     </Grid>
 </UserControl>

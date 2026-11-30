@@ -1,7 +1,9 @@
 using System;
 using Anvil.Models;
+using Anvil.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using NativeMaps.Core.Cameras;
 using NativeMaps.WinUI;
 
@@ -42,6 +44,120 @@ namespace Anvil.Controls.Composites
 
 		/// <summary>The view is being dropped. Sender is the <see cref="MapView"/>.</summary>
 		public event RoutedEventHandler? MapViewUnloaded;
+
+		// ── The markers (radar-site keys, reticle, search pin) ──
+
+		/// <summary>What the markers show: the page's marker state, mirrored (MapService.Markers).</summary>
+		public MapMarkersMirror? Markers
+		{
+			get => (MapMarkersMirror?)GetValue(MarkersProperty);
+			set => SetValue(MarkersProperty, value);
+		}
+
+		public static readonly DependencyProperty MarkersProperty =
+			DependencyProperty.Register(nameof(Markers), typeof(MapMarkersMirror), typeof(NativeMapHost), new PropertyMetadata(null));
+
+		/// <summary>A site key's name (or glyph) was clicked: load that site. The argument is its id.</summary>
+		public event EventHandler<string>? SiteKeyLoadRequested;
+
+		/// <summary>A site key's chevron was clicked: open the site menu under it. The element is the key.</summary>
+		public event EventHandler<(string Id, FrameworkElement Key)>? SiteKeyMenuRequested;
+
+		/// <summary>The reticle was dropped somewhere new by a drag.</summary>
+		public event EventHandler<GeoPoint>? UserLocationDragged;
+
+		/// <summary>A marker was clicked: "user" for the reticle, "place" for the search pin (MarkersViewModel's ids).</summary>
+		public event EventHandler<string>? MarkerClicked;
+
+		// x:Bind helpers for a marker that may be absent: where it is (NaN = nowhere), whether it shows, its words.
+		public double PlaceLongitude(MapMarkerPoint? point) => point?.Longitude ?? double.NaN;
+
+		public double PlaceLatitude(MapMarkerPoint? point) => point?.Latitude ?? double.NaN;
+
+		public Visibility HasPoint(MapMarkerPoint? point) => point is null ? Visibility.Collapsed : Visibility.Visible;
+
+		public Visibility HasLabel(MapMarkerPoint? point) => point is { HasLabel: true } ? Visibility.Visible : Visibility.Collapsed;
+
+		public string PointLabel(MapMarkerPoint? point) => point?.Label ?? string.Empty;
+
+		private void OnSiteKeyLoadClick(object sender, RoutedEventArgs e)
+		{
+			if (sender is FrameworkElement { Tag: string id }) SiteKeyLoadRequested?.Invoke(this, id);
+		}
+
+		private void OnSiteKeyMenuClick(object sender, RoutedEventArgs e)
+		{
+			// The menu opens under the whole key, as on the page: the key is the template's root, just inside its item container.
+			if (sender is not FrameworkElement { Tag: string id } button) return;
+			FrameworkElement key = button;
+			while (Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(key) is FrameworkElement parent and not ContentPresenter)
+				key = parent;
+			SiteKeyMenuRequested?.Invoke(this, (id, key));
+		}
+
+		// The search pin: its own press, so the map does not start a pan under it; a release on it is a click.
+		private void OnPlacePinPointerPressed(object sender, PointerRoutedEventArgs e) => e.Handled = true;
+
+		private void OnPlacePinPointerReleased(object sender, PointerRoutedEventArgs e)
+		{
+			e.Handled = true;
+			MarkerClicked?.Invoke(this, "place");
+		}
+
+		// The reticle: press captures, a move beyond a few pixels drags it (it follows the pointer), the release drops it
+		// there, or, without a drag, is a click.
+		private const double ReticleDragSlop = 4;
+		private global::Windows.Foundation.Point? _reticleFrom;
+		private bool _reticleDragging;
+
+		private void OnReticlePointerPressed(object sender, PointerRoutedEventArgs e)
+		{
+			if (View is not { } view) return;
+			e.Handled = true;
+			_reticleFrom = e.GetCurrentPoint(view).Position;
+			_reticleDragging = false;
+			UserReticle.CapturePointer(e.Pointer);
+		}
+
+		private void OnReticlePointerMoved(object sender, PointerRoutedEventArgs e)
+		{
+			if (_reticleFrom is not { } from || View is not { } view) return;
+			e.Handled = true;
+			var at = e.GetCurrentPoint(view).Position;
+			if (!_reticleDragging && Math.Abs(at.X - from.X) + Math.Abs(at.Y - from.Y) < ReticleDragSlop) return;
+			_reticleDragging = true;
+			if (view.TryPointToLocation(at, out var location))
+			{
+				// Moves the element itself while dragging; the drop sets the marker, which the binding then follows.
+				MapItemsPanel.SetLongitude(UserReticle, location.Longitude);
+				MapItemsPanel.SetLatitude(UserReticle, location.Latitude);
+			}
+		}
+
+		private void OnReticlePointerReleased(object sender, PointerRoutedEventArgs e)
+		{
+			if (_reticleFrom is null) return;
+			e.Handled = true;
+			var dragged = _reticleDragging;
+			EndReticleDrag();
+			UserReticle.ReleasePointerCapture(e.Pointer);
+			if (!dragged)
+			{
+				MarkerClicked?.Invoke(this, "user");
+				return;
+			}
+			var dropped = new GeoPoint(MapItemsPanel.GetLongitude(UserReticle), MapItemsPanel.GetLatitude(UserReticle));
+			if (!double.IsNaN(dropped.Longitude) && !double.IsNaN(dropped.Latitude))
+				UserLocationDragged?.Invoke(this, dropped);
+		}
+
+		private void OnReticlePointerCaptureLost(object sender, PointerRoutedEventArgs e) => EndReticleDrag();
+
+		private void EndReticleDrag()
+		{
+			_reticleFrom = null;
+			_reticleDragging = false;
+		}
 
 		/// <summary>The popup that is open, or null.</summary>
 		public MapPopup? OpenPopup => _popupView is null ? null : PopupCard.Popup;

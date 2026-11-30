@@ -210,6 +210,8 @@ namespace Anvil
 		// The world as the outer ring and the region's rings as holes (states.js's buildMask).
 		private void UpdateNativeStateMask()
 		{
+			// The radar-site keys' coverage gate follows the same region (MainWindow.NativeMapMarkers.cs).
+			UpdateNativeSiteCoverage();
 			if (NativeRegionRings() is not { Count: > 0 } rings)
 			{
 				_nativeStateMask.Clear();

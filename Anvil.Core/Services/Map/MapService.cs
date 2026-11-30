@@ -20,6 +20,12 @@ namespace Anvil.Services
 
 		public MapService() { }
 
+		/// <summary>
+		/// NATIVE-MAP (bolt-on): what the page has been told about its markers (radar-site keys, location reticle, search
+		/// pin), updated by the same calls below, for the native map to draw alike. See <see cref="MapMarkersMirror"/>.
+		/// </summary>
+		public MapMarkersMirror Markers { get; } = new();
+
 		/// <summary>Attaches the view that executes the JS commands. Called once at startup by the
 		/// composition root (MainWindow, which implements <see cref="IMapView"/>) right after the container
 		/// creates both — this breaks the MainWindow↔MapService constructor cycle.</summary>
@@ -315,11 +321,18 @@ namespace Anvil.Services
 		public Task SetRangeRingStyleAsync(string styleJson) =>
 			RunLook("setRangeRingStyle", styleJson);
 
-		public Task ShowRadarSitesAsync(string sitesJson) =>
-			_mapView.RunScriptAsync(Call("showRadarSites", sitesJson));
+		// NATIVE-MAP (bolt-on): each marker call below also tells Markers (the native map's copy) before the page.
+		public Task ShowRadarSitesAsync(string sitesJson)
+		{
+			Markers.ShowSites(sitesJson);
+			return _mapView.RunScriptAsync(Call("showRadarSites", sitesJson));
+		}
 
-		public Task SetSelectedRadarSiteAsync(string? siteId) =>
-			_mapView.RunScriptAsync(Call("setSelectedRadarSite", siteId ?? string.Empty));
+		public Task SetSelectedRadarSiteAsync(string? siteId)
+		{
+			Markers.SetSelected(siteId);
+			return _mapView.RunScriptAsync(Call("setSelectedRadarSite", siteId ?? string.Empty));
+		}
 
 		public Task WatchRadarPaintAsync(int index) =>
 			_mapView.RunScriptAsync(Call("watchRadarPaint", index));
@@ -327,33 +340,57 @@ namespace Anvil.Services
 		public Task SetMapBlurAsync(double px) =>
 			_mapView.RunScriptAsync(Call("setMapBlur", px));
 
-		public Task SetNexradSitesVisibleAsync(bool visible) =>
-			_mapView.RunScriptAsync(Call("setNexradSitesVisible", visible));
+		public Task SetNexradSitesVisibleAsync(bool visible)
+		{
+			Markers.SetNexradVisible(visible);
+			return _mapView.RunScriptAsync(Call("setNexradSitesVisible", visible));
+		}
 
-		public Task SetResearchRadarsVisibleAsync(bool visible) =>
-			_mapView.RunScriptAsync(Call("setResearchRadarsVisible", visible));
+		public Task SetResearchRadarsVisibleAsync(bool visible)
+		{
+			Markers.SetResearchVisible(visible);
+			return _mapView.RunScriptAsync(Call("setResearchRadarsVisible", visible));
+		}
 
-		public Task SetTdwrsVisibleAsync(bool visible) =>
-			_mapView.RunScriptAsync(Call("setTdwrsVisible", visible));
+		public Task SetTdwrsVisibleAsync(bool visible)
+		{
+			Markers.SetTdwrVisible(visible);
+			return _mapView.RunScriptAsync(Call("setTdwrsVisible", visible));
+		}
 
-		public Task SetSiteFocusAsync(bool on) =>
-			_mapView.RunScriptAsync(Call("setSiteFocus", on));
+		public Task SetSiteFocusAsync(bool on)
+		{
+			Markers.SetFocus(on);
+			return _mapView.RunScriptAsync(Call("setSiteFocus", on));
+		}
 
-		public Task SetFavoriteSitesOnlyAsync(bool on, string idsJson) =>
-			_mapView.RunScriptAsync(Call("setFavoriteSitesOnly", on, idsJson));
+		public Task SetFavoriteSitesOnlyAsync(bool on, string idsJson)
+		{
+			Markers.SetFavoritesOnly(on, idsJson);
+			return _mapView.RunScriptAsync(Call("setFavoriteSitesOnly", on, idsJson));
+		}
 
 		// SITE-REVEAL (experimental bolt-on).
 		public Task SetSiteRevealAsync(bool on) =>
 			_mapView.RunScriptAsync(Call("setSiteReveal", on));
 
-		public Task SetRadarSitesOutOfEraAsync(string idsJson) =>
-			_mapView.RunScriptAsync(Call("setRadarSitesOutOfEra", idsJson));
+		public Task SetRadarSitesOutOfEraAsync(string idsJson)
+		{
+			Markers.SetOutOfEra(idsJson);
+			return _mapView.RunScriptAsync(Call("setRadarSitesOutOfEra", idsJson));
+		}
 
-		public Task SetRadarSitesStatusAsync(string statusJson) =>
-			_mapView.RunScriptAsync(Call("setRadarSitesStatus", statusJson));
+		public Task SetRadarSitesStatusAsync(string statusJson)
+		{
+			Markers.SetStatus(statusJson);
+			return _mapView.RunScriptAsync(Call("setRadarSitesStatus", statusJson));
+		}
 
-		public Task SetRadarSiteStatusAsync(string siteId, string state) =>
-			_mapView.RunScriptAsync(Call("setRadarSiteStatus", siteId, state));
+		public Task SetRadarSiteStatusAsync(string siteId, string state)
+		{
+			Markers.SetOneStatus(siteId, state);
+			return _mapView.RunScriptAsync(Call("setRadarSiteStatus", siteId, state));
+		}
 
 		public Task SetRadarSiteAccentAsync(string borderColor, string glowColor) =>
 			_mapView.RunScriptAsync(Call("setRadarSiteAccent", borderColor, glowColor));
@@ -388,20 +425,32 @@ namespace Anvil.Services
 		public Task JumpToAsync(MapCameraState camera) =>
 			_mapView.RunScriptAsync(Call("jumpCamera", camera.Longitude, camera.Latitude, camera.Zoom, camera.Bearing, camera.Pitch));
 
-		public Task ShowUserLocationAsync(double longitude, double latitude, string label) =>
-			_mapView.RunScriptAsync(Call("showUserLocation", longitude, latitude, label));
+		public Task ShowUserLocationAsync(double longitude, double latitude, string label)
+		{
+			Markers.ShowUserLocation(longitude, latitude, label);
+			return _mapView.RunScriptAsync(Call("showUserLocation", longitude, latitude, label));
+		}
 
-		public Task ClearUserLocationAsync() =>
-			_mapView.RunScriptAsync(Call("clearUserLocation"));
+		public Task ClearUserLocationAsync()
+		{
+			Markers.ClearUserLocation();
+			return _mapView.RunScriptAsync(Call("clearUserLocation"));
+		}
 
 		// ⚠️ The label is a place NAME, and names carry apostrophes ("Coeur d'Alene") — FormatArg quotes without
 		// escaping, so escape here (same local fix as SetTileSourceAsync) rather than stripping them.
-		public Task ShowPlaceMarkerAsync(double longitude, double latitude, string label) =>
-			_mapView.RunScriptAsync(Call("showPlaceMarker", longitude, latitude,
+		public Task ShowPlaceMarkerAsync(double longitude, double latitude, string label)
+		{
+			Markers.ShowPlace(longitude, latitude, label ?? "");
+			return _mapView.RunScriptAsync(Call("showPlaceMarker", longitude, latitude,
 				(label ?? "").Replace("\\", "\\\\").Replace("'", "\\'")));
+		}
 
-		public Task ClearPlaceMarkerAsync() =>
-			_mapView.RunScriptAsync(Call("clearPlaceMarker"));
+		public Task ClearPlaceMarkerAsync()
+		{
+			Markers.ClearPlace();
+			return _mapView.RunScriptAsync(Call("clearPlaceMarker"));
+		}
 
 		// Dev-only velocity-dealias validation harness. entriesJson is single-quoted and JSON.parsed in
 		// the shim (same pattern as the remap payload). The poll returns the progress global's JSON
