@@ -8,21 +8,25 @@ namespace Anvil.Tests
 	public class MapEngineTests
 	{
 		[Fact]
-		public void Starts_on_MapLibre()
+		public void Starts_on_NativeMaps_in_Debug_and_MapLibre_in_Release()
 		{
 			var engine = new MapEngineViewModel();
-			Assert.Equal(0, engine.EngineIndex);
+#if DEBUG
+			Assert.True(engine.IsNativeMaps);
+#else
 			Assert.False(engine.IsNativeMaps);
+#endif
+			Assert.Equal(MapEngineViewModel.DefaultEngineIndex, engine.EngineIndex);
 		}
 
 		[Fact]
-		public void Picking_NativeMaps_raises_IsNativeMaps()
+		public void Switching_engine_raises_IsNativeMaps()
 		{
 			var engine = new MapEngineViewModel();
 			var raised = false;
 			engine.PropertyChanged += (_, e) => raised |= e.PropertyName == nameof(MapEngineViewModel.IsNativeMaps);
-			engine.EngineIndex = 1;
-			Assert.True(engine.IsNativeMaps);
+			engine.EngineIndex = 1 - engine.EngineIndex;
+			Assert.Equal(engine.EngineIndex == 1, engine.IsNativeMaps);
 			Assert.True(raised);
 		}
 

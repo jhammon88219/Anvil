@@ -37,6 +37,17 @@ namespace NativeMaps.Tests.Meshes
 		}
 
 		[Fact]
+		public void OnlyAFilterChanged_KeepsTheLayout_SoTheCacheCanBeRestyledInPlace()
+		{
+			var before = Style(Water, River);
+			var after = Style(Water, River with { Filter = FeatureFilter.Is("kind", "canal") });
+
+			Assert.True(TileMeshBuilder.HasSameLayout(before, after, "base"));
+			Assert.False(TileMeshBuilder.HasSameLayout(before, Style(Alert, Water, River), "base"));
+			Assert.False(TileMeshBuilder.HasSameLayout(before, Style(Water), "base"));
+		}
+
+		[Fact]
 		public void ADifferentFilterOrSourceLayerRebuilds()
 		{
 			var before = Style(Water, River);

@@ -200,6 +200,38 @@ namespace NativeMaps.Tests.Sources
 			Assert.True((await cache.GetAsync(World)).IsEmpty);
 		}
 
+		// A replay's time filter: as the shown moment moves, the cache is restyled in place and the old mesh shows until
+		// the new one is built.
+		[Fact]
+		public async Task RestylingShowsTheOldMeshUntilTheNewFilterIsApplied()
+		{
+			const string json = """
+				{"type":"FeatureCollection","features":[
+				  {"type":"Feature","properties":{"t0":100,"t1":200},"geometry":{"type":"Polygon","coordinates":[[[-10,-10],[10,-10],[10,10],[-10,-10]]]}},
+				  {"type":"Feature","properties":{"t0":200,"t1":300},"geometry":{"type":"Polygon","coordinates":[[[20,20],[30,20],[30,30],[20,20]]]}}]}
+				""";
+			static MapStyle At(double time) => new("replay",
+			[
+				new FillStyleLayer("fill", "overlay", GeoJsonSource.DefaultLayerName, ColorRgba.FromHex("#f00"))
+				{
+					Filter = FeatureFilter.All(
+						FeatureFilter.Compare("t0", Comparison.LessOrEqual, time),
+						FeatureFilter.Compare("t1", Comparison.Greater, time)),
+				},
+			]);
+			var cache = new TileMeshCache(Source(json), "overlay", At(150));
+			var first = await cache.GetAsync(World);
+			Assert.Equal(3, first.FillIndices.Length); // one triangle: only the first feature
+
+			cache.Restyle(At(250));
+			Assert.True(cache.TryGet(World, out var meanwhile));
+			Assert.Same(first, meanwhile);
+
+			var second = await cache.GetAsync(World);
+			Assert.Equal(3, second.FillIndices.Length);
+			Assert.NotEqual(first.FillVertices.ToArray(), second.FillVertices.ToArray()); // the other triangle
+		}
+
 		private static TileMeshCache Cache(GeoJsonSource source) => new(source, "overlay", new MapStyle("test",
 		[
 			new FillStyleLayer("fill", "overlay", GeoJsonSource.DefaultLayerName, ColorRgba.FromHex("#f00")),

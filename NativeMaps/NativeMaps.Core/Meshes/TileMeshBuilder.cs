@@ -48,7 +48,24 @@ namespace NativeMaps.Core.Meshes
 		/// Filters are compared as objects (the same instance), so an app that rebuilds its style often should keep its
 		/// filters in fields rather than making new ones each time.
 		/// </remarks>
-		public static bool BuildsSameMeshes(MapStyle built, MapStyle current, string source)
+		public static bool BuildsSameMeshes(MapStyle built, MapStyle current, string source) =>
+			CompareLayers(built, current, source, (a, b) =>
+				a.SourceLayer == b.SourceLayer
+				&& ReferenceEquals(a.Filter, b.Filter)
+				&& (a is FillStyleLayer or LineStyleLayer || a.Equals(b)));
+
+		/// <summary>
+		/// Whether <paramref name="current"/> reads this source with the same kinds of layer at the same positions as
+		/// <paramref name="built"/>, whatever they pick from it. Then meshes built for one still draw sensibly with the
+		/// other while they are rebuilt (<see cref="TileMeshCache.Restyle"/>), as when only a filter moved on, such as a
+		/// time filter following a replay.
+		/// </summary>
+		public static bool HasSameLayout(MapStyle built, MapStyle current, string source) =>
+			CompareLayers(built, current, source, (_, _) => true);
+
+		// Pairs up the two styles' layers for the source, which must sit at the same positions and be of the same kind,
+		// and asks `same` about each pair.
+		private static bool CompareLayers(MapStyle built, MapStyle current, string source, Func<SourceStyleLayer, SourceStyleLayer, bool> same)
 		{
 			ArgumentNullException.ThrowIfNull(built);
 			ArgumentNullException.ThrowIfNull(current);
@@ -62,12 +79,7 @@ namespace NativeMaps.Core.Meshes
 			{
 				var (indexA, layerA) = a[i];
 				var (indexB, layerB) = b[i];
-				var same = indexA == indexB
-					&& layerA.GetType() == layerB.GetType()
-					&& layerA.SourceLayer == layerB.SourceLayer
-					&& ReferenceEquals(layerA.Filter, layerB.Filter)
-					&& (layerA is FillStyleLayer or LineStyleLayer || layerA.Equals(layerB));
-				if (!same)
+				if (indexA != indexB || layerA.GetType() != layerB.GetType() || !same(layerA, layerB))
 					return false;
 			}
 			return true;

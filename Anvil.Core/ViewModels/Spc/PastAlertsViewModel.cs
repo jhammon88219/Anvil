@@ -64,6 +64,10 @@ namespace Anvil.ViewModels
 			if (_isMapReady && ActiveWindow() is { } window) { _ = EnsureAsync(window); }
 		}
 
+		/// <summary>NATIVE-MAP (bolt-on): the moment both overlays show, the displayed radar frame (null = none yet). The
+		/// page gets it pushed; the native map reads it here.</summary>
+		public DateTimeOffset? FrameTime => _frameTime;
+
 		/// <summary>The PastCast warning polygons (tornado / severe / flash flood, every follow-up version).</summary>
 		public PastPhenomOverlay Warnings { get; }
 
@@ -91,6 +95,7 @@ namespace Anvil.ViewModels
 			await Watches.OnMapsReadyAsync();
 			_isMapReady = true;
 			_frameTime = _radar.DisplayedFrameTimeUtc;
+			OnPropertyChanged(nameof(FrameTime));
 			await _mapService.SetPastAlertTimeAsync(_frameTime?.ToUnixTimeMilliseconds());
 			Reconcile();
 		}
@@ -102,6 +107,7 @@ namespace Anvil.ViewModels
 				case nameof(RadarViewModel.DisplayedFrameTimeUtc):
 					if (_radar.DisplayedFrameTimeUtc == _frameTime) { return; }
 					_frameTime = _radar.DisplayedFrameTimeUtc;
+					OnPropertyChanged(nameof(FrameTime));
 					if (_isMapReady) { _ = _mapService.SetPastAlertTimeAsync(_frameTime?.ToUnixTimeMilliseconds()); }
 					Recount();
 					break;
@@ -269,9 +275,14 @@ namespace Anvil.ViewModels
 		// The moment the counts describe — kept, not baked into text, so a Settings → Units change re-words it.
 		private DateTimeOffset? _contextAt;
 
+		/// <summary>NATIVE-MAP (bolt-on): the cached file this overlay draws, as its virtual-host URL (empty = none loaded).
+		/// The native map reads the file itself.</summary>
+		public string DataUrl => _url;
+
 		internal void PointAt(string url)
 		{
 			_url = url;
+			OnPropertyChanged(nameof(DataUrl));
 			RepushSource();
 		}
 

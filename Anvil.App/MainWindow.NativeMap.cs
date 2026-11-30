@@ -54,6 +54,9 @@ namespace Anvil
 		private MapCameraState? _nativeCamera;
 		private bool _nativeTileFailureReported;
 
+		// The native view loaded before the WebView page could hand over its camera (launch on NativeMaps).
+		private bool _nativeCameraPending;
+
 		// Called once from the constructor, after InitializeComponent.
 		private void InitNativeMap()
 		{
@@ -109,17 +112,13 @@ namespace Anvil
 				view.MapStyle = ComposeNativeStyle();
 				view.TileFailed += OnNativeTileFailed;
 
-				// Start where the WebView map is looking (its primary pane).
+				// Start where the WebView map is looking (its primary pane). At launch (a Debug build starts on NativeMaps)
+				// the page isn't ready yet and has no camera: OnMapReadyForNativeMapAsync takes it once the page is up.
 				_nativeCamera = await _mapService.GetCameraAsync();
 				_logger.LogInformation("Map engine: camera from MapLibre {Camera}", _nativeCamera);
+				_nativeCameraPending = _nativeCamera is null;
 				if (_nativeCamera is { } camera)
-				{
-					view.CenterLongitude = camera.Longitude;
-					view.CenterLatitude = camera.Latitude;
-					view.Zoom = camera.Zoom;
-					view.Bearing = camera.Bearing;
-					view.Pitch = camera.Pitch;
-				}
+					ApplyNativeCamera(view, camera);
 				view.CameraChanged += OnNativeCameraChanged;
 
 				await OpenNativeSourceAsync(view);
@@ -130,6 +129,34 @@ namespace Anvil
 			{
 				_logger.LogError(ex, "Map engine: NativeMaps failed to start");
 				ViewModel.MapEngine.Status = $"NativeMaps failed to start: {ex.GetType().Name}: {ex.Message}";
+			}
+		}
+
+		private static void ApplyNativeCamera(NativeMapView view, MapCameraState camera)
+		{
+			view.CenterLongitude = camera.Longitude;
+			view.CenterLatitude = camera.Latitude;
+			view.Zoom = camera.Zoom;
+			view.Bearing = camera.Bearing;
+			view.Pitch = camera.Pitch;
+		}
+
+		// The WebView page just reported ready. A native view that loaded before it (at launch) still has no camera: take the
+		// page's starting view now. (Not skipped when the native camera has moved since: the view raises CameraChanged on
+		// its first draw too, so that can't tell a user's pan from start-up, and map-ready comes within moments of launch.)
+		private async Task OnMapReadyForNativeMapAsync()
+		{
+			if (!_nativeCameraPending || NativeMapHost.View is not { } view) return;
+			try
+			{
+				if (await _mapService.GetCameraAsync() is not { } camera) return;
+				_nativeCameraPending = false;
+				ApplyNativeCamera(view, camera);
+				_logger.LogInformation("Map engine: camera from MapLibre once ready {Camera}", camera);
+			}
+			catch (Exception ex)
+			{
+				_logger.LogWarning(ex, "Map engine: could not take MapLibre's camera at map-ready");
 			}
 		}
 

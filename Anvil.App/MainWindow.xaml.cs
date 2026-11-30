@@ -1334,6 +1334,7 @@ namespace Anvil
 		{
 			_webReady = true;
 			await PushRadarSiteAccentAsync();
+			await OnMapReadyForNativeMapAsync(); // NATIVE-MAP (bolt-on): a native view built at launch takes the page's camera now
 		}
 
 		// OS accent/theme changed (fires on a background thread) — re-push on the UI thread so the

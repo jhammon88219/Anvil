@@ -10,15 +10,24 @@ namespace Anvil.ViewModels
 	/// <remarks>
 	/// The WebView map never goes away: NativeMaps is drawn OVER it while picked, so every overlay keeps its state and
 	/// switching back is instant. MainWindow.NativeMap.cs hands the camera, the basemap theme and the map file across.
-	/// Not saved: every launch starts on MapLibre (the Dev tab is Debug-only, so a Release build can never pick it).
+	/// Not saved: every launch starts on <see cref="DefaultEngineIndex"/>, NativeMaps in a Debug build (the user's call,
+	/// 2026-11-30, so it needn't be switched every run) and always MapLibre in Release (the Dev tab is Debug-only, so a
+	/// Release build can never pick NativeMaps).
 	/// ⚠️ <see cref="Layers"/> is HAND-KEPT: tick a layer's <c>IsDrawn</c> in the same change that ports it.
 	/// </remarks>
 	public sealed class MapEngineViewModel : ObservableObject
 	{
+		/// <summary>The engine a launch starts on: NativeMaps (1) in Debug, MapLibre (0) in Release.</summary>
+#if DEBUG
+		public const int DefaultEngineIndex = 1;
+#else
+		public const int DefaultEngineIndex = 0;
+#endif
+
 		/// <summary>The engine segments, in <see cref="EngineIndex"/> order.</summary>
 		public IReadOnlyList<string> EngineLabels { get; } = ["MapLibre (WebView)", "NativeMaps"];
 
-		private int _engineIndex;
+		private int _engineIndex = DefaultEngineIndex;
 
 		/// <summary>0 = MapLibre, 1 = NativeMaps.</summary>
 		public int EngineIndex
@@ -33,7 +42,7 @@ namespace Anvil.ViewModels
 		/// <summary>NativeMaps is drawing the main map.</summary>
 		public bool IsNativeMaps => _engineIndex == 1;
 
-		private string _status = "MapLibre is drawing the map.";
+		private string _status = DefaultEngineIndex == 1 ? "Starting NativeMaps..." : "MapLibre is drawing the map.";
 
 		/// <summary>One line on what the picked engine is drawing (set by the view as it hands the map across).</summary>
 		public string Status

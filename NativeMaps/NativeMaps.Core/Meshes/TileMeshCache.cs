@@ -27,9 +27,10 @@ namespace NativeMaps.Core.Meshes
 	/// </para>
 	/// <para>
 	/// When the source's data changes, <see cref="Reload"/> marks every kept mesh as out of date. An out-of-date mesh is
-	/// still handed out while its replacement loads, so changing data never blinks off and back on.
+	/// still handed out while its replacement loads, so changing data never blinks off and back on. <see cref="Restyle"/>
+	/// does the same for a style whose layers sit where they did but pick features differently (a changed filter).
 	/// </para>
-	/// A cache serves one style: when the style changes, make a new cache.
+	/// Any other style change needs a new cache.
 	/// </remarks>
 	public sealed class TileMeshCache
 	{
@@ -37,7 +38,7 @@ namespace NativeMaps.Core.Meshes
 		private static readonly TimeSpan LongestRetryWait = TimeSpan.FromMinutes(1);
 
 		private readonly ITileSource _source;
-		private readonly MapStyle _style;
+		private MapStyle _style;
 		private readonly int _capacity;
 		private readonly TimeProvider _time;
 		private readonly Lock _gate = new();
@@ -98,7 +99,15 @@ namespace NativeMaps.Core.Meshes
 		/// </summary>
 		public event EventHandler<TileCoord>? RetryDue;
 
-		public MapStyle Style => _style;
+		/// <summary>The style meshes are being built for now.</summary>
+		public MapStyle Style
+		{
+			get
+			{
+				lock (_gate)
+					return _style;
+			}
+		}
 
 		public int Count
 		{
@@ -119,6 +128,22 @@ namespace NativeMaps.Core.Meshes
 			{
 				_generation++;
 				_failures.Clear();
+			}
+		}
+
+		/// <summary>
+		/// Builds meshes for <paramref name="style"/> from now on, showing the kept ones until each is rebuilt, as
+		/// <see cref="Reload"/> does. Only for a style with this source's layers at the same positions and of the same
+		/// kinds (<see cref="TileMeshBuilder.HasSameLayout"/>): a kept mesh still names its layers by position, so it must
+		/// still draw with the right ones while it waits.
+		/// </summary>
+		public void Restyle(MapStyle style)
+		{
+			ArgumentNullException.ThrowIfNull(style);
+			lock (_gate)
+			{
+				_style = style;
+				_generation++;
 			}
 		}
 
@@ -195,12 +220,15 @@ namespace NativeMaps.Core.Meshes
 			if (_failures.TryGetValue(tile, out var failed) && _time.GetUtcNow() < failed.RetryAt)
 				return null;
 			var generation = _generation;
-			var task = Task.Run(() => LoadAsync(tile, generation));
+			var style = _style;
+			var task = Task.Run(() => LoadAsync(tile, generation, style));
 			_loading[tile] = new Loading(task, generation);
 			return task;
 		}
 
-		private async Task<TileMesh> LoadAsync(TileCoord tile, int generation)
+		// The style is taken when the load starts, with its generation, so a mesh is always built for the style its
+		// generation stands for.
+		private async Task<TileMesh> LoadAsync(TileCoord tile, int generation, MapStyle style)
 		{
 			byte[]? bytes;
 			try
@@ -218,7 +246,7 @@ namespace NativeMaps.Core.Meshes
 			{
 				mesh = bytes is null
 					? TileMesh.Empty(tile)
-					: new TileMeshBuilder(_style, SourceName).Build(tile, MvtTile.Parse(bytes));
+					: new TileMeshBuilder(style, SourceName).Build(tile, MvtTile.Parse(bytes));
 			}
 			catch (Exception exception)
 			{

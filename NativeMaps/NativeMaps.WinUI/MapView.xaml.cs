@@ -150,7 +150,8 @@ namespace NativeMaps.WinUI
 		// One tile cache per source, each building meshes for the current style. A cache is kept when its source is the same
 		// and its meshes are still right for the new style (TileMeshBuilder.BuildsSameMeshes): so an app that changes only
 		// its overlay's layers (appended after the basemap's) never makes the basemap reload, and a colour or opacity change
-		// reloads nothing at all.
+		// reloads nothing at all. When only filters changed (a time filter following a replay), the cache is kept and
+		// restyled: its tiles are rebuilt with the old ones showing meanwhile, so nothing blinks.
 		private void RebuildTileCaches()
 		{
 			var old = _tileCaches.ToList();
@@ -158,9 +159,11 @@ namespace NativeMaps.WinUI
 			foreach (var (name, source) in _sources)
 			{
 				var kept = old.Find(c => c.SourceName == name && ReferenceEquals(c.Source, source)
-					&& TileMeshBuilder.BuildsSameMeshes(c.Style, MapStyle, name));
+					&& TileMeshBuilder.HasSameLayout(c.Style, MapStyle, name));
 				if (kept != null)
 				{
+					if (!TileMeshBuilder.BuildsSameMeshes(kept.Style, MapStyle, name))
+						kept.Restyle(MapStyle);
 					old.Remove(kept);
 					_tileCaches.Add(kept);
 					continue;

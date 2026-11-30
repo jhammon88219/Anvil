@@ -29,7 +29,20 @@ namespace NativeMaps.Core.Sources.GeoJson
 		/// <summary>The tile layer name used when none is given.</summary>
 		public const string DefaultLayerName = "features";
 
-		private IReadOnlyList<GeoJsonShape> _shapes = Array.Empty<GeoJsonShape>();
+		// How many cut tiles to keep before starting over (a few screens' worth across a few zooms).
+		private const int KeptTiles = 512;
+
+		private Snapshot _data = new(Array.Empty<GeoJsonShape>());
+
+		// The current shapes and the tiles cut from them so far. Cut tiles are kept because a style whose filter keeps
+		// changing (a replay's time filter) asks for the same tiles again and again while the data stays the same.
+		// New data is a new snapshot, so a tile cut from old data can never be handed out.
+		private sealed class Snapshot(IReadOnlyList<GeoJsonShape> shapes)
+		{
+			public IReadOnlyList<GeoJsonShape> Shapes { get; } = shapes;
+
+			public System.Collections.Concurrent.ConcurrentDictionary<TileCoord, byte[]?> Tiles { get; } = new();
+		}
 
 		/// <param name="layerName">The tile layer every feature lands in: what style layers name as their source layer.</param>
 		/// <param name="maxZoom">
@@ -51,7 +64,7 @@ namespace NativeMaps.Core.Sources.GeoJson
 		public int MaxZoom { get; }
 
 		/// <summary>How many shapes the current data holds (a feature mixing kinds counts once per kind).</summary>
-		public int ShapeCount => Volatile.Read(ref _shapes).Count;
+		public int ShapeCount => Volatile.Read(ref _data).Shapes.Count;
 
 		/// <inheritdoc/>
 		public event EventHandler? TilesChanged;
@@ -72,14 +85,14 @@ namespace NativeMaps.Core.Sources.GeoJson
 		public void SetData(ReadOnlyMemory<byte> utf8GeoJson)
 		{
 			var shapes = GeoJsonReader.Read(utf8GeoJson);
-			Volatile.Write(ref _shapes, shapes);
+			Volatile.Write(ref _data, new Snapshot(shapes));
 			TilesChanged?.Invoke(this, EventArgs.Empty);
 		}
 
 		/// <summary>Removes every shape.</summary>
 		public void Clear()
 		{
-			Volatile.Write(ref _shapes, Array.Empty<GeoJsonShape>());
+			Volatile.Write(ref _data, new Snapshot(Array.Empty<GeoJsonShape>()));
 			TilesChanged?.Invoke(this, EventArgs.Empty);
 		}
 
@@ -88,8 +101,16 @@ namespace NativeMaps.Core.Sources.GeoJson
 		{
 			if (tile.Z < MinZoom || tile.Z > MaxZoom)
 				return ValueTask.FromResult<byte[]?>(null);
-			var shapes = Volatile.Read(ref _shapes);
-			return ValueTask.FromResult(shapes.Count == 0 ? null : GeoJsonTiler.Build(shapes, tile, LayerName));
+			var data = Volatile.Read(ref _data);
+			if (data.Shapes.Count == 0)
+				return ValueTask.FromResult<byte[]?>(null);
+			if (data.Tiles.TryGetValue(tile, out var kept))
+				return ValueTask.FromResult(kept);
+			var bytes = GeoJsonTiler.Build(data.Shapes, tile, LayerName);
+			if (data.Tiles.Count >= KeptTiles)
+				data.Tiles.Clear();
+			data.Tiles[tile] = bytes;
+			return ValueTask.FromResult(bytes);
 		}
 	}
 }
