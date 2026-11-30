@@ -18,9 +18,10 @@
 //   URL isn't readable yet, so then the offline file is drawn and the status says so.
 // • What NativeMaps draws of Anvil so far is MapEngineViewModel.Layers (the Dev page's coverage list) — tick a layer
 //   there in the same change that ports it. Overlays are appended to the basemap theme by ComposeNativeStyle, one
-//   partial file per family: MainWindow.NativeMapAlerts.cs (warnings + watches, NowCast + PastCast) so far.
+//   partial file per family: MainWindow.NativeMapAlerts.cs (warnings + watches, NowCast + PastCast) and
+//   MainWindow.NativeMapDiscussions.cs (MDs/MPDs, with the first click on the native map) so far.
 //
-// BACK OUT = delete this file, MainWindow.NativeMapAlerts.cs, NativeMapHost.xaml(.cs), MapEngineViewModel.cs, MapCameraState.cs and every block tagged NATIVE-MAP (bolt-on) in
+// BACK OUT = delete this file, MainWindow.NativeMapAlerts.cs, MainWindow.NativeMapDiscussions.cs, NativeMapHost.xaml(.cs), MapEngineViewModel.cs, MapCameraState.cs and every block tagged NATIVE-MAP (bolt-on) in
 // MainWindow.xaml(.cs), MapViewModel.cs, IMapService.cs, MapService.cs, map.js and DevSettingsTab.xaml.
 
 using System;
@@ -68,6 +69,7 @@ namespace Anvil
 			};
 			_settingsService.Settings.PropertyChanged += OnNativeMapFileSettingChanged;
 			InitNativeAlerts();
+			InitNativeDiscussions();
 		}
 
 		// To NativeMaps: x:Load builds the view; this only reports whether it did. Back to MapLibre: put the WebView map
@@ -123,6 +125,7 @@ namespace Anvil
 
 				await OpenNativeSourceAsync(view);
 				await StartNativeAlertsAsync(view);
+				await StartNativeDiscussionsAsync(view);
 				_logger.LogInformation("Map engine: NativeMaps ready. {Status}", ViewModel.MapEngine.Status);
 			}
 			catch (Exception ex)
@@ -166,6 +169,7 @@ namespace Anvil
 			view.CameraChanged -= OnNativeCameraChanged;
 			view.TileFailed -= OnNativeTileFailed;
 			StopNativeAlerts(view);
+			StopNativeDiscussions(view);
 			view.RemoveSource(ProtomapsTheme.SourceName);
 			(_nativeSource as IDisposable)?.Dispose();
 			_nativeSource = null;

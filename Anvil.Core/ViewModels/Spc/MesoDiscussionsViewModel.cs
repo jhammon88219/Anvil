@@ -465,6 +465,8 @@ namespace Anvil.ViewModels
 			}
 
 			await _mapService.SetDiscussionsSourceAsync(fetch.Url);
+			_dataUrl = fetch.Url;
+			OnPropertyChanged(nameof(DataUrl)); // raised even for the same url: a live refresh rewrote the file
 			await PushKindsAsync();
 			await _mapService.SetDiscussionsOpacityAsync(_opacity);
 			if (_selected is not null) { await _mapService.SetDiscussionSelectedAsync(_selected.Discussion.Key); }
@@ -476,7 +478,9 @@ namespace Anvil.ViewModels
 		private void ApplyMoment(DateTimeOffset? t, bool force = false)
 		{
 			if (!force && t == _moment) { return; }
+			var moved = t != _moment;
 			_moment = t;
+			if (moved) { OnPropertyChanged(nameof(Moment)); }
 			if (_isMapReady) { _ = _mapService.SetDiscussionTimeAsync(t?.ToUnixTimeMilliseconds()); }
 
 			foreach (var row in Discussions) { row.IsInEffect = t is { } at && row.Discussion.IsInEffectAt(at); }
@@ -502,7 +506,20 @@ namespace Anvil.ViewModels
 			foreach (var k in Kinds) { k.Count = 0; }
 			RefillGroups();
 			await _mapService.ClearDiscussionsAsync();
+			_dataUrl = string.Empty;
+			OnPropertyChanged(nameof(DataUrl));
 		}
+
+		// ── NATIVE-MAP (bolt-on): what the native map reads instead of being pushed (MainWindow.NativeMapDiscussions.cs) ──
+
+		private string _dataUrl = string.Empty;
+
+		/// <summary>The window's cached file, as its virtual-host URL (empty = none). Raised on every push, the same url
+		/// included, because a live refresh rewrites the file in place.</summary>
+		public string DataUrl => _dataUrl;
+
+		/// <summary>The moment the map shows: the displayed radar frame (PastCast) or now (NowCast); null = none yet.</summary>
+		public DateTimeOffset? Moment => _moment;
 	}
 
 	/// <summary>One kind's row in the section: toggle, colour, in-effect count.</summary>

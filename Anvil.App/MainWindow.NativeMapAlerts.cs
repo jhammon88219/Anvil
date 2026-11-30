@@ -254,11 +254,12 @@ namespace Anvil
 			}
 		}
 
-		// The basemap theme with Anvil's overlays appended after it.
+		// The basemap theme with Anvil's overlays appended after it, bottom to top: discussions (big areas), then the
+		// alerts (MainWindow.NativeMapDiscussions.cs has the discussions' layers).
 		private NativeMapStyle ComposeNativeStyle()
 		{
 			var basemap = NativeStyleFor(ViewModel.SelectedStyle);
-			var overlays = _nativeAlerts.SelectMany(o => o.Layers()).ToList();
+			var overlays = NativeDiscussionLayers().Concat(_nativeAlerts.SelectMany(o => o.Layers())).ToList();
 			return overlays.Count == 0 ? basemap : new NativeMapStyle(basemap.Name, basemap.Layers.Concat(overlays));
 		}
 	}

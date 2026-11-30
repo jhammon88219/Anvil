@@ -65,7 +65,7 @@ namespace Anvil.ViewModels
 			new("Storm reports", false),
 			new("Storm cells", false),
 			new("Damage surveys", false),
-			new("Meso discussions", false),
+			new("Meso discussions", true),
 			new("Tropical", false),
 			new("Model field", false),
 			new("Past alerts", true),

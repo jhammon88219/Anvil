@@ -5,7 +5,9 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using NativeMaps.Core.Cameras;
+using NativeMaps.Core.Features;
 using NativeMaps.Core.Meshes;
+using NativeMaps.Core.Mvt;
 using NativeMaps.Core.Sources;
 using NativeMaps.Core.Styles;
 using NativeMaps.Core.Text;
@@ -53,6 +55,12 @@ namespace NativeMaps.WinUI
 		private bool _renderQueued;
 		private TimeSpan _lastFrameTime;
 		private Windows.Foundation.Point? _dragFrom;
+
+		// Where a press that may still be a click started; cleared once the pointer moves further than ClickSlop.
+		private Windows.Foundation.Point? _clickFrom;
+
+		// How far (device-independent pixels, across plus down) a press may move and still be a click, not a drag.
+		private const double ClickSlop = 4;
 		private bool _dragRotates;
 		private bool _syncingCameraProperties;
 		private CameraState _lastCameraState;
@@ -289,6 +297,70 @@ namespace NativeMaps.WinUI
 			((int)Math.Ceiling(MapSwapChainPanel.ActualWidth * MapSwapChainPanel.CompositionScaleX),
 			 (int)Math.Ceiling(MapSwapChainPanel.ActualHeight * MapSwapChainPanel.CompositionScaleY));
 
+		/// <summary>
+		/// The map was clicked: pressed and released (left button, touch or pen) without moving further than a few pixels,
+		/// so not a drag. Use <see cref="QueryFeaturesAsync"/> with <see cref="MapClickedEventArgs.Position"/> to find what
+		/// was clicked.
+		/// </summary>
+		public event EventHandler<MapClickedEventArgs>? MapClicked;
+
+		/// <summary>
+		/// The features drawn under <paramref name="position"/> (device-independent pixels on the view), topmost first: what
+		/// a click there landed on. Fills count when the point is inside; lines (and polygon outlines) when it is within
+		/// half their width plus <paramref name="tolerancePixels"/>. Labels are not counted. See <see cref="FeatureQuery"/>.
+		/// </summary>
+		/// <remarks>
+		/// Each source's tile under the point is read again from the source rather than kept in memory, so the answer is
+		/// asynchronous; for a local file or app data it is quick. A source that fails to deliver the tile is skipped.
+		/// </remarks>
+		public async Task<IReadOnlyList<FeatureHit>> QueryFeaturesAsync(Windows.Foundation.Point position, double tolerancePixels = 3)
+		{
+			if (!Camera.TryScreenToWorld(position.X, position.Y, out var world))
+				return [];
+			var style = MapStyle;
+			var zoom = Camera.Zoom;
+			// The world repeats east and west: find the point on the main copy.
+			var x = world.X - Math.Floor(world.X);
+			var hits = new List<FeatureHit>();
+			foreach (var (name, source) in _sources.ToList())
+			{
+				if (TileUnder(source, x, world.Y) is not { } visible)
+					continue;
+				byte[]? bytes;
+				try
+				{
+					bytes = await source.GetTileAsync(visible.Tile);
+				}
+				catch (Exception)
+				{
+					continue;
+				}
+				if (bytes is null)
+					continue;
+				var scale = (double)(1 << visible.Tile.Z);
+				hits.AddRange(FeatureQuery.Find(MvtTile.Parse(bytes), style, name, zoom,
+					x * scale - visible.Tile.X, world.Y * scale - visible.Tile.Y,
+					Camera.GetTileUnitsPerPixel(visible, 1), tolerancePixels));
+			}
+			hits.Sort((a, b) => b.LayerIndex.CompareTo(a.LayerIndex));
+			return hits;
+		}
+
+		// The tile of this source the map is drawing at a point of the main world copy (the deepest, should several cover
+		// it), or null when none does.
+		private VisibleTile? TileUnder(ITileSource source, double x, double y)
+		{
+			VisibleTile? found = null;
+			foreach (var visible in Camera.GetVisibleTiles(source.MinZoom, source.MaxZoom))
+			{
+				var scale = (double)(1 << visible.Tile.Z);
+				if (Math.Floor(x * scale) == visible.Tile.X && Math.Floor(y * scale) == visible.Tile.Y
+					&& (found is not { } best || visible.Tile.Z > best.Tile.Z))
+					found = visible;
+			}
+			return found;
+		}
+
 		private void OnPointerPressed(object sender, PointerRoutedEventArgs e)
 		{
 			if (_dragFrom != null)
@@ -309,6 +381,8 @@ namespace NativeMaps.WinUI
 				_smoothZoom.Stop();
 				_dragFrom = point.Position;
 				_dragRotates = rotate;
+				// A plain press may turn out to be a click; a rotate press never is.
+				_clickFrom = rotate ? null : point.Position;
 				e.Handled = true;
 			}
 		}
@@ -318,6 +392,8 @@ namespace NativeMaps.WinUI
 			if (_dragFrom is not { } from)
 				return;
 			var to = e.GetCurrentPoint(MapSwapChainPanel).Position;
+			if (_clickFrom is { } start && Math.Abs(to.X - start.X) + Math.Abs(to.Y - start.Y) > ClickSlop)
+				_clickFrom = null;
 			if (_dragRotates)
 			{
 				// Sideways turns the map around the view's center; up tilts toward the horizon, down back to flat.
@@ -340,6 +416,14 @@ namespace NativeMaps.WinUI
 			_dragFrom = null;
 			MapInputGrid.ReleasePointerCapture(e.Pointer);
 			e.Handled = true;
+
+			if (_clickFrom is not null)
+			{
+				_clickFrom = null;
+				var position = e.GetCurrentPoint(MapSwapChainPanel).Position;
+				if (Camera.TryScreenToWorld(position.X, position.Y, out var world))
+					MapClicked?.Invoke(this, new MapClickedEventArgs(position, WebMercator.ToGeo(world)));
+			}
 		}
 
 		private void OnPointerWheelChanged(object sender, PointerRoutedEventArgs e)
