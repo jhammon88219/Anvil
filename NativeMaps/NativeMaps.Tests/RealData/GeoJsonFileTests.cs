@@ -55,6 +55,7 @@ namespace NativeMaps.Tests.RealData
 						continue;
 					tiles++;
 					var layer = MvtTile.Parse(bytes).GetLayer(GeoJsonSource.DefaultLayerName)!;
+					double polygonArea = 0;
 					foreach (var feature in layer.Features)
 					{
 						features++;
@@ -64,11 +65,26 @@ namespace NativeMaps.Tests.RealData
 							Assert.InRange(p.X, -GeoJsonTiler.Buffer, GeoJsonTiler.Extent + GeoJsonTiler.Buffer);
 							Assert.InRange(p.Y, -GeoJsonTiler.Buffer, GeoJsonTiler.Extent + GeoJsonTiler.Buffer);
 						});
-						if (feature.GeometryType == MvtGeometryType.Polygon)
-							Assert.True(MvtGeometryBuffer.TwiceSignedArea(geometry.GetPart(0)) > 0, $"{tile}: a polygon must start with an outer ring.");
+						if (feature.GeometryType != MvtGeometryType.Polygon)
+							continue;
+						Assert.True(MvtGeometryBuffer.TwiceSignedArea(geometry.GetPart(0)) > 0, $"{tile}: a polygon must start with an outer ring.");
+						for (var part = 0; part < geometry.PartCount; part++)
+							polygonArea += MvtGeometryBuffer.TwiceSignedArea(geometry.GetPart(part)) / 2.0;
 					}
 					var mesh = builder.Build(tile, MvtTile.Parse(bytes));
 					Assert.False(mesh.IsEmpty, $"{tile} has features but built nothing.");
+
+					// The fill's triangles cover exactly the polygons (outer rings minus holes): nothing missing, nothing extra.
+					var vertices = mesh.FillVertices.Span;
+					var indices = mesh.FillIndices.Span;
+					double trianglesArea = 0;
+					for (var i = 0; i < indices.Length; i += 3)
+					{
+						var (a, b, c) = (vertices[(int)indices[i]], vertices[(int)indices[i + 1]], vertices[(int)indices[i + 2]]);
+						trianglesArea += Math.Abs((b.X - a.X) * (c.Y - a.Y) - (c.X - a.X) * (b.Y - a.Y)) / 2;
+					}
+					Assert.True(Math.Abs(trianglesArea - polygonArea) <= polygonArea * 1e-4 + 16,
+						$"{tile}: triangles cover {trianglesArea:F0}, the polygons {polygonArea:F0}.");
 				}
 			}
 

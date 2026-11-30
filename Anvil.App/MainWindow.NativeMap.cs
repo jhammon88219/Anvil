@@ -19,9 +19,10 @@
 // • What NativeMaps draws of Anvil so far is MapEngineViewModel.Layers (the Dev page's coverage list) — tick a layer
 //   there in the same change that ports it. Overlays are appended to the basemap theme by ComposeNativeStyle, one
 //   partial file per family: MainWindow.NativeMapAlerts.cs (warnings + watches, NowCast + PastCast) and
-//   MainWindow.NativeMapDiscussions.cs (MDs/MPDs, with the first click on the native map) so far.
+//   MainWindow.NativeMapDiscussions.cs (MDs/MPDs, with the first click on the native map) and
+//   MainWindow.NativeMapStates.cs (the CONUS / state mask, hover, click-to-isolate, framing) so far.
 //
-// BACK OUT = delete this file, MainWindow.NativeMapAlerts.cs, MainWindow.NativeMapDiscussions.cs, NativeMapHost.xaml(.cs), MapEngineViewModel.cs, MapCameraState.cs and every block tagged NATIVE-MAP (bolt-on) in
+// BACK OUT = delete this file, MainWindow.NativeMapAlerts.cs, MainWindow.NativeMapDiscussions.cs, MainWindow.NativeMapStates.cs, NativeMapHost.xaml(.cs), MapEngineViewModel.cs, MapCameraState.cs and every block tagged NATIVE-MAP (bolt-on) in
 // MainWindow.xaml(.cs), MapViewModel.cs, IMapService.cs, MapService.cs, map.js and DevSettingsTab.xaml.
 
 using System;
@@ -70,6 +71,7 @@ namespace Anvil
 			_settingsService.Settings.PropertyChanged += OnNativeMapFileSettingChanged;
 			InitNativeAlerts();
 			InitNativeDiscussions();
+			InitNativeStates();
 		}
 
 		// To NativeMaps: x:Load builds the view; this only reports whether it did. Back to MapLibre: put the WebView map
@@ -126,6 +128,7 @@ namespace Anvil
 				await OpenNativeSourceAsync(view);
 				await StartNativeAlertsAsync(view);
 				await StartNativeDiscussionsAsync(view);
+				await StartNativeStatesAsync(view);
 				_logger.LogInformation("Map engine: NativeMaps ready. {Status}", ViewModel.MapEngine.Status);
 			}
 			catch (Exception ex)
@@ -155,6 +158,7 @@ namespace Anvil
 				if (await _mapService.GetCameraAsync() is not { } camera) return;
 				_nativeCameraPending = false;
 				ApplyNativeCamera(view, camera);
+				FrameNativeRestoredState(view);
 				_logger.LogInformation("Map engine: camera from MapLibre once ready {Camera}", camera);
 			}
 			catch (Exception ex)
@@ -170,6 +174,7 @@ namespace Anvil
 			view.TileFailed -= OnNativeTileFailed;
 			StopNativeAlerts(view);
 			StopNativeDiscussions(view);
+			StopNativeStates(view);
 			view.RemoveSource(ProtomapsTheme.SourceName);
 			(_nativeSource as IDisposable)?.Dispose();
 			_nativeSource = null;

@@ -120,6 +120,50 @@ namespace NativeMaps.Core.Cameras
 		/// <summary>How far the camera is from the view's center point, in pixels; also the pinhole's focal length.</summary>
 		public double CameraDistance => 0.5 * ViewportHeight / Math.Tan(FieldOfView / 2);
 
+		/// <summary>
+		/// The center and zoom that frame a box on the map in the view, inside <paramref name="padding"/>, at the current
+		/// bearing: the box fills the padded area across or down, whichever it reaches first. The camera is not moved;
+		/// set <see cref="CenterWorld"/> and <see cref="Zoom"/> from the result, or glide there.
+		/// </summary>
+		/// <param name="southWest">The box's south-west corner.</param>
+		/// <param name="northEast">
+		/// The box's north-east corner. Its longitude may go past 180 for a box that crosses the antimeridian (Alaska's
+		/// is about 172 to 231).
+		/// </param>
+		/// <param name="maxZoom">A cap, so a tiny box does not zoom to street level.</param>
+		/// <remarks>Tilt is not taken into account: the box is framed as if looking straight down.</remarks>
+		public (WorldPoint Center, double Zoom) FitBounds(GeoPoint southWest, GeoPoint northEast, ViewPadding padding = default,
+			double maxZoom = double.PositiveInfinity)
+		{
+			var a = WebMercator.ToWorld(southWest);
+			var b = WebMercator.ToWorld(new GeoPoint(northEast.Longitude, northEast.Latitude));
+			// ToWorld does not wrap longitude, so a box past 180 keeps its true width.
+			var width = Math.Abs(b.X - a.X);
+			var height = Math.Abs(a.Y - b.Y);
+			var center = new WorldPoint((a.X + b.X) / 2, (a.Y + b.Y) / 2);
+
+			// The box's extent along the view's axes once the map is turned to the bearing.
+			var turn = _bearing * Math.PI / 180;
+			var (cos, sin) = (Math.Abs(Math.Cos(turn)), Math.Abs(Math.Sin(turn)));
+			var across = width * cos + height * sin;
+			var down = width * sin + height * cos;
+			var roomAcross = Math.Max(1, ViewportWidth - padding.Left - padding.Right);
+			var roomDown = Math.Max(1, ViewportHeight - padding.Top - padding.Bottom);
+			var worldSize = Math.Min(across > 0 ? roomAcross / across : double.PositiveInfinity,
+				down > 0 ? roomDown / down : double.PositiveInfinity);
+			var zoom = double.IsInfinity(worldSize) ? _maxZoom : Math.Log2(worldSize / TileSize);
+			zoom = Math.Clamp(Math.Min(zoom, maxZoom), _minZoom, _maxZoom);
+
+			// The padded area's middle is off the view's middle by half the difference in padding; shift the center the
+			// other way, turned into world units by the bearing (screen up is the bearing's direction on the map).
+			var shiftX = (padding.Right - padding.Left) / 2;
+			var shiftY = (padding.Bottom - padding.Top) / 2;
+			var size = TileSize * Math.Pow(2.0, zoom);
+			var (c, s) = (Math.Cos(turn), Math.Sin(turn));
+			center = new WorldPoint(center.X + (shiftX * c - shiftY * s) / size, center.Y + (shiftX * s + shiftY * c) / size);
+			return (center, zoom);
+		}
+
 		public void SetViewport(double width, double height)
 		{
 			if (!(width > 0) || !(height > 0))

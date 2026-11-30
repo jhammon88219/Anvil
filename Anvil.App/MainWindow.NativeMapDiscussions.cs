@@ -106,7 +106,7 @@ namespace Anvil
 			}
 		}
 
-		private async void OnNativeMapClickedForDiscussions(object? sender, MapClickedEventArgs e)
+		private async void OnNativeMapClickedForDiscussions(object? sender, MapPointerEventArgs e)
 		{
 			if (sender is not NativeMapView view) return;
 			try

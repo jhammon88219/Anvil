@@ -215,8 +215,11 @@ namespace NativeMaps.WinUI.Rendering
 				CollectTiles(camera, source);
 
 			SetCommonState();
-			DrawLayers(camera, style);
+			DrawLayers(camera, style, aboveLabels: false);
 			DrawLabels(camera, style);
+			// Layers that must cover the labels (a mask, say). The text renderer leaves its own state set, so restore ours.
+			SetCommonState();
+			DrawLayers(camera, style, aboveLabels: true);
 			TrimGpuTiles();
 
 			using (var backBuffer = _swapChain.GetBuffer<ID3D11Texture2D>(0))
@@ -432,7 +435,9 @@ namespace NativeMaps.WinUI.Rendering
 			}
 		}
 
-		private void DrawLayers(MapCamera camera, MapStyle style)
+		// One pass over the style's fills and lines: those drawn in their place (under the labels), or those marked
+		// DrawsAboveLabels (over them).
+		private void DrawLayers(MapCamera camera, MapStyle style, bool aboveLabels)
 		{
 			var zoom = camera.Zoom;
 			var constants = new DrawConstants();
@@ -441,7 +446,7 @@ namespace NativeMaps.WinUI.Rendering
 			for (var styleIndex = 0; styleIndex < style.Layers.Count; styleIndex++)
 			{
 				var layer = style.Layers[styleIndex];
-				if (!layer.IsVisibleAt(zoom) || layer is not (FillStyleLayer or LineStyleLayer))
+				if (layer.DrawsAboveLabels != aboveLabels || !layer.IsVisibleAt(zoom) || layer is not (FillStyleLayer or LineStyleLayer))
 					continue;
 				var source = ((SourceStyleLayer)layer).Source;
 				if (!_frameTiles.TryGetValue(source, out var frameTiles) || frameTiles.Count == 0)

@@ -232,6 +232,55 @@ namespace NativeMaps.Tests.Sources
 			Assert.NotEqual(first.FillVertices.ToArray(), second.FillVertices.ToArray()); // the other triangle
 		}
 
+		// A mask: the whole world with a round hole (a region to show through). In every tile the triangles drawn must
+		// cover exactly the clipped polygon (outer minus holes), including tiles where the hole is cut by the tile's edge
+		// and meets the clipped outer ring along it.
+		[Fact]
+		public async Task AWorldMaskWithAHoleIsFilledExactly_InEveryTile()
+		{
+			var hole = Enumerable.Range(0, 64)
+				.Select(i => i * Math.PI * 2 / 64)
+				.Select(a => $"[{-98 + 20 * Math.Cos(a):R},{39 + 12 * Math.Sin(a):R}]")
+				.ToList();
+			hole.Add(hole[0]);
+			var json = $$"""
+				{"type":"Polygon","coordinates":[
+				  [[-180,-85.05],[180,-85.05],[180,85.05],[-180,85.05],[-180,-85.05]],
+				  [{{string.Join(",", hole)}}]]}
+				""";
+			var source = Source(json);
+			var builder = new TileMeshBuilder(new MapStyle("mask",
+				[new FillStyleLayer("mask", "overlay", GeoJsonSource.DefaultLayerName, ColorRgba.FromHex("#000"))]), "overlay");
+			var geometry = new MvtGeometryBuffer();
+
+			for (var x = 0; x < 8; x++)
+			{
+				for (var y = 0; y < 8; y++)
+				{
+					var tile = new TileCoord(3, x, y);
+					var bytes = (await source.GetTileAsync(tile))!;
+					var feature = Assert.Single(MvtTile.Parse(bytes).GetLayer(GeoJsonSource.DefaultLayerName)!.Features);
+					feature.DecodeGeometry(geometry);
+					double polygonArea = 0;
+					for (var part = 0; part < geometry.PartCount; part++)
+						polygonArea += MvtGeometryBuffer.TwiceSignedArea(geometry.GetPart(part)) / 2.0;
+
+					var mesh = builder.Build(tile, MvtTile.Parse(bytes));
+					var vertices = mesh.FillVertices.Span;
+					var indices = mesh.FillIndices.Span;
+					double trianglesArea = 0;
+					for (var i = 0; i < indices.Length; i += 3)
+					{
+						var (a, b, c) = (vertices[(int)indices[i]], vertices[(int)indices[i + 1]], vertices[(int)indices[i + 2]]);
+						trianglesArea += Math.Abs((b.X - a.X) * (c.Y - a.Y) - (c.X - a.X) * (b.Y - a.Y)) / 2;
+					}
+
+					Assert.True(Math.Abs(trianglesArea - polygonArea) <= polygonArea * 1e-6 + 1,
+						$"{tile}: triangles cover {trianglesArea}, the polygon is {polygonArea}.");
+				}
+			}
+		}
+
 		private static TileMeshCache Cache(GeoJsonSource source) => new(source, "overlay", new MapStyle("test",
 		[
 			new FillStyleLayer("fill", "overlay", GeoJsonSource.DefaultLayerName, ColorRgba.FromHex("#f00")),

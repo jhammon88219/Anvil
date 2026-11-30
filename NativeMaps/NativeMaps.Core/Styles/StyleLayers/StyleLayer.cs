@@ -12,6 +12,13 @@ namespace NativeMaps.Core.Styles.StyleLayers
 		/// <summary>The layer stops drawing at this zoom (exclusive).</summary>
 		public double MaxZoom { get; init; } = 24;
 
+		/// <summary>
+		/// Draw this fill or line layer after the labels instead of in its place in the style. Labels are drawn last, on top
+		/// of every layer, so this is the way to cover them: a mask that hides everything outside a region, or an outline that
+		/// must stay in front. Layers marked this way still draw among themselves in style order.
+		/// </summary>
+		public bool DrawsAboveLabels { get; init; }
+
 		public bool IsVisibleAt(double zoom) => zoom >= MinZoom && zoom < MaxZoom;
 	}
 }

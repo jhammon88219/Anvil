@@ -2004,7 +2004,15 @@ namespace Anvil.ViewModels
 
 		/// <summary>"Fit to view": frames the current region of interest (the isolated state, else CONUS)
 		/// into view. Invoked by the Map Controls window's Fit-to-view button. No-op until the map is ready.</summary>
-		public Task FitToViewAsync() => _isMapReady ? _mapService.FitMapToViewAsync() : Task.CompletedTask;
+		public Task FitToViewAsync()
+		{
+			FitToViewRequested?.Invoke(this, EventArgs.Empty); // NATIVE-MAP (bolt-on): the native map frames too
+			return _isMapReady ? _mapService.FitMapToViewAsync() : Task.CompletedTask;
+		}
+
+		/// <summary>NATIVE-MAP (bolt-on): raised by <see cref="FitToViewAsync"/>, so the native map frames the same region
+		/// (MainWindow.NativeMapStates.cs).</summary>
+		public event EventHandler? FitToViewRequested;
 
 		/// <summary>"Reset north": animates the map's bearing and pitch back to 0 (north up, flat), undoing a
 		/// right-click-drag rotate/tilt. Invoked by the Map Controls window's Reset-north button. No-op until

@@ -69,7 +69,7 @@ namespace Anvil.ViewModels
 			new("Tropical", false),
 			new("Model field", false),
 			new("Past alerts", true),
-			new("States + isolation", false),
+			new("States + isolation", true),
 			new("County names", false),
 			new("Location + place pins", false),
 			new("Double / Quad panes", false),

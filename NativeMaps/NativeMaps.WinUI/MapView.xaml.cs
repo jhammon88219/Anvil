@@ -202,6 +202,7 @@ namespace NativeMaps.WinUI
 			// The first frame of a glide follows an idle gap; count it as one ordinary frame, not the whole gap.
 			if (_smoothZoom.IsActive && _smoothZoom.Step(Camera, Math.Min(seconds, 1.0 / 30)))
 				Invalidate();
+			StepGlide(now);
 
 			SyncCameraProperties();
 			if (_renderer == null)
@@ -299,10 +300,97 @@ namespace NativeMaps.WinUI
 
 		/// <summary>
 		/// The map was clicked: pressed and released (left button, touch or pen) without moving further than a few pixels,
-		/// so not a drag. Use <see cref="QueryFeaturesAsync"/> with <see cref="MapClickedEventArgs.Position"/> to find what
+		/// so not a drag. Use <see cref="QueryFeaturesAsync"/> with <see cref="MapPointerEventArgs.Position"/> to find what
 		/// was clicked.
 		/// </summary>
-		public event EventHandler<MapClickedEventArgs>? MapClicked;
+		public event EventHandler<MapPointerEventArgs>? MapClicked;
+
+		/// <summary>
+		/// The pointer moved over the map without a button held (a hover), for highlighting what is under it with
+		/// <see cref="QueryFeaturesAsync"/>. Not raised while dragging.
+		/// </summary>
+		public event EventHandler<MapPointerEventArgs>? MapPointerMoved;
+
+		/// <summary>The pointer left the map: a hover highlight should go.</summary>
+		public event EventHandler? MapPointerExited;
+
+		/// <summary>
+		/// Shows the hand cursor over the map instead of the arrow, to say that what is under the pointer can be clicked.
+		/// The app sets it from its hover handling.
+		/// </summary>
+		public bool ShowsHandCursor
+		{
+			get => _showsHandCursor;
+			set
+			{
+				if (_showsHandCursor == value)
+					return;
+				_showsHandCursor = value;
+				ProtectedCursor = value ? Microsoft.UI.Input.InputSystemCursor.Create(Microsoft.UI.Input.InputSystemCursorShape.Hand) : null;
+			}
+		}
+
+		private bool _showsHandCursor;
+
+		/// <summary>
+		/// Moves the camera to frame a box on the map (see <see cref="MapCamera.FitBounds"/>), gliding there over
+		/// <paramref name="duration"/> (0.7 s by default; zero jumps). Keeps the bearing and tilt. Any pan, zoom or rotate
+		/// by the user stops the glide where it is.
+		/// </summary>
+		public void FitBounds(GeoPoint southWest, GeoPoint northEast, ViewPadding padding = default, double maxZoom = 22,
+			TimeSpan? duration = null)
+		{
+			var (center, zoom) = Camera.FitBounds(southWest, northEast, padding, maxZoom);
+			GlideTo(center, zoom, duration ?? TimeSpan.FromMilliseconds(700));
+		}
+
+		/// <summary>Glides the camera to a center and zoom over <paramref name="duration"/> (zero jumps).</summary>
+		public void GlideTo(WorldPoint center, double zoom, TimeSpan duration)
+		{
+			_smoothZoom.Stop();
+			if (duration <= TimeSpan.Zero)
+			{
+				_glide = null;
+				Camera.CenterWorld = center;
+				Camera.Zoom = zoom;
+				Invalidate();
+				return;
+			}
+			// The shorter way around the world: the camera's X wraps.
+			var from = Camera.CenterWorld;
+			var dx = center.X - from.X;
+			dx -= Math.Round(dx);
+			_glide = new Glide(from, Camera.Zoom, new WorldPoint(from.X + dx, center.Y), zoom, _clock.Elapsed, duration);
+			Invalidate();
+		}
+
+		// A camera move in progress: from where to where, starting when, lasting how long.
+		private sealed record Glide(WorldPoint From, double FromZoom, WorldPoint To, double ToZoom, TimeSpan Start, TimeSpan Duration);
+
+		private Glide? _glide;
+
+		// One frame of a glide: fast at first, settling gently (cubic ease-out).
+		private void StepGlide(TimeSpan now)
+		{
+			if (_glide is not { } glide)
+				return;
+			var t = Math.Clamp((now - glide.Start) / glide.Duration, 0, 1);
+			var eased = 1 - Math.Pow(1 - t, 3);
+			Camera.CenterWorld = new WorldPoint(
+				glide.From.X + (glide.To.X - glide.From.X) * eased,
+				glide.From.Y + (glide.To.Y - glide.From.Y) * eased);
+			Camera.Zoom = glide.FromZoom + (glide.ToZoom - glide.FromZoom) * eased;
+			if (t < 1)
+				Invalidate();
+			else
+				_glide = null;
+		}
+
+		private void OnPointerExited(object sender, PointerRoutedEventArgs e)
+		{
+			if (_dragFrom == null)
+				MapPointerExited?.Invoke(this, EventArgs.Empty);
+		}
 
 		/// <summary>
 		/// The features drawn under <paramref name="position"/> (device-independent pixels on the view), topmost first: what
@@ -379,6 +467,7 @@ namespace NativeMaps.WinUI
 			if (MapInputGrid.CapturePointer(e.Pointer))
 			{
 				_smoothZoom.Stop();
+				_glide = null;
 				_dragFrom = point.Position;
 				_dragRotates = rotate;
 				// A plain press may turn out to be a click; a rotate press never is.
@@ -390,7 +479,15 @@ namespace NativeMaps.WinUI
 		private void OnPointerMoved(object sender, PointerRoutedEventArgs e)
 		{
 			if (_dragFrom is not { } from)
+			{
+				if (MapPointerMoved != null)
+				{
+					var at = e.GetCurrentPoint(MapSwapChainPanel).Position;
+					if (Camera.TryScreenToWorld(at.X, at.Y, out var over))
+						MapPointerMoved(this, new MapPointerEventArgs(at, WebMercator.ToGeo(over)));
+				}
 				return;
+			}
 			var to = e.GetCurrentPoint(MapSwapChainPanel).Position;
 			if (_clickFrom is { } start && Math.Abs(to.X - start.X) + Math.Abs(to.Y - start.Y) > ClickSlop)
 				_clickFrom = null;
@@ -422,12 +519,13 @@ namespace NativeMaps.WinUI
 				_clickFrom = null;
 				var position = e.GetCurrentPoint(MapSwapChainPanel).Position;
 				if (Camera.TryScreenToWorld(position.X, position.Y, out var world))
-					MapClicked?.Invoke(this, new MapClickedEventArgs(position, WebMercator.ToGeo(world)));
+					MapClicked?.Invoke(this, new MapPointerEventArgs(position, WebMercator.ToGeo(world)));
 			}
 		}
 
 		private void OnPointerWheelChanged(object sender, PointerRoutedEventArgs e)
 		{
+			_glide = null;
 			var point = e.GetCurrentPoint(MapSwapChainPanel);
 			var notches = point.Properties.MouseWheelDelta / 120.0;
 			if (!_smoothZoom.IsActive)
