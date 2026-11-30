@@ -45,11 +45,13 @@ namespace NativeMaps.Core.Tessellation
 				return;
 
 			var points = _points;
-			var (prevLeft, prevRight) = AddPair(vertices, points[0], Normal(points[0], points[1]));
+			var along = 0f; // the distance from the line's start to the current point, for dashes
+			var (prevLeft, prevRight) = AddPair(vertices, points[0], Normal(points[0], points[1]), along);
 
 			for (var i = 1; i < points.Count - 1; i++)
 			{
 				var point = points[i];
+				along += Vector2.Distance(points[i - 1], point);
 				var normalIn = Normal(points[i - 1], point);
 				var normalOut = Normal(point, points[i + 1]);
 
@@ -62,7 +64,7 @@ namespace NativeMaps.Core.Tessellation
 					var scale = 1f / Vector2.Dot(miter, normalIn);
 					if (scale <= MiterLimit)
 					{
-						var (left, right) = AddPair(vertices, point, miter * scale);
+						var (left, right) = AddPair(vertices, point, miter * scale, along);
 						AddQuad(indices, prevLeft, prevRight, left, right);
 						(prevLeft, prevRight) = (left, right);
 						continue;
@@ -70,11 +72,11 @@ namespace NativeMaps.Core.Tessellation
 				}
 
 				// Bevel: end the incoming segment square, start the outgoing one square, and fill the outer gap.
-				var (endLeft, endRight) = AddPair(vertices, point, normalIn);
+				var (endLeft, endRight) = AddPair(vertices, point, normalIn, along);
 				AddQuad(indices, prevLeft, prevRight, endLeft, endRight);
-				var (startLeft, startRight) = AddPair(vertices, point, normalOut);
+				var (startLeft, startRight) = AddPair(vertices, point, normalOut, along);
 				var center = (uint)vertices.Count;
-				vertices.Add(new LineVertex(point, Vector2.Zero));
+				vertices.Add(new LineVertex(point, Vector2.Zero, along));
 
 				// Turning toward the left side means the right side is on the outside of the corner, and the reverse.
 				var turn = Cross(point - points[i - 1], points[i + 1] - point);
@@ -93,8 +95,9 @@ namespace NativeMaps.Core.Tessellation
 				(prevLeft, prevRight) = (startLeft, startRight);
 			}
 
+			along += Vector2.Distance(points[^2], points[^1]);
 			var lastNormal = Normal(points[^2], points[^1]);
-			var (lastLeft, lastRight) = AddPair(vertices, points[^1], lastNormal);
+			var (lastLeft, lastRight) = AddPair(vertices, points[^1], lastNormal, along);
 			AddQuad(indices, prevLeft, prevRight, lastLeft, lastRight);
 		}
 
@@ -107,11 +110,11 @@ namespace NativeMaps.Core.Tessellation
 
 		private static float Cross(Vector2 a, Vector2 b) => a.X * b.Y - a.Y * b.X;
 
-		private static (uint Left, uint Right) AddPair(List<LineVertex> vertices, Vector2 point, Vector2 extrusion)
+		private static (uint Left, uint Right) AddPair(List<LineVertex> vertices, Vector2 point, Vector2 extrusion, float along)
 		{
 			var left = (uint)vertices.Count;
-			vertices.Add(new LineVertex(point, extrusion));
-			vertices.Add(new LineVertex(point, -extrusion));
+			vertices.Add(new LineVertex(point, extrusion, along));
+			vertices.Add(new LineVertex(point, -extrusion, along));
 			return (left, left + 1);
 		}
 

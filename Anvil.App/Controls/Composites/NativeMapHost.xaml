@@ -67,6 +67,10 @@
                 <!-- outlook.css, dark: SPC's "no risk areas" sentence and its halo. -->
                 <SolidColorBrush x:Key="MapOutlookNoteBrush" Color="#FFF2F2F2"/>
                 <SolidColorBrush x:Key="MapOutlookNoteHaloBrush" Color="#FF000000"/>
+                <!-- radar-tools.css, dark: the ruler's reading chip. -->
+                <SolidColorBrush x:Key="MapReadoutTextBrush" Color="#FFFFFFFF"/>
+                <SolidColorBrush x:Key="MapReadoutBrush" Color="#D90A0C10"/>
+                <SolidColorBrush x:Key="MapReadoutEdgeBrush" Color="#40FFFFFF"/>
             </ResourceDictionary>
             <ResourceDictionary x:Key="Light">
                 <SolidColorBrush x:Key="MapMarkerInkBrush" Color="#FF1668C9"/>
@@ -76,6 +80,9 @@
                 <SolidColorBrush x:Key="MapPlaceChipEdgeBrush" Color="#2E000000"/>
                 <SolidColorBrush x:Key="MapOutlookNoteBrush" Color="#FF1A1A1A"/>
                 <SolidColorBrush x:Key="MapOutlookNoteHaloBrush" Color="#FFFFFFFF"/>
+                <SolidColorBrush x:Key="MapReadoutTextBrush" Color="#FF101010"/>
+                <SolidColorBrush x:Key="MapReadoutBrush" Color="#EBFAFAFA"/>
+                <SolidColorBrush x:Key="MapReadoutEdgeBrush" Color="#40000000"/>
             </ResourceDictionary>
         </ResourceDictionary.ThemeDictionaries>
       </ResourceDictionary>
@@ -198,6 +205,74 @@
                             </TextBlock>
                             <TextBlock Style="{StaticResource OutlookNoteTextStyle}" Text="{x:Bind OutlookNote, Mode=OneWay}"
                                        Foreground="{ThemeResource MapOutlookNoteBrush}"/>
+                        </Grid>
+
+                        <!-- THE RANGE TOOLS (radar-scope.js, radar-ruler.js): the distance labels' handle on the outer ring,
+                             the ruler's knob on the ring and bead on the spoke, all draggable, and the ruler's reading chip
+                             beside the bead. Where they are and their ink come from Scope (NativeScopeOverlay). -->
+                        <Grid x:Name="RingLabelHandle" Tag="handle" Background="Transparent"
+                              Width="{x:Bind Scope.KnobSize, Mode=OneWay}" Height="{x:Bind Scope.KnobSize, Mode=OneWay}"
+                              nativemaps:MapItemsPanel.Longitude="{x:Bind Scope.HandleLongitude, Mode=OneWay}"
+                              nativemaps:MapItemsPanel.Latitude="{x:Bind Scope.HandleLatitude, Mode=OneWay}"
+                              Visibility="{x:Bind Scope.HandleShown, Mode=OneWay}"
+                              ToolTipService.ToolTip="Drag to move the distance labels"
+                              PointerPressed="OnScopeHandlePointerPressed" PointerMoved="OnScopeHandlePointerMoved"
+                              PointerReleased="OnScopeHandlePointerReleased" PointerCaptureLost="OnScopeHandlePointerCaptureLost">
+                            <Viewbox>
+                                <Grid Width="24" Height="24">
+                                    <Ellipse Width="16.5" Height="16.5" StrokeThickness="1.5"
+                                             Fill="{x:Bind Scope.Ink, Mode=OneWay, Converter={StaticResource HexToBrush}}"
+                                             Stroke="{x:Bind Scope.Casing, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
+                                    <Ellipse Width="5" Height="5" Fill="{x:Bind Scope.Casing, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
+                                </Grid>
+                            </Viewbox>
+                        </Grid>
+                        <Grid x:Name="RulerKnob" Tag="knob" Background="Transparent"
+                              Width="{x:Bind Scope.KnobSize, Mode=OneWay}" Height="{x:Bind Scope.KnobSize, Mode=OneWay}"
+                              nativemaps:MapItemsPanel.Longitude="{x:Bind Scope.KnobLongitude, Mode=OneWay}"
+                              nativemaps:MapItemsPanel.Latitude="{x:Bind Scope.KnobLatitude, Mode=OneWay}"
+                              Visibility="{x:Bind Scope.RulerShown, Mode=OneWay}"
+                              PointerPressed="OnScopeHandlePointerPressed" PointerMoved="OnScopeHandlePointerMoved"
+                              PointerReleased="OnScopeHandlePointerReleased" PointerCaptureLost="OnScopeHandlePointerCaptureLost">
+                            <Viewbox>
+                                <Grid Width="24" Height="24">
+                                    <Ellipse Width="16.5" Height="16.5" StrokeThickness="1.5"
+                                             Fill="{x:Bind Scope.Ink, Mode=OneWay, Converter={StaticResource HexToBrush}}"
+                                             Stroke="{x:Bind Scope.Casing, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
+                                    <Ellipse Width="5" Height="5" Fill="{x:Bind Scope.Casing, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
+                                </Grid>
+                            </Viewbox>
+                        </Grid>
+                        <!-- The chip: anchored at its top-left on the bead, then shifted down-right clear of it. -->
+                        <Border IsHitTestVisible="False" Padding="8,4" CornerRadius="4" BorderThickness="1"
+                                Background="{ThemeResource MapReadoutBrush}" BorderBrush="{ThemeResource MapReadoutEdgeBrush}"
+                                nativemaps:MapItemsPanel.Longitude="{x:Bind Scope.BeadLongitude, Mode=OneWay}"
+                                nativemaps:MapItemsPanel.Latitude="{x:Bind Scope.BeadLatitude, Mode=OneWay}"
+                                nativemaps:MapItemsPanel.Anchor="0,0"
+                                Visibility="{x:Bind Scope.RulerShown, Mode=OneWay}">
+                            <Border.RenderTransform><TranslateTransform X="18" Y="14"/></Border.RenderTransform>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource CaptionTextStyle}" FontWeight="SemiBold" Foreground="{ThemeResource MapReadoutTextBrush}"
+                                           Text="{x:Bind Scope.ChipMain, Mode=OneWay}"/>
+                                <TextBlock Style="{StaticResource CaptionTextStyle}" Opacity="0.8" Foreground="{ThemeResource MapReadoutTextBrush}"
+                                           Text="{x:Bind Scope.ChipSub, Mode=OneWay}"/>
+                                <TextBlock Style="{StaticResource CaptionTextStyle}" Opacity="0.6" Foreground="{ThemeResource MapReadoutTextBrush}"
+                                           Text="{x:Bind Scope.ChipFaint, Mode=OneWay}" Visibility="{x:Bind HasText(Scope.ChipFaint), Mode=OneWay}"/>
+                                <TextBlock Style="{StaticResource CaptionTextStyle}" Opacity="0.6" Foreground="{ThemeResource MapReadoutTextBrush}"
+                                           Text="{x:Bind Scope.ChipNote, Mode=OneWay}" Visibility="{x:Bind HasText(Scope.ChipNote), Mode=OneWay}"/>
+                            </StackPanel>
+                        </Border>
+                        <Grid x:Name="RulerBead" Tag="bead" Width="26" Height="26" Background="Transparent"
+                              nativemaps:MapItemsPanel.Longitude="{x:Bind Scope.BeadLongitude, Mode=OneWay}"
+                              nativemaps:MapItemsPanel.Latitude="{x:Bind Scope.BeadLatitude, Mode=OneWay}"
+                              Visibility="{x:Bind Scope.RulerShown, Mode=OneWay}"
+                              PointerPressed="OnScopeHandlePointerPressed" PointerMoved="OnScopeHandlePointerMoved"
+                              PointerReleased="OnScopeHandlePointerReleased" PointerCaptureLost="OnScopeHandlePointerCaptureLost">
+                            <Ellipse Width="20.5" Height="20.5" StrokeThickness="4.5"
+                                     Stroke="{x:Bind Scope.Casing, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
+                            <Ellipse Width="18" Height="18" StrokeThickness="2"
+                                     Stroke="{x:Bind Scope.Ink, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
+                            <Ellipse Width="8" Height="8" Fill="{x:Bind Scope.Bead, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
                         </Grid>
 
                         <!-- The SEARCH PIN: a teardrop whose tip is on the place, its name in a chip to the right. -->

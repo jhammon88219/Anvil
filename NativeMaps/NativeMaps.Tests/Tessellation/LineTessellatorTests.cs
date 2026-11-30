@@ -33,6 +33,15 @@ namespace NativeMaps.Tests.Tessellation
 		}
 
 		[Fact]
+		public void EveryVertexKnowsHowFarAlongTheLineItIs_ForDashes()
+		{
+			Tessellate(false, (0, 0), (10, 0), (10, 5));
+
+			// Start, the corner's miter pair, the end: 0, 10, 15 along.
+			Assert.Equal(new[] { 0f, 0f, 10f, 10f, 15f, 15f }, _vertices.Select(v => v.Distance));
+		}
+
+		[Fact]
 		public void ARightAngleGetsAMiterRootTwoLong()
 		{
 			Tessellate(false, (0, 0), (10, 0), (10, 10));

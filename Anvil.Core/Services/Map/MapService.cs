@@ -29,6 +29,9 @@ namespace Anvil.Services
 		/// <summary>NATIVE-MAP (bolt-on): what the page has been told about the SPC outlook. See <see cref="MapOutlookMirror"/>.</summary>
 		public MapOutlookMirror Outlook { get; } = new();
 
+		/// <summary>NATIVE-MAP (bolt-on): what the page knows about the range rings and ruler. See <see cref="MapScopeMirror"/>.</summary>
+		public MapScopeMirror Scope { get; } = new();
+
 		/// <summary>Attaches the view that executes the JS commands. Called once at startup by the
 		/// composition root (MainWindow, which implements <see cref="IMapView"/>) right after the container
 		/// creates both — this breaks the MainWindow↔MapService constructor cycle.</summary>
@@ -312,33 +315,52 @@ namespace Anvil.Services
 		public Task SetRadarInspectAsync(bool enabled) =>
 			_mapView.RunScriptAsync(Call("setRadarInspect", enabled));
 
-		public Task SetRangeRulerAsync(bool enabled) =>
-			_mapView.RunScriptAsync(Call("setRangeRuler", enabled));
+		// NATIVE-MAP (bolt-on): each ring / ruler call below also tells Scope (the native map's copy) before the page.
+		public Task SetRangeRulerAsync(bool enabled)
+		{
+			Scope.SetRuler(enabled);
+			return _mapView.RunScriptAsync(Call("setRangeRuler", enabled));
+		}
 
-		public Task SetDistanceUnitsAsync(string unit) =>
-			RunLook("setDistanceUnits", Models.DistanceUnits.Normalize(unit));
+		public Task SetDistanceUnitsAsync(string unit)
+		{
+			Scope.SetUnits(unit);
+			return RunLook("setDistanceUnits", Models.DistanceUnits.Normalize(unit));
+		}
 
 		// Tokens only (normalized again here — the JSON is built by interpolation and goes into the page).
 		public Task SetDisplayUnitsAsync(Models.UnitSet units) =>
 			_mapView.RunScriptAsync("window.setDisplayUnits && window.setDisplayUnits("
 				+ Models.UnitFormat.PageJson(units.Normalized()) + ");");
 
-		public Task SetRangeRulerAnchorAsync(bool fromLocation, bool hasLocation, double lng, double lat) =>
-			_mapView.RunScriptAsync(Call("setRangeRulerAnchor", fromLocation, hasLocation, lng, lat));
+		public Task SetRangeRulerAnchorAsync(bool fromLocation, bool hasLocation, double lng, double lat)
+		{
+			Scope.SetRulerAnchor(fromLocation, hasLocation, lng, lat);
+			return _mapView.RunScriptAsync(Call("setRangeRulerAnchor", fromLocation, hasLocation, lng, lat));
+		}
 
 		// ⚠️ Normalized HERE too, not only in AppSettings: the value is interpolated into page CSS, so this seam
 		// refuses anything that is not a bare #RRGGBB whoever calls it.
-		public Task SetScopeColorAsync(string hex) =>
-			RunLook("setScopeColor", Models.ScopeColors.Normalize(hex));
+		public Task SetScopeColorAsync(string hex)
+		{
+			Scope.SetScopeColor(Models.ScopeColors.Normalize(hex));
+			return RunLook("setScopeColor", Models.ScopeColors.Normalize(hex));
+		}
 
-		public Task SetRangeRingsAsync(bool visible, bool reflectivity, bool velocity, bool distance, int distanceSpacing, bool siteRing) =>
-			RunLook("setRangeRings", visible, reflectivity, velocity, distance,
+		public Task SetRangeRingsAsync(bool visible, bool reflectivity, bool velocity, bool distance, int distanceSpacing, bool siteRing)
+		{
+			Scope.SetRings(visible, reflectivity, velocity, distance, Models.RangeRingSpacings.Normalize(distanceSpacing), siteRing);
+			return RunLook("setRangeRings", visible, reflectivity, velocity, distance,
 				Models.RangeRingSpacings.Normalize(distanceSpacing), siteRing);
+		}
 
 		// Single-quoted + JSON.parsed in the shim (the radarValidate pattern). The JSON is built from normalized
 		// values only (hex colours, numbers, pattern tokens), so it never carries an apostrophe.
-		public Task SetRangeRingStyleAsync(string styleJson) =>
-			RunLook("setRangeRingStyle", styleJson);
+		public Task SetRangeRingStyleAsync(string styleJson)
+		{
+			Scope.SetStyle(styleJson);
+			return RunLook("setRangeRingStyle", styleJson);
+		}
 
 		// NATIVE-MAP (bolt-on): each marker call below also tells Markers (the native map's copy) before the page.
 		public Task ShowRadarSitesAsync(string sitesJson)

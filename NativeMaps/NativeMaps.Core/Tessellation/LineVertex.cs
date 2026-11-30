@@ -9,5 +9,7 @@ namespace NativeMaps.Core.Tessellation
 	/// </summary>
 	/// <param name="Position">The centre-line point, in tile coordinates.</param>
 	/// <param name="Extrusion">The sideways direction, 1 long on straight stretches and longer at corners (the miter).</param>
-	public readonly record struct LineVertex(Vector2 Position, Vector2 Extrusion);
+	/// <param name="Distance">How far along the line this point is from where the line starts in the tile, in tile units:
+	/// what a dashed line measures its dashes along.</param>
+	public readonly record struct LineVertex(Vector2 Position, Vector2 Extrusion, float Distance = 0);
 }

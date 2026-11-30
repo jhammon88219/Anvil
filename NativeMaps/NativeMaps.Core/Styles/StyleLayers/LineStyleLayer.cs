@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace NativeMaps.Core.Styles.StyleLayers
 {
 	/// <summary>
@@ -20,6 +22,17 @@ namespace NativeMaps.Core.Styles.StyleLayers
 		/// (gap + 2 x width). That looks the same whenever the road itself is drawn over the casing, as map styles do.
 		/// </remarks>
 		public ZoomValue GapWidth { get; init; } = 0;
+
+		/// <summary>
+		/// Dashes, as MapLibre's line-dasharray: alternating dash and gap lengths in LINE WIDTHS, starting with a dash, so a
+		/// pattern keeps its shape as the line widens ([4, 3] dashed, [1, 3] dotted, [6, 3, 1, 3] dash-dot). Up to four
+		/// lengths; null (the default) is a solid line.
+		/// </summary>
+		/// <remarks>
+		/// Dashes are measured from where the line enters each tile, so a long line crossing tiles can restart its pattern
+		/// at a tile edge.
+		/// </remarks>
+		public IReadOnlyList<float>? Dashes { get; init; }
 
 		/// <summary>The full outer width in pixels at a zoom: the gap plus both edges, or just the width without a gap.</summary>
 		public double OuterWidthAt(double zoom)

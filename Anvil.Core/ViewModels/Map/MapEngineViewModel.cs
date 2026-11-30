@@ -57,7 +57,7 @@ namespace Anvil.ViewModels
 			new("Basemap + themes", true),
 			new("Place + road labels", true),
 			new("Radar", false),
-			new("Rings + ruler", false),
+			new("Rings + ruler", true),
 			new("Radar site markers", true),
 			new("SPC outlook", true),
 			new("Watches", true),

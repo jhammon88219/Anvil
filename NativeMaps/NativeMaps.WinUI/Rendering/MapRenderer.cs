@@ -59,6 +59,7 @@ namespace NativeMaps.WinUI.Rendering
 		private readonly ID3D11InputLayout _fillLayout;
 		private readonly ID3D11InputLayout _lineLayout;
 		private readonly ID3D11InputLayout _circleLayout;
+		private readonly ID3D11PixelShader _lineDashShader;
 		private readonly ID3D11VertexShader _fillPatternShader;
 		private readonly ID3D11PixelShader _hatchPixelShader;
 		private readonly ID3D11VertexShader _iconShader;
@@ -141,8 +142,10 @@ namespace NativeMaps.WinUI.Rendering
 				[
 					new InputElementDescription("POSITION", 0, Format.R32G32_Float, 0, 0),
 					new InputElementDescription("EXTRUSION", 0, Format.R32G32_Float, 8, 0),
+					new InputElementDescription("DISTANCE", 0, Format.R32_Float, 16, 0),
 				],
 				lineCode.Span);
+			_lineDashShader = _device.CreatePixelShader(Compiler.Compile(source, "LineDashPS", "Map.hlsl", "ps_5_0").Span);
 
 			_constants = _device.CreateBuffer(new BufferDescription(
 				(uint)System.Runtime.CompilerServices.Unsafe.SizeOf<DrawConstants>(), BindFlags.ConstantBuffer));
@@ -294,6 +297,7 @@ namespace NativeMaps.WinUI.Rendering
 			_iconShader.Dispose();
 			_hatchPixelShader.Dispose();
 			_fillPatternShader.Dispose();
+			_lineDashShader.Dispose();
 			_circleLayout.Dispose();
 			_lineLayout.Dispose();
 			_fillLayout.Dispose();
@@ -525,8 +529,13 @@ namespace NativeMaps.WinUI.Rendering
 						kind = TileMeshDrawKind.Line;
 						constants.Color = ToVector(line.Color, line.Opacity.Evaluate(zoom));
 						constants.HalfWidth = (float)(line.OuterWidthAt(zoom) / 2);
+						var dashCount = Math.Min(line.Dashes?.Count ?? 0, 4);
+						constants.DashCount = dashCount;
+						constants.Dashes = new Vector4(
+							dashCount > 0 ? line.Dashes![0] : 0, dashCount > 1 ? line.Dashes![1] : 0,
+							dashCount > 2 ? line.Dashes![2] : 0, dashCount > 3 ? line.Dashes![3] : 0);
 						_context.VSSetShader(_lineShader);
-						_context.PSSetShader(_colorShader);
+						_context.PSSetShader(dashCount >= 2 ? _lineDashShader : _colorShader);
 						_context.IASetInputLayout(_lineLayout);
 						break;
 					case CircleStyleLayer circle:

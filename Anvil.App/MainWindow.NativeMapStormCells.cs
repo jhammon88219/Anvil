@@ -5,6 +5,7 @@
 //
 //                   v TVS (red, filled; an elevated TVS is the same triangle hollow), 15 px above the cell
 //        - - - - -(o)---+----+----+--->     o the cell now, id beneath     + forecast +15/30/45 min (ticks across
+//        (the past track is dashed and faint)
 //        past track  O  <> 1.75"              the track); > +60 min, the arrowhead, turned along the track
 //                   H1                     O mesocyclone ring (rank 5+; thicker at 8+)
 //                                          <> severe hail (POSH 50%+), size beside it; bigger at 2"+
@@ -18,8 +19,7 @@
 // • ORDER: above the damage surveys and below the labels and the state mask, as storm-cells.js sits under the labels.
 // • CLICK (MainWindow.NativeMapClicks.cs): a report dot under the click wins; then any cell mark opens the cell's card,
 //   on the cell. Stepping to another scan closes the card (its numbers were that scan's).
-// • NOT YET: the past track is drawn solid and faint, not dashed (NativeMaps has no dashes yet), and the lines and
-//   ticks have square ends, not round.
+// • NOT YET: the lines and ticks have square ends, not round.
 
 using System;
 using System.Collections.Generic;
@@ -44,6 +44,9 @@ namespace Anvil
 		private const double NativeCellLabelMinZoom = 6.5;
 
 		private static readonly ColorRgba NativeCellCasing = ColorRgba.FromHex("#141414D9");
+
+		// MapLibre's line-dasharray [2, 2]: the cells' past track and the outlook's previous issuance.
+		private static readonly IReadOnlyList<float> NativeDashes2x2 = new float[] { 2, 2 };
 		private static readonly ColorRgba NativeCellWhite = ColorRgba.FromHex(StormCellMap.TrackWhite);
 		private static readonly ColorRgba NativeCellRed = ColorRgba.FromHex(StormCellMap.TvsRed);
 		private static readonly ColorRgba NativeCellCyan = ColorRgba.FromHex(StormCellMap.HailCyan);
@@ -191,7 +194,8 @@ namespace Anvil
 			[
 				new LineStyleLayer("anvil-cell-fcst-casing", source, layer, NativeCellCasing, 3.5) { Filter = Filter(vm.ShowTracks, "fcst"), Opacity = opacity },
 				new LineStyleLayer("anvil-cell-fcst-line", source, layer, NativeCellWhite, 1.5) { Filter = Filter(vm.ShowTracks, "fcst"), Opacity = opacity },
-				new LineStyleLayer("anvil-cell-past-line", source, layer, NativeCellWhite, 1) { Filter = Filter(vm.ShowTracks, "past"), Opacity = NativeCellPastOpacity * opacity },
+				new LineStyleLayer("anvil-cell-past-line", source, layer, NativeCellWhite, 1)
+					{ Filter = Filter(vm.ShowTracks, "past"), Opacity = NativeCellPastOpacity * opacity, Dashes = NativeDashes2x2 },
 				new IconStyleLayer("anvil-cell-fcst-tick", source, layer, NativeCellTick)
 					{ Filter = Filter(vm.ShowTracks, "tick"), Opacity = opacity, RotationProperty = "brg", Alignment = IconAlignment.Map },
 				new IconStyleLayer("anvil-cell-fcst-arrow", source, layer, NativeCellArrow)

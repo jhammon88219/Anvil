@@ -39,6 +39,12 @@ cbuffer DrawConstants : register(b0)
     float PatternWidth;
     float PatternLines;
     float3 Padding2;
+
+    // A dashed line's pattern: alternating dash and gap lengths in line widths (the first DashCount of them), starting
+    // with a dash. DashCount 0 is a solid line.
+    float4 Dashes;
+    float DashCount;
+    float3 Padding3;
 };
 
 struct FillInput
@@ -51,6 +57,15 @@ struct LineInput
     float2 Position : POSITION;
     // Which way, and how far, to push this vertex off the line's centre (see LineVertex in Core).
     float2 Extrusion : EXTRUSION;
+    // How far along the line the point is, in tile units, for dashes.
+    float Distance : DISTANCE;
+};
+
+struct LineOutput
+{
+    float4 Position : SV_Position;
+    // How far along the line, in pixels.
+    float Along : ALONG;
 };
 
 float4 FillVS(FillInput input) : SV_Position
@@ -58,13 +73,47 @@ float4 FillVS(FillInput input) : SV_Position
     return mul(float4(input.Position, 0, 1), TileToClip);
 }
 
-float4 LineVS(LineInput input) : SV_Position
+LineOutput LineVS(LineInput input)
 {
     // Widen the line on the ground, by its pixel width converted to tile units. The line is then exactly its style
     // width at the center of the view at every zoom, and like the rest of a tilted map it narrows with distance and
     // lies flat on the ground, instead of standing up like a ribbon facing the camera.
     float2 position = input.Position + input.Extrusion * (HalfWidth * TileUnitsPerPixel);
-    return mul(float4(position, 0, 1), TileToClip);
+    LineOutput output;
+    output.Position = mul(float4(position, 0, 1), TileToClip);
+    output.Along = input.Distance / TileUnitsPerPixel;
+    return output;
+}
+
+// A dashed line: the colour where the pattern has a dash, nothing in its gaps, each dash's ends smoothed over about a
+// pixel. The pattern is in line widths, so it keeps its shape as the line widens.
+float4 LineDashPS(LineOutput input) : SV_Target
+{
+    float width = max(HalfWidth * 2, 0.0001);
+    float t = input.Along / width;
+    float lengths[4] = { Dashes.x, Dashes.y, Dashes.z, Dashes.w };
+    int count = (int)(DashCount + 0.5);
+    float total = 0;
+    for (int i = 0; i < count; i++)
+        total += lengths[i];
+    total = max(total, 0.0001);
+    float p = t - floor(t / total) * total;
+    float h = max(fwidth(t), 0.0001) * 0.5;
+    float ink = 0;
+    float start = 0;
+    for (int j = 0; j < count; j++)
+    {
+        float end = start + lengths[j];
+        if ((j & 1) == 0)
+        {
+            // This dash, and its copy one pattern on (so a dash ending at the pattern's end joins the next start smoothly).
+            ink = max(ink, smoothstep(start - h, start + h, p) * (1 - smoothstep(end - h, end + h, p)));
+            ink = max(ink, smoothstep(start - h, start + h, p + total) * (1 - smoothstep(end - h, end + h, p + total)));
+        }
+        start = end;
+    }
+    float alpha = Color.a * ink;
+    return float4(Color.rgb * alpha, alpha);
 }
 
 // Premultiplied alpha out, to match the blend state (source * 1 + destination * (1 - source alpha)).

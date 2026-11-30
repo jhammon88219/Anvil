@@ -57,6 +57,53 @@ namespace Anvil.Controls.Composites
 		public static readonly DependencyProperty MarkersProperty =
 			DependencyProperty.Register(nameof(Markers), typeof(MapMarkersMirror), typeof(NativeMapHost), new PropertyMetadata(null));
 
+		/// <summary>The range-ring handle's and range ruler's handles and chip (MainWindow.NativeMapScope.cs sets them).</summary>
+		public NativeScopeOverlay? Scope
+		{
+			get => (NativeScopeOverlay?)GetValue(ScopeProperty);
+			set => SetValue(ScopeProperty, value);
+		}
+
+		public static readonly DependencyProperty ScopeProperty =
+			DependencyProperty.Register(nameof(Scope), typeof(NativeScopeOverlay), typeof(NativeMapHost), new PropertyMetadata(null));
+
+		/// <summary>
+		/// A range-tool handle is being dragged: "handle" (the distance labels'), "knob" or "bead" (the ruler's), the map
+		/// place under the pointer, and whether the drag just ended. The handle itself is moved by whoever listens (each
+		/// keeps to its own track: the ring, or the spoke).
+		/// </summary>
+		public event EventHandler<(string Handle, GeoPoint At, bool Finished)>? ScopeHandleDragged;
+
+		private string? _scopeDragging;
+
+		private void OnScopeHandlePointerPressed(object sender, PointerRoutedEventArgs e)
+		{
+			if (sender is not FrameworkElement { Tag: string handle } element || View is null) return;
+			e.Handled = true;
+			_scopeDragging = handle;
+			element.CapturePointer(e.Pointer);
+		}
+
+		private void OnScopeHandlePointerMoved(object sender, PointerRoutedEventArgs e)
+		{
+			if (_scopeDragging is not { } handle || View is not { } view) return;
+			e.Handled = true;
+			if (view.TryPointToLocation(e.GetCurrentPoint(view).Position, out var at))
+				ScopeHandleDragged?.Invoke(this, (handle, at, false));
+		}
+
+		private void OnScopeHandlePointerReleased(object sender, PointerRoutedEventArgs e)
+		{
+			if (_scopeDragging is not { } handle || View is not { } view) return;
+			e.Handled = true;
+			_scopeDragging = null;
+			(sender as UIElement)?.ReleasePointerCapture(e.Pointer);
+			if (view.TryPointToLocation(e.GetCurrentPoint(view).Position, out var at))
+				ScopeHandleDragged?.Invoke(this, (handle, at, true));
+		}
+
+		private void OnScopeHandlePointerCaptureLost(object sender, PointerRoutedEventArgs e) => _scopeDragging = null;
+
 		/// <summary>SPC's sentence for an outlook with no risk areas, shown across CONUS; null for none.</summary>
 		public string? OutlookNote
 		{

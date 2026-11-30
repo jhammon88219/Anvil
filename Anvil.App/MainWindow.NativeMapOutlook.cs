@@ -14,7 +14,9 @@
 // • COLOURS ARE DATA (the feed's own fill and stroke). NativeMaps colours a layer with one colour, so the file's areas
 //   get one fill and one outline layer per colour it uses; a new file can bring new layers.
 // • ORDER: at the bottom of the overlays, over the tropical zones (outlook.js sits just under the place labels).
-// • NOT YET: the previous issuance's faint dashed outline (ForeCast's Cycle stepper) waits for NativeMaps' dashed lines.
+// • PREVIOUS ISSUANCE (ForeCast's Cycle stepper, showOutlookPrevious): the cycle before the drawn one as a faint dashed
+//   outline in each area's own stroke (hatched areas in the ink), from its own source, so it stays while a held step
+//   clears the main outlook.
 
 using System;
 using System.Collections.Generic;
@@ -66,6 +68,8 @@ namespace Anvil
 				if (NativeMapHost.View is not { } view) return;
 				if (e.PropertyName == nameof(MapOutlookMirror.Url))
 					_ = ReadNativeOutlookAsync();
+				else if (e.PropertyName == nameof(MapOutlookMirror.PreviousUrl))
+					_ = ReadNativeOutlookPreviousAsync();
 				else
 					view.MapStyle = ComposeNativeStyle();
 			};
@@ -80,33 +84,91 @@ namespace Anvil
 		private async Task StartNativeOutlookAsync(NativeMapView view)
 		{
 			view.AddSource(NativeOutlookSource, _nativeOutlook);
+			view.AddSource(NativeOutlookPreviousSource, _nativeOutlookPrevious);
 			await ReadNativeOutlookAsync();
+			await ReadNativeOutlookPreviousAsync();
 		}
 
-		private void StopNativeOutlook(NativeMapView view) => view.RemoveSource(NativeOutlookSource);
+		private void StopNativeOutlook(NativeMapView view)
+		{
+			view.RemoveSource(NativeOutlookSource);
+			view.RemoveSource(NativeOutlookPreviousSource);
+		}
+
+		// ── The previous issuance: a faint dashed outline of each area, in its own stroke (the hatched ones in the ink) ──
+
+		private const string NativeOutlookPreviousSource = "anvil-outlook-prev";
+		private readonly GeoJsonSource _nativeOutlookPrevious = new();
+		private IReadOnlyList<string> _nativeOutlookPreviousStrokes = [];
+		private int _nativeOutlookPreviousVersion;
+
+		private async Task ReadNativeOutlookPreviousAsync()
+		{
+			var version = ++_nativeOutlookPreviousVersion;
+			var prepared = await ReadNativeOutlookFileAsync(_nativeOutlookMirror?.PreviousUrl);
+			if (version != _nativeOutlookPreviousVersion) return;
+			if (prepared is null)
+			{
+				_nativeOutlookPrevious.Clear();
+				_nativeOutlookPreviousStrokes = [];
+			}
+			else
+			{
+				_nativeOutlookPrevious.SetData(prepared.GeoJson);
+				_nativeOutlookPreviousStrokes = prepared.Strokes;
+			}
+			if (NativeMapHost.View is { } view) view.MapStyle = ComposeNativeStyle();
+		}
+
+		// An outlook file from the page's URL, prepared; null when there is none or it cannot be read.
+		private async Task<SpcOutlookMap.Prepared?> ReadNativeOutlookFileAsync(string? url)
+		{
+			var path = Uri.TryCreate(url, UriKind.Absolute, out var uri)
+				? Path.Combine(_spcOutlookService.CacheDirectory, Path.GetFileName(uri.AbsolutePath))
+				: null;
+			try
+			{
+				if (path is null || !File.Exists(path)) return null;
+				var text = await File.ReadAllTextAsync(path);
+				return await Task.Run(() => SpcOutlookMap.Prepare(text));
+			}
+			catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException
+				or InvalidOperationException or FormatException)
+			{
+				_logger.LogWarning(ex, "NativeMaps could not read an outlook file");
+				return null;
+			}
+		}
+
+		// outlook.js addPreviousLayers: one dashed outline per stroke colour, 1.25 px at 0.75, and the hatched areas in the ink.
+		private List<StyleLayer> NativeOutlookPreviousLayers(ColorRgba ink)
+		{
+			var layers = new List<StyleLayer>();
+			if (_nativeOutlookMirror?.PreviousUrl is null) return layers;
+			const string layer = GeoJsonSource.DefaultLayerName;
+			foreach (var stroke in _nativeOutlookPreviousStrokes)
+			{
+				layers.Add(new LineStyleLayer($"anvil-outlook-prev-{stroke}", NativeOutlookPreviousSource, layer, NativeOutlookColor(stroke, SpcOutlookMap.FallbackStroke), 1.25)
+				{
+					Filter = NativeOutlookFilter("prev " + stroke, () => FeatureFilter.All(FeatureFilter.Is("_k", "area"), FeatureFilter.Is("stroke", stroke))),
+					Opacity = 0.75,
+					Dashes = NativeDashes2x2,
+				});
+			}
+			layers.Add(new LineStyleLayer("anvil-outlook-prev-sig", NativeOutlookPreviousSource, layer, ink, 1.25)
+			{
+				Filter = NativeOutlookFilter("prev sig", () => FeatureFilter.IsAnyOf("_k", "sig1", "sig2", "sig3")),
+				Opacity = 0.75,
+				Dashes = NativeDashes2x2,
+			});
+			return layers;
+		}
 
 		// The page loads https://spcoutlooks/<file>; the same file sits in SpcOutlookService's cache folder.
 		private async Task ReadNativeOutlookAsync()
 		{
 			var version = ++_nativeOutlookVersion;
-			var url = _nativeOutlookMirror?.Url;
-			var path = Uri.TryCreate(url, UriKind.Absolute, out var uri)
-				? Path.Combine(_spcOutlookService.CacheDirectory, Path.GetFileName(uri.AbsolutePath))
-				: null;
-			SpcOutlookMap.Prepared? prepared = null;
-			try
-			{
-				if (path is not null && File.Exists(path))
-				{
-					var text = await File.ReadAllTextAsync(path);
-					prepared = await Task.Run(() => SpcOutlookMap.Prepare(text));
-				}
-			}
-			catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException
-				or InvalidOperationException or FormatException)
-			{
-				_logger.LogWarning(ex, "NativeMaps could not read the outlook file");
-			}
+			var prepared = await ReadNativeOutlookFileAsync(_nativeOutlookMirror?.Url);
 			if (version != _nativeOutlookVersion) return; // a newer outlook was asked for meanwhile
 
 			if (prepared is null)
@@ -138,9 +200,10 @@ namespace Anvil
 		private List<StyleLayer> NativeOutlookLayers()
 		{
 			var layers = new List<StyleLayer>();
-			if (_nativeOutlookMirror is not { Url: not null } outlook) return layers;
-			const string layer = GeoJsonSource.DefaultLayerName;
 			var ink = ColorRgba.FromHex(NativeIsLightTheme ? "#1E1E1ED9" : "#EBEBEBE6");
+			// The previous issuance is independent of the drawn one (a held step clears the main outlook while it fetches).
+			if (_nativeOutlookMirror is not { Url: not null } outlook) return NativeOutlookPreviousLayers(ink);
+			const string layer = GeoJsonSource.DefaultLayerName;
 			var hatching = outlook.HatchingVisible;
 
 			foreach (var fill in _nativeOutlookFills)
@@ -172,6 +235,7 @@ namespace Anvil
 				Filter = hatching ? NativeOutlookFilter("sig", () => FeatureFilter.IsAnyOf("_k", "sig1", "sig2", "sig3")) : NativeOutlookNone,
 				Opacity = outlook.HatchOpacity,
 			});
+			layers.AddRange(NativeOutlookPreviousLayers(ink));
 			return layers;
 		}
 

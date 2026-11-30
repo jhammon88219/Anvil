@@ -27,12 +27,14 @@
 //   which picks who answers. MainWindow.NativeMapMarkers.cs has the radar-site keys, reticle and search pin: XAML in
 //   NativeMapHost's map overlay, fed by MapService.Markers (MapMarkersMirror). MainWindow.NativeMapOutlook.cs draws the
 //   SPC outlook (hatched with NativeMaps' FillHatch) from MapService.Outlook (MapOutlookMirror), and
-//   MainWindow.NativeMapCounties.cs the county names.
+//   MainWindow.NativeMapCounties.cs the county names. MainWindow.NativeMapScope.cs draws the range rings and ruler from
+//   MapService.Scope (MapScopeMirror), whose site and reach the page's radar-scope.js reports (scopeReach).
 //
 // BACK OUT = delete this file, MainWindow.NativeMapAlerts.cs, MainWindow.NativeMapDiscussions.cs, MainWindow.NativeMapStates.cs,
 // MainWindow.NativeMapStormReports.cs, MainWindow.NativeMapDamageSurveys.cs, MainWindow.NativeMapTropical.cs,
 // MainWindow.NativeMapStormCells.cs, MainWindow.NativeMapMarkers.cs, MainWindow.NativeMapOutlook.cs,
-// MainWindow.NativeMapCounties.cs, MapMarkersMirror.cs, MapOutlookMirror.cs, SpcOutlookMap.cs,
+// MainWindow.NativeMapCounties.cs, MainWindow.NativeMapScope.cs, MapMarkersMirror.cs, MapOutlookMirror.cs,
+// MapScopeMirror.cs, SpcOutlookMap.cs, RadarScope.cs, NativeScopeOverlay.cs, radar-scope.js's postReach,
 // MainWindow.NativeMapClicks.cs, NativeMapHost.xaml(.cs), MapEngineViewModel.cs, MapCameraState.cs and every block tagged NATIVE-MAP (bolt-on) in
 // MainWindow.xaml(.cs), MapViewModel.cs, IMapService.cs, MapService.cs, map.js and DevSettingsTab.xaml.
 
@@ -90,6 +92,7 @@ namespace Anvil
 			InitNativeMarkers();
 			InitNativeCounties();
 			InitNativeOutlook();
+			InitNativeScope();
 		}
 
 		// To NativeMaps: x:Load builds the view; this only reports whether it did. Back to MapLibre: put the WebView map
@@ -153,6 +156,7 @@ namespace Anvil
 				StartNativeStormCells(view);
 				await StartNativeOutlookAsync(view);
 				await StartNativeCountiesAsync(view);
+				StartNativeScope(view);
 				StartNativeClicks(view);
 				_logger.LogInformation("Map engine: NativeMaps ready. {Status}", ViewModel.MapEngine.Status);
 			}
@@ -206,6 +210,7 @@ namespace Anvil
 			StopNativeStormCells(view);
 			StopNativeOutlook(view);
 			StopNativeCounties(view);
+			StopNativeScope(view);
 			StopNativeClicks(view);
 			view.RemoveSource(ProtomapsTheme.SourceName);
 			(_nativeSource as IDisposable)?.Dispose();

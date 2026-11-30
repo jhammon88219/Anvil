@@ -48,6 +48,9 @@ namespace Anvil
 		/// </summary>
 		public event Action<string, double, double>? RadarSiteMenuRequested;
 
+		/// <summary>NATIVE-MAP (bolt-on): the page drew the range rings at (reflectivity m, velocity m, site lat, site lon); 0 = none.</summary>
+		public event Action<double, double, double, double>? ScopeReachReported;
+
 		/// <summary>
 		/// FULL-SCREEN (bolt-on): F11 / Escape pressed while the MAP had keyboard focus (map.js) — a focused WebView2
 		/// swallows keys, so the window's own F11 accelerator and Esc handler never see them. Raised for the host.
@@ -87,6 +90,8 @@ namespace Anvil
 				["stateIsolated"] = HandleStateIsolated,
 				// The distance labels' drag handle was let go (radar-scope.js) — persist its bearing, no echo.
 				["rangeRingLabelBearing"] = root => _viewModel.Radar.RangeRings.OnLabelBearingDragged(Dbl(root, "deg")),
+				// NATIVE-MAP (bolt-on): where the page draws the range rings from and to (radar-scope.js postReach).
+				["scopeReach"] = root => ScopeReachReported?.Invoke(Dbl(root, "refl"), Dbl(root, "vel"), Dbl(root, "lat"), Dbl(root, "lon")),
 				["markerClick"] = HandleMarkerClick,
 				// A mesoscale discussion's area was clicked (discussions.js) — read it.
 				["discussionPicked"] = root =>

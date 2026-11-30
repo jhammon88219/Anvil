@@ -266,6 +266,7 @@ namespace Anvil
 				.Concat(_nativeAlerts.SelectMany(o => o.Layers()))
 				.Concat(NativeDamageSurveyLayers())
 				.Concat(NativeStormCellLayers())
+				.Concat(NativeScopeLayers())
 				.Concat(NativeCountyLayers())
 				.Concat(NativeStateLayers(basemap))
 				.Concat(NativeStormReportLayers())

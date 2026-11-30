@@ -411,7 +411,18 @@ export function setReach(refl, vel) {
     reflMeters = refl;
     velMeters = v;
     host.forEachView(drawRings);
+    postReach();
     return reflMoved;
+}
+
+// NATIVE-MAP (bolt-on): tell the host where the rings are drawn from and to, so the native map (MapScopeMirror) can draw
+// the same rings and ruler. The site and the reach are radar.js's (sealed), handed over here; zero reach = none.
+function postReach() {
+    try {
+        if (!(window.chrome && window.chrome.webview)) return;
+        const s = reflMeters > 0 && host ? host.getSite() : { lat: 0, lon: 0 };
+        window.chrome.webview.postMessage(JSON.stringify({ type: 'scopeReach', refl: reflMeters, vel: velMeters, lat: s.lat, lon: s.lon }));
+    } catch (e) { /* host gone */ }
 }
 
 // How the rings look (Settings → Radar Range Ring) — see `style` above for the shape. Anything missing or
@@ -507,4 +518,5 @@ export function reset() {
     dropHandle();
     reflMeters = 0;
     velMeters = 0;
+    postReach();
 }
