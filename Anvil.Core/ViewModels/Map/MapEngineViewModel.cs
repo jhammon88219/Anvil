@@ -52,7 +52,7 @@ namespace Anvil.ViewModels
 			new("Radar site markers", false),
 			new("SPC outlook", false),
 			new("Watches", false),
-			new("Warnings", false),
+			new("Warnings", true),
 			new("Storm reports", false),
 			new("Storm cells", false),
 			new("Damage surveys", false),

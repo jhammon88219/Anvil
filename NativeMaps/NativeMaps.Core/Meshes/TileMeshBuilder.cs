@@ -39,6 +39,52 @@ namespace NativeMaps.Core.Meshes
 			_source = source;
 		}
 
+		/// <summary>
+		/// Whether meshes built for <paramref name="built"/> are still right for <paramref name="current"/>, for one source:
+		/// the same kinds of layer read from it at the same positions, with the same source layers and filters. Colours,
+		/// widths and opacities are applied when drawing, so changing them keeps the meshes; labels are compared whole.
+		/// </summary>
+		/// <remarks>
+		/// Filters are compared as objects (the same instance), so an app that rebuilds its style often should keep its
+		/// filters in fields rather than making new ones each time.
+		/// </remarks>
+		public static bool BuildsSameMeshes(MapStyle built, MapStyle current, string source)
+		{
+			ArgumentNullException.ThrowIfNull(built);
+			ArgumentNullException.ThrowIfNull(current);
+			if (ReferenceEquals(built, current))
+				return true;
+			var a = LayersReading(built, source);
+			var b = LayersReading(current, source);
+			if (a.Count != b.Count)
+				return false;
+			for (var i = 0; i < a.Count; i++)
+			{
+				var (indexA, layerA) = a[i];
+				var (indexB, layerB) = b[i];
+				var same = indexA == indexB
+					&& layerA.GetType() == layerB.GetType()
+					&& layerA.SourceLayer == layerB.SourceLayer
+					&& ReferenceEquals(layerA.Filter, layerB.Filter)
+					&& (layerA is FillStyleLayer or LineStyleLayer || layerA.Equals(layerB));
+				if (!same)
+					return false;
+			}
+			return true;
+		}
+
+		// A mesh records its layers by their position in the style, so positions are part of what must match.
+		private static List<(int Index, SourceStyleLayer Layer)> LayersReading(MapStyle style, string source)
+		{
+			var layers = new List<(int Index, SourceStyleLayer Layer)>();
+			for (var i = 0; i < style.Layers.Count; i++)
+			{
+				if (style.Layers[i] is SourceStyleLayer layer && layer.Source == source)
+					layers.Add((i, layer));
+			}
+			return layers;
+		}
+
 		public TileMesh Build(TileCoord tile, MvtTile vectorTile)
 		{
 			ArgumentNullException.ThrowIfNull(vectorTile);

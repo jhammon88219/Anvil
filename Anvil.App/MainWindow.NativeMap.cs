@@ -17,9 +17,10 @@
 //   otherwise the offline map file (a PMTiles archive). Re-opened live when Settings changes either. A remote PMTiles
 //   URL isn't readable yet, so then the offline file is drawn and the status says so.
 // • What NativeMaps draws of Anvil so far is MapEngineViewModel.Layers (the Dev page's coverage list) — tick a layer
-//   there in the same change that ports it.
+//   there in the same change that ports it. Overlays are appended to the basemap theme by ComposeNativeStyle, one
+//   partial file each: MainWindow.NativeMapWarnings.cs (storm-based warnings) so far.
 //
-// BACK OUT = delete this file, NativeMapHost.xaml(.cs), MapEngineViewModel.cs, MapCameraState.cs and every block tagged NATIVE-MAP (bolt-on) in
+// BACK OUT = delete this file, MainWindow.NativeMapWarnings.cs, NativeMapHost.xaml(.cs), MapEngineViewModel.cs, MapCameraState.cs and every block tagged NATIVE-MAP (bolt-on) in
 // MainWindow.xaml(.cs), MapViewModel.cs, IMapService.cs, MapService.cs, map.js and DevSettingsTab.xaml.
 
 using System;
@@ -60,9 +61,10 @@ namespace Anvil
 			ViewModel.PropertyChanged += (_, e) =>
 			{
 				if (e.PropertyName == nameof(MapViewModel.SelectedStyle) && NativeMapHost.View is { } view)
-					view.MapStyle = NativeStyleFor(ViewModel.SelectedStyle);
+					view.MapStyle = ComposeNativeStyle();
 			};
 			_settingsService.Settings.PropertyChanged += OnNativeMapFileSettingChanged;
+			InitNativeWarnings();
 		}
 
 		// To NativeMaps: x:Load builds the view; this only reports whether it did. Back to MapLibre: put the WebView map
@@ -104,7 +106,7 @@ namespace Anvil
 			try
 			{
 				_nativeTileFailureReported = false;
-				view.MapStyle = NativeStyleFor(ViewModel.SelectedStyle);
+				view.MapStyle = ComposeNativeStyle();
 				view.TileFailed += OnNativeTileFailed;
 
 				// Start where the WebView map is looking (its primary pane).
@@ -121,6 +123,7 @@ namespace Anvil
 				view.CameraChanged += OnNativeCameraChanged;
 
 				await OpenNativeSourceAsync(view);
+				await StartNativeWarningsAsync(view);
 				_logger.LogInformation("Map engine: NativeMaps ready. {Status}", ViewModel.MapEngine.Status);
 			}
 			catch (Exception ex)
@@ -135,6 +138,7 @@ namespace Anvil
 			var view = (NativeMapView)sender;
 			view.CameraChanged -= OnNativeCameraChanged;
 			view.TileFailed -= OnNativeTileFailed;
+			StopNativeWarnings(view);
 			view.RemoveSource(ProtomapsTheme.SourceName);
 			(_nativeSource as IDisposable)?.Dispose();
 			_nativeSource = null;

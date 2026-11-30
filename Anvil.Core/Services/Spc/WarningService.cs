@@ -40,7 +40,9 @@ namespace Anvil.Services
 		/// <summary>WebView virtual host the cached file is served under (shared contract; the
 		/// view owns the actual mapping).</summary>
 		public const string CacheHostName = "warnings";
-		private const string CacheFileName = "warnings.geojson";
+		/// <summary>The cached file's name inside <see cref="CachingHttpService.CacheDirectory"/>. Public for the native map,
+		/// which reads the file directly instead of through the WebView's virtual host.</summary>
+		public const string CacheFileName = "warnings.geojson";
 
 		// PRIMARY / render source: the authoritative CAP active-alerts feed, filtered to the two
 		// convective warning events. Returns a geo+json FeatureCollection with storm-based polygons; each

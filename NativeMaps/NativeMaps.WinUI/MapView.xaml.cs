@@ -48,6 +48,7 @@ namespace NativeMaps.WinUI
 		private readonly Microsoft.UI.Dispatching.DispatcherQueue _dispatcher;
 		private readonly EventHandler<TileCoord> _onTileLoaded;
 		private readonly EventHandler<TileLoadFailedEventArgs> _onTileFailed;
+		private readonly EventHandler _onTilesChanged;
 		private MapRenderer? _renderer;
 		private bool _renderQueued;
 		private TimeSpan _lastFrameTime;
@@ -63,6 +64,8 @@ namespace NativeMaps.WinUI
 			// Tiles finish loading on background threads; drawing must happen on the UI thread.
 			_onTileLoaded = (_, _) => _dispatcher.TryEnqueue(Invalidate);
 			_onTileFailed = (_, e) => TileFailed?.Invoke(this, e);
+			// A source's data changed (it may say so from any thread): its tiles load again, the old ones showing until then.
+			_onTilesChanged = (sender, _) => _dispatcher.TryEnqueue(() => ReloadSource(sender));
 		}
 
 		/// <summary>
@@ -83,7 +86,8 @@ namespace NativeMaps.WinUI
 
 		/// <summary>
 		/// Shows tiles from <paramref name="source"/> wherever the style's layers name <paramref name="name"/>. Adding a
-		/// name again replaces that source.
+		/// name again replaces that source. A source whose data can change (<see cref="IChangingTileSource"/>, such as a
+		/// GeoJSON source) is redrawn whenever it says so.
 		/// </summary>
 		public void AddSource(string name, ITileSource source)
 		{
@@ -91,6 +95,8 @@ namespace NativeMaps.WinUI
 			ArgumentNullException.ThrowIfNull(source);
 			RemoveSource(name);
 			_sources.Add((name, source));
+			if (source is IChangingTileSource changing)
+				changing.TilesChanged += _onTilesChanged;
 			RebuildTileCaches();
 			Invalidate();
 		}
@@ -101,10 +107,22 @@ namespace NativeMaps.WinUI
 			var index = _sources.FindIndex(s => s.Name == name);
 			if (index < 0)
 				return false;
+			if (_sources[index].Source is IChangingTileSource changing)
+				changing.TilesChanged -= _onTilesChanged;
 			_sources.RemoveAt(index);
 			RebuildTileCaches();
 			Invalidate();
 			return true;
+		}
+
+		private void ReloadSource(object? source)
+		{
+			foreach (var cache in _tileCaches)
+			{
+				if (ReferenceEquals(cache.Source, source))
+					cache.Reload();
+			}
+			Invalidate();
 		}
 
 		/// <summary>
@@ -129,24 +147,36 @@ namespace NativeMaps.WinUI
 			CompositionTarget.Rendering += OnRendering;
 		}
 
-		// One tile cache per source, each building meshes for the current style.
+		// One tile cache per source, each building meshes for the current style. A cache is kept when its source is the same
+		// and its meshes are still right for the new style (TileMeshBuilder.BuildsSameMeshes): so an app that changes only
+		// its overlay's layers (appended after the basemap's) never makes the basemap reload, and a colour or opacity change
+		// reloads nothing at all.
 		private void RebuildTileCaches()
 		{
-			foreach (var cache in _tileCaches)
-			{
-				cache.TileLoaded -= _onTileLoaded;
-				cache.RetryDue -= _onTileLoaded;
-				cache.TileFailed -= _onTileFailed;
-			}
+			var old = _tileCaches.ToList();
 			_tileCaches.Clear();
 			foreach (var (name, source) in _sources)
 			{
+				var kept = old.Find(c => c.SourceName == name && ReferenceEquals(c.Source, source)
+					&& TileMeshBuilder.BuildsSameMeshes(c.Style, MapStyle, name));
+				if (kept != null)
+				{
+					old.Remove(kept);
+					_tileCaches.Add(kept);
+					continue;
+				}
 				var cache = new TileMeshCache(source, name, MapStyle);
 				cache.TileLoaded += _onTileLoaded;
 				// A failed tile's retry wait is over: drawing again asks for it, which fetches it.
 				cache.RetryDue += _onTileLoaded;
 				cache.TileFailed += _onTileFailed;
 				_tileCaches.Add(cache);
+			}
+			foreach (var cache in old)
+			{
+				cache.TileLoaded -= _onTileLoaded;
+				cache.RetryDue -= _onTileLoaded;
+				cache.TileFailed -= _onTileFailed;
 			}
 		}
 

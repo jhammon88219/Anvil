@@ -25,6 +25,10 @@ namespace NativeMaps.Core.Meshes
 	/// <see cref="RetryDue"/> fires when it is over so the view can draw again and ask. A tile is only tried again when
 	/// it is asked for, so tiles that have scrolled out of view are left alone.
 	/// </para>
+	/// <para>
+	/// When the source's data changes, <see cref="Reload"/> marks every kept mesh as out of date. An out-of-date mesh is
+	/// still handed out while its replacement loads, so changing data never blinks off and back on.
+	/// </para>
 	/// A cache serves one style: when the style changes, make a new cache.
 	/// </remarks>
 	public sealed class TileMeshCache
@@ -37,10 +41,14 @@ namespace NativeMaps.Core.Meshes
 		private readonly int _capacity;
 		private readonly TimeProvider _time;
 		private readonly Lock _gate = new();
-		private readonly Dictionary<TileCoord, LinkedListNode<TileMesh>> _meshes = new();
-		private readonly LinkedList<TileMesh> _newestFirst = new();
-		private readonly Dictionary<TileCoord, Task<TileMesh>> _loading = new();
+		private readonly Dictionary<TileCoord, LinkedListNode<CachedMesh>> _meshes = new();
+		private readonly LinkedList<CachedMesh> _newestFirst = new();
+		private readonly Dictionary<TileCoord, Loading> _loading = new();
 		private readonly Dictionary<TileCoord, SourceFailure> _failures = new();
+
+		// Which version of the source's data is current. Reload moves it on; a mesh or load from an older version is out
+		// of date.
+		private int _generation;
 
 		/// <param name="source">Where the tiles come from.</param>
 		/// <param name="sourceName">The name the style's layers use for this source.</param>
@@ -61,6 +69,12 @@ namespace NativeMaps.Core.Meshes
 			_capacity = capacity;
 			_time = timeProvider ?? TimeProvider.System;
 		}
+
+		// A kept mesh and the data version it was built from.
+		private readonly record struct CachedMesh(TileMesh Mesh, int Generation);
+
+		// A load in flight and the data version it started under.
+		private readonly record struct Loading(Task<TileMesh> Task, int Generation);
 
 		// How many times in a row the source has failed this tile, and when it may be asked for again.
 		private readonly record struct SourceFailure(int Attempts, DateTimeOffset RetryAt);
@@ -95,14 +109,36 @@ namespace NativeMaps.Core.Meshes
 			}
 		}
 
-		/// <summary>The mesh if it is ready; otherwise starts loading it (once) and returns false.</summary>
+		/// <summary>
+		/// The source's data changed (see <see cref="IChangingTileSource"/>): every kept mesh is loaded again the next time
+		/// it is asked for, and handed out as it is until then. Failed tiles are tried again at once.
+		/// </summary>
+		public void Reload()
+		{
+			lock (_gate)
+			{
+				_generation++;
+				_failures.Clear();
+			}
+		}
+
+		/// <summary>
+		/// The mesh if one is kept, even an out-of-date one (its replacement then starts loading); otherwise starts loading
+		/// it (once) and returns false.
+		/// </summary>
 		public bool TryGet(TileCoord tile, [NotNullWhen(true)] out TileMesh? mesh)
 		{
 			lock (_gate)
 			{
-				if (TryGetCached(tile, out mesh))
+				if (TryGetCached(tile, out var cached))
+				{
+					if (cached.Generation != _generation)
+						StartLoad(tile);
+					mesh = cached.Mesh;
 					return true;
+				}
 				StartLoad(tile);
+				mesh = null;
 				return false;
 			}
 		}
@@ -114,50 +150,57 @@ namespace NativeMaps.Core.Meshes
 		public bool TryPeek(TileCoord tile, [NotNullWhen(true)] out TileMesh? mesh)
 		{
 			lock (_gate)
-				return TryGetCached(tile, out mesh);
+			{
+				var found = TryGetCached(tile, out var cached);
+				mesh = found ? cached.Mesh : null;
+				return found;
+			}
 		}
 
 		/// <summary>
-		/// The mesh, loading it if needed. A tile the source lacks, or one it failed to deliver (and is still waiting to
-		/// retry), gives an empty mesh.
+		/// The up-to-date mesh, loading it if needed. A tile the source lacks, or one it failed to deliver (and is still
+		/// waiting to retry), gives an empty mesh, or the out-of-date one if there is one.
 		/// </summary>
 		public Task<TileMesh> GetAsync(TileCoord tile)
 		{
 			lock (_gate)
 			{
-				if (TryGetCached(tile, out var mesh))
-					return Task.FromResult(mesh);
-				return StartLoad(tile) ?? Task.FromResult(TileMesh.Empty(tile));
+				var found = TryGetCached(tile, out var cached);
+				if (found && cached.Generation == _generation)
+					return Task.FromResult(cached.Mesh);
+				return StartLoad(tile) ?? Task.FromResult(found ? cached.Mesh : TileMesh.Empty(tile));
 			}
 		}
 
 		// Call with the lock held.
-		private bool TryGetCached(TileCoord tile, [NotNullWhen(true)] out TileMesh? mesh)
+		private bool TryGetCached(TileCoord tile, out CachedMesh cached)
 		{
 			if (_meshes.TryGetValue(tile, out var node))
 			{
 				_newestFirst.Remove(node);
 				_newestFirst.AddFirst(node);
-				mesh = node.Value;
+				cached = node.Value;
 				return true;
 			}
-			mesh = null;
+			cached = default;
 			return false;
 		}
 
-		// Call with the lock held. Null while the tile is waiting out a retry.
+		// Call with the lock held. Null while the tile is waiting out a retry. A load started under older data does not
+		// count: a new one starts beside it.
 		private Task<TileMesh>? StartLoad(TileCoord tile)
 		{
-			if (_loading.TryGetValue(tile, out var running))
-				return running;
+			if (_loading.TryGetValue(tile, out var running) && running.Generation == _generation)
+				return running.Task;
 			if (_failures.TryGetValue(tile, out var failed) && _time.GetUtcNow() < failed.RetryAt)
 				return null;
-			var task = Task.Run(() => LoadAsync(tile));
-			_loading[tile] = task;
+			var generation = _generation;
+			var task = Task.Run(() => LoadAsync(tile, generation));
+			_loading[tile] = new Loading(task, generation);
 			return task;
 		}
 
-		private async Task<TileMesh> LoadAsync(TileCoord tile)
+		private async Task<TileMesh> LoadAsync(TileCoord tile, int generation)
 		{
 			byte[]? bytes;
 			try
@@ -166,7 +209,7 @@ namespace NativeMaps.Core.Meshes
 			}
 			catch (Exception exception)
 			{
-				return SourceFailed(tile, exception);
+				return SourceFailed(tile, generation, exception);
 			}
 
 			TileMesh mesh;
@@ -186,16 +229,23 @@ namespace NativeMaps.Core.Meshes
 
 			lock (_gate)
 			{
-				_loading.Remove(tile);
-				_failures.Remove(tile);
-				if (!_meshes.ContainsKey(tile))
+				FinishLoading(tile, generation);
+				if (generation == _generation)
+					_failures.Remove(tile);
+				if (_meshes.TryGetValue(tile, out var node))
 				{
-					_meshes[tile] = _newestFirst.AddFirst(mesh);
+					// Never replace a mesh with one built from older data (two loads can finish out of order).
+					if (node.Value.Generation <= generation)
+						node.Value = new CachedMesh(mesh, generation);
+				}
+				else
+				{
+					_meshes[tile] = _newestFirst.AddFirst(new CachedMesh(mesh, generation));
 					while (_meshes.Count > _capacity)
 					{
 						var oldest = _newestFirst.Last!;
 						_newestFirst.RemoveLast();
-						_meshes.Remove(oldest.Value.Tile);
+						_meshes.Remove(oldest.Value.Mesh.Tile);
 					}
 				}
 			}
@@ -206,13 +256,23 @@ namespace NativeMaps.Core.Meshes
 			return mesh;
 		}
 
+		// Call with the lock held. Only forgets the load if it is still the one on record (a newer one may have replaced it).
+		private void FinishLoading(TileCoord tile, int generation)
+		{
+			if (_loading.TryGetValue(tile, out var running) && running.Generation == generation)
+				_loading.Remove(tile);
+		}
+
 		// The source could not deliver the tile. Nothing is cached, so a later ask fetches it again once the wait is over.
-		private TileMesh SourceFailed(TileCoord tile, Exception exception)
+		// A failure under data that has since changed is not counted: the new data gets a fresh try.
+		private TileMesh SourceFailed(TileCoord tile, int generation, Exception exception)
 		{
 			TimeSpan wait;
 			lock (_gate)
 			{
-				_loading.Remove(tile);
+				FinishLoading(tile, generation);
+				if (generation != _generation)
+					return TileMesh.Empty(tile);
 				var attempts = _failures.TryGetValue(tile, out var previous) ? previous.Attempts + 1 : 1;
 				wait = RetryWait(attempts);
 				var now = _time.GetUtcNow();
