@@ -7,6 +7,11 @@
   <Project Path="Anvil.Core/Anvil.Core.csproj" />
   <Project Path="Anvil.Tests/Anvil.Tests.csproj" />
   <Project Path="tools/TiltCheck/TiltCheck.csproj" />
+  <Folder Name="/NativeMaps/">
+    <Project Path="NativeMaps/NativeMaps.Core/NativeMaps.Core.csproj" />
+    <Project Path="NativeMaps/NativeMaps.Tests/NativeMaps.Tests.csproj" />
+    <Project Path="NativeMaps/NativeMaps.WinUI/NativeMaps.WinUI.csproj" />
+  </Folder>
   <Project Path="Anvil.App/Anvil.App.csproj">
     <Platform Solution="*|ARM64" Project="ARM64" />
     <Platform Solution="*|x64" Project="x64" />

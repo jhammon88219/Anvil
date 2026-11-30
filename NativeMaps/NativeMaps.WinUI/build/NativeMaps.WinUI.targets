@@ -1,0 +1,16 @@
+<Project>
+  <!-- Shipped in the NativeMaps.WinUI package (build\ and buildTransitive\). A WinUI control's compiled XAML (.xbf) must sit
+       beside the app as NativeMaps.WinUI\<name>.xbf, where the library's resource index (NativeMaps.WinUI.pri) points.
+       A project reference copies it there by itself; a package reference does not, so this adds each .xbf the package
+       carries (under xaml\) as a copied file. Without it MapView fails the moment it loads.
+       None, NOT Content: the app's resource index takes Content in as well, and NativeMaps.WinUI.pri already lists these
+       files, so Content fails the build with PRI277 "Conflicting values for resource". -->
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)..\xaml\NativeMaps.WinUI\*.xbf">
+      <Link>NativeMaps.WinUI\%(Filename)%(Extension)</Link>
+      <TargetPath>NativeMaps.WinUI\%(Filename)%(Extension)</TargetPath>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Visible>false</Visible>
+    </None>
+  </ItemGroup>
+</Project>

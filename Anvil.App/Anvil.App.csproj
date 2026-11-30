@@ -120,10 +120,14 @@
     <!-- These two must stay at or above NativeMaps.WinUI's versions, or NuGet refuses the restore (package downgrade). -->
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2957" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.6.5" />
-    <!-- The native C# map renderer (brings NativeMaps.Core), taken BY VERSION from LocalPackages in this repo (nuget.config),
-         not from the NativeMaps repo, so Anvil builds on its own. Sits alongside the MapLibre/WebView2 map while the two
-         map stacks are switchable. A newer NativeMaps = a newer version number here; see CLAUDE.md "Map engine". -->
-    <PackageReference Include="NativeMaps.WinUI" Version="0.1.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The native C# map renderer (brings NativeMaps.Core). Its source lives in this repo under NativeMaps\ while it is
+         being built alongside Anvil; once it is finished it moves back out to its own repo and Anvil takes it as a
+         package again (CLAUDE.md, "Map engine"). Sits alongside the MapLibre/WebView2 map while the two map stacks are
+         switchable. -->
+    <ProjectReference Include="..\NativeMaps\NativeMaps.WinUI\NativeMaps.WinUI.csproj" />
   </ItemGroup>
 
   <ItemGroup>

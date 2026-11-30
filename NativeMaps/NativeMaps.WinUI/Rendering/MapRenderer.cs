@@ -1,0 +1,553 @@
+using System.Numerics;
+using System.Reflection;
+using NativeMaps.Core.Cameras;
+using NativeMaps.Core.Labels;
+using NativeMaps.Core.Meshes;
+using NativeMaps.Core.Styles;
+using NativeMaps.Core.Styles.StyleLayers;
+using NativeMaps.Core.Text;
+using NativeMaps.Core.Tiles;
+using Vortice.D3DCompiler;
+using Vortice.Direct3D;
+using Vortice.Direct3D11;
+using Vortice.DXGI;
+using Vortice.Mathematics;
+
+namespace NativeMaps.WinUI.Rendering
+{
+	/// <summary>
+	/// Draws the map with Direct3D 11 into a swap chain that a XAML SwapChainPanel shows.
+	/// </summary>
+	/// <remarks>
+	/// <para>
+	/// Each frame: clear to the background colour, then for every style layer in order, draw that layer's part of every
+	/// tile. Going layer by layer (not tile by tile) keeps a road in one tile above the water in the next.
+	/// </para>
+	/// <para>
+	/// Tiles carry a little geometry past their edges, and a tile still loading is stood in for by its parent (drawn
+	/// larger) or its children, so drawn tiles can overlap. Each tile is therefore clipped to the part of the screen it
+	/// owns using the stencil buffer, a per-pixel number the GPU can test before drawing: first every tile's square is
+	/// drawn into the stencil, numbered so that finer tiles win where they overlap coarser ones; then each tile's
+	/// drawing only lands where the stencil holds its own number. This works at any rotation and tilt, where a simple
+	/// clipping rectangle cannot.
+	/// </para>
+	/// <para>
+	/// Edges are smoothed with 4x multisampling: the frame is drawn into a multisampled texture and then "resolved"
+	/// (averaged) into the swap chain, because flip-model swap chains cannot be multisampled themselves.
+	/// Everything here must run on one thread, the UI thread.
+	/// </para>
+	/// </remarks>
+	internal sealed class MapRenderer : IDisposable
+	{
+		private const Format BackBufferFormat = Format.B8G8R8A8_UNorm;
+		private const Format StencilFormat = Format.D24_UNorm_S8_UInt;
+		private const int MaxGpuTiles = 384;
+
+		// The stencil holds 8 bits, so at most 255 tiles can each own their pixels in one frame.
+		private const int MaxFrameTiles = 255;
+
+		// How many zoom levels up to look for a loaded parent to show while a tile loads.
+		private const int MaxFallbackLevels = 5;
+
+		private readonly ID3D11Device _device;
+		private readonly ID3D11DeviceContext _context;
+		private readonly ID3D11VertexShader _fillShader;
+		private readonly ID3D11VertexShader _lineShader;
+		private readonly ID3D11PixelShader _colorShader;
+		private readonly ID3D11InputLayout _fillLayout;
+		private readonly ID3D11InputLayout _lineLayout;
+		private readonly ID3D11Buffer _constants;
+		private readonly ID3D11Buffer _squareVertices;
+		private readonly ID3D11Buffer _squareIndices;
+		private readonly ID3D11BlendState _blend;
+		private readonly ID3D11BlendState _noColor;
+		private readonly ID3D11DepthStencilState _claimSquare;
+		private readonly ID3D11DepthStencilState _insideSquare;
+		private readonly ID3D11RasterizerState _rasterizer;
+		private readonly int _sampleCount;
+		private readonly Dictionary<(string Source, TileCoord Tile), GpuTile> _gpuTiles = new();
+		private readonly Dictionary<string, List<FrameTile>> _frameTiles = new();
+		private readonly HashSet<VisibleTile> _frameTileSet = new();
+		private readonly List<(VisibleTile, TileMesh)> _labelTiles = new();
+		private readonly ITextEngine _textEngine;
+		private readonly GlyphAtlas _glyphAtlas;
+		private readonly LabelPlacer _labelPlacer;
+		private readonly TextRenderer _textRenderer;
+
+		private IDXGISwapChain1? _swapChain;
+		private ID3D11Texture2D? _target;
+		private ID3D11RenderTargetView? _targetView;
+		private ID3D11Texture2D? _stencil;
+		private ID3D11DepthStencilView? _stencilView;
+		private int _pixelWidth;
+		private int _pixelHeight;
+		private long _frame;
+
+		/// <param name="textEngine">Shapes and draws label glyphs.</param>
+		/// <param name="glyphAtlas">The label glyphs' distance fields; kept by the caller so it outlives a GPU reset.</param>
+		public MapRenderer(ITextEngine textEngine, GlyphAtlas glyphAtlas)
+		{
+			_textEngine = textEngine;
+			_glyphAtlas = glyphAtlas;
+			_labelPlacer = new LabelPlacer(textEngine);
+			(_device, _context) = CreateDevice();
+			_textRenderer = new TextRenderer(_device, glyphAtlas);
+
+			var source = ReadShaderSource();
+			var fillCode = Compiler.Compile(source, "FillVS", "Map.hlsl", "vs_5_0");
+			var lineCode = Compiler.Compile(source, "LineVS", "Map.hlsl", "vs_5_0");
+			var colorCode = Compiler.Compile(source, "ColorPS", "Map.hlsl", "ps_5_0");
+			_fillShader = _device.CreateVertexShader(fillCode.Span);
+			_lineShader = _device.CreateVertexShader(lineCode.Span);
+			_colorShader = _device.CreatePixelShader(colorCode.Span);
+
+			_fillLayout = _device.CreateInputLayout(
+				[new InputElementDescription("POSITION", 0, Format.R32G32_Float, 0, 0)],
+				fillCode.Span);
+			_lineLayout = _device.CreateInputLayout(
+				[
+					new InputElementDescription("POSITION", 0, Format.R32G32_Float, 0, 0),
+					new InputElementDescription("EXTRUSION", 0, Format.R32G32_Float, 8, 0),
+				],
+				lineCode.Span);
+
+			_constants = _device.CreateBuffer(new BufferDescription(
+				(uint)System.Runtime.CompilerServices.Unsafe.SizeOf<DrawConstants>(), BindFlags.ConstantBuffer));
+
+			// A whole tile's square, for claiming its pixels in the stencil.
+			const float extent = TileMesh.Extent;
+			Vector2[] square = [new(0, 0), new(extent, 0), new(extent, extent), new(0, extent)];
+			uint[] squareIndices = [0, 1, 2, 0, 2, 3];
+			_squareVertices = _device.CreateBuffer(square, BindFlags.VertexBuffer);
+			_squareIndices = _device.CreateBuffer(squareIndices, BindFlags.IndexBuffer);
+
+			// Premultiplied alpha: the pixel shader outputs colour already multiplied by alpha.
+			_blend = _device.CreateBlendState(new BlendDescription(Blend.One, Blend.InverseSourceAlpha));
+			var noColor = new BlendDescription(Blend.One, Blend.Zero);
+			noColor.RenderTarget[0].RenderTargetWriteMask = ColorWriteEnable.None;
+			_noColor = _device.CreateBlendState(noColor);
+
+			// Claiming: write the tile's number wherever it is higher than what is there (finer tiles have higher numbers).
+			_claimSquare = _device.CreateDepthStencilState(StencilState(ComparisonFunction.Greater, StencilOperation.Replace));
+			// Drawing: only where the stencil holds this tile's own number.
+			_insideSquare = _device.CreateDepthStencilState(StencilState(ComparisonFunction.Equal, StencilOperation.Keep));
+
+			_rasterizer = _device.CreateRasterizerState(new RasterizerDescription(CullMode.None, FillMode.Solid)
+			{
+				MultisampleEnable = true,
+			});
+
+			_sampleCount = _device.CheckMultisampleQualityLevels(BackBufferFormat, 4) > 0 &&
+				_device.CheckMultisampleQualityLevels(StencilFormat, 4) > 0 ? 4 : 1;
+		}
+
+		/// <summary>Drops cached text measurements, after a font is replaced.</summary>
+		public void ForgetShapedText() => _labelPlacer.ClearCache();
+
+		/// <summary>The swap chain to hand to the SwapChainPanel. Created on the first call.</summary>
+		public IDXGISwapChain1 GetSwapChain(int pixelWidth, int pixelHeight)
+		{
+			if (_swapChain != null)
+				return _swapChain;
+
+			_pixelWidth = Math.Max(1, pixelWidth);
+			_pixelHeight = Math.Max(1, pixelHeight);
+			using var dxgiDevice = _device.QueryInterface<IDXGIDevice>();
+			using var adapter = dxgiDevice.GetAdapter();
+			using var factory = adapter.GetParent<IDXGIFactory2>();
+			var description = new SwapChainDescription1
+			{
+				Width = (uint)_pixelWidth,
+				Height = (uint)_pixelHeight,
+				Format = BackBufferFormat,
+				BufferCount = 2,
+				BufferUsage = Usage.RenderTargetOutput,
+				SampleDescription = new SampleDescription(1, 0),
+				Scaling = Scaling.Stretch,
+				SwapEffect = SwapEffect.FlipSequential,
+				AlphaMode = AlphaMode.Ignore,
+			};
+			_swapChain = factory.CreateSwapChainForComposition(_device, description);
+			CreateTargets();
+			return _swapChain;
+		}
+
+		/// <summary>
+		/// Matches the swap chain to the panel: <paramref name="pixelWidth"/> by <paramref name="pixelHeight"/> physical pixels,
+		/// shown at 1 / <paramref name="scaleX"/> so it lines up with the panel's device-independent size on high-DPI screens.
+		/// </summary>
+		public void Resize(int pixelWidth, int pixelHeight, float scaleX, float scaleY)
+		{
+			if (_swapChain == null)
+				return;
+			pixelWidth = Math.Max(1, pixelWidth);
+			pixelHeight = Math.Max(1, pixelHeight);
+			if (pixelWidth != _pixelWidth || pixelHeight != _pixelHeight)
+			{
+				DisposeTargets();
+				_context.ClearState();
+				_context.Flush();
+				_swapChain.ResizeBuffers(2, (uint)pixelWidth, (uint)pixelHeight, BackBufferFormat, SwapChainFlags.None).CheckError();
+				_pixelWidth = pixelWidth;
+				_pixelHeight = pixelHeight;
+				CreateTargets();
+			}
+			using var swapChain2 = _swapChain.QueryInterface<IDXGISwapChain2>();
+			swapChain2.MatrixTransform = Matrix3x2.CreateScale(1f / scaleX, 1f / scaleY);
+		}
+
+		/// <summary>
+		/// Draws one frame from <paramref name="sources"/> (one tile cache per named source, each built for
+		/// <paramref name="style"/>). Returns false if the GPU was lost (driver update, sleep) and the renderer must be recreated.
+		/// </summary>
+		public bool Render(MapCamera camera, MapStyle style, IReadOnlyList<TileMeshCache> sources)
+		{
+			if (_swapChain == null || _targetView == null || _target == null || _stencilView == null)
+				return true;
+			_frame++;
+
+			_context.OMSetRenderTargets(_targetView, _stencilView);
+			_context.ClearRenderTargetView(_targetView, BackgroundColor(style, camera.Zoom));
+
+			foreach (var list in _frameTiles.Values)
+				list.Clear();
+			foreach (var source in sources)
+				CollectTiles(camera, source);
+
+			SetCommonState();
+			DrawLayers(camera, style);
+			DrawLabels(camera, style);
+			TrimGpuTiles();
+
+			using (var backBuffer = _swapChain.GetBuffer<ID3D11Texture2D>(0))
+			{
+				if (_sampleCount > 1)
+					_context.ResolveSubresource(backBuffer, 0, _target, 0, BackBufferFormat);
+				else
+					_context.CopyResource(backBuffer, _target);
+			}
+
+			var result = _swapChain.Present(1, PresentFlags.None);
+			return result.Success;
+		}
+
+		public void Dispose()
+		{
+			foreach (var tile in _gpuTiles.Values)
+				tile.Dispose();
+			_gpuTiles.Clear();
+			_textRenderer.Dispose();
+			DisposeTargets();
+			_swapChain?.Dispose();
+			_rasterizer.Dispose();
+			_insideSquare.Dispose();
+			_claimSquare.Dispose();
+			_noColor.Dispose();
+			_blend.Dispose();
+			_squareIndices.Dispose();
+			_squareVertices.Dispose();
+			_constants.Dispose();
+			_lineLayout.Dispose();
+			_fillLayout.Dispose();
+			_colorShader.Dispose();
+			_lineShader.Dispose();
+			_fillShader.Dispose();
+			_context.ClearState();
+			_context.Flush();
+			_context.Dispose();
+			_device.Dispose();
+		}
+
+		private static (ID3D11Device, ID3D11DeviceContext) CreateDevice()
+		{
+			FeatureLevel[] levels = [FeatureLevel.Level_11_1, FeatureLevel.Level_11_0, FeatureLevel.Level_10_1, FeatureLevel.Level_10_0];
+			// BGRA support lets the device share surfaces with the Windows compositor. If no GPU driver can be used,
+			// WARP (Microsoft's software rasterizer) still draws the map, slowly.
+			foreach (var driver in new[] { DriverType.Hardware, DriverType.Warp })
+			{
+				var result = D3D11.D3D11CreateDevice(null, driver, DeviceCreationFlags.BgraSupport, levels, out var device, out _, out var context);
+				if (result.Success && device != null && context != null)
+					return (device, context);
+			}
+			throw new InvalidOperationException("Direct3D 11 is not available on this computer.");
+		}
+
+		private static string ReadShaderSource()
+		{
+			const string name = "NativeMaps.WinUI.Rendering.Shaders.Map.hlsl";
+			using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(name)
+				?? throw new InvalidOperationException($"The shader resource {name} is missing from the assembly.");
+			using var reader = new StreamReader(stream);
+			return reader.ReadToEnd();
+		}
+
+		private static DepthStencilDescription StencilState(ComparisonFunction test, StencilOperation onPass)
+		{
+			var face = new DepthStencilOperationDescription
+			{
+				StencilFailOp = StencilOperation.Keep,
+				StencilDepthFailOp = StencilOperation.Keep,
+				StencilPassOp = onPass,
+				StencilFunc = test,
+			};
+			return new DepthStencilDescription
+			{
+				DepthEnable = false,
+				DepthWriteMask = DepthWriteMask.Zero,
+				DepthFunc = ComparisonFunction.Always,
+				StencilEnable = true,
+				StencilReadMask = 0xFF,
+				StencilWriteMask = 0xFF,
+				FrontFace = face,
+				BackFace = face,
+			};
+		}
+
+		private void CreateTargets()
+		{
+			_target = _device.CreateTexture2D(new Texture2DDescription(
+				BackBufferFormat, (uint)_pixelWidth, (uint)_pixelHeight, 1, 1, BindFlags.RenderTarget,
+				ResourceUsage.Default, CpuAccessFlags.None, (uint)_sampleCount, 0));
+			_targetView = _device.CreateRenderTargetView(_target);
+			_stencil = _device.CreateTexture2D(new Texture2DDescription(
+				StencilFormat, (uint)_pixelWidth, (uint)_pixelHeight, 1, 1, BindFlags.DepthStencil,
+				ResourceUsage.Default, CpuAccessFlags.None, (uint)_sampleCount, 0));
+			_stencilView = _device.CreateDepthStencilView(_stencil);
+		}
+
+		private void DisposeTargets()
+		{
+			_stencilView?.Dispose();
+			_stencil?.Dispose();
+			_targetView?.Dispose();
+			_target?.Dispose();
+			_stencilView = null;
+			_stencil = null;
+			_targetView = null;
+			_target = null;
+		}
+
+		private static Color4 BackgroundColor(MapStyle style, double zoom)
+		{
+			foreach (var layer in style.Layers)
+			{
+				if (layer is BackgroundStyleLayer background && background.IsVisibleAt(zoom))
+				{
+					var c = background.Color;
+					return new Color4(c.R, c.G, c.B, 1);
+				}
+			}
+			return new Color4(0.9f, 0.9f, 0.9f, 1);
+		}
+
+		// Picks what to draw from one source: every visible tile that is ready, and for each one still loading, its
+		// loaded children and nearest loaded parent as stand-ins. Asking the cache for a visible tile also starts loading it.
+		private void CollectTiles(MapCamera camera, TileMeshCache tiles)
+		{
+			if (!_frameTiles.TryGetValue(tiles.SourceName, out var frameTiles))
+				_frameTiles[tiles.SourceName] = frameTiles = new List<FrameTile>();
+			_frameTileSet.Clear();
+
+			foreach (var visible in camera.GetVisibleTiles(tiles.Source.MinZoom, tiles.Source.MaxZoom))
+			{
+				if (tiles.TryGet(visible.Tile, out var mesh))
+				{
+					// Added even when empty, so a blank tile still hides the parent behind it.
+					AddFrameTile(frameTiles, tiles.SourceName, visible, mesh);
+					continue;
+				}
+
+				// Zooming out: the finer tiles from before may still be loaded.
+				var tile = visible.Tile;
+				if (tile.Z < TileCoord.MaxZoom)
+				{
+					for (var child = 0; child < 4; child++)
+					{
+						var childTile = new TileCoord(tile.Z + 1, tile.X * 2 + (child & 1), tile.Y * 2 + (child >> 1));
+						if (tiles.TryPeek(childTile, out var childMesh))
+							AddFrameTile(frameTiles, tiles.SourceName, visible with { Tile = childTile }, childMesh);
+					}
+				}
+
+				// Zooming in, or filling whatever the children do not cover: the nearest loaded parent, drawn larger.
+				for (var up = 1; up <= MaxFallbackLevels && tile.Z - up >= 0; up++)
+				{
+					var parent = new TileCoord(tile.Z - up, tile.X >> up, tile.Y >> up);
+					if (tiles.TryPeek(parent, out var parentMesh))
+					{
+						AddFrameTile(frameTiles, tiles.SourceName, visible with { Tile = parent }, parentMesh);
+						break;
+					}
+				}
+			}
+
+			// Coarse tiles first, so finer tiles get the higher stencil numbers and win where they overlap.
+			frameTiles.Sort((a, b) => a.Visible.Tile.Z.CompareTo(b.Visible.Tile.Z));
+			for (var i = 0; i < frameTiles.Count; i++)
+				frameTiles[i] = frameTiles[i] with { StencilNumber = (uint)(i + 1) };
+		}
+
+		private void AddFrameTile(List<FrameTile> frameTiles, string source, VisibleTile visible, TileMesh mesh)
+		{
+			if (frameTiles.Count >= MaxFrameTiles || !_frameTileSet.Add(visible))
+				return;
+			if (!_gpuTiles.TryGetValue((source, visible.Tile), out var gpu) || !ReferenceEquals(gpu.Mesh, mesh))
+			{
+				gpu?.Dispose();
+				gpu = new GpuTile(_device, mesh);
+				_gpuTiles[(source, visible.Tile)] = gpu;
+			}
+			gpu.LastUsedFrame = _frame;
+			frameTiles.Add(new FrameTile(visible, gpu, 0));
+		}
+
+		private void SetCommonState()
+		{
+			_context.RSSetViewport(new Viewport(_pixelWidth, _pixelHeight));
+			_context.RSSetState(_rasterizer);
+			_context.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
+			_context.VSSetConstantBuffer(0, _constants);
+			_context.PSSetConstantBuffer(0, _constants);
+			_context.PSSetShader(_colorShader);
+		}
+
+		// Clears the stencil and writes each of one source's tiles' numbers into it over its square, without touching the
+		// colour. Tiles of different sources overlap completely, so each source claims the stencil afresh before its layers.
+		private void ClaimTileSquares(MapCamera camera, List<FrameTile> frameTiles)
+		{
+			_context.ClearDepthStencilView(_stencilView!, DepthStencilClearFlags.Stencil, 1, 0);
+			_context.OMSetBlendState(_noColor);
+			_context.VSSetShader(_fillShader);
+			_context.IASetInputLayout(_fillLayout);
+			_context.IASetVertexBuffer(0, _squareVertices, (uint)System.Runtime.CompilerServices.Unsafe.SizeOf<Vector2>());
+			_context.IASetIndexBuffer(_squareIndices, Format.R32_UInt, 0);
+
+			var constants = new DrawConstants();
+			foreach (var frameTile in frameTiles)
+			{
+				constants.TileToClip = camera.GetTileToClip(frameTile.Visible, TileMesh.Extent);
+				_context.UpdateSubresource(constants, _constants);
+				_context.OMSetDepthStencilState(_claimSquare, frameTile.StencilNumber);
+				_context.DrawIndexed(6, 0, 0);
+			}
+		}
+
+		private void DrawLayers(MapCamera camera, MapStyle style)
+		{
+			var zoom = camera.Zoom;
+			var constants = new DrawConstants();
+			string? claimedSource = null;
+
+			for (var styleIndex = 0; styleIndex < style.Layers.Count; styleIndex++)
+			{
+				var layer = style.Layers[styleIndex];
+				if (!layer.IsVisibleAt(zoom) || layer is not (FillStyleLayer or LineStyleLayer))
+					continue;
+				var source = ((SourceStyleLayer)layer).Source;
+				if (!_frameTiles.TryGetValue(source, out var frameTiles) || frameTiles.Count == 0)
+					continue;
+				if (source != claimedSource)
+				{
+					ClaimTileSquares(camera, frameTiles);
+					claimedSource = source;
+				}
+				_context.OMSetBlendState(_blend);
+
+				TileMeshDrawKind kind;
+				switch (layer)
+				{
+					case FillStyleLayer fill:
+						kind = TileMeshDrawKind.Fill;
+						constants.Color = ToVector(fill.Color, fill.Opacity.Evaluate(zoom));
+						constants.HalfWidth = 0;
+						_context.VSSetShader(_fillShader);
+						_context.IASetInputLayout(_fillLayout);
+						break;
+					case LineStyleLayer line:
+						kind = TileMeshDrawKind.Line;
+						constants.Color = ToVector(line.Color, line.Opacity.Evaluate(zoom));
+						constants.HalfWidth = (float)(line.OuterWidthAt(zoom) / 2);
+						_context.VSSetShader(_lineShader);
+						_context.IASetInputLayout(_lineLayout);
+						break;
+					default:
+						continue;
+				}
+				if (constants.Color.W <= 0 || (kind == TileMeshDrawKind.Line && constants.HalfWidth <= 0))
+					continue;
+
+				foreach (var frameTile in frameTiles)
+				{
+					var gpu = frameTile.Gpu;
+					if (!TryFindDraw(gpu.Mesh, styleIndex, out var draw))
+						continue;
+
+					constants.TileToClip = camera.GetTileToClip(frameTile.Visible, TileMesh.Extent);
+					constants.TileUnitsPerPixel = (float)camera.GetTileUnitsPerPixel(frameTile.Visible, TileMesh.Extent);
+					_context.UpdateSubresource(constants, _constants);
+					_context.OMSetDepthStencilState(_insideSquare, frameTile.StencilNumber);
+
+					if (kind == TileMeshDrawKind.Fill)
+					{
+						_context.IASetVertexBuffer(0, gpu.FillVertices!, (uint)System.Runtime.CompilerServices.Unsafe.SizeOf<Vector2>());
+						_context.IASetIndexBuffer(gpu.FillIndices!, Format.R32_UInt, 0);
+					}
+					else
+					{
+						_context.IASetVertexBuffer(0, gpu.LineVertices!, (uint)GpuTile.LineVertexStride);
+						_context.IASetIndexBuffer(gpu.LineIndices!, Format.R32_UInt, 0);
+					}
+					_context.DrawIndexed((uint)draw.IndexCount, (uint)draw.IndexStart, 0);
+				}
+			}
+		}
+
+		// Labels go on top of every layer. Placement uses this frame's tiles, stand-ins included, so names show while
+		// finer tiles load; each label is taken only from the tile that owns its point, so none appears twice.
+		private void DrawLabels(MapCamera camera, MapStyle style)
+		{
+			_labelTiles.Clear();
+			foreach (var frameTiles in _frameTiles.Values)
+			{
+				foreach (var frameTile in frameTiles)
+					_labelTiles.Add((frameTile.Visible, frameTile.Gpu.Mesh));
+			}
+			var labels = _labelPlacer.Place(camera, style, _labelTiles);
+			_textRenderer.Draw(_context, labels, _glyphAtlas, _textEngine, camera.ViewportWidth, camera.ViewportHeight, _pixelWidth / camera.ViewportWidth);
+		}
+
+		private static bool TryFindDraw(TileMesh mesh, int styleIndex, out TileMeshDraw draw)
+		{
+			foreach (var candidate in mesh.Draws)
+			{
+				if (candidate.StyleLayerIndex == styleIndex)
+				{
+					draw = candidate;
+					return true;
+				}
+			}
+			draw = default;
+			return false;
+		}
+
+		private static Vector4 ToVector(ColorRgba color, double opacity) =>
+			new(color.R, color.G, color.B, (float)(color.A * Math.Clamp(opacity, 0, 1)));
+
+		// Releases the GPU buffers of the tiles drawn least recently once there are too many.
+		private void TrimGpuTiles()
+		{
+			if (_gpuTiles.Count <= MaxGpuTiles)
+				return;
+			foreach (var (key, gpu) in _gpuTiles.OrderBy(pair => pair.Value.LastUsedFrame).Take(_gpuTiles.Count - MaxGpuTiles).ToList())
+			{
+				if (gpu.LastUsedFrame == _frame)
+					break;
+				gpu.Dispose();
+				_gpuTiles.Remove(key);
+			}
+		}
+
+		// A tile drawn this frame: where, its GPU buffers, and the stencil number that marks the pixels it owns.
+		private readonly record struct FrameTile(VisibleTile Visible, GpuTile Gpu, uint StencilNumber);
+	}
+}

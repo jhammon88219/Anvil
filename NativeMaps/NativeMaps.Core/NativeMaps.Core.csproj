@@ -1,0 +1,25 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <!-- Packed alongside NativeMaps.WinUI, always with the SAME Version (see the note there on bumping it). -->
+  <PropertyGroup>
+    <Version>0.1.1</Version>
+    <Authors>NativeMaps</Authors>
+    <Description>NativeMaps' platform-free core: PMTiles and online tile sources, MVT decoding, styles, themes and tessellation.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Lets the tests reach the decoders' internal helpers (the protobuf reader, decompression). -->
+    <InternalsVisibleTo Include="NativeMaps.Tests" />
+  </ItemGroup>
+
+</Project>
