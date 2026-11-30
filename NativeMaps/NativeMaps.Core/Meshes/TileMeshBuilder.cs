@@ -52,7 +52,7 @@ namespace NativeMaps.Core.Meshes
 			CompareLayers(built, current, source, (a, b) =>
 				a.SourceLayer == b.SourceLayer
 				&& ReferenceEquals(a.Filter, b.Filter)
-				&& (a is FillStyleLayer or LineStyleLayer || a.Equals(b)));
+				&& (a is FillStyleLayer or LineStyleLayer or CircleStyleLayer || a.Equals(b)));
 
 		/// <summary>
 		/// Whether <paramref name="current"/> reads this source with the same kinds of layer at the same positions as
@@ -104,6 +104,8 @@ namespace NativeMaps.Core.Meshes
 			var fillIndices = new List<uint>();
 			var lineVertices = new List<LineVertex>();
 			var lineIndices = new List<uint>();
+			var circleVertices = new List<CircleVertex>();
+			var circleIndices = new List<uint>();
 			var draws = new List<TileMeshDraw>();
 			var labels = new List<TileLabel>();
 			var lineLabels = new List<TileLineLabel>();
@@ -147,10 +149,53 @@ namespace NativeMaps.Core.Meshes
 							draws.Add(new TileMeshDraw(styleIndex, TileMeshDrawKind.Line, start, lineIndices.Count - start));
 						break;
 					}
+					case CircleStyleLayer circle:
+					{
+						var layer = vectorTile.GetLayer(circle.SourceLayer);
+						if (layer == null)
+							break;
+						var start = circleIndices.Count;
+						AddCircles(layer, circle.Filter, circleVertices, circleIndices);
+						if (circleIndices.Count > start)
+							draws.Add(new TileMeshDraw(styleIndex, TileMeshDrawKind.Circle, start, circleIndices.Count - start));
+						break;
+					}
 				}
 			}
 
-			return new TileMesh(tile, fillVertices.ToArray(), fillIndices.ToArray(), lineVertices.ToArray(), lineIndices.ToArray(), draws.ToArray(), labels.ToArray(), lineLabels.ToArray());
+			return new TileMesh(tile, fillVertices.ToArray(), fillIndices.ToArray(), lineVertices.ToArray(), lineIndices.ToArray(),
+				circleVertices.ToArray(), circleIndices.ToArray(), draws.ToArray(), labels.ToArray(), lineLabels.ToArray());
+		}
+
+		// One square (four corners, two triangles) per point of each matching point feature. Only points inside the tile
+		// are kept, not those in the margin it shares with its neighbours: the renderer draws dots without clipping them to
+		// their tile, so each dot is drawn whole, once, by the tile that owns its point.
+		private void AddCircles(MvtLayer layer, FeatureFilter? filter, List<CircleVertex> vertices, List<uint> indices)
+		{
+			var scale = (float)TileMesh.Extent / layer.Extent;
+			foreach (var feature in layer.Features)
+			{
+				if (feature.GeometryType != MvtGeometryType.Point || (filter != null && !filter.Matches(feature)))
+					continue;
+				feature.DecodeGeometry(_geometry);
+				foreach (var point in _geometry.Points)
+				{
+					var centre = new Vector2(point.X * scale, point.Y * scale);
+					if (centre.X < 0 || centre.Y < 0 || centre.X >= TileMesh.Extent || centre.Y >= TileMesh.Extent)
+						continue;
+					var first = (uint)vertices.Count;
+					vertices.Add(new CircleVertex(centre, new Vector2(-1, -1)));
+					vertices.Add(new CircleVertex(centre, new Vector2(1, -1)));
+					vertices.Add(new CircleVertex(centre, new Vector2(1, 1)));
+					vertices.Add(new CircleVertex(centre, new Vector2(-1, 1)));
+					indices.Add(first);
+					indices.Add(first + 1);
+					indices.Add(first + 2);
+					indices.Add(first);
+					indices.Add(first + 2);
+					indices.Add(first + 3);
+				}
+			}
 		}
 
 		// Point labels: one per point of each matching point feature that has the text property.

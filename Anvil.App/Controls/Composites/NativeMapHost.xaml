@@ -10,11 +10,15 @@
      WHY A USERCONTROL: x:Load directly inside a Window never builds the element (tried 2026-11-24: the binding fired and
      the view was never created), because a Window is not a FrameworkElement. Inside a UserControl it works as everywhere
      else. The view's Loaded / Unloaded are passed out as MapViewLoaded / MapViewUnloaded; MainWindow.NativeMap.cs does
-     the hand-over work. -->
+     the hand-over work.
+
+     THE POPUP LAYER: a Canvas over the view holding the one MapPopupCard (ShowPopup / ClosePopup). The Canvas has no
+     background, so the map under it still gets every click; only the card itself takes them. -->
 <UserControl x:Class="Anvil.Controls.Composites.NativeMapHost"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:nativemaps="using:NativeMaps.WinUI"
+             xmlns:local="using:Anvil.Controls.Composites"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d">
@@ -23,5 +27,9 @@
         <nativemaps:MapView x:Name="NativeMapView"
                             x:Load="{x:Bind IsActive, Mode=OneWay}"
                             Loaded="OnNativeMapViewLoaded" Unloaded="OnNativeMapViewUnloaded"/>
+        <Canvas x:Name="PopupLayer">
+            <local:MapPopupCard x:Name="PopupCard" Visibility="Collapsed"
+                                CloseRequested="OnPopupCloseRequested" SizeChanged="OnPopupCardSizeChanged"/>
+        </Canvas>
     </Grid>
 </UserControl>

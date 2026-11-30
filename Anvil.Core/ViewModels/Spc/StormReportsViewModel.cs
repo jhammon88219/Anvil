@@ -207,6 +207,7 @@ namespace Anvil.ViewModels
 			{
 				_ = _mapService.FocusStormReportAsync(report.Kind, report.Time, report.Lon, report.Lat);
 			}
+			FocusRequested?.Invoke(this, report);
 		}
 
 		// ── The reports card ──────────────────────────────────────────────────────────────────────
@@ -344,6 +345,7 @@ namespace Anvil.ViewModels
 			if (!_isMapReady || _radar.IsPastEventMode || !result.Found) { return; }
 			SetCounts(result);
 			_loadedDay = day;
+			SetDataUrl(_reportService.LocalUrl(day));
 			_ = _mapService.SetStormReportsSourceAsync(_reportService.LocalUrl(day));
 			SetCard(SummaryFor(result), day, string.Empty);
 		}
@@ -500,6 +502,7 @@ namespace Anvil.ViewModels
 			}
 			SetCounts(result);
 			_loadedDay = day;
+			SetDataUrl(_reportService.LocalUrl(day));
 			await _mapService.SetStormReportsSourceAsync(_reportService.LocalUrl(day));
 			await PushKindsAsync();
 			await _mapService.SetStormReportsOpacityAsync(_opacity);
@@ -514,8 +517,32 @@ namespace Anvil.ViewModels
 			// The list goes with the dots: its rows would fly to reports that are no longer drawn.
 			_all = Array.Empty<StormReportItem>();
 			RebuildList();
+			SetDataUrl(null);
 			await _mapService.ClearStormReportsAsync();
 		}
+
+		// ── NATIVE-MAP (bolt-on) hooks: what MainWindow.NativeMapStormReports.cs needs to draw the same dots ──
+
+		private string? _dataUrl;
+
+		/// <summary>
+		/// The file the map's dots come from (StormReportService.LocalUrl of <see cref="LoadedDay"/>), null when none.
+		/// Raised on EVERY push, even an unchanged URL: a live refresh rewrites the same file.
+		/// </summary>
+		public string? DataUrl => _dataUrl;
+
+		/// <summary>The convective day the dots are for (null = none): the popup words a report's time with it.</summary>
+		public DateOnly? LoadedDay => _loadedDay;
+
+		private void SetDataUrl(string? url)
+		{
+			_dataUrl = url;
+			OnPropertyChanged(nameof(LoadedDay));
+			OnPropertyChanged(nameof(DataUrl));
+		}
+
+		/// <summary>A list row asked to show one report (see <see cref="FlyTo"/>); the native map flies there and opens its card.</summary>
+		public event EventHandler<StormReportItem>? FocusRequested;
 
 		private void SetCounts(StormReportResult result)
 		{

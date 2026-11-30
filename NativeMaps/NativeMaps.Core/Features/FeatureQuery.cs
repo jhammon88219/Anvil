@@ -14,7 +14,7 @@ namespace NativeMaps.Core.Features
 	/// Only what is actually drawn counts: style layers that read the source, are visible at the zoom, and whose filter
 	/// takes the feature. A fill is hit when the point is inside it (holes excluded); a line, or a polygon's outline drawn
 	/// by a line layer, when the point is within half its drawn width plus <c>tolerancePixels</c>, so a thin line is
-	/// still easy to click. Labels are not hit.
+	/// still easy to click; a dot when the point is within its radius and ring plus <c>tolerancePixels</c>. Labels are not hit.
 	/// </para>
 	/// <para>
 	/// Results come topmost first, as they are drawn. A feature drawn by two layers (a fill and its outline) is found
@@ -46,26 +46,33 @@ namespace NativeMaps.Core.Features
 				{
 					FillStyleLayer => -1.0,
 					LineStyleLayer line => line.OuterWidthAt(zoom) / 2 + tolerancePixels,
+					CircleStyleLayer circle => circle.OuterRadiusAt(zoom) + tolerancePixels,
 					_ => double.NaN,
 				};
 				if (double.IsNaN(reach) || tile.GetLayer(layer.SourceLayer) is not { } data)
 					continue;
 
-				// In the layer's own grid: the point, and how far counts as near a line.
+				// In the layer's own grid: the point, and how far counts as near a line or a dot.
 				var px = x * data.Extent;
 				var py = y * data.Extent;
 				var near = reach * tilePerPixel * data.Extent;
 				foreach (var feature in data.Features)
 				{
-					var drawn = layer is FillStyleLayer
-						? feature.GeometryType == MvtGeometryType.Polygon
-						: feature.GeometryType is MvtGeometryType.LineString or MvtGeometryType.Polygon;
+					var drawn = layer switch
+					{
+						FillStyleLayer => feature.GeometryType == MvtGeometryType.Polygon,
+						CircleStyleLayer => feature.GeometryType == MvtGeometryType.Point,
+						_ => feature.GeometryType is MvtGeometryType.LineString or MvtGeometryType.Polygon,
+					};
 					if (!drawn || (layer.Filter != null && !layer.Filter.Matches(feature)))
 						continue;
 					feature.DecodeGeometry(geometry);
-					var hit = layer is FillStyleLayer
-						? IsInside(geometry, px, py)
-						: IsNearLine(geometry, px, py, near, closed: feature.GeometryType == MvtGeometryType.Polygon);
+					var hit = layer switch
+					{
+						FillStyleLayer => IsInside(geometry, px, py),
+						CircleStyleLayer => IsNearPoint(geometry, px, py, near),
+						_ => IsNearLine(geometry, px, py, near, closed: feature.GeometryType == MvtGeometryType.Polygon),
+					};
 					if (hit)
 						hits.Add(new FeatureHit(layer, index, source, feature.GeometryType, PropertiesOf(feature)));
 				}
@@ -103,6 +110,17 @@ namespace NativeMaps.Core.Features
 					if (DistanceSquared(line[i], line[(i + 1) % line.Length], x, y) <= nearSquared)
 						return true;
 				}
+			}
+			return false;
+		}
+
+		private static bool IsNearPoint(MvtGeometryBuffer geometry, double x, double y, double near)
+		{
+			foreach (var point in geometry.Points)
+			{
+				double dx = point.X - x, dy = point.Y - y;
+				if (dx * dx + dy * dy <= near * near)
+					return true;
 			}
 			return false;
 		}

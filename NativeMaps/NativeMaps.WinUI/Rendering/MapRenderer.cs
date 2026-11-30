@@ -54,8 +54,12 @@ namespace NativeMaps.WinUI.Rendering
 		private readonly ID3D11VertexShader _fillShader;
 		private readonly ID3D11VertexShader _lineShader;
 		private readonly ID3D11PixelShader _colorShader;
+		private readonly ID3D11VertexShader _circleShader;
+		private readonly ID3D11PixelShader _circlePixelShader;
 		private readonly ID3D11InputLayout _fillLayout;
 		private readonly ID3D11InputLayout _lineLayout;
+		private readonly ID3D11InputLayout _circleLayout;
+		private readonly ID3D11DepthStencilState _anywhere;
 		private readonly ID3D11Buffer _constants;
 		private readonly ID3D11Buffer _squareVertices;
 		private readonly ID3D11Buffer _squareIndices;
@@ -100,6 +104,16 @@ namespace NativeMaps.WinUI.Rendering
 			_fillShader = _device.CreateVertexShader(fillCode.Span);
 			_lineShader = _device.CreateVertexShader(lineCode.Span);
 			_colorShader = _device.CreatePixelShader(colorCode.Span);
+			var circleCode = Compiler.Compile(source, "CircleVS", "Map.hlsl", "vs_5_0");
+			var circlePixelCode = Compiler.Compile(source, "CirclePS", "Map.hlsl", "ps_5_0");
+			_circleShader = _device.CreateVertexShader(circleCode.Span);
+			_circlePixelShader = _device.CreatePixelShader(circlePixelCode.Span);
+			_circleLayout = _device.CreateInputLayout(
+				[
+					new InputElementDescription("POSITION", 0, Format.R32G32_Float, 0, 0),
+					new InputElementDescription("CORNER", 0, Format.R32G32_Float, 8, 0),
+				],
+				circleCode.Span);
 
 			_fillLayout = _device.CreateInputLayout(
 				[new InputElementDescription("POSITION", 0, Format.R32G32_Float, 0, 0)],
@@ -131,6 +145,11 @@ namespace NativeMaps.WinUI.Rendering
 			_claimSquare = _device.CreateDepthStencilState(StencilState(ComparisonFunction.Greater, StencilOperation.Replace));
 			// Drawing: only where the stencil holds this tile's own number.
 			_insideSquare = _device.CreateDepthStencilState(StencilState(ComparisonFunction.Equal, StencilOperation.Keep));
+			// Dots: anywhere, ignoring the stencil. Each dot comes only from the tile that owns its point, and is drawn whole
+			// even where it pokes over that tile's edge.
+			var anywhere = StencilState(ComparisonFunction.Always, StencilOperation.Keep);
+			anywhere.StencilEnable = false;
+			_anywhere = _device.CreateDepthStencilState(anywhere);
 
 			_rasterizer = _device.CreateRasterizerState(new RasterizerDescription(CullMode.None, FillMode.Solid)
 			{
@@ -243,6 +262,7 @@ namespace NativeMaps.WinUI.Rendering
 			DisposeTargets();
 			_swapChain?.Dispose();
 			_rasterizer.Dispose();
+			_anywhere.Dispose();
 			_insideSquare.Dispose();
 			_claimSquare.Dispose();
 			_noColor.Dispose();
@@ -250,8 +270,11 @@ namespace NativeMaps.WinUI.Rendering
 			_squareIndices.Dispose();
 			_squareVertices.Dispose();
 			_constants.Dispose();
+			_circleLayout.Dispose();
 			_lineLayout.Dispose();
 			_fillLayout.Dispose();
+			_circlePixelShader.Dispose();
+			_circleShader.Dispose();
 			_colorShader.Dispose();
 			_lineShader.Dispose();
 			_fillShader.Dispose();
@@ -446,7 +469,7 @@ namespace NativeMaps.WinUI.Rendering
 			for (var styleIndex = 0; styleIndex < style.Layers.Count; styleIndex++)
 			{
 				var layer = style.Layers[styleIndex];
-				if (layer.DrawsAboveLabels != aboveLabels || !layer.IsVisibleAt(zoom) || layer is not (FillStyleLayer or LineStyleLayer))
+				if (layer.DrawsAboveLabels != aboveLabels || !layer.IsVisibleAt(zoom) || layer is not (FillStyleLayer or LineStyleLayer or CircleStyleLayer))
 					continue;
 				var source = ((SourceStyleLayer)layer).Source;
 				if (!_frameTiles.TryGetValue(source, out var frameTiles) || frameTiles.Count == 0)
@@ -466,6 +489,7 @@ namespace NativeMaps.WinUI.Rendering
 						constants.Color = ToVector(fill.Color, fill.Opacity.Evaluate(zoom));
 						constants.HalfWidth = 0;
 						_context.VSSetShader(_fillShader);
+						_context.PSSetShader(_colorShader);
 						_context.IASetInputLayout(_fillLayout);
 						break;
 					case LineStyleLayer line:
@@ -473,12 +497,32 @@ namespace NativeMaps.WinUI.Rendering
 						constants.Color = ToVector(line.Color, line.Opacity.Evaluate(zoom));
 						constants.HalfWidth = (float)(line.OuterWidthAt(zoom) / 2);
 						_context.VSSetShader(_lineShader);
+						_context.PSSetShader(_colorShader);
 						_context.IASetInputLayout(_lineLayout);
 						break;
+					case CircleStyleLayer circle:
+					{
+						kind = TileMeshDrawKind.Circle;
+						var opacity = circle.Opacity.Evaluate(zoom);
+						constants.Color = ToVector(circle.Color, opacity);
+						constants.StrokeColor = ToVector(circle.StrokeColor, opacity);
+						constants.Radius = (float)Math.Max(0, circle.Radius.Evaluate(zoom));
+						constants.StrokeWidth = (float)Math.Max(0, circle.StrokeWidth.Evaluate(zoom));
+						_context.VSSetShader(_circleShader);
+						_context.PSSetShader(_circlePixelShader);
+						_context.IASetInputLayout(_circleLayout);
+						break;
+					}
 					default:
 						continue;
 				}
-				if (constants.Color.W <= 0 || (kind == TileMeshDrawKind.Line && constants.HalfWidth <= 0))
+				var invisible = kind switch
+				{
+					TileMeshDrawKind.Line => constants.Color.W <= 0 || constants.HalfWidth <= 0,
+					TileMeshDrawKind.Circle => (constants.Color.W <= 0 || constants.Radius <= 0) && (constants.StrokeColor.W <= 0 || constants.StrokeWidth <= 0),
+					_ => constants.Color.W <= 0,
+				};
+				if (invisible)
 					continue;
 
 				foreach (var frameTile in frameTiles)
@@ -490,17 +534,24 @@ namespace NativeMaps.WinUI.Rendering
 					constants.TileToClip = camera.GetTileToClip(frameTile.Visible, TileMesh.Extent);
 					constants.TileUnitsPerPixel = (float)camera.GetTileUnitsPerPixel(frameTile.Visible, TileMesh.Extent);
 					_context.UpdateSubresource(constants, _constants);
-					_context.OMSetDepthStencilState(_insideSquare, frameTile.StencilNumber);
 
-					if (kind == TileMeshDrawKind.Fill)
+					switch (kind)
 					{
-						_context.IASetVertexBuffer(0, gpu.FillVertices!, (uint)System.Runtime.CompilerServices.Unsafe.SizeOf<Vector2>());
-						_context.IASetIndexBuffer(gpu.FillIndices!, Format.R32_UInt, 0);
-					}
-					else
-					{
-						_context.IASetVertexBuffer(0, gpu.LineVertices!, (uint)GpuTile.LineVertexStride);
-						_context.IASetIndexBuffer(gpu.LineIndices!, Format.R32_UInt, 0);
+						case TileMeshDrawKind.Fill:
+							_context.OMSetDepthStencilState(_insideSquare, frameTile.StencilNumber);
+							_context.IASetVertexBuffer(0, gpu.FillVertices!, (uint)System.Runtime.CompilerServices.Unsafe.SizeOf<Vector2>());
+							_context.IASetIndexBuffer(gpu.FillIndices!, Format.R32_UInt, 0);
+							break;
+						case TileMeshDrawKind.Line:
+							_context.OMSetDepthStencilState(_insideSquare, frameTile.StencilNumber);
+							_context.IASetVertexBuffer(0, gpu.LineVertices!, (uint)GpuTile.LineVertexStride);
+							_context.IASetIndexBuffer(gpu.LineIndices!, Format.R32_UInt, 0);
+							break;
+						default:
+							_context.OMSetDepthStencilState(_anywhere, 0);
+							_context.IASetVertexBuffer(0, gpu.CircleVertices!, (uint)GpuTile.CircleVertexStride);
+							_context.IASetIndexBuffer(gpu.CircleIndices!, Format.R32_UInt, 0);
+							break;
 					}
 					_context.DrawIndexed((uint)draw.IndexCount, (uint)draw.IndexStart, 0);
 				}

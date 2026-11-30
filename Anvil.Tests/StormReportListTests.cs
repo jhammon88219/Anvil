@@ -29,6 +29,37 @@ namespace Anvil.Tests
 			Assert.Equal(string.Empty, R("torn", "1600").MagText);   // UNK says nothing
 		}
 
+		// The native map's card for a dot: the same wording as storm-reports.js popupContent.
+		[Fact]
+		public void Popup_WordsAReportLikeTheMapLibrePopup()
+		{
+			var properties = new System.Collections.Generic.Dictionary<string, object>
+			{
+				["kind"] = "torn", ["time"] = "2049", ["mag"] = "2", ["loc"] = "3 SSW Ash Valley",
+				["county"] = "Pawnee", ["st"] = "KS", ["com"] = "Tornado crossed the highway.",
+			};
+
+			var popup = StormReportPopup.For(properties, day: null);
+
+			Assert.Equal("Tornado · EF2", popup.Title);
+			Assert.Equal("#E51919", popup.ChipColor);
+			Assert.True(popup.ChipIsRound);
+			Assert.Equal(new[] { "3 SSW Ash Valley, Pawnee Co., KS", "20:49Z" }, popup.Facts.Select(f => f.Text));
+			Assert.All(popup.Facts, f => Assert.True(f.IsPlain));
+			Assert.Equal("Tornado crossed the highway.", popup.Body);
+			Assert.False(popup.HasSource);
+		}
+
+		[Fact]
+		public void Popup_LeavesOutWhatTheReportLacks()
+		{
+			var popup = StormReportPopup.For(new System.Collections.Generic.Dictionary<string, object> { ["kind"] = "hail", ["mag"] = "UNK" }, day: null);
+
+			Assert.Equal("Hail", popup.Title);
+			Assert.Empty(popup.Facts);
+			Assert.False(popup.HasBody);
+		}
+
 		[Fact]
 		public void Newest_IsOverTheConvectiveDay_SoEarlyMorningIsNewest()
 		{

@@ -13,7 +13,7 @@
 //   live; filters are remade only when the moment, the selection or the kinds change (see MainWindow.NativeMapAlerts.cs
 //   on why filters are kept).
 // • CLICK: the topmost discussion fill under the click, the most recently issued of several (discussions.js's rule),
-//   goes to Discussions.SelectByKey. Nothing else on the native map has a click yet, so there is nothing to yield to.
+//   goes to Discussions.SelectByKey, unless a storm report dot is under the click (it opens its card instead).
 // • NOT YET: the "MD 0647 · 95%" labels (NativeMaps labels points, not polygon areas, and has no text expressions), the
 //   pointer cursor over an area, and the reader's fly-to framing.
 
@@ -112,6 +112,9 @@ namespace Anvil
 			try
 			{
 				var hits = await view.QueryFeaturesAsync(e.Position);
+				// A storm report dot over the area takes the click (discussions.js YIELD_TO).
+				if (hits.Any(h => h.Source == NativeReportsSource))
+					return;
 				var picked = hits
 					.Where(h => h.Source == NativeDiscussionsSource && h.Layer is FillStyleLayer)
 					.OrderByDescending(h => h.Properties.TryGetValue("t0", out var t0) && t0 is long ms ? ms : 0)

@@ -19,8 +19,12 @@ namespace NativeMaps.Tests.Features
 			  {"type":"Feature","properties":{"key":"square","rank":2},"geometry":{"type":"Polygon","coordinates":[
 			    [[-90,-60],[90,-60],[90,60],[-90,60],[-90,-60]],
 			    [[-30,-20],[30,-20],[30,20],[-30,20],[-30,-20]]]}},
-			  {"type":"Feature","properties":{"key":"line"},"geometry":{"type":"LineString","coordinates":[[135,-60],[135,60]]}}]}
+			  {"type":"Feature","properties":{"key":"line"},"geometry":{"type":"LineString","coordinates":[[135,-60],[135,60]]}},
+			  {"type":"Feature","properties":{"key":"dot"},"geometry":{"type":"Point","coordinates":[-135,0]}}]}
 			""";
+
+		// Radius 6 and a 2 px ring: the dot reaches 8 px from its point.
+		private static readonly CircleStyleLayer Dot = new("dot", Source, Layer, ColorRgba.FromHex("#0f0"), 6) { StrokeWidth = 2 };
 
 		private static readonly FillStyleLayer Fill = new("fill", Source, Layer, ColorRgba.FromHex("#f00"));
 		private static readonly LineStyleLayer Line = new("line", Source, Layer, ColorRgba.FromHex("#00f"), 4);
@@ -62,6 +66,17 @@ namespace NativeMaps.Tests.Features
 			// Longitude 135 is 0.875 across. Half the 4 px width plus 3 px tolerance = 5 px = 5/512 of the tile.
 			Assert.Single(await FindAsync(0.875 + 4.0 / 512, 0.5, Line));
 			Assert.Empty(await FindAsync(0.875 + 7.0 / 512, 0.5, Line));
+		}
+
+		[Fact]
+		public async Task ADotIsHitWithinItsRadiusAndRingPlusTheTolerance()
+		{
+			// Longitude -135 is 0.125 across. 8 px reach plus 3 px tolerance = 11 px.
+			Assert.Equal("dot", Assert.Single(await FindAsync(0.125 + 10.0 / 512, 0.5, Dot)).Properties["key"]);
+			Assert.Empty(await FindAsync(0.125 + 12.0 / 512, 0.5, Dot));
+			// A dot layer ignores lines and polygons, and fills and lines ignore points.
+			Assert.Empty(await FindAsync(0.3, 0.5, Dot));
+			Assert.Empty(await FindAsync(0.125, 0.5, Fill, Line));
 		}
 
 		[Fact]

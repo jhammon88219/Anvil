@@ -62,7 +62,7 @@ namespace Anvil.ViewModels
 			new("SPC outlook", false),
 			new("Watches", true),
 			new("Warnings", true),
-			new("Storm reports", false),
+			new("Storm reports", true),
 			new("Storm cells", false),
 			new("Damage surveys", false),
 			new("Meso discussions", true),

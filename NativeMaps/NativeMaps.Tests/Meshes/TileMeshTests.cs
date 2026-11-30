@@ -76,6 +76,40 @@ namespace NativeMaps.Tests.Meshes
 		}
 
 		[Fact]
+		public void DotsGetOneSquareEach_OnlyForPointsInsideTheTile()
+		{
+			var tile = new MvtTileBuilder();
+			tile.Layer("places")
+				.Feature(MvtGeometryType.Point, GeometryCommands.Point(100, 200), 1, ("kind", "town"))
+				.Feature(MvtGeometryType.Point, GeometryCommands.Point(-30, 200), 2, ("kind", "town"))  // in the margin
+				.Feature(MvtGeometryType.Point, GeometryCommands.Point(300, 300), 3, ("kind", "city"))  // filtered out
+				.Feature(MvtGeometryType.LineString, GeometryCommands.Line((0, 0), (100, 0)), 4, ("kind", "town"));
+			var style = new MapStyle("dots",
+			[
+				new CircleStyleLayer("towns", Basemap, "places", Blue, 5) { Filter = Is("kind", "town") },
+			]);
+
+			var mesh = new TileMeshBuilder(style, Basemap).Build(Tile, MvtTile.Parse(tile.Build()));
+
+			Assert.Equal(new TileMeshDraw(0, TileMeshDrawKind.Circle, 0, 6), Assert.Single(mesh.Draws));
+			Assert.Equal(4, mesh.CircleVertices.Length);
+			Assert.All(mesh.CircleVertices.ToArray(), v => Assert.Equal(new Vector2(100, 200), v.Position));
+			Assert.Equal(new[] { new Vector2(-1, -1), new(1, -1), new(1, 1), new(-1, 1) }, mesh.CircleVertices.ToArray().Select(v => v.Corner));
+		}
+
+		[Fact]
+		public void ADotsColourSizeAndRingKeepTheMeshes_ButItsFilterDoesNot()
+		{
+			var filter = Is("kind", "town");
+			var built = new MapStyle("a", [new CircleStyleLayer("towns", Basemap, "places", Blue, 5) { Filter = filter }]);
+			var repainted = new MapStyle("b", [new CircleStyleLayer("towns", Basemap, "places", White, 8) { Filter = filter, StrokeWidth = 2, Opacity = 0.5 }]);
+			var refiltered = new MapStyle("c", [new CircleStyleLayer("towns", Basemap, "places", Blue, 5) { Filter = Is("kind", "city") }]);
+
+			Assert.True(TileMeshBuilder.BuildsSameMeshes(built, repainted, Basemap));
+			Assert.False(TileMeshBuilder.BuildsSameMeshes(built, refiltered, Basemap));
+		}
+
+		[Fact]
 		public void PolygonsWithHolesAndSeveralOuterRingsAreGroupedCorrectly()
 		{
 			var tile = new MvtTileBuilder();

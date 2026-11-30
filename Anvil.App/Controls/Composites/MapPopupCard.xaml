@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MapPopupCard — the card that opens where a map feature was clicked (the user's pick, option B "WinUI flyout", from
+     the 2026-11-30 mock-up). One card for every overlay with a popup; what it says is a MapPopup (Anvil.Core).
+
+       ┌──────────────────────────────────────┐
+       │ o  Tornado · EF2                [x]  │   chip: the feature's DATA colour, round for a dot
+       │    3 NE Norman, Cleveland Co., OK    │   facts: plain lines in secondary text, or
+       │    3:14 PM · May 20, 2013            │          Label  text rows (a 64 px label column)
+       ├──────────────────────────────────────┤
+       │ TORNADO CROSSED I-35 ...             │   body: scrolls past 120 px
+       │ Source line                          │
+       └─────────────────┬────────────────────┘
+                         v   the tip: its point is the card's BottomCenter, where the host places the feature
+
+     Placement over the map is the host's (NativeMapHost); this control only draws the card and asks to be closed. -->
+<UserControl x:Class="Anvil.Controls.Composites.MapPopupCard"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:models="using:Anvil.Models"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d">
+
+    <StackPanel Width="300">
+        <Border Background="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}"
+                BorderBrush="{ThemeResource SurfaceStrokeColorFlyoutBrush}" BorderThickness="1"
+                CornerRadius="{ThemeResource OverlayCornerRadius}">
+            <StackPanel>
+                <!-- Header: chip, title, close. -->
+                <Grid Padding="14,4,4,0" ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Width="12" Height="12" VerticalAlignment="Center"
+                            Background="{x:Bind ChipBrush(Popup.ChipColor), Mode=OneWay}"
+                            CornerRadius="{x:Bind ChipCorners(Popup.ChipIsRound), Mode=OneWay}"
+                            BorderBrush="#D9141414" BorderThickness="1"/>
+                    <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap"
+                               Style="{StaticResource BodyStrongTextStyle}"
+                               Text="{x:Bind Popup.Title, Mode=OneWay}"/>
+                    <Button Grid.Column="2" Width="32" Height="32" Padding="0" VerticalAlignment="Top"
+                            Background="Transparent" BorderThickness="0"
+                            AutomationProperties.Name="Close" ToolTipService.ToolTip="Close"
+                            Click="OnCloseClick">
+                        <Button.Resources>
+                            <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush"/>
+                            <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush"/>
+                        </Button.Resources>
+                        <FontIcon Glyph="&#xE711;" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    </Button>
+                </Grid>
+
+                <!-- Facts. -->
+                <ItemsControl Margin="14,2,14,10" ItemsSource="{x:Bind Popup.Facts, Mode=OneWay}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="models:MapPopupFact">
+                            <Grid ColumnSpacing="8" Margin="0,1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.ColumnSpan="2" TextWrapping="Wrap" Style="{StaticResource CaptionTextStyle}"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           Text="{x:Bind Text}" Visibility="{x:Bind IsPlain}"/>
+                                <TextBlock Width="64" Style="{StaticResource CaptionTextStyle}"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           Text="{x:Bind Label}" Visibility="{x:Bind HasLabel}"/>
+                                <TextBlock Grid.Column="1" TextWrapping="Wrap" Style="{StaticResource CaptionTextStyle}"
+                                           Text="{x:Bind Text}" Visibility="{x:Bind HasLabel}"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Body and source, under a divider. -->
+                <Border BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0"
+                        Padding="14,8,14,10"
+                        Visibility="{x:Bind ShowsFooter(Popup.HasBody, Popup.HasSource), Mode=OneWay}">
+                    <StackPanel Spacing="4">
+                        <ScrollViewer MaxHeight="120" VerticalScrollBarVisibility="Auto"
+                                      Visibility="{x:Bind Popup.HasBody, Mode=OneWay}">
+                            <TextBlock TextWrapping="Wrap" IsTextSelectionEnabled="True" Style="{StaticResource CaptionTextStyle}"
+                                       Text="{x:Bind Popup.Body, Mode=OneWay}"/>
+                        </ScrollViewer>
+                        <TextBlock Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   Text="{x:Bind Popup.Source, Mode=OneWay}"
+                                   Visibility="{x:Bind Popup.HasSource, Mode=OneWay}"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Border>
+
+        <!-- The tip, overlapping the card's bottom border by a pixel so the two read as one shape. -->
+        <Grid Width="18" Height="9" Margin="0,-1,0,0" HorizontalAlignment="Center">
+            <Polygon Points="0,0 18,0 9,9" Fill="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}"/>
+            <Polyline Points="0,0 9,9 18,0" Stroke="{ThemeResource SurfaceStrokeColorFlyoutBrush}" StrokeThickness="1"/>
+        </Grid>
+    </StackPanel>
+</UserControl>

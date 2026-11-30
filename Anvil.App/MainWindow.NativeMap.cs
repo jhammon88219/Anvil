@@ -20,9 +20,11 @@
 //   there in the same change that ports it. Overlays are appended to the basemap theme by ComposeNativeStyle, one
 //   partial file per family: MainWindow.NativeMapAlerts.cs (warnings + watches, NowCast + PastCast) and
 //   MainWindow.NativeMapDiscussions.cs (MDs/MPDs, with the first click on the native map) and
-//   MainWindow.NativeMapStates.cs (the CONUS / state mask, hover, click-to-isolate, framing) so far.
+//   MainWindow.NativeMapStates.cs (the CONUS / state mask, hover, click-to-isolate, framing) and
+//   MainWindow.NativeMapStormReports.cs (the report dots, with the map popup card NativeMapHost shows) so far.
 //
-// BACK OUT = delete this file, MainWindow.NativeMapAlerts.cs, MainWindow.NativeMapDiscussions.cs, MainWindow.NativeMapStates.cs, NativeMapHost.xaml(.cs), MapEngineViewModel.cs, MapCameraState.cs and every block tagged NATIVE-MAP (bolt-on) in
+// BACK OUT = delete this file, MainWindow.NativeMapAlerts.cs, MainWindow.NativeMapDiscussions.cs, MainWindow.NativeMapStates.cs,
+// MainWindow.NativeMapStormReports.cs, NativeMapHost.xaml(.cs), MapEngineViewModel.cs, MapCameraState.cs and every block tagged NATIVE-MAP (bolt-on) in
 // MainWindow.xaml(.cs), MapViewModel.cs, IMapService.cs, MapService.cs, map.js and DevSettingsTab.xaml.
 
 using System;
@@ -72,6 +74,7 @@ namespace Anvil
 			InitNativeAlerts();
 			InitNativeDiscussions();
 			InitNativeStates();
+			InitNativeStormReports();
 		}
 
 		// To NativeMaps: x:Load builds the view; this only reports whether it did. Back to MapLibre: put the WebView map
@@ -129,6 +132,7 @@ namespace Anvil
 				await StartNativeAlertsAsync(view);
 				await StartNativeDiscussionsAsync(view);
 				await StartNativeStatesAsync(view);
+				await StartNativeStormReportsAsync(view);
 				_logger.LogInformation("Map engine: NativeMaps ready. {Status}", ViewModel.MapEngine.Status);
 			}
 			catch (Exception ex)
@@ -175,6 +179,7 @@ namespace Anvil
 			StopNativeAlerts(view);
 			StopNativeDiscussions(view);
 			StopNativeStates(view);
+			StopNativeStormReports(view);
 			view.RemoveSource(ProtomapsTheme.SourceName);
 			(_nativeSource as IDisposable)?.Dispose();
 			_nativeSource = null;

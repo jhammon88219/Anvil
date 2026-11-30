@@ -395,7 +395,8 @@ namespace NativeMaps.WinUI
 		/// <summary>
 		/// The features drawn under <paramref name="position"/> (device-independent pixels on the view), topmost first: what
 		/// a click there landed on. Fills count when the point is inside; lines (and polygon outlines) when it is within
-		/// half their width plus <paramref name="tolerancePixels"/>. Labels are not counted. See <see cref="FeatureQuery"/>.
+		/// half their width plus <paramref name="tolerancePixels"/>; dots when it is within their radius and ring plus
+		/// <paramref name="tolerancePixels"/>. Labels are not counted. See <see cref="FeatureQuery"/>.
 		/// </summary>
 		/// <remarks>
 		/// Each source's tile under the point is read again from the source rather than kept in memory, so the answer is
@@ -432,6 +433,24 @@ namespace NativeMaps.WinUI
 			}
 			hits.Sort((a, b) => b.LayerIndex.CompareTo(a.LayerIndex));
 			return hits;
+		}
+
+		/// <summary>
+		/// Where <paramref name="location"/> is drawn on the view, in device-independent pixels, on the copy of the world
+		/// nearest the view's centre: for placing XAML (a popup, a marker) over the map. False when the location is behind
+		/// the camera, as ground far below the bottom edge of a tilted view can be. The point may lie outside the view.
+		/// </summary>
+		public bool TryLocationToPoint(GeoPoint location, out Windows.Foundation.Point position)
+		{
+			var world = WebMercator.ToWorld(location);
+			var x = world.X + Math.Round(Camera.CenterWorld.X - world.X);
+			if (Camera.TryWorldToScreen(new WorldPoint(x, world.Y), out var screenX, out var screenY))
+			{
+				position = new Windows.Foundation.Point(screenX, screenY);
+				return true;
+			}
+			position = default;
+			return false;
 		}
 
 		// The tile of this source the map is drawing at a point of the main world copy (the deepest, should several cover
