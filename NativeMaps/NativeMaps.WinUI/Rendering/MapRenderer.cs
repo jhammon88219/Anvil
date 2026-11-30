@@ -60,6 +60,7 @@ namespace NativeMaps.WinUI.Rendering
 		private readonly ID3D11InputLayout _lineLayout;
 		private readonly ID3D11InputLayout _circleLayout;
 		private readonly ID3D11PixelShader _lineDashShader;
+		private readonly ImageRenderer _images;
 		private readonly ID3D11VertexShader _fillPatternShader;
 		private readonly ID3D11PixelShader _hatchPixelShader;
 		private readonly ID3D11VertexShader _iconShader;
@@ -146,6 +147,7 @@ namespace NativeMaps.WinUI.Rendering
 				],
 				lineCode.Span);
 			_lineDashShader = _device.CreatePixelShader(Compiler.Compile(source, "LineDashPS", "Map.hlsl", "ps_5_0").Span);
+			_images = new ImageRenderer(_device, source);
 
 			_constants = _device.CreateBuffer(new BufferDescription(
 				(uint)System.Runtime.CompilerServices.Unsafe.SizeOf<DrawConstants>(), BindFlags.ConstantBuffer));
@@ -255,6 +257,7 @@ namespace NativeMaps.WinUI.Rendering
 			foreach (var source in sources)
 				CollectTiles(camera, source);
 
+			_images.BeginFrame();
 			SetCommonState();
 			DrawLayers(camera, style, aboveLabels: false);
 			DrawLabels(camera, style);
@@ -262,6 +265,7 @@ namespace NativeMaps.WinUI.Rendering
 			SetCommonState();
 			DrawLayers(camera, style, aboveLabels: true);
 			TrimGpuTiles();
+			_images.ReleaseUnused();
 
 			using (var backBuffer = _swapChain.GetBuffer<ID3D11Texture2D>(0))
 			{
@@ -298,6 +302,7 @@ namespace NativeMaps.WinUI.Rendering
 			_hatchPixelShader.Dispose();
 			_fillPatternShader.Dispose();
 			_lineDashShader.Dispose();
+			_images.Dispose();
 			_circleLayout.Dispose();
 			_lineLayout.Dispose();
 			_fillLayout.Dispose();
@@ -497,7 +502,21 @@ namespace NativeMaps.WinUI.Rendering
 			for (var styleIndex = 0; styleIndex < style.Layers.Count; styleIndex++)
 			{
 				var layer = style.Layers[styleIndex];
-				if (layer.DrawsAboveLabels != aboveLabels || !layer.IsVisibleAt(zoom) || layer is not (FillStyleLayer or LineStyleLayer or CircleStyleLayer or IconStyleLayer))
+				if (layer.DrawsAboveLabels != aboveLabels || !layer.IsVisibleAt(zoom))
+					continue;
+				if (layer is ImageStyleLayer { Image: { } image } imageLayer)
+				{
+					// Not tiled: drawn whole, anywhere (no tile squares to keep to).
+					var imageOpacity = (float)Math.Clamp(imageLayer.Opacity.Evaluate(zoom), 0, 1);
+					if (imageOpacity > 0)
+					{
+						_context.OMSetBlendState(_blend);
+						_context.OMSetDepthStencilState(_anywhere, 0);
+						_images.Draw(_context, camera, image, imageOpacity, _constants);
+					}
+					continue;
+				}
+				if (layer is not (FillStyleLayer or LineStyleLayer or CircleStyleLayer or IconStyleLayer))
 					continue;
 				var source = ((SourceStyleLayer)layer).Source;
 				if (!_frameTiles.TryGetValue(source, out var frameTiles) || frameTiles.Count == 0)

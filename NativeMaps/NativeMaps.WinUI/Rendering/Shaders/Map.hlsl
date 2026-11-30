@@ -204,6 +204,49 @@ float4 IconPS(IconOutput input) : SV_Target
     return input.Color;
 }
 
+// ── Images (ImageRenderer): a grid of one-byte codes coloured through a 256-colour palette, draped over a mesh ──
+
+// The codes, one per cell (R8_UNorm: code / 255), and the palette, 256 x 1, straight alpha.
+Texture2D<float> ImageCodes : register(t0);
+Texture2D<float4> ImagePalette : register(t1);
+
+struct ImageInput
+{
+    // The mesh point in world coordinates (0 to 1 across the Web Mercator world): TileToClip is set for the world tile.
+    float2 Position : POSITION;
+    // The place in the image it shows, 0 to 1 across and down.
+    float2 TexCoord : TEXCOORD;
+};
+
+struct ImageOutput
+{
+    float4 Position : SV_Position;
+    float2 TexCoord : TEXCOORD;
+};
+
+ImageOutput ImageVS(ImageInput input)
+{
+    ImageOutput output;
+    output.Position = mul(float4(input.Position, 0, 1), TileToClip);
+    output.TexCoord = input.TexCoord;
+    return output;
+}
+
+// The nearest cell's code, looked up in the palette: crisp cells, and a transparent palette entry draws nothing. Color.a
+// carries the layer's opacity. Premultiplied out, as every map shader.
+float4 ImagePS(ImageOutput input) : SV_Target
+{
+    uint width, height;
+    ImageCodes.GetDimensions(width, height);
+    int2 cell = clamp(int2(input.TexCoord * float2(width, height)), int2(0, 0), int2(width - 1, height - 1));
+    int code = (int)(ImageCodes.Load(int3(cell, 0)) * 255 + 0.5);
+    float4 color = ImagePalette.Load(int3(code, 0, 0));
+    if (color.a <= 0)
+        discard;
+    float alpha = color.a * Color.a;
+    return float4(color.rgb * alpha, alpha);
+}
+
 struct PatternOutput
 {
     float4 Position : SV_Position;

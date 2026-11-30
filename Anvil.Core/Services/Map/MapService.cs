@@ -32,6 +32,9 @@ namespace Anvil.Services
 		/// <summary>NATIVE-MAP (bolt-on): what the page knows about the range rings and ruler. See <see cref="MapScopeMirror"/>.</summary>
 		public MapScopeMirror Scope { get; } = new();
 
+		/// <summary>NATIVE-MAP (bolt-on): what the page has been told about the model field. See <see cref="MapModelFieldMirror"/>.</summary>
+		public MapModelFieldMirror ModelField { get; } = new();
+
 		/// <summary>Attaches the view that executes the JS commands. Called once at startup by the
 		/// composition root (MainWindow, which implements <see cref="IMapView"/>) right after the container
 		/// creates both — this breaks the MainWindow↔MapService constructor cycle.</summary>
@@ -248,18 +251,31 @@ namespace Anvil.Services
 		public Task ClearTropicalAsync() =>
 			_mapView.RunScriptAsync(Call("clearTropical"));
 
-		public Task SetModelFieldAsync(string descriptorJson) =>
-			_mapView.RunScriptAsync(Call("setModelField", descriptorJson));
+		// NATIVE-MAP (bolt-on): each model field call below also tells ModelField (the native map's copy) before the page.
+		public Task SetModelFieldAsync(string descriptorJson)
+		{
+			ModelField.SetField(descriptorJson);
+			return _mapView.RunScriptAsync(Call("setModelField", descriptorJson));
+		}
 
-		public Task SetModelFieldOpacityAsync(double opacity) =>
-			_mapView.RunScriptAsync(Call("setModelFieldOpacity", opacity));
+		public Task SetModelFieldOpacityAsync(double opacity)
+		{
+			ModelField.SetOpacity(opacity);
+			return _mapView.RunScriptAsync(Call("setModelFieldOpacity", opacity));
+		}
 
-		public Task ClearModelFieldAsync() =>
-			_mapView.RunScriptAsync(Call("clearModelField"));
+		public Task ClearModelFieldAsync()
+		{
+			ModelField.Clear();
+			return _mapView.RunScriptAsync(Call("clearModelField"));
+		}
 
-		public Task SetModelFieldPanesAsync(IReadOnlyList<int>? panes) =>
-			_mapView.RunScriptAsync(Call("setModelFieldPanes",
+		public Task SetModelFieldPanesAsync(IReadOnlyList<int>? panes)
+		{
+			ModelField.SetPanes(panes);
+			return _mapView.RunScriptAsync(Call("setModelFieldPanes",
 				panes is null ? "null" : "[" + string.Join(",", panes.Select(p => p.ToString(CultureInfo.InvariantCulture))) + "]"));
+		}
 
 		public Task SetPastAlertTimeAsync(long? timeMs) =>
 			_mapView.RunScriptAsync($"window.setPastAlertTime({timeMs?.ToString(CultureInfo.InvariantCulture) ?? "null"});");

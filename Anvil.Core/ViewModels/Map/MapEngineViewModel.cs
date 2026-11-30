@@ -67,7 +67,7 @@ namespace Anvil.ViewModels
 			new("Damage surveys", true),
 			new("Meso discussions", true),
 			new("Tropical", true),
-			new("Model field", false),
+			new("Model field", true),
 			new("Past alerts", true),
 			new("States + isolation", true),
 			new("County names", true),
