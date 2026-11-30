@@ -123,7 +123,7 @@
     <!-- The native C# map renderer (brings NativeMaps.Core), taken BY VERSION from LocalPackages in this repo (nuget.config),
          not from the NativeMaps repo, so Anvil builds on its own. Sits alongside the MapLibre/WebView2 map while the two
          map stacks are switchable. A newer NativeMaps = a newer version number here; see CLAUDE.md "Map engine". -->
-    <PackageReference Include="NativeMaps.WinUI" Version="0.1.0" />
+    <PackageReference Include="NativeMaps.WinUI" Version="0.1.1" />
   </ItemGroup>
 
   <ItemGroup>
