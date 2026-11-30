@@ -59,6 +59,9 @@ namespace NativeMaps.WinUI.Rendering
 		private readonly ID3D11InputLayout _fillLayout;
 		private readonly ID3D11InputLayout _lineLayout;
 		private readonly ID3D11InputLayout _circleLayout;
+		private readonly ID3D11VertexShader _iconShader;
+		private readonly ID3D11PixelShader _iconPixelShader;
+		private readonly ID3D11InputLayout _iconLayout;
 		private readonly ID3D11DepthStencilState _anywhere;
 		private readonly ID3D11Buffer _constants;
 		private readonly ID3D11Buffer _squareVertices;
@@ -114,6 +117,17 @@ namespace NativeMaps.WinUI.Rendering
 					new InputElementDescription("CORNER", 0, Format.R32G32_Float, 8, 0),
 				],
 				circleCode.Span);
+			var iconCode = Compiler.Compile(source, "IconVS", "Map.hlsl", "vs_5_0");
+			var iconPixelCode = Compiler.Compile(source, "IconPS", "Map.hlsl", "ps_5_0");
+			_iconShader = _device.CreateVertexShader(iconCode.Span);
+			_iconPixelShader = _device.CreatePixelShader(iconPixelCode.Span);
+			_iconLayout = _device.CreateInputLayout(
+				[
+					new InputElementDescription("POSITION", 0, Format.R32G32_Float, 0, 0),
+					new InputElementDescription("OFFSET", 0, Format.R32G32_Float, 8, 0),
+					new InputElementDescription("COLOR", 0, Format.R32G32B32A32_Float, 16, 0),
+				],
+				iconCode.Span);
 
 			_fillLayout = _device.CreateInputLayout(
 				[new InputElementDescription("POSITION", 0, Format.R32G32_Float, 0, 0)],
@@ -270,6 +284,9 @@ namespace NativeMaps.WinUI.Rendering
 			_squareIndices.Dispose();
 			_squareVertices.Dispose();
 			_constants.Dispose();
+			_iconLayout.Dispose();
+			_iconPixelShader.Dispose();
+			_iconShader.Dispose();
 			_circleLayout.Dispose();
 			_lineLayout.Dispose();
 			_fillLayout.Dispose();
@@ -469,7 +486,7 @@ namespace NativeMaps.WinUI.Rendering
 			for (var styleIndex = 0; styleIndex < style.Layers.Count; styleIndex++)
 			{
 				var layer = style.Layers[styleIndex];
-				if (layer.DrawsAboveLabels != aboveLabels || !layer.IsVisibleAt(zoom) || layer is not (FillStyleLayer or LineStyleLayer or CircleStyleLayer))
+				if (layer.DrawsAboveLabels != aboveLabels || !layer.IsVisibleAt(zoom) || layer is not (FillStyleLayer or LineStyleLayer or CircleStyleLayer or IconStyleLayer))
 					continue;
 				var source = ((SourceStyleLayer)layer).Source;
 				if (!_frameTiles.TryGetValue(source, out var frameTiles) || frameTiles.Count == 0)
@@ -513,6 +530,16 @@ namespace NativeMaps.WinUI.Rendering
 						_context.IASetInputLayout(_circleLayout);
 						break;
 					}
+					case IconStyleLayer icon:
+						kind = TileMeshDrawKind.Icon;
+						// The icon's own colours are in its vertices; the constant colour only carries the layer's opacity.
+						constants.Color = new Vector4(1, 1, 1, (float)Math.Clamp(icon.Opacity.Evaluate(zoom), 0, 1));
+						constants.IconOnScreen = icon.Alignment == IconAlignment.Viewport ? 1 : 0;
+						constants.ViewportSize = new Vector2((float)camera.ViewportWidth, (float)camera.ViewportHeight);
+						_context.VSSetShader(_iconShader);
+						_context.PSSetShader(_iconPixelShader);
+						_context.IASetInputLayout(_iconLayout);
+						break;
 					default:
 						continue;
 				}
@@ -547,10 +574,15 @@ namespace NativeMaps.WinUI.Rendering
 							_context.IASetVertexBuffer(0, gpu.LineVertices!, (uint)GpuTile.LineVertexStride);
 							_context.IASetIndexBuffer(gpu.LineIndices!, Format.R32_UInt, 0);
 							break;
-						default:
+						case TileMeshDrawKind.Circle:
 							_context.OMSetDepthStencilState(_anywhere, 0);
 							_context.IASetVertexBuffer(0, gpu.CircleVertices!, (uint)GpuTile.CircleVertexStride);
 							_context.IASetIndexBuffer(gpu.CircleIndices!, Format.R32_UInt, 0);
+							break;
+						default:
+							_context.OMSetDepthStencilState(_anywhere, 0);
+							_context.IASetVertexBuffer(0, gpu.IconVertices!, (uint)GpuTile.IconVertexStride);
+							_context.IASetIndexBuffer(gpu.IconIndices!, Format.R32_UInt, 0);
 							break;
 					}
 					_context.DrawIndexed((uint)draw.IndexCount, (uint)draw.IndexStart, 0);

@@ -52,7 +52,13 @@ namespace NativeMaps.Core.Meshes
 			CompareLayers(built, current, source, (a, b) =>
 				a.SourceLayer == b.SourceLayer
 				&& ReferenceEquals(a.Filter, b.Filter)
-				&& (a is FillStyleLayer or LineStyleLayer or CircleStyleLayer || a.Equals(b)));
+				&& a switch
+				{
+					FillStyleLayer or LineStyleLayer or CircleStyleLayer => true,
+					// An icon's shape, turn and shift are in the mesh; its opacity and alignment are applied when drawing.
+					IconStyleLayer icon => (icon with { Opacity = ((IconStyleLayer)b).Opacity, Alignment = ((IconStyleLayer)b).Alignment }).Equals(b),
+					_ => a.Equals(b),
+				});
 
 		/// <summary>
 		/// Whether <paramref name="current"/> reads this source with the same kinds of layer at the same positions as
@@ -106,6 +112,8 @@ namespace NativeMaps.Core.Meshes
 			var lineIndices = new List<uint>();
 			var circleVertices = new List<CircleVertex>();
 			var circleIndices = new List<uint>();
+			var iconVertices = new List<PlacedIconVertex>();
+			var iconIndices = new List<uint>();
 			var draws = new List<TileMeshDraw>();
 			var labels = new List<TileLabel>();
 			var lineLabels = new List<TileLineLabel>();
@@ -160,11 +168,59 @@ namespace NativeMaps.Core.Meshes
 							draws.Add(new TileMeshDraw(styleIndex, TileMeshDrawKind.Circle, start, circleIndices.Count - start));
 						break;
 					}
+					case IconStyleLayer icon:
+					{
+						var layer = vectorTile.GetLayer(icon.SourceLayer);
+						if (layer == null)
+							break;
+						var start = iconIndices.Count;
+						AddIcons(layer, icon, iconVertices, iconIndices);
+						if (iconIndices.Count > start)
+							draws.Add(new TileMeshDraw(styleIndex, TileMeshDrawKind.Icon, start, iconIndices.Count - start));
+						break;
+					}
 				}
 			}
 
 			return new TileMesh(tile, fillVertices.ToArray(), fillIndices.ToArray(), lineVertices.ToArray(), lineIndices.ToArray(),
-				circleVertices.ToArray(), circleIndices.ToArray(), draws.ToArray(), labels.ToArray(), lineLabels.ToArray());
+				circleVertices.ToArray(), circleIndices.ToArray(), iconVertices.ToArray(), iconIndices.ToArray(),
+				draws.ToArray(), labels.ToArray(), lineLabels.ToArray());
+		}
+
+		// The layer's icon at each point of each matching point feature, shifted and turned for that feature. Only points
+		// inside the tile, as for dots: icons are drawn whole, unclipped, by the tile that owns their point.
+		private void AddIcons(MvtLayer layer, IconStyleLayer style, List<PlacedIconVertex> vertices, List<uint> indices)
+		{
+			var scale = (float)TileMesh.Extent / layer.Extent;
+			var icon = style.Icon;
+			if (icon.Indices.Count == 0)
+				return;
+			foreach (var feature in layer.Features)
+			{
+				if (feature.GeometryType != MvtGeometryType.Point || (style.Filter != null && !style.Filter.Matches(feature)))
+					continue;
+				var degrees = 0.0;
+				if (style.RotationProperty != null && feature.TryGetProperty(style.RotationProperty, out var value) && value.TryGetDouble(out var turn))
+					degrees = turn;
+				var (sin, cos) = MathF.SinCos((float)(degrees * Math.PI / 180));
+				feature.DecodeGeometry(_geometry);
+				foreach (var point in _geometry.Points)
+				{
+					var position = new Vector2(point.X * scale, point.Y * scale);
+					if (position.X < 0 || position.Y < 0 || position.X >= TileMesh.Extent || position.Y >= TileMesh.Extent)
+						continue;
+					var first = (uint)vertices.Count;
+					foreach (var corner in icon.Vertices)
+					{
+						// Clockwise on a y-down plane: x right, y down.
+						var shifted = corner.Offset + style.Offset;
+						var turned = new Vector2(shifted.X * cos - shifted.Y * sin, shifted.X * sin + shifted.Y * cos);
+						vertices.Add(new PlacedIconVertex(position, turned, corner.Color));
+					}
+					foreach (var index in icon.Indices)
+						indices.Add(first + index);
+				}
+			}
 		}
 
 		// One square (four corners, two triangles) per point of each matching point feature. Only points inside the tile

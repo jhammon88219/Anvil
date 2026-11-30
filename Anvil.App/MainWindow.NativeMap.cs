@@ -22,11 +22,13 @@
 //   MainWindow.NativeMapDiscussions.cs (MDs/MPDs, with the first click on the native map) and
 //   MainWindow.NativeMapStates.cs (the CONUS / state mask, hover, click-to-isolate, framing) and
 //   MainWindow.NativeMapStormReports.cs (the report dots, with the map popup card NativeMapHost shows),
-//   MainWindow.NativeMapDamageSurveys.cs and MainWindow.NativeMapTropical.cs (both with cards) so far. Clicks on any of
-//   them go through ONE handler, MainWindow.NativeMapClicks.cs, which picks who answers.
+//   MainWindow.NativeMapDamageSurveys.cs, MainWindow.NativeMapTropical.cs and MainWindow.NativeMapStormCells.cs (all with
+//   cards; cells with NativeMaps icons) so far. Clicks on any of them go through ONE handler, MainWindow.NativeMapClicks.cs,
+//   which picks who answers.
 //
 // BACK OUT = delete this file, MainWindow.NativeMapAlerts.cs, MainWindow.NativeMapDiscussions.cs, MainWindow.NativeMapStates.cs,
 // MainWindow.NativeMapStormReports.cs, MainWindow.NativeMapDamageSurveys.cs, MainWindow.NativeMapTropical.cs,
+// MainWindow.NativeMapStormCells.cs,
 // MainWindow.NativeMapClicks.cs, NativeMapHost.xaml(.cs), MapEngineViewModel.cs, MapCameraState.cs and every block tagged NATIVE-MAP (bolt-on) in
 // MainWindow.xaml(.cs), MapViewModel.cs, IMapService.cs, MapService.cs, map.js and DevSettingsTab.xaml.
 
@@ -80,6 +82,7 @@ namespace Anvil
 			InitNativeStormReports();
 			InitNativeDamageSurveys();
 			InitNativeTropical();
+			InitNativeStormCells();
 		}
 
 		// To NativeMaps: x:Load builds the view; this only reports whether it did. Back to MapLibre: put the WebView map
@@ -140,6 +143,7 @@ namespace Anvil
 				await StartNativeStormReportsAsync(view);
 				await StartNativeDamageSurveysAsync(view);
 				await StartNativeTropicalAsync(view);
+				StartNativeStormCells(view);
 				StartNativeClicks(view);
 				_logger.LogInformation("Map engine: NativeMaps ready. {Status}", ViewModel.MapEngine.Status);
 			}
@@ -190,6 +194,7 @@ namespace Anvil
 			StopNativeStormReports(view);
 			StopNativeDamageSurveys(view);
 			StopNativeTropical(view);
+			StopNativeStormCells(view);
 			StopNativeClicks(view);
 			view.RemoveSource(ProtomapsTheme.SourceName);
 			(_nativeSource as IDisposable)?.Dispose();

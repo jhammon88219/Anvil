@@ -19,8 +19,11 @@ namespace NativeMaps.Core.Meshes
 		public const uint Extent = 4096;
 
 		internal TileMesh(TileCoord tile, Vector2[] fillVertices, uint[] fillIndices, LineVertex[] lineVertices, uint[] lineIndices,
-			CircleVertex[] circleVertices, uint[] circleIndices, TileMeshDraw[] draws, TileLabel[] labels, TileLineLabel[] lineLabels)
+			CircleVertex[] circleVertices, uint[] circleIndices, PlacedIconVertex[] iconVertices, uint[] iconIndices,
+			TileMeshDraw[] draws, TileLabel[] labels, TileLineLabel[] lineLabels)
 		{
+			IconVertices = iconVertices;
+			IconIndices = iconIndices;
 			Tile = tile;
 			FillVertices = fillVertices;
 			FillIndices = fillIndices;
@@ -49,6 +52,12 @@ namespace NativeMaps.Core.Meshes
 		/// <summary>Two triangles per dot.</summary>
 		public ReadOnlyMemory<uint> CircleIndices { get; }
 
+		/// <summary>Every corner of every icon placed in this tile, for icon style layers; only icons whose point lies inside it.</summary>
+		public ReadOnlyMemory<PlacedIconVertex> IconVertices { get; }
+
+		/// <summary>The icons' triangles.</summary>
+		public ReadOnlyMemory<uint> IconIndices { get; }
+
 		public IReadOnlyList<TileMeshDraw> Draws { get; }
 
 		/// <summary>The point labels the tile could show, for its symbol style layers. Placement each frame picks which to draw.</summary>
@@ -62,10 +71,11 @@ namespace NativeMaps.Core.Meshes
 		/// <summary>Roughly how much memory the mesh holds, for sizing caches.</summary>
 		public long ByteSize =>
 			(long)FillVertices.Length * Unsafe.SizeOf<Vector2>() + (long)LineVertices.Length * Unsafe.SizeOf<LineVertex>() +
-			(long)CircleVertices.Length * Unsafe.SizeOf<CircleVertex>() +
-			((long)FillIndices.Length + LineIndices.Length + CircleIndices.Length) * sizeof(uint) + Labels.Count * 64L + LineLabels.Sum(l => 64L + l.Path.Count * 8L);
+			(long)CircleVertices.Length * Unsafe.SizeOf<CircleVertex>() + (long)IconVertices.Length * Unsafe.SizeOf<PlacedIconVertex>() +
+			((long)FillIndices.Length + LineIndices.Length + CircleIndices.Length + IconIndices.Length) * sizeof(uint) +
+			Labels.Count * 64L + LineLabels.Sum(l => 64L + l.Path.Count * 8L);
 
 		/// <summary>A mesh with nothing to draw: the archive has no such tile, or none of its features are styled.</summary>
-		public static TileMesh Empty(TileCoord tile) => new(tile, [], [], [], [], [], [], [], [], []);
+		public static TileMesh Empty(TileCoord tile) => new(tile, [], [], [], [], [], [], [], [], [], [], []);
 	}
 }

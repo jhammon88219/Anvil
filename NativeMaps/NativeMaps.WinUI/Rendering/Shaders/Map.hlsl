@@ -23,6 +23,14 @@ cbuffer DrawConstants : register(b0)
 
     // The dot's ring colour, straight alpha (opacity already folded into A).
     float4 StrokeColor;
+
+    // The view's size in device-independent pixels, for icons that stand upright on the screen.
+    float2 ViewportSize;
+
+    // 1 for icons upright on the screen, 0 for icons lying on the map. Unused by everything else.
+    float IconOnScreen;
+
+    float Padding;
 };
 
 struct FillInput
@@ -89,12 +97,52 @@ float4 CirclePS(CircleOutput input) : SV_Target
     float distance = length(input.Offset);
     float smoothing = max(fwidth(distance), 0.0001);
     float outer = 1 - smoothstep(Radius + StrokeWidth - smoothing * 0.5, Radius + StrokeWidth + smoothing * 0.5, distance);
-    float4 color = Color;
+    // Blended premultiplied, so a see-through fill (a ring alone) fades its inner edge cleanly instead of darkening it.
+    float4 fill = float4(Color.rgb * Color.a, Color.a);
+    float4 color = fill;
     if (StrokeWidth > 0)
     {
         float inner = 1 - smoothstep(Radius - smoothing * 0.5, Radius + smoothing * 0.5, distance);
-        color = lerp(StrokeColor, Color, inner);
+        color = lerp(float4(StrokeColor.rgb * StrokeColor.a, StrokeColor.a), fill, inner);
     }
-    float alpha = color.a * outer;
-    return float4(color.rgb * alpha, alpha);
+    return color * outer;
+}
+
+struct IconInput
+{
+    float2 Position : POSITION;
+    // The corner's place in pixels from the point, already shifted and turned (see PlacedIconVertex in Core).
+    float2 Offset : OFFSET;
+    float4 Color : COLOR;
+};
+
+struct IconOutput
+{
+    float4 Position : SV_Position;
+    float4 Color : COLOR;
+};
+
+// An icon corner: on the map, its offset is laid on the ground (north up) like a line's width; on the screen, the point
+// is projected first and the offset added in screen pixels, so the icon stands upright and keeps its size at any tilt.
+IconOutput IconVS(IconInput input)
+{
+    IconOutput output;
+    if (IconOnScreen > 0.5)
+    {
+        float4 anchor = mul(float4(input.Position, 0, 1), TileToClip);
+        anchor.xy += float2(input.Offset.x, -input.Offset.y) * 2 / ViewportSize * anchor.w;
+        output.Position = anchor;
+    }
+    else
+    {
+        output.Position = mul(float4(input.Position + input.Offset * TileUnitsPerPixel, 0, 1), TileToClip);
+    }
+    // Color.a holds the layer's opacity.
+    output.Color = float4(input.Color.rgb * input.Color.a, input.Color.a) * Color.a;
+    return output;
+}
+
+float4 IconPS(IconOutput input) : SV_Target
+{
+    return input.Color;
 }

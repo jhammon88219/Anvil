@@ -3,9 +3,9 @@
 // ONE click handler for every overlay that reacts to a click on the native map, so they cannot race: it asks once what
 // is under the click and gives it to the first overlay in MapLibre's yield order, smallest mark first:
 //
-//     storm report dot  >  damage survey mark  >  meso discussion area  >  tropical zone  >  nothing (closes the card)
+//     storm report dot  >  storm cell  >  damage survey mark  >  meso discussion area  >  tropical zone  >  nothing (closes)
 //
-// (storm-reports.js, damage-surveys.js REPORT_LAYERS, discussions.js and tropical.js YIELD_TO.) Any click on the map
+// (storm-cells.js and damage-surveys.js REPORT_LAYERS, discussions.js and tropical.js YIELD_TO.) Any click on the map
 // closes an open card unless it opens another, as MapLibre's closeOnClick does. The state isolation's click is apart
 // (MainWindow.NativeMapStates.cs): it only acts while armed, when the other overlays' clicks are not the point.
 
@@ -35,6 +35,8 @@ namespace Anvil
 				if (!ReferenceEquals(NativeMapHost.View, view)) return;
 				if (NativeStormReportCard(hits) is { } report)
 					NativeMapHost.ShowPopup(report.At, report.Popup);
+				else if (NativeStormCellCard(hits) is { } cell)
+					NativeMapHost.ShowPopup(cell.At, cell.Popup);
 				else if (NativeDamageSurveyCard(hits) is { } survey)
 					NativeMapHost.ShowPopup(e.Location, survey);
 				else if (SelectNativeDiscussion(hits))

@@ -28,6 +28,11 @@ namespace NativeMaps.WinUI.Rendering
 				CircleVertices = device.CreateBuffer(mesh.CircleVertices.Span, BindFlags.VertexBuffer);
 				CircleIndices = device.CreateBuffer(mesh.CircleIndices.Span, BindFlags.IndexBuffer);
 			}
+			if (!mesh.IconIndices.IsEmpty)
+			{
+				IconVertices = device.CreateBuffer(mesh.IconVertices.Span, BindFlags.VertexBuffer);
+				IconIndices = device.CreateBuffer(mesh.IconIndices.Span, BindFlags.IndexBuffer);
+			}
 		}
 
 		public TileMesh Mesh { get; }
@@ -44,6 +49,10 @@ namespace NativeMaps.WinUI.Rendering
 
 		public ID3D11Buffer? CircleIndices { get; }
 
+		public ID3D11Buffer? IconVertices { get; }
+
+		public ID3D11Buffer? IconIndices { get; }
+
 		/// <summary>The last frame this tile was drawn in; the least recently drawn tiles are released first.</summary>
 		public long LastUsedFrame { get; set; }
 
@@ -51,8 +60,12 @@ namespace NativeMaps.WinUI.Rendering
 
 		public static int CircleVertexStride => System.Runtime.CompilerServices.Unsafe.SizeOf<CircleVertex>();
 
+		public static int IconVertexStride => System.Runtime.CompilerServices.Unsafe.SizeOf<PlacedIconVertex>();
+
 		public void Dispose()
 		{
+			IconVertices?.Dispose();
+			IconIndices?.Dispose();
 			CircleVertices?.Dispose();
 			CircleIndices?.Dispose();
 			FillVertices?.Dispose();

@@ -330,6 +330,8 @@ namespace Anvil.ViewModels
 				_ = _mapService.SetStormCellScanAsync(ms);
 			}
 
+			RaiseDisplayedScan();
+
 			var cells = scan?.Cells ?? (IReadOnlyList<StormCell>)Array.Empty<StormCell>();
 			CellCount = cells.Count;
 			TvsCount = cells.Count(StormCellThresholds.IsTvs);
@@ -356,7 +358,31 @@ namespace Anvil.ViewModels
 			_scanIndex = -1;
 			_pushedScanMs = null;
 			CellCount = TvsCount = MesoCount = HailCount = 0;
+			RaiseDisplayedScan();
 			await _mapService.ClearStormCellsAsync();
+		}
+
+		// ── NATIVE-MAP (bolt-on) hooks: what MainWindow.NativeMapStormCells.cs needs to draw the same scan ──
+
+		// What DisplayedScan was last raised for, so a frame that keeps the same scan raises nothing.
+		private (IReadOnlyList<StormCellScan> Scans, int Index) _raisedScan = (Array.Empty<StormCellScan>(), -1);
+
+		/// <summary>Every scan of the loaded window, oldest first (empty when none is loaded).</summary>
+		public IReadOnlyList<StormCellScan> Scans => _scans;
+
+		/// <summary>Which of <see cref="Scans"/> the map shows for the displayed frame; -1 for none.</summary>
+		public int DisplayedScanIndex => _loadedKey is null ? -1 : _scanIndex;
+
+		/// <summary>The loaded radar site's id ("KTLX"), for the cell card's source line; empty when none is loaded.</summary>
+		public string LoadedSite => _loadedKey?.Site ?? string.Empty;
+
+		// Raised as DisplayedScanIndex when the scan on show, or the scans themselves, changed.
+		private void RaiseDisplayedScan()
+		{
+			var now = (_scans, DisplayedScanIndex);
+			if (ReferenceEquals(now.Item1, _raisedScan.Scans) && now.Item2 == _raisedScan.Index) { return; }
+			_raisedScan = now;
+			OnPropertyChanged(nameof(DisplayedScanIndex));
 		}
 	}
 }

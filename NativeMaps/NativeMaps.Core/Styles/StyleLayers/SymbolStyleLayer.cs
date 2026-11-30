@@ -1,5 +1,26 @@
+using System.Numerics;
+
 namespace NativeMaps.Core.Styles.StyleLayers
 {
+	/// <summary>Which part of a point label sits on its point (MapLibre's text-anchor).</summary>
+	public enum LabelAnchor
+	{
+		/// <summary>The middle of the text.</summary>
+		Center,
+
+		/// <summary>The middle of the top edge: the text hangs below the point.</summary>
+		Top,
+
+		/// <summary>The middle of the bottom edge: the text stands above the point.</summary>
+		Bottom,
+
+		/// <summary>The middle of the left edge: the text runs to the right of the point.</summary>
+		Left,
+
+		/// <summary>The middle of the right edge: the text ends at the point.</summary>
+		Right,
+	}
+
 	/// <summary>
 	/// Writes text labels from one tile layer: centred on point features (town names from "places") or along line
 	/// features (street names from "roads"), depending on <see cref="Placement"/>. Labels keep their size and stay
@@ -40,6 +61,19 @@ namespace NativeMaps.Core.Styles.StyleLayers
 
 		/// <summary>Space kept clear around the label, in pixels, so neighbouring labels do not touch. It may change with zoom.</summary>
 		public ZoomValue Padding { get; init; } = 2;
+
+		/// <summary>For point labels: which part of the text sits on the point. Centred by default.</summary>
+		public LabelAnchor Anchor { get; init; } = LabelAnchor.Center;
+
+		/// <summary>For point labels: a shift on screen from the anchored place, in pixels (x right, y down).</summary>
+		public Vector2 Offset { get; init; }
+
+		/// <summary>
+		/// For point labels: placed even where they overlap other labels, and never keeping others out (MapLibre's
+		/// text-allow-overlap with text-ignore-placement). For data marks that must always show, such as a storm's name
+		/// beside it. False by default: labels that collide are left out.
+		/// </summary>
+		public bool AllowOverlap { get; init; }
 
 		/// <summary>Points (the default) or along lines.</summary>
 		public SymbolPlacement Placement { get; init; } = SymbolPlacement.Point;

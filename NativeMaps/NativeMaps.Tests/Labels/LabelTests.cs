@@ -122,6 +122,39 @@ namespace NativeMaps.Tests.Labels
 			Assert.Equal(10, placed.Size);
 		}
 
+		private static IReadOnlyList<PlacedLabel> PlaceTowns(SymbolStyleLayer towns, TileMesh mesh) =>
+			new LabelPlacer(new FakeTextEngine()).Place(Camera(), new MapStyle("towns", [towns, Style.Layers[1]]), [(Tile, mesh)]);
+
+		[Fact]
+		public void AnAnchoredLabelSitsBesideItsPoint_ShiftedByItsOffset()
+		{
+			var mesh = Mesh(new TileLabel(0, "Tulsa", At(500, 400), 5));
+			var towns = (SymbolStyleLayer)Style.Layers[0];
+
+			// Left: the text starts at the point (plus the shift), centred down.
+			var left = Assert.Single(PlaceTowns(towns with { Anchor = LabelAnchor.Left, Offset = new Vector2(23, 0) }, mesh));
+			Assert.Equal(523, left.OriginX, 3);
+			Assert.Equal(400 - 5 + 8, left.BaselineY, 3);
+
+			// Top: the text hangs below the point, centred across.
+			var top = Assert.Single(PlaceTowns(towns with { Anchor = LabelAnchor.Top, Offset = new Vector2(0, 9) }, mesh));
+			Assert.Equal(500 - 12.5, top.OriginX, 3);
+			Assert.Equal(400 + 9 + 8, top.BaselineY, 3);
+
+			// Right and bottom: the text ends at the point, or stands on it.
+			Assert.Equal(500 - 25, Assert.Single(PlaceTowns(towns with { Anchor = LabelAnchor.Right }, mesh)).OriginX, 3);
+			Assert.Equal(400 - 10 + 8, Assert.Single(PlaceTowns(towns with { Anchor = LabelAnchor.Bottom }, mesh)).BaselineY, 3);
+		}
+
+		[Fact]
+		public void OverlappingLabelsThatAllowItAreAllPlaced()
+		{
+			var mesh = Mesh(new TileLabel(0, "Norman", At(500, 500), 7), new TileLabel(0, "Moore", At(505, 503), 4));
+			var towns = (SymbolStyleLayer)Style.Layers[0];
+
+			Assert.Equal(2, PlaceTowns(towns with { AllowOverlap = true }, mesh).Count);
+		}
+
 		[Fact]
 		public void LabelsFarApartAreAllPlaced()
 		{

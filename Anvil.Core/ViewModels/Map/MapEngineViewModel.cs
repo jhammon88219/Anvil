@@ -63,7 +63,7 @@ namespace Anvil.ViewModels
 			new("Watches", true),
 			new("Warnings", true),
 			new("Storm reports", true),
-			new("Storm cells", false),
+			new("Storm cells", true),
 			new("Damage surveys", true),
 			new("Meso discussions", true),
 			new("Tropical", true),

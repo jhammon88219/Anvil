@@ -98,7 +98,9 @@ namespace NativeMaps.Core.Labels
 				{
 					if (symbol.Placement == SymbolPlacement.Line && RepeatsNearby(candidate, symbol.Spacing))
 						continue;
-					if (!_grid.TryInsertAll(candidate.Boxes))
+					// An overlapping point label is placed whatever is there, and takes no room from later labels.
+					var overlaps = symbol.AllowOverlap && symbol.Placement == SymbolPlacement.Point;
+					if (!overlaps && !_grid.TryInsertAll(candidate.Boxes))
 						continue;
 					_placed.Add(candidate.Label);
 					if (symbol.Placement == SymbolPlacement.Line)
@@ -126,13 +128,26 @@ namespace NativeMaps.Core.Labels
 					var shaped = Shape(label.Text, symbol.Font);
 					var textWidth = shaped.Width * size;
 					var textHeight = (shaped.Ascent + shaped.Descent) * size;
-					var box = new ScreenBox(x - textWidth / 2 - margin, y - textHeight / 2 - margin, x + textWidth / 2 + margin, y + textHeight / 2 + margin);
+
+					// The text box's top-left corner, from the anchor and the shift. The baseline is the box top plus the ascent.
+					var left = symbol.Anchor switch
+					{
+						LabelAnchor.Left => x,
+						LabelAnchor.Right => x - textWidth,
+						_ => x - textWidth / 2,
+					} + symbol.Offset.X;
+					var top = symbol.Anchor switch
+					{
+						LabelAnchor.Top => y,
+						LabelAnchor.Bottom => y - textHeight,
+						_ => y - textHeight / 2,
+					} + symbol.Offset.Y;
+					var box = new ScreenBox(left - margin, top - margin, left + textWidth + margin, top + textHeight + margin);
 					if (box.Right < 0 || box.Bottom < 0 || box.Left > width || box.Top > height)
 						continue;
 
-					// Centred on the point: the text box's middle sits on it, so the baseline is the box top plus the ascent.
-					var baseline = y - textHeight / 2 + shaped.Ascent * size;
-					var placed = new PlacedLabel(symbol, shaped, (float)(x - textWidth / 2), (float)baseline, (float)size);
+					var baseline = top + shaped.Ascent * size;
+					var placed = new PlacedLabel(symbol, shaped, (float)left, (float)baseline, (float)size);
 					_candidates.Add(new Candidate(placed, [box], label.SortKey, DistanceFromCenter(camera, x, y), label.Text, new Vector2((float)x, (float)y)));
 				}
 			}

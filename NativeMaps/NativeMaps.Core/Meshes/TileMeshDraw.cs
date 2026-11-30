@@ -1,11 +1,12 @@
 namespace NativeMaps.Core.Meshes
 {
-	/// <summary>Whether a draw uses the fill, line or circle buffers of a <see cref="TileMesh"/>.</summary>
+	/// <summary>Whether a draw uses the fill, line, circle or icon buffers of a <see cref="TileMesh"/>.</summary>
 	public enum TileMeshDrawKind
 	{
 		Fill,
 		Line,
 		Circle,
+		Icon,
 	}
 
 	/// <summary>
