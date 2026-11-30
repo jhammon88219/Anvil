@@ -59,6 +59,8 @@ namespace NativeMaps.WinUI.Rendering
 		private readonly ID3D11InputLayout _fillLayout;
 		private readonly ID3D11InputLayout _lineLayout;
 		private readonly ID3D11InputLayout _circleLayout;
+		private readonly ID3D11VertexShader _fillPatternShader;
+		private readonly ID3D11PixelShader _hatchPixelShader;
 		private readonly ID3D11VertexShader _iconShader;
 		private readonly ID3D11PixelShader _iconPixelShader;
 		private readonly ID3D11InputLayout _iconLayout;
@@ -117,6 +119,9 @@ namespace NativeMaps.WinUI.Rendering
 					new InputElementDescription("CORNER", 0, Format.R32G32_Float, 8, 0),
 				],
 				circleCode.Span);
+			// A hatched fill reads the same vertices as a solid one (POSITION only), so it shares the fill input layout.
+			_fillPatternShader = _device.CreateVertexShader(Compiler.Compile(source, "FillPatternVS", "Map.hlsl", "vs_5_0").Span);
+			_hatchPixelShader = _device.CreatePixelShader(Compiler.Compile(source, "HatchPS", "Map.hlsl", "ps_5_0").Span);
 			var iconCode = Compiler.Compile(source, "IconVS", "Map.hlsl", "vs_5_0");
 			var iconPixelCode = Compiler.Compile(source, "IconPS", "Map.hlsl", "ps_5_0");
 			_iconShader = _device.CreateVertexShader(iconCode.Span);
@@ -287,6 +292,8 @@ namespace NativeMaps.WinUI.Rendering
 			_iconLayout.Dispose();
 			_iconPixelShader.Dispose();
 			_iconShader.Dispose();
+			_hatchPixelShader.Dispose();
+			_fillPatternShader.Dispose();
 			_circleLayout.Dispose();
 			_lineLayout.Dispose();
 			_fillLayout.Dispose();
@@ -499,14 +506,19 @@ namespace NativeMaps.WinUI.Rendering
 				_context.OMSetBlendState(_blend);
 
 				TileMeshDrawKind kind;
+				FillHatch? hatch = null;
 				switch (layer)
 				{
 					case FillStyleLayer fill:
 						kind = TileMeshDrawKind.Fill;
 						constants.Color = ToVector(fill.Color, fill.Opacity.Evaluate(zoom));
 						constants.HalfWidth = 0;
-						_context.VSSetShader(_fillShader);
-						_context.PSSetShader(_colorShader);
+						hatch = fill.Hatch is { Lines: not HatchLines.None, TileSize: > 0, LineWidth: > 0 } ? fill.Hatch : null;
+						constants.PatternTile = hatch?.TileSize ?? 0;
+						constants.PatternWidth = hatch?.LineWidth ?? 0;
+						constants.PatternLines = hatch is null ? 0 : (float)(int)hatch.Lines;
+						_context.VSSetShader(hatch is null ? _fillShader : _fillPatternShader);
+						_context.PSSetShader(hatch is null ? _colorShader : _hatchPixelShader);
 						_context.IASetInputLayout(_fillLayout);
 						break;
 					case LineStyleLayer line:
@@ -560,6 +572,8 @@ namespace NativeMaps.WinUI.Rendering
 
 					constants.TileToClip = camera.GetTileToClip(frameTile.Visible, TileMesh.Extent);
 					constants.TileUnitsPerPixel = (float)camera.GetTileUnitsPerPixel(frameTile.Visible, TileMesh.Extent);
+					if (hatch != null)
+						constants.PatternOrigin = PatternOrigin(camera, frameTile.Visible, hatch.TileSize);
 					_context.UpdateSubresource(constants, _constants);
 
 					switch (kind)
@@ -602,6 +616,19 @@ namespace NativeMaps.WinUI.Rendering
 			}
 			var labels = _labelPlacer.Place(camera, style, _labelTiles);
 			_textRenderer.Draw(_context, labels, _glyphAtlas, _textEngine, camera.ViewportWidth, camera.ViewportHeight, _pixelWidth / camera.ViewportWidth);
+		}
+
+		// Where a tile's top-left corner falls in a hatch pattern: its place in map pixels at this zoom, modulo the repeat.
+		// Worked out here in doubles, so the shader adds only a small number and the lines join exactly across tile seams
+		// at any zoom.
+		private static Vector2 PatternOrigin(MapCamera camera, VisibleTile visible, float repeat)
+		{
+			var tilesPerSide = (double)(1L << visible.Tile.Z);
+			var worldSize = camera.WorldSize;
+			var x = (visible.Tile.X + visible.WorldCopy * tilesPerSide) / tilesPerSide * worldSize;
+			var y = visible.Tile.Y / tilesPerSide * worldSize;
+			static double Wrap(double value, double repeat) => value - Math.Floor(value / repeat) * repeat;
+			return new Vector2((float)Wrap(x, repeat), (float)Wrap(y, repeat));
 		}
 
 		private static bool TryFindDraw(TileMesh mesh, int styleIndex, out TileMeshDraw draw)

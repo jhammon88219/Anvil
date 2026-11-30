@@ -26,6 +26,9 @@ namespace Anvil.Services
 		/// </summary>
 		public MapMarkersMirror Markers { get; } = new();
 
+		/// <summary>NATIVE-MAP (bolt-on): what the page has been told about the SPC outlook. See <see cref="MapOutlookMirror"/>.</summary>
+		public MapOutlookMirror Outlook { get; } = new();
+
 		/// <summary>Attaches the view that executes the JS commands. Called once at startup by the
 		/// composition root (MainWindow, which implements <see cref="IMapView"/>) right after the container
 		/// creates both — this breaks the MainWindow↔MapService constructor cycle.</summary>
@@ -63,21 +66,37 @@ namespace Anvil.Services
 			_mapView.RunScriptAsync(Call("setPaneLayout", columns, rows, gutterPx));
 
 		// SPC outlooks load the GeoJSON from the product's local cache URL.
-		public Task ShowOutlookAsync(SpcOutlookProduct product) =>
-			_mapView.RunScriptAsync(Call("showOutlook", product.LocalUrl));
+		// NATIVE-MAP (bolt-on): each outlook call below also tells Outlook (the native map's copy) before the page.
+		public Task ShowOutlookAsync(SpcOutlookProduct product)
+		{
+			Outlook.Show(product.LocalUrl);
+			return _mapView.RunScriptAsync(Call("showOutlook", product.LocalUrl));
+		}
 
-		public Task ClearOutlookAsync() =>
-			_mapView.RunScriptAsync(Call("clearOutlook"));
+		public Task ClearOutlookAsync()
+		{
+			Outlook.Clear();
+			return _mapView.RunScriptAsync(Call("clearOutlook"));
+		}
 
-		public Task SetOutlookOpacityAsync(double opacity) =>
-			_mapView.RunScriptAsync(Call("setOutlookOpacity", opacity));
+		public Task SetOutlookOpacityAsync(double opacity)
+		{
+			Outlook.SetOpacity(opacity);
+			return _mapView.RunScriptAsync(Call("setOutlookOpacity", opacity));
+		}
 
-		public Task SetOutlookHatchingAsync(bool visible, double opacity) =>
-			_mapView.RunScriptAsync(Call("setOutlookHatching", visible, opacity));
+		public Task SetOutlookHatchingAsync(bool visible, double opacity)
+		{
+			Outlook.SetHatching(visible, opacity);
+			return _mapView.RunScriptAsync(Call("setOutlookHatching", visible, opacity));
+		}
 
 		// null clears — written out, not passed through Call's params (a null there is the whole array).
-		public Task ShowOutlookPreviousAsync(string? url) =>
-			_mapView.RunScriptAsync(url is null ? "window.showOutlookPrevious(null);" : Call("showOutlookPrevious", url));
+		public Task ShowOutlookPreviousAsync(string? url)
+		{
+			Outlook.ShowPrevious(url);
+			return _mapView.RunScriptAsync(url is null ? "window.showOutlookPrevious(null);" : Call("showOutlookPrevious", url));
+		}
 
 		// SPC watch boxes: point the page at the cached watch GeoJSON, and toggle the layers.
 		public Task SetWatchSourceAsync(string url) =>

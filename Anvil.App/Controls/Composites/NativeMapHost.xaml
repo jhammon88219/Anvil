@@ -64,6 +64,9 @@
                 <SolidColorBrush x:Key="MapPlaceChipTextBrush" Color="#FFFFFFFF"/>
                 <SolidColorBrush x:Key="MapPlaceChipBrush" Color="#D90A0C10"/>
                 <SolidColorBrush x:Key="MapPlaceChipEdgeBrush" Color="#40FFFFFF"/>
+                <!-- outlook.css, dark: SPC's "no risk areas" sentence and its halo. -->
+                <SolidColorBrush x:Key="MapOutlookNoteBrush" Color="#FFF2F2F2"/>
+                <SolidColorBrush x:Key="MapOutlookNoteHaloBrush" Color="#FF000000"/>
             </ResourceDictionary>
             <ResourceDictionary x:Key="Light">
                 <SolidColorBrush x:Key="MapMarkerInkBrush" Color="#FF1668C9"/>
@@ -71,6 +74,8 @@
                 <SolidColorBrush x:Key="MapPlaceChipTextBrush" Color="#FF101010"/>
                 <SolidColorBrush x:Key="MapPlaceChipBrush" Color="#EBFAFAFA"/>
                 <SolidColorBrush x:Key="MapPlaceChipEdgeBrush" Color="#2E000000"/>
+                <SolidColorBrush x:Key="MapOutlookNoteBrush" Color="#FF1A1A1A"/>
+                <SolidColorBrush x:Key="MapOutlookNoteHaloBrush" Color="#FFFFFFFF"/>
             </ResourceDictionary>
         </ResourceDictionary.ThemeDictionaries>
       </ResourceDictionary>
@@ -164,6 +169,37 @@
                     </ItemsControl>
 
                     <nativemaps:MapItemsPanel>
+                        <!-- SPC's "no risk areas" sentence (outlook.js), verbatim, across CONUS; over the site keys and
+                             never taking a click. The halo is four offset copies under the words. -->
+                        <Grid IsHitTestVisible="False"
+                              nativemaps:MapItemsPanel.Longitude="-97.5" nativemaps:MapItemsPanel.Latitude="38.5"
+                              Visibility="{x:Bind HasText(OutlookNote), Mode=OneWay}">
+                            <Grid.Resources>
+                                <Style x:Key="OutlookNoteTextStyle" TargetType="TextBlock" BasedOn="{StaticResource DisplayTextStyle}">
+                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                    <Setter Property="TextWrapping" Value="NoWrap"/>
+                                </Style>
+                            </Grid.Resources>
+                            <TextBlock Style="{StaticResource OutlookNoteTextStyle}" Text="{x:Bind OutlookNote, Mode=OneWay}"
+                                       Foreground="{ThemeResource MapOutlookNoteHaloBrush}">
+                                <TextBlock.RenderTransform><TranslateTransform X="-2"/></TextBlock.RenderTransform>
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource OutlookNoteTextStyle}" Text="{x:Bind OutlookNote, Mode=OneWay}"
+                                       Foreground="{ThemeResource MapOutlookNoteHaloBrush}">
+                                <TextBlock.RenderTransform><TranslateTransform X="2"/></TextBlock.RenderTransform>
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource OutlookNoteTextStyle}" Text="{x:Bind OutlookNote, Mode=OneWay}"
+                                       Foreground="{ThemeResource MapOutlookNoteHaloBrush}">
+                                <TextBlock.RenderTransform><TranslateTransform Y="-2"/></TextBlock.RenderTransform>
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource OutlookNoteTextStyle}" Text="{x:Bind OutlookNote, Mode=OneWay}"
+                                       Foreground="{ThemeResource MapOutlookNoteHaloBrush}">
+                                <TextBlock.RenderTransform><TranslateTransform Y="2"/></TextBlock.RenderTransform>
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource OutlookNoteTextStyle}" Text="{x:Bind OutlookNote, Mode=OneWay}"
+                                       Foreground="{ThemeResource MapOutlookNoteBrush}"/>
+                        </Grid>
+
                         <!-- The SEARCH PIN: a teardrop whose tip is on the place, its name in a chip to the right. -->
                         <Grid x:Name="PlacePin" Width="28" Height="38"
                               nativemaps:MapItemsPanel.Longitude="{x:Bind PlaceLongitude(Markers.Place), Mode=OneWay}"

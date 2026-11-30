@@ -5,7 +5,7 @@ namespace NativeMaps.WinUI.Rendering
 {
 	/// <summary>
 	/// The per-draw values the shaders read (cbuffer DrawConstants in Map.hlsl). The field order and sizes must match
-	/// the HLSL exactly; the total (144 bytes) is a multiple of 16, as Direct3D requires for constant buffers.
+	/// the HLSL exactly; the total (176 bytes) is a multiple of 16, as Direct3D requires for constant buffers.
 	/// </summary>
 	[StructLayout(LayoutKind.Sequential)]
 	internal struct DrawConstants
@@ -20,5 +20,10 @@ namespace NativeMaps.WinUI.Rendering
 		public Vector2 ViewportSize;
 		public float IconOnScreen;
 		public float Padding;
+		public Vector2 PatternOrigin;
+		public float PatternTile;
+		public float PatternWidth;
+		public float PatternLines;
+		public Vector3 Padding2;
 	}
 }

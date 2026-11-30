@@ -31,6 +31,14 @@ cbuffer DrawConstants : register(b0)
     float IconOnScreen;
 
     float Padding;
+
+    // A hatched fill's pattern: where this tile's corner falls in the pattern (map pixels, modulo the repeat), the repeat
+    // and line width in pixels, and which lines (HatchLines: 1 "/", 2 "\", 4 dashed "/"). Unused by everything else.
+    float2 PatternOrigin;
+    float PatternTile;
+    float PatternWidth;
+    float PatternLines;
+    float3 Padding2;
 };
 
 struct FillInput
@@ -145,4 +153,57 @@ IconOutput IconVS(IconInput input)
 float4 IconPS(IconOutput input) : SV_Target
 {
     return input.Color;
+}
+
+struct PatternOutput
+{
+    float4 Position : SV_Position;
+    // The point in the hatch pattern, in map pixels from a corner of the pattern: continuous across tiles, so the lines
+    // run on from one tile into the next and stay put as the view pans.
+    float2 Pattern : PATTERN;
+};
+
+PatternOutput FillPatternVS(FillInput input)
+{
+    PatternOutput output;
+    output.Position = mul(float4(input.Position, 0, 1), TileToClip);
+    output.Pattern = input.Position / TileUnitsPerPixel + PatternOrigin;
+    return output;
+}
+
+// How much of a line a pixel is: full within half the width of its centre, faded over about a pixel at the edge.
+float LineInk(float distance)
+{
+    float smoothing = max(fwidth(distance), 0.0001);
+    float halfWidth = PatternWidth * 0.5;
+    return 1 - smoothstep(halfWidth - smoothing * 0.5, halfWidth + smoothing * 0.5, distance);
+}
+
+// The hatch in the layer colour, nothing between the lines (FillHatch.Inks in Core is the same pattern, unsmoothed).
+float4 HatchPS(PatternOutput input) : SV_Target
+{
+    static const float Root2 = 1.41421356;
+    float tile = PatternTile;
+    float2 q = input.Pattern - floor(input.Pattern / tile) * tile;
+    uint lines = (uint)(PatternLines + 0.5);
+    float ink = 0;
+    if ((lines & 1u) != 0)
+    {
+        float along = q.x + q.y;
+        ink = max(ink, LineInk(abs(along - round(along / tile) * tile) / Root2));
+    }
+    if ((lines & 2u) != 0)
+    {
+        float along = q.x - q.y;
+        ink = max(ink, LineInk(abs(along - round(along / tile) * tile) / Root2));
+    }
+    if ((lines & 4u) != 0)
+    {
+        // The tile's rising diagonal, in two dashes (9-41% and 59-91% of the way along it).
+        float u = (q.x - q.y + tile) / (2 * tile);
+        float dashed = (u >= 0.09 && u <= 0.41) || (u >= 0.59 && u <= 0.91) ? 1 : 0;
+        ink = max(ink, dashed * LineInk(abs(q.x + q.y - tile) / Root2));
+    }
+    float alpha = Color.a * ink;
+    return float4(Color.rgb * alpha, alpha);
 }

@@ -57,6 +57,18 @@ namespace Anvil.Controls.Composites
 		public static readonly DependencyProperty MarkersProperty =
 			DependencyProperty.Register(nameof(Markers), typeof(MapMarkersMirror), typeof(NativeMapHost), new PropertyMetadata(null));
 
+		/// <summary>SPC's sentence for an outlook with no risk areas, shown across CONUS; null for none.</summary>
+		public string? OutlookNote
+		{
+			get => (string?)GetValue(OutlookNoteProperty);
+			set => SetValue(OutlookNoteProperty, value);
+		}
+
+		public static readonly DependencyProperty OutlookNoteProperty =
+			DependencyProperty.Register(nameof(OutlookNote), typeof(string), typeof(NativeMapHost), new PropertyMetadata(null));
+
+		public Visibility HasText(string? text) => string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
+
 		/// <summary>A site key's name (or glyph) was clicked: load that site. The argument is its id.</summary>
 		public event EventHandler<string>? SiteKeyLoadRequested;
 
