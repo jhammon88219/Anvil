@@ -12,8 +12,8 @@
 //   The moment (the displayed frame in PastCast, now in NowCast), the selection, the kind ticks and the opacity re-style
 //   live; filters are remade only when the moment, the selection or the kinds change (see MainWindow.NativeMapAlerts.cs
 //   on why filters are kept).
-// • CLICK: the topmost discussion fill under the click, the most recently issued of several (discussions.js's rule),
-//   goes to Discussions.SelectByKey, unless a storm report dot is under the click (it opens its card instead).
+// • CLICK (MainWindow.NativeMapClicks.cs): the topmost discussion fill under the click, the most recently issued of
+//   several (discussions.js's rule), goes to Discussions.SelectByKey, unless a report dot or a survey mark is under it.
 // • NOT YET: the "MD 0647 · 95%" labels (NativeMaps labels points, not polygon areas, and has no text expressions), the
 //   pointer cursor over an area, and the reader's fly-to framing.
 
@@ -25,6 +25,7 @@ using System.Threading.Tasks;
 using Anvil.Models;
 using Anvil.ViewModels;
 using Microsoft.Extensions.Logging;
+using NativeMaps.Core.Features;
 using NativeMaps.Core.Sources.GeoJson;
 using NativeMaps.Core.Styles;
 using NativeMaps.Core.Styles.StyleLayers;
@@ -67,15 +68,10 @@ namespace Anvil
 		private async Task StartNativeDiscussionsAsync(NativeMapView view)
 		{
 			view.AddSource(NativeDiscussionsSource, _nativeDiscussions);
-			view.MapClicked += OnNativeMapClickedForDiscussions;
 			await ReadNativeDiscussionsAsync();
 		}
 
-		private void StopNativeDiscussions(NativeMapView view)
-		{
-			view.MapClicked -= OnNativeMapClickedForDiscussions;
-			view.RemoveSource(NativeDiscussionsSource);
-		}
+		private void StopNativeDiscussions(NativeMapView view) => view.RemoveSource(NativeDiscussionsSource);
 
 		// The page loads https://<discussions host>/<file>; the same file sits in MesoDiscussionService's cache folder.
 		private async Task ReadNativeDiscussionsAsync()
@@ -106,27 +102,18 @@ namespace Anvil
 			}
 		}
 
-		private async void OnNativeMapClickedForDiscussions(object? sender, MapPointerEventArgs e)
+		// For the shared click (MainWindow.NativeMapClicks.cs): opens the discussion under the click in the reader, the
+		// most recently issued of several. False when the click is not on one.
+		private bool SelectNativeDiscussion(IReadOnlyList<FeatureHit> hits)
 		{
-			if (sender is not NativeMapView view) return;
-			try
-			{
-				var hits = await view.QueryFeaturesAsync(e.Position);
-				// A storm report dot over the area takes the click (discussions.js YIELD_TO).
-				if (hits.Any(h => h.Source == NativeReportsSource))
-					return;
-				var picked = hits
-					.Where(h => h.Source == NativeDiscussionsSource && h.Layer is FillStyleLayer)
-					.OrderByDescending(h => h.Properties.TryGetValue("t0", out var t0) && t0 is long ms ? ms : 0)
-					.Select(h => h.Properties.TryGetValue("key", out var key) ? key as string : null)
-					.FirstOrDefault(key => !string.IsNullOrEmpty(key));
-				if (picked != null)
-					ViewModel.Discussions.SelectByKey(picked);
-			}
-			catch (Exception ex)
-			{
-				_logger.LogWarning(ex, "NativeMaps discussion click failed");
-			}
+			var picked = hits
+				.Where(h => h.Source == NativeDiscussionsSource && h.Layer is FillStyleLayer)
+				.OrderByDescending(h => h.Properties.TryGetValue("t0", out var t0) && t0 is long ms ? ms : 0)
+				.Select(h => h.Properties.TryGetValue("key", out var key) ? key as string : null)
+				.FirstOrDefault(key => !string.IsNullOrEmpty(key));
+			if (picked is null) return false;
+			ViewModel.Discussions.SelectByKey(picked);
+			return true;
 		}
 
 		// discussions.js's five layers minus the labels: per shown kind a fill and an outline, then the selected one's

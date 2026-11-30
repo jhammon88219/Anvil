@@ -11,8 +11,8 @@
 // • WHEN: the file is read on view load and whenever DataUrl is raised (a new day, or a live refresh rewriting it). The
 //   ticks, the mode and the opacity re-style live. All three layers are always present; an unticked type gets a filter
 //   that matches nothing, so a tick only re-filters in place (no blink), as MainWindow.NativeMapDiscussions.cs does.
-// • CLICK: the topmost dot under the click opens its card; a click anywhere else closes the card (MapLibre's
-//   closeOnClick). The list's row click flies there and opens the same card (storm-reports.js focus).
+// • CLICK (MainWindow.NativeMapClicks.cs, which every other overlay yields to for a dot): the topmost dot under the
+//   click opens its card. The list's row click flies there and opens the same card (storm-reports.js focus).
 // • The card closes when the day changes, since its report may be gone.
 
 using System;
@@ -25,6 +25,7 @@ using Anvil.Models;
 using Anvil.ViewModels;
 using Microsoft.Extensions.Logging;
 using NativeMaps.Core.Cameras;
+using NativeMaps.Core.Features;
 using NativeMaps.Core.Sources.GeoJson;
 using NativeMaps.Core.Styles;
 using NativeMaps.Core.Styles.StyleLayers;
@@ -79,15 +80,10 @@ namespace Anvil
 		private async Task StartNativeStormReportsAsync(NativeMapView view)
 		{
 			view.AddSource(NativeReportsSource, _nativeReports);
-			view.MapClicked += OnNativeMapClickedForStormReports;
 			await ReadNativeReportsAsync();
 		}
 
-		private void StopNativeStormReports(NativeMapView view)
-		{
-			view.MapClicked -= OnNativeMapClickedForStormReports;
-			view.RemoveSource(NativeReportsSource);
-		}
+		private void StopNativeStormReports(NativeMapView view) => view.RemoveSource(NativeReportsSource);
 
 		// The page loads https://stormreports/<file>; the same file sits in StormReportService's cache folder.
 		private async Task ReadNativeReportsAsync()
@@ -149,27 +145,14 @@ namespace Anvil
 			return features;
 		}
 
-		private async void OnNativeMapClickedForStormReports(object? sender, MapPointerEventArgs e)
+		// For the shared click (MainWindow.NativeMapClicks.cs): the topmost report dot under the click, as its card and the
+		// dot's own point (the tip sits on the dot, not where the click landed). Null when no dot was hit. FeatureHit
+		// carries properties only, so the point comes from the file's features (same kind, time, place and remark).
+		private (GeoPoint At, MapPopup Popup)? NativeStormReportCard(IReadOnlyList<FeatureHit> hits)
 		{
-			if (sender is not NativeMapView view) return;
-			try
-			{
-				var hits = await view.QueryFeaturesAsync(e.Position);
-				var hit = hits.FirstOrDefault(h => h.Source == NativeReportsSource && h.Layer is CircleStyleLayer);
-				if (hit is null)
-				{
-					NativeMapHost.ClosePopup();
-					return;
-				}
-				// The dot's own point, not the click: the tip should sit on the dot. FeatureHit carries properties only,
-				// so the point comes from the file's features (same kind, time and place); the click if none matches.
-				var at = FindNativeReport(hit.Properties)?.At ?? e.Location;
-				NativeMapHost.ShowPopup(at, StormReportPopup.For(hit.Properties, ViewModel.StormReports.LoadedDay));
-			}
-			catch (Exception ex)
-			{
-				_logger.LogWarning(ex, "NativeMaps storm report click failed");
-			}
+			var hit = hits.FirstOrDefault(h => h.Source == NativeReportsSource && h.Layer is CircleStyleLayer);
+			if (hit is null || FindNativeReport(hit.Properties) is not { } report) return null;
+			return (report.At, StormReportPopup.For(hit.Properties, ViewModel.StormReports.LoadedDay));
 		}
 
 		private (GeoPoint At, Dictionary<string, object> Properties)? FindNativeReport(IReadOnlyDictionary<string, object> properties)

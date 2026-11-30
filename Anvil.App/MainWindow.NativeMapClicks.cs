@@ -1,0 +1,53 @@
+// ===== NATIVE-MAP (bolt-on) map clicks, 2026-11-30 — part of MainWindow.NativeMap.cs's bolt-on =====
+//
+// ONE click handler for every overlay that reacts to a click on the native map, so they cannot race: it asks once what
+// is under the click and gives it to the first overlay in MapLibre's yield order, smallest mark first:
+//
+//     storm report dot  >  damage survey mark  >  meso discussion area  >  tropical zone  >  nothing (closes the card)
+//
+// (storm-reports.js, damage-surveys.js REPORT_LAYERS, discussions.js and tropical.js YIELD_TO.) Any click on the map
+// closes an open card unless it opens another, as MapLibre's closeOnClick does. The state isolation's click is apart
+// (MainWindow.NativeMapStates.cs): it only acts while armed, when the other overlays' clicks are not the point.
+
+using System;
+using System.Collections.Generic;
+using Anvil.Models;
+using Microsoft.Extensions.Logging;
+using NativeMaps.Core.Features;
+using NativeMaps.WinUI;
+using NativeMapView = NativeMaps.WinUI.MapView;
+
+namespace Anvil
+{
+	public sealed partial class MainWindow
+	{
+		// From OnNativeMapViewLoaded / Unloaded.
+		private void StartNativeClicks(NativeMapView view) => view.MapClicked += OnNativeMapClicked;
+
+		private void StopNativeClicks(NativeMapView view) => view.MapClicked -= OnNativeMapClicked;
+
+		private async void OnNativeMapClicked(object? sender, MapPointerEventArgs e)
+		{
+			if (sender is not NativeMapView view) return;
+			try
+			{
+				var hits = await view.QueryFeaturesAsync(e.Position);
+				if (!ReferenceEquals(NativeMapHost.View, view)) return;
+				if (NativeStormReportCard(hits) is { } report)
+					NativeMapHost.ShowPopup(report.At, report.Popup);
+				else if (NativeDamageSurveyCard(hits) is { } survey)
+					NativeMapHost.ShowPopup(e.Location, survey);
+				else if (SelectNativeDiscussion(hits))
+					NativeMapHost.ClosePopup();
+				else if (NativeTropicalCard(hits) is { } tropical)
+					NativeMapHost.ShowPopup(e.Location, tropical);
+				else
+					NativeMapHost.ClosePopup();
+			}
+			catch (Exception ex)
+			{
+				_logger.LogWarning(ex, "NativeMaps click failed");
+			}
+		}
+	}
+}

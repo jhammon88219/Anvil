@@ -254,15 +254,16 @@ namespace Anvil
 			}
 		}
 
-		// The basemap theme with Anvil's overlays appended after it, bottom to top: discussions (big areas), the alerts,
-		// then the state isolation's hover, mask and outline, which cover everything, and the storm report dots over even
-		// those (MainWindow.NativeMapDiscussions.cs, MainWindow.NativeMapStates.cs and MainWindow.NativeMapStormReports.cs
-		// have those layers).
+		// The basemap theme with Anvil's overlays appended after it, bottom to top: tropical zones and discussions (big
+		// areas), the alerts, the damage surveys, then the state isolation's hover, mask and outline, which cover
+		// everything, and the storm report dots over even those (each family's MainWindow.NativeMap*.cs has its layers).
 		private NativeMapStyle ComposeNativeStyle()
 		{
 			var basemap = NativeStyleFor(ViewModel.SelectedStyle);
-			var overlays = NativeDiscussionLayers()
+			var overlays = NativeTropicalLayers()
+				.Concat(NativeDiscussionLayers())
 				.Concat(_nativeAlerts.SelectMany(o => o.Layers()))
+				.Concat(NativeDamageSurveyLayers())
 				.Concat(NativeStateLayers(basemap))
 				.Concat(NativeStormReportLayers())
 				.ToList();

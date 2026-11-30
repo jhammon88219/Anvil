@@ -30,11 +30,21 @@ namespace Anvil.Models
 		public bool HasSource => Source.Length > 0;
 	}
 
-	/// <summary>One line of a <see cref="MapPopup"/>: a plain fact, or a labelled one ("Hail  70% severe").</summary>
-	public sealed record MapPopupFact(string Text, string Label = "")
+	/// <summary>
+	/// One line of a <see cref="MapPopup"/>: a plain fact (secondary text), a labelled one ("Hail  70% severe"), or one
+	/// led by a colour chip ("[] Storm Surge Watch": another product at the same spot).
+	/// </summary>
+	/// <param name="ChipColor">"#RRGGBB" for a chip before the text; empty for none.</param>
+	public sealed record MapPopupFact(string Text, string Label = "", string ChipColor = "")
 	{
 		public bool HasLabel => Label.Length > 0;
 
-		public bool IsPlain => Label.Length == 0;
+		public bool HasChip => ChipColor.Length > 0;
+
+		/// <summary>Neither a label nor a chip: the line is drawn in secondary text across the card.</summary>
+		public bool IsPlain => !HasLabel && !HasChip;
+
+		/// <summary>A label or a chip leads it: the text is drawn in primary text after them.</summary>
+		public bool IsLed => !IsPlain;
 	}
 }

@@ -308,6 +308,7 @@ namespace Anvil.ViewModels
 			TrackCount = result.Tracks;
 			PointCount = result.Points;
 			_loadedWindow = window;
+			SetDataUrl(_surveyService.LocalUrl(window.Start, window.End));
 			await _mapService.SetDamageSurveysSourceAsync(_surveyService.LocalUrl(window.Start, window.End));
 			await PushKindsAsync();
 			await _mapService.SetDamageSurveysOpacityAsync(_opacity);
@@ -319,7 +320,21 @@ namespace Anvil.ViewModels
 		private async Task ClearOverlayAsync()
 		{
 			_loadedWindow = null;
+			SetDataUrl(null);
 			await _mapService.ClearDamageSurveysAsync();
+		}
+
+		// ── NATIVE-MAP (bolt-on) hook: what MainWindow.NativeMapDamageSurveys.cs needs to draw the same marks ──
+
+		private string? _dataUrl;
+
+		/// <summary>The window's file the map draws (DamageSurveyService.LocalUrl), null when none. Raised on every push.</summary>
+		public string? DataUrl => _dataUrl;
+
+		private void SetDataUrl(string? url)
+		{
+			_dataUrl = url;
+			OnPropertyChanged(nameof(DataUrl));
 		}
 	}
 }

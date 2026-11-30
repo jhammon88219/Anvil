@@ -270,6 +270,7 @@ namespace Anvil.ViewModels
 			_loadedKey = key;
 			_zones = fetch.Zones;
 			_storms = fetch.Storms;
+			SetDataUrl(fetch.Url);
 			await _mapService.SetTropicalSourceAsync(fetch.Url);
 			await PushKindsAsync();
 			await _mapService.SetTropicalOpacityAsync(_opacity);
@@ -282,6 +283,7 @@ namespace Anvil.ViewModels
 		{
 			if (!force && t == _moment) { return; }
 			_moment = t;
+			OnPropertyChanged(nameof(Moment));
 			if (_isMapReady) { _ = _mapService.SetTropicalTimeAsync(t?.ToUnixTimeMilliseconds()); }
 
 			var live = _loadedKey is { Live: true };
@@ -309,7 +311,25 @@ namespace Anvil.ViewModels
 			_zones = Array.Empty<TropicalZone>();
 			_storms = new Dictionary<string, string>();
 			foreach (var k in Kinds) { k.Count = 0; }
+			SetDataUrl(null);
 			await _mapService.ClearTropicalAsync();
+		}
+
+		// ── NATIVE-MAP (bolt-on) hooks: what MainWindow.NativeMapTropical.cs needs to draw the same zones ──
+
+		private string? _dataUrl;
+
+		/// <summary>The file the map draws (TropicalService's), null when none. Raised on EVERY push: a live refresh
+		/// rewrites the same file.</summary>
+		public string? DataUrl => _dataUrl;
+
+		/// <summary>The moment the zones are shown for: PastCast's displayed frame, or null = live (every zone in effect).</summary>
+		public DateTimeOffset? Moment => _loadedKey is { Live: true } ? null : _moment;
+
+		private void SetDataUrl(string? url)
+		{
+			_dataUrl = url;
+			OnPropertyChanged(nameof(DataUrl));
 		}
 	}
 

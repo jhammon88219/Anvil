@@ -5,7 +5,8 @@
        ┌──────────────────────────────────────┐
        │ o  Tornado · EF2                [x]  │   chip: the feature's DATA colour, round for a dot
        │    3 NE Norman, Cleveland Co., OK    │   facts: plain lines in secondary text, or
-       │    3:14 PM · May 20, 2013            │          Label  text rows (a 64 px label column)
+       │    3:14 PM · May 20, 2013            │          Label  text rows (a 64 px label column), or
+       │                                      │          [] text rows led by a colour chip
        ├──────────────────────────────────────┤
        │ TORNADO CROSSED I-35 ...             │   body: scrolls past 120 px
        │ Source line                          │
@@ -17,9 +18,15 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:models="using:Anvil.Models"
+             xmlns:converters="using:Anvil.Converters"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <!-- A converter, not an x:Bind function: the fact chips are inside a DataTemplate (see HexToBrushConverter). -->
+        <converters:HexToBrushConverter x:Key="HexToBrush"/>
+    </UserControl.Resources>
 
     <StackPanel Width="300">
         <Border Background="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}"
@@ -56,19 +63,24 @@
                 <ItemsControl Margin="14,2,14,10" ItemsSource="{x:Bind Popup.Facts, Mode=OneWay}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="models:MapPopupFact">
-                            <Grid ColumnSpacing="8" Margin="0,1">
+                            <!-- Columns: chip, label, text. A plain line spans them all in secondary text. -->
+                            <Grid Margin="0,1">
                                 <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.ColumnSpan="2" TextWrapping="Wrap" Style="{StaticResource CaptionTextStyle}"
+                                <TextBlock Grid.ColumnSpan="3" TextWrapping="Wrap" Style="{StaticResource CaptionTextStyle}"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                            Text="{x:Bind Text}" Visibility="{x:Bind IsPlain}"/>
-                                <TextBlock Width="64" Style="{StaticResource CaptionTextStyle}"
+                                <Border Width="10" Height="10" Margin="0,0,8,0" VerticalAlignment="Center" CornerRadius="2"
+                                        Background="{x:Bind ChipColor, Converter={StaticResource HexToBrush}}"
+                                        Visibility="{x:Bind HasChip}"/>
+                                <TextBlock Grid.Column="1" Width="64" Margin="0,0,8,0" Style="{StaticResource CaptionTextStyle}"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                            Text="{x:Bind Label}" Visibility="{x:Bind HasLabel}"/>
-                                <TextBlock Grid.Column="1" TextWrapping="Wrap" Style="{StaticResource CaptionTextStyle}"
-                                           Text="{x:Bind Text}" Visibility="{x:Bind HasLabel}"/>
+                                <TextBlock Grid.Column="2" TextWrapping="Wrap" Style="{StaticResource CaptionTextStyle}"
+                                           Text="{x:Bind Text}" Visibility="{x:Bind IsLed}"/>
                             </Grid>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
