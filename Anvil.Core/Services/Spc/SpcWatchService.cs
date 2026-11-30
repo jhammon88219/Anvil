@@ -26,7 +26,9 @@ namespace Anvil.Services
 		/// <summary>WebView virtual host the cached file is served under (shared contract; the
 		/// view owns the actual mapping).</summary>
 		public const string CacheHostName = "spcwatches";
-		private const string CacheFileName = "watches.geojson";
+		/// <summary>The cached file's name inside <see cref="CachingHttpService.CacheDirectory"/>. Public for the native map,
+		/// which reads the file directly instead of through the WebView's virtual host.</summary>
+		public const string CacheFileName = "watches.geojson";
 
 		// WWA MapServer, layer 1 = "WatchesWarnings" (county-aggregated polygons), filtered to WATCHES (sig
 		// 'A') of phenom TO/SV + the flood family: FA (Flood Watch, one feature PER ZONE), FL (river Flood
