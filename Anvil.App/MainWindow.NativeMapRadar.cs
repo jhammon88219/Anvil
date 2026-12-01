@@ -170,8 +170,11 @@ namespace Anvil
 					? shown
 					: radar.Frames.FirstOrDefault(u => u is not null && MissingNativeRadarProducts(u, wanted).Count > 0);
 				if (next is null) return;
+				// What it lacks is asked BEFORE it is marked as decoding: a frame being decoded counts as lacking nothing.
+				var missing = MissingNativeRadarProducts(next, wanted);
+				if (missing.Count == 0) return;
 				_nativeRadarDecoding.Add(next);
-				_ = DecodeNativeRadarFrameAsync(next, MissingNativeRadarProducts(next, wanted), site.Latitude, site.Longitude);
+				_ = DecodeNativeRadarFrameAsync(next, missing, site.Latitude, site.Longitude);
 			}
 		}
 
@@ -190,15 +193,18 @@ namespace Anvil
 				var path = NativeRadarPath(url);
 				decoded = await Task.Run(() => DecodeNativeRadarFrame(path, products, siteLatitude, siteLongitude));
 			}
-			catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or UriFormatException
-				or InvalidDataException or FormatException or IndexOutOfRangeException)
+			catch (Exception ex)
 			{
+				// Fire-and-forget: anything left uncaught here would vanish unseen.
 				_logger.LogWarning(ex, "Radar V2 could not decode {Frame}", Path.GetFileName(url));
 			}
 			finally
 			{
 				_nativeRadarDecoding.Remove(url);
 			}
+			// A frame that could not be decoded is recorded as having none of the products, so it is not tried again and
+			// again (that loop would read its file nonstop). It shows nothing, as a frame V1 cannot decode.
+			decoded ??= products.ToDictionary(p => p.Id, _ => (MapImage?)null);
 			// Kept only while the loop still holds the frame (a new loop or a retile may have moved on).
 			if (decoded is not null && _nativeRadarMirror is { } radar && radar.Frames.Contains(url) && NativeMapHost.View is { } view)
 			{
@@ -223,7 +229,8 @@ namespace Anvil
 		// Off the UI thread: one read of the file, each product binned onto the site's grid as a NativeMaps image.
 		private Dictionary<string, MapImage?>? DecodeNativeRadarFrame(string path, List<RadarProduct> products, double siteLatitude, double siteLongitude)
 		{
-			if (_nativeRadarRamps?.Value is not { } colours) return null;
+			if (_nativeRadarRamps?.Value is not { } colours)
+				throw new InvalidOperationException("The radar colour tables could not be read (see the log).");
 			var bytes = File.ReadAllBytes(path);
 			var images = new Dictionary<string, MapImage?>();
 			foreach (var product in products)
