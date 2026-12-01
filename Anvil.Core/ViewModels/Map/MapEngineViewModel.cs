@@ -56,8 +56,7 @@ namespace Anvil.ViewModels
 		[
 			new("Basemap + themes", true),
 			new("Place + road labels", true),
-			new("Radar: reflectivity, velocity, SRV, CC, ZDR, width (V2)", true),
-			new("Radar: KDP", false),
+			new("Radar: all products (engine V2)", true),
 			new("Rings + ruler", true),
 			new("Radar site markers", true),
 			new("SPC outlook", true),

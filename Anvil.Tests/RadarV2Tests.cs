@@ -173,20 +173,25 @@ namespace Anvil.Tests
 			}
 		}
 
-		[Fact]
-		public void DealiasedVelocity_GetsExactlyTheColourV1sRampGivesIt()
+		[Theory]
+		[InlineData("velocity", -120, 120, 0.37)]
+		[InlineData("srv", -120, 120, 0.37)]
+		[InlineData("kdp", -20, 20, 0.013)]
+		public void DerivedValues_GetExactlyTheColourV1sRampGivesThem(string id, double from, double to, double step)
 		{
 			var (ramps, folded) = RadarRamps.Read(File.ReadAllText(Path.Combine(RepoRoot(), "Anvil.App", "Assets", "Map", "js", "radar-ramp-tables.js")));
-			var ramp = ramps["velocity"];
-			var table = RadarCodeTable.For(RadarProducts.Velocity, ramp, 2, 129, folded);
+			var product = RadarProducts.Find(id)!;
+			var ramp = ramps[id];
+			var table = RadarCodeTable.For(product, ramp, 2, 129, folded);
 
-			// Past the raw codes' reach on both sides (a dealiased value can be), in odd steps so band edges are crossed.
-			for (var v = -120.0; v <= 120; v += 0.37)
+			// Past the raw codes' reach on both sides (a derived value can be), in odd steps so band edges are crossed.
+			for (var v = from; v <= to; v += step)
 			{
 				var c = RadarRamps.ColorAt(ramp, v);
 				Assert.Equal((c.R, c.G, c.B, (byte)255), table.Palette[table.EncodeValue(v, false)]);
 			}
-			Assert.Equal((folded.R, folded.G, folded.B, (byte)255), table.Palette[table.EncodeValue(double.NaN, true)]);
+			var foldedColour = product.DrawsRangeFolded ? (folded.R, folded.G, folded.B, (byte)255) : default;
+			Assert.Equal(foldedColour, table.Palette[table.EncodeValue(double.NaN, true)]);
 			Assert.Equal(0, table.Palette[table.EncodeValue(double.NaN, false)].A);
 		}
 

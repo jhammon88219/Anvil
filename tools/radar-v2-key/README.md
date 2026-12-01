@@ -11,6 +11,8 @@ tool only; nothing in Anvil uses Node).
   line and wind profile), and the script prints each file's SHA-256.
 - `Anvil.Tests/RadarV2VelocityTests` holds those hashes. To see where a mismatch is, set `ANVIL_V1_VELOCITY_KEYS` to
   the work folder's `out` and run the tests: they then compare gate by gate.
+- `srv.mjs` runs V1's `buildSrv` at a fixed storm motion (its value grid) and `kdp.mjs` V1's `kdpFromPhi` (exact
+  values), for `RadarV2VelocityTests` and `RadarV2KdpTests`.
 - Pair unfold (VCP 112) is checked on a synthetic dual-PRF file the test builds: set `ANVIL_V1_SYNTHETIC_OUT` to a
   folder, run the tests once to write it, then `make-key.ps1 -Synthetic <that file>`.
 

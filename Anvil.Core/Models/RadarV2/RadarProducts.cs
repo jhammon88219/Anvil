@@ -27,6 +27,9 @@ namespace Anvil.Models
 		/// <summary>SRV: velocity minus the loop's storm motion (<see cref="RadarVelocity.StormRelative"/>); built only once it is known.</summary>
 		public bool IsStormRelative { get; init; }
 
+		/// <summary>KDP: derived from ΦDP (<see cref="RadarKdp"/>), so its values are not raw codes.</summary>
+		public bool IsKdp { get; init; }
+
 		/// <summary>The product's sweep from a cached tilt file, or null when the file has none.</summary>
 		public RadarSweep? Read(byte[] file) => Read(RadarTilt.Parse(file));
 
@@ -150,7 +153,11 @@ namespace Anvil.Models
 		/// </summary>
 		public static RadarProduct StormRelativeVelocity { get; } = new("srv", "VEL", RadarCut.Doppler, true) { IsDealiased = true, IsStormRelative = true };
 
-		public static IReadOnlyList<RadarProduct> All { get; } = [Reflectivity, Velocity, StormRelativeVelocity, Correlation, DifferentialReflectivity, SpectrumWidth];
+		/// <summary>Specific differential phase, derived from the surveillance cut's ΦDP as V1 does (buildKdp, RadarKdp).</summary>
+		public static RadarProduct Kdp { get; } = new("kdp", "PHI", RadarCut.Surveillance, false) { IsKdp = true };
+
+		public static IReadOnlyList<RadarProduct> All { get; } =
+			[Reflectivity, Velocity, StormRelativeVelocity, Correlation, Kdp, DifferentialReflectivity, SpectrumWidth];
 
 		/// <summary>The product with an id, or null for one V2 does not draw yet.</summary>
 		public static RadarProduct? Find(string id) => All.FirstOrDefault(p => p.Id == id);

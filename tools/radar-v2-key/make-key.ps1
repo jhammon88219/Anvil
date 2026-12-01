@@ -20,7 +20,7 @@ New-Item -ItemType Directory -Force (Join-Path $Work 'js'), (Join-Path $Work 've
 Copy-Item (Join-Path $map 'js\*.js') (Join-Path $Work 'js') -Force
 Copy-Item (Join-Path $map 'vendor\*.js') (Join-Path $Work 'vendor') -Force
 Add-Content -Path (Join-Path $Work 'js\radar-decode.js') -Value (Get-Content (Join-Path $PSScriptRoot 'harness-export.js') -Raw) -Encoding utf8
-Copy-Item (Join-Path $PSScriptRoot 'run.mjs'), (Join-Path $PSScriptRoot 'srv.mjs') $Work -Force
+Copy-Item (Join-Path $PSScriptRoot 'run.mjs'), (Join-Path $PSScriptRoot 'srv.mjs'), (Join-Path $PSScriptRoot 'kdp.mjs') $Work -Force
 
 $corpus = Join-Path $repo 'Anvil.App\Assets\RadarCorpus'
 Push-Location $Work
@@ -33,6 +33,8 @@ try {
     foreach ($f in 'KMLB_20260905_200222', 'KCYS_20261010_212604', 'KGRB_20260720_153535') {
         & $node srv.mjs out (Join-Path $corpus "$f.V06") 15 230
     }
+    # KDP on every corpus file, as RadarV2KdpTests.
+    Get-ChildItem (Join-Path $corpus '*.V06') | ForEach-Object { & $node kdp.mjs out $_.FullName }
     # The synthetic dual-PRF file the tests write when ANVIL_V1_SYNTHETIC_OUT names a folder.
     if ($Synthetic) { & $node run.mjs out $Synthetic }
 }

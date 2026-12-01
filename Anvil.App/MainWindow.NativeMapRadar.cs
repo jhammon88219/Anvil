@@ -9,8 +9,8 @@
 //                                               ▼
 //     NativeMaps: one ImageStyleLayer per product ("anvil-radar-<id>"), the shown frame's MapImage, the site's polar mesh
 //
-// • PRODUCTS so far (RadarProducts.All): reflectivity, velocity, SRV, CC, ZDR, spectrum width. Each pane shows only its
-//   own product's layer (NativeMaps SetHiddenLayers); a pane on KDP draws no radar yet.
+// • PRODUCTS (RadarProducts.All): every product V1 draws: reflectivity, velocity, SRV, CC, KDP, ZDR, spectrum width.
+//   Each pane shows only its own product's layer (NativeMaps SetHiddenLayers). KDP is derived from ΦDP (RadarKdp).
 // • SRV = velocity minus the loop's storm motion, the one the page reports (radarStormMotion → MapRadarMirror.StormMotion).
 //   Never built before that motion is known; meanwhile, and on any shown frame without SRV, the pane shows VELOCITY
 //   (radar.js's stand-in). A new motion rebuilds every frame's SRV, the old one shown until its rebuild lands.
@@ -334,7 +334,10 @@ namespace Anvil
 							continue; // no motion (it was cleared meanwhile): no SRV entry at all, so it is built once one comes
 					}
 				}
-				var sweep = product.IsDealiased ? velocity?.Sweep : product.Read(tilt);
+				// KDP is derived (RadarKdp); its values sit on the ΦDP sweep's gates.
+				var kdp = product.IsKdp ? RadarKdp.Decode(tilt) : null;
+				if (kdp is not null) values = kdp.Values;
+				var sweep = product.IsDealiased ? velocity?.Sweep : product.IsKdp ? kdp?.Sweep : product.Read(tilt);
 				if (sweep is null || !colours.Ramps.TryGetValue(product.Id, out var ramp))
 				{
 					images[product.Id] = null;
@@ -345,8 +348,9 @@ namespace Anvil
 					var t = RadarCodeTable.For(product, ramp, key.Scale, key.Offset, colours.RangeFolded);
 					return (t, t.Palette.Select(c => new ColorRgba(c.R / 255f, c.G / 255f, c.B / 255f, c.A / 255f)).ToArray());
 				});
-				var (grid, codes) = velocity is { } field && values is { } v
-					? RadarSweepImage.BinByIndex(sweep, siteLatitude, siteLongitude, gate => table.EncodeValue(v[gate], field.RangeFolded[gate] == 1))
+				var (grid, codes) = values is { } v
+					? RadarSweepImage.BinByIndex(sweep, siteLatitude, siteLongitude,
+						gate => table.EncodeValue(v[gate], velocity is { } field && field.RangeFolded[gate] == 1))
 					: RadarSweepImage.Bin(sweep, siteLatitude, siteLongitude, table.Encode);
 				if (velocity is not null) wind = velocity.WindProfile;
 				var mesh = _nativeRadarMeshes.GetOrAdd(grid, g => new Lazy<MapImageMesh>(() => NativeRadarMesh(g))).Value;
