@@ -9,11 +9,14 @@
 //                                               ▼
 //     NativeMaps: one ImageStyleLayer per product ("anvil-radar-<id>"), the shown frame's MapImage, the site's polar mesh
 //
-// • PRODUCTS so far (RadarProducts.All): reflectivity, CC, ZDR, spectrum width. Each pane shows only its own product's
-//   layer (NativeMaps SetHiddenLayers); a pane on velocity, SRV or KDP draws no radar yet.
+// • PRODUCTS so far (RadarProducts.All): reflectivity, velocity, CC, ZDR, spectrum width. Each pane shows only its own
+//   product's layer (NativeMaps SetHiddenLayers); a pane on SRV or KDP draws no radar yet.
+// • VELOCITY is V1's dealias ported line for line (RadarVelocity; identical gate for gate, RadarV2VelocityTests), seeded
+//   with the wind profile of the latest frame by index decoded so far (radar.js _loopSeedProfile), reset per loop.
+// • ORDER (below): the shown frame first, then the rest NEWEST first, as V1's backfill.
 // • WHAT IS DECODED: reflectivity always, plus the products the visible panes show (radar.js wantedProducts), from ONE
 //   read of each tilt file. A pane switching to a product decodes it for the loop's frames, the shown frame first.
-// • ORDER: decodes run on background threads, the SHOWN frame first (radar.js Rule 1), then the rest by index. Until a
+// • ORDER: decodes run on background threads, the SHOWN frame first (radar.js Rule 1), then the rest. Until a
 //   frame's product is decoded the one on screen stays (radar.js pendingFrame), so a tilt change or reload never blanks.
 //   A frame decoded WITHOUT the product (a legacy file has no CC) shows none, as V1 draws none.
 // • KEPT: one image per product per frame URL in the loop (about 1.3 MB for 1832 gates), dropped when the URL leaves it;
@@ -57,6 +60,9 @@ namespace Anvil
 		private readonly ConcurrentDictionary<(string Product, double Scale, double Offset), (RadarCodeTable Table, ColorRgba[] Palette)> _nativeRadarTables = new();
 		private Lazy<(IReadOnlyDictionary<string, RadarRamp> Ramps, RadarColor RangeFolded)?>? _nativeRadarRamps;
 
+		// The loop's velocity dealias seed: a frame's wind profile and its index (radar.js _loopSeedProfile / _seedProfileIdx).
+		private (IReadOnlyList<RadarWindPoint> Profile, int Index)? _nativeRadarSeed;
+
 		// Called once from InitNativeMap.
 		private void InitNativeRadar()
 		{
@@ -84,8 +90,10 @@ namespace Anvil
 			switch (e.PropertyName)
 			{
 				case nameof(MapRadarMirror.Loop):
-					// A new loop (or none): the old site's frames are not shown again, as radar.js removes its layer.
+					// A new loop (or none): the old site's frames are not shown again, as radar.js removes its layer, and its
+					// winds never seed the new site's velocity.
 					_nativeRadarShown.Clear();
+					_nativeRadarSeed = null;
 					view.MapStyle = ComposeNativeStyle();
 					break;
 				case nameof(MapRadarMirror.Frames):
@@ -166,9 +174,10 @@ namespace Anvil
 			var wanted = WantedNativeRadarProducts();
 			while (_nativeRadarDecoding.Count < NativeRadarDecoders)
 			{
+				// Then the rest NEWEST first, as V1's backfill: the velocity seed then settles on the freshest cut early.
 				var next = radar.ShownUrl is { } shown && MissingNativeRadarProducts(shown, wanted).Count > 0
 					? shown
-					: radar.Frames.FirstOrDefault(u => u is not null && MissingNativeRadarProducts(u, wanted).Count > 0);
+					: radar.Frames.Reverse().FirstOrDefault(u => u is not null && MissingNativeRadarProducts(u, wanted).Count > 0);
 				if (next is null) return;
 				// What it lacks is asked BEFORE it is marked as decoding: a frame being decoded counts as lacking nothing.
 				var missing = MissingNativeRadarProducts(next, wanted);
@@ -191,7 +200,17 @@ namespace Anvil
 			try
 			{
 				var path = NativeRadarPath(url);
-				decoded = await Task.Run(() => DecodeNativeRadarFrame(path, products, siteLatitude, siteLongitude));
+				var seed = _nativeRadarSeed?.Profile;
+				var loop = _nativeRadarMirror?.Loop;
+				(decoded, var wind) = await Task.Run(() => DecodeNativeRadarFrame(path, products, siteLatitude, siteLongitude, seed));
+				// The loop's dealias seed: the wind profile of the latest frame (by index) decoded so far (radar.js
+				// applyFrameResult: backfill runs newest-first, so it settles on the freshest cut).
+				if (wind is { Count: > 0 } && _nativeRadarMirror is { } mirror && mirror.Loop == loop)
+				{
+					var index = IndexOfNativeRadarFrame(url);
+					if (index >= (_nativeRadarSeed?.Index ?? -1))
+						_nativeRadarSeed = (wind, index);
+				}
 			}
 			catch (Exception ex)
 			{
@@ -226,16 +245,30 @@ namespace Anvil
 			PumpNativeRadarDecodes();
 		}
 
-		// Off the UI thread: one read of the file, each product binned onto the site's grid as a NativeMaps image.
-		private Dictionary<string, MapImage?>? DecodeNativeRadarFrame(string path, List<RadarProduct> products, double siteLatitude, double siteLongitude)
+		// The frame's index in the loop (for which frame's wind profile seeds the rest), or -1.
+		private int IndexOfNativeRadarFrame(string url)
+		{
+			var frames = _nativeRadarMirror?.Frames;
+			if (frames is null) return -1;
+			for (var i = 0; i < frames.Count; i++) if (frames[i] == url) return i;
+			return -1;
+		}
+
+		// Off the UI thread: one parse of the file, each product binned onto the site's grid as a NativeMaps image. Velocity
+		// is dealiased against the loop's seed, and its wind profile is handed back to seed the frames after it.
+		private (Dictionary<string, MapImage?> Images, IReadOnlyList<RadarWindPoint>? Wind) DecodeNativeRadarFrame(string path,
+			List<RadarProduct> products, double siteLatitude, double siteLongitude, IReadOnlyList<RadarWindPoint>? seed)
 		{
 			if (_nativeRadarRamps?.Value is not { } colours)
 				throw new InvalidOperationException("The radar colour tables could not be read (see the log).");
-			var bytes = File.ReadAllBytes(path);
+			var tilt = RadarTilt.Parse(File.ReadAllBytes(path));
 			var images = new Dictionary<string, MapImage?>();
+			IReadOnlyList<RadarWindPoint>? wind = null;
 			foreach (var product in products)
 			{
-				if (product.Read(bytes) is not { } sweep || !colours.Ramps.TryGetValue(product.Id, out var ramp))
+				RadarVelocityField? velocity = null;
+				var sweep = product.IsDealiased ? (velocity = RadarVelocity.Decode(tilt, seed))?.Sweep : product.Read(tilt);
+				if (sweep is null || !colours.Ramps.TryGetValue(product.Id, out var ramp))
 				{
 					images[product.Id] = null;
 					continue;
@@ -245,11 +278,14 @@ namespace Anvil
 					var t = RadarCodeTable.For(product, ramp, key.Scale, key.Offset, colours.RangeFolded);
 					return (t, t.Palette.Select(c => new ColorRgba(c.R / 255f, c.G / 255f, c.B / 255f, c.A / 255f)).ToArray());
 				});
-				var (grid, codes) = RadarSweepImage.Bin(sweep, siteLatitude, siteLongitude, table.Encode);
+				var (grid, codes) = velocity is { } field
+					? RadarSweepImage.BinByIndex(sweep, siteLatitude, siteLongitude, gate => table.EncodeValue(field.Values[gate], field.RangeFolded[gate] == 1))
+					: RadarSweepImage.Bin(sweep, siteLatitude, siteLongitude, table.Encode);
+				if (velocity is not null) wind = velocity.WindProfile;
 				var mesh = _nativeRadarMeshes.GetOrAdd(grid, g => new Lazy<MapImageMesh>(() => NativeRadarMesh(g))).Value;
 				images[product.Id] = new MapImage(mesh, grid.Gates, grid.Rows, codes, palette);
 			}
-			return images;
+			return (images, wind);
 		}
 
 		private static MapImageMesh NativeRadarMesh(RadarPolarGrid grid)

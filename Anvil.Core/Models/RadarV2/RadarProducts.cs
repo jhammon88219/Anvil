@@ -21,10 +21,16 @@ namespace Anvil.Models
 	/// </summary>
 	public sealed record RadarProduct(string Id, string Moment, RadarCut Cut, bool DrawsRangeFolded, double MinValue = double.NegativeInfinity)
 	{
+		/// <summary>Velocity: the moment is dealiased first (<see cref="RadarVelocity"/>), so its values are not raw codes.</summary>
+		public bool IsDealiased { get; init; }
+
 		/// <summary>The product's sweep from a cached tilt file, or null when the file has none.</summary>
-		public RadarSweep? Read(ReadOnlySpan<byte> file) => Cut == RadarCut.Surveillance
-			? RadarSweepReader.ReadLowestCut(file, Moment)
-			: RadarSweepReader.ReadDopplerCut(file, Moment);
+		public RadarSweep? Read(byte[] file) => Read(RadarTilt.Parse(file));
+
+		/// <summary>The product's sweep from a parsed tilt file, or null when the file has none.</summary>
+		public RadarSweep? Read(RadarTilt tilt) => Cut == RadarCut.Surveillance
+			? RadarSweepReader.ReadLowestCut(tilt, Moment)
+			: RadarSweepReader.ReadDopplerCut(tilt, Moment);
 	}
 
 	/// <summary>
@@ -76,6 +82,19 @@ namespace Anvil.Models
 			return new RadarCodeTable(product, ramp.Index, scale, offset, palette);
 		}
 
+		/// <summary>
+		/// The image code for a VALUE (dealiased velocity, which can lie past the raw codes' range): 1 where range folded
+		/// (V1 tests that first), 0 for none, else the 254-level table's level for it. Only for products with such a table.
+		/// </summary>
+		public byte EncodeValue(double value, bool rangeFolded)
+		{
+			if (rangeFolded)
+				return 1;
+			if (double.IsNaN(value) || value < _product.MinValue || _levels is not { } levels)
+				return 0;
+			return (byte)Math.Clamp((int)Math.Floor(value * levels.Scale + levels.Offset + LevelEpsilon), 2, levels.Colors.Count + 1);
+		}
+
 		/// <summary>The image code for a raw code.</summary>
 		public byte Encode(ushort raw)
 		{
@@ -119,7 +138,10 @@ namespace Anvil.Models
 		/// <summary>Spectrum width, from the Doppler cut, range-folded gates in the range-folded colour (buildSpectrumWidth).</summary>
 		public static RadarProduct SpectrumWidth { get; } = new("sw", "SW", RadarCut.Doppler, true);
 
-		public static IReadOnlyList<RadarProduct> All { get; } = [Reflectivity, Correlation, DifferentialReflectivity, SpectrumWidth];
+		/// <summary>Velocity, dealiased as V1 does it (RadarVelocity), range-folded gates in the range-folded colour (buildVelocity).</summary>
+		public static RadarProduct Velocity { get; } = new("velocity", "VEL", RadarCut.Doppler, true) { IsDealiased = true };
+
+		public static IReadOnlyList<RadarProduct> All { get; } = [Reflectivity, Velocity, Correlation, DifferentialReflectivity, SpectrumWidth];
 
 		/// <summary>The product with an id, or null for one V2 does not draw yet.</summary>
 		public static RadarProduct? Find(string id) => All.FirstOrDefault(p => p.Id == id);

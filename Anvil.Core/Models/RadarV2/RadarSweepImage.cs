@@ -89,6 +89,17 @@ namespace Anvil.Models
 		public static (RadarPolarGrid Grid, byte[] Codes) Bin(RadarSweep sweep, double siteLatitude, double siteLongitude,
 			Func<ushort, byte> toImageCode)
 		{
+			ArgumentNullException.ThrowIfNull(toImageCode);
+			return BinByIndex(sweep, siteLatitude, siteLongitude, gate => toImageCode(sweep.Codes[gate]));
+		}
+
+		/// <summary>
+		/// The same, with each image code made from a gate's INDEX in the sweep (radial x gates + gate), for products whose
+		/// values are not the raw codes (dealiased velocity).
+		/// </summary>
+		public static (RadarPolarGrid Grid, byte[] Codes) BinByIndex(RadarSweep sweep, double siteLatitude, double siteLongitude,
+			Func<int, byte> toImageCode)
+		{
 			ArgumentNullException.ThrowIfNull(sweep);
 			ArgumentNullException.ThrowIfNull(toImageCode);
 			var step = AzimuthStep(sweep.Azimuths);
@@ -103,7 +114,7 @@ namespace Anvil.Models
 				var from = radial * sweep.Gates;
 				var to = row * sweep.Gates;
 				for (var gate = 0; gate < sweep.Gates; gate++)
-					codes[to + gate] = toImageCode(sweep.Codes[from + gate]);
+					codes[to + gate] = toImageCode(from + gate);
 			}
 			return (grid, codes);
 		}

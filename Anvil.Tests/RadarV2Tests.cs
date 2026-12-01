@@ -174,6 +174,23 @@ namespace Anvil.Tests
 		}
 
 		[Fact]
+		public void DealiasedVelocity_GetsExactlyTheColourV1sRampGivesIt()
+		{
+			var (ramps, folded) = RadarRamps.Read(File.ReadAllText(Path.Combine(RepoRoot(), "Anvil.App", "Assets", "Map", "js", "radar-ramp-tables.js")));
+			var ramp = ramps["velocity"];
+			var table = RadarCodeTable.For(RadarProducts.Velocity, ramp, 2, 129, folded);
+
+			// Past the raw codes' reach on both sides (a dealiased value can be), in odd steps so band edges are crossed.
+			for (var v = -120.0; v <= 120; v += 0.37)
+			{
+				var c = RadarRamps.ColorAt(ramp, v);
+				Assert.Equal((c.R, c.G, c.B, (byte)255), table.Palette[table.EncodeValue(v, false)]);
+			}
+			Assert.Equal((folded.R, folded.G, folded.B, (byte)255), table.Palette[table.EncodeValue(double.NaN, true)]);
+			Assert.Equal(0, table.Palette[table.EncodeValue(double.NaN, false)].A);
+		}
+
+		[Fact]
 		public void SpectrumWidth_IsSmooth_AndTruncatesLikeV1()
 		{
 			// Halfway between the 0 and 2 m/s stops: (0x20 + (0x00 - 0x20) * 0.5) | 0 and so on.

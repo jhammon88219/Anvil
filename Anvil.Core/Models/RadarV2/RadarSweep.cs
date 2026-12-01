@@ -7,29 +7,37 @@ namespace Anvil.Models
 {
 	/// <summary>
 	/// RADAR ENGINE V2 (docs/radar-engine-v2-plan.md): one moment of one cut, as Level II stores it: per radial its
-	/// azimuth and its raw gate codes. A code is the radar's own number (0 = below threshold, 1 = range folded, else
-	/// value = (code - <see cref="Offset"/>) / <see cref="Scale"/>), so nothing is converted until a product needs it.
+	/// azimuth, elevation, Nyquist and unambiguous range, and its raw gate codes. A code is the radar's own number (0 =
+	/// below threshold, 1 = range folded, else value = (code - <see cref="Offset"/>) / <see cref="Scale"/>), so nothing is
+	/// converted until a product needs it.
 	/// </summary>
 	/// <remarks>
-	/// Read from the cached tilt files V1's Level2RadarService writes (a 24-byte AR2V header, then the volume's
-	/// metadata in 2432-byte segments, then the cut's radials, all decompressed). V1 is not touched: V2 reads its
-	/// output, as the page does.
+	/// The radials are ALL the cut's radials in the order the radar sent them, as V1's decoder groups them (by elevation
+	/// number, file order); one without the moment is a row with no data (<see cref="HasData"/> false, codes 0), as V1
+	/// keeps a null there. Read from the cached tilt files V1's Level2RadarService writes (a 24-byte AR2V header, the
+	/// volume's metadata in 2432-byte segments, then the cuts' radials, all decompressed). V1 is not touched.
 	/// </remarks>
 	public sealed class RadarSweep
 	{
-		internal RadarSweep(string moment, int elevationNumber, double elevationAngle, int gates, double firstGateMeters,
-			double gateSpacingMeters, double scale, double offset, float[] azimuths, ushort[] codes)
+		internal RadarSweep(string moment, int elevationNumber, int gates, double firstGateMeters, double gateSpacingMeters,
+			double scale, double offset, float[] azimuths, float[] elevations, bool[] hasData, double[] nyquist,
+			double[] unambiguousRangeKm, ushort[] codes)
 		{
 			Moment = moment;
 			ElevationNumber = elevationNumber;
-			ElevationAngle = elevationAngle;
 			Gates = gates;
 			FirstGateMeters = firstGateMeters;
 			GateSpacingMeters = gateSpacingMeters;
 			Scale = scale;
 			Offset = offset;
 			Azimuths = azimuths;
+			Elevations = elevations;
+			HasData = hasData;
+			Nyquist = nyquist;
+			UnambiguousRangeKm = unambiguousRangeKm;
 			Codes = codes;
+			var sorted = elevations.OrderBy(a => a).ToArray();
+			ElevationAngle = sorted.Length == 0 ? double.NaN : sorted[sorted.Length / 2];
 		}
 
 		/// <summary>The Level II moment name: "REF", "VEL", "SW", "ZDR", "PHI", "RHO" or "CFP".</summary>
@@ -49,12 +57,30 @@ namespace Anvil.Models
 
 		public double GateSpacingMeters { get; }
 
+		/// <summary>The first gate's range in km, as V1's decoder holds it (metres / 1000).</summary>
+		public double FirstGateKm => FirstGateMeters / 1e3;
+
+		/// <summary>The gate spacing in km, as V1's decoder holds it.</summary>
+		public double GateSpacingKm => GateSpacingMeters / 1e3;
+
 		public double Scale { get; }
 
 		public double Offset { get; }
 
 		/// <summary>Each radial's azimuth in degrees clockwise from north, in the order the radar sent them.</summary>
 		public IReadOnlyList<float> Azimuths { get; }
+
+		/// <summary>Each radial's elevation angle, in degrees.</summary>
+		public IReadOnlyList<float> Elevations { get; }
+
+		/// <summary>Whether each radial carries the moment.</summary>
+		public IReadOnlyList<bool> HasData { get; }
+
+		/// <summary>Each radial's Nyquist velocity in m/s (NaN where it carries none).</summary>
+		public IReadOnlyList<double> Nyquist { get; }
+
+		/// <summary>Each radial's unambiguous range in km (NaN where it carries none).</summary>
+		public IReadOnlyList<double> UnambiguousRangeKm { get; }
 
 		/// <summary>The raw codes, radial by radial, <see cref="Gates"/> to a radial.</summary>
 		public ushort[] Codes { get; }
@@ -68,52 +94,49 @@ namespace Anvil.Models
 		public double ReachMeters => FirstGateMeters + Gates * GateSpacingMeters;
 	}
 
-	/// <summary>RADAR ENGINE V2: reads moments out of a cached Level II tilt file (see <see cref="RadarSweep"/>).</summary>
-	public static class RadarSweepReader
+	/// <summary>
+	/// RADAR ENGINE V2: a cached tilt file parsed once: every radial's header and where its data blocks are, so any cut and
+	/// moment can be taken from it without walking the file again.
+	/// </summary>
+	public sealed class RadarTilt
 	{
 		private const int FileHeaderSize = 24;
 		private const int CtmSize = 12;
 		private const int MessageHeaderSize = 16;
 		private const int SegmentSize = 2432;
 
-		/// <summary>
-		/// The moment <paramref name="moment"/> from the file's LOWEST elevation number, the surveillance cut, which is where
-		/// V1 reads reflectivity, CC and ZDR (radar-decode.js buildReflectivity / buildCorrelation / buildZdr). Null when no
-		/// radial of that cut carries it (a legacy single-pol file has no CC or ZDR). Handles super-resolution Message 31
-		/// radials and legacy Message 1 ones (reflectivity "REF", velocity "VEL", spectrum width "SW").
-		/// </summary>
-		public static RadarSweep? ReadLowestCut(ReadOnlySpan<byte> file, string moment)
+		private readonly byte[] _file;
+		private readonly List<Radial> _radials;
+
+		// One radial: its header fields and where its message body is in the file.
+		private sealed record Radial(int Type, int Body, int Length, int ElevationNumber, float Elevation, float Azimuth,
+			double Nyquist, double UnambiguousKm, bool HasVelocity);
+
+		private RadarTilt(byte[] file, List<Radial> radials)
 		{
-			var radials = ReadRadials(file, moment, out var lowestCut, out _);
-			return Assemble(moment, radials.Where(r => r.ElevationNumber == lowestCut).ToList());
+			_file = file;
+			_radials = radials;
+			ElevationNumbers = radials.Select(r => r.ElevationNumber).Distinct().OrderBy(n => n).ToList();
+			DopplerCut = radials.Where(r => r.HasVelocity).Select(r => (int?)r.ElevationNumber).Min();
 		}
 
-		/// <summary>
-		/// The moment <paramref name="moment"/> from the DOPPLER cut, the lowest elevation number carrying velocity, which is
-		/// where V1 reads velocity and spectrum width (radar-decode.js findVelocityElevation). In a split-cut volume that is
-		/// the companion cut above the surveillance one; in clear air it is the one combined cut. Null with no Doppler cut.
-		/// </summary>
-		public static RadarSweep? ReadDopplerCut(ReadOnlySpan<byte> file, string moment)
-		{
-			var radials = ReadRadials(file, moment, out _, out var dopplerCut);
-			return dopplerCut is { } cut ? Assemble(moment, radials.Where(r => r.ElevationNumber == cut).ToList()) : null;
-		}
+		/// <summary>The elevation numbers the file holds radials for, lowest first (V1's listElevations).</summary>
+		public IReadOnlyList<int> ElevationNumbers { get; }
 
-		// One radial's moment, as found in the file.
-		private sealed record Radial(int ElevationNumber, float Elevation, float Azimuth, double FirstGate, double Spacing,
-			double Scale, double Offset, ushort[] Codes);
+		/// <summary>The lowest elevation number: where reflectivity, CC and ZDR are read (V1's buildReflectivity).</summary>
+		public int? SurveillanceCut => ElevationNumbers.Count > 0 ? ElevationNumbers[0] : null;
 
-		// Every radial carrying the moment, plus the lowest elevation number of ANY radial (the surveillance cut) and the
-		// lowest carrying velocity (the Doppler cut).
-		private static List<Radial> ReadRadials(ReadOnlySpan<byte> file, string moment, out int lowestCut, out int? dopplerCut)
+		/// <summary>The lowest elevation number carrying velocity: where velocity and width are read (findVelocityElevation).</summary>
+		public int? DopplerCut { get; }
+
+		public static RadarTilt Parse(byte[] file)
 		{
-			var found = new List<Radial>();
-			lowestCut = int.MaxValue;
-			dopplerCut = null;
+			ArgumentNullException.ThrowIfNull(file);
+			var radials = new List<Radial>();
 			var pos = FileHeaderSize;
 			while (pos + CtmSize + MessageHeaderSize <= file.Length)
 			{
-				var header = file.Slice(pos + CtmSize, MessageHeaderSize);
+				var header = file.AsSpan(pos + CtmSize, MessageHeaderSize);
 				var halfwords = BinaryPrimitives.ReadUInt16BigEndian(header);
 				var type = header[3];
 				var body = pos + CtmSize + MessageHeaderSize;
@@ -122,56 +145,82 @@ namespace Anvil.Models
 					var end = pos + CtmSize + halfwords * 2;
 					if (halfwords * 2 < MessageHeaderSize + 32 || end > file.Length)
 						break;
-					var message = file[body..end];
-					NoteCut(message[22], HasBlock(message, "VEL"), ref lowestCut, ref dopplerCut);
-					if (ReadMessage31(message, moment) is { } radial)
-						found.Add(radial);
+					radials.Add(Message31(file, body, end - body));
 					pos = end;
 				}
 				else
 				{
 					if (type == 1 && pos + SegmentSize <= file.Length)
-					{
-						var message = file[body..(pos + SegmentSize)];
-						NoteCut(BinaryPrimitives.ReadUInt16BigEndian(message[16..]), BinaryPrimitives.ReadUInt16BigEndian(message[38..]) > 0,
-							ref lowestCut, ref dopplerCut);
-						if (ReadMessage1(message, moment) is { } radial)
-							found.Add(radial);
-					}
+						radials.Add(Message1(file, body, pos + SegmentSize - body));
 					pos += SegmentSize;
 				}
 			}
-			return found;
+			return new RadarTilt(file, radials);
 		}
 
-		private static void NoteCut(int elevationNumber, bool hasVelocity, ref int lowestCut, ref int? dopplerCut)
+		/// <summary>
+		/// The moment <paramref name="moment"/> on cut <paramref name="elevationNumber"/>: every radial of the cut, those
+		/// without the moment as rows with no data. Null when no radial of the cut carries it.
+		/// </summary>
+		public RadarSweep? Sweep(int elevationNumber, string moment)
 		{
-			lowestCut = Math.Min(lowestCut, elevationNumber);
-			if (hasVelocity && (dopplerCut is not { } cut || elevationNumber < cut))
-				dopplerCut = elevationNumber;
+			var cut = _radials.Where(r => r.ElevationNumber == elevationNumber).ToList();
+			var blocks = cut.Select(r => MomentOf(r, moment)).ToList();
+			var first = blocks.FirstOrDefault(b => b is not null);
+			if (first is null)
+				return null;
+			var gates = blocks.Max(b => b?.Codes.Length ?? 0);
+			var codes = new ushort[cut.Count * gates];
+			for (var i = 0; i < cut.Count; i++)
+				blocks[i]?.Codes.CopyTo(codes, i * gates);
+			return new RadarSweep(moment, elevationNumber, gates, first.FirstGate, first.Spacing, first.Scale, first.Offset,
+				cut.Select(r => r.Azimuth).ToArray(), cut.Select(r => r.Elevation).ToArray(),
+				blocks.Select(b => b is not null).ToArray(), cut.Select(r => r.Nyquist).ToArray(),
+				cut.Select(r => r.UnambiguousKm).ToArray(), codes);
 		}
 
-		// Whether a Message 31 radial has a data block for the moment.
-		private static bool HasBlock(ReadOnlySpan<byte> m, string moment)
+		// A radial's moment: its geometry, coding and codes, or null when it does not carry it.
+		private sealed record Moment(double FirstGate, double Spacing, double Scale, double Offset, ushort[] Codes);
+
+		private Moment? MomentOf(Radial radial, string moment) => radial.Type == 31
+			? Message31Moment(_file.AsSpan(radial.Body, radial.Length), moment)
+			: Message1Moment(_file.AsSpan(radial.Body, radial.Length), moment);
+
+		// Message 31 (ICD 2620002, Table XVII): the radial header, then blocks reached by pointers from its start. The RAD
+		// block carries the unambiguous range (0.1 km) and the Nyquist velocity (0.01 m/s), as V1's decoder reads them.
+		private static Radial Message31(byte[] file, int body, int length)
 		{
+			var m = file.AsSpan(body, length);
+			var azimuth = BinaryPrimitives.ReadSingleBigEndian(m[12..]);
+			var elevationNumber = m[22];
+			var elevation = BinaryPrimitives.ReadSingleBigEndian(m[24..]);
+			double nyquist = double.NaN, unambiguous = double.NaN;
+			var hasVelocity = false;
 			var blocks = BinaryPrimitives.ReadUInt16BigEndian(m[30..]);
 			for (var b = 0; b < blocks && 32 + b * 4 + 4 <= m.Length; b++)
 			{
 				var pointer = (int)BinaryPrimitives.ReadUInt32BigEndian(m[(32 + b * 4)..]);
-				if (pointer > 0 && pointer + 4 <= m.Length && m[pointer] == (byte)'D' && NameIs(m.Slice(pointer + 1, 3), moment))
-					return true;
+				if (pointer <= 0 || pointer + 4 > m.Length)
+					continue;
+				var name = m.Slice(pointer + 1, 3);
+				if (m[pointer] == (byte)'R' && NameIs(name, "RAD") && pointer + 18 <= m.Length)
+				{
+					unambiguous = BinaryPrimitives.ReadUInt16BigEndian(m[(pointer + 6)..]) / 10.0;
+					nyquist = NyquistMs(BinaryPrimitives.ReadUInt16BigEndian(m[(pointer + 16)..]));
+				}
+				else if (m[pointer] == (byte)'D' && NameIs(name, "VEL"))
+				{
+					hasVelocity = true;
+				}
 			}
-			return false;
+			return new Radial(31, body, length, elevationNumber, elevation, azimuth, nyquist, unambiguous, hasVelocity);
 		}
 
-		// Message 31 (ICD 2620002, Table XVII): the radial header, then data blocks reached by pointers from its start.
-		private static Radial? ReadMessage31(ReadOnlySpan<byte> m, string moment)
+		// V1's nyquistForRadial: a value above 1, in cm/s when above 100 (Message 31's RAD block).
+		private static double NyquistMs(double value) => !(value > 1) ? double.NaN : value > 100 ? value / 100 : value;
+
+		private static Moment? Message31Moment(ReadOnlySpan<byte> m, string moment)
 		{
-			if (m.Length < 32)
-				return null;
-			var azimuth = BinaryPrimitives.ReadSingleBigEndian(m[12..]);
-			var elevationNumber = m[22];
-			var elevation = BinaryPrimitives.ReadSingleBigEndian(m[24..]);
 			var blocks = BinaryPrimitives.ReadUInt16BigEndian(m[30..]);
 			for (var b = 0; b < blocks && 32 + b * 4 + 4 <= m.Length; b++)
 			{
@@ -192,23 +241,31 @@ namespace Anvil.Models
 				var data = block[28..];
 				for (var g = 0; g < gates; g++)
 					codes[g] = bytesPerGate == 2 ? BinaryPrimitives.ReadUInt16BigEndian(data[(g * 2)..]) : data[g];
-				return new Radial(elevationNumber, elevation, azimuth, firstGate, spacing, scale, offset, codes);
+				return new Moment(firstGate, spacing, scale, offset, codes);
 			}
 			return null;
 		}
 
 		// Legacy Message 1 (pre-2008 volumes): fixed fields, the moments reached by pointers from the start of the data
-		// header. Angles are coded (value * 180 / 32768). Reflectivity is coded as Message 31's (scale 2, offset 66).
-		// Velocity and spectrum width: offset 129 (V = code / 2 - 64.5 at 0.5 m/s, code - 129 at 1 m/s), as the ICD and the
-		// ORPG source say (rpgc_inbuf_c.c, hci_basedata_functions.c). DELIBERATELY NOT V1: its vendored decoder uses 127,
-		// 1 or 2 m/s too high (the user's call, 2026-12-01; docs/radar-engine-v2-plan.md).
-		private static Radial? ReadMessage1(ReadOnlySpan<byte> m, string moment)
+		// header. Angles are coded (value * 180 / 32768); the unambiguous range is in 0.1 km and the Nyquist in 0.01 m/s.
+		private static Radial Message1(byte[] file, int body, int length)
 		{
-			if (m.Length < 100)
-				return null;
+			var m = file.AsSpan(body, length);
 			var azimuth = (float)(BinaryPrimitives.ReadUInt16BigEndian(m[8..]) * 180.0 / 32768);
 			var elevation = (float)(BinaryPrimitives.ReadUInt16BigEndian(m[14..]) * 180.0 / 32768);
 			var elevationNumber = BinaryPrimitives.ReadUInt16BigEndian(m[16..]);
+			var unambiguous = BinaryPrimitives.ReadUInt16BigEndian(m[6..]) / 10.0;
+			var nyquist = NyquistMs(BinaryPrimitives.ReadUInt16BigEndian(m[60..]) / 100.0);
+			var hasVelocity = BinaryPrimitives.ReadUInt16BigEndian(m[38..]) > 0;
+			return new Radial(1, body, length, elevationNumber, elevation, azimuth, nyquist, unambiguous, hasVelocity);
+		}
+
+		// Reflectivity is coded as Message 31's (scale 2, offset 66). Velocity and spectrum width: offset 129 (V = code / 2
+		// - 64.5 at 0.5 m/s, code - 129 at 1 m/s), as the ICD and the ORPG source say (rpgc_inbuf_c.c,
+		// hci_basedata_functions.c). DELIBERATELY NOT V1: its vendored decoder uses 127, 1 or 2 m/s too high (the user's
+		// call, 2026-12-01; docs/radar-engine-v2-plan.md).
+		private static Moment? Message1Moment(ReadOnlySpan<byte> m, string moment)
+		{
 			var surveillanceFirst = BinaryPrimitives.ReadInt16BigEndian(m[18..]);
 			var dopplerFirst = BinaryPrimitives.ReadInt16BigEndian(m[20..]);
 			var surveillanceSpacing = BinaryPrimitives.ReadInt16BigEndian(m[22..]);
@@ -228,7 +285,7 @@ namespace Anvil.Models
 			var codes = new ushort[gates];
 			for (var g = 0; g < gates; g++)
 				codes[g] = m[pointer + g];
-			return new Radial(elevationNumber, elevation, azimuth, first, spacing, scale, offset, codes);
+			return new Moment(first, spacing, scale, offset, codes);
 		}
 
 		private static bool NameIs(ReadOnlySpan<byte> name, string moment)
@@ -241,19 +298,29 @@ namespace Anvil.Models
 			}
 			return true;
 		}
+	}
 
-		private static RadarSweep? Assemble(string moment, List<Radial> radials)
-		{
-			if (radials.Count == 0)
-				return null;
-			var gates = radials.Max(r => r.Codes.Length);
-			var codes = new ushort[radials.Count * gates];
-			for (var i = 0; i < radials.Count; i++)
-				radials[i].Codes.CopyTo(codes, i * gates);
-			var first = radials[0];
-			var angles = radials.Select(r => r.Elevation).OrderBy(a => a).ToList();
-			return new RadarSweep(moment, first.ElevationNumber, angles[angles.Count / 2], gates, first.FirstGate,
-				first.Spacing, first.Scale, first.Offset, radials.Select(r => r.Azimuth).ToArray(), codes);
-		}
+	/// <summary>RADAR ENGINE V2: reads one moment out of a cached Level II tilt file (see <see cref="RadarTilt"/>).</summary>
+	public static class RadarSweepReader
+	{
+		/// <summary>
+		/// The moment from the file's LOWEST elevation number, the surveillance cut, which is where V1 reads reflectivity, CC
+		/// and ZDR (radar-decode.js buildReflectivity / buildCorrelation / buildZdr). Null when no radial of that cut carries
+		/// it (a legacy single-pol file has no CC or ZDR).
+		/// </summary>
+		public static RadarSweep? ReadLowestCut(byte[] file, string moment) => ReadLowestCut(RadarTilt.Parse(file), moment);
+
+		public static RadarSweep? ReadLowestCut(RadarTilt tilt, string moment) =>
+			tilt.SurveillanceCut is { } cut ? tilt.Sweep(cut, moment) : null;
+
+		/// <summary>
+		/// The moment from the DOPPLER cut, the lowest elevation number carrying velocity, which is where V1 reads velocity
+		/// and spectrum width (findVelocityElevation). In a split-cut volume that is the companion cut above the surveillance
+		/// one; in clear air it is the one combined cut. Null with no Doppler cut.
+		/// </summary>
+		public static RadarSweep? ReadDopplerCut(byte[] file, string moment) => ReadDopplerCut(RadarTilt.Parse(file), moment);
+
+		public static RadarSweep? ReadDopplerCut(RadarTilt tilt, string moment) =>
+			tilt.DopplerCut is { } cut ? tilt.Sweep(cut, moment) : null;
 	}
 }
