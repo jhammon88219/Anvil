@@ -21,7 +21,12 @@
         ╰──────────────╯    face, hover and edge are chrome; the glyph, name and chevron INK is the status (DATA)
 
      THE POPUP LAYER: a Canvas over the view holding the one MapPopupCard (ShowPopup / ClosePopup). The Canvas has no
-     background, so the map under it still gets every click; only the card itself takes them. -->
+     background, so the map under it still gets every click; only the card itself takes them.
+
+     DOUBLE / QUAD PANES: ONE view split by NativeMaps' Panes (PaneLayout, pane 0 bottom left as in map.js), every pane the
+     same camera; the markers above live in pane 0 only (the view's overlay), as on the page. The grooves between panes are
+     XAML over the view's gaps. -->
+
 <UserControl x:Class="Anvil.Controls.Composites.NativeMapHost"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -71,6 +76,8 @@
                 <SolidColorBrush x:Key="MapReadoutTextBrush" Color="#FFFFFFFF"/>
                 <SolidColorBrush x:Key="MapReadoutBrush" Color="#D90A0C10"/>
                 <SolidColorBrush x:Key="MapReadoutEdgeBrush" Color="#40FFFFFF"/>
+                <!-- map.css .gutter, dark: the hairline down each side of a groove between panes (the page's anvil-groove-edge). -->
+                <SolidColorBrush x:Key="MapGrooveEdgeBrush" Color="#24FFFFFF"/>
             </ResourceDictionary>
             <ResourceDictionary x:Key="Light">
                 <SolidColorBrush x:Key="MapMarkerInkBrush" Color="#FF1668C9"/>
@@ -83,6 +90,7 @@
                 <SolidColorBrush x:Key="MapReadoutTextBrush" Color="#FF101010"/>
                 <SolidColorBrush x:Key="MapReadoutBrush" Color="#EBFAFAFA"/>
                 <SolidColorBrush x:Key="MapReadoutEdgeBrush" Color="#40000000"/>
+                <SolidColorBrush x:Key="MapGrooveEdgeBrush" Color="#24000000"/>
             </ResourceDictionary>
         </ResourceDictionary.ThemeDictionaries>
       </ResourceDictionary>
@@ -91,6 +99,7 @@
     <Grid>
         <nativemaps:MapView x:Name="NativeMapView"
                             x:Load="{x:Bind IsActive, Mode=OneWay}"
+                            Panes="{x:Bind NativePanes(PaneLayout), Mode=OneWay}"
                             Loaded="OnNativeMapViewLoaded" Unloaded="OnNativeMapViewUnloaded">
             <nativemaps:MapView.Overlay>
                 <Grid>
@@ -325,6 +334,31 @@
                 </Grid>
             </nativemaps:MapView.Overlay>
         </nativemaps:MapView>
+
+        <!-- THE GROOVES between panes (map.css .gutter): the theme's ground with a hairline down each side, laid over the
+             view's own gaps. The same [*, gutter, *] grid as the view's panes (NativeMaps MapPanes splits them the same way),
+             so they line up. -->
+        <Grid IsHitTestVisible="False" Visibility="{x:Bind IsActive, Mode=OneWay}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="{x:Bind GrooveAcross(PaneLayout), Mode=OneWay}"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="{x:Bind GrooveDown(PaneLayout), Mode=OneWay}"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <Border Grid.Row="1" Grid.ColumnSpan="3" BorderThickness="0,1,0,1"
+                    Visibility="{x:Bind HasGrooveDown(PaneLayout), Mode=OneWay}"
+                    Background="{x:Bind GroundColor, Mode=OneWay, Converter={StaticResource HexToBrush}}"
+                    BorderBrush="{ThemeResource MapGrooveEdgeBrush}"/>
+            <Border Grid.Column="1" Grid.RowSpan="3" BorderThickness="1,0,1,0"
+                    Visibility="{x:Bind HasGrooveAcross(PaneLayout), Mode=OneWay}"
+                    Background="{x:Bind GroundColor, Mode=OneWay, Converter={StaticResource HexToBrush}}"
+                    BorderBrush="{ThemeResource MapGrooveEdgeBrush}"/>
+        </Grid>
+
         <Canvas x:Name="PopupLayer">
             <local:MapPopupCard x:Name="PopupCard" Visibility="Collapsed"
                                 CloseRequested="OnPopupCloseRequested" SizeChanged="OnPopupCardSizeChanged"/>

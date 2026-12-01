@@ -13,7 +13,8 @@
 //   under the first boundary layer. It is always in the style (empty while there is no field), so it keeps its place.
 // • PLAYING: each step is a new descriptor; the frame on screen stays until the next is read, so there is no blank.
 //   The mesh and the colours are kept and reused while they stay the same.
-// • COMPARE WITH RADAR keeps the field out of pane 0 (setModelFieldPanes); the native map is pane 0, so it then draws none.
+// • COMPARE WITH RADAR keeps the field out of some panes (setModelFieldPanes): the native view hides its layer in those
+//   panes (NativeMaps SetHiddenLayers), with the same pane numbers as the page.
 
 using System;
 using System.IO;
@@ -25,6 +26,7 @@ using Microsoft.Extensions.Logging;
 using NativeMaps.Core.Cameras;
 using NativeMaps.Core.Styles;
 using NativeMaps.Core.Styles.StyleLayers;
+using NativeMapView = NativeMaps.WinUI.MapView;
 
 namespace Anvil
 {
@@ -51,13 +53,30 @@ namespace Anvil
 				if (NativeMapHost.View is not { } view) return;
 				if (e.PropertyName == nameof(MapModelFieldMirror.Descriptor))
 					_ = ReadNativeModelFrameAsync();
+				else if (e.PropertyName == nameof(MapModelFieldMirror.Panes))
+					ApplyNativeModelFieldPanes(view);
 				else
 					view.MapStyle = ComposeNativeStyle();
 			};
 		}
 
 		// From OnNativeMapViewLoaded.
-		private Task StartNativeModelFieldAsync() => ReadNativeModelFrameAsync();
+		private Task StartNativeModelFieldAsync(NativeMapView view)
+		{
+			ApplyNativeModelFieldPanes(view);
+			return ReadNativeModelFrameAsync();
+		}
+
+		// Compare with radar: the field is left out of the panes the page leaves it out of (null = drawn in every pane).
+		// NativeMaps numbers the panes as map.js does, so the page's pane numbers are used as they are.
+		private void ApplyNativeModelFieldPanes(NativeMapView view)
+		{
+			var panes = _nativeModelFieldMirror?.Panes;
+			for (var pane = 0; pane < PaneLayoutInfo.MaxPanes; pane++)
+				view.SetHiddenLayers(pane, panes is null || panes.Contains(pane) ? null : new[] { NativeModelFieldLayerId });
+		}
+
+		private const string NativeModelFieldLayerId = "anvil-model-field";
 
 		// Reads the descriptor's frame (and its mesh, the first time), then swaps it in. The old frame stays until then.
 		private async Task ReadNativeModelFrameAsync()
@@ -125,12 +144,13 @@ namespace Anvil
 			return path;
 		}
 
-		// The field's image layer, always present so it keeps its place (null image = nothing drawn).
+		// The field's image layer, always present so it keeps its place (null image = nothing drawn). Which panes draw it is
+		// ApplyNativeModelFieldPanes's.
 		private ImageStyleLayer NativeModelFieldLayer()
 		{
 			var field = _nativeModelFieldMirror;
-			var image = field is { Descriptor: not null, DrawsInPrimaryPane: true } ? _nativeModelImage : null;
-			return new ImageStyleLayer("anvil-model-field", image) { Opacity = field?.Opacity ?? 1 };
+			var image = field is { Descriptor: not null } ? _nativeModelImage : null;
+			return new ImageStyleLayer(NativeModelFieldLayerId, image) { Opacity = field?.Opacity ?? 1 };
 		}
 	}
 }

@@ -163,6 +163,8 @@
              the chrome below still sits on top of it. -->
         <comp:NativeMapHost x:Name="NativeMapHost" Grid.Row="0" Grid.RowSpan="2"
                             IsActive="{x:Bind ViewModel.MapEngine.IsNativeMaps, Mode=OneWay}"
+                            PaneLayout="{x:Bind ViewModel.Radar.PaneLayout, Mode=OneWay}"
+                            GroundColor="{x:Bind ViewModel.SelectedTheme.GroundColor, Mode=OneWay}"
                             MapViewLoaded="OnNativeMapViewLoaded" MapViewUnloaded="OnNativeMapViewUnloaded"/>
 
         <!-- ===== PANE HEADERS (the user's call, 2026-11-20 — canvas "Pane headers + L strip") =====

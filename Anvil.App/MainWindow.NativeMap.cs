@@ -30,6 +30,8 @@
 //   MainWindow.NativeMapCounties.cs the county names. MainWindow.NativeMapScope.cs draws the range rings and ruler from
 //   MapService.Scope (MapScopeMirror), whose site and reach the page's radar-scope.js reports (scopeReach).
 //   MainWindow.NativeMapModelField.cs draws ForeCast's model field (a NativeMaps image layer) from MapService.ModelField.
+// • DOUBLE / QUAD PANES: the one native view is split by NativeMaps' Panes (NativeMapHost binds Radar.PaneLayout), every
+//   pane drawn from the same camera and tiles; per-pane differences are hidden layers (the model field's compare panes).
 //
 // BACK OUT = delete this file, MainWindow.NativeMapAlerts.cs, MainWindow.NativeMapDiscussions.cs, MainWindow.NativeMapStates.cs,
 // MainWindow.NativeMapStormReports.cs, MainWindow.NativeMapDamageSurveys.cs, MainWindow.NativeMapTropical.cs,
@@ -160,7 +162,7 @@ namespace Anvil
 				await StartNativeOutlookAsync(view);
 				await StartNativeCountiesAsync(view);
 				StartNativeScope(view);
-				await StartNativeModelFieldAsync();
+				await StartNativeModelFieldAsync(view);
 				StartNativeClicks(view);
 				_logger.LogInformation("Map engine: NativeMaps ready. {Status}", ViewModel.MapEngine.Status);
 			}

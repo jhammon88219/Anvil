@@ -33,8 +33,13 @@
         <!--
             The app's XAML over the map (Overlay): markers, pins, buttons kept on map places by a MapItemsPanel. Inside
             the input grid, so a press on an element that does not handle it (empty space, a plain shape) still pans the
-            map, while a button keeps its own clicks.
+            map, while a button keeps its own clicks. It covers the primary pane only: its place, size and clip follow
+            Panes (set in code, MapView.xaml.cs PlaceOverlay, as they are worked out from the view's size).
         -->
-        <ContentPresenter Content="{x:Bind Overlay, Mode=OneWay}" />
+        <ContentPresenter
+            x:Name="OverlayPresenter"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Top"
+            Content="{x:Bind Overlay, Mode=OneWay}" />
     </Grid>
 </UserControl>

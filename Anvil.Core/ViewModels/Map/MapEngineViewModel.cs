@@ -72,7 +72,7 @@ namespace Anvil.ViewModels
 			new("States + isolation", true),
 			new("County names", true),
 			new("Location + place pins", true),
-			new("Double / Quad panes", false),
+			new("Double / Quad panes", true),
 			new("Online tiles", true),
 		];
 	}

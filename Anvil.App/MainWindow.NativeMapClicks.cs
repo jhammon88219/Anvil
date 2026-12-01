@@ -33,16 +33,17 @@ namespace Anvil
 			{
 				var hits = await view.QueryFeaturesAsync(e.Position);
 				if (!ReferenceEquals(NativeMapHost.View, view)) return;
+				// The card opens in the pane that was clicked.
 				if (NativeStormReportCard(hits) is { } report)
-					NativeMapHost.ShowPopup(report.At, report.Popup);
+					NativeMapHost.ShowPopup(report.At, report.Popup, e.Pane);
 				else if (NativeStormCellCard(hits) is { } cell)
-					NativeMapHost.ShowPopup(cell.At, cell.Popup);
+					NativeMapHost.ShowPopup(cell.At, cell.Popup, e.Pane);
 				else if (NativeDamageSurveyCard(hits) is { } survey)
-					NativeMapHost.ShowPopup(e.Location, survey);
+					NativeMapHost.ShowPopup(e.Location, survey, e.Pane);
 				else if (SelectNativeDiscussion(hits))
 					NativeMapHost.ClosePopup();
 				else if (NativeTropicalCard(hits) is { } tropical)
-					NativeMapHost.ShowPopup(e.Location, tropical);
+					NativeMapHost.ShowPopup(e.Location, tropical, e.Pane);
 				else
 					NativeMapHost.ClosePopup();
 			}

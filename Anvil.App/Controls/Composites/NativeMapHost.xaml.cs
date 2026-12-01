@@ -17,8 +17,9 @@ namespace Anvil.Controls.Composites
 		// How far above the feature's point the tip ends, so it touches a dot's edge rather than covering its centre.
 		private const double TipClearance = 4;
 
-		// Where the open card points, and the view it follows (null while closed).
+		// Where the open card points, in which pane, and the view it follows (null while closed).
 		private GeoPoint _popupAt;
+		private int _popupPane;
 		private MapView? _popupView;
 
 		public NativeMapHost()
@@ -38,6 +39,40 @@ namespace Anvil.Controls.Composites
 
 		/// <summary>The NativeMaps view while it is built, otherwise null.</summary>
 		public MapView? View => NativeMapView;
+
+		// ── The panes ──
+
+		/// <summary>How the map is split into panes (the radar view model's layout).</summary>
+		public PaneLayout PaneLayout
+		{
+			get => (PaneLayout)GetValue(PaneLayoutProperty);
+			set => SetValue(PaneLayoutProperty, value);
+		}
+
+		public static readonly DependencyProperty PaneLayoutProperty =
+			DependencyProperty.Register(nameof(PaneLayout), typeof(PaneLayout), typeof(NativeMapHost), new PropertyMetadata(PaneLayout.Single));
+
+		/// <summary>The theme's ground ("#RRGGBB", AppTheme.GroundColor): the grooves between panes.</summary>
+		public string GroundColor
+		{
+			get => (string)GetValue(GroundColorProperty);
+			set => SetValue(GroundColorProperty, value);
+		}
+
+		public static readonly DependencyProperty GroundColorProperty =
+			DependencyProperty.Register(nameof(GroundColor), typeof(string), typeof(NativeMapHost), new PropertyMetadata("#0A0A0A"));
+
+		// x:Bind helpers: the layout as NativeMaps panes (pane 0 bottom left, as map.js paneRects), and the grooves.
+		public MapPanes NativePanes(PaneLayout layout) =>
+			new(layout.Columns(), layout.Rows(), PaneLayoutInfo.GutterPx, BottomRowFirst: true);
+
+		public GridLength GrooveAcross(PaneLayout layout) => new(layout.Columns() > 1 ? PaneLayoutInfo.GutterPx : 0);
+
+		public GridLength GrooveDown(PaneLayout layout) => new(layout.Rows() > 1 ? PaneLayoutInfo.GutterPx : 0);
+
+		public Visibility HasGrooveAcross(PaneLayout layout) => layout.Columns() > 1 ? Visibility.Visible : Visibility.Collapsed;
+
+		public Visibility HasGrooveDown(PaneLayout layout) => layout.Rows() > 1 ? Visibility.Visible : Visibility.Collapsed;
 
 		/// <summary>The view was built and loaded. Sender is the <see cref="MapView"/>.</summary>
 		public event RoutedEventHandler? MapViewLoaded;
@@ -88,7 +123,7 @@ namespace Anvil.Controls.Composites
 		{
 			if (_scopeDragging is not { } handle || View is not { } view) return;
 			e.Handled = true;
-			if (view.TryPointToLocation(e.GetCurrentPoint(view).Position, out var at))
+			if (view.TryPointToLocation(e.GetCurrentPoint(view).Position, 0, out var at))
 				ScopeHandleDragged?.Invoke(this, (handle, at, false));
 		}
 
@@ -98,7 +133,7 @@ namespace Anvil.Controls.Composites
 			e.Handled = true;
 			_scopeDragging = null;
 			(sender as UIElement)?.ReleasePointerCapture(e.Pointer);
-			if (view.TryPointToLocation(e.GetCurrentPoint(view).Position, out var at))
+			if (view.TryPointToLocation(e.GetCurrentPoint(view).Position, 0, out var at))
 				ScopeHandleDragged?.Invoke(this, (handle, at, true));
 		}
 
@@ -185,7 +220,7 @@ namespace Anvil.Controls.Composites
 			var at = e.GetCurrentPoint(view).Position;
 			if (!_reticleDragging && Math.Abs(at.X - from.X) + Math.Abs(at.Y - from.Y) < ReticleDragSlop) return;
 			_reticleDragging = true;
-			if (view.TryPointToLocation(at, out var location))
+			if (view.TryPointToLocation(at, 0, out var location))
 			{
 				// Moves the element itself while dragging; the drop sets the marker, which the binding then follows.
 				MapItemsPanel.SetLongitude(UserReticle, location.Longitude);
@@ -224,8 +259,9 @@ namespace Anvil.Controls.Composites
 		/// <summary>
 		/// Opens the popup card on <paramref name="at"/>, replacing any card already open, as MapLibre's single popup does.
 		/// It follows the map as it pans and zooms, and hides while its point is out of view. Nothing while no view is built.
+		/// With the map split, it opens in <paramref name="pane"/> (the one clicked; pane 0 by default).
 		/// </summary>
-		public void ShowPopup(GeoPoint at, MapPopup popup)
+		public void ShowPopup(GeoPoint at, MapPopup popup, int pane = 0)
 		{
 			if (View is not { } view) return;
 			if (!ReferenceEquals(_popupView, view))
@@ -235,6 +271,7 @@ namespace Anvil.Controls.Composites
 				_popupView = view;
 			}
 			_popupAt = at;
+			_popupPane = pane;
 			PopupCard.Popup = popup;
 			PopupCard.Visibility = Visibility.Visible;
 			PlacePopup();
@@ -264,12 +301,12 @@ namespace Anvil.Controls.Composites
 		// The card's height is only known after layout, and it changes with what it says.
 		private void OnPopupCardSizeChanged(object sender, SizeChangedEventArgs e) => PlacePopup();
 
-		// The card's bottom centre (its tip) on the point, or out of sight while the point is off the view.
+		// The card's bottom centre (its tip) on the point, or out of sight while the point is off its pane.
 		private void PlacePopup()
 		{
 			if (_popupView is not { } view) return;
-			var onView = view.TryLocationToPoint(_popupAt, out var point)
-				&& point.X >= 0 && point.Y >= 0 && point.X <= view.ActualWidth && point.Y <= view.ActualHeight;
+			var onView = view.TryLocationToPoint(_popupAt, _popupPane, out var point)
+				&& view.GetPaneBounds(_popupPane).Contains(point.X, point.Y);
 			PopupCard.Opacity = onView ? 1 : 0;
 			PopupCard.IsHitTestVisible = onView;
 			if (!onView) return;

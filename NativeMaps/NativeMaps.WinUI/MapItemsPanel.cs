@@ -81,7 +81,7 @@ namespace NativeMaps.WinUI
 			var unbounded = new Size(double.PositiveInfinity, double.PositiveInfinity);
 			foreach (var child in Children)
 				child.Measure(unbounded);
-			// The panel covers the view; its children are placed anywhere on it.
+			// The panel covers the overlay (the view's primary pane); its children are placed anywhere on it.
 			return new Size(double.IsInfinity(availableSize.Width) ? 0 : availableSize.Width,
 				double.IsInfinity(availableSize.Height) ? 0 : availableSize.Height);
 		}
@@ -94,7 +94,7 @@ namespace NativeMaps.WinUI
 				var place = PlaceOf(child);
 				if (_view is { } view && place is { } p
 					&& !double.IsNaN(p.Longitude) && !double.IsNaN(p.Latitude)
-					&& view.TryLocationToPoint(new GeoPoint(p.Longitude, p.Latitude), out var at))
+					&& view.TryLocationToPanePoint(new GeoPoint(p.Longitude, p.Latitude), out var at))
 				{
 					var x = Math.Round(at.X - p.Anchor.X * size.Width);
 					var y = Math.Round(at.Y - p.Anchor.Y * size.Height);

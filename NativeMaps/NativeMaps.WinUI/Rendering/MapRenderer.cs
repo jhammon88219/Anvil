@@ -92,6 +92,7 @@ namespace NativeMaps.WinUI.Rendering
 		private ID3D11DepthStencilView? _stencilView;
 		private int _pixelWidth;
 		private int _pixelHeight;
+		private double _pixelsPerDip = 1;
 		private long _frame;
 
 		/// <param name="textEngine">Shapes and draws label glyphs.</param>
@@ -235,15 +236,22 @@ namespace NativeMaps.WinUI.Rendering
 				_pixelHeight = pixelHeight;
 				CreateTargets();
 			}
+			_pixelsPerDip = scaleX;
 			using var swapChain2 = _swapChain.QueryInterface<IDXGISwapChain2>();
 			swapChain2.MatrixTransform = Matrix3x2.CreateScale(1f / scaleX, 1f / scaleY);
 		}
 
 		/// <summary>
 		/// Draws one frame from <paramref name="sources"/> (one tile cache per named source, each built for
-		/// <paramref name="style"/>). Returns false if the GPU was lost (driver update, sleep) and the renderer must be recreated.
+		/// <paramref name="style"/>) into each of <paramref name="panes"/>. Returns false if the GPU was lost (driver update,
+		/// sleep) and the renderer must be recreated.
 		/// </summary>
-		public bool Render(MapCamera camera, MapStyle style, IReadOnlyList<TileMeshCache> sources)
+		/// <remarks>
+		/// Every pane is the same size and shows the same camera, so the tiles are gathered and the labels placed once, then
+		/// the layers are drawn once per pane with the GPU's viewport moved onto that pane. The gaps between panes keep the
+		/// background colour.
+		/// </remarks>
+		public bool Render(MapCamera camera, MapStyle style, IReadOnlyList<TileMeshCache> sources, IReadOnlyList<PaneDraw> panes)
 		{
 			if (_swapChain == null || _targetView == null || _target == null || _stencilView == null)
 				return true;
@@ -258,12 +266,16 @@ namespace NativeMaps.WinUI.Rendering
 				CollectTiles(camera, source);
 
 			_images.BeginFrame();
-			SetCommonState();
-			DrawLayers(camera, style, aboveLabels: false);
-			DrawLabels(camera, style);
-			// Layers that must cover the labels (a mask, say). The text renderer leaves its own state set, so restore ours.
-			SetCommonState();
-			DrawLayers(camera, style, aboveLabels: true);
+			var labels = PlaceLabels(camera, style);
+			foreach (var pane in panes)
+			{
+				SetCommonState(pane);
+				DrawLayers(camera, style, aboveLabels: false, pane.Hidden);
+				DrawLabels(camera, labels, pane.Hidden);
+				// Layers that must cover the labels (a mask, say). The text renderer leaves its own state set, so restore ours.
+				SetCommonState(pane);
+				DrawLayers(camera, style, aboveLabels: true, pane.Hidden);
+			}
 			TrimGpuTiles();
 			_images.ReleaseUnused();
 
@@ -460,9 +472,9 @@ namespace NativeMaps.WinUI.Rendering
 			frameTiles.Add(new FrameTile(visible, gpu, 0));
 		}
 
-		private void SetCommonState()
+		private void SetCommonState(PaneDraw pane)
 		{
-			_context.RSSetViewport(new Viewport(_pixelWidth, _pixelHeight));
+			_context.RSSetViewport(new Viewport(pane.X, pane.Y, Math.Max(1, pane.Width), Math.Max(1, pane.Height)));
 			_context.RSSetState(_rasterizer);
 			_context.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
 			_context.VSSetConstantBuffer(0, _constants);
@@ -493,7 +505,7 @@ namespace NativeMaps.WinUI.Rendering
 
 		// One pass over the style's fills and lines: those drawn in their place (under the labels), or those marked
 		// DrawsAboveLabels (over them).
-		private void DrawLayers(MapCamera camera, MapStyle style, bool aboveLabels)
+		private void DrawLayers(MapCamera camera, MapStyle style, bool aboveLabels, IReadOnlySet<string>? hidden)
 		{
 			var zoom = camera.Zoom;
 			var constants = new DrawConstants();
@@ -502,7 +514,7 @@ namespace NativeMaps.WinUI.Rendering
 			for (var styleIndex = 0; styleIndex < style.Layers.Count; styleIndex++)
 			{
 				var layer = style.Layers[styleIndex];
-				if (layer.DrawsAboveLabels != aboveLabels || !layer.IsVisibleAt(zoom))
+				if (layer.DrawsAboveLabels != aboveLabels || !layer.IsVisibleAt(zoom) || hidden?.Contains(layer.Id) == true)
 					continue;
 				if (layer is ImageStyleLayer { Image: { } image } imageLayer)
 				{
@@ -633,8 +645,9 @@ namespace NativeMaps.WinUI.Rendering
 		}
 
 		// Labels go on top of every layer. Placement uses this frame's tiles, stand-ins included, so names show while
-		// finer tiles load; each label is taken only from the tile that owns its point, so none appears twice.
-		private void DrawLabels(MapCamera camera, MapStyle style)
+		// finer tiles load; each label is taken only from the tile that owns its point, so none appears twice. Every pane
+		// shows the same camera, so they are placed once a frame and drawn in each pane.
+		private IReadOnlyList<PlacedLabel> PlaceLabels(MapCamera camera, MapStyle style)
 		{
 			_labelTiles.Clear();
 			foreach (var frameTiles in _frameTiles.Values)
@@ -642,8 +655,14 @@ namespace NativeMaps.WinUI.Rendering
 				foreach (var frameTile in frameTiles)
 					_labelTiles.Add((frameTile.Visible, frameTile.Gpu.Mesh));
 			}
-			var labels = _labelPlacer.Place(camera, style, _labelTiles);
-			_textRenderer.Draw(_context, labels, _glyphAtlas, _textEngine, camera.ViewportWidth, camera.ViewportHeight, _pixelWidth / camera.ViewportWidth);
+			return _labelPlacer.Place(camera, style, _labelTiles);
+		}
+
+		private void DrawLabels(MapCamera camera, IReadOnlyList<PlacedLabel> labels, IReadOnlySet<string>? hidden)
+		{
+			if (hidden is { Count: > 0 } && labels.Any(label => hidden.Contains(label.Layer.Id)))
+				labels = labels.Where(label => !hidden.Contains(label.Layer.Id)).ToList();
+			_textRenderer.Draw(_context, labels, _glyphAtlas, _textEngine, camera.ViewportWidth, camera.ViewportHeight, _pixelsPerDip);
 		}
 
 		// Where a tile's top-left corner falls in a hatch pattern: its place in map pixels at this zoom, modulo the repeat.
@@ -693,4 +712,10 @@ namespace NativeMaps.WinUI.Rendering
 		// A tile drawn this frame: where, its GPU buffers, and the stencil number that marks the pixels it owns.
 		private readonly record struct FrameTile(VisibleTile Visible, GpuTile Gpu, uint StencilNumber);
 	}
+
+	/// <summary>
+	/// One pane to draw the map into: its place on the swap chain in physical pixels, and the ids of style layers it leaves
+	/// out (null for none).
+	/// </summary>
+	internal readonly record struct PaneDraw(int X, int Y, int Width, int Height, IReadOnlySet<string>? Hidden);
 }

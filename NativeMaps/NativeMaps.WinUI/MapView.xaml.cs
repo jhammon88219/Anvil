@@ -23,7 +23,7 @@ namespace NativeMaps.WinUI
 	/// A vector map drawn with Direct3D. Add one or more tile sources with <see cref="AddSource"/> under the names the
 	/// <see cref="MapStyle"/> uses, and position it with the camera properties (bindable, see MapView.Properties.cs).
 	/// Drag to pan; right-drag (or Ctrl+drag) to rotate sideways and tilt up and down; scroll the mouse wheel to zoom
-	/// smoothly toward the pointer.
+	/// smoothly toward the pointer. Split it into linked panes with <see cref="Panes"/>.
 	/// </summary>
 	/// <remarks>
 	/// The map is drawn on demand: only when the view moves, resizes, a tile finishes loading, or a zoom is still
@@ -208,7 +208,7 @@ namespace NativeMaps.WinUI
 			if (_renderer == null)
 				return;
 
-			var ok = _renderer.Render(Camera, MapStyle, _tileCaches);
+			var ok = _renderer.Render(Camera, MapStyle, _tileCaches, PaneDraws());
 			if (!ok)
 			{
 				// The GPU was reset (driver update, sleep, docking). Start again with a fresh device.
@@ -285,12 +285,81 @@ namespace NativeMaps.WinUI
 			Invalidate();
 		}
 
+		// The camera sees one pane (every pane is the same size and shows the same view); the overlay covers the primary one.
 		private void UpdateViewport()
 		{
 			var width = MapSwapChainPanel.ActualWidth;
 			var height = MapSwapChainPanel.ActualHeight;
-			if (width > 0 && height > 0)
-				Camera.SetViewport(width, height);
+			if (width <= 0 || height <= 0)
+				return;
+			var (paneWidth, paneHeight) = Panes.PaneSize(width, height);
+			if (paneWidth > 0 && paneHeight > 0)
+				Camera.SetViewport(paneWidth, paneHeight);
+			PlaceOverlay();
+		}
+
+		// Code, not XAML: the primary pane's place is worked out from the view's size and Panes (MapPanes.Bounds). The
+		// clip keeps markers near a pane's edge from spilling into the next pane.
+		private void PlaceOverlay()
+		{
+			var bounds = GetPaneBounds(0);
+			OverlayPresenter.Margin = new Thickness(bounds.X, bounds.Y, 0, 0);
+			OverlayPresenter.Width = bounds.Width;
+			OverlayPresenter.Height = bounds.Height;
+			OverlayPresenter.Clip = new RectangleGeometry { Rect = new Windows.Foundation.Rect(0, 0, bounds.Width, bounds.Height) };
+		}
+
+		/// <summary>
+		/// Where pane <paramref name="pane"/> is on the view, in device-independent pixels (see <see cref="Panes"/>). A pane
+		/// number out of range gives pane 0.
+		/// </summary>
+		public PaneBounds GetPaneBounds(int pane) =>
+			Panes.Bounds(pane, MapSwapChainPanel.ActualWidth, MapSwapChainPanel.ActualHeight);
+
+		/// <summary>The pane a point of the view is in; a point in a gutter counts for the nearest pane.</summary>
+		public int PaneAt(Windows.Foundation.Point position) =>
+			Panes.PaneAt(position.X, position.Y, MapSwapChainPanel.ActualWidth, MapSwapChainPanel.ActualHeight);
+
+		/// <summary>
+		/// Leaves the style layers with the given ids out of pane <paramref name="pane"/> (null or none: that pane draws
+		/// every layer again). For panes that show different things over the same map, such as one product per pane. A hidden
+		/// layer is also left out of <see cref="QueryFeaturesAsync"/> for a point in that pane.
+		/// </summary>
+		public void SetHiddenLayers(int pane, IEnumerable<string>? layerIds)
+		{
+			var ids = layerIds?.ToHashSet();
+			if (ids is { Count: > 0 })
+				_hiddenLayers[pane] = ids;
+			else if (!_hiddenLayers.Remove(pane))
+				return;
+			Invalidate();
+		}
+
+		private readonly Dictionary<int, HashSet<string>> _hiddenLayers = new();
+
+		// Each pane's place on the swap chain in physical pixels, for the renderer.
+		private List<PaneDraw> PaneDraws()
+		{
+			var scaleX = MapSwapChainPanel.CompositionScaleX;
+			var scaleY = MapSwapChainPanel.CompositionScaleY;
+			var draws = new List<PaneDraw>(Panes.Count);
+			for (var pane = 0; pane < Panes.Count; pane++)
+			{
+				var bounds = GetPaneBounds(pane);
+				var left = (int)Math.Round(bounds.X * scaleX);
+				var top = (int)Math.Round(bounds.Y * scaleY);
+				var right = (int)Math.Round((bounds.X + bounds.Width) * scaleX);
+				var bottom = (int)Math.Round((bounds.Y + bounds.Height) * scaleY);
+				draws.Add(new PaneDraw(left, top, right - left, bottom - top, _hiddenLayers.GetValueOrDefault(pane)));
+			}
+			return draws;
+		}
+
+		// A point of the view as seen by the camera: relative to the top-left corner of the given pane.
+		private Windows.Foundation.Point InPane(Windows.Foundation.Point position, int pane)
+		{
+			var bounds = GetPaneBounds(pane);
+			return new Windows.Foundation.Point(position.X - bounds.X, position.Y - bounds.Y);
 		}
 
 		// The panel's size in physical pixels: its device-independent size times the display scale (1.5 at 150%).
@@ -404,6 +473,9 @@ namespace NativeMaps.WinUI
 		/// </remarks>
 		public async Task<IReadOnlyList<FeatureHit>> QueryFeaturesAsync(Windows.Foundation.Point position, double tolerancePixels = 3)
 		{
+			var pane = PaneAt(position);
+			var hidden = _hiddenLayers.GetValueOrDefault(pane);
+			position = InPane(position, pane);
 			if (!Camera.TryScreenToWorld(position.X, position.Y, out var world))
 				return [];
 			var style = MapStyle;
@@ -431,16 +503,38 @@ namespace NativeMaps.WinUI
 					x * scale - visible.Tile.X, world.Y * scale - visible.Tile.Y,
 					Camera.GetTileUnitsPerPixel(visible, 1), tolerancePixels));
 			}
+			if (hidden is { Count: > 0 })
+				hits.RemoveAll(hit => hit.LayerIndex >= 0 && hit.LayerIndex < style.Layers.Count && hidden.Contains(style.Layers[hit.LayerIndex].Id));
 			hits.Sort((a, b) => b.LayerIndex.CompareTo(a.LayerIndex));
 			return hits;
 		}
 
 		/// <summary>
-		/// Where <paramref name="location"/> is drawn on the view, in device-independent pixels, on the copy of the world
-		/// nearest the view's centre: for placing XAML (a popup, a marker) over the map. False when the location is behind
-		/// the camera, as ground far below the bottom edge of a tilted view can be. The point may lie outside the view.
+		/// Where <paramref name="location"/> is drawn on the view, in device-independent pixels, in the primary pane (the
+		/// whole view when it is not split), on the copy of the world nearest the view's centre: for placing XAML (a popup,
+		/// a marker) over the map. False when the location is behind the camera, as ground far below the bottom edge of a
+		/// tilted view can be. The point may lie outside the pane.
 		/// </summary>
-		public bool TryLocationToPoint(GeoPoint location, out Windows.Foundation.Point position)
+		public bool TryLocationToPoint(GeoPoint location, out Windows.Foundation.Point position) =>
+			TryLocationToPoint(location, 0, out position);
+
+		/// <summary>
+		/// Where <paramref name="location"/> is drawn in pane <paramref name="pane"/>, in device-independent pixels on the
+		/// view (see <see cref="TryLocationToPoint(GeoPoint, out Windows.Foundation.Point)"/>).
+		/// </summary>
+		public bool TryLocationToPoint(GeoPoint location, int pane, out Windows.Foundation.Point position)
+		{
+			if (TryLocationToPanePoint(location, out position))
+			{
+				var bounds = GetPaneBounds(pane);
+				position = new Windows.Foundation.Point(position.X + bounds.X, position.Y + bounds.Y);
+				return true;
+			}
+			return false;
+		}
+
+		// The same, measured from the pane's own top-left corner (as the overlay, which covers the primary pane, is).
+		internal bool TryLocationToPanePoint(GeoPoint location, out Windows.Foundation.Point position)
 		{
 			var world = WebMercator.ToWorld(location);
 			var x = world.X + Math.Round(Camera.CenterWorld.X - world.X);
@@ -454,11 +548,20 @@ namespace NativeMaps.WinUI
 		}
 
 		/// <summary>
-		/// The map location under <paramref name="position"/> (device-independent pixels on the view), for dropping
-		/// something where the user pointed or dragged. False when the point looks above the horizon of a tilted view.
+		/// The map location under <paramref name="position"/> (device-independent pixels on the view, read in the pane it
+		/// falls in), for dropping something where the user pointed or dragged. False when the point looks above the
+		/// horizon of a tilted view.
 		/// </summary>
-		public bool TryPointToLocation(Windows.Foundation.Point position, out GeoPoint location)
+		public bool TryPointToLocation(Windows.Foundation.Point position, out GeoPoint location) =>
+			TryPointToLocation(position, PaneAt(position), out location);
+
+		/// <summary>
+		/// The same, read in pane <paramref name="pane"/> whichever pane the point is in: for dragging something that lives
+		/// in one pane (the overlay's markers, in the primary pane) without it jumping as the pointer crosses into the next.
+		/// </summary>
+		public bool TryPointToLocation(Windows.Foundation.Point position, int pane, out GeoPoint location)
 		{
+			position = InPane(position, pane);
 			if (!Camera.TryScreenToWorld(position.X, position.Y, out var world))
 			{
 				location = default;
@@ -502,13 +605,19 @@ namespace NativeMaps.WinUI
 			{
 				_smoothZoom.Stop();
 				_glide = null;
-				_dragFrom = point.Position;
+				// The whole drag is read in the pane it started in, even where it crosses into the next one.
+				_dragPane = PaneAt(point.Position);
+				var inPane = InPane(point.Position, _dragPane);
+				_dragFrom = inPane;
 				_dragRotates = rotate;
 				// A plain press may turn out to be a click; a rotate press never is.
-				_clickFrom = rotate ? null : point.Position;
+				_clickFrom = rotate ? null : inPane;
 				e.Handled = true;
 			}
 		}
+
+		// The pane the drag under way started in.
+		private int _dragPane;
 
 		private void OnPointerMoved(object sender, PointerRoutedEventArgs e)
 		{
@@ -517,12 +626,14 @@ namespace NativeMaps.WinUI
 				if (MapPointerMoved != null)
 				{
 					var at = e.GetCurrentPoint(MapSwapChainPanel).Position;
-					if (Camera.TryScreenToWorld(at.X, at.Y, out var over))
-						MapPointerMoved(this, new MapPointerEventArgs(at, WebMercator.ToGeo(over)));
+					var pane = PaneAt(at);
+					var inPane = InPane(at, pane);
+					if (Camera.TryScreenToWorld(inPane.X, inPane.Y, out var over))
+						MapPointerMoved(this, new MapPointerEventArgs(at, WebMercator.ToGeo(over), pane));
 				}
 				return;
 			}
-			var to = e.GetCurrentPoint(MapSwapChainPanel).Position;
+			var to = InPane(e.GetCurrentPoint(MapSwapChainPanel).Position, _dragPane);
 			if (_clickFrom is { } start && Math.Abs(to.X - start.X) + Math.Abs(to.Y - start.Y) > ClickSlop)
 				_clickFrom = null;
 			if (_dragRotates)
@@ -552,8 +663,9 @@ namespace NativeMaps.WinUI
 			{
 				_clickFrom = null;
 				var position = e.GetCurrentPoint(MapSwapChainPanel).Position;
-				if (Camera.TryScreenToWorld(position.X, position.Y, out var world))
-					MapClicked?.Invoke(this, new MapPointerEventArgs(position, WebMercator.ToGeo(world)));
+				var inPane = InPane(position, _dragPane);
+				if (Camera.TryScreenToWorld(inPane.X, inPane.Y, out var world))
+					MapClicked?.Invoke(this, new MapPointerEventArgs(position, WebMercator.ToGeo(world), _dragPane));
 			}
 		}
 
@@ -564,7 +676,8 @@ namespace NativeMaps.WinUI
 			var notches = point.Properties.MouseWheelDelta / 120.0;
 			if (!_smoothZoom.IsActive)
 				_lastFrameTime = _clock.Elapsed;
-			_smoothZoom.ZoomBy(Camera, notches * ZoomPerWheelNotch, point.Position.X, point.Position.Y);
+			var toward = InPane(point.Position, PaneAt(point.Position));
+			_smoothZoom.ZoomBy(Camera, notches * ZoomPerWheelNotch, toward.X, toward.Y);
 			Invalidate();
 			e.Handled = true;
 		}

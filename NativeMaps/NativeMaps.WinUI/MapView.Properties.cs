@@ -27,10 +27,26 @@ namespace NativeMaps.WinUI
 		public static readonly DependencyProperty OverlayProperty = DependencyProperty.Register(
 			nameof(Overlay), typeof(UIElement), typeof(MapView), new PropertyMetadata(null));
 
+		public static readonly DependencyProperty PanesProperty = DependencyProperty.Register(
+			nameof(Panes), typeof(MapPanes), typeof(MapView), new PropertyMetadata(MapPanes.Single, OnPanesChanged));
+
 		/// <summary>
-		/// XAML shown over the map, filling the view: markers, pins and other controls. Put items that belong to map places
-		/// in a <see cref="MapItemsPanel"/> (as an ItemsControl's panel, or on its own) and they follow the map as it moves.
-		/// Only the elements themselves take the pointer; empty space lets presses through to pan the map.
+		/// How the view is split into panes (one, the default, fills it). Every pane shows the same camera: the camera
+		/// properties describe each pane's view, a pan or zoom in any pane moves them all, and the tiles and labels are
+		/// worked out once for all of them. The gutters between panes show the style's background colour; lay XAML over
+		/// them for anything more. Leave layers out of single panes with <see cref="SetHiddenLayers"/>.
+		/// </summary>
+		public MapPanes Panes
+		{
+			get => (MapPanes)GetValue(PanesProperty);
+			set => SetValue(PanesProperty, value);
+		}
+
+		/// <summary>
+		/// XAML shown over the map's primary pane (pane 0; the whole view when it is not split), clipped to it: markers,
+		/// pins and other controls. Put items that belong to map places in a <see cref="MapItemsPanel"/> (as an
+		/// ItemsControl's panel, or on its own) and they follow the map as it moves. Only the elements themselves take the
+		/// pointer; empty space lets presses through to pan the map.
 		/// </summary>
 		public UIElement? Overlay
 		{
@@ -115,6 +131,19 @@ namespace NativeMaps.WinUI
 			view.Camera.Bearing = view.Bearing;
 			view.Camera.Pitch = view.Pitch;
 			view.Invalidate();
+		}
+
+		private static void OnPanesChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+		{
+			var view = (MapView)d;
+			if (e.NewValue is null)
+			{
+				view.Panes = MapPanes.Single;
+				return;
+			}
+			// The camera did not move, but every place on the view did: say so after the next frame, for XAML kept on the map.
+			view._lastCameraState = default;
+			view.ResizeToPanel();
 		}
 
 		private static void OnMapStyleChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
