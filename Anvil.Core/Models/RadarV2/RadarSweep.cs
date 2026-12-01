@@ -159,8 +159,9 @@ namespace Anvil.Models
 
 		// Legacy Message 1 (pre-2008 volumes): fixed fields, the moments reached by pointers from the start of the data
 		// header. Angles are coded (value * 180 / 32768). Reflectivity is coded as Message 31's (scale 2, offset 66).
-		// Velocity: V1's vendored decoder reads (code - 127) x resolution, so that is used here to match it; the ICD
-		// says 129 (V = code / 2 - 64.5 at 0.5 m/s). Settle which with velocity (phase 3). Spectrum width as velocity.
+		// Velocity and spectrum width: offset 129 (V = code / 2 - 64.5 at 0.5 m/s, code - 129 at 1 m/s), as the ICD and the
+		// ORPG source say (rpgc_inbuf_c.c, hci_basedata_functions.c). DELIBERATELY NOT V1: its vendored decoder uses 127,
+		// 1 or 2 m/s too high (the user's call, 2026-12-01; docs/radar-engine-v2-plan.md).
 		private static Radial? ReadMessage1(ReadOnlySpan<byte> m, string moment)
 		{
 			if (m.Length < 100)
@@ -178,8 +179,8 @@ namespace Anvil.Models
 			var (pointer, gates, first, spacing, scale, offset) = moment switch
 			{
 				"REF" => (BinaryPrimitives.ReadUInt16BigEndian(m[36..]), surveillanceGates, surveillanceFirst, surveillanceSpacing, 2.0, 66.0),
-				"VEL" => (BinaryPrimitives.ReadUInt16BigEndian(m[38..]), dopplerGates, dopplerFirst, dopplerSpacing, resolution == 4 ? 1.0 : 2.0, 127.0),
-				"SW" => (BinaryPrimitives.ReadUInt16BigEndian(m[40..]), dopplerGates, dopplerFirst, dopplerSpacing, 2.0, 127.0),
+				"VEL" => (BinaryPrimitives.ReadUInt16BigEndian(m[38..]), dopplerGates, dopplerFirst, dopplerSpacing, resolution == 4 ? 1.0 : 2.0, 129.0),
+				"SW" => (BinaryPrimitives.ReadUInt16BigEndian(m[40..]), dopplerGates, dopplerFirst, dopplerSpacing, 2.0, 129.0),
 				_ => ((ushort)0, (ushort)0, (short)0, (short)0, 0.0, 0.0),
 			};
 			if (pointer == 0 || gates == 0 || spacing <= 0 || pointer + gates > m.Length)

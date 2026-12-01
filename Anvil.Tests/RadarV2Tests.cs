@@ -147,6 +147,27 @@ namespace Anvil.Tests
 			Assert.Equal(50, sweep.ValueOf(166));
 		}
 
+		[Theory]
+		[InlineData(2, 99, -15.0)]   // 0.5 m/s resolution: code / 2 - 64.5
+		[InlineData(4, 99, -30.0)]   // 1 m/s resolution: code - 129
+		public void LegacyVelocity_UsesTheOrpgOffset129_NotV1s127(ushort resolution, byte code, double metresPerSecond)
+		{
+			var file = new byte[24 + 2432];
+			var m = 24 + 12;
+			file[m + 3] = 1;
+			var d = m + 16;
+			BinaryPrimitives.WriteUInt16BigEndian(file.AsSpan(d + 16), 1);              // elevation number
+			BinaryPrimitives.WriteInt16BigEndian(file.AsSpan(d + 24), 250);             // Doppler gate spacing, m
+			BinaryPrimitives.WriteUInt16BigEndian(file.AsSpan(d + 28), 1);              // one Doppler gate
+			BinaryPrimitives.WriteUInt16BigEndian(file.AsSpan(d + 38), 100);            // velocity at +100
+			BinaryPrimitives.WriteUInt16BigEndian(file.AsSpan(d + 42), resolution);
+			file[d + 100] = code;
+
+			var sweep = RadarSweepReader.ReadLowestCut(file, "VEL");
+
+			Assert.Equal(metresPerSecond, sweep!.ValueOf(sweep.Codes[0]));
+		}
+
 		[Fact]
 		public void TheMirror_FollowsV1sLoopCommands()
 		{
