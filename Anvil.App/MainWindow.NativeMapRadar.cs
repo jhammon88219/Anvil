@@ -9,8 +9,11 @@
 //                                               ▼
 //     NativeMaps: one ImageStyleLayer per product ("anvil-radar-<id>"), the shown frame's MapImage, the site's polar mesh
 //
-// • PRODUCTS so far (RadarProducts.All): reflectivity, velocity, CC, ZDR, spectrum width. Each pane shows only its own
-//   product's layer (NativeMaps SetHiddenLayers); a pane on SRV or KDP draws no radar yet.
+// • PRODUCTS so far (RadarProducts.All): reflectivity, velocity, SRV, CC, ZDR, spectrum width. Each pane shows only its
+//   own product's layer (NativeMaps SetHiddenLayers); a pane on KDP draws no radar yet.
+// • SRV = velocity minus the loop's storm motion, the one the page reports (radarStormMotion → MapRadarMirror.StormMotion).
+//   Never built before that motion is known; meanwhile, and on any shown frame without SRV, the pane shows VELOCITY
+//   (radar.js's stand-in). A new motion rebuilds every frame's SRV, the old one shown until its rebuild lands.
 // • VELOCITY is V1's dealias ported line for line (RadarVelocity; identical gate for gate, RadarV2VelocityTests), seeded
 //   with the wind profile of the latest frame by index decoded so far (radar.js _loopSeedProfile), reset per loop.
 // • ORDER (below): the shown frame first, then the rest NEWEST first, as V1's backfill.
@@ -63,6 +66,10 @@ namespace Anvil
 		// The loop's velocity dealias seed: a frame's wind profile and its index (radar.js _loopSeedProfile / _seedProfileIdx).
 		private (IReadOnlyList<RadarWindPoint> Profile, int Index)? _nativeRadarSeed;
 
+		// The storm motion each frame's SRV image was built at: one built at another motion is STALE (rebuilt, but shown
+		// until its rebuild lands, as radar.js dropAllSrv keeps the old SRV up).
+		private readonly Dictionary<string, (double SpeedMs, double DirectionDeg)> _nativeRadarSrvMotion = new();
+
 		// Called once from InitNativeMap.
 		private void InitNativeRadar()
 		{
@@ -75,6 +82,8 @@ namespace Anvil
 			};
 			_nativeRadarRamps = new(ReadNativeRadarRamps, LazyThreadSafetyMode.ExecutionAndPublication);
 			radar.PropertyChanged += OnNativeRadarChanged;
+			// SRV subtracts the motion the page reports (radarStormMotion), whichever source it came from.
+			_router.StormMotionReported += (speed, direction, insufficient) => radar.SetStormMotion(speed, direction, insufficient);
 			// A layout change shows or hides panes, and so which products are wanted.
 			ViewModel.Radar.PropertyChanged += (_, e) =>
 			{
@@ -95,6 +104,7 @@ namespace Anvil
 					_nativeRadarShown.Clear();
 					_nativeRadarSeed = null;
 					view.MapStyle = ComposeNativeStyle();
+					ApplyNativePaneLayers(view);
 					break;
 				case nameof(MapRadarMirror.Frames):
 					SyncNativeRadarFrames();
@@ -109,6 +119,10 @@ namespace Anvil
 				case nameof(MapRadarMirror.PaneProducts):
 					ApplyNativePaneLayers(view);
 					ShowNativeRadarFrame(view);
+					PumpNativeRadarDecodes();
+					break;
+				case nameof(MapRadarMirror.StormMotion):
+					// A new motion makes every SRV image stale; each is rebuilt, the old one shown meanwhile.
 					PumpNativeRadarDecodes();
 					break;
 			}
@@ -128,7 +142,8 @@ namespace Anvil
 			_nativeRadarShown.Clear();
 		}
 
-		// Reflectivity always, plus each visible pane's product that V2 draws (radar.js wantedProducts).
+		// Reflectivity always, plus each visible pane's product that V2 draws (radar.js wantedProducts). An SRV pane also
+		// wants velocity (its stand-in), and SRV itself only once the loop's storm motion is known (srvMotionReady).
 		private List<RadarProduct> WantedNativeRadarProducts()
 		{
 			var wanted = new List<RadarProduct> { RadarProducts.Reflectivity };
@@ -136,8 +151,13 @@ namespace Anvil
 			var panes = ViewModel.Radar.PaneLayout.PaneCount();
 			for (var pane = 0; pane < panes && pane < radar.PaneProducts.Count; pane++)
 			{
-				if (RadarProducts.Find(radar.PaneProducts[pane]) is { } product && !wanted.Contains(product))
-					wanted.Add(product);
+				if (RadarProducts.Find(radar.PaneProducts[pane]) is not { } product) continue;
+				if (product.IsStormRelative)
+				{
+					if (!wanted.Contains(RadarProducts.Velocity)) wanted.Add(RadarProducts.Velocity);
+					if (radar.StormMotion is null) continue;
+				}
+				if (!wanted.Contains(product)) wanted.Add(product);
 			}
 			return wanted;
 		}
@@ -148,12 +168,17 @@ namespace Anvil
 			if (_nativeRadarMirror is not { } radar || NativeMapHost.View is not { } view) return;
 			var wanted = radar.Frames.OfType<string>().ToHashSet();
 			foreach (var url in _nativeRadarFrames.Keys.Where(u => !wanted.Contains(u)).ToList())
+			{
 				_nativeRadarFrames.Remove(url);
+				_nativeRadarSrvMotion.Remove(url);
+			}
 			ShowNativeRadarFrame(view);
 			PumpNativeRadarDecodes();
 		}
 
-		// Each product's layer takes the shown frame's image once it is decoded; until then what is on screen stays.
+		// Each product's layer takes the shown frame's image once it is decoded; until then what is on screen stays. SRV is
+		// the exception, as radar.js draws it: a shown frame without SRV shows that frame's VELOCITY instead (the pane
+		// swaps layers, ApplyNativePaneLayers), so a scrub never lands on an old frame's SRV.
 		private void ShowNativeRadarFrame(NativeMapView view)
 		{
 			if (_nativeRadarMirror?.ShownUrl is not { } url || !_nativeRadarFrames.TryGetValue(url, out var images)) return;
@@ -164,7 +189,15 @@ namespace Anvil
 				_nativeRadarShown[product] = image;
 				changed = true;
 			}
-			if (changed) view.MapStyle = ComposeNativeStyle();
+			var srv = RadarProducts.StormRelativeVelocity.Id;
+			if (!images.ContainsKey(srv) && _nativeRadarShown.GetValueOrDefault(srv) is not null)
+			{
+				_nativeRadarShown[srv] = null;
+				changed = true;
+			}
+			if (!changed) return;
+			view.MapStyle = ComposeNativeStyle();
+			ApplyNativePaneLayers(view);
 		}
 
 		// Starts decodes up to the limit: the shown frame first, then the rest by index.
@@ -191,18 +224,23 @@ namespace Anvil
 		{
 			if (_nativeRadarDecoding.Contains(url)) return [];
 			if (!_nativeRadarFrames.TryGetValue(url, out var images)) return wanted;
-			return wanted.Where(p => !images.ContainsKey(p.Id)).ToList();
+			var motion = _nativeRadarMirror?.StormMotion;
+			return wanted.Where(p => !images.ContainsKey(p.Id)
+				|| p.IsStormRelative && images[p.Id] is not null && (!_nativeRadarSrvMotion.TryGetValue(url, out var builtAt) || builtAt != motion)).ToList();
 		}
 
 		private async Task DecodeNativeRadarFrameAsync(string url, List<RadarProduct> products, double siteLatitude, double siteLongitude)
 		{
 			Dictionary<string, MapImage?>? decoded = null;
+			(double SpeedMs, double DirectionDeg)? motion = null;
 			try
 			{
 				var path = NativeRadarPath(url);
 				var seed = _nativeRadarSeed?.Profile;
 				var loop = _nativeRadarMirror?.Loop;
-				(decoded, var wind) = await Task.Run(() => DecodeNativeRadarFrame(path, products, siteLatitude, siteLongitude, seed));
+				motion = _nativeRadarMirror?.StormMotion;
+				var atMotion = motion;
+				(decoded, var wind) = await Task.Run(() => DecodeNativeRadarFrame(path, products, siteLatitude, siteLongitude, seed, atMotion));
 				// The loop's dealias seed: the wind profile of the latest frame (by index) decoded so far (radar.js
 				// applyFrameResult: backfill runs newest-first, so it settles on the freshest cut).
 				if (wind is { Count: > 0 } && _nativeRadarMirror is { } mirror && mirror.Loop == loop)
@@ -233,6 +271,8 @@ namespace Anvil
 				foreach (var (product, image) in decoded)
 				{
 					images[product] = image;
+					if (product == RadarProducts.StormRelativeVelocity.Id && motion is { } builtAt)
+						_nativeRadarSrvMotion[url] = builtAt;
 					// The shown frame's, or a first frame for a product with nothing on screen yet.
 					if (radar.ShownUrl == url || image is not null && !_nativeRadarShown.ContainsKey(product) && radar.ShownUrl is null)
 					{
@@ -240,7 +280,11 @@ namespace Anvil
 						changed = true;
 					}
 				}
-				if (changed) view.MapStyle = ComposeNativeStyle();
+				if (changed)
+				{
+					view.MapStyle = ComposeNativeStyle();
+					ApplyNativePaneLayers(view);
+				}
 			}
 			PumpNativeRadarDecodes();
 		}
@@ -255,19 +299,42 @@ namespace Anvil
 		}
 
 		// Off the UI thread: one parse of the file, each product binned onto the site's grid as a NativeMaps image. Velocity
-		// is dealiased against the loop's seed, and its wind profile is handed back to seed the frames after it.
+		// is dealiased once (against the loop's seed) for velocity and SRV both, as radar-decode.js shares one dealias per
+		// decode; its wind profile is handed back to seed the frames after it. SRV is built at <paramref name="motion"/>.
 		private (Dictionary<string, MapImage?> Images, IReadOnlyList<RadarWindPoint>? Wind) DecodeNativeRadarFrame(string path,
-			List<RadarProduct> products, double siteLatitude, double siteLongitude, IReadOnlyList<RadarWindPoint>? seed)
+			List<RadarProduct> products, double siteLatitude, double siteLongitude, IReadOnlyList<RadarWindPoint>? seed,
+			(double SpeedMs, double DirectionDeg)? motion)
 		{
 			if (_nativeRadarRamps?.Value is not { } colours)
 				throw new InvalidOperationException("The radar colour tables could not be read (see the log).");
 			var tilt = RadarTilt.Parse(File.ReadAllBytes(path));
 			var images = new Dictionary<string, MapImage?>();
 			IReadOnlyList<RadarWindPoint>? wind = null;
+			RadarVelocityField? dealiased = null;
+			var dealiasedDone = false;
 			foreach (var product in products)
 			{
 				RadarVelocityField? velocity = null;
-				var sweep = product.IsDealiased ? (velocity = RadarVelocity.Decode(tilt, seed))?.Sweep : product.Read(tilt);
+				double[]? values = null;
+				if (product.IsDealiased)
+				{
+					if (!dealiasedDone)
+					{
+						dealiased = RadarVelocity.Decode(tilt, seed);
+						dealiasedDone = true;
+					}
+					velocity = dealiased;
+					if (velocity is not null)
+					{
+						if (!product.IsStormRelative)
+							values = velocity.Values;
+						else if (motion is { } m)
+							values = RadarVelocity.StormRelative(velocity, m.SpeedMs, m.DirectionDeg);
+						else
+							continue; // no motion (it was cleared meanwhile): no SRV entry at all, so it is built once one comes
+					}
+				}
+				var sweep = product.IsDealiased ? velocity?.Sweep : product.Read(tilt);
 				if (sweep is null || !colours.Ramps.TryGetValue(product.Id, out var ramp))
 				{
 					images[product.Id] = null;
@@ -278,8 +345,8 @@ namespace Anvil
 					var t = RadarCodeTable.For(product, ramp, key.Scale, key.Offset, colours.RangeFolded);
 					return (t, t.Palette.Select(c => new ColorRgba(c.R / 255f, c.G / 255f, c.B / 255f, c.A / 255f)).ToArray());
 				});
-				var (grid, codes) = velocity is { } field
-					? RadarSweepImage.BinByIndex(sweep, siteLatitude, siteLongitude, gate => table.EncodeValue(field.Values[gate], field.RangeFolded[gate] == 1))
+				var (grid, codes) = velocity is { } field && values is { } v
+					? RadarSweepImage.BinByIndex(sweep, siteLatitude, siteLongitude, gate => table.EncodeValue(v[gate], field.RangeFolded[gate] == 1))
 					: RadarSweepImage.Bin(sweep, siteLatitude, siteLongitude, table.Encode);
 				if (velocity is not null) wind = velocity.WindProfile;
 				var mesh = _nativeRadarMeshes.GetOrAdd(grid, g => new Lazy<MapImageMesh>(() => NativeRadarMesh(g))).Value;
@@ -334,11 +401,15 @@ namespace Anvil
 			});
 
 		// Per pane: the model field where Compare with radar leaves it out; every radar layer but the pane's own product's,
-		// and all of them where Compare puts the model instead (map.js hides level2-radar in the model's panes).
+		// and all of them where Compare puts the model instead (map.js hides level2-radar in the model's panes). An SRV pane
+		// shows the VELOCITY layer while the shown frame has no SRV (radar.js's stand-in: before the storm motion is known,
+		// or before this frame's SRV is built), so it never goes blank.
 		private void ApplyNativePaneLayers(NativeMapView view)
 		{
 			var modelPanes = _nativeModelFieldMirror?.Panes;
 			var products = _nativeRadarMirror?.PaneProducts;
+			var srv = RadarProducts.StormRelativeVelocity.Id;
+			var srvStandsIn = _nativeRadarShown.GetValueOrDefault(srv) is null;
 			for (var pane = 0; pane < PaneLayoutInfo.MaxPanes; pane++)
 			{
 				var hidden = new List<string>();
@@ -346,6 +417,8 @@ namespace Anvil
 					hidden.Add(NativeModelFieldLayerId);
 				var modelHere = modelPanes is not null && modelPanes.Contains(pane);
 				var paneProduct = products is not null && pane < products.Count ? products[pane] : "reflectivity";
+				if (paneProduct == srv && srvStandsIn)
+					paneProduct = RadarProducts.Velocity.Id;
 				foreach (var product in RadarProducts.All)
 				{
 					if (modelHere || product.Id != paneProduct)

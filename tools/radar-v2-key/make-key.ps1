@@ -20,7 +20,7 @@ New-Item -ItemType Directory -Force (Join-Path $Work 'js'), (Join-Path $Work 've
 Copy-Item (Join-Path $map 'js\*.js') (Join-Path $Work 'js') -Force
 Copy-Item (Join-Path $map 'vendor\*.js') (Join-Path $Work 'vendor') -Force
 Add-Content -Path (Join-Path $Work 'js\radar-decode.js') -Value (Get-Content (Join-Path $PSScriptRoot 'harness-export.js') -Raw) -Encoding utf8
-Copy-Item (Join-Path $PSScriptRoot 'run.mjs') $Work -Force
+Copy-Item (Join-Path $PSScriptRoot 'run.mjs'), (Join-Path $PSScriptRoot 'srv.mjs') $Work -Force
 
 $corpus = Join-Path $repo 'Anvil.App\Assets\RadarCorpus'
 Push-Location $Work
@@ -29,8 +29,12 @@ try {
     # Seeded: a frame seeded from the other frame of its site (radar.js _loopSeedProfile).
     & $node run.mjs out (Join-Path $corpus 'KBUF_20260720_140342.V06') (Join-Path $corpus 'KBUF_20260720_134625.V06')
     & $node run.mjs out (Join-Path $corpus 'KCYS_20261010_213103_p2_213328.V06') (Join-Path $corpus 'KCYS_20261010_212604.V06')
+    # SRV at a fixed storm motion (15 m/s toward 230 deg), as RadarV2VelocityTests' SRV cases.
+    foreach ($f in 'KMLB_20260905_200222', 'KCYS_20261010_212604', 'KGRB_20260720_153535') {
+        & $node srv.mjs out (Join-Path $corpus "$f.V06") 15 230
+    }
     # The synthetic dual-PRF file the tests write when ANVIL_V1_SYNTHETIC_OUT names a folder.
     if ($Synthetic) { & $node run.mjs out $Synthetic }
 }
 finally { Pop-Location }
-Get-ChildItem (Join-Path $Work 'out\*.vel.bin') | ForEach-Object { '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash, $_.Name }
+Get-ChildItem (Join-Path $Work 'out\*.bin') | ForEach-Object { '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash, $_.Name }

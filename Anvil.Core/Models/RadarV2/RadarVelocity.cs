@@ -99,6 +99,32 @@ namespace Anvil.Models
 			return new RadarVelocityField(a, values, outFolded, VadFit(a, values), info);
 		}
 
+		/// <summary>
+		/// STORM-RELATIVE velocity (radar-decode.js buildSrv): each gate's dealiased velocity minus the storm motion's
+		/// component along its beam, V - S cos(az - dir), S in m/s and dir the heading the storm moves toward. The term is
+		/// per radial (azimuth only), so it is a cheap pass over the dealiased field; S = 0 gives velocity back.
+		/// </summary>
+		public static double[] StormRelative(RadarVelocityField field, double speedMs, double directionDeg)
+		{
+			ArgumentNullException.ThrowIfNull(field);
+			var sweep = field.Sweep;
+			var g = sweep.Gates;
+			var srv = (double[])field.Values.Clone();
+			for (var r = 0; r < sweep.Radials; r++)
+			{
+				if (!sweep.HasData[r]) continue;
+				double az = sweep.Azimuths[r];
+				var off = speedMs * Math.Cos((az - directionDeg) * D2R);
+				var rowBase = r * g;
+				for (var j = 0; j < g; j++)
+				{
+					var v = field.Values[rowBase + j];
+					if (!double.IsNaN(v)) srv[rowBase + j] = v - off;
+				}
+			}
+			return srv;
+		}
+
 		/// <summary>JavaScript's Math.round: the nearest integer, a half going up.</summary>
 		public static double JsRound(double x)
 		{

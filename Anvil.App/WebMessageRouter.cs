@@ -52,6 +52,12 @@ namespace Anvil
 		public event Action<double, double, double, double>? ScopeReachReported;
 
 		/// <summary>
+		/// NATIVE-MAP (bolt-on), radar engine V2: the loop's storm motion as the page now subtracts it for SRV (radar.js
+		/// publishAutoMotion, whether its own VAD or the host's): speed m/s, heading deg, and whether it was insufficient.
+		/// </summary>
+		public event Action<double, double, bool>? StormMotionReported;
+
+		/// <summary>
 		/// FULL-SCREEN (bolt-on): F11 / Escape pressed while the MAP had keyboard focus (map.js) — a focused WebView2
 		/// swallows keys, so the window's own F11 accelerator and Esc handler never see them. Raised for the host.
 		/// </summary>
@@ -319,10 +325,14 @@ namespace Anvil
 		// The automatic (VAD-derived) storm motion the WebView computed for the displayed volume's
 		// full-volume wind profile — drives the App Settings "Auto" readout. speed is m/s; the VM
 		// converts to knots. `insufficient` means the profile was too shallow to trust.
-		private void HandleStormMotion(JsonElement root) =>
+		private void HandleStormMotion(JsonElement root)
+		{
 			_viewModel.Radar.SetAutoStormMotion(
 				Dbl(root, "speedMs"), Dbl(root, "dirDeg"), Str(root, "source"), Flag(root, "insufficient"),
 				Str(root, "why"), Str(root, "tier"));
+			// NATIVE-MAP (bolt-on), radar engine V2: the native SRV subtracts the same motion.
+			StormMotionReported?.Invoke(Dbl(root, "speedMs"), Dbl(root, "dirDeg"), Flag(root, "insufficient"));
+		}
 
 		// Build progress: per frame, the visible panes' products built (activeReady — holds playback at the built
 		// frontier), refl+velocity built (fillBuilt — the scrubber fill; SRV deliberately out), and which frames a

@@ -24,6 +24,9 @@ namespace Anvil.Models
 		/// <summary>Velocity: the moment is dealiased first (<see cref="RadarVelocity"/>), so its values are not raw codes.</summary>
 		public bool IsDealiased { get; init; }
 
+		/// <summary>SRV: velocity minus the loop's storm motion (<see cref="RadarVelocity.StormRelative"/>); built only once it is known.</summary>
+		public bool IsStormRelative { get; init; }
+
 		/// <summary>The product's sweep from a cached tilt file, or null when the file has none.</summary>
 		public RadarSweep? Read(byte[] file) => Read(RadarTilt.Parse(file));
 
@@ -141,7 +144,13 @@ namespace Anvil.Models
 		/// <summary>Velocity, dealiased as V1 does it (RadarVelocity), range-folded gates in the range-folded colour (buildVelocity).</summary>
 		public static RadarProduct Velocity { get; } = new("velocity", "VEL", RadarCut.Doppler, true) { IsDealiased = true };
 
-		public static IReadOnlyList<RadarProduct> All { get; } = [Reflectivity, Velocity, Correlation, DifferentialReflectivity, SpectrumWidth];
+		/// <summary>
+		/// Storm-relative velocity: velocity minus the loop's storm motion (buildSrv), its own colour table ("srv"); never built
+		/// before the motion is known (velocity stands in, radar.js srvMotionReady).
+		/// </summary>
+		public static RadarProduct StormRelativeVelocity { get; } = new("srv", "VEL", RadarCut.Doppler, true) { IsDealiased = true, IsStormRelative = true };
+
+		public static IReadOnlyList<RadarProduct> All { get; } = [Reflectivity, Velocity, StormRelativeVelocity, Correlation, DifferentialReflectivity, SpectrumWidth];
 
 		/// <summary>The product with an id, or null for one V2 does not draw yet.</summary>
 		public static RadarProduct? Find(string id) => All.FirstOrDefault(p => p.Id == id);

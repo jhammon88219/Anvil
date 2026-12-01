@@ -266,6 +266,16 @@ namespace Anvil.Tests
 			radar.SetProduct(1, "velocity");
 			Assert.Equal("velocity", radar.PaneProducts[1]);
 
+			// The storm motion: known once reported, none when insufficient, forgotten by a new loop.
+			Assert.Null(radar.StormMotion);
+			radar.SetStormMotion(12, 240, insufficient: false);
+			Assert.Equal((12.0, 240.0), radar.StormMotion);
+			radar.SetStormMotion(0, 0, insufficient: true);
+			Assert.Null(radar.StormMotion);
+			radar.SetStormMotion(12, 240, insufficient: false);
+			radar.BeginLoop(35, -97);
+			Assert.Null(radar.StormMotion);
+
 			var loop = radar.Loop;
 			radar.Clear();
 			Assert.Empty(radar.Frames);

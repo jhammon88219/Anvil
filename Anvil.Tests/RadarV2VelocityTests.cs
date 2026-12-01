@@ -114,6 +114,44 @@ namespace Anvil.Tests
 		};
 
 		/// <summary>
+		/// SRV at a fixed storm motion (15 m/s toward 230 deg), as V1's buildSrv makes it. The key is V1's value grid (the
+		/// Inspector's Int16 grid, round(SRV x 10), built from the very array buildSrv draws), from tools/radar-v2-key/srv.mjs.
+		/// </summary>
+		[Theory]
+		[InlineData("KMLB_20260905_200222", "39B57E2BD4B7B4D3EB3420AC567581392A1C2D5CCF4537117C7CFDE29599694C")]
+		[InlineData("KCYS_20261010_212604", "D0A7C7446C912BB88FF941829B629A3D446400F2FF8CEDD54204C1BD2BBF945E")]
+		[InlineData("KGRB_20260720_153535", "AD001CDF2290FBBE17599C02F5A5470B64624BE9DC6CBE720FBE822D129CA822")]
+		public void StormRelativeVelocity_IsIdenticalToV1s(string file, string expectedHash)
+		{
+			var field = RadarVelocity.Decode(RadarTilt.Parse(File.ReadAllBytes(Corpus(file + ".V06"))), null)!;
+			var srv = RadarVelocity.StormRelative(field, 15, 230);
+
+			// radar-decode.js buildGrid: round(v x 10) clamped to Int16, -32768 where there is no value.
+			var n = field.Sweep.Radials;
+			var g = field.Sweep.Gates;
+			using var stream = new MemoryStream();
+			using var writer = new BinaryWriter(stream);
+			writer.Write(n);
+			writer.Write(g);
+			for (var i = 0; i < n * g; i++)
+			{
+				var v = srv[i];
+				short q = -32768;
+				if (field.Sweep.HasData[i / g] && double.IsFinite(v))
+				{
+					var rounded = RadarVelocity.JsRound(v * 10);
+					q = rounded <= -32768 ? (short)-32767 : rounded > 32767 ? (short)32767 : (short)rounded;
+				}
+				writer.Write(q);
+			}
+			writer.Flush();
+			Assert.Equal(expectedHash, Hash(stream.ToArray()));
+
+			// And SRV at no motion is velocity itself.
+			Assert.Equal(field.Values, RadarVelocity.StormRelative(field, 0, 230));
+		}
+
+		/// <summary>
 		/// The dual-PRF pair unfold (VCP 112), on a SYNTHETIC pair: no VCP 112 volume is in the corpus or the local cache, so
 		/// a corpus file's Doppler cut is copied as a second cut (elevation number + 1) at three quarters of the Nyquist,
 		/// its velocities re-folded into that, its azimuths turned 0.13 deg. V1 and V2 both see the same bytes; the hash is

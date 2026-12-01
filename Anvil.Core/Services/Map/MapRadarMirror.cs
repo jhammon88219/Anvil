@@ -50,9 +50,24 @@ namespace Anvil.Services
 		/// <summary>Counts loops: a new one (begin or clear) means nothing decoded for the old one is wanted.</summary>
 		public int Loop { get => _loop; private set => SetProperty(ref _loop, value); }
 
+		private (double SpeedMs, double DirectionDeg)? _stormMotion;
+
+		/// <summary>
+		/// The storm motion SRV subtracts (speed m/s, the heading it moves toward in degrees), or null until the loop's motion
+		/// is known, or when it came back insufficient: then no SRV is built and velocity stands in (radar.js
+		/// srvMotionReady). Reported by the page (radar.js publishAutoMotion); cleared by a new loop, as radar.js beginLoop
+		/// forgets _autoMotion. A tilt change keeps it (one motion per loop).
+		/// </summary>
+		public (double SpeedMs, double DirectionDeg)? StormMotion { get => _stormMotion; private set => SetProperty(ref _stormMotion, value); }
+
+		/// <summary>The page reported the loop's storm motion (radarStormMotion).</summary>
+		public void SetStormMotion(double speedMs, double directionDeg, bool insufficient) =>
+			Run(() => StormMotion = insufficient ? null : (speedMs, directionDeg));
+
 		public void BeginLoop(double latitude, double longitude) => Run(() =>
 		{
 			_frames.Clear();
+			StormMotion = null;
 			Site = (latitude, longitude);
 			Loop++;
 			ShownIndex = -1;
@@ -115,6 +130,7 @@ namespace Anvil.Services
 		public void Clear() => Run(() =>
 		{
 			_frames.Clear();
+			StormMotion = null;
 			Site = null;
 			Loop++;
 			ShownIndex = -1;
