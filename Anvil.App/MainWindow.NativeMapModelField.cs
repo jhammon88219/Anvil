@@ -14,7 +14,7 @@
 // • PLAYING: each step is a new descriptor; the frame on screen stays until the next is read, so there is no blank.
 //   The mesh and the colours are kept and reused while they stay the same.
 // • COMPARE WITH RADAR keeps the field out of some panes (setModelFieldPanes): the native view hides its layer in those
-//   panes (NativeMaps SetHiddenLayers), with the same pane numbers as the page.
+//   panes, and the radar's in the others (NativeMaps SetHiddenLayers; MainWindow.NativeMapRadar.cs ApplyNativePaneLayers).
 
 using System;
 using System.IO;
@@ -54,26 +54,18 @@ namespace Anvil
 				if (e.PropertyName == nameof(MapModelFieldMirror.Descriptor))
 					_ = ReadNativeModelFrameAsync();
 				else if (e.PropertyName == nameof(MapModelFieldMirror.Panes))
-					ApplyNativeModelFieldPanes(view);
+					ApplyNativePaneLayers(view);
 				else
 					view.MapStyle = ComposeNativeStyle();
 			};
 		}
 
-		// From OnNativeMapViewLoaded.
+		// From OnNativeMapViewLoaded. Compare with radar's panes are ApplyNativePaneLayers's (MainWindow.NativeMapRadar.cs):
+		// NativeMaps numbers the panes as map.js does, so the page's pane numbers are used as they are.
 		private Task StartNativeModelFieldAsync(NativeMapView view)
 		{
-			ApplyNativeModelFieldPanes(view);
+			ApplyNativePaneLayers(view);
 			return ReadNativeModelFrameAsync();
-		}
-
-		// Compare with radar: the field is left out of the panes the page leaves it out of (null = drawn in every pane).
-		// NativeMaps numbers the panes as map.js does, so the page's pane numbers are used as they are.
-		private void ApplyNativeModelFieldPanes(NativeMapView view)
-		{
-			var panes = _nativeModelFieldMirror?.Panes;
-			for (var pane = 0; pane < PaneLayoutInfo.MaxPanes; pane++)
-				view.SetHiddenLayers(pane, panes is null || panes.Contains(pane) ? null : new[] { NativeModelFieldLayerId });
 		}
 
 		private const string NativeModelFieldLayerId = "anvil-model-field";

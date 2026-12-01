@@ -35,6 +35,9 @@ namespace Anvil.Services
 		/// <summary>NATIVE-MAP (bolt-on): what the page has been told about the model field. See <see cref="MapModelFieldMirror"/>.</summary>
 		public MapModelFieldMirror ModelField { get; } = new();
 
+		/// <summary>NATIVE-MAP (bolt-on), radar engine V2: what the page has been told about the radar loop. See <see cref="MapRadarMirror"/>.</summary>
+		public MapRadarMirror Radar { get; } = new();
+
 		/// <summary>Attaches the view that executes the JS commands. Called once at startup by the
 		/// composition root (MainWindow, which implements <see cref="IMapView"/>) right after the container
 		/// creates both — this breaks the MainWindow↔MapService constructor cycle.</summary>
@@ -282,34 +285,56 @@ namespace Anvil.Services
 
 		// The loop is driven frame-by-frame: begin (with the site's antenna coords, needed to
 		// project the gates), then add each cached volume URL as a frame, then show by index.
-		public Task BeginRadarLoopAsync(RadarSite site, int expectedFrames) =>
-			_mapView.RunScriptAsync(Call("radarBeginLoop", site.Latitude, site.Longitude, expectedFrames));
+		// NATIVE-MAP (bolt-on), radar engine V2: each loop call below also tells Radar (the native map's copy) first.
+		public Task BeginRadarLoopAsync(RadarSite site, int expectedFrames)
+		{
+			Radar.BeginLoop(site.Latitude, site.Longitude);
+			return _mapView.RunScriptAsync(Call("radarBeginLoop", site.Latitude, site.Longitude, expectedFrames));
+		}
 
-		public Task AddRadarFrameAsync(string localUrl, int index) =>
-			_mapView.RunScriptAsync(Call("radarAddFrame", localUrl, index));
+		public Task AddRadarFrameAsync(string localUrl, int index)
+		{
+			Radar.AddFrame(localUrl, index);
+			return _mapView.RunScriptAsync(Call("radarAddFrame", localUrl, index));
+		}
 
-		public Task ShowRadarFrameAsync(int index) =>
-			_mapView.RunScriptAsync(Call("radarShowFrame", index));
+		public Task ShowRadarFrameAsync(int index)
+		{
+			Radar.ShowFrame(index);
+			return _mapView.RunScriptAsync(Call("radarShowFrame", index));
+		}
 
 		// mappingJson is a JSON array of [from,to] index pairs; Call single-quotes it and the JS
 		// shim JSON.parses it (same pattern as the radar-sites payload).
-		public Task RemapRadarFramesAsync(int newCount, string mappingJson) =>
-			_mapView.RunScriptAsync(Call("radarRemap", newCount, mappingJson));
+		public Task RemapRadarFramesAsync(int newCount, string mappingJson)
+		{
+			Radar.Remap(newCount, mappingJson);
+			return _mapView.RunScriptAsync(Call("radarRemap", newCount, mappingJson));
+		}
 
 		public Task RetileRadarLoopAsync(int count) =>
 			_mapView.RunScriptAsync(Call("radarRetile", count));
 
-		public Task ClearRadarAsync() =>
-			_mapView.RunScriptAsync(Call("clearLevel2Radar"));
+		public Task ClearRadarAsync()
+		{
+			Radar.Clear();
+			return _mapView.RunScriptAsync(Call("clearLevel2Radar"));
+		}
 
 		public Task ForgetRadarDecodesAsync() =>
 			_mapView.RunScriptAsync(Call("forgetRadarDecodes"));
 
-		public Task SetRadarOpacityAsync(double opacity) =>
-			_mapView.RunScriptAsync(Call("setRadarOpacity", opacity));
+		public Task SetRadarOpacityAsync(double opacity)
+		{
+			Radar.SetOpacity(opacity);
+			return _mapView.RunScriptAsync(Call("setRadarOpacity", opacity));
+		}
 
-		public Task SetRadarProductAsync(int paneIndex, string product) =>
-			_mapView.RunScriptAsync(Call("setRadarProduct", paneIndex, product));
+		public Task SetRadarProductAsync(int paneIndex, string product)
+		{
+			Radar.SetProduct(paneIndex, product);
+			return _mapView.RunScriptAsync(Call("setRadarProduct", paneIndex, product));
+		}
 
 		public Task PrefetchRadarVelocityAsync() =>
 			_mapView.RunScriptAsync(Call("prefetchRadarVelocity"));

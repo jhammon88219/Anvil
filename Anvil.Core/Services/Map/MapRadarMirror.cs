@@ -1,0 +1,141 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
+using CommunityToolkit.Mvvm.ComponentModel;
+
+namespace Anvil.Services
+{
+	/// <summary>
+	/// NATIVE-MAP (bolt-on), RADAR ENGINE V2 (docs/radar-engine-v2-plan.md): what the map PAGE has been told about the
+	/// radar loop, kept in C# so the native map draws the same frames (MainWindow.NativeMapRadar.cs). <see cref="MapService"/>
+	/// updates it in the same calls that send the page radarBeginLoop, radarAddFrame, radarShowFrame, radarRemap,
+	/// radarRetile, clearLevel2Radar, setRadarOpacity and setRadarProduct, so V1 (sealed) is not touched.
+	/// </summary>
+	/// <remarks>
+	/// Mirrors radar.js's loop bookkeeping (beginLoop / addFrame / showFrame / remap / clear): a frame is the URL of a
+	/// cached tilt file at an index, the shown index is the scrubber's, and a remap moves URLs to new indices. A retile
+	/// needs nothing here: the host re-adds every index at the new tilt's URL, and until each lands the native view keeps
+	/// what it shows (radar.js keeps its stale frames up the same way).
+	/// </remarks>
+	public sealed class MapRadarMirror : ObservableObject
+	{
+		private readonly List<string?> _frames = new();
+		private readonly string[] _products = Enumerable.Repeat("reflectivity", Models.PaneLayoutInfo.MaxPanes).ToArray();
+		private (double Latitude, double Longitude)? _site;
+		private int _shownIndex = -1;
+		private double _opacity = 1;
+		private int _loop;
+
+		/// <summary>Runs a change on the UI thread; null runs it at once (tests).</summary>
+		public Action<Action>? Post { get; set; }
+
+		/// <summary>The loaded site's antenna, or null with no loop.</summary>
+		public (double Latitude, double Longitude)? Site { get => _site; private set => SetProperty(ref _site, value); }
+
+		/// <summary>Each frame's cached tilt URL by index (null = not added yet).</summary>
+		public IReadOnlyList<string?> Frames => _frames;
+
+		/// <summary>The frame the scrubber is on (-1 = none).</summary>
+		public int ShownIndex { get => _shownIndex; private set => SetProperty(ref _shownIndex, value); }
+
+		/// <summary>The shown frame's URL, or null when it has not been added.</summary>
+		public string? ShownUrl => _shownIndex >= 0 && _shownIndex < _frames.Count ? _frames[_shownIndex] : null;
+
+		public double Opacity { get => _opacity; private set => SetProperty(ref _opacity, value); }
+
+		/// <summary>Each pane's product id ("reflectivity", "velocity", ...), by pane.</summary>
+		public IReadOnlyList<string> PaneProducts => _products;
+
+		/// <summary>Counts loops: a new one (begin or clear) means nothing decoded for the old one is wanted.</summary>
+		public int Loop { get => _loop; private set => SetProperty(ref _loop, value); }
+
+		public void BeginLoop(double latitude, double longitude) => Run(() =>
+		{
+			_frames.Clear();
+			Site = (latitude, longitude);
+			Loop++;
+			ShownIndex = -1;
+			OnPropertyChanged(nameof(Frames));
+			OnPropertyChanged(nameof(ShownUrl));
+		});
+
+		public void AddFrame(string url, int index) => Run(() =>
+		{
+			if (index < 0)
+				return;
+			while (_frames.Count <= index)
+				_frames.Add(null);
+			_frames[index] = url;
+			OnPropertyChanged(nameof(Frames));
+			if (index == _shownIndex)
+				OnPropertyChanged(nameof(ShownUrl));
+		});
+
+		public void ShowFrame(int index) => Run(() =>
+		{
+			ShownIndex = index;
+			OnPropertyChanged(nameof(ShownUrl));
+		});
+
+		/// <summary>radar.js remap: <paramref name="mappingJson"/> is [[from, to], ...] or [from, to, url] for a held frame now named by its archive file.</summary>
+		public void Remap(int newCount, string mappingJson) => Run(() =>
+		{
+			List<JsonElement>? pairs;
+			try
+			{
+				pairs = JsonSerializer.Deserialize<List<JsonElement>>(mappingJson);
+			}
+			catch (JsonException)
+			{
+				return;
+			}
+			var remapped = Enumerable.Repeat<string?>(null, Math.Max(0, newCount)).ToList();
+			var shown = -1;
+			foreach (var pair in pairs ?? [])
+			{
+				if (pair.ValueKind != JsonValueKind.Array || pair.GetArrayLength() < 2)
+					continue;
+				var from = pair[0].GetInt32();
+				var to = pair[1].GetInt32();
+				if (to >= 0 && to < remapped.Count && from >= 0 && from < _frames.Count && _frames[from] is { } url)
+					remapped[to] = pair.GetArrayLength() > 2 && pair[2].ValueKind == JsonValueKind.String ? pair[2].GetString() : url;
+				if (from == _shownIndex && to >= 0)
+					shown = to;
+			}
+			_frames.Clear();
+			_frames.AddRange(remapped);
+			if (shown < 0)
+				shown = remapped.FindLastIndex(u => u is not null);
+			ShownIndex = shown;
+			OnPropertyChanged(nameof(Frames));
+			OnPropertyChanged(nameof(ShownUrl));
+		});
+
+		public void Clear() => Run(() =>
+		{
+			_frames.Clear();
+			Site = null;
+			Loop++;
+			ShownIndex = -1;
+			OnPropertyChanged(nameof(Frames));
+			OnPropertyChanged(nameof(ShownUrl));
+		});
+
+		public void SetOpacity(double opacity) => Run(() => Opacity = Math.Clamp(opacity, 0, 1));
+
+		public void SetProduct(int pane, string product) => Run(() =>
+		{
+			if (pane < 0 || pane >= _products.Length || _products[pane] == product)
+				return;
+			_products[pane] = product;
+			OnPropertyChanged(nameof(PaneProducts));
+		});
+
+		private void Run(Action change)
+		{
+			if (Post is { } post) post(change);
+			else change();
+		}
+	}
+}
