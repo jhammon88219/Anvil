@@ -12,7 +12,7 @@ namespace Anvil.Models
 	/// that finds a value's band directly.
 	/// </summary>
 	public sealed record RadarRamp(string Id, string Label, string Unit, double Min, double Max,
-		IReadOnlyList<RadarRampBand> Stops, RadarRampIndex? Index);
+		IReadOnlyList<RadarRampBand> Stops, RadarRampIndex? Index, bool Interpolate = false);
 
 	/// <summary>A band of a ramp: the colour from <see cref="Value"/> up to the next band's value.</summary>
 	public readonly record struct RadarRampBand(double Value, RadarColor Color);
@@ -90,6 +90,7 @@ namespace Anvil.Models
 					ramps[id] = new RadarRamp(id, label, unit, min, max, stops, new RadarRampIndex(scale, offset, colors));
 				}
 			}
+			ramps[SpectrumWidth.Id] = SpectrumWidth;
 			return (ramps, folded);
 		}
 
@@ -109,8 +110,33 @@ namespace Anvil.Models
 			var band = 0;
 			while (band + 1 < stops.Count && value >= stops[band + 1].Value)
 				band++;
-			return stops[band].Color;
+			if (!ramp.Interpolate)
+				return stops[band].Color;
+			// A smooth ramp: between the two stops, each channel truncated as radar-ramps.js does with "| 0".
+			var lo = stops[band];
+			var hi = stops[band + 1];
+			var t = (value - lo.Value) / (hi.Value - lo.Value);
+			return new RadarColor(
+				(byte)(int)(lo.Color.R + (hi.Color.R - lo.Color.R) * t),
+				(byte)(int)(lo.Color.G + (hi.Color.G - lo.Color.G) * t),
+				(byte)(int)(lo.Color.B + (hi.Color.B - lo.Color.B) * t));
 		}
+
+		/// <summary>
+		/// Spectrum width's ramp: V1's OWN design, a COPY of SPECTRUM_WIDTH_RAMP in radar-ramps.js (fenced), because the
+		/// official table's mapping could not be verified (see the note there). Smooth, 0 to 14 m/s, clamped at the ends.
+		/// </summary>
+		public static RadarRamp SpectrumWidth { get; } = new("sw", "Spectrum Width", "m/s", 0, 14,
+		[
+			new(0, new RadarColor(0x20, 0x20, 0x30)),
+			new(2, new RadarColor(0x00, 0x50, 0xb0)),
+			new(4, new RadarColor(0x00, 0xb0, 0x90)),
+			new(6, new RadarColor(0x60, 0xd0, 0x00)),
+			new(8, new RadarColor(0xf0, 0xd0, 0x00)),
+			new(10, new RadarColor(0xff, 0x80, 0x00)),
+			new(12, new RadarColor(0xff, 0x10, 0x10)),
+			new(14, new RadarColor(0xff, 0x40, 0xff)),
+		], null, Interpolate: true);
 
 		/// <summary>
 		/// The 256-colour table for a moment's raw codes (value = (code - offset) / scale): code 0 (below threshold) and 1

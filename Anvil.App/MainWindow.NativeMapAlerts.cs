@@ -264,7 +264,7 @@ namespace Anvil
 			var theme = NativeStyleFor(ViewModel.SelectedStyle);
 			var boundaries = theme.Layers.ToList().FindIndex(l => l.Id.StartsWith("boundaries", StringComparison.Ordinal));
 			var basemapLayers = theme.Layers.ToList();
-			basemapLayers.InsertRange(boundaries < 0 ? basemapLayers.Count : boundaries, new StyleLayer[] { NativeModelFieldLayer(), NativeRadarLayer() });
+			basemapLayers.InsertRange(boundaries < 0 ? basemapLayers.Count : boundaries, NativeRadarLayers().Prepend(NativeModelFieldLayer()));
 			var basemap = new NativeMapStyle(theme.Name, basemapLayers);
 			var overlays = NativeTropicalLayers()
 				.Concat(NativeOutlookLayers())

@@ -78,26 +78,38 @@ namespace Anvil.Models
 
 		/// <summary>
 		/// The moment <paramref name="moment"/> from the file's LOWEST elevation number, the surveillance cut, which is where
-		/// V1 reads reflectivity (radar-decode.js buildReflectivity). Null when the file has no radial carrying it there.
-		/// Handles super-resolution Message 31 radials and legacy Message 1 ones (reflectivity "REF", velocity "VEL",
-		/// spectrum width "SW").
+		/// V1 reads reflectivity, CC and ZDR (radar-decode.js buildReflectivity / buildCorrelation / buildZdr). Null when no
+		/// radial of that cut carries it (a legacy single-pol file has no CC or ZDR). Handles super-resolution Message 31
+		/// radials and legacy Message 1 ones (reflectivity "REF", velocity "VEL", spectrum width "SW").
 		/// </summary>
 		public static RadarSweep? ReadLowestCut(ReadOnlySpan<byte> file, string moment)
 		{
-			var radials = ReadRadials(file, moment);
-			if (radials.Count == 0)
-				return null;
-			var lowest = radials.Min(r => r.ElevationNumber);
-			return Assemble(moment, radials.Where(r => r.ElevationNumber == lowest).ToList());
+			var radials = ReadRadials(file, moment, out var lowestCut, out _);
+			return Assemble(moment, radials.Where(r => r.ElevationNumber == lowestCut).ToList());
+		}
+
+		/// <summary>
+		/// The moment <paramref name="moment"/> from the DOPPLER cut, the lowest elevation number carrying velocity, which is
+		/// where V1 reads velocity and spectrum width (radar-decode.js findVelocityElevation). In a split-cut volume that is
+		/// the companion cut above the surveillance one; in clear air it is the one combined cut. Null with no Doppler cut.
+		/// </summary>
+		public static RadarSweep? ReadDopplerCut(ReadOnlySpan<byte> file, string moment)
+		{
+			var radials = ReadRadials(file, moment, out _, out var dopplerCut);
+			return dopplerCut is { } cut ? Assemble(moment, radials.Where(r => r.ElevationNumber == cut).ToList()) : null;
 		}
 
 		// One radial's moment, as found in the file.
 		private sealed record Radial(int ElevationNumber, float Elevation, float Azimuth, double FirstGate, double Spacing,
 			double Scale, double Offset, ushort[] Codes);
 
-		private static List<Radial> ReadRadials(ReadOnlySpan<byte> file, string moment)
+		// Every radial carrying the moment, plus the lowest elevation number of ANY radial (the surveillance cut) and the
+		// lowest carrying velocity (the Doppler cut).
+		private static List<Radial> ReadRadials(ReadOnlySpan<byte> file, string moment, out int lowestCut, out int? dopplerCut)
 		{
 			var found = new List<Radial>();
+			lowestCut = int.MaxValue;
+			dopplerCut = null;
 			var pos = FileHeaderSize;
 			while (pos + CtmSize + MessageHeaderSize <= file.Length)
 			{
@@ -108,20 +120,48 @@ namespace Anvil.Models
 				if (type == 31)
 				{
 					var end = pos + CtmSize + halfwords * 2;
-					if (halfwords * 2 < MessageHeaderSize || end > file.Length)
+					if (halfwords * 2 < MessageHeaderSize + 32 || end > file.Length)
 						break;
-					if (ReadMessage31(file[body..end], moment) is { } radial)
+					var message = file[body..end];
+					NoteCut(message[22], HasBlock(message, "VEL"), ref lowestCut, ref dopplerCut);
+					if (ReadMessage31(message, moment) is { } radial)
 						found.Add(radial);
 					pos = end;
 				}
 				else
 				{
-					if (type == 1 && pos + SegmentSize <= file.Length && ReadMessage1(file[body..(pos + SegmentSize)], moment) is { } radial)
-						found.Add(radial);
+					if (type == 1 && pos + SegmentSize <= file.Length)
+					{
+						var message = file[body..(pos + SegmentSize)];
+						NoteCut(BinaryPrimitives.ReadUInt16BigEndian(message[16..]), BinaryPrimitives.ReadUInt16BigEndian(message[38..]) > 0,
+							ref lowestCut, ref dopplerCut);
+						if (ReadMessage1(message, moment) is { } radial)
+							found.Add(radial);
+					}
 					pos += SegmentSize;
 				}
 			}
 			return found;
+		}
+
+		private static void NoteCut(int elevationNumber, bool hasVelocity, ref int lowestCut, ref int? dopplerCut)
+		{
+			lowestCut = Math.Min(lowestCut, elevationNumber);
+			if (hasVelocity && (dopplerCut is not { } cut || elevationNumber < cut))
+				dopplerCut = elevationNumber;
+		}
+
+		// Whether a Message 31 radial has a data block for the moment.
+		private static bool HasBlock(ReadOnlySpan<byte> m, string moment)
+		{
+			var blocks = BinaryPrimitives.ReadUInt16BigEndian(m[30..]);
+			for (var b = 0; b < blocks && 32 + b * 4 + 4 <= m.Length; b++)
+			{
+				var pointer = (int)BinaryPrimitives.ReadUInt32BigEndian(m[(32 + b * 4)..]);
+				if (pointer > 0 && pointer + 4 <= m.Length && m[pointer] == (byte)'D' && NameIs(m.Slice(pointer + 1, 3), moment))
+					return true;
+			}
+			return false;
 		}
 
 		// Message 31 (ICD 2620002, Table XVII): the radial header, then data blocks reached by pointers from its start.
@@ -202,8 +242,10 @@ namespace Anvil.Models
 			return true;
 		}
 
-		private static RadarSweep Assemble(string moment, List<Radial> radials)
+		private static RadarSweep? Assemble(string moment, List<Radial> radials)
 		{
+			if (radials.Count == 0)
+				return null;
 			var gates = radials.Max(r => r.Codes.Length);
 			var codes = new ushort[radials.Count * gates];
 			for (var i = 0; i < radials.Count; i++)

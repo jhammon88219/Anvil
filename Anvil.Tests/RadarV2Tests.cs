@@ -102,7 +102,7 @@ namespace Anvil.Tests
 
 			var (ramps, folded) = RadarRamps.Read(text);
 
-			Assert.Equal(RadarRamps.Styles.Keys.OrderBy(k => k), ramps.Keys.OrderBy(k => k));
+			Assert.Equal(RadarRamps.Styles.Keys.Append("sw").OrderBy(k => k), ramps.Keys.OrderBy(k => k));
 			Assert.Equal(RadarColor.FromHex("#7F00CF"), folded);
 			var reflectivity = ramps["reflectivity"];
 			Assert.Equal(RadarColor.FromHex("#019FF4"), RadarRamps.ColorAt(reflectivity, 10));
@@ -118,6 +118,67 @@ namespace Anvil.Tests
 			Assert.Equal(0, palette[1].A);
 			Assert.Equal(0, palette[85].A);                     // 9.5 dBZ: under the lowest drawn
 			Assert.Equal(((byte)0x01, (byte)0x9F, (byte)0xF4, (byte)255), palette[86]);
+		}
+
+		[Theory]
+		[InlineData("KMLB_20260905_200222.V06", "cc", 1, 305529, 62188082L, 0)]
+		[InlineData("KMLB_20260905_200222.V06", "zdr", 1, 305529, 142997787L, 0)]
+		[InlineData("KMLB_20260905_200222.V06", "sw", 2, 230067, 31125259L, 29766)]
+		[InlineData("KCYS_20261010_213103_p2_213328.V06", "cc", 10, 135228, 27234232L, 0)]
+		[InlineData("KCYS_20261010_213103_p2_213328.V06", "zdr", 10, 135228, 57373993L, 0)]
+		[InlineData("KCYS_20261010_213103_p2_213328.V06", "sw", 11, 79318, 10769584L, 11349)]
+		public void DualPolAndWidth_ComeFromTheirCut_AsTheAnswerKeyHasIt(string file, string id, int elevation, int reported, long sum, int folded)
+		{
+			var sweep = RadarProducts.Find(id)!.Read(File.ReadAllBytes(Corpus(file)));
+
+			Assert.NotNull(sweep);
+			Assert.Equal(elevation, sweep!.ElevationNumber);              // CC / ZDR: the surveillance cut; width: the Doppler cut
+			Assert.Equal((720, 1192), (sweep.Radials, sweep.Gates));
+			Assert.Equal(reported, sweep.Codes.Count(c => c >= 2));
+			Assert.Equal(sum, sweep.Codes.Sum(c => (long)c));
+			Assert.Equal(folded, sweep.Codes.Count(c => c == 1));
+		}
+
+		[Fact]
+		public void EveryRawCode_GetsExactlyTheColourV1sRampGivesItsValue()
+		{
+			var (ramps, folded) = RadarRamps.Read(File.ReadAllText(Path.Combine(RepoRoot(), "Anvil.App", "Assets", "Map", "js", "radar-ramp-tables.js")));
+			// Each product with the scale and offset its moment carries in the corpus (ZDR is 16-bit).
+			var cases = new (RadarProduct Product, double Scale, double Offset, int MaxRaw)[]
+			{
+				(RadarProducts.Reflectivity, 2, 66, 255),
+				(RadarProducts.Correlation, 300, -60.5, 255),
+				(RadarProducts.DifferentialReflectivity, 32, 418, 1023),
+				(RadarProducts.SpectrumWidth, 2, 129, 255),
+			};
+			foreach (var (product, scale, offset, maxRaw) in cases)
+			{
+				var ramp = ramps[product.Id];
+				var table = RadarCodeTable.For(product, ramp, scale, offset, folded);
+				for (var raw = 2; raw <= maxRaw; raw++)
+				{
+					var value = (raw - offset) / scale;
+					var drawn = table.Palette[table.Encode((ushort)raw)];
+					if (value < product.MinValue)
+					{
+						Assert.Equal(0, drawn.A);
+						continue;
+					}
+					var c = RadarRamps.ColorAt(ramp, value);
+					Assert.Equal((c.R, c.G, c.B, (byte)255), drawn);
+				}
+				Assert.Equal(0, table.Palette[table.Encode(0)].A);
+				var foldedColour = table.Palette[table.Encode(1)];
+				Assert.Equal(product.DrawsRangeFolded ? (folded.R, folded.G, folded.B, (byte)255) : default, foldedColour);
+			}
+		}
+
+		[Fact]
+		public void SpectrumWidth_IsSmooth_AndTruncatesLikeV1()
+		{
+			// Halfway between the 0 and 2 m/s stops: (0x20 + (0x00 - 0x20) * 0.5) | 0 and so on.
+			Assert.Equal(new RadarColor(16, 56, 112), RadarRamps.ColorAt(RadarRamps.SpectrumWidth, 1));
+			Assert.Equal(new RadarColor(0xff, 0x40, 0xff), RadarRamps.ColorAt(RadarRamps.SpectrumWidth, 30));
 		}
 
 		[Fact]

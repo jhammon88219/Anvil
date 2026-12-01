@@ -1,22 +1,24 @@
-// ===== NATIVE-MAP (bolt-on) radar, RADAR ENGINE V2 phase 1, 2026-12-01 — part of MainWindow.NativeMap.cs's bolt-on =====
+// ===== NATIVE-MAP (bolt-on) radar, RADAR ENGINE V2 phases 1-2, 2026-12-01 — part of MainWindow.NativeMap.cs's bolt-on =====
 //
 // NativeMaps draws the radar loop with V2's C# decode (docs/radar-engine-v2-plan.md), following V1, which stays sealed:
 //
 //     V1 RadarLoopEngine ──► MapService radar calls ──► the page (still decodes and reports frames, so V1's loop runs as ever)
 //                                    └──► MapService.Radar (MapRadarMirror): site, frame URLs by index, shown index, products
 //                                               ▼
-//     cached tilt file ──► RadarSweepReader (REF, lowest cut) ──► RadarSweepImage.Bin (one byte a gate on a polar grid)
+//     cached tilt file ──► RadarProduct.Read (its moment, its cut) ──► RadarSweepImage.Bin + RadarCodeTable (a byte a gate)
 //                                               ▼
-//     NativeMaps ImageStyleLayer "anvil-radar": the shown frame's MapImage, the site's polar mesh, the ramp's palette
+//     NativeMaps: one ImageStyleLayer per product ("anvil-radar-<id>"), the shown frame's MapImage, the site's polar mesh
 //
-// • PHASE 1 = REFLECTIVITY. A pane showing another product draws no radar yet (its layer is hidden there).
-// • ORDER: decodes run on background threads, the SHOWN frame first (radar.js Rule 1), then the rest by index. A
-//   frame not decoded yet is not shown: the one on screen stays (radar.js pendingFrame), so the map never blanks,
-//   and a retile's new tilt replaces each frame as it lands.
-// • KEPT: one decoded image per frame URL in the loop (about 1.3 MB each), dropped when the URL leaves it; one mesh
-//   per polar grid (a site and tilt geometry), shared by every frame on it; one palette per moment encoding.
-// • PLACE: in the basemap with the model field, under the first boundary layer (radar.js beforeId keeps it under the
-//   watches, warnings and boundaries).
+// • PRODUCTS so far (RadarProducts.All): reflectivity, CC, ZDR, spectrum width. Each pane shows only its own product's
+//   layer (NativeMaps SetHiddenLayers); a pane on velocity, SRV or KDP draws no radar yet.
+// • WHAT IS DECODED: reflectivity always, plus the products the visible panes show (radar.js wantedProducts), from ONE
+//   read of each tilt file. A pane switching to a product decodes it for the loop's frames, the shown frame first.
+// • ORDER: decodes run on background threads, the SHOWN frame first (radar.js Rule 1), then the rest by index. Until a
+//   frame's product is decoded the one on screen stays (radar.js pendingFrame), so a tilt change or reload never blanks.
+//   A frame decoded WITHOUT the product (a legacy file has no CC) shows none, as V1 draws none.
+// • KEPT: one image per product per frame URL in the loop (about 1.3 MB for 1832 gates), dropped when the URL leaves it;
+//   one mesh per polar grid (shared by every frame of a site, tilt and gate count); one code table per product encoding.
+// • PLACE: in the basemap with the model field, under the first boundary layer (radar.js beforeId).
 
 using System;
 using System.Collections.Concurrent;
@@ -29,6 +31,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Anvil.Models;
 using Anvil.Services;
+using Anvil.ViewModels;
 using Microsoft.Extensions.Logging;
 using NativeMaps.Core.Cameras;
 using NativeMaps.Core.Styles;
@@ -39,18 +42,20 @@ namespace Anvil
 {
 	public sealed partial class MainWindow
 	{
-		private const string NativeRadarLayerId = "anvil-radar";
-
 		// Decodes at once: a quarter of the cores, at least one, while the page still decodes the same frames beside them.
 		private static readonly int NativeRadarDecoders = Math.Max(1, Environment.ProcessorCount / 4);
 
 		private MapRadarMirror? _nativeRadarMirror;
-		private MapImage? _nativeRadarImage;
-		private readonly Dictionary<string, MapImage> _nativeRadarFrames = new();
+
+		// Per frame URL, per product id: its image, or null when the file has no such product. Missing = not decoded yet.
+		private readonly Dictionary<string, Dictionary<string, MapImage?>> _nativeRadarFrames = new();
 		private readonly HashSet<string> _nativeRadarDecoding = new();
+
+		// What each product's layer shows now (the shown frame's image once decoded; until then the last one).
+		private readonly Dictionary<string, MapImage?> _nativeRadarShown = new();
 		private readonly ConcurrentDictionary<RadarPolarGrid, Lazy<MapImageMesh>> _nativeRadarMeshes = new();
-		private readonly ConcurrentDictionary<(double Scale, double Offset), ColorRgba[]> _nativeRadarPalettes = new();
-		private Lazy<RadarRamp?>? _nativeRadarReflectivityRamp;
+		private readonly ConcurrentDictionary<(string Product, double Scale, double Offset), (RadarCodeTable Table, ColorRgba[] Palette)> _nativeRadarTables = new();
+		private Lazy<(IReadOnlyDictionary<string, RadarRamp> Ramps, RadarColor RangeFolded)?>? _nativeRadarRamps;
 
 		// Called once from InitNativeMap.
 		private void InitNativeRadar()
@@ -62,8 +67,15 @@ namespace Anvil
 				if (DispatcherQueue.HasThreadAccess) change();
 				else DispatcherQueue.TryEnqueue(() => change());
 			};
-			_nativeRadarReflectivityRamp = new Lazy<RadarRamp?>(ReadNativeReflectivityRamp, LazyThreadSafetyMode.ExecutionAndPublication);
+			_nativeRadarRamps = new(ReadNativeRadarRamps, LazyThreadSafetyMode.ExecutionAndPublication);
 			radar.PropertyChanged += OnNativeRadarChanged;
+			// A layout change shows or hides panes, and so which products are wanted.
+			ViewModel.Radar.PropertyChanged += (_, e) =>
+			{
+				if (e.PropertyName != nameof(RadarViewModel.PaneLayout) || NativeMapHost.View is not { } view) return;
+				ApplyNativePaneLayers(view);
+				PumpNativeRadarDecodes();
+			};
 		}
 
 		private void OnNativeRadarChanged(object? sender, PropertyChangedEventArgs e)
@@ -73,7 +85,7 @@ namespace Anvil
 			{
 				case nameof(MapRadarMirror.Loop):
 					// A new loop (or none): the old site's frames are not shown again, as radar.js removes its layer.
-					_nativeRadarImage = null;
+					_nativeRadarShown.Clear();
 					view.MapStyle = ComposeNativeStyle();
 					break;
 				case nameof(MapRadarMirror.Frames):
@@ -88,6 +100,8 @@ namespace Anvil
 					break;
 				case nameof(MapRadarMirror.PaneProducts):
 					ApplyNativePaneLayers(view);
+					ShowNativeRadarFrame(view);
+					PumpNativeRadarDecodes();
 					break;
 			}
 		}
@@ -103,7 +117,21 @@ namespace Anvil
 		private void StopNativeRadar()
 		{
 			_nativeRadarFrames.Clear();
-			_nativeRadarImage = null;
+			_nativeRadarShown.Clear();
+		}
+
+		// Reflectivity always, plus each visible pane's product that V2 draws (radar.js wantedProducts).
+		private List<RadarProduct> WantedNativeRadarProducts()
+		{
+			var wanted = new List<RadarProduct> { RadarProducts.Reflectivity };
+			if (_nativeRadarMirror is not { } radar) return wanted;
+			var panes = ViewModel.Radar.PaneLayout.PaneCount();
+			for (var pane = 0; pane < panes && pane < radar.PaneProducts.Count; pane++)
+			{
+				if (RadarProducts.Find(radar.PaneProducts[pane]) is { } product && !wanted.Contains(product))
+					wanted.Add(product);
+			}
+			return wanted;
 		}
 
 		// The loop's frame list changed: forget decodes for URLs it no longer has, decode the ones it gained.
@@ -117,39 +145,50 @@ namespace Anvil
 			PumpNativeRadarDecodes();
 		}
 
-		// The shown frame, once decoded; until then the frame on screen stays.
+		// Each product's layer takes the shown frame's image once it is decoded; until then what is on screen stays.
 		private void ShowNativeRadarFrame(NativeMapView view)
 		{
-			if (_nativeRadarMirror?.ShownUrl is not { } url || !_nativeRadarFrames.TryGetValue(url, out var image)) return;
-			if (ReferenceEquals(image, _nativeRadarImage)) return;
-			_nativeRadarImage = image;
-			view.MapStyle = ComposeNativeStyle();
+			if (_nativeRadarMirror?.ShownUrl is not { } url || !_nativeRadarFrames.TryGetValue(url, out var images)) return;
+			var changed = false;
+			foreach (var (product, image) in images)
+			{
+				if (_nativeRadarShown.TryGetValue(product, out var shown) && ReferenceEquals(shown, image)) continue;
+				_nativeRadarShown[product] = image;
+				changed = true;
+			}
+			if (changed) view.MapStyle = ComposeNativeStyle();
 		}
 
 		// Starts decodes up to the limit: the shown frame first, then the rest by index.
 		private void PumpNativeRadarDecodes()
 		{
 			if (_nativeRadarMirror is not { Site: { } site } radar || NativeMapHost.View is null) return;
+			var wanted = WantedNativeRadarProducts();
 			while (_nativeRadarDecoding.Count < NativeRadarDecoders)
 			{
-				var next = radar.ShownUrl is { } shown && NeedsNativeRadarDecode(shown)
+				var next = radar.ShownUrl is { } shown && MissingNativeRadarProducts(shown, wanted).Count > 0
 					? shown
-					: radar.Frames.FirstOrDefault(u => u is not null && NeedsNativeRadarDecode(u));
+					: radar.Frames.FirstOrDefault(u => u is not null && MissingNativeRadarProducts(u, wanted).Count > 0);
 				if (next is null) return;
 				_nativeRadarDecoding.Add(next);
-				_ = DecodeNativeRadarFrameAsync(next, site.Latitude, site.Longitude);
+				_ = DecodeNativeRadarFrameAsync(next, MissingNativeRadarProducts(next, wanted), site.Latitude, site.Longitude);
 			}
 		}
 
-		private bool NeedsNativeRadarDecode(string url) => !_nativeRadarFrames.ContainsKey(url) && !_nativeRadarDecoding.Contains(url);
-
-		private async Task DecodeNativeRadarFrameAsync(string url, double siteLatitude, double siteLongitude)
+		private List<RadarProduct> MissingNativeRadarProducts(string url, List<RadarProduct> wanted)
 		{
-			MapImage? image = null;
+			if (_nativeRadarDecoding.Contains(url)) return [];
+			if (!_nativeRadarFrames.TryGetValue(url, out var images)) return wanted;
+			return wanted.Where(p => !images.ContainsKey(p.Id)).ToList();
+		}
+
+		private async Task DecodeNativeRadarFrameAsync(string url, List<RadarProduct> products, double siteLatitude, double siteLongitude)
+		{
+			Dictionary<string, MapImage?>? decoded = null;
 			try
 			{
 				var path = NativeRadarPath(url);
-				image = await Task.Run(() => DecodeNativeRadarFrame(path, siteLatitude, siteLongitude));
+				decoded = await Task.Run(() => DecodeNativeRadarFrame(path, products, siteLatitude, siteLongitude));
 			}
 			catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or UriFormatException
 				or InvalidDataException or FormatException or IndexOutOfRangeException)
@@ -161,31 +200,49 @@ namespace Anvil
 				_nativeRadarDecoding.Remove(url);
 			}
 			// Kept only while the loop still holds the frame (a new loop or a retile may have moved on).
-			if (image is not null && _nativeRadarMirror is { } radar && radar.Frames.Contains(url) && NativeMapHost.View is { } view)
+			if (decoded is not null && _nativeRadarMirror is { } radar && radar.Frames.Contains(url) && NativeMapHost.View is { } view)
 			{
-				_nativeRadarFrames[url] = image;
-				if (radar.ShownUrl == url || _nativeRadarImage is null && radar.ShownUrl is null)
+				if (!_nativeRadarFrames.TryGetValue(url, out var images))
+					_nativeRadarFrames[url] = images = new Dictionary<string, MapImage?>();
+				var changed = false;
+				foreach (var (product, image) in decoded)
 				{
-					_nativeRadarImage = image;
-					view.MapStyle = ComposeNativeStyle();
+					images[product] = image;
+					// The shown frame's, or a first frame for a product with nothing on screen yet.
+					if (radar.ShownUrl == url || image is not null && !_nativeRadarShown.ContainsKey(product) && radar.ShownUrl is null)
+					{
+						_nativeRadarShown[product] = image;
+						changed = true;
+					}
 				}
+				if (changed) view.MapStyle = ComposeNativeStyle();
 			}
 			PumpNativeRadarDecodes();
 		}
 
-		// Off the UI thread: the file's reflectivity, binned onto the site's grid, as a NativeMaps image.
-		private MapImage? DecodeNativeRadarFrame(string path, double siteLatitude, double siteLongitude)
+		// Off the UI thread: one read of the file, each product binned onto the site's grid as a NativeMaps image.
+		private Dictionary<string, MapImage?>? DecodeNativeRadarFrame(string path, List<RadarProduct> products, double siteLatitude, double siteLongitude)
 		{
-			if (_nativeRadarReflectivityRamp?.Value is not { } ramp) return null;
+			if (_nativeRadarRamps?.Value is not { } colours) return null;
 			var bytes = File.ReadAllBytes(path);
-			if (RadarSweepReader.ReadLowestCut(bytes, "REF") is not { } sweep) return null;
-			// Reflectivity is an 8-bit moment: its raw codes are the image's codes.
-			var (grid, codes) = RadarSweepImage.Bin(sweep, siteLatitude, siteLongitude, code => (byte)Math.Min(code, (ushort)255));
-			var mesh = _nativeRadarMeshes.GetOrAdd(grid, g => new Lazy<MapImageMesh>(() => NativeRadarMesh(g))).Value;
-			var palette = _nativeRadarPalettes.GetOrAdd((sweep.Scale, sweep.Offset), key =>
-				RadarRamps.Palette(ramp, key.Scale, key.Offset, RadarRamps.MinReflectivity)
-					.Select(c => new ColorRgba(c.R / 255f, c.G / 255f, c.B / 255f, c.A / 255f)).ToArray());
-			return new MapImage(mesh, grid.Gates, grid.Rows, codes, palette);
+			var images = new Dictionary<string, MapImage?>();
+			foreach (var product in products)
+			{
+				if (product.Read(bytes) is not { } sweep || !colours.Ramps.TryGetValue(product.Id, out var ramp))
+				{
+					images[product.Id] = null;
+					continue;
+				}
+				var (table, palette) = _nativeRadarTables.GetOrAdd((product.Id, sweep.Scale, sweep.Offset), key =>
+				{
+					var t = RadarCodeTable.For(product, ramp, key.Scale, key.Offset, colours.RangeFolded);
+					return (t, t.Palette.Select(c => new ColorRgba(c.R / 255f, c.G / 255f, c.B / 255f, c.A / 255f)).ToArray());
+				});
+				var (grid, codes) = RadarSweepImage.Bin(sweep, siteLatitude, siteLongitude, table.Encode);
+				var mesh = _nativeRadarMeshes.GetOrAdd(grid, g => new Lazy<MapImageMesh>(() => NativeRadarMesh(g))).Value;
+				images[product.Id] = new MapImage(mesh, grid.Gates, grid.Rows, codes, palette);
+			}
+			return images;
 		}
 
 		private static MapImageMesh NativeRadarMesh(RadarPolarGrid grid)
@@ -198,12 +255,11 @@ namespace Anvil
 		}
 
 		// The colour tables are V1's generated radar-ramp-tables.js, read (never edited) from the app's map assets.
-		private RadarRamp? ReadNativeReflectivityRamp()
+		private (IReadOnlyDictionary<string, RadarRamp>, RadarColor)? ReadNativeRadarRamps()
 		{
 			try
 			{
-				var text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Assets", "Map", "js", "radar-ramp-tables.js"));
-				return RadarRamps.Read(text).Ramps["reflectivity"];
+				return RadarRamps.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Assets", "Map", "js", "radar-ramp-tables.js")));
 			}
 			catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException
 				or System.Text.Json.JsonException or KeyNotFoundException or InvalidOperationException)
@@ -225,12 +281,17 @@ namespace Anvil
 			return path;
 		}
 
-		// The radar's image layer, always present so it keeps its place (null image = nothing drawn).
-		private ImageStyleLayer NativeRadarLayer() =>
-			new(NativeRadarLayerId, _nativeRadarImage) { Opacity = _nativeRadarMirror?.Opacity ?? 1 };
+		private static string NativeRadarLayerId(RadarProduct product) => "anvil-radar-" + product.Id;
 
-		// Per pane: the model field where Compare with radar leaves it out; the radar where the pane's product is not drawn
-		// natively yet, and where Compare puts the model instead (map.js hides level2-radar in the model's panes).
+		// One image layer per product, always present so they keep their place (null image = nothing drawn).
+		private IEnumerable<StyleLayer> NativeRadarLayers() => RadarProducts.All.Select(product =>
+			new ImageStyleLayer(NativeRadarLayerId(product), _nativeRadarShown.GetValueOrDefault(product.Id))
+			{
+				Opacity = _nativeRadarMirror?.Opacity ?? 1,
+			});
+
+		// Per pane: the model field where Compare with radar leaves it out; every radar layer but the pane's own product's,
+		// and all of them where Compare puts the model instead (map.js hides level2-radar in the model's panes).
 		private void ApplyNativePaneLayers(NativeMapView view)
 		{
 			var modelPanes = _nativeModelFieldMirror?.Panes;
@@ -240,10 +301,13 @@ namespace Anvil
 				var hidden = new List<string>();
 				if (modelPanes is not null && !modelPanes.Contains(pane))
 					hidden.Add(NativeModelFieldLayerId);
-				if (modelPanes is not null && modelPanes.Contains(pane))
-					hidden.Add(NativeRadarLayerId);
-				if (products is not null && pane < products.Count && products[pane] != "reflectivity")
-					hidden.Add(NativeRadarLayerId);
+				var modelHere = modelPanes is not null && modelPanes.Contains(pane);
+				var paneProduct = products is not null && pane < products.Count ? products[pane] : "reflectivity";
+				foreach (var product in RadarProducts.All)
+				{
+					if (modelHere || product.Id != paneProduct)
+						hidden.Add(NativeRadarLayerId(product));
+				}
 				view.SetHiddenLayers(pane, hidden);
 			}
 		}
