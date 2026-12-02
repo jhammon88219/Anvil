@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Anvil.Models;
 
@@ -490,7 +491,15 @@ namespace Anvil.Services
 		public Task SetSelectedRadarSiteAsync(string? siteId)
 		{
 			Markers.SetSelected(siteId);
-			return _mapView.RunScriptAsync(Call("setSelectedRadarSite", siteId ?? string.Empty));
+			var script = Call("setSelectedRadarSite", siteId ?? string.Empty);
+			if (RadarOnPage) return _mapView.RunScriptAsync(script);
+			// NATIVE-MAP (bolt-on), radar engine V2: the native markers above already show the selection. The page still
+			// hears it (it keeps the selection for a switch back to MapLibre) but is not waited for: hidden, it is a
+			// throttled background page, and V1 awaits this before a site click starts its load (0.1 to 0.4 s a click,
+			// measured 2026-12-02). Page scripts still run in the order they are sent.
+			_ = _mapView.RunScriptAsync(script).ContinueWith(static t => _ = t.Exception,
+				CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+			return Task.CompletedTask;
 		}
 
 		public Task WatchRadarPaintAsync(int index)
