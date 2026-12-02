@@ -94,6 +94,22 @@ namespace Anvil.Models
 			return (ramps, folded);
 		}
 
+		/// <summary>
+		/// The legend table the page pushes once (map.js radarRamps): every ramp by id, as label, unit, range, smooth or
+		/// banded, and its stops with [r, g, b] colours. Cutover phase 2 compares it with the page's.
+		/// </summary>
+		public static Dictionary<string, RadarRampInfo> Legend(IReadOnlyDictionary<string, RadarRamp> ramps) =>
+			ramps.Values.ToDictionary(r => r.Id, r => new RadarRampInfo
+			{
+				Id = r.Id,
+				Label = r.Label,
+				Unit = r.Unit,
+				Min = r.Min,
+				Max = r.Max,
+				Interpolate = r.Interpolate,
+				Stops = r.Stops.Select(s => new RadarRampStop { V = s.Value, Color = [s.Color.R, s.Color.G, s.Color.B] }).ToList(),
+			});
+
 		/// <summary>The colour of <paramref name="value"/> under <paramref name="ramp"/> (radar-ramps.js rampColor): the band it falls in, clamped at the ends.</summary>
 		public static RadarColor ColorAt(RadarRamp ramp, double value)
 		{

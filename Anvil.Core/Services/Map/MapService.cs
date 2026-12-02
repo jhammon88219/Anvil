@@ -312,8 +312,11 @@ namespace Anvil.Services
 			return _mapView.RunScriptAsync(Call("radarRemap", newCount, mappingJson));
 		}
 
-		public Task RetileRadarLoopAsync(int count) =>
-			_mapView.RunScriptAsync(Call("radarRetile", count));
+		public Task RetileRadarLoopAsync(int count)
+		{
+			Radar.Retile(count);
+			return _mapView.RunScriptAsync(Call("radarRetile", count));
+		}
 
 		public Task ClearRadarAsync()
 		{
@@ -420,8 +423,12 @@ namespace Anvil.Services
 			return _mapView.RunScriptAsync(Call("setSelectedRadarSite", siteId ?? string.Empty));
 		}
 
-		public Task WatchRadarPaintAsync(int index) =>
-			_mapView.RunScriptAsync(Call("watchRadarPaint", index));
+		public Task WatchRadarPaintAsync(int index)
+		{
+			// NATIVE-MAP (bolt-on), radar engine V2: V2 reports the same paint (shadow, cutover phase 2).
+			Radar.WatchPaint(index);
+			return _mapView.RunScriptAsync(Call("watchRadarPaint", index));
+		}
 
 		public Task SetMapBlurAsync(double px) =>
 			_mapView.RunScriptAsync(Call("setMapBlur", px));

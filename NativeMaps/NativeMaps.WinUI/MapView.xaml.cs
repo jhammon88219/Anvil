@@ -93,6 +93,12 @@ namespace NativeMaps.WinUI
 		public event EventHandler<TileLoadFailedEventArgs>? TileFailed;
 
 		/// <summary>
+		/// Raised on the UI thread each time the map has been drawn and handed to the screen. Whatever the style held when
+		/// the draw was asked for (a new image layer, say) is on screen once this fires.
+		/// </summary>
+		public event EventHandler? Rendered;
+
+		/// <summary>
 		/// Shows tiles from <paramref name="source"/> wherever the style's layers name <paramref name="name"/>. Adding a
 		/// name again replaces that source. A source whose data can change (<see cref="IChangingTileSource"/>, such as a
 		/// GeoJSON source) is redrawn whenever it says so.
@@ -215,7 +221,9 @@ namespace NativeMaps.WinUI
 				DestroyRenderer();
 				CreateRenderer();
 				Invalidate();
+				return;
 			}
+			Rendered?.Invoke(this, EventArgs.Empty);
 		}
 
 		private void OnLoaded(object sender, RoutedEventArgs e)

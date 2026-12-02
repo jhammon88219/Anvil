@@ -58,6 +58,18 @@ namespace Anvil
 		/// </summary>
 		public event Action<double, double, bool, string?>? StormMotionReported;
 
+		/// <summary>NATIVE-MAP (bolt-on), radar engine V2 shadow (cutover phase 2): the page decoded frame (index, hasData).</summary>
+		public event Action<int, bool>? RadarFrameReadyReported;
+
+		/// <summary>NATIVE-MAP (bolt-on), radar engine V2 shadow: the page's readiness report (activeReady, fillBuilt).</summary>
+		public event Action<bool[]?, bool[]?>? BuildProgressReported;
+
+		/// <summary>NATIVE-MAP (bolt-on), radar engine V2 shadow: the page drew the watched frame (index).</summary>
+		public event Action<int>? RadarPaintedReported;
+
+		/// <summary>NATIVE-MAP (bolt-on), radar engine V2 shadow: the page's legend table.</summary>
+		public event Action<IReadOnlyDictionary<string, Models.RadarRampInfo>?>? RampsReported;
+
 		/// <summary>
 		/// FULL-SCREEN (bolt-on): F11 / Escape pressed while the MAP had keyboard focus (map.js) — a focused WebView2
 		/// swallows keys, so the window's own F11 accelerator and Esc handler never see them. Raised for the host.
@@ -110,7 +122,12 @@ namespace Anvil
 				},
 				["markerMoved"] = HandleMarkerMoved,
 				["radarFrameReady"] = HandleRadarFrameReady,
-				["radarPainted"] = root => { if (root.TryGetProperty("index", out var i)) _viewModel.Radar.OnRadarPainted(i.GetInt32()); },
+				["radarPainted"] = root =>
+				{
+					if (!root.TryGetProperty("index", out var i)) return;
+					_viewModel.Radar.OnRadarPainted(i.GetInt32());
+					RadarPaintedReported?.Invoke(i.GetInt32());
+				},
 				["pageError"] = HandlePageError,
 				["radarMemory"] = HandleRadarMemory,
 				["radarBookkeeping"] = HandleRadarBookkeeping,
@@ -338,10 +355,14 @@ namespace Anvil
 		// Build progress: per frame, the visible panes' products built (activeReady — holds playback at the built
 		// frontier), refl+velocity built (fillBuilt — the scrubber fill; SRV deliberately out), and which frames a
 		// worker is decoding right now (the loading screen's build cells). The kinds of "ready": RadarViewModel.
-		private void HandleBuildProgress(JsonElement root) =>
+		private void HandleBuildProgress(JsonElement root)
+		{
+			var activeReady = BoolArray(root, "activeReady");
+			var fillBuilt = BoolArray(root, "fillBuilt");
 			_viewModel.Radar.SetBuildProgress(
-				Int(root, "built"), Int(root, "total"), BoolArray(root, "activeReady"), BoolArray(root, "fillBuilt"),
-				BoolArray(root, "decoding"));
+				Int(root, "built"), Int(root, "total"), activeReady, fillBuilt, BoolArray(root, "decoding"));
+			BuildProgressReported?.Invoke(activeReady, fillBuilt);
+		}
 
 		// The FULL ramp table keyed by product id, pushed ONCE when radar-ramps.js loads. ⚠️ This is the only
 		// ramp feed: each RadarProductOption keeps its own ramp, and a pane's notch resolves the legend it
@@ -353,6 +374,7 @@ namespace Anvil
 				var ramps = JsonSerializer.Deserialize<Dictionary<string, Models.RadarRampInfo>>(
 					rampsEl.GetRawText(), RampJsonOptions);
 				_viewModel.Radar.SetAllRamps(ramps);
+				RampsReported?.Invoke(ramps);
 			}
 		}
 
@@ -406,6 +428,7 @@ namespace Anvil
 			if (root.TryGetProperty("index", out var idxEl))
 			{
 				_viewModel.Radar.OnRadarFrameReady(idxEl.GetInt32(), Flag(root, "hasData"));
+				RadarFrameReadyReported?.Invoke(idxEl.GetInt32(), Flag(root, "hasData"));
 			}
 		}
 

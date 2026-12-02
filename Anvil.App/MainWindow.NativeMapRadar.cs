@@ -25,6 +25,8 @@
 // • KEPT: one image per product per frame URL in the loop (about 1.3 MB for 1832 gates), dropped when the URL leaves it;
 //   one mesh per polar grid (shared by every frame of a site, tilt and gate count); one code table per product encoding.
 // • PLACE: in the basemap with the model field, under the first boundary layer (radar.js beforeId).
+// • REPORTS (cutover phase 2): V2 works out the page's reports to V1 and logs where they differ, in
+//   MainWindow.NativeMapRadarShadow.cs; the storm motion's shadow is MainWindow.NativeMapStormMotion.cs.
 
 using System;
 using System.Collections.Concurrent;
@@ -94,11 +96,14 @@ namespace Anvil
 				if (e.PropertyName != nameof(RadarViewModel.PaneLayout) || NativeMapHost.View is not { } view) return;
 				ApplyNativePaneLayers(view);
 				PumpNativeRadarDecodes();
+				QueueNativeRadarProgress();
 			};
+			InitNativeRadarShadow(radar);
 		}
 
 		private void OnNativeRadarChanged(object? sender, PropertyChangedEventArgs e)
 		{
+			OnNativeRadarShadowChanged(e.PropertyName);
 			if (NativeMapHost.View is not { } view) return;
 			switch (e.PropertyName)
 			{
@@ -139,6 +144,7 @@ namespace Anvil
 		// From OnNativeMapViewLoaded: decode what the loop already holds and show its frame.
 		private void StartNativeRadar(NativeMapView view)
 		{
+			StartNativeRadarShadow(view);
 			ApplyNativePaneLayers(view);
 			SyncNativeRadarFrames();
 		}
@@ -148,6 +154,7 @@ namespace Anvil
 		{
 			_nativeRadarFrames.Clear();
 			_nativeRadarShown.Clear();
+			StopNativeRadarShadow();
 		}
 
 		// Reflectivity always, plus each visible pane's product that V2 draws (radar.js wantedProducts). An SRV pane also
@@ -240,6 +247,7 @@ namespace Anvil
 		private async Task DecodeNativeRadarFrameAsync(string url, List<RadarProduct> products, double siteLatitude, double siteLongitude)
 		{
 			Dictionary<string, MapImage?>? decoded = null;
+			(double Refl, double Vel)? reach = null;
 			(double SpeedMs, double DirectionDeg)? motion = null;
 			try
 			{
@@ -248,7 +256,7 @@ namespace Anvil
 				var loop = _nativeRadarMirror?.Loop;
 				motion = _nativeRadarMirror?.StormMotion;
 				var atMotion = motion;
-				(decoded, var wind) = await Task.Run(() => DecodeNativeRadarFrame(path, products, siteLatitude, siteLongitude, seed, atMotion));
+				(decoded, var wind, reach) = await Task.Run(() => DecodeNativeRadarFrame(path, products, siteLatitude, siteLongitude, seed, atMotion));
 				// The loop's dealias seed: the wind profile of the latest frame (by index) decoded so far (radar.js
 				// applyFrameResult: backfill runs newest-first, so it settles on the freshest cut).
 				if (wind is { Count: > 0 } && _nativeRadarMirror is { } mirror && mirror.Loop == loop)
@@ -293,6 +301,8 @@ namespace Anvil
 					view.MapStyle = ComposeNativeStyle();
 					ApplyNativePaneLayers(view);
 				}
+				// Shadow (cutover phase 2): V2's frame-ready, paint and reach reports for this decode.
+				OnNativeRadarFrameDecoded(url, images, reach);
 			}
 			PumpNativeRadarDecodes();
 		}
@@ -309,7 +319,7 @@ namespace Anvil
 		// Off the UI thread: one parse of the file, each product binned onto the site's grid as a NativeMaps image. Velocity
 		// is dealiased once (against the loop's seed) for velocity and SRV both, as radar-decode.js shares one dealias per
 		// decode; its wind profile is handed back to seed the frames after it. SRV is built at <paramref name="motion"/>.
-		private (Dictionary<string, MapImage?> Images, IReadOnlyList<RadarWindPoint>? Wind) DecodeNativeRadarFrame(string path,
+		private (Dictionary<string, MapImage?> Images, IReadOnlyList<RadarWindPoint>? Wind, (double Refl, double Vel) Reach) DecodeNativeRadarFrame(string path,
 			List<RadarProduct> products, double siteLatitude, double siteLongitude, IReadOnlyList<RadarWindPoint>? seed,
 			(double SpeedMs, double DirectionDeg)? motion)
 		{
@@ -364,7 +374,7 @@ namespace Anvil
 				var mesh = _nativeRadarMeshes.GetOrAdd(grid, g => new Lazy<MapImageMesh>(() => NativeRadarMesh(g))).Value;
 				images[product.Id] = new MapImage(mesh, grid.Gates, grid.Rows, codes, palette);
 			}
-			return (images, wind);
+			return (images, wind, tilt.Reach());
 		}
 
 		private static MapImageMesh NativeRadarMesh(RadarPolarGrid grid)

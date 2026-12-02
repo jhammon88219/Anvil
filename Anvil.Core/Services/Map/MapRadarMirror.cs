@@ -15,8 +15,8 @@ namespace Anvil.Services
 	/// <remarks>
 	/// Mirrors radar.js's loop bookkeeping (beginLoop / addFrame / showFrame / remap / clear): a frame is the URL of a
 	/// cached tilt file at an index, the shown index is the scrubber's, and a remap moves URLs to new indices. A retile
-	/// needs nothing here: the host re-adds every index at the new tilt's URL, and until each lands the native view keeps
-	/// what it shows (radar.js keeps its stale frames up the same way).
+	/// re-adds every index at the new tilt's URL, and until each lands the native view keeps what it shows (radar.js keeps
+	/// its stale frames up the same way); <see cref="Retiled"/> records which indices were re-cut, for the readiness report.
 	/// </remarks>
 	public sealed class MapRadarMirror : ObservableObject
 	{
@@ -75,9 +75,44 @@ namespace Anvil.Services
 		/// <summary>V1 asked for the local (VAD) storm motion from these tilt files (MapService.ComputeStormMotionAsync).</summary>
 		public void ComputeStormMotion(IReadOnlyList<string> tiltUrls) => Run(() => StormMotionTilts = tiltUrls.ToList());
 
+		private (int Index, int Seq)? _paintWatch;
+		private int _paintWatchSeq;
+
+		/// <summary>
+		/// The frame index V1 last asked to hear about once a newer version of it is drawn (watchRadarPaint, armed for a
+		/// new live frame), with a count that rises on every arming so re-arming the same index is still a change. Null
+		/// until armed; cleared by a new loop.
+		/// </summary>
+		public (int Index, int Seq)? PaintWatch { get => _paintWatch; private set => SetProperty(ref _paintWatch, value); }
+
+		/// <summary>V1 armed the paint report for <paramref name="index"/> (MapService.WatchRadarPaintAsync).</summary>
+		public void WatchPaint(int index) => Run(() => PaintWatch = (index, ++_paintWatchSeq));
+
+		private readonly HashSet<int> _retiled = new();
+
+		/// <summary>
+		/// The indices a tilt change re-cut (radar.js retile marks every frame it holds stale): until the frame's new cut is
+		/// decoded it reads not ready. Kept until the next retile or loop; the reader pairs it with "decoded yet".
+		/// </summary>
+		public IReadOnlyCollection<int> Retiled => _retiled;
+
+		/// <summary>radar.js retile: the frames below <paramref name="count"/> that the loop holds are re-cut.</summary>
+		public void Retile(int count) => Run(() =>
+		{
+			_retiled.Clear();
+			for (var i = 0; i < Math.Min(count, _frames.Count); i++)
+			{
+				if (_frames[i] is not null)
+					_retiled.Add(i);
+			}
+			OnPropertyChanged(nameof(Retiled));
+		});
+
 		public void BeginLoop(double latitude, double longitude) => Run(() =>
 		{
 			_frames.Clear();
+			_retiled.Clear();
+			PaintWatch = null;
 			StormMotion = null;
 			StormMotionTilts = [];
 			Site = (latitude, longitude);
@@ -118,6 +153,7 @@ namespace Anvil.Services
 				return;
 			}
 			var remapped = Enumerable.Repeat<string?>(null, Math.Max(0, newCount)).ToList();
+			var retiled = new HashSet<int>();
 			var shown = -1;
 			foreach (var pair in pairs ?? [])
 			{
@@ -129,9 +165,14 @@ namespace Anvil.Services
 					remapped[to] = pair.GetArrayLength() > 2 && pair[2].ValueKind == JsonValueKind.String ? pair[2].GetString() : url;
 				if (from == _shownIndex && to >= 0)
 					shown = to;
+				// A re-cut frame stays re-cut at its new index (radar.js moves the frame object, stale flag and all).
+				if (_retiled.Contains(from) && to >= 0 && to < remapped.Count)
+					retiled.Add(to);
 			}
 			_frames.Clear();
 			_frames.AddRange(remapped);
+			_retiled.Clear();
+			_retiled.UnionWith(retiled);
 			if (shown < 0)
 				shown = remapped.FindLastIndex(u => u is not null);
 			ShownIndex = shown;
@@ -142,6 +183,8 @@ namespace Anvil.Services
 		public void Clear() => Run(() =>
 		{
 			_frames.Clear();
+			_retiled.Clear();
+			PaintWatch = null;
 			StormMotion = null;
 			StormMotionTilts = [];
 			Site = null;

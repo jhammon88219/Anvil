@@ -179,6 +179,28 @@ namespace Anvil.Models
 				cut.Select(r => r.UnambiguousKm).ToArray(), codes);
 		}
 
+		/// <summary>
+		/// How far <paramref name="moment"/> reaches on cut <paramref name="elevationNumber"/>, in metres: the furthest
+		/// radial's first gate plus its gates (radar-decode.js sweepReachMeters). 0 when no radial of the cut carries it.
+		/// </summary>
+		public double ReachMeters(int elevationNumber, string moment)
+		{
+			var best = 0.0;
+			foreach (var radial in _radials)
+			{
+				if (radial.ElevationNumber == elevationNumber && MomentOf(radial, moment) is { } m)
+					best = Math.Max(best, m.FirstGate + m.Codes.Length * m.Spacing);
+			}
+			return best;
+		}
+
+		/// <summary>
+		/// Where the range rings go for this file (radar-decode.js reach): reflectivity's reach on the surveillance cut and
+		/// velocity's on the Doppler cut, in metres; 0 for none.
+		/// </summary>
+		public (double Reflectivity, double Velocity) Reach() =>
+			(SurveillanceCut is { } s ? ReachMeters(s, "REF") : 0, DopplerCut is { } d ? ReachMeters(d, "VEL") : 0);
+
 		// A radial's moment: its geometry, coding and codes, or null when it does not carry it.
 		private sealed record Moment(double FirstGate, double Spacing, double Scale, double Offset, ushort[] Codes);
 
