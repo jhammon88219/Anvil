@@ -115,13 +115,14 @@ namespace Anvil.Services
 		/// <summary>V1 armed the paint report for <paramref name="index"/> (MapService.WatchRadarPaintAsync).</summary>
 		public void WatchPaint(int index) => Run(() => PaintWatch = (index, ++_paintWatchSeq));
 
-		private readonly HashSet<int> _retiled = new();
+		private readonly Dictionary<int, string> _retiled = new();
 
 		/// <summary>
-		/// The indices a tilt change re-cut (radar.js retile marks every frame it holds stale): until the frame's new cut is
-		/// decoded it reads not ready. Kept until the next retile or loop; the reader pairs it with "decoded yet".
+		/// The indices a tilt change re-cut, each with the file it held at that moment (radar.js retile marks every frame it
+		/// holds stale at once). A frame stays stale while it still holds that old file, and after the host hands it the new
+		/// tilt's file until that file is decoded; the reader pairs this with "decoded yet". Kept until the next retile or loop.
 		/// </summary>
-		public IReadOnlyCollection<int> Retiled => _retiled;
+		public IReadOnlyDictionary<int, string> Retiled => _retiled;
 
 		/// <summary>radar.js retile: the frames below <paramref name="count"/> that the loop holds are re-cut.</summary>
 		public void Retile(int count) => Run(() =>
@@ -129,8 +130,8 @@ namespace Anvil.Services
 			_retiled.Clear();
 			for (var i = 0; i < Math.Min(count, _frames.Count); i++)
 			{
-				if (_frames[i] is not null)
-					_retiled.Add(i);
+				if (_frames[i] is { } url)
+					_retiled[i] = url;
 			}
 			OnPropertyChanged(nameof(Retiled));
 		});
@@ -159,6 +160,10 @@ namespace Anvil.Services
 			while (_frames.Count <= index)
 				_frames.Add(null);
 			_frames[index] = url;
+			// Re-cut, but handed the very file it held (the volume has no other cut for the new tilt): radar.js decodes it
+			// again and it is current once that lands; the file is decoded already, so it is current now.
+			if (_retiled.TryGetValue(index, out var old) && old == url)
+				_retiled.Remove(index);
 			OnPropertyChanged(nameof(Frames));
 			if (index == _shownIndex)
 				OnPropertyChanged(nameof(ShownUrl));
@@ -183,7 +188,7 @@ namespace Anvil.Services
 				return;
 			}
 			var remapped = Enumerable.Repeat<string?>(null, Math.Max(0, newCount)).ToList();
-			var retiled = new HashSet<int>();
+			var retiled = new Dictionary<int, string>();
 			var shown = -1;
 			foreach (var pair in pairs ?? [])
 			{
@@ -196,13 +201,14 @@ namespace Anvil.Services
 				if (from == _shownIndex && to >= 0)
 					shown = to;
 				// A re-cut frame stays re-cut at its new index (radar.js moves the frame object, stale flag and all).
-				if (_retiled.Contains(from) && to >= 0 && to < remapped.Count)
-					retiled.Add(to);
+				if (_retiled.TryGetValue(from, out var old) && to >= 0 && to < remapped.Count)
+					retiled[to] = old;
 			}
 			_frames.Clear();
 			_frames.AddRange(remapped);
 			_retiled.Clear();
-			_retiled.UnionWith(retiled);
+			foreach (var (index, old) in retiled)
+				_retiled[index] = old;
 			ExpectedFrames = Math.Max(0, newCount); // radar.js remap: _expectedFrames = newCount
 			if (shown < 0)
 				shown = remapped.FindLastIndex(u => u is not null);

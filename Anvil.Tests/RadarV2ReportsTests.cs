@@ -252,10 +252,17 @@ namespace Anvil.Tests
 			Assert.NotEqual(first, radar.PaintWatch);
 
 			radar.Retile(5);
-			Assert.Equal(new[] { 0, 1 }, radar.Retiled.OrderBy(i => i));
+			Assert.Equal(new[] { 0, 1 }, radar.Retiled.Keys.OrderBy(i => i));
+			Assert.Equal("b", radar.Retiled[1]);
+
+			// The new tilt's file keeps it re-cut (until decoded); the very same file again ends it.
+			radar.AddFrame("b2", 1);
+			radar.AddFrame("a", 0);
+			Assert.Equal(new[] { 1 }, radar.Retiled.Keys);
 
 			radar.Remap(2, "[[1,0]]");
-			Assert.Equal(new[] { 0 }, radar.Retiled);
+			Assert.Equal(new[] { 0 }, radar.Retiled.Keys);
+			Assert.Equal("b", radar.Retiled[0]);
 
 			radar.BeginLoop(35, -97);
 			Assert.Empty(radar.Retiled);

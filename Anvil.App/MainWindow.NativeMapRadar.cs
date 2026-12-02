@@ -202,7 +202,13 @@ namespace Anvil
 			var srv = RadarProducts.StormRelativeVelocity.Id;
 			for (var i = 0; i < frames.Count; i++)
 			{
-				if (frames[i] is { } url && _nativeRadarFrames.TryGetValue(url, out var images))
+				// Re-cut by a tilt change and still holding the file it held then: stale even though that file is decoded
+				// (radar.js retile marks every frame stale at once, before the host hands over the new tilt's files).
+				if (radar!.Retiled.TryGetValue(i, out var old) && frames[i] == old)
+				{
+					stale[i] = true;
+				}
+				else if (frames[i] is { } url && _nativeRadarFrames.TryGetValue(url, out var images))
 				{
 					var staleSrv = images.GetValueOrDefault(srv) is not null
 						&& (!_nativeRadarSrvMotion.TryGetValue(url, out var at) || at != radar!.StormMotion);
@@ -210,7 +216,7 @@ namespace Anvil
 				}
 				else
 				{
-					stale[i] = radar!.Retiled.Contains(i);
+					stale[i] = radar.Retiled.ContainsKey(i);
 				}
 			}
 			return (built, stale);
