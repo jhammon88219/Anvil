@@ -66,12 +66,24 @@ namespace Anvil.Services
 		{
 			var frames = FrameEnds(s.Plan, tilt);
 			if (frames.Count == 0) return null;
-			// The highest cut seen may still be scanning; every cut below it is done (so its frame has been built).
+			// The highest cut seen may still be scanning; every cut below it is done.
 			var done = s.VolumeEnded ? int.MaxValue : s.HighestCutSeen - 1;
 			foreach (var (lastCut, start, end) in frames)
 			{
-				if (lastCut <= done) continue;
-				if (heldScan is { } held && s.VolumeStart.AddSeconds(start) <= held.AddSeconds(HeldSlack)) continue;
+				if (heldScan is { } held)
+				{
+					// A frame is only past once its scan is HELD. Its cuts being done is not enough: a check that came a few
+					// seconds early finds the pair short (velocity still landing) and keeps the older frame, while the chunk
+					// list already shows the next tilt. Skipping it then waited for the NEXT frame of the tilt, minutes out
+					// (KFSX 2026-12-02, VCP 212 MRLE x2: the 20:48:24 base pair was short at +44 s, the next check came
+					// 2 min later and the frame landed 2.8 min old). Its due time, now past, gets the quick retries instead.
+					if (s.VolumeStart.AddSeconds(start) <= held.AddSeconds(HeldSlack)) continue;
+				}
+				else if (lastCut <= done)
+				{
+					// Nothing held yet to tell built from not: trust the chunks, as before.
+					continue;
+				}
 				return s.VolumeStart.AddSeconds(end + UploadSlack);
 			}
 			// This volume has nothing left for the tilt — the next volume's first frame.

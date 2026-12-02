@@ -65,6 +65,23 @@ namespace Anvil.Tests
 		}
 
 		[Fact]
+		public void ExpectedNext_RetriesAFinishedFrameThatWasNotBuilt()
+		{
+			// KFSX 2026-12-02: a check at +44 s found the base pair short (velocity still landing), kept the previous
+			// volume's frame, and the chunks already showed the next tilt. The base pair is still the one to get: its due
+			// time is past, so the next check is a quick retry, not the SAILS rescan minutes out.
+			var frames = LivePollPlanner.FrameEnds(Plan(), null);
+			var previousVolume = Start.AddSeconds(-300 + frames[1].StartSeconds);
+			var expected = LivePollPlanner.ExpectedNext(At(5), null, null, heldScan: previousVolume);
+			Assert.Equal(Start.AddSeconds(frames[0].EndSeconds + LivePollPlanner.UploadSlack), expected);
+			Assert.Equal(LivePollPlanner.RetrySeconds, LivePollPlanner.NextWait(Start.AddSeconds(46), expected));
+
+			// Once built (held), it is past: the SAILS rescan is next.
+			Assert.Equal(Start.AddSeconds(frames[1].EndSeconds + LivePollPlanner.UploadSlack),
+				LivePollPlanner.ExpectedNext(At(5), null, null, heldScan: Start.AddSeconds(0.8)));
+		}
+
+		[Fact]
 		public void After_the_last_frame_the_next_volume_needs_a_learned_period()
 		{
 			var after = At(15);                                              // past the SAILS pair: nothing left at 0.5°
