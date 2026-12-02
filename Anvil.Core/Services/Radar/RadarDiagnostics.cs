@@ -291,39 +291,9 @@ namespace Anvil.Services
 			lock (Gate)
 			{
 				int idx = GetInt(msg, "index") ?? -1;
-				bool empty = GetBool(msg, "empty") ?? false;
-				int tris = GetInt(msg, "tris") ?? 0;
-				int velTris = GetInt(msg, "velTris") ?? 0;
-				double reflSpan = GetSpan(msg, "reflStats");
-				double velSpan = GetSpan(msg, "velStats");
-				int velGates = GetStatGates(msg, "velStats");
-				bool hasVel = velTris > 0;
-				(int hi, int total) = ParseDealiasHi(GetStr(msg, "dealias"));
-
-				var reasons = new List<string>();
-				if (empty) reasons.Add("empty");
-				else
-				{
-					if (tris <= 0) reasons.Add("no refl gates");
-					else if (reflSpan > 0 && reflSpan < 330) reasons.Add($"refl partial sweep ({reflSpan:0}°)");
-					if (hasVel)
-					{
-						if (velSpan > 0 && velSpan < 300) reasons.Add($"vel wedge ({velSpan:0}°)");
-						if (velGates == 0) reasons.Add("vel zero gates");
-						if (total > 0 && hi > 0 && (double)hi / total > 0.02) reasons.Add($"dealias hi {hi}/{total}");
-					}
-				}
-
-				var f = Live.Frame(idx);
-				f.Tris = tris;
-				f.VelTris = velTris;
-				f.ReflSpan = reflSpan;
-				f.VelSpan = velSpan;
-				f.DecodeMs = GetDouble(msg, "decodeMs");
-				f.Suspect = reasons.Count > 0;
-				f.SuspectReason = reasons.Count > 0 ? string.Join("; ", reasons) : null;
-				if (f.DecodeMs is { } dm) Stats.DecodeMs.Add(dm);
-				Stats.FramesDecoded++;
+				var f = RecordFrame(idx, GetBool(msg, "empty") ?? false, GetInt(msg, "tris") ?? 0, GetInt(msg, "velTris") ?? 0,
+					GetSpan(msg, "reflStats"), GetSpan(msg, "velStats"), GetStatGates(msg, "velStats"),
+					GetStr(msg, "dealias"), GetDouble(msg, "decodeMs"));
 
 				// The raw JS payload is nested under "js" so the JSONL keeps every metric losslessly.
 				// A "lvl" of warn marks suspect frames so the machine log is filterable by severity.
@@ -335,12 +305,74 @@ namespace Anvil.Services
 					("idx", idx), ("nyqSrc", GetStr(msg, "velNyqSrc")),
 					("suspect", f.Suspect ? f.SuspectReason : null), ("js", (object)msg.Clone()));
 
-				if (f.Suspect)
+				QuarantineIfSuspect(idx, f);
+			}
+		}
+
+		/// <summary>
+		/// RADAR ENGINE V2 (docs/radar-cutover-plan.md phase 7): one frame V2 decoded, the counterpart of radar.js's
+		/// <c>radarFrame</c>. The same suspect checks, quarantine, report table and run numbers as <see cref="JsFrame"/>,
+		/// written as <c>sub:"v2" cat:"frame"</c> with V2's own detail nested under <c>"v2"</c> (as V1's sits under "js").
+		/// </summary>
+		/// <param name="velocity">The velocity sweep's stats when this decode built velocity (or SRV), else null: V1 only
+		/// judges velocity on a decode that drew it (velTris &gt; 0).</param>
+		/// <param name="dealias">The dealias line (RadarVelocityField.Info, V1's format, with its <c>hi=</c> count).</param>
+		public static void V2Frame(int index, bool empty, Anvil.Models.RadarSweepStats reflectivity,
+			Anvil.Models.RadarSweepStats? velocity, string? dealias, double decodeMs, IReadOnlyDictionary<string, object?> detail)
+		{
+			lock (Gate)
+			{
+				var f = RecordFrame(index, empty, reflectivity.Echo, velocity?.Echo ?? 0, reflectivity.Span, velocity?.Span ?? 0,
+					velocity?.Gates ?? 0, dealias, decodeMs);
+				WriteEnvelope("v2", "frame",
+					("lvl", f.Suspect ? "warn" : null),
+					("idx", index),
+					("suspect", f.Suspect ? f.SuspectReason : null), ("v2", detail));
+				QuarantineIfSuspect(index, f);
+			}
+		}
+
+		// Caller holds Gate. The suspect checks and the report's frame record, shared by V1's and V2's frame lines.
+		// tris / velTris only say whether there is echo (V2 passes its echo gate counts).
+		private static FrameRec RecordFrame(int idx, bool empty, int tris, int velTris, double reflSpan, double velSpan,
+			int velGates, string? dealias, double? decodeMs)
+		{
+			bool hasVel = velTris > 0;
+			(int hi, int total) = ParseDealiasHi(dealias);
+
+			var reasons = new List<string>();
+			if (empty) reasons.Add("empty");
+			else
+			{
+				if (tris <= 0) reasons.Add("no refl gates");
+				else if (reflSpan > 0 && reflSpan < 330) reasons.Add($"refl partial sweep ({reflSpan:0}°)");
+				if (hasVel)
 				{
-					Stats.SuspectCount++;
-					Live.Anomalies.Add(new Anomaly(DateTimeOffset.Now, idx, f.SuspectReason ?? "?", QuarantineFrame(f)));
+					if (velSpan > 0 && velSpan < 300) reasons.Add($"vel wedge ({velSpan:0}°)");
+					if (velGates == 0) reasons.Add("vel zero gates");
+					if (total > 0 && hi > 0 && (double)hi / total > 0.02) reasons.Add($"dealias hi {hi}/{total}");
 				}
 			}
+
+			var f = Live.Frame(idx);
+			f.Tris = tris;
+			f.VelTris = velTris;
+			f.ReflSpan = reflSpan;
+			f.VelSpan = velSpan;
+			f.DecodeMs = decodeMs;
+			f.Suspect = reasons.Count > 0;
+			f.SuspectReason = reasons.Count > 0 ? string.Join("; ", reasons) : null;
+			if (f.DecodeMs is { } dm) Stats.DecodeMs.Add(dm);
+			Stats.FramesDecoded++;
+			return f;
+		}
+
+		// Caller holds Gate. A suspect frame is counted, listed and its source file kept.
+		private static void QuarantineIfSuspect(int idx, FrameRec f)
+		{
+			if (!f.Suspect) return;
+			Stats.SuspectCount++;
+			Live.Anomalies.Add(new Anomaly(DateTimeOffset.Now, idx, f.SuspectReason ?? "?", QuarantineFrame(f)));
 		}
 
 		/// <summary>Routes a structured <c>radarRender</c> message (blank / error / recovered /

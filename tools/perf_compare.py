@@ -230,8 +230,9 @@ def load_run(path):
                 frames_decoded += 1
                 if e.get("suspect"):
                     suspects += 1
-                # The raw JS payload is nested under "js" - decodeMs lives there, not at top level.
-                js = e.get("js") or {}
+                # The raw JS payload is nested under "js" - decodeMs lives there, not at top level. Radar engine V2's
+                # frame lines (sub "v2", 2026-12-02) nest theirs under "v2" with the same names (fetchMs = the file read).
+                js = e.get("js") or e.get("v2") or {}
                 if isinstance(js.get("decodeMs"), (int, float)):
                     decode_ms.append(js["decodeMs"])
                 # Phase split (added 2026-09-08). decodeMs alone hid where a frame's wall clock went;

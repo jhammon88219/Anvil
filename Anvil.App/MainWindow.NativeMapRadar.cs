@@ -36,6 +36,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Numerics;
@@ -174,6 +175,8 @@ namespace Anvil
 				_nativeRadarSrvMotion[to] = motion;
 			if (_nativeRadarReach.Remove(from, out var reach))
 				_nativeRadarReach[to] = reach;
+			if (_nativeRadarReflStats.Remove(from, out var stats))
+				_nativeRadarReflStats[to] = stats;
 		}
 
 		// From OnNativeMapViewLoaded: V2 becomes the radar engine (the page's loop is emptied), decodes what the loop already
@@ -195,7 +198,9 @@ namespace Anvil
 			_nativeRadarValues.Clear();
 			_nativeRadarShown.Clear();
 			_nativeRadarSrvMotion.Clear();
+			_nativeRadarReflStats.Clear();
 			ResetNativeStormMotion();
+			LogNativeRadarMemory(); // V2 now holds nothing (the page's own memory lines take over)
 		}
 
 		// The second wave (radar.js fullPrefetch): CC, KDP, ZDR and spectrum width on every frame once the trio has settled,
@@ -285,7 +290,9 @@ namespace Anvil
 				_nativeRadarFrames.Remove(url);
 				_nativeRadarValues.Remove(url);
 				_nativeRadarSrvMotion.Remove(url);
+				_nativeRadarReflStats.Remove(url);
 			}
+			LogNativeRadarMemory();
 			ShowNativeRadarFrame(view);
 			PumpNativeRadarDecodes();
 		}
@@ -377,6 +384,9 @@ namespace Anvil
 			Dictionary<string, RadarInspectGrid?>? grids = null;
 			(double Refl, double Vel)? reach = null;
 			(double SpeedMs, double DirectionDeg)? motion = null;
+			NativeRadarDecodeMeasure? measure = null;
+			Exception? failure = null;
+			var asked = Stopwatch.GetTimestamp(); // the frame line's waitMs / roundMs (MainWindow.NativeMapRadarDiagnostics.cs)
 			try
 			{
 				var path = NativeRadarPath(url);
@@ -385,8 +395,13 @@ namespace Anvil
 				motion = _nativeRadarMirror?.StormMotion;
 				var atMotion = motion;
 				var inspect = _nativeInspecting;
-				(decoded, grids, var wind, reach) = await Task.Run(() =>
-					DecodeNativeRadarFrame(path, products, siteLatitude, siteLongitude, seed, atMotion, inspect));
+				var knownReflectivity = _nativeRadarReflStats.GetValueOrDefault(url);
+				(decoded, grids, var wind, reach, measure) = await Task.Run(() =>
+				{
+					var waitedMs = Stopwatch.GetElapsedTime(asked).TotalMilliseconds;
+					return DecodeNativeRadarFrame(path, products, siteLatitude, siteLongitude, seed, atMotion, inspect,
+						knownReflectivity, waitedMs);
+				});
 				// The loop's dealias seed: the wind profile of the latest frame (by index) decoded so far (radar.js
 				// applyFrameResult: backfill runs newest-first, so it settles on the freshest cut).
 				if (wind is { Count: > 0 } && _nativeRadarMirror is { } mirror && mirror.Loop == loop)
@@ -400,11 +415,13 @@ namespace Anvil
 			{
 				// Fire-and-forget: anything left uncaught here would vanish unseen.
 				_logger.LogWarning(ex, "Radar V2 could not decode {Frame}", Path.GetFileName(url));
+				failure = ex;
 			}
 			finally
 			{
 				_nativeRadarDecoding.Remove(url);
 			}
+			LogNativeRadarFrame(url, products, measure, failure, Stopwatch.GetElapsedTime(asked).TotalMilliseconds);
 			// A frame that could not be decoded is recorded as having none of the products, so it is not tried again and
 			// again (that loop would read its file nonstop). It shows nothing, as a frame V1 cannot decode.
 			decoded ??= products.ToDictionary(p => p.Id, _ => (MapImage?)null);
@@ -442,6 +459,7 @@ namespace Anvil
 				if (radar.ShownUrl == url) RefreshNativeInspect();
 				// V2's frame-ready, progress, paint and reach reports for this decode (MainWindow.NativeMapRadarReports.cs).
 				OnNativeRadarFrameDecoded(url, images, reach);
+				LogNativeRadarMemory();
 			}
 			PumpNativeRadarDecodes();
 		}
@@ -459,20 +477,40 @@ namespace Anvil
 		// is dealiased once (against the loop's seed) for velocity and SRV both, as radar-decode.js shares one dealias per
 		// decode; its wind profile is handed back to seed the frames after it. SRV is built at <paramref name="motion"/>.
 		// With <paramref name="inspect"/>, each product's values are laid on the same grid too, for Inspect (else Grids is null).
+		// Measure is the frame line's numbers (MainWindow.NativeMapRadarDiagnostics.cs): the read and decode times, each
+		// product's, and the sweeps' stats. <paramref name="knownReflectivity"/> is this file's reflectivity stats from an
+		// earlier decode, so a decode without reflectivity (an upgrade, an SRV rebuild) need not read that sweep for them.
 		private (Dictionary<string, MapImage?> Images, Dictionary<string, RadarInspectGrid?>? Grids, IReadOnlyList<RadarWindPoint>? Wind,
-			(double Refl, double Vel) Reach) DecodeNativeRadarFrame(string path, List<RadarProduct> products, double siteLatitude,
-			double siteLongitude, IReadOnlyList<RadarWindPoint>? seed, (double SpeedMs, double DirectionDeg)? motion, bool inspect)
+			(double Refl, double Vel) Reach, NativeRadarDecodeMeasure Measure) DecodeNativeRadarFrame(string path,
+			List<RadarProduct> products, double siteLatitude, double siteLongitude, IReadOnlyList<RadarWindPoint>? seed,
+			(double SpeedMs, double DirectionDeg)? motion, bool inspect, RadarSweepStats? knownReflectivity, double waitedMs)
 		{
 			if (_nativeRadarRamps?.Value is not { } colours)
 				throw new InvalidOperationException("The radar colour tables could not be read (see the log).");
-			var tilt = RadarTilt.Parse(File.ReadAllBytes(path));
+			var clock = Stopwatch.StartNew();
+			var file = File.ReadAllBytes(path);
+			var readMs = clock.Elapsed.TotalMilliseconds;
+			clock.Restart();
+			var tilt = RadarTilt.Parse(file);
 			var images = new Dictionary<string, MapImage?>();
 			var grids = inspect ? new Dictionary<string, RadarInspectGrid?>() : null;
 			IReadOnlyList<RadarWindPoint>? wind = null;
 			RadarVelocityField? dealiased = null;
 			var dealiasedDone = false;
+			// Each product's time runs from its start to the next one's (the loop leaves early in several places).
+			var productMs = new Dictionary<string, int>();
+			string? timing = null;
+			var timingFrom = TimeSpan.Zero;
+			void EndProductTiming()
+			{
+				if (timing is not null) productMs[timing] = (int)Math.Round((clock.Elapsed - timingFrom).TotalMilliseconds);
+			}
+			RadarSweepStats? reflectivityStats = null;
 			foreach (var product in products)
 			{
+				EndProductTiming();
+				timing = product.Id;
+				timingFrom = clock.Elapsed;
 				RadarVelocityField? velocity = null;
 				double[]? values = null;
 				if (product.IsDealiased)
@@ -497,6 +535,7 @@ namespace Anvil
 				var kdp = product.IsKdp ? RadarKdp.Decode(tilt) : null;
 				if (kdp is not null) values = kdp.Values;
 				var sweep = product.IsDealiased ? velocity?.Sweep : product.IsKdp ? kdp?.Sweep : product.Read(tilt);
+				if (product.Id == RadarProducts.Reflectivity.Id) reflectivityStats = RadarSweepStats.Of(sweep);
 				if (sweep is null || !colours.Ramps.TryGetValue(product.Id, out var ramp))
 				{
 					images[product.Id] = null;
@@ -527,7 +566,15 @@ namespace Anvil
 				var mesh = _nativeRadarMeshes.GetOrAdd(grid, g => new Lazy<MapImageMesh>(() => NativeRadarMesh(g))).Value;
 				images[product.Id] = new MapImage(mesh, grid.Gates, grid.Rows, codes, palette);
 			}
-			return (images, grids, wind, tilt.Reach());
+			EndProductTiming();
+			var decodeMs = clock.Elapsed.TotalMilliseconds;
+			// Not timed: stats only. Reflectivity's sweep is read just for them when this decode did not draw it and no
+			// earlier decode of this file measured it.
+			reflectivityStats ??= knownReflectivity ?? RadarSweepStats.Of(RadarProducts.Reflectivity.Read(tilt));
+			var measure = new NativeRadarDecodeMeasure(file.Length, waitedMs, readMs, decodeMs, productMs, reflectivityStats,
+				dealiased is { } d ? RadarSweepStats.Of(d.Sweep) : null, dealiased?.Info,
+				dealiased is { } n ? RadarInspectGrid.MedianNyquist(n.Sweep) : null, tilt.ElevationNumbers, tilt.DopplerCut);
+			return (images, grids, wind, tilt.Reach(), measure);
 		}
 
 		private static MapImageMesh NativeRadarMesh(RadarPolarGrid grid)
