@@ -76,6 +76,11 @@
                 <SolidColorBrush x:Key="MapReadoutTextBrush" Color="#FFFFFFFF"/>
                 <SolidColorBrush x:Key="MapReadoutBrush" Color="#D90A0C10"/>
                 <SolidColorBrush x:Key="MapReadoutEdgeBrush" Color="#40FFFFFF"/>
+                <!-- radar-tools.css, dark: Inspect's mirrored cross and its halo; look B's product tag and swatch edge. -->
+                <SolidColorBrush x:Key="MapInspectCrossBrush" Color="#E6FFFFFF"/>
+                <SolidColorBrush x:Key="MapInspectCrossHaloBrush" Color="#73000000"/>
+                <SolidColorBrush x:Key="MapInspectTagBrush" Color="#FFAEB6C0"/>
+                <SolidColorBrush x:Key="MapInspectSwatchEdgeBrush" Color="#59FFFFFF"/>
                 <!-- map.css .gutter, dark: the hairline down each side of a groove between panes (the page's anvil-groove-edge). -->
                 <SolidColorBrush x:Key="MapGrooveEdgeBrush" Color="#24FFFFFF"/>
             </ResourceDictionary>
@@ -90,6 +95,10 @@
                 <SolidColorBrush x:Key="MapReadoutTextBrush" Color="#FF101010"/>
                 <SolidColorBrush x:Key="MapReadoutBrush" Color="#EBFAFAFA"/>
                 <SolidColorBrush x:Key="MapReadoutEdgeBrush" Color="#40000000"/>
+                <SolidColorBrush x:Key="MapInspectCrossBrush" Color="#E6141414"/>
+                <SolidColorBrush x:Key="MapInspectCrossHaloBrush" Color="#73FFFFFF"/>
+                <SolidColorBrush x:Key="MapInspectTagBrush" Color="#FF5A626C"/>
+                <SolidColorBrush x:Key="MapInspectSwatchEdgeBrush" Color="#40000000"/>
                 <SolidColorBrush x:Key="MapGrooveEdgeBrush" Color="#24000000"/>
             </ResourceDictionary>
         </ResourceDictionary.ThemeDictionaries>
@@ -358,6 +367,58 @@
                     Background="{x:Bind GroundColor, Mode=OneWay, Converter={StaticResource HexToBrush}}"
                     BorderBrush="{ThemeResource MapGrooveEdgeBrush}"/>
         </Grid>
+
+        <!-- RADAR INSPECT (radar-inspect.js, look B): per pane, a readout box beside the pointer's place and, on the panes
+             the pointer is not in, a mirrored cross at the same place. Where they are and what they say come from Inspect
+             (NativeInspectOverlay); never takes a click, so the map under it still pans. -->
+        <ItemsControl IsHitTestVisible="False" IsTabStop="False" Visibility="{x:Bind IsActive, Mode=OneWay}"
+                      ItemsSource="{x:Bind Inspect.Marks, Mode=OneWay}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <Grid/>
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="local:NativeInspectMark">
+                    <Canvas>
+                        <!-- The cross: two 1.5 px bars, 17 px long, over a wider faint halo. -->
+                        <Canvas Canvas.Left="{x:Bind CrossLeft, Mode=OneWay}" Canvas.Top="{x:Bind CrossTop, Mode=OneWay}"
+                                Visibility="{x:Bind CrossShown, Mode=OneWay}">
+                            <Rectangle Canvas.Left="-1" Canvas.Top="7" Width="19" Height="3.5" RadiusX="1.5" RadiusY="1.5"
+                                       Fill="{ThemeResource MapInspectCrossHaloBrush}"/>
+                            <Rectangle Canvas.Left="7" Canvas.Top="-1" Width="3.5" Height="19" RadiusX="1.5" RadiusY="1.5"
+                                       Fill="{ThemeResource MapInspectCrossHaloBrush}"/>
+                            <Rectangle Canvas.Left="0" Canvas.Top="8" Width="17" Height="1.5" Fill="{ThemeResource MapInspectCrossBrush}"/>
+                            <Rectangle Canvas.Left="8" Canvas.Top="0" Width="1.5" Height="17" Fill="{ThemeResource MapInspectCrossBrush}"/>
+                        </Canvas>
+                        <!-- The box: swatch | tag value / fold line. -->
+                        <Border Canvas.Left="{x:Bind BoxLeft, Mode=OneWay}" Canvas.Top="{x:Bind BoxTop, Mode=OneWay}"
+                                Visibility="{x:Bind BoxShown, Mode=OneWay}" SizeChanged="OnInspectBoxSizeChanged"
+                                Padding="6,4,8,4" CornerRadius="4" BorderThickness="1"
+                                Background="{ThemeResource MapReadoutBrush}" BorderBrush="{ThemeResource MapReadoutEdgeBrush}">
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <Border Width="10" Height="10" Margin="0,3,0,0" VerticalAlignment="Top" CornerRadius="2" BorderThickness="1"
+                                        BorderBrush="{ThemeResource MapInspectSwatchEdgeBrush}"
+                                        Background="{x:Bind Swatch, Mode=OneWay, Converter={StaticResource HexToBrush}}"
+                                        Visibility="{x:Bind SwatchShown, Mode=OneWay}"/>
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <!-- The type scale's smallest roles are 12 px, so the tag is an Overline and the
+                                             fold line a Caption (the mock-up drew both at 10 px). -->
+                                        <TextBlock Style="{StaticResource OverlineTextStyle}" FontWeight="Bold"
+                                                   Foreground="{ThemeResource MapInspectTagBrush}" Text="{x:Bind Tag, Mode=OneWay}"/>
+                                        <TextBlock Style="{StaticResource CaptionTextStyle}" FontWeight="SemiBold"
+                                                   Foreground="{ThemeResource MapReadoutTextBrush}" Text="{x:Bind Main, Mode=OneWay}"/>
+                                    </StackPanel>
+                                    <TextBlock Style="{StaticResource CaptionTextStyle}" Opacity="0.75" Foreground="{ThemeResource MapReadoutTextBrush}"
+                                               Text="{x:Bind Raw, Mode=OneWay}" Visibility="{x:Bind HasRaw, Mode=OneWay}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </Canvas>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
 
         <Canvas x:Name="PopupLayer">
             <local:MapPopupCard x:Name="PopupCard" Visibility="Collapsed"

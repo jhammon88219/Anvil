@@ -102,6 +102,23 @@ namespace Anvil.Controls.Composites
 		public static readonly DependencyProperty ScopeProperty =
 			DependencyProperty.Register(nameof(Scope), typeof(NativeScopeOverlay), typeof(NativeMapHost), new PropertyMetadata(null));
 
+		/// <summary>The radar Inspect readouts, one per pane (MainWindow.NativeMapInspect.cs sets them).</summary>
+		public NativeInspectOverlay? Inspect
+		{
+			get => (NativeInspectOverlay?)GetValue(InspectProperty);
+			set => SetValue(InspectProperty, value);
+		}
+
+		public static readonly DependencyProperty InspectProperty =
+			DependencyProperty.Register(nameof(Inspect), typeof(NativeInspectOverlay), typeof(NativeMapHost), new PropertyMetadata(null));
+
+		// The box's size is needed to flip it at a pane's edge; the mark places it again with it.
+		private void OnInspectBoxSizeChanged(object sender, SizeChangedEventArgs e)
+		{
+			if (sender is FrameworkElement { DataContext: NativeInspectMark mark })
+				mark.BoxSize = e.NewSize;
+		}
+
 		/// <summary>
 		/// A range-tool handle is being dragged: "handle" (the distance labels'), "knob" or "bead" (the ruler's), the map
 		/// place under the pointer, and whether the drag just ended. The handle itself is moved by whoever listens (each

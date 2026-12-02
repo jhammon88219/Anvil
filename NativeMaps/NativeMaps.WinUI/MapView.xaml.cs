@@ -403,11 +403,36 @@ namespace NativeMaps.WinUI
 				if (_showsHandCursor == value)
 					return;
 				_showsHandCursor = value;
-				ProtectedCursor = value ? Microsoft.UI.Input.InputSystemCursor.Create(Microsoft.UI.Input.InputSystemCursorShape.Hand) : null;
+				UpdateCursor();
+			}
+		}
+
+		/// <summary>
+		/// Shows the crosshair cursor over the map instead of the arrow, for a mode that reads the map at a point (the app's
+		/// value readout). The hand cursor wins while both are set.
+		/// </summary>
+		public bool ShowsCrosshairCursor
+		{
+			get => _showsCrosshairCursor;
+			set
+			{
+				if (_showsCrosshairCursor == value)
+					return;
+				_showsCrosshairCursor = value;
+				UpdateCursor();
 			}
 		}
 
 		private bool _showsHandCursor;
+		private bool _showsCrosshairCursor;
+
+		private void UpdateCursor()
+		{
+			var shape = _showsHandCursor ? Microsoft.UI.Input.InputSystemCursorShape.Hand
+				: _showsCrosshairCursor ? Microsoft.UI.Input.InputSystemCursorShape.Cross
+				: (Microsoft.UI.Input.InputSystemCursorShape?)null;
+			ProtectedCursor = shape is { } s ? Microsoft.UI.Input.InputSystemCursor.Create(s) : null;
+		}
 
 		/// <summary>
 		/// Moves the camera to frame a box on the map (see <see cref="MapCamera.FitBounds"/>), gliding there over

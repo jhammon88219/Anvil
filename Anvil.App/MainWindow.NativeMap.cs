@@ -41,7 +41,7 @@
 // MainWindow.NativeMapCounties.cs, MainWindow.NativeMapScope.cs, MapMarkersMirror.cs, MapOutlookMirror.cs,
 // MapScopeMirror.cs, SpcOutlookMap.cs, RadarScope.cs, NativeScopeOverlay.cs, radar-scope.js's postReach,
 // MainWindow.NativeMapModelField.cs, MapModelFieldMirror.cs, ModelFieldMap.cs, MainWindow.NativeMapRadar.cs,
-// MapRadarMirror.cs, Models/RadarV2/,
+// MapRadarMirror.cs, Models/RadarV2/, MainWindow.NativeMapInspect.cs, NativeInspectOverlay.cs,
 // MainWindow.NativeMapClicks.cs, NativeMapHost.xaml(.cs), MapEngineViewModel.cs, MapCameraState.cs and every block tagged NATIVE-MAP (bolt-on) in
 // MainWindow.xaml(.cs), MapViewModel.cs, IMapService.cs, MapService.cs, map.js and DevSettingsTab.xaml.
 
@@ -102,6 +102,7 @@ namespace Anvil
 			InitNativeScope();
 			InitNativeModelField();
 			InitNativeRadar();
+			InitNativeInspect();
 		}
 
 		// To NativeMaps: x:Load builds the view; this only reports whether it did. Back to MapLibre: put the WebView map
@@ -168,6 +169,7 @@ namespace Anvil
 				StartNativeScope(view);
 				await StartNativeModelFieldAsync(view);
 				StartNativeRadar(view);
+				StartNativeInspect(view);
 				StartNativeClicks(view);
 				_logger.LogInformation("Map engine: NativeMaps ready. {Status}", ViewModel.MapEngine.Status);
 			}
@@ -223,6 +225,7 @@ namespace Anvil
 			StopNativeCounties(view);
 			StopNativeScope(view);
 			StopNativeClicks(view);
+			StopNativeInspect(view);
 			StopNativeRadar();
 			view.RemoveSource(ProtomapsTheme.SourceName);
 			(_nativeSource as IDisposable)?.Dispose();

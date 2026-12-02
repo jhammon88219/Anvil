@@ -63,6 +63,9 @@ namespace Anvil
 
 		// What each product's layer shows now (the shown frame's image once decoded; until then the last one).
 		private readonly Dictionary<string, MapImage?> _nativeRadarShown = new();
+		// Inspect (cutover phase 4): per frame url, per product id, its values on the image's grid (null = none). Built only
+		// while Inspect is on (_nativeInspecting, MainWindow.NativeMapInspect.cs), as radar-decode.js builds its grids.
+		private readonly Dictionary<string, Dictionary<string, RadarInspectGrid?>> _nativeRadarValues = new();
 		private readonly ConcurrentDictionary<RadarPolarGrid, Lazy<MapImageMesh>> _nativeRadarMeshes = new();
 		private readonly ConcurrentDictionary<(string Product, double Scale, double Offset), (RadarCodeTable Table, ColorRgba[] Palette)> _nativeRadarTables = new();
 		private Lazy<(IReadOnlyDictionary<string, RadarRamp> Ramps, RadarColor RangeFolded)?>? _nativeRadarRamps;
@@ -126,6 +129,7 @@ namespace Anvil
 				case nameof(MapRadarMirror.ShownUrl):
 					ShowNativeRadarFrame(view);
 					PumpNativeRadarDecodes();
+					RefreshNativeInspect();
 					break;
 				case nameof(MapRadarMirror.Opacity):
 					view.MapStyle = ComposeNativeStyle();
@@ -134,6 +138,7 @@ namespace Anvil
 					ApplyNativePaneLayers(view);
 					ShowNativeRadarFrame(view);
 					PumpNativeRadarDecodes();
+					RefreshNativeInspect();
 					break;
 				case nameof(MapRadarMirror.StormMotion):
 					// A new motion makes every SRV image stale; each is rebuilt, the old one shown meanwhile.
@@ -162,6 +167,8 @@ namespace Anvil
 		{
 			if (_nativeRadarFrames.Remove(from, out var images) && !_nativeRadarFrames.ContainsKey(to))
 				_nativeRadarFrames[to] = images;
+			if (_nativeRadarValues.Remove(from, out var values) && !_nativeRadarValues.ContainsKey(to))
+				_nativeRadarValues[to] = values;
 			if (_nativeRadarSrvMotion.Remove(from, out var motion))
 				_nativeRadarSrvMotion[to] = motion;
 			if (_nativeRadarReach.Remove(from, out var reach))
@@ -180,6 +187,7 @@ namespace Anvil
 		private void StopNativeRadar()
 		{
 			_nativeRadarFrames.Clear();
+			_nativeRadarValues.Clear();
 			_nativeRadarShown.Clear();
 			StopNativeRadarShadow();
 		}
@@ -269,6 +277,7 @@ namespace Anvil
 			foreach (var url in _nativeRadarFrames.Keys.Where(u => !wanted.Contains(u)).ToList())
 			{
 				_nativeRadarFrames.Remove(url);
+				_nativeRadarValues.Remove(url);
 				_nativeRadarSrvMotion.Remove(url);
 			}
 			ShowNativeRadarFrame(view);
@@ -338,13 +347,27 @@ namespace Anvil
 			if (_nativeRadarDecoding.Contains(url)) return [];
 			if (!_nativeRadarFrames.TryGetValue(url, out var images)) return wanted;
 			var motion = _nativeRadarMirror?.StormMotion;
+			// While Inspect is on, a product a pane reads that was drawn before Inspect came on has no values yet: it is
+			// decoded again for them (radar.js upgrades such frames the same way).
+			var inspected = _nativeInspecting ? NativeInspectedProducts() : null;
+			_nativeRadarValues.TryGetValue(url, out var values);
 			return wanted.Where(p => !images.ContainsKey(p.Id)
-				|| p.IsStormRelative && images[p.Id] is not null && (!_nativeRadarSrvMotion.TryGetValue(url, out var builtAt) || builtAt != motion)).ToList();
+				|| p.IsStormRelative && images[p.Id] is not null && (!_nativeRadarSrvMotion.TryGetValue(url, out var builtAt) || builtAt != motion)
+				|| inspected is not null && inspected.Contains(p.Id) && images[p.Id] is not null && values?.ContainsKey(p.Id) != true).ToList();
+		}
+
+		// The products Inspect reads: each visible pane's, and velocity where an SRV pane shows it as the stand-in.
+		private HashSet<string> NativeInspectedProducts()
+		{
+			var ids = VisibleNativeRadarProducts().ToHashSet();
+			if (ids.Contains(RadarProducts.StormRelativeVelocity.Id)) ids.Add(RadarProducts.Velocity.Id);
+			return ids;
 		}
 
 		private async Task DecodeNativeRadarFrameAsync(string url, List<RadarProduct> products, double siteLatitude, double siteLongitude)
 		{
 			Dictionary<string, MapImage?>? decoded = null;
+			Dictionary<string, RadarInspectGrid?>? grids = null;
 			(double Refl, double Vel)? reach = null;
 			(double SpeedMs, double DirectionDeg)? motion = null;
 			try
@@ -354,7 +377,9 @@ namespace Anvil
 				var loop = _nativeRadarMirror?.Loop;
 				motion = _nativeRadarMirror?.StormMotion;
 				var atMotion = motion;
-				(decoded, var wind, reach) = await Task.Run(() => DecodeNativeRadarFrame(path, products, siteLatitude, siteLongitude, seed, atMotion));
+				var inspect = _nativeInspecting;
+				(decoded, grids, var wind, reach) = await Task.Run(() =>
+					DecodeNativeRadarFrame(path, products, siteLatitude, siteLongitude, seed, atMotion, inspect));
 				// The loop's dealias seed: the wind profile of the latest frame (by index) decoded so far (radar.js
 				// applyFrameResult: backfill runs newest-first, so it settles on the freshest cut).
 				if (wind is { Count: > 0 } && _nativeRadarMirror is { } mirror && mirror.Loop == loop)
@@ -394,11 +419,20 @@ namespace Anvil
 						changed = true;
 					}
 				}
+				// Inspect's values, kept only while it is still on (it may have been turned off during the decode).
+				if (grids is not null && _nativeInspecting)
+				{
+					if (!_nativeRadarValues.TryGetValue(url, out var values))
+						_nativeRadarValues[url] = values = new Dictionary<string, RadarInspectGrid?>();
+					foreach (var (product, grid) in grids)
+						values[product] = grid;
+				}
 				if (changed)
 				{
 					view.MapStyle = ComposeNativeStyle();
 					ApplyNativePaneLayers(view);
 				}
+				if (radar.ShownUrl == url) RefreshNativeInspect();
 				// Shadow (cutover phase 2): V2's frame-ready, paint and reach reports for this decode.
 				OnNativeRadarFrameDecoded(url, images, reach);
 			}
@@ -417,14 +451,16 @@ namespace Anvil
 		// Off the UI thread: one parse of the file, each product binned onto the site's grid as a NativeMaps image. Velocity
 		// is dealiased once (against the loop's seed) for velocity and SRV both, as radar-decode.js shares one dealias per
 		// decode; its wind profile is handed back to seed the frames after it. SRV is built at <paramref name="motion"/>.
-		private (Dictionary<string, MapImage?> Images, IReadOnlyList<RadarWindPoint>? Wind, (double Refl, double Vel) Reach) DecodeNativeRadarFrame(string path,
-			List<RadarProduct> products, double siteLatitude, double siteLongitude, IReadOnlyList<RadarWindPoint>? seed,
-			(double SpeedMs, double DirectionDeg)? motion)
+		// With <paramref name="inspect"/>, each product's values are laid on the same grid too, for Inspect (else Grids is null).
+		private (Dictionary<string, MapImage?> Images, Dictionary<string, RadarInspectGrid?>? Grids, IReadOnlyList<RadarWindPoint>? Wind,
+			(double Refl, double Vel) Reach) DecodeNativeRadarFrame(string path, List<RadarProduct> products, double siteLatitude,
+			double siteLongitude, IReadOnlyList<RadarWindPoint>? seed, (double SpeedMs, double DirectionDeg)? motion, bool inspect)
 		{
 			if (_nativeRadarRamps?.Value is not { } colours)
 				throw new InvalidOperationException("The radar colour tables could not be read (see the log).");
 			var tilt = RadarTilt.Parse(File.ReadAllBytes(path));
 			var images = new Dictionary<string, MapImage?>();
+			var grids = inspect ? new Dictionary<string, RadarInspectGrid?>() : null;
 			IReadOnlyList<RadarWindPoint>? wind = null;
 			RadarVelocityField? dealiased = null;
 			var dealiasedDone = false;
@@ -457,7 +493,19 @@ namespace Anvil
 				if (sweep is null || !colours.Ramps.TryGetValue(product.Id, out var ramp))
 				{
 					images[product.Id] = null;
+					if (grids is not null) grids[product.Id] = null;
 					continue;
+				}
+				if (grids is not null && RadarInspect.Spec(product.Id) is { } spec)
+				{
+					// Unthresholded, as V1's grid: the dealiased (or KDP) values where there are any, else the raw codes'.
+					// A range-folded gate reads nothing. Velocity alone carries the Nyquist, for the fold line.
+					var field = velocity;
+					Func<int, double> valueAt = values is { } vals
+						? gate => field is not null && field.RangeFolded[gate] == 1 ? double.NaN : vals[gate]
+						: gate => sweep.ValueOf(sweep.Codes[gate]);
+					var nyquist = product.Id == RadarProducts.Velocity.Id ? RadarInspectGrid.MedianNyquist(sweep) : null;
+					grids[product.Id] = RadarInspectGrid.Build(sweep, siteLatitude, siteLongitude, valueAt, spec.Scale, nyquist);
 				}
 				var (table, palette) = _nativeRadarTables.GetOrAdd((product.Id, sweep.Scale, sweep.Offset), key =>
 				{
@@ -472,7 +520,7 @@ namespace Anvil
 				var mesh = _nativeRadarMeshes.GetOrAdd(grid, g => new Lazy<MapImageMesh>(() => NativeRadarMesh(g))).Value;
 				images[product.Id] = new MapImage(mesh, grid.Gates, grid.Rows, codes, palette);
 			}
-			return (images, wind, tilt.Reach());
+			return (images, grids, wind, tilt.Reach());
 		}
 
 		private static MapImageMesh NativeRadarMesh(RadarPolarGrid grid)

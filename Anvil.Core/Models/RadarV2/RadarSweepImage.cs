@@ -39,6 +39,23 @@ namespace Anvil.Models
 		}
 
 		/// <summary>
+		/// The grid cell a map place falls in (the inverse of <see cref="PlaceAt"/>): its azimuth bin and gate, or null
+		/// inside the first gate or past the last. Used by Inspect to read the value under the pointer.
+		/// </summary>
+		public (int Row, int Gate)? CellAt(double longitude, double latitude)
+		{
+			var metresPerDegreeLon = MetresPerDegree * Math.Cos(SiteLatitude * Math.PI / 180);
+			var east = (longitude - SiteLongitude) * metresPerDegreeLon;
+			var north = (latitude - SiteLatitude) * MetresPerDegree;
+			var range = Math.Sqrt(east * east + north * north);
+			var gate = (int)Math.Floor((range - FirstGateMeters) / GateSpacingMeters);
+			if (range < FirstGateMeters || gate >= Gates) return null;
+			var azimuth = Math.Atan2(east, north) * 180 / Math.PI;
+			if (azimuth < 0) azimuth += 360;
+			return (RadarSweepImage.BinOf(azimuth, AzimuthOrigin, AzimuthStep, Rows), gate);
+		}
+
+		/// <summary>
 		/// The mesh to drape the image over: points on every bin edge by every <paramref name="gateStep"/>th gate edge
 		/// (and the last), row by row from the edge before bin 0; each point's place in the image (0 to 1 across the gates,
 		/// down the bins); and the triangles, three indices each.
