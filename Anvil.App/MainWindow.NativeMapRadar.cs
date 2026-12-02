@@ -16,11 +16,13 @@
 //   (radar.js's stand-in). A new motion rebuilds every frame's SRV, the old one shown until its rebuild lands.
 // • VELOCITY is V1's dealias ported line for line (RadarVelocity; identical gate for gate, RadarV2VelocityTests), seeded
 //   with the wind profile of the latest frame by index decoded so far (radar.js _loopSeedProfile), reset per loop.
-// • ORDER (below): the shown frame first, then the rest NEWEST first, as V1's backfill.
-// • WHAT IS DECODED: reflectivity always, plus the products the visible panes show (radar.js wantedProducts), from ONE
-//   read of each tilt file. A pane switching to a product decodes it for the loop's frames, the shown frame first.
-// • ORDER: decodes run on background threads, the SHOWN frame first (radar.js Rule 1), then the rest. Until a
-//   frame's product is decoded the one on screen stays (radar.js pendingFrame), so a tilt change or reload never blanks.
+// • WHAT IS DECODED, staged as V1 stages it (RadarDecodeStaging, cutover phase 3): reflectivity plus the visible panes'
+//   products at first; velocity and SRV on every frame once the host arms the prefetch (SRV once the storm motion is
+//   known); CC/KDP/ZDR/SW on every frame once that trio has settled, on loops of 12 frames or fewer (the second wave).
+//   ONE read of each tilt file, and a frame decodes only what it is missing.
+// • ORDER: decodes run on background threads in radar.js upgradePriority's order: frames not yet FILLED first, then the
+//   shown frame and those after it, then those behind it. Until a frame's product is decoded the one on screen stays
+//   (radar.js pendingFrame), so a tilt change or reload never blanks.
 //   A frame decoded WITHOUT the product (a legacy file has no CC) shows none, as V1 draws none.
 // • KEPT: one image per product per frame URL in the loop (about 1.3 MB for 1832 gates), dropped when the URL leaves it;
 //   one mesh per polar grid (shared by every frame of a site, tilt and gate count); one code table per product encoding.
@@ -113,6 +115,7 @@ namespace Anvil
 					_nativeRadarShown.Clear();
 					_nativeRadarSeed = null;
 					ResetNativeStormMotion();
+					ResetNativeFullPrefetch();
 					view.MapStyle = ComposeNativeStyle();
 					ApplyNativePaneLayers(view);
 					break;
@@ -138,6 +141,17 @@ namespace Anvil
 				case nameof(MapRadarMirror.StormMotionTilts):
 					_ = ComputeNativeStormMotionAsync();
 					break;
+				case nameof(MapRadarMirror.Retiled):
+					// radar.js retile: the second wave re-arms once the new tilt's trio settles.
+					ResetNativeFullPrefetch();
+					PumpNativeRadarDecodes();
+					break;
+				case nameof(MapRadarMirror.VelocityPrefetch):
+				case nameof(MapRadarMirror.StormMotionKnown):
+				case nameof(MapRadarMirror.ExpectedFrames):
+					// The staging moved on (radar.js prefetchVelocity, or the motion settling the trio).
+					PumpNativeRadarDecodes();
+					break;
 			}
 		}
 
@@ -157,24 +171,75 @@ namespace Anvil
 			StopNativeRadarShadow();
 		}
 
-		// Reflectivity always, plus each visible pane's product that V2 draws (radar.js wantedProducts). An SRV pane also
-		// wants velocity (its stand-in), and SRV itself only once the loop's storm motion is known (srvMotionReady).
+		// The second wave (radar.js fullPrefetch): CC, KDP, ZDR and spectrum width on every frame once the trio has settled,
+		// on loops of 12 frames or fewer; armed at most once per loop or tilt (declined once on a longer loop).
+		private bool _nativeRadarFullPrefetch;
+		private bool _nativeRadarFullPrefetchDeclined;
+
+		// The visible panes' products, pane by pane (radar.js viewProducts, before it drops repeats).
+		private List<string> VisibleNativeRadarProducts() =>
+			_nativeRadarMirror?.PaneProducts.Take(ViewModel.Radar.PaneLayout.PaneCount()).ToList() ?? [];
+
+		// What every frame should have (RadarDecodeStaging.Wanted = radar.js wantedProducts): reflectivity, the visible
+		// panes' products, velocity and SRV once the prefetch is armed or a Doppler pane shows (SRV only once the storm
+		// motion is known), and the second wave once armed.
 		private List<RadarProduct> WantedNativeRadarProducts()
 		{
-			var wanted = new List<RadarProduct> { RadarProducts.Reflectivity };
-			if (_nativeRadarMirror is not { } radar) return wanted;
-			var panes = ViewModel.Radar.PaneLayout.PaneCount();
-			for (var pane = 0; pane < panes && pane < radar.PaneProducts.Count; pane++)
+			if (_nativeRadarMirror is not { } radar) return [RadarProducts.Reflectivity];
+			var ids = RadarDecodeStaging.Wanted(VisibleNativeRadarProducts(), RadarProducts.All.Select(p => p.Id).ToList(),
+				radar.StormMotion is not null, radar.VelocityPrefetch, _nativeRadarFullPrefetch);
+			return ids.Select(RadarProducts.Find).OfType<RadarProduct>().ToList();
+		}
+
+		// Per frame: the products V2 has built on it (null = not decoded yet), and whether a tilt change has re-cut it and
+		// the new cut has not landed. An SRV built at an older storm motion does not count (radar.js dropAllSrv).
+		private (IReadOnlyCollection<string>?[] Built, bool[] Stale) NativeRadarBuiltByFrame()
+		{
+			var radar = _nativeRadarMirror;
+			var frames = radar?.Frames ?? [];
+			var built = new IReadOnlyCollection<string>?[frames.Count];
+			var stale = new bool[frames.Count];
+			var srv = RadarProducts.StormRelativeVelocity.Id;
+			for (var i = 0; i < frames.Count; i++)
 			{
-				if (RadarProducts.Find(radar.PaneProducts[pane]) is not { } product) continue;
-				if (product.IsStormRelative)
+				if (frames[i] is { } url && _nativeRadarFrames.TryGetValue(url, out var images))
 				{
-					if (!wanted.Contains(RadarProducts.Velocity)) wanted.Add(RadarProducts.Velocity);
-					if (radar.StormMotion is null) continue;
+					var staleSrv = images.GetValueOrDefault(srv) is not null
+						&& (!_nativeRadarSrvMotion.TryGetValue(url, out var at) || at != radar!.StormMotion);
+					built[i] = images.Keys.Where(id => !(staleSrv && id == srv)).ToList();
 				}
-				if (!wanted.Contains(product)) wanted.Add(product);
+				else
+				{
+					stale[i] = radar!.Retiled.Contains(i);
+				}
 			}
-			return wanted;
+			return (built, stale);
+		}
+
+		// radar.js maybeArmFullPrefetch: once the trio has settled, the second wave is armed, unless the loop is too long.
+		private void MaybeArmNativeFullPrefetch()
+		{
+			if (_nativeRadarFullPrefetch || _nativeRadarFullPrefetchDeclined || _nativeRadarMirror is not { } radar) return;
+			var (built, stale) = NativeRadarBuiltByFrame();
+			// A motion still being worked out for a loop that has none yet holds the wave (radar.js vwpInFlight).
+			var motionPending = !radar.StormMotionKnown && radar.StormMotionTilts.Count > 0;
+			if (!RadarDecodeStaging.TrioSettled(radar.VelocityPrefetch, motionPending, built, stale)) return;
+			var loopSize = Math.Max(radar.Frames.Count, radar.ExpectedFrames);
+			if (loopSize > RadarDecodeStaging.FullPrefetchMaxFrames)
+			{
+				_nativeRadarFullPrefetchDeclined = true;
+				RadarDiagnostics.Log("v2", "stage", ("wave", "declined"), ("frames", loopSize));
+				return;
+			}
+			_nativeRadarFullPrefetch = true;
+			RadarDiagnostics.Log("v2", "stage", ("wave", "armed"), ("frames", loopSize));
+		}
+
+		// A new loop or tilt: the second wave re-arms once THIS one's trio settles.
+		private void ResetNativeFullPrefetch()
+		{
+			_nativeRadarFullPrefetch = false;
+			_nativeRadarFullPrefetchDeclined = false;
 		}
 
 		// The loop's frame list changed: forget decodes for URLs it no longer has, decode the ones it gained.
@@ -215,17 +280,31 @@ namespace Anvil
 			ApplyNativePaneLayers(view);
 		}
 
-		// Starts decodes up to the limit: the shown frame first, then the rest by index.
+		// Starts decodes up to the limit, in V1's order (RadarDecodeStaging.Priority = radar.js upgradePriority): frames
+		// not yet filled first, then from the shown frame on in play order, then those behind it. The host shows the
+		// newest frame while the loop loads, so the backfill runs newest first and the velocity seed settles on the
+		// freshest cut early.
 		private void PumpNativeRadarDecodes()
 		{
 			if (_nativeRadarMirror is not { Site: { } site } radar || NativeMapHost.View is null) return;
+			MaybeArmNativeFullPrefetch();
 			var wanted = WantedNativeRadarProducts();
+			var (built, stale) = NativeRadarBuiltByFrame();
+			var fill = RadarBuildProgress.Compute(built, stale, VisibleNativeRadarProducts(), radar.StormMotion is not null).FillBuilt;
 			while (_nativeRadarDecoding.Count < NativeRadarDecoders)
 			{
-				// Then the rest NEWEST first, as V1's backfill: the velocity seed then settles on the freshest cut early.
-				var next = radar.ShownUrl is { } shown && MissingNativeRadarProducts(shown, wanted).Count > 0
-					? shown
-					: radar.Frames.Reverse().FirstOrDefault(u => u is not null && MissingNativeRadarProducts(u, wanted).Count > 0);
+				string? next = null;
+				var best = int.MaxValue;
+				for (var i = 0; i < radar.Frames.Count; i++)
+				{
+					if (radar.Frames[i] is not { } url || MissingNativeRadarProducts(url, wanted).Count == 0) continue;
+					var priority = RadarDecodeStaging.Priority(i, radar.ShownIndex, radar.Frames.Count, fill[i]);
+					if (priority < best)
+					{
+						best = priority;
+						next = url;
+					}
+				}
 				if (next is null) return;
 				// What it lacks is asked BEFORE it is marked as decoding: a frame being decoded counts as lacking nothing.
 				var missing = MissingNativeRadarProducts(next, wanted);

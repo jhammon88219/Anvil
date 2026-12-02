@@ -137,9 +137,12 @@ namespace Anvil.Models
 			side.ActiveMs = AllTrue(side.Active) ? side.ActiveMs ?? ms : null;
 			side.FillMs = AllTrue(side.Fill) ? side.FillMs ?? ms : null;
 			// A line when both sides first have the visible products on every frame, and again when both have the fill.
+			// Only over the same number of frames: the page's list grows as frames decode while V2's holds every frame the
+			// host has added, so a page whole over its first few frames is not yet the loop.
 			var other = OtherOf(side);
-			var bothActive = side.ActiveMs is not null && other.ActiveMs is not null;
-			var bothFill = side.FillMs is not null && other.FillMs is not null;
+			var sameLength = side.Active.Length == other.Active?.Length;
+			var bothActive = sameLength && side.ActiveMs is not null && other.ActiveMs is not null;
+			var bothFill = sameLength && side.FillMs is not null && other.FillMs is not null;
 			if (bothActive && !_bothSettled)
 				Summarize("settled");
 			if (bothFill && !_bothFilled)

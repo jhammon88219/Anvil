@@ -288,7 +288,7 @@ namespace Anvil.Services
 		// NATIVE-MAP (bolt-on), radar engine V2: each loop call below also tells Radar (the native map's copy) first.
 		public Task BeginRadarLoopAsync(RadarSite site, int expectedFrames)
 		{
-			Radar.BeginLoop(site.Latitude, site.Longitude);
+			Radar.BeginLoop(site.Latitude, site.Longitude, expectedFrames);
 			return _mapView.RunScriptAsync(Call("radarBeginLoop", site.Latitude, site.Longitude, expectedFrames));
 		}
 
@@ -339,8 +339,12 @@ namespace Anvil.Services
 			return _mapView.RunScriptAsync(Call("setRadarProduct", paneIndex, product));
 		}
 
-		public Task PrefetchRadarVelocityAsync() =>
-			_mapView.RunScriptAsync(Call("prefetchRadarVelocity"));
+		public Task PrefetchRadarVelocityAsync()
+		{
+			// NATIVE-MAP (bolt-on), radar engine V2: V2 stages velocity the same way (cutover phase 3).
+			Radar.PrefetchVelocity();
+			return _mapView.RunScriptAsync(Call("prefetchRadarVelocity"));
+		}
 
 		public Task PrewarmRadarAsync() =>
 			_mapView.RunScriptAsync(Call("prewarmRadarWorkers"));

@@ -140,6 +140,18 @@ namespace Anvil.Tests
 		}
 
 		[Fact]
+		public void Progress_NotSettledWhileThePagesListIsShorter()
+		{
+			var rig = new Rig();
+			rig.Shadow.PageProgress([true, true], [false, false]);
+			rig.Shadow.V2Progress([true, true, true], [false, false, false]);
+			Assert.Empty(rig.Of("progress.compare"));
+
+			rig.Shadow.PageProgress([true, true, true], [false, false, false]);
+			Assert.Equal("settled", Assert.Single(rig.Of("progress.compare"))["when"]);
+		}
+
+		[Fact]
 		public void Painted_EachSidesTimeFromTheWatch()
 		{
 			var rig = new Rig();

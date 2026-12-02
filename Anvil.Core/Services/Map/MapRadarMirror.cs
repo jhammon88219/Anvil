@@ -61,8 +61,35 @@ namespace Anvil.Services
 		public (double SpeedMs, double DirectionDeg)? StormMotion { get => _stormMotion; private set => SetProperty(ref _stormMotion, value); }
 
 		/// <summary>The page reported the loop's storm motion (radarStormMotion).</summary>
-		public void SetStormMotion(double speedMs, double directionDeg, bool insufficient) =>
-			Run(() => StormMotion = insufficient ? null : (speedMs, directionDeg));
+		public void SetStormMotion(double speedMs, double directionDeg, bool insufficient) => Run(() =>
+		{
+			StormMotion = insufficient ? null : (speedMs, directionDeg);
+			StormMotionKnown = true;
+		});
+
+		private bool _stormMotionKnown;
+
+		/// <summary>
+		/// Whether this loop's storm motion has been reported at all, a value or insufficient (radar.js _autoMotion set).
+		/// While it has not and one is being worked out (<see cref="StormMotionTilts"/>), the second wave waits.
+		/// </summary>
+		public bool StormMotionKnown { get => _stormMotionKnown; private set => SetProperty(ref _stormMotionKnown, value); }
+
+		private bool _velocityPrefetch;
+
+		/// <summary>
+		/// V1 armed the velocity prefetch (prefetchRadarVelocity, right after first paint): velocity and SRV are built on
+		/// every frame whatever the panes show (radar.js velPrefetch, Rule 3). Reset by a new loop.
+		/// </summary>
+		public bool VelocityPrefetch { get => _velocityPrefetch; private set => SetProperty(ref _velocityPrefetch, value); }
+
+		/// <summary>MapService.PrefetchRadarVelocityAsync.</summary>
+		public void PrefetchVelocity() => Run(() => VelocityPrefetch = true);
+
+		private int _expectedFrames;
+
+		/// <summary>The loop's intended frame count, as the host gave it at the start (or a remap's new count); 0 = unknown.</summary>
+		public int ExpectedFrames { get => _expectedFrames; private set => SetProperty(ref _expectedFrames, value); }
 
 		private IReadOnlyList<string> _stormMotionTilts = [];
 
@@ -108,11 +135,14 @@ namespace Anvil.Services
 			OnPropertyChanged(nameof(Retiled));
 		});
 
-		public void BeginLoop(double latitude, double longitude) => Run(() =>
+		public void BeginLoop(double latitude, double longitude, int expectedFrames = 0) => Run(() =>
 		{
 			_frames.Clear();
 			_retiled.Clear();
 			PaintWatch = null;
+			VelocityPrefetch = false;
+			ExpectedFrames = Math.Max(0, expectedFrames);
+			StormMotionKnown = false;
 			StormMotion = null;
 			StormMotionTilts = [];
 			Site = (latitude, longitude);
@@ -173,6 +203,7 @@ namespace Anvil.Services
 			_frames.AddRange(remapped);
 			_retiled.Clear();
 			_retiled.UnionWith(retiled);
+			ExpectedFrames = Math.Max(0, newCount); // radar.js remap: _expectedFrames = newCount
 			if (shown < 0)
 				shown = remapped.FindLastIndex(u => u is not null);
 			ShownIndex = shown;
@@ -185,6 +216,9 @@ namespace Anvil.Services
 			_frames.Clear();
 			_retiled.Clear();
 			PaintWatch = null;
+			VelocityPrefetch = false;
+			ExpectedFrames = 0;
+			StormMotionKnown = false;
 			StormMotion = null;
 			StormMotionTilts = [];
 			Site = null;

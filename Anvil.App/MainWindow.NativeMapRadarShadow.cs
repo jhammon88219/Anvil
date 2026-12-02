@@ -156,31 +156,12 @@ namespace Anvil
 			});
 		}
 
-		// V2's readiness by V1's definitions: per frame what V2 has built (an SRV built at an older storm motion does not
-		// count, as radar.js dropAllSrv forgets it), whether a tilt change has re-cut it, and the visible panes' products.
+		// V2's readiness by V1's definitions, over what V2 has built per frame (NativeRadarBuiltByFrame) and the visible panes.
 		private void ReportNativeRadarProgress()
 		{
 			if (_nativeRadarMirror is not { } radar || _nativeRadarShadow is not { } shadow || NativeMapHost.View is null) return;
-			var frames = radar.Frames;
-			var built = new IReadOnlyCollection<string>?[frames.Count];
-			var stale = new bool[frames.Count];
-			var srv = RadarProducts.StormRelativeVelocity.Id;
-			for (var i = 0; i < frames.Count; i++)
-			{
-				if (frames[i] is { } url && _nativeRadarFrames.TryGetValue(url, out var images))
-				{
-					var staleSrv = images.GetValueOrDefault(srv) is not null
-						&& (!_nativeRadarSrvMotion.TryGetValue(url, out var at) || at != radar.StormMotion);
-					built[i] = images.Keys.Where(id => !(staleSrv && id == srv)).ToList();
-				}
-				else
-				{
-					stale[i] = radar.Retiled.Contains(i);
-				}
-			}
-			var panes = ViewModel.Radar.PaneLayout.PaneCount();
-			var visible = radar.PaneProducts.Take(panes).ToList();
-			var (_, activeReady, fillBuilt) = RadarBuildProgress.Compute(built, stale, visible, radar.StormMotion is not null);
+			var (built, stale) = NativeRadarBuiltByFrame();
+			var (_, activeReady, fillBuilt) = RadarBuildProgress.Compute(built, stale, VisibleNativeRadarProducts(), radar.StormMotion is not null);
 			shadow.V2Progress(activeReady, fillBuilt);
 		}
 	}
