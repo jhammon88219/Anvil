@@ -175,6 +175,13 @@ namespace Anvil.Services
 			OnPropertyChanged(nameof(ShownUrl));
 		});
 
+		/// <summary>
+		/// A remap renamed a frame (from file, to file): a HELD live scan the archive now has keeps its decode but names the
+		/// archive file (radar.js remap: "keeps its geometry but now NAMES the archive file"). Raised on the UI thread, inside
+		/// <see cref="Remap"/>, before <see cref="Frames"/> changes, so a decode kept by file can move to the new name.
+		/// </summary>
+		public event Action<string, string>? FrameRenamed;
+
 		/// <summary>radar.js remap: <paramref name="mappingJson"/> is [[from, to], ...] or [from, to, url] for a held frame now named by its archive file.</summary>
 		public void Remap(int newCount, string mappingJson) => Run(() =>
 		{
@@ -189,6 +196,7 @@ namespace Anvil.Services
 			}
 			var remapped = Enumerable.Repeat<string?>(null, Math.Max(0, newCount)).ToList();
 			var retiled = new Dictionary<int, string>();
+			var renames = new List<(string From, string To)>();
 			var shown = -1;
 			foreach (var pair in pairs ?? [])
 			{
@@ -197,7 +205,11 @@ namespace Anvil.Services
 				var from = pair[0].GetInt32();
 				var to = pair[1].GetInt32();
 				if (to >= 0 && to < remapped.Count && from >= 0 && from < _frames.Count && _frames[from] is { } url)
+				{
 					remapped[to] = pair.GetArrayLength() > 2 && pair[2].ValueKind == JsonValueKind.String ? pair[2].GetString() : url;
+					if (remapped[to] is { } renamed && renamed != url)
+						renames.Add((url, renamed));
+				}
 				if (from == _shownIndex && to >= 0)
 					shown = to;
 				// A re-cut frame stays re-cut at its new index (radar.js moves the frame object, stale flag and all).
@@ -209,6 +221,9 @@ namespace Anvil.Services
 			_retiled.Clear();
 			foreach (var (index, old) in retiled)
 				_retiled[index] = old;
+			// Before ANY change is announced (each one can start decodes), so a decode can follow its frame to the new name.
+			foreach (var (from, to) in renames)
+				FrameRenamed?.Invoke(from, to);
 			ExpectedFrames = Math.Max(0, newCount); // radar.js remap: _expectedFrames = newCount
 			if (shown < 0)
 				shown = remapped.FindLastIndex(u => u is not null);

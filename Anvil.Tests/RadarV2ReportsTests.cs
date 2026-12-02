@@ -108,6 +108,27 @@ namespace Anvil.Tests
 			Assert.Equal(2, summary["both"]);
 			Assert.Equal(1, summary["agree"]);
 			Assert.Equal(1, summary["v2Only"]);
+			Assert.Equal("KTLX_3.V06", summary["v2OnlyFiles"]);
+			Assert.Null(summary["pageOnlyFiles"]);
+		}
+
+		[Fact]
+		public void Mirror_ARemapThatRenamesAHeldScan_SaysSoBeforeTheFramesChange()
+		{
+			var radar = new MapRadarMirror();
+			radar.BeginLoop(35, -97);
+			radar.AddFrame("live-a", 0);
+			radar.AddFrame("live-b", 1);
+			// The native side drops decodes of files that left the loop when it HEARS Frames change, so the rename must come first.
+			var framesNotified = false;
+			radar.PropertyChanged += (_, _) => framesNotified = true;
+			var heard = new List<(string From, string To, bool FramesAlreadyChanged)>();
+			radar.FrameRenamed += (from, to) => heard.Add((from, to, framesNotified));
+
+			radar.Remap(2, "[[0,0],[1,1,\"archive-b\"]]");
+
+			Assert.Equal(new[] { ("live-b", "archive-b", false) }, heard);
+			Assert.Equal(new[] { "live-a", "archive-b" }, radar.Frames);
 		}
 
 		[Fact]

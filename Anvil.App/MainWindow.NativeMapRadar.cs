@@ -86,6 +86,7 @@ namespace Anvil
 			};
 			_nativeRadarRamps = new(ReadNativeRadarRamps, LazyThreadSafetyMode.ExecutionAndPublication);
 			radar.PropertyChanged += OnNativeRadarChanged;
+			radar.FrameRenamed += OnNativeRadarFrameRenamed;
 			// SRV subtracts the motion the page reports (radarStormMotion), whichever source it came from.
 			_router.StormMotionReported += (speed, direction, insufficient, source) =>
 			{
@@ -153,6 +154,18 @@ namespace Anvil
 					PumpNativeRadarDecodes();
 					break;
 			}
+		}
+
+		// A held live scan now names its archive file (remap): its decode goes with it, as radar.js keeps the frame's
+		// geometry under the new url, so the same scan is not decoded twice.
+		private void OnNativeRadarFrameRenamed(string from, string to)
+		{
+			if (_nativeRadarFrames.Remove(from, out var images) && !_nativeRadarFrames.ContainsKey(to))
+				_nativeRadarFrames[to] = images;
+			if (_nativeRadarSrvMotion.Remove(from, out var motion))
+				_nativeRadarSrvMotion[to] = motion;
+			if (_nativeRadarReach.Remove(from, out var reach))
+				_nativeRadarReach[to] = reach;
 		}
 
 		// From OnNativeMapViewLoaded: decode what the loop already holds and show its frame.

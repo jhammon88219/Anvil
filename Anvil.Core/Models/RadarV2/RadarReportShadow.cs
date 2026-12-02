@@ -171,6 +171,9 @@ namespace Anvil.Models
 				("agree", both.Count(e => e.Page == e.V2)),
 				("pageOnly", _frames.Values.Count(e => e.Page is not null && e.V2 is null)),
 				("v2Only", _frames.Values.Count(e => e.Page is null && e.V2 is not null)),
+				// Which files only one side reported (the first 20 each), to find out why.
+				("pageOnlyFiles", OneSided(e => e.Page is not null && e.V2 is null)),
+				("v2OnlyFiles", OneSided(e => e.Page is null && e.V2 is not null)),
 			]);
 			_log("progress.compare",
 			[
@@ -182,6 +185,12 @@ namespace Anvil.Models
 				("pageFillMs", _page.FillMs), ("v2FillMs", _v2.FillMs),
 				("pageReports", _page.Reports), ("v2Reports", _v2.Reports),
 			]);
+		}
+
+		private string? OneSided(Func<FrameEntry, bool> which)
+		{
+			var names = _frames.Where(kv => which(kv.Value)).Select(kv => FileName(kv.Key)).Take(20).ToList();
+			return names.Count == 0 ? null : string.Join(",", names);
 		}
 
 		private static bool SameFlags(bool[]? a, bool[]? b) => a is not null && b is not null && a.SequenceEqual(b);
