@@ -10,7 +10,9 @@ namespace Anvil.Services
 	/// NATIVE-MAP (bolt-on), RADAR ENGINE V2 (docs/radar-engine-v2-plan.md): what the map PAGE has been told about the
 	/// radar loop, kept in C# so the native map draws the same frames (MainWindow.NativeMapRadar.cs). <see cref="MapService"/>
 	/// updates it in the same calls that send the page radarBeginLoop, radarAddFrame, radarShowFrame, radarRemap,
-	/// radarRetile, clearLevel2Radar, setRadarOpacity and setRadarProduct, so V1 (sealed) is not touched.
+	/// radarRetile, clearLevel2Radar, setRadarOpacity and setRadarProduct, so V1 (sealed) is not touched. Since cutover phase
+	/// 5 it is also what the page is told again when it takes the radar back (MapService.SetRadarOnPageAsync), so it keeps
+	/// every radar command's last state, the storm motion asked for and Inspect included.
 	/// </summary>
 	/// <remarks>
 	/// Mirrors radar.js's loop bookkeeping (beginLoop / addFrame / showFrame / remap / clear): a frame is the URL of a
@@ -99,8 +101,43 @@ namespace Anvil.Services
 		/// </summary>
 		public IReadOnlyList<string> StormMotionTilts { get => _stormMotionTilts; private set => SetProperty(ref _stormMotionTilts, value); }
 
-		/// <summary>V1 asked for the local (VAD) storm motion from these tilt files (MapService.ComputeStormMotionAsync).</summary>
-		public void ComputeStormMotion(IReadOnlyList<string> tiltUrls) => Run(() => StormMotionTilts = tiltUrls.ToList());
+		/// <summary>
+		/// V1 asked for the local (VAD) storm motion from these tilt files (MapService.ComputeStormMotionAsync). A later ask
+		/// replaces an external motion handed over before it, as on the page (the last answer to land is the one used).
+		/// </summary>
+		public void ComputeStormMotion(IReadOnlyList<string> tiltUrls) => Run(() =>
+		{
+			ExternalStormMotion = null;
+			StormMotionTilts = tiltUrls.ToList();
+		});
+
+		private RadarExternalMotion? _externalStormMotion;
+
+		/// <summary>
+		/// The storm motion V1 last handed over from outside the radar (setStormMotion: NVW, tracked cells), or null when it
+		/// asked for the radar's own instead; cleared by a new loop. Raised on every hand-over, a repeat included (the page
+		/// echoes each one).
+		/// </summary>
+		public RadarExternalMotion? ExternalStormMotion
+		{
+			get => _externalStormMotion;
+			private set
+			{
+				_externalStormMotion = value;
+				OnPropertyChanged();
+			}
+		}
+
+		/// <summary>V1 handed over a storm motion from outside the radar (MapService.SetStormMotionAsync).</summary>
+		public void SetExternalStormMotion(RadarExternalMotion motion) => Run(() => ExternalStormMotion = motion);
+
+		private bool _inspecting;
+
+		/// <summary>V1 turned the page's Inspect on or off (setRadarInspect); kept so the page can be told again.</summary>
+		public bool Inspecting { get => _inspecting; private set => SetProperty(ref _inspecting, value); }
+
+		/// <summary>MapService.SetRadarInspectAsync.</summary>
+		public void SetInspecting(bool on) => Run(() => Inspecting = on);
 
 		private (int Index, int Seq)? _paintWatch;
 		private int _paintWatchSeq;
@@ -146,6 +183,7 @@ namespace Anvil.Services
 			StormMotionKnown = false;
 			StormMotion = null;
 			StormMotionTilts = [];
+			if (_externalStormMotion is not null) ExternalStormMotion = null;
 			Site = (latitude, longitude);
 			Loop++;
 			ShownIndex = -1;
@@ -242,6 +280,7 @@ namespace Anvil.Services
 			StormMotionKnown = false;
 			StormMotion = null;
 			StormMotionTilts = [];
+			if (_externalStormMotion is not null) ExternalStormMotion = null;
 			Site = null;
 			Loop++;
 			ShownIndex = -1;
@@ -265,4 +304,10 @@ namespace Anvil.Services
 			else change();
 		}
 	}
+
+	/// <summary>
+	/// A storm motion from outside the radar, as V1 hands it to the page (MapService.SetStormMotionAsync): speed m/s, the
+	/// heading it moves toward, its source ("NVW", "Tracked cells", ...), the profile's levels and top, and its tier.
+	/// </summary>
+	public sealed record RadarExternalMotion(double SpeedMs, double DirectionDeg, string Source, int Levels, double TopM, string Tier);
 }

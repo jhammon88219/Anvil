@@ -285,23 +285,24 @@ namespace Anvil.Services
 
 		// The loop is driven frame-by-frame: begin (with the site's antenna coords, needed to
 		// project the gates), then add each cached volume URL as a frame, then show by index.
-		// NATIVE-MAP (bolt-on), radar engine V2: each loop call below also tells Radar (the native map's copy) first.
+		// NATIVE-MAP (bolt-on), radar engine V2: each loop call below also tells Radar (the native map's copy) first, and
+		// reaches the page only while the page is the radar engine (RadarOnPage, cutover phase 5).
 		public Task BeginRadarLoopAsync(RadarSite site, int expectedFrames)
 		{
 			Radar.BeginLoop(site.Latitude, site.Longitude, expectedFrames);
-			return _mapView.RunScriptAsync(Call("radarBeginLoop", site.Latitude, site.Longitude, expectedFrames));
+			return RadarScript(Call("radarBeginLoop", site.Latitude, site.Longitude, expectedFrames));
 		}
 
 		public Task AddRadarFrameAsync(string localUrl, int index)
 		{
 			Radar.AddFrame(localUrl, index);
-			return _mapView.RunScriptAsync(Call("radarAddFrame", localUrl, index));
+			return RadarScript(Call("radarAddFrame", localUrl, index));
 		}
 
 		public Task ShowRadarFrameAsync(int index)
 		{
 			Radar.ShowFrame(index);
-			return _mapView.RunScriptAsync(Call("radarShowFrame", index));
+			return RadarScript(Call("radarShowFrame", index));
 		}
 
 		// mappingJson is a JSON array of [from,to] index pairs; Call single-quotes it and the JS
@@ -309,63 +310,128 @@ namespace Anvil.Services
 		public Task RemapRadarFramesAsync(int newCount, string mappingJson)
 		{
 			Radar.Remap(newCount, mappingJson);
-			return _mapView.RunScriptAsync(Call("radarRemap", newCount, mappingJson));
+			return RadarScript(Call("radarRemap", newCount, mappingJson));
 		}
 
 		public Task RetileRadarLoopAsync(int count)
 		{
 			Radar.Retile(count);
-			return _mapView.RunScriptAsync(Call("radarRetile", count));
+			return RadarScript(Call("radarRetile", count));
 		}
 
 		public Task ClearRadarAsync()
 		{
 			Radar.Clear();
-			return _mapView.RunScriptAsync(Call("clearLevel2Radar"));
+			return RadarScript(Call("clearLevel2Radar"));
 		}
 
+		// The page's revisit cache. Engine V2 keeps no decode past its loop, so it has nothing to forget.
 		public Task ForgetRadarDecodesAsync() =>
-			_mapView.RunScriptAsync(Call("forgetRadarDecodes"));
+			RadarScript(Call("forgetRadarDecodes"));
 
 		public Task SetRadarOpacityAsync(double opacity)
 		{
 			Radar.SetOpacity(opacity);
-			return _mapView.RunScriptAsync(Call("setRadarOpacity", opacity));
+			return RadarScript(Call("setRadarOpacity", opacity));
 		}
 
 		public Task SetRadarProductAsync(int paneIndex, string product)
 		{
 			Radar.SetProduct(paneIndex, product);
-			return _mapView.RunScriptAsync(Call("setRadarProduct", paneIndex, product));
+			return RadarScript(Call("setRadarProduct", paneIndex, product));
 		}
 
 		public Task PrefetchRadarVelocityAsync()
 		{
 			// NATIVE-MAP (bolt-on), radar engine V2: V2 stages velocity the same way (cutover phase 3).
 			Radar.PrefetchVelocity();
-			return _mapView.RunScriptAsync(Call("prefetchRadarVelocity"));
+			return RadarScript(Call("prefetchRadarVelocity"));
 		}
 
 		public Task PrewarmRadarAsync() =>
-			_mapView.RunScriptAsync(Call("prewarmRadarWorkers"));
+			RadarScript(Call("prewarmRadarWorkers"));
 
 		// tiltUrls → a JSON array the shim JSON.parses (same single-quoted-payload pattern as radarRemap /
 		// radarValidate). The WebView computes the VAD → Bunkers motion off-thread and posts it back.
 		public Task ComputeStormMotionAsync(IReadOnlyList<string> tiltUrls)
 		{
-			// NATIVE-MAP (bolt-on), radar engine V2: V2 computes the same motion from the same files (shadow, cutover phase 1).
+			// NATIVE-MAP (bolt-on), radar engine V2: V2 computes the same motion from the same files (cutover phases 1 and 5).
 			Radar.ComputeStormMotion(tiltUrls);
-			return _mapView.RunScriptAsync(Call("computeStormMotion", System.Text.Json.JsonSerializer.Serialize(tiltUrls)));
+			return RadarScript(Call("computeStormMotion", System.Text.Json.JsonSerializer.Serialize(tiltUrls)));
 		}
 
 		// ⚠️ `source` is passed RAW: Call's FormatArg already wraps a string in quotes. Serializing it first
 		// double-encoded it and the readout literally showed "NVW" with the quotes in it.
 		public Task SetStormMotionAsync(
-			double speedMs, double directionDeg, string source, int levels, double topM, string tier) =>
-			_mapView.RunScriptAsync(Call("setStormMotion", speedMs, directionDeg, source, levels, topM, tier));
+			double speedMs, double directionDeg, string source, int levels, double topM, string tier)
+		{
+			// NATIVE-MAP (bolt-on), radar engine V2: V2 takes and echoes it the same way (cutover phase 5).
+			Radar.SetExternalStormMotion(new RadarExternalMotion(speedMs, directionDeg, source, levels, topM, tier));
+			return RadarScript(Call("setStormMotion", speedMs, directionDeg, source, levels, topM, tier));
+		}
 
-		public Task SetRadarInspectAsync(bool enabled) =>
-			_mapView.RunScriptAsync(Call("setRadarInspect", enabled));
+		public Task SetRadarInspectAsync(bool enabled)
+		{
+			Radar.SetInspecting(enabled);
+			return RadarScript(Call("setRadarInspect", enabled));
+		}
+
+		/// <summary>
+		/// NATIVE-MAP (bolt-on), radar engine V2 (docs/radar-cutover-plan.md phase 5): whether the PAGE is the radar engine.
+		/// True with MapLibre picked. While the native map shows, V2 decodes, draws and reports instead, and the radar calls
+		/// above only update <see cref="Radar"/>: the page decodes nothing, so the two engines never run at once.
+		/// </summary>
+		public bool RadarOnPage { get; private set; } = true;
+
+		// A radar command for the page, sent only while the page is the radar engine.
+		private Task RadarScript(string script) => RadarOnPage ? _mapView.RunScriptAsync(script) : Task.CompletedTask;
+
+		/// <summary>
+		/// NATIVE-MAP (bolt-on), radar engine V2: hands the radar to the page (MapLibre picked) or takes it away (NativeMaps
+		/// picked). Taking it away empties the page's loop, so its decodes stop. Handing it back tells the page the whole loop
+		/// again from <see cref="Radar"/>, in the order V1 tells it: begin, the panes' products, the opacity, every frame, the
+		/// shown frame, the velocity prefetch, the storm motion and Inspect, then the paint watch V2 still had armed
+		/// (<paramref name="paintWatch"/>). The page then decodes and reports each frame as on any load; V1 takes a repeat
+		/// frame-ready as it takes the page's upgrades, which post one per decode too.
+		/// </summary>
+		public async Task SetRadarOnPageAsync(bool onPage, int? paintWatch = null)
+		{
+			if (onPage == RadarOnPage) return;
+			RadarOnPage = onPage;
+			if (!onPage)
+			{
+				await _mapView.RunScriptAsync(Call("setRadarInspect", false));
+				await _mapView.RunScriptAsync(Call("clearLevel2Radar"));
+				return;
+			}
+			if (Radar.Site is not { } site)
+			{
+				await _mapView.RunScriptAsync(Call("clearLevel2Radar"));
+				return;
+			}
+			await _mapView.RunScriptAsync(Call("radarBeginLoop", site.Latitude, site.Longitude, Radar.ExpectedFrames));
+			for (var pane = 0; pane < Radar.PaneProducts.Count; pane++)
+				await _mapView.RunScriptAsync(Call("setRadarProduct", pane, Radar.PaneProducts[pane]));
+			await _mapView.RunScriptAsync(Call("setRadarOpacity", Radar.Opacity));
+			for (var index = 0; index < Radar.Frames.Count; index++)
+			{
+				if (Radar.Frames[index] is { } url)
+					await _mapView.RunScriptAsync(Call("radarAddFrame", url, index));
+			}
+			if (Radar.ShownIndex >= 0)
+				await _mapView.RunScriptAsync(Call("radarShowFrame", Radar.ShownIndex));
+			if (Radar.VelocityPrefetch)
+				await _mapView.RunScriptAsync(Call("prefetchRadarVelocity"));
+			// The motion the loop last asked for: an external one as it was handed over, else the radar's own, worked out again.
+			if (Radar.ExternalStormMotion is { } m)
+				await _mapView.RunScriptAsync(Call("setStormMotion", m.SpeedMs, m.DirectionDeg, m.Source, m.Levels, m.TopM, m.Tier));
+			else if (Radar.StormMotionTilts.Count > 0)
+				await _mapView.RunScriptAsync(Call("computeStormMotion", System.Text.Json.JsonSerializer.Serialize(Radar.StormMotionTilts)));
+			if (Radar.Inspecting)
+				await _mapView.RunScriptAsync(Call("setRadarInspect", true));
+			if (paintWatch is { } watch)
+				await _mapView.RunScriptAsync(Call("watchRadarPaint", watch));
+		}
 
 		// NATIVE-MAP (bolt-on): each ring / ruler call below also tells Scope (the native map's copy) before the page.
 		public Task SetRangeRulerAsync(bool enabled)
@@ -431,7 +497,7 @@ namespace Anvil.Services
 		{
 			// NATIVE-MAP (bolt-on), radar engine V2: V2 reports the same paint (shadow, cutover phase 2).
 			Radar.WatchPaint(index);
-			return _mapView.RunScriptAsync(Call("watchRadarPaint", index));
+			return RadarScript(Call("watchRadarPaint", index));
 		}
 
 		public Task SetMapBlurAsync(double px) =>

@@ -2,7 +2,7 @@
 //
 // NativeMaps draws the radar loop with V2's C# decode (docs/radar-engine-v2-plan.md), following V1, which stays sealed:
 //
-//     V1 RadarLoopEngine ──► MapService radar calls ──► the page (still decodes and reports frames, so V1's loop runs as ever)
+//     V1 RadarLoopEngine ──► MapService radar calls ──╳ the page (no radar engine while the native map shows: cutover phase 5)
 //                                    └──► MapService.Radar (MapRadarMirror): site, frame URLs by index, shown index, products
 //                                               ▼
 //     cached tilt file ──► RadarProduct.Read (its moment, its cut) ──► RadarSweepImage.Bin + RadarCodeTable (a byte a gate)
@@ -11,7 +11,8 @@
 //
 // • PRODUCTS (RadarProducts.All): every product V1 draws: reflectivity, velocity, SRV, CC, KDP, ZDR, spectrum width.
 //   Each pane shows only its own product's layer (NativeMaps SetHiddenLayers). KDP is derived from ΦDP (RadarKdp).
-// • SRV = velocity minus the loop's storm motion, the one the page reports (radarStormMotion → MapRadarMirror.StormMotion).
+// • SRV = velocity minus the loop's storm motion (MapRadarMirror.StormMotion: V2's own VAD or the host's external one,
+//   MainWindow.NativeMapStormMotion.cs; the page's, if V2 took over mid-loop after the page had it).
 //   Never built before that motion is known; meanwhile, and on any shown frame without SRV, the pane shows VELOCITY
 //   (radar.js's stand-in). A new motion rebuilds every frame's SRV, the old one shown until its rebuild lands.
 // • VELOCITY is V1's dealias ported line for line (RadarVelocity; identical gate for gate, RadarV2VelocityTests), seeded
@@ -27,8 +28,9 @@
 // • KEPT: one image per product per frame URL in the loop (about 1.3 MB for 1832 gates), dropped when the URL leaves it;
 //   one mesh per polar grid (shared by every frame of a site, tilt and gate count); one code table per product encoding.
 // • PLACE: in the basemap with the model field, under the first boundary layer (radar.js beforeId).
-// • REPORTS (cutover phase 2): V2 works out the page's reports to V1 and logs where they differ, in
-//   MainWindow.NativeMapRadarShadow.cs; the storm motion's shadow is MainWindow.NativeMapStormMotion.cs.
+// • REPORTS (cutover phase 5): V2 makes the reports V1's loop runs on (frame ready, build progress, painted, ring reach,
+//   legend), in MainWindow.NativeMapRadarReports.cs; the storm motion in MainWindow.NativeMapStormMotion.cs. Switching
+//   back to MapLibre hands the page the whole loop again (MapService.SetRadarOnPageAsync).
 
 using System;
 using System.Collections.Concurrent;
@@ -90,12 +92,9 @@ namespace Anvil
 			_nativeRadarRamps = new(ReadNativeRadarRamps, LazyThreadSafetyMode.ExecutionAndPublication);
 			radar.PropertyChanged += OnNativeRadarChanged;
 			radar.FrameRenamed += OnNativeRadarFrameRenamed;
-			// SRV subtracts the motion the page reports (radarStormMotion), whichever source it came from.
-			_router.StormMotionReported += (speed, direction, insufficient, source) =>
-			{
-				radar.SetStormMotion(speed, direction, insufficient);
-				OnPageStormMotion(speed, direction, insufficient, source);
-			};
+			// While the page is the radar engine, the motion it reports (radarStormMotion) is the loop's, so V2 knows it if it
+			// takes over mid-loop. While V2 is, V2 sets it itself (MainWindow.NativeMapStormMotion.cs).
+			_router.StormMotionReported += (speed, direction, insufficient, _) => radar.SetStormMotion(speed, direction, insufficient);
 			// A layout change shows or hides panes, and so which products are wanted.
 			ViewModel.Radar.PropertyChanged += (_, e) =>
 			{
@@ -104,12 +103,11 @@ namespace Anvil
 				PumpNativeRadarDecodes();
 				QueueNativeRadarProgress();
 			};
-			InitNativeRadarShadow(radar);
 		}
 
 		private void OnNativeRadarChanged(object? sender, PropertyChangedEventArgs e)
 		{
-			OnNativeRadarShadowChanged(e.PropertyName);
+			OnNativeRadarReportsChanged(e.PropertyName);
 			if (NativeMapHost.View is not { } view) return;
 			switch (e.PropertyName)
 			{
@@ -147,6 +145,9 @@ namespace Anvil
 				case nameof(MapRadarMirror.StormMotionTilts):
 					_ = ComputeNativeStormMotionAsync();
 					break;
+				case nameof(MapRadarMirror.ExternalStormMotion):
+					ApplyNativeExternalStormMotion();
+					break;
 				case nameof(MapRadarMirror.Retiled):
 					// radar.js retile: the second wave re-arms once the new tilt's trio settles.
 					ResetNativeFullPrefetch();
@@ -175,21 +176,26 @@ namespace Anvil
 				_nativeRadarReach[to] = reach;
 		}
 
-		// From OnNativeMapViewLoaded: decode what the loop already holds and show its frame.
+		// From OnNativeMapViewLoaded: V2 becomes the radar engine (the page's loop is emptied), decodes what the loop already
+		// holds, shows its frame, and works out the loop's storm motion if the page had not finished it.
 		private void StartNativeRadar(NativeMapView view)
 		{
-			StartNativeRadarShadow(view);
+			StartNativeRadarReports(view);
 			ApplyNativePaneLayers(view);
 			SyncNativeRadarFrames();
+			if (_nativeRadarMirror is { StormMotionKnown: false })
+				_ = ComputeNativeStormMotionAsync();
 		}
 
-		// From OnNativeMapViewUnloaded: MapLibre draws the radar again, so the native copies go.
+		// From OnNativeMapViewUnloaded: the page is the radar engine again (told the whole loop), so the native copies go.
 		private void StopNativeRadar()
 		{
+			StopNativeRadarReports();
 			_nativeRadarFrames.Clear();
 			_nativeRadarValues.Clear();
 			_nativeRadarShown.Clear();
-			StopNativeRadarShadow();
+			_nativeRadarSrvMotion.Clear();
+			ResetNativeStormMotion();
 		}
 
 		// The second wave (radar.js fullPrefetch): CC, KDP, ZDR and spectrum width on every frame once the trio has settled,
@@ -339,6 +345,7 @@ namespace Anvil
 				if (missing.Count == 0) return;
 				_nativeRadarDecoding.Add(next);
 				_ = DecodeNativeRadarFrameAsync(next, missing, site.Latitude, site.Longitude);
+				QueueNativeRadarProgress(); // the loading screen's build cells show what is decoding (radar.js pumpQueue)
 			}
 		}
 
@@ -433,7 +440,7 @@ namespace Anvil
 					ApplyNativePaneLayers(view);
 				}
 				if (radar.ShownUrl == url) RefreshNativeInspect();
-				// Shadow (cutover phase 2): V2's frame-ready, paint and reach reports for this decode.
+				// V2's frame-ready, progress, paint and reach reports for this decode (MainWindow.NativeMapRadarReports.cs).
 				OnNativeRadarFrameDecoded(url, images, reach);
 			}
 			PumpNativeRadarDecodes();

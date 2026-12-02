@@ -1,15 +1,21 @@
-// ===== NATIVE-MAP (bolt-on), RADAR CUTOVER phase 1, 2026-12-01: V2's own storm motion, in SHADOW =====
+// ===== NATIVE-MAP (bolt-on), RADAR ENGINE V2: the loop's STORM MOTION (cutover phase 1 built it, phase 5 uses it) =====
 //
-// docs/radar-cutover-plan.md. When V1 asks the page for the loop's local storm motion (MapService.ComputeStormMotionAsync,
-// mirrored as MapRadarMirror.StormMotionTilts), V2 computes it too, from the same cached tilt files, with
-// RadarStormMotion (decodeVwp ported line for line). NOTHING USES V2's ANSWER YET: SRV still subtracts the page's motion.
-// Two diagnostics lines say how it went:
+// docs/radar-cutover-plan.md. While V2 is the radar engine it does the page's storm-motion jobs (radar.js
+// computeStormMotionForVolume, applyExternalMotion, publishAutoMotion):
 //
-//     v2 / vwp          V2's result: the motion, its tier, depth, cuts and per-cut detail, and how long it took
-//     v2 / vwp.compare  V2's result beside the page's for the same loop, and whether they agree
+// • LOCAL: when V1 asks for the loop's own motion (MapService.ComputeStormMotionAsync, mirrored as
+//   MapRadarMirror.StormMotionTilts), V2 computes it from the same cached tilt files with RadarStormMotion (decodeVwp
+//   ported line for line). Once per volume: a repeat ask for the same volume only republishes; a result for a loop that
+//   has since moved on is dropped, as radar.js drops by vwpGen.
+// • EXTERNAL: a motion V1 hands over (MapService.SetStormMotionAsync: NVW, tracked cells; MapRadarMirror.ExternalStormMotion)
+//   is taken as it is and echoed.
+// • Either way the answer becomes the loop's motion (MapRadarMirror.SetStormMotion, which SRV subtracts) and goes to V1
+//   (RadarViewModel.SetAutoStormMotion, the Settings readout), exactly as the page's radarStormMotion did. The last one
+//   ASKED FOR wins: an external motion handed over while a local one is still being worked out drops that result (V1
+//   never asks for both in one loop; radar.js would let the late local result win, which this does not copy).
 //
-// The page computes once per volume (radar.js computeStormMotionForVolume: a repeat request for the same newest volume
-// only republishes), and so does V2. A result for a loop that has since moved on is dropped, as radar.js drops by vwpGen.
+// Each local result also writes `v2` / `vwp` to the radar diagnostics: the motion, its tier, depth, cuts and per-cut
+// detail, and how long it took.
 
 using System;
 using System.Collections.Generic;
@@ -25,24 +31,31 @@ namespace Anvil
 {
 	public sealed partial class MainWindow
 	{
-		// The volume (its first tilt URL) V2 computed or is computing the motion for, in this loop.
+		// The volume (its first tilt URL) V2 computed or is computing the motion for, in this loop ("external" once an
+		// external motion was taken, so the next ask computes again, as radar.js stamps _autoMotionKey).
 		private string? _nativeStormMotionKey;
 		private (int Loop, RadarStormMotionResult Result)? _nativeStormMotionV2;
-		private (int Loop, double SpeedMs, double DirectionDeg, bool Insufficient, string? Source)? _nativeStormMotionPage;
 
 		private void ResetNativeStormMotion()
 		{
 			_nativeStormMotionKey = null;
 			_nativeStormMotionV2 = null;
-			_nativeStormMotionPage = null;
 		}
 
 		private async Task ComputeNativeStormMotionAsync()
 		{
-			if (_nativeRadarMirror is not { } radar || NativeMapHost.View is null) return;
+			if (_nativeRadarMirror is not { } radar || !_nativeRadarDrives) return;
 			var urls = radar.StormMotionTilts;
-			if (urls.Count == 0 || urls[0] == _nativeStormMotionKey) return;
+			if (urls.Count == 0) return;
+			if (urls[0] == _nativeStormMotionKey)
+			{
+				// Asked again for the same volume: republish once it is in (radar.js "vwp cached (republish)"); while it is
+				// still being worked out, the answer will publish itself.
+				if (_nativeStormMotionV2 is { } done && done.Loop == radar.Loop) PublishNativeStormMotion(done.Result);
+				return;
+			}
 			_nativeStormMotionKey = urls[0];
+			_nativeStormMotionV2 = null;
 			var loop = radar.Loop;
 			try
 			{
@@ -61,7 +74,7 @@ namespace Anvil
 					return (RadarStormMotion.Compute(files), missing);
 				});
 				clock.Stop();
-				if (radar.Loop != loop) return;
+				if (radar.Loop != loop || !_nativeRadarDrives || _nativeStormMotionKey != urls[0]) return;
 				_nativeStormMotionV2 = (loop, result);
 				RadarDiagnostics.Log("v2", "vwp",
 					("vol", Path.GetFileName(urls[0])),
@@ -78,48 +91,34 @@ namespace Anvil
 					("cuts", result.Cuts),
 					("rings", result.Rings),
 					("detail", string.Join(" ", result.Detail)));
-				CompareNativeStormMotion();
+				PublishNativeStormMotion(result);
 			}
 			catch (Exception ex)
 			{
-				// Fire-and-forget: anything left uncaught here would vanish unseen.
+				// Fire-and-forget: anything left uncaught here would vanish unseen. The key is let go so a repeat ask tries
+				// again (radar.js onVwpError clears its in-flight mark).
+				if (_nativeStormMotionKey == urls[0]) _nativeStormMotionKey = null;
 				_logger.LogWarning(ex, "Radar V2 could not compute the storm motion");
 			}
 		}
 
-		// The sources the page's own VAD names its answer by (radar-decode.js decodeVwp, RadarStormMotion.Source). Any other
-		// source ("Tracked cells", "NVW", ...) is an external motion the host handed the page (radar.js applyExternalMotion),
-		// which V2's VAD does not compute, so it is not compared. The host only hands one over when it has a motion, so an
-		// insufficient report is always the page's own.
-		private static readonly HashSet<string> PageVadSources = new(StringComparer.Ordinal) { "Bunkers R", "Mean wind" };
-
-		// The page reported the loop's motion (its own VAD, or an external one it echoes). Only its own VAD is kept for the
-		// comparison: an external motion arriving after it must not replace it.
-		private void OnPageStormMotion(double speedMs, double directionDeg, bool insufficient, string? source)
+		// The loop's own motion (or that there is none to trust) becomes SRV's, and V1's readout (radar.js publishAutoMotion).
+		private void PublishNativeStormMotion(RadarStormMotionResult result)
 		{
 			if (_nativeRadarMirror is not { } radar) return;
-			if (!insufficient && (source is null || !PageVadSources.Contains(source)))
-			{
-				RadarDiagnostics.Log("v2", "vwp.skip", ("source", source), ("why", "external motion, not the page's own VAD"));
-				return;
-			}
-			_nativeStormMotionPage = (radar.Loop, speedMs, directionDeg, insufficient, source);
-			CompareNativeStormMotion();
+			radar.SetStormMotion(result.SpeedMs, result.DirectionDeg, result.Insufficient);
+			ViewModel.Radar.SetAutoStormMotion(result.SpeedMs, result.DirectionDeg, result.Source, result.Insufficient, result.Why, tier: null);
 		}
 
-		// Both answers in for the same loop: log them side by side. They should agree exactly (same files, same code); the
-		// tolerance only allows for the last bits of a sine or an arctangent.
-		private void CompareNativeStormMotion()
+		// V1 handed over a motion from outside the radar (radar.js setStormMotion → applyExternalMotion): taken and echoed.
+		private void ApplyNativeExternalStormMotion()
 		{
-			if (_nativeStormMotionV2 is not { } v2 || _nativeStormMotionPage is not { } page || v2.Loop != page.Loop) return;
-			var r = v2.Result;
-			var dirGap = Math.Abs(((r.DirectionDeg - page.DirectionDeg) % 360 + 540) % 360 - 180);
-			var agree = r.Insufficient == page.Insufficient
-				&& (r.Insufficient || (Math.Abs(r.SpeedMs - page.SpeedMs) < 1e-6 && dirGap < 1e-6 && r.Source == page.Source));
-			RadarDiagnostics.Log("v2", "vwp.compare",
-				("agree", agree),
-				("v1", page.Insufficient ? "insufficient" : $"{page.SpeedMs:F3} m/s {page.DirectionDeg:F2} deg {page.Source}"),
-				("v2", r.Insufficient ? "insufficient" : $"{r.SpeedMs:F3} m/s {r.DirectionDeg:F2} deg {r.Source}"));
+			if (_nativeRadarMirror is not { ExternalStormMotion: { } m } radar || !_nativeRadarDrives) return;
+			_nativeStormMotionKey = "external";
+			_nativeStormMotionV2 = null;
+			var source = string.IsNullOrEmpty(m.Source) ? "NVW" : m.Source;
+			radar.SetStormMotion(m.SpeedMs, m.DirectionDeg, insufficient: false);
+			ViewModel.Radar.SetAutoStormMotion(m.SpeedMs, m.DirectionDeg, source, insufficient: false, why: null, tier: m.Tier);
 		}
 	}
 }

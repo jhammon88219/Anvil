@@ -76,6 +76,14 @@ namespace Anvil
 		/// </summary>
 		public event Action<string>? HostKeyPressed;
 
+		/// <summary>
+		/// NATIVE-MAP (bolt-on), radar engine V2 (docs/radar-cutover-plan.md phase 5): whether the page's radar reports
+		/// (frame ready, build progress, painted, storm motion, Inspect value, ring reach) reach the app. False while the
+		/// native map shows: V2 makes those reports then, and anything the page still had in flight is dropped. The legend
+		/// table (radarRamps) and the diagnostics streams always pass.
+		/// </summary>
+		public bool RadarFromPage { get; set; } = true;
+
 		public WebMessageRouter(MapViewModel viewModel, ILogger<WebMessageRouter> logger)
 		{
 			_viewModel = viewModel;
@@ -110,7 +118,10 @@ namespace Anvil
 				// The distance labels' drag handle was let go (radar-scope.js) — persist its bearing, no echo.
 				["rangeRingLabelBearing"] = root => _viewModel.Radar.RangeRings.OnLabelBearingDragged(Dbl(root, "deg")),
 				// NATIVE-MAP (bolt-on): where the page draws the range rings from and to (radar-scope.js postReach).
-				["scopeReach"] = root => ScopeReachReported?.Invoke(Dbl(root, "refl"), Dbl(root, "vel"), Dbl(root, "lat"), Dbl(root, "lon")),
+				["scopeReach"] = root =>
+				{
+					if (RadarFromPage) ScopeReachReported?.Invoke(Dbl(root, "refl"), Dbl(root, "vel"), Dbl(root, "lat"), Dbl(root, "lon"));
+				},
 				["markerClick"] = HandleMarkerClick,
 				// A mesoscale discussion's area was clicked (discussions.js) — read it.
 				["discussionPicked"] = root =>
@@ -124,7 +135,7 @@ namespace Anvil
 				["radarFrameReady"] = HandleRadarFrameReady,
 				["radarPainted"] = root =>
 				{
-					if (!root.TryGetProperty("index", out var i)) return;
+					if (!RadarFromPage || !root.TryGetProperty("index", out var i)) return;
 					_viewModel.Radar.OnRadarPainted(i.GetInt32());
 					RadarPaintedReported?.Invoke(i.GetInt32());
 				},
@@ -345,6 +356,7 @@ namespace Anvil
 		// converts to knots. `insufficient` means the profile was too shallow to trust.
 		private void HandleStormMotion(JsonElement root)
 		{
+			if (!RadarFromPage) return;
 			_viewModel.Radar.SetAutoStormMotion(
 				Dbl(root, "speedMs"), Dbl(root, "dirDeg"), Str(root, "source"), Flag(root, "insufficient"),
 				Str(root, "why"), Str(root, "tier"));
@@ -357,6 +369,7 @@ namespace Anvil
 		// worker is decoding right now (the loading screen's build cells). The kinds of "ready": RadarViewModel.
 		private void HandleBuildProgress(JsonElement root)
 		{
+			if (!RadarFromPage) return;
 			var activeReady = BoolArray(root, "activeReady");
 			var fillBuilt = BoolArray(root, "fillBuilt");
 			_viewModel.Radar.SetBuildProgress(
@@ -384,6 +397,7 @@ namespace Anvil
 		// report independently.
 		private void HandleRadarInspect(JsonElement root)
 		{
+			if (!RadarFromPage) return;
 			var has = Flag(root, "has");
 			double? val = has ? DblOrNull(root, "value") : null;
 			_viewModel.Radar.SetInspectValue(Int(root, "pane"), val);
@@ -425,7 +439,7 @@ namespace Anvil
 		// A radar loop frame finished decoding in the WebView.
 		private void HandleRadarFrameReady(JsonElement root)
 		{
-			if (root.TryGetProperty("index", out var idxEl))
+			if (RadarFromPage && root.TryGetProperty("index", out var idxEl))
 			{
 				_viewModel.Radar.OnRadarFrameReady(idxEl.GetInt32(), Flag(root, "hasData"));
 				RadarFrameReadyReported?.Invoke(idxEl.GetInt32(), Flag(root, "hasData"));

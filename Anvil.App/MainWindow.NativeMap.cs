@@ -32,6 +32,9 @@
 //   MainWindow.NativeMapModelField.cs draws ForeCast's model field (a NativeMaps image layer) from MapService.ModelField.
 // • RADAR (engine V2, docs/radar-engine-v2-plan.md): MainWindow.NativeMapRadar.cs decodes the loop's cached tilt files in
 //   C# (RadarSweepReader, RadarSweepImage, RadarRamps) and draws the shown frame, following MapService.Radar (MapRadarMirror).
+//   While the native map shows, V2 is the ONLY radar engine (docs/radar-cutover-plan.md phase 5): the page's loop is
+//   emptied and V2 makes the reports V1 runs on (MainWindow.NativeMapRadarReports.cs, MainWindow.NativeMapStormMotion.cs);
+//   switching back hands the page the whole loop again (MapService.SetRadarOnPageAsync).
 // • DOUBLE / QUAD PANES: the one native view is split by NativeMaps' Panes (NativeMapHost binds Radar.PaneLayout), every
 //   pane drawn from the same camera and tiles; per-pane differences are hidden layers (the model field's compare panes).
 //
@@ -41,9 +44,11 @@
 // MainWindow.NativeMapCounties.cs, MainWindow.NativeMapScope.cs, MapMarkersMirror.cs, MapOutlookMirror.cs,
 // MapScopeMirror.cs, SpcOutlookMap.cs, RadarScope.cs, NativeScopeOverlay.cs, radar-scope.js's postReach,
 // MainWindow.NativeMapModelField.cs, MapModelFieldMirror.cs, ModelFieldMap.cs, MainWindow.NativeMapRadar.cs,
+// MainWindow.NativeMapRadarReports.cs, MainWindow.NativeMapStormMotion.cs,
 // MapRadarMirror.cs, Models/RadarV2/, MainWindow.NativeMapInspect.cs, NativeInspectOverlay.cs,
 // MainWindow.NativeMapClicks.cs, NativeMapHost.xaml(.cs), MapEngineViewModel.cs, MapCameraState.cs and every block tagged NATIVE-MAP (bolt-on) in
-// MainWindow.xaml(.cs), MapViewModel.cs, IMapService.cs, MapService.cs, map.js and DevSettingsTab.xaml.
+// MainWindow.xaml(.cs), MapViewModel.cs, IMapService.cs, MapService.cs (with RadarOnPage), WebMessageRouter.cs (with
+// RadarFromPage), map.js and DevSettingsTab.xaml.
 
 using System;
 using System.ComponentModel;
