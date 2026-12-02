@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using Anvil.Models;
 using SharpCompress.Compressors;
 using SharpCompress.Compressors.BZip2;
@@ -525,26 +526,8 @@ namespace Anvil.Services
 			icao = Encoding.ASCII.GetBytes(siteId);
 			var blocks = new List<(byte[] block, int elev)>();
 			var resolved = false;
-			var pos = 24;
-			while (pos + 4 <= raw.Length)
+			foreach (var block in DecompressedRecords(raw, 24))
 			{
-				var size = Math.Abs((raw[pos] << 24) | (raw[pos + 1] << 16) | (raw[pos + 2] << 8) | raw[pos + 3]);
-				pos += 4;
-				if (size <= 0 || pos + size > raw.Length) break;
-				byte[] block;
-				try
-				{
-					using var blockIn = new MemoryStream(raw, pos, size, writable: false);
-					using var bz = new BZip2Stream(blockIn, CompressionMode.Decompress, false);
-					using var blockOut = new MemoryStream(1024 * 1024);
-					bz.CopyTo(blockOut);
-					block = blockOut.ToArray();
-				}
-				catch
-				{
-					break;
-				}
-				pos += size;
 				if (!resolved && HasMoment(block, Dref))
 				{
 					if (IndexOf(block, icao) < 0 && TryDetectIcao(block, out var real)) icao = real;
@@ -553,6 +536,83 @@ namespace Anvil.Services
 				blocks.Add((block, ElevationOf(block, icao)));
 			}
 			return blocks;
+		}
+
+		/// <summary>How many records <see cref="DecompressedRecords"/> decompresses ahead of the one its caller is reading.
+		/// Half the cores: the loop fetches several frames at once, and each of their walks wants cores too.</summary>
+		internal static readonly int RecordLookahead = Math.Clamp(Environment.ProcessorCount / 2, 2, 8);
+
+		/// <summary>A modern volume's bzip2 LDM records from <paramref name="start"/> on (each a 4-byte control word, its
+		/// size, then a bzip2 stream), decompressed, in file order. Ends at the first malformed record: a size that is
+		/// zero or runs past the data, or a block that will not inflate. That is the walk's rule as it always was.</summary>
+		/// <remarks>Each record is its own bzip2 stream, so the next <see cref="RecordLookahead"/> records inflate on other
+		/// cores while the caller reads this one. Decompression is the slow part of a site click's first frame (2.25 s
+		/// for KIWA's 82 records one after another, 2026-12-02). The caller sees exactly the records, in exactly the
+		/// order, a one-at-a-time walk gives. A caller that stops early (the lowest-tilt walk at the next tilt) leaves at
+		/// most the lookahead's records inflated for nothing. The reading thread inflates a record itself when no worker
+		/// has started it, so a busy thread pool can slow this down but never stall it.</remarks>
+		internal static IEnumerable<byte[]> DecompressedRecords(byte[] raw, int start)
+		{
+			var records = new List<RecordInflate>();
+			var pos = start;
+			while (pos + 4 <= raw.Length)
+			{
+				var size = Math.Abs((raw[pos] << 24) | (raw[pos + 1] << 16) | (raw[pos + 2] << 8) | raw[pos + 3]);
+				pos += 4;
+				if (size <= 0 || pos + size > raw.Length) break;
+				records.Add(new RecordInflate(raw, pos, size));
+				pos += size;
+			}
+			var queued = 0;
+			for (var i = 0; i < records.Count; i++)
+			{
+				// Keep the records after this one inflating, then take this one (inflating it here if no worker has).
+				for (; queued < records.Count && queued <= i + RecordLookahead; queued++)
+				{
+					if (queued > i) ThreadPool.QueueUserWorkItem(static r => r.Run(), records[queued], preferLocal: false);
+				}
+				var block = records[i].Take();
+				if (block is null) yield break;
+				yield return block;
+			}
+		}
+
+		/// <summary>One LDM record's decompression, run by whichever thread gets to it first: a pool worker ahead of the
+		/// walk, or the walk itself when it arrives first.</summary>
+		private sealed class RecordInflate(byte[] raw, int offset, int size)
+		{
+			private int _claimed;
+			private byte[]? _block;
+			private readonly ManualResetEventSlim _done = new(false);
+
+			public void Run()
+			{
+				if (Interlocked.Exchange(ref _claimed, 1) != 0) return;
+				try
+				{
+					using var blockIn = new MemoryStream(raw, offset, size, writable: false);
+					using var bz = new BZip2Stream(blockIn, CompressionMode.Decompress, false);
+					using var blockOut = new MemoryStream(1024 * 1024);
+					bz.CopyTo(blockOut);
+					_block = blockOut.ToArray();
+				}
+				catch
+				{
+					_block = null; // a malformed record: the walk ends here
+				}
+				finally
+				{
+					_done.Set();
+				}
+			}
+
+			/// <summary>The decompressed record, or null when it is malformed.</summary>
+			public byte[]? Take()
+			{
+				Run();
+				_done.Wait();
+				return _block;
+			}
 		}
 
 		/// <summary>How many 0.5° passes the volume's Message 5 PLANS: its non-Doppler cuts at the lowest planned angle
@@ -1112,7 +1172,6 @@ namespace Anvil.Services
 			// higher elevation number leaves the JS `Math.min(elevations)` picking the surveillance for
 			// reflectivity while the Doppler cut supplies velocity.
 			const float tiltTol = 0.20f; // the Doppler companion shares the base angle within jitter
-			var pos = headerSize;
 			var records = 0;
 			var inTilt1 = false;       // have we reached the first real 0.5° radial yet?
 			var baseAngle = float.NaN; // settled angle of the base tilt (the MAX over its radials)
@@ -1123,31 +1182,9 @@ namespace Anvil.Services
 			var vcpRead = false;       // Message 5 sits in the leading metadata record, read once
 			var tdwr = false;          // TDWR: skip the low-PRF surveillance cut, the base tilt is its Doppler cut (IsTdwrVcp)
 			var skipElev = -1;         // the skipped low-PRF cut's elevation number
-			while (pos + 4 <= raw.Length)
+			// A malformed record ends the records: serve what we have rather than failing.
+			foreach (var block in DecompressedRecords(raw, headerSize))
 			{
-				var controlWord = (raw[pos] << 24) | (raw[pos + 1] << 16) | (raw[pos + 2] << 8) | raw[pos + 3];
-				pos += 4;
-				var size = Math.Abs(controlWord);
-				if (size <= 0 || pos + size > raw.Length)
-				{
-					break;
-				}
-
-				byte[] block;
-				try
-				{
-					using var blockIn = new MemoryStream(raw, pos, size, writable: false);
-					using var bz = new BZip2Stream(blockIn, CompressionMode.Decompress, false);
-					using var blockOut = new MemoryStream(1024 * 1024);
-					bz.CopyTo(blockOut);
-					block = blockOut.ToArray();
-				}
-				catch
-				{
-					break; // a malformed record: stop and serve what we have rather than failing
-				}
-				pos += size;
-
 				// On the first radial block, if the site id isn't present in it, the radar writes its
 				// radials under a different internal callsign (e.g. the ROC test bed KCRI → "NOK5") — detect
 				// the real ICAO from the data and use it for the rest of the walk. Normal sites contain the
