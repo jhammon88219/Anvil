@@ -83,7 +83,11 @@ namespace Anvil
 			_nativeRadarRamps = new(ReadNativeRadarRamps, LazyThreadSafetyMode.ExecutionAndPublication);
 			radar.PropertyChanged += OnNativeRadarChanged;
 			// SRV subtracts the motion the page reports (radarStormMotion), whichever source it came from.
-			_router.StormMotionReported += (speed, direction, insufficient) => radar.SetStormMotion(speed, direction, insufficient);
+			_router.StormMotionReported += (speed, direction, insufficient, source) =>
+			{
+				radar.SetStormMotion(speed, direction, insufficient);
+				OnPageStormMotion(speed, direction, insufficient, source);
+			};
 			// A layout change shows or hides panes, and so which products are wanted.
 			ViewModel.Radar.PropertyChanged += (_, e) =>
 			{
@@ -103,6 +107,7 @@ namespace Anvil
 					// winds never seed the new site's velocity.
 					_nativeRadarShown.Clear();
 					_nativeRadarSeed = null;
+					ResetNativeStormMotion();
 					view.MapStyle = ComposeNativeStyle();
 					ApplyNativePaneLayers(view);
 					break;
@@ -124,6 +129,9 @@ namespace Anvil
 				case nameof(MapRadarMirror.StormMotion):
 					// A new motion makes every SRV image stale; each is rebuilt, the old one shown meanwhile.
 					PumpNativeRadarDecodes();
+					break;
+				case nameof(MapRadarMirror.StormMotionTilts):
+					_ = ComputeNativeStormMotionAsync();
 					break;
 			}
 		}

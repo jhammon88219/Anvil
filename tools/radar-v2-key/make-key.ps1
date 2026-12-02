@@ -20,7 +20,7 @@ New-Item -ItemType Directory -Force (Join-Path $Work 'js'), (Join-Path $Work 've
 Copy-Item (Join-Path $map 'js\*.js') (Join-Path $Work 'js') -Force
 Copy-Item (Join-Path $map 'vendor\*.js') (Join-Path $Work 'vendor') -Force
 Add-Content -Path (Join-Path $Work 'js\radar-decode.js') -Value (Get-Content (Join-Path $PSScriptRoot 'harness-export.js') -Raw) -Encoding utf8
-Copy-Item (Join-Path $PSScriptRoot 'run.mjs'), (Join-Path $PSScriptRoot 'srv.mjs'), (Join-Path $PSScriptRoot 'kdp.mjs') $Work -Force
+Copy-Item (Join-Path $PSScriptRoot '*.mjs') $Work -Force
 
 $corpus = Join-Path $repo 'Anvil.App\Assets\RadarCorpus'
 Push-Location $Work
@@ -37,6 +37,18 @@ try {
     Get-ChildItem (Join-Path $corpus '*.V06') | ForEach-Object { & $node kdp.mjs out $_.FullName }
     # The synthetic dual-PRF file the tests write when ANVIL_V1_SYNTHETIC_OUT names a folder.
     if ($Synthetic) { & $node run.mjs out $Synthetic }
+    # Storm motion (cutover phase 1): every corpus file alone, the two-file sites together, and any whole volume's tilt
+    # set copied into <work>\vwp\<label>\ (a base .V06 plus its _eNNN tilts, as EnsureVwpTiltsAsync hands them over).
+    Get-ChildItem (Join-Path $corpus '*.V06') | ForEach-Object { & $node vwp.mjs out $_.BaseName $_.FullName }
+    & $node vwp.mjs out KBUF_pair (Join-Path $corpus 'KBUF_20260720_134625.V06') (Join-Path $corpus 'KBUF_20260720_140342.V06')
+    $vwp = Join-Path $Work 'vwp'
+    if (Test-Path $vwp) {
+        Get-ChildItem $vwp -Directory | ForEach-Object {
+            $set = Get-ChildItem (Join-Path $_.FullName '*.V06') | Sort-Object Name | ForEach-Object FullName
+            & $node vwp.mjs out $_.Name @set
+        }
+    }
+    & $node bunkers.mjs
 }
 finally { Pop-Location }
 Get-ChildItem (Join-Path $Work 'out\*.bin') | ForEach-Object { '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash, $_.Name }

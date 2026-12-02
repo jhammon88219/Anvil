@@ -344,8 +344,12 @@ namespace Anvil.Services
 
 		// tiltUrls → a JSON array the shim JSON.parses (same single-quoted-payload pattern as radarRemap /
 		// radarValidate). The WebView computes the VAD → Bunkers motion off-thread and posts it back.
-		public Task ComputeStormMotionAsync(IReadOnlyList<string> tiltUrls) =>
-			_mapView.RunScriptAsync(Call("computeStormMotion", System.Text.Json.JsonSerializer.Serialize(tiltUrls)));
+		public Task ComputeStormMotionAsync(IReadOnlyList<string> tiltUrls)
+		{
+			// NATIVE-MAP (bolt-on), radar engine V2: V2 computes the same motion from the same files (shadow, cutover phase 1).
+			Radar.ComputeStormMotion(tiltUrls);
+			return _mapView.RunScriptAsync(Call("computeStormMotion", System.Text.Json.JsonSerializer.Serialize(tiltUrls)));
+		}
 
 		// ⚠️ `source` is passed RAW: Call's FormatArg already wraps a string in quotes. Serializing it first
 		// double-encoded it and the readout literally showed "NVW" with the quotes in it.

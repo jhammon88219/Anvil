@@ -281,6 +281,13 @@ namespace Anvil.Tests
 			radar.BeginLoop(35, -97);
 			Assert.Null(radar.StormMotion);
 
+			// The tilts V1 asks the local storm motion from: kept until a new loop.
+			Assert.Empty(radar.StormMotionTilts);
+			radar.ComputeStormMotion(["https://radarlevel2/a.V06", "https://radarlevel2/a_e018.V06"]);
+			Assert.Equal(2, radar.StormMotionTilts.Count);
+			radar.BeginLoop(35, -97);
+			Assert.Empty(radar.StormMotionTilts);
+
 			var loop = radar.Loop;
 			radar.Clear();
 			Assert.Empty(radar.Frames);

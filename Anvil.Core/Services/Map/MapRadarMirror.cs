@@ -64,10 +64,22 @@ namespace Anvil.Services
 		public void SetStormMotion(double speedMs, double directionDeg, bool insufficient) =>
 			Run(() => StormMotion = insufficient ? null : (speedMs, directionDeg));
 
+		private IReadOnlyList<string> _stormMotionTilts = [];
+
+		/// <summary>
+		/// The tilt files V1 last asked the page to compute the loop's own storm motion from (computeStormMotion: the newest
+		/// volume's base tilt, then its higher velocity cuts), empty until it asks; cleared by a new loop.
+		/// </summary>
+		public IReadOnlyList<string> StormMotionTilts { get => _stormMotionTilts; private set => SetProperty(ref _stormMotionTilts, value); }
+
+		/// <summary>V1 asked for the local (VAD) storm motion from these tilt files (MapService.ComputeStormMotionAsync).</summary>
+		public void ComputeStormMotion(IReadOnlyList<string> tiltUrls) => Run(() => StormMotionTilts = tiltUrls.ToList());
+
 		public void BeginLoop(double latitude, double longitude) => Run(() =>
 		{
 			_frames.Clear();
 			StormMotion = null;
+			StormMotionTilts = [];
 			Site = (latitude, longitude);
 			Loop++;
 			ShownIndex = -1;
@@ -131,6 +143,7 @@ namespace Anvil.Services
 		{
 			_frames.Clear();
 			StormMotion = null;
+			StormMotionTilts = [];
 			Site = null;
 			Loop++;
 			ShownIndex = -1;

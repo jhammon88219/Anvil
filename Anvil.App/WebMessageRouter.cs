@@ -53,9 +53,10 @@ namespace Anvil
 
 		/// <summary>
 		/// NATIVE-MAP (bolt-on), radar engine V2: the loop's storm motion as the page now subtracts it for SRV (radar.js
-		/// publishAutoMotion, whether its own VAD or the host's): speed m/s, heading deg, and whether it was insufficient.
+		/// publishAutoMotion, whether its own VAD or the host's): speed m/s, heading deg, whether it was insufficient, and its
+		/// source ("Bunkers R", "Mean wind", "NVW", ...; null when insufficient).
 		/// </summary>
-		public event Action<double, double, bool>? StormMotionReported;
+		public event Action<double, double, bool, string?>? StormMotionReported;
 
 		/// <summary>
 		/// FULL-SCREEN (bolt-on): F11 / Escape pressed while the MAP had keyboard focus (map.js) — a focused WebView2
@@ -331,7 +332,7 @@ namespace Anvil
 				Dbl(root, "speedMs"), Dbl(root, "dirDeg"), Str(root, "source"), Flag(root, "insufficient"),
 				Str(root, "why"), Str(root, "tier"));
 			// NATIVE-MAP (bolt-on), radar engine V2: the native SRV subtracts the same motion.
-			StormMotionReported?.Invoke(Dbl(root, "speedMs"), Dbl(root, "dirDeg"), Flag(root, "insufficient"));
+			StormMotionReported?.Invoke(Dbl(root, "speedMs"), Dbl(root, "dirDeg"), Flag(root, "insufficient"), Str(root, "source"));
 		}
 
 		// Build progress: per frame, the visible panes' products built (activeReady — holds playback at the built

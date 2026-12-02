@@ -151,7 +151,7 @@ namespace Anvil.Models
 		private static double SweepNyquist(RadarSweep sweep) => Median(sweep.Nyquist.Where(n => !double.IsNaN(n)));
 
 		// medianElevationAngle: every radial's angle. sweepAngle: every eighth radial's.
-		private static double MedianElevation(RadarSweep sweep, int step = 1) =>
+		internal static double MedianElevation(RadarSweep sweep, int step = 1) =>
 			Median(sweep.Elevations.Where((_, i) => i % step == 0).Select(e => (double)e).Where(double.IsFinite));
 
 		private static double Median(IEnumerable<double> values)
@@ -494,10 +494,27 @@ namespace Anvil.Models
 			return used > 0 ? vr : null;
 		}
 
-		// ── vadFitFromRadials ─────────────────────────────────────────────────────────────────────────────────────────
-		private static IReadOnlyList<RadarWindPoint> VadFit(RadarSweep sweep, double[] values)
+		// The seed's profile: the ring fit's heights and winds.
+		private static IReadOnlyList<RadarWindPoint> VadFit(RadarSweep sweep, double[] values) =>
+			VadRings(sweep, values).Points.Select(p => new RadarWindPoint(p.Height, p.U, p.V)).ToList();
+
+		/// <summary>
+		/// One Doppler cut's dealiased velocity WITHOUT a seed or the pair unfold, as V1's vadPointsForCut dealiases a
+		/// storm-motion cut (dealiasSweep with no seed profile).
+		/// </summary>
+		internal static double[] DealiasUnseeded(RadarSweep sweep)
 		{
-			var points = new List<RadarWindPoint>();
+			var (raw, _) = Field(sweep);
+			return Dealias(sweep, raw, null).Values;
+		}
+
+		// ── vadFitFromRadials ─────────────────────────────────────────────────────────────────────────────────────────
+		// Every accepted ring (with the cut's angle and the ring's range, which the storm motion's target-height pick reads),
+		// and the tally of why rings were thrown out (V1's points.rej, diagnostics only). Rejects is null where V1 returns
+		// before it makes one (no radial with data, unreadable geometry).
+		internal static (List<RadarVwpPoint> Points, RadarVadRejects? Rejects) VadRings(RadarSweep sweep, double[] values)
+		{
+			var points = new List<RadarVwpPoint>();
 			var n = sweep.Radials;
 			var g = sweep.Gates;
 			var phi = MedianElevation(sweep);
@@ -506,11 +523,11 @@ namespace Anvil.Models
 			var refRow = -1;
 			for (var i = 0; i < n; i++) if (sweep.HasData[i]) { refRow = i; break; }
 			if (refRow < 0)
-				return points;
+				return (points, null);
 			double firstGateM = sweep.FirstGateKm * 1000, gateSizeM = sweep.GateSpacingKm * 1000;
 			var nGates = g;
 			if (!double.IsFinite(firstGateM) || !(gateSizeM > 0))
-				return points;
+				return (points, null);
 
 			var azSin = new double[n];
 			var azCos = new double[n];
@@ -529,9 +546,11 @@ namespace Anvil.Models
 			}
 
 			var stride = Math.Max(1, (int)JsRound(1000 / gateSizeM));
+			var rej = new RadarVadRejects();
 			var maxRangeM = VadMaxRangeM;
 			var unamb = Median(sweep.UnambiguousRangeKm.Where(km => km > 1 && double.IsFinite(km)).Select(km => km * 1000));
 			if (unamb > 0) maxRangeM = Math.Min(maxRangeM, unamb);
+			rej.MaxKm = (int)JsRound(maxRangeM / 1000);
 			var jStart = Math.Max(0, (int)Math.Ceiling((VadMinRangeM - firstGateM) / gateSizeM));
 			var jEnd = Math.Min(nGates - 1, (int)Math.Floor((maxRangeM - firstGateM) / gateSizeM));
 			var sBuf = new double[n];
@@ -541,6 +560,7 @@ namespace Anvil.Models
 			var bins = new bool[nBins];
 			for (var j = jStart; j <= jEnd; j += stride)
 			{
+				rej.Rings++;
 				var m = 0;
 				Array.Clear(bins);
 				for (var i = 0; i < n; i++)
@@ -552,9 +572,9 @@ namespace Anvil.Models
 					bins[azBin[i]] = true;
 					m++;
 				}
-				if (m < VadMinPts) continue;
+				if (m < VadMinPts) { rej.Pts++; continue; }
 				var occupied = bins.Count(b => b);
-				if (occupied * VadCoverageBinDeg < VadMinCoverageDeg) continue;
+				if (occupied * VadCoverageBinDeg < VadMinCoverageDeg) { rej.Cov++; continue; }
 				double[]? sol = null;
 				var rms = double.PositiveInfinity;
 				for (var pass = 0; pass < VadFitPasses; pass++)
@@ -587,17 +607,18 @@ namespace Anvil.Models
 						}
 					}
 				}
-				if (sol is null) continue;
-				if (rms > VadMaxResid) continue;
+				if (sol is null) { rej.Sng++; continue; }
+				if (rms > VadMaxResid) { rej.Res++; continue; }
 				double a0 = sol[0], a1 = sol[1], b1 = sol[2];
 				var amp = double.Hypot(a1, b1);
-				if (!(Math.Abs(a0) < VadSymmetryMax && Math.Abs(a0) - amp <= 0)) continue;
+				if (!(Math.Abs(a0) < VadSymmetryMax && Math.Abs(a0) - amp <= 0)) { rej.Sym++; continue; }
 				double u = a1 / cosPhi, vv = b1 / cosPhi;
-				if (!(double.Hypot(u, vv) < VadMaxSpeed)) continue;
+				if (!(double.Hypot(u, vv) < VadMaxSpeed)) { rej.Spd++; continue; }
 				var range = firstGateM + j * gateSizeM;
-				points.Add(new RadarWindPoint(range * sinPhi + range * range / (2 * AeM), u, vv));
+				rej.LastOkKm = (int)JsRound(range / 1000);
+				points.Add(new RadarVwpPoint(range * sinPhi + range * range / (2 * AeM), u, vv, phi, range));
 			}
-			return points;
+			return (points, rej);
 		}
 
 		private static double[]? Solve3(double a, double b, double c, double d, double e, double f, double g, double h, double ii,
