@@ -87,10 +87,22 @@ namespace Anvil
 			}
 		}
 
-		// The page reported the loop's motion (its own VAD, or an external one it echoes).
+		// The sources the page's own VAD names its answer by (radar-decode.js decodeVwp, RadarStormMotion.Source). Any other
+		// source ("Tracked cells", "NVW", ...) is an external motion the host handed the page (radar.js applyExternalMotion),
+		// which V2's VAD does not compute, so it is not compared. The host only hands one over when it has a motion, so an
+		// insufficient report is always the page's own.
+		private static readonly HashSet<string> PageVadSources = new(StringComparer.Ordinal) { "Bunkers R", "Mean wind" };
+
+		// The page reported the loop's motion (its own VAD, or an external one it echoes). Only its own VAD is kept for the
+		// comparison: an external motion arriving after it must not replace it.
 		private void OnPageStormMotion(double speedMs, double directionDeg, bool insufficient, string? source)
 		{
 			if (_nativeRadarMirror is not { } radar) return;
+			if (!insufficient && (source is null || !PageVadSources.Contains(source)))
+			{
+				RadarDiagnostics.Log("v2", "vwp.skip", ("source", source), ("why", "external motion, not the page's own VAD"));
+				return;
+			}
 			_nativeStormMotionPage = (radar.Loop, speedMs, directionDeg, insufficient, source);
 			CompareNativeStormMotion();
 		}
