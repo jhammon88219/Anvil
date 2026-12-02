@@ -8,8 +8,8 @@ namespace Anvil.ViewModels
 	/// (the sibling repo's native C# renderer), plus what NativeMaps can draw of Anvil so far. Settings → Dev → Map engine.
 	/// </summary>
 	/// <remarks>
-	/// The WebView map never goes away: NativeMaps is drawn OVER it while picked, so every overlay keeps its state and
-	/// switching back is instant. MainWindow.NativeMap.cs hands the camera, the basemap theme and the map file across.
+	/// The WebView map never goes away: while NativeMaps is picked it is hidden (<see cref="ShowsWebMap"/>) but keeps
+	/// taking commands, so every overlay keeps its state and switching back is quick. MainWindow.NativeMap.cs hands the camera, the basemap theme and the map file across.
 	/// Not saved: every launch starts on <see cref="DefaultEngineIndex"/>, NativeMaps in a Debug build (the user's call,
 	/// 2026-11-30, so it needn't be switched every run) and always MapLibre in Release (the Dev tab is Debug-only, so a
 	/// Release build can never pick NativeMaps).
@@ -35,12 +35,34 @@ namespace Anvil.ViewModels
 			get => _engineIndex;
 			set
 			{
-				if (SetProperty(ref _engineIndex, value)) OnPropertyChanged(nameof(IsNativeMaps));
+				if (!SetProperty(ref _engineIndex, value)) return;
+				OnPropertyChanged(nameof(IsNativeMaps));
+				OnPropertyChanged(nameof(ShowsWebMap));
 			}
 		}
 
 		/// <summary>NativeMaps is drawing the main map.</summary>
 		public bool IsNativeMaps => _engineIndex == 1;
+
+		private bool _isPageReady;
+
+		/// <summary>The WebView's map page has loaded (its map-ready message came in). Set once by the view.</summary>
+		public bool IsPageReady
+		{
+			get => _isPageReady;
+			set
+			{
+				if (SetProperty(ref _isPageReady, value)) OnPropertyChanged(nameof(ShowsWebMap));
+			}
+		}
+
+		/// <summary>
+		/// The WebView is shown: always while MapLibre is picked, and while NativeMaps is picked only until the page has
+		/// loaded. Hidden, the page stops drawing (cutover phase 6, one map engine) but still takes every command, so its
+		/// overlays stay current and switching back is quick. It is left shown until the page is ready because a hidden
+		/// page never draws its first frame, and MapLibre's load waits on that.
+		/// </summary>
+		public bool ShowsWebMap => !IsNativeMaps || !_isPageReady;
 
 		private string _status = DefaultEngineIndex == 1 ? "Starting NativeMaps..." : "MapLibre is drawing the map.";
 

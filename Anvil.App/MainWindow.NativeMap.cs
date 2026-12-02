@@ -2,15 +2,16 @@
 //
 //   Settings → Dev → Map engine   [ MapLibre (WebView) | NativeMaps ]
 //
-//   MapLibre picked:  ┌ WebView2 map (every overlay) ┐        NativeMaps picked:  ┌ NativeMapView (basemap + labels) ┐
-//                     │                              │                            │   drawn OVER the WebView map,    │
-//                     └──────────────────────────────┘                            └ which keeps running underneath ──┘
+//   MapLibre picked:  ┌ WebView2 map (every overlay) ┐        NativeMaps picked:  ┌ NativeMapView (the whole map) ──┐
+//                     │                              │                            │   drawn where the WebView was;   │
+//                     └──────────────────────────────┘                            └ the WebView is hidden underneath ┘
 //
 // • NativeMapHost (Controls/Composites) is declared straight after the WebView in MainWindow.xaml; its MapView sits behind
 //   x:Load = IsActive = MapEngine.IsNativeMaps, so it is only BUILT while picked, and all the chrome declared after it
 //   (headers, rail, strip, panes) still sits on top. (x:Load straight in a Window never builds: hence the UserControl.)
-// • The WebView map never stops: every overlay keeps its state, so switching back is instant. The cost is two renderers
-//   while NativeMaps is up, acceptable for a Debug-only dev switch.
+// • ONE MAP ENGINE (docs/radar-cutover-plan.md phase 6): once its page has loaded, the WebView is hidden while NativeMaps
+//   is picked (MapEngineViewModel.ShowsWebMap), so the page stops drawing. It still takes every command, so every overlay
+//   keeps its state and switching back is quick. Menus anchor on, and focus goes to, MapSurface: whichever one shows.
 // • HANDED ACROSS: the camera (window.getCamera → the view on load; the view's last camera → window.jumpCamera on the way
 //   back), the basemap THEME (Anvil's five style ids map 1:1 onto NativeMaps' five Protomaps themes, live), and the
 //   basemap SOURCE: online tiles when MapLibre is online (a TileJSON URL or a {z}/{x}/{y} template, as UrlTileSource),
@@ -83,6 +84,11 @@ namespace Anvil
 
 		// The native view loaded before the WebView page could hand over its camera (launch on NativeMaps).
 		private bool _nativeCameraPending;
+
+		// The element the map shows in: the native host while the WebView is hidden, else the WebView. Both fill the same
+		// grid cell, so a point means the same on either; menus anchor on it and focus goes to it.
+		private UIElement MapSurface =>
+			ViewModel.MapEngine.ShowsWebMap ? MainMapWebView : NativeMapHost;
 
 		// Called once from the constructor, after InitializeComponent.
 		private void InitNativeMap()

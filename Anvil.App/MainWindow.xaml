@@ -120,7 +120,9 @@
         <!-- /FULL-SCREEN (bolt-on) -->
 
         <!-- Full-window map (bottom layer; the bar floats on top of it). -->
-        <controls:WebView2 x:Name="MainMapWebView" Grid.Row="0" Grid.RowSpan="2">
+        <!-- NATIVE-MAP (bolt-on): hidden while NativeMaps draws (MapEngineViewModel.ShowsWebMap), so the page stops drawing. -->
+        <controls:WebView2 x:Name="MainMapWebView" Grid.Row="0" Grid.RowSpan="2"
+                           Visibility="{x:Bind PaneVisibility(ViewModel.MapEngine.ShowsWebMap), Mode=OneWay}">
             <!-- The SITE MENU — what a site key's chevron opens (RadarSiteMenu.cs describes it per open; the
                  code-behind's OnRadarSiteMenuRequested fills these items' labels and shows it under the key).
                  ⚠️ ShouldConstrainToRootBounds="False" (windowed), like every flyout here — else the owned
@@ -158,11 +160,14 @@
 
         <!-- NATIVE-MAP (bolt-on, dev switch: Settings → Dev → Map engine) — the NativeMaps renderer, drawn OVER the WebView
              map while picked and not built at all otherwise (x:Load, inside NativeMapHost: x:Load straight in a Window never
-             builds). The WebView keeps running underneath, so every overlay keeps its state and switching back is instant;
+             builds). The WebView underneath is hidden once its page has loaded but keeps taking every command, so every overlay
+             keeps its state and switching back is quick;
              MainWindow.NativeMap.cs hands the camera, theme and map file across. Declared straight after the WebView so all
-             the chrome below still sits on top of it. -->
+             the chrome below still sits on top of it. A tab stop while picked, so focus can be handed to the map as it is
+             to the WebView (MainWindow.MapSurface). -->
         <comp:NativeMapHost x:Name="NativeMapHost" Grid.Row="0" Grid.RowSpan="2"
                             IsActive="{x:Bind ViewModel.MapEngine.IsNativeMaps, Mode=OneWay}"
+                            IsTabStop="{x:Bind ViewModel.MapEngine.IsNativeMaps, Mode=OneWay}"
                             PaneLayout="{x:Bind ViewModel.Radar.PaneLayout, Mode=OneWay}"
                             GroundColor="{x:Bind ViewModel.SelectedTheme.GroundColor, Mode=OneWay}"
                             MapViewLoaded="OnNativeMapViewLoaded" MapViewUnloaded="OnNativeMapViewUnloaded"/>

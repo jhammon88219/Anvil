@@ -121,13 +121,19 @@ namespace Anvil.Controls.TemporalPanes
 		}
 
 		// Return focus to the map WebView. Finds it because the pane shares the main window's XamlRoot (it was a no-op
-		// while PastCast lived in its own OS window, 2026-10 → the pane, 2026-10-29).
+		// while PastCast lived in its own OS window, 2026-10 → the pane, 2026-10-29). NATIVE-MAP (bolt-on): while NativeMaps
+		// draws, the WebView is hidden and the native host takes the focus instead.
 		private void FocusMap()
 		{
-			if (XamlRoot?.Content is FrameworkElement root &&
-				root.FindName("MainMapWebView") is Control map)
+			if (XamlRoot?.Content is not FrameworkElement root) return;
+			// UIElement, not Control: WinUI's WebView2 is not a Control, so the old "is Control" test never matched.
+			if (root.FindName("MainMapWebView") is UIElement { Visibility: Visibility.Visible } web)
 			{
-				map.Focus(FocusState.Programmatic);
+				web.Focus(FocusState.Programmatic);
+			}
+			else if (root.FindName("NativeMapHost") is UIElement native)
+			{
+				native.Focus(FocusState.Programmatic);
 			}
 		}
 	}

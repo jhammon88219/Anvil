@@ -369,7 +369,7 @@ namespace Anvil
 			if (Content?.XamlRoot is { } root && FocusManager.GetFocusedElement(root) is DependencyObject focused
 				&& IsInsideTopBar(focused))
 			{
-				MainMapWebView.Focus(FocusState.Programmatic);
+				MapSurface.Focus(FocusState.Programmatic); // NATIVE-MAP (bolt-on): the native host while the WebView is hidden
 				HideTopBar();
 				return;
 			}

@@ -48,12 +48,13 @@ namespace Anvil
 			NativeMapHost.UserLocationDragged += OnNativeUserLocationDragged;
 		}
 
-		// The page's chevron reports the key's bottom-left in the WebView's pixels; the native key says where it is itself.
+		// The page's chevron reports the key's bottom-left in the WebView's pixels; the native key says where it is itself,
+		// in the native host's (the same origin as the WebView's, and the host still shows when the WebView is hidden).
 		private void OnNativeSiteKeyMenuRequested(string id, FrameworkElement key)
 		{
 			try
 			{
-				var corner = key.TransformToVisual(MainMapWebView).TransformPoint(new Windows.Foundation.Point(0, key.ActualHeight + 4));
+				var corner = key.TransformToVisual(NativeMapHost).TransformPoint(new Windows.Foundation.Point(0, key.ActualHeight + 4));
 				OnRadarSiteMenuRequested(id, corner.X, corner.Y);
 			}
 			catch (ArgumentException ex)

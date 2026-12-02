@@ -196,7 +196,8 @@ namespace Anvil
 		private readonly RadarSiteMenu _siteMenu;
 		private RadarSiteMenuState? _siteMenuState; // the site the open menu is about
 
-		// The page's client px are the WebView's DIPs (default zoom), so the point needs no conversion.
+		// The page's client px are the WebView's DIPs (default zoom), so the point needs no conversion. Shown at MapSurface
+		// (NATIVE-MAP, bolt-on): a hidden WebView can't place a menu, and the native host has the same origin.
 		private void OnRadarSiteMenuRequested(string id, double x, double y)
 		{
 			var state = _siteMenu.Describe(id);
@@ -215,7 +216,7 @@ namespace Anvil
 			SiteMenuHome.Text = state.HomeText;
 			SiteMenuFavorite.Text = state.FavoriteText;
 			SiteMenuFavoriteIcon.Symbol = state.FavoriteSymbol;
-			SiteMenu.ShowAt(MainMapWebView, new Microsoft.UI.Xaml.Controls.Primitives.FlyoutShowOptions
+			SiteMenu.ShowAt(MapSurface, new Microsoft.UI.Xaml.Controls.Primitives.FlyoutShowOptions
 			{
 				Position = new Windows.Foundation.Point(x, y),
 				Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedLeft,
@@ -434,7 +435,10 @@ namespace Anvil
 		public double NotchOpacity(bool selectorsVisible, bool hasSite, bool modelDrawing) =>
 			IsNotchShown(selectorsVisible, hasSite, modelDrawing) ? 1 : 0;
 
-		/// <summary>A temporal pane shows while its pane flag is set (MapViewModel; never past its mode).</summary>
+		/// <summary>
+		/// A temporal pane shows while its pane flag is set (MapViewModel; never past its mode). Also the WebView map's
+		/// visibility (MapEngineViewModel.ShowsWebMap).
+		/// </summary>
 		public Visibility PaneVisibility(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
 
 		/// <summary>The floating console: View → Radar console on, AND a radar site selected (Now and Past alike, the
@@ -1333,6 +1337,7 @@ namespace Anvil
 		private async Task OnMapReadyAsync()
 		{
 			_webReady = true;
+			ViewModel.MapEngine.IsPageReady = true; // NATIVE-MAP (bolt-on): the WebView may now be hidden while NativeMaps draws
 			await PushRadarSiteAccentAsync();
 			await OnMapReadyForNativeMapAsync(); // NATIVE-MAP (bolt-on): a native view built at launch takes the page's camera now
 		}
