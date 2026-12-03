@@ -62,8 +62,9 @@
              WarningStateLine.Fly). Name trims, the count is its own right column. The row bleeds 6 px each side so
              its hover / lit wash pads the text while the text stays on the tile's edge.
              ⚠️ LIT (IsLit: the clicked state, or the state of the warning the ‹ › have you on) = an accent wash
-             under the row + the accent text pair. Two text pairs swapped by Visibility, because a theme brush
-             can't be picked in code; the lists are rebuilt when the lit line moves, so OneTime binds are enough. -->
+             under the row + the accent text pair. Two text pairs, because a theme brush can't be picked in code; the
+             lists are rebuilt when the lit line moves, so OneTime binds are enough, and each line BUILDS only the
+             pair it shows (x:Load, not Visibility: startup freeze hunt, 2026-12-03). -->
         <Style x:Key="WarningStateLineButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
             <Setter Property="HorizontalAlignment" Value="Stretch"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -78,9 +79,9 @@
             <Button Style="{StaticResource WarningStateLineButtonStyle}" Click="{x:Bind Fly}"
                     ToolTipService.ToolTip="Fly to these warnings">
                 <Grid>
-                    <Border Visibility="{x:Bind IsLit}" CornerRadius="4" Opacity="0.18"
+                    <Border x:Name="WarningStateLineLitWash" x:Load="{x:Bind IsLit}" CornerRadius="4" Opacity="0.18"
                             Background="{ThemeResource AccentFillColorDefaultBrush}"/>
-                    <Grid ColumnSpacing="6" Padding="6,3" Visibility="{x:Bind IsUnlit}">
+                    <Grid x:Name="WarningStateLineUnlitText" x:Load="{x:Bind IsUnlit}" ColumnSpacing="6" Padding="6,3">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
@@ -90,7 +91,7 @@
                         <TextBlock Grid.Column="1" Text="{x:Bind CountText}" FontSize="{StaticResource BodyFontSize}" FontWeight="SemiBold"
                                    Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
                     </Grid>
-                    <Grid ColumnSpacing="6" Padding="6,3" Visibility="{x:Bind IsLit}">
+                    <Grid x:Name="WarningStateLineLitText" x:Load="{x:Bind IsLit}" ColumnSpacing="6" Padding="6,3">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>

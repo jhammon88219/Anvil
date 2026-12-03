@@ -66,20 +66,14 @@
                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
                            Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
 
-                <!-- ⚠️ The same three keys as the header's slider: the stock Slider is 32 tall; this centres its 18 px thumb. -->
-                <Slider x:Name="OpacityRowSlider" Grid.Column="1"
+                <!-- ⚠️ The header slider's style (Styles.xaml LayerOpacitySliderStyle): 18 px tall, so it centres. -->
+                <Slider x:Name="OpacityRowSlider" Grid.Column="1" Style="{StaticResource LayerOpacitySliderStyle}"
                         HorizontalAlignment="Stretch" VerticalAlignment="Center"
                         Minimum="0" Maximum="1" StepFrequency="0.05" SmallChange="0.05" LargeChange="0.1"
                         IsThumbToolTipEnabled="False"
                         Value="{x:Bind Item.Opacity, Mode=TwoWay, FallbackValue=1}"
                         IsEnabled="{x:Bind Item.IsOpacityEnabled, Mode=OneWay, FallbackValue=False}"
-                        AutomationProperties.Name="Opacity">
-                    <Slider.Resources>
-                        <x:Double x:Key="SliderHorizontalHeight">18</x:Double>
-                        <x:Double x:Key="SliderPreContentMargin">7</x:Double>
-                        <x:Double x:Key="SliderPostContentMargin">7</x:Double>
-                    </Slider.Resources>
-                </Slider>
+                        AutomationProperties.Name="Opacity"/>
 
                 <TextBlock Grid.Column="2" Style="{StaticResource TabularNumberTextStyle}"
                            Text="{x:Bind Item.Percent, Mode=OneWay, FallbackValue=''}"

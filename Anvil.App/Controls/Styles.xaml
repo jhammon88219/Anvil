@@ -722,6 +722,166 @@
          a layer section's header carries an opacity slider, whose 18 px thumb needs the room. -->
     <x:Double x:Key="SectionHeaderHeight">28</x:Double>
 
+    <!-- ───────────────────────────── Slider — a layer's OPACITY slider ─────────────────────────────
+         Every layer header's slider (DragMoveLayerExpander), a minimized pane key's opacity row
+         (TemporalPaneKeyColumnKey) and the outlook legend's hatching slider. The stock Slider's look, cut down to
+         what these use: HORIZONTAL ONLY, no tick bars, no header, and 18 px tall so its thumb centres in a 28 px
+         header (the stock one is 32).
+         WHY ITS OWN TEMPLATE (startup freeze hunt, 2026-12-03): the stock template also builds a vertical slider and
+         six tick bars that never show, and binds each track's corners through a converter, eight bindings per
+         slider. A launch builds about twenty of these, one per layer header.
+         ⚠️ The part names (HorizontalTemplate, HorizontalTrackRect, HorizontalDecreaseRect, HorizontalThumb) are
+         what Slider's own code looks for. Keep them. The parts left out are optional; Slider skips them. -->
+    <Style x:Key="LayerOpacitySliderStyle" TargetType="Slider" BasedOn="{StaticResource DefaultSliderStyle}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Slider">
+                    <Grid Margin="{TemplateBinding Padding}">
+                        <Grid.Resources>
+                            <!-- The stock thumb, unchanged: an outer disc and an inner dot that grows on hover. -->
+                            <Style TargetType="Thumb" x:Key="LayerOpacitySliderThumbStyle">
+                                <Setter Property="BorderThickness" Value="1"/>
+                                <Setter Property="Background" Value="{ThemeResource SliderThumbBackground}"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Thumb">
+                                            <Border Margin="-2" Background="{ThemeResource SliderOuterThumbBackground}"
+                                                    BorderBrush="{ThemeResource SliderThumbBorderBrush}"
+                                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                                    CornerRadius="{ThemeResource SliderThumbCornerRadius}">
+                                                <Ellipse x:Name="SliderInnerThumb" RenderTransformOrigin="0.5,0.5" Fill="{TemplateBinding Background}"
+                                                         Width="{ThemeResource SliderInnerThumbWidth}" Height="{ThemeResource SliderInnerThumbHeight}">
+                                                    <Ellipse.RenderTransform>
+                                                        <CompositeTransform/>
+                                                    </Ellipse.RenderTransform>
+                                                </Ellipse>
+                                                <VisualStateManager.VisualStateGroups>
+                                                    <VisualStateGroup x:Name="CommonStates">
+                                                        <VisualState x:Name="Normal">
+                                                            <Storyboard>
+                                                                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="SliderInnerThumb" Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.ScaleX)">
+                                                                    <SplineDoubleKeyFrame KeyTime="{StaticResource ControlFastAnimationDuration}" KeySpline="{StaticResource ControlFastOutSlowInKeySpline}" Value="0.86"/>
+                                                                </DoubleAnimationUsingKeyFrames>
+                                                                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="SliderInnerThumb" Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.ScaleY)">
+                                                                    <SplineDoubleKeyFrame KeyTime="{StaticResource ControlFastAnimationDuration}" KeySpline="{StaticResource ControlFastOutSlowInKeySpline}" Value="0.86"/>
+                                                                </DoubleAnimationUsingKeyFrames>
+                                                            </Storyboard>
+                                                        </VisualState>
+                                                        <VisualState x:Name="PointerOver">
+                                                            <Storyboard>
+                                                                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="SliderInnerThumb" Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.ScaleX)">
+                                                                    <SplineDoubleKeyFrame KeyTime="{StaticResource ControlNormalAnimationDuration}" KeySpline="{StaticResource ControlFastOutSlowInKeySpline}" Value="1.167"/>
+                                                                </DoubleAnimationUsingKeyFrames>
+                                                                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="SliderInnerThumb" Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.ScaleY)">
+                                                                    <SplineDoubleKeyFrame KeyTime="{StaticResource ControlNormalAnimationDuration}" KeySpline="{StaticResource ControlFastOutSlowInKeySpline}" Value="1.167"/>
+                                                                </DoubleAnimationUsingKeyFrames>
+                                                            </Storyboard>
+                                                        </VisualState>
+                                                        <VisualState x:Name="Pressed">
+                                                            <Storyboard>
+                                                                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="SliderInnerThumb" Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.ScaleX)">
+                                                                    <SplineDoubleKeyFrame KeyTime="{StaticResource ControlNormalAnimationDuration}" KeySpline="{StaticResource ControlFastOutSlowInKeySpline}" Value="0.71"/>
+                                                                </DoubleAnimationUsingKeyFrames>
+                                                                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="SliderInnerThumb" Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.ScaleY)">
+                                                                    <SplineDoubleKeyFrame KeyTime="{StaticResource ControlNormalAnimationDuration}" KeySpline="{StaticResource ControlFastOutSlowInKeySpline}" Value="0.71"/>
+                                                                </DoubleAnimationUsingKeyFrames>
+                                                            </Storyboard>
+                                                        </VisualState>
+                                                        <VisualState x:Name="Disabled">
+                                                            <Storyboard>
+                                                                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="SliderInnerThumb" Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.ScaleX)">
+                                                                    <SplineDoubleKeyFrame KeyTime="{StaticResource ControlFastAnimationDuration}" KeySpline="{StaticResource ControlFastOutSlowInKeySpline}" Value="1.167"/>
+                                                                </DoubleAnimationUsingKeyFrames>
+                                                                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="SliderInnerThumb" Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.ScaleY)">
+                                                                    <SplineDoubleKeyFrame KeyTime="{StaticResource ControlFastAnimationDuration}" KeySpline="{StaticResource ControlFastOutSlowInKeySpline}" Value="1.167"/>
+                                                                </DoubleAnimationUsingKeyFrames>
+                                                            </Storyboard>
+                                                        </VisualState>
+                                                    </VisualStateGroup>
+                                                </VisualStateManager.VisualStateGroups>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </Grid.Resources>
+
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal"/>
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="HorizontalTrackRect.Fill" Value="{ThemeResource SliderTrackFillPointerOver}"/>
+                                        <Setter Target="HorizontalThumb.Background" Value="{ThemeResource SliderThumbBackgroundPointerOver}"/>
+                                        <Setter Target="SliderContainer.Background" Value="{ThemeResource SliderContainerBackgroundPointerOver}"/>
+                                        <Setter Target="HorizontalDecreaseRect.Fill" Value="{ThemeResource SliderTrackValueFillPointerOver}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="HorizontalTrackRect.Fill" Value="{ThemeResource SliderTrackFillPressed}"/>
+                                        <Setter Target="HorizontalThumb.Background" Value="{ThemeResource SliderThumbBackgroundPressed}"/>
+                                        <Setter Target="SliderContainer.Background" Value="{ThemeResource SliderContainerBackgroundPressed}"/>
+                                        <Setter Target="HorizontalDecreaseRect.Fill" Value="{ThemeResource SliderTrackValueFillPressed}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="HorizontalDecreaseRect.Fill" Value="{ThemeResource SliderTrackValueFillDisabled}"/>
+                                        <Setter Target="HorizontalTrackRect.Fill" Value="{ThemeResource SliderTrackFillDisabled}"/>
+                                        <Setter Target="HorizontalThumb.Background" Value="{ThemeResource SliderThumbBackgroundDisabled}"/>
+                                        <Setter Target="SliderContainer.Background" Value="{ThemeResource SliderContainerBackgroundDisabled}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="FocusEngagementStates">
+                                <VisualState x:Name="FocusDisengaged"/>
+                                <VisualState x:Name="FocusEngagedHorizontal">
+                                    <Storyboard>
+                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="FocusBorder" Storyboard.TargetProperty="(Control.IsTemplateFocusTarget)">
+                                            <DiscreteObjectKeyFrame KeyTime="0" Value="False"/>
+                                        </ObjectAnimationUsingKeyFrames>
+                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="HorizontalThumb" Storyboard.TargetProperty="(Control.IsTemplateFocusTarget)">
+                                            <DiscreteObjectKeyFrame KeyTime="0" Value="True"/>
+                                        </ObjectAnimationUsingKeyFrames>
+                                    </Storyboard>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+
+                        <!-- Draws the focus rectangle with rounded corners, as the stock one does. -->
+                        <Border x:Name="FocusBorder" CornerRadius="{ThemeResource ControlCornerRadius}" Control.IsTemplateFocusTarget="True"/>
+                        <Grid x:Name="SliderContainer" Background="{ThemeResource SliderContainerBackground}">
+                            <Grid x:Name="HorizontalTemplate" MinHeight="18">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="7"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="7"/>
+                                </Grid.RowDefinitions>
+                                <!-- Corners: the stock track's 2 px (SliderTrackCornerRadius), fixed rather than bound. -->
+                                <Rectangle x:Name="HorizontalTrackRect" Grid.Row="1" Grid.ColumnSpan="3"
+                                           Fill="{TemplateBinding Background}" Height="{ThemeResource SliderTrackThemeHeight}"
+                                           RadiusX="2" RadiusY="2"/>
+                                <Rectangle x:Name="HorizontalDecreaseRect" Grid.Row="1"
+                                           Fill="{TemplateBinding Foreground}" RadiusX="2" RadiusY="2"/>
+                                <Thumb x:Name="HorizontalThumb" Grid.Row="0" Grid.RowSpan="3" Grid.Column="1"
+                                       Style="{StaticResource LayerOpacitySliderThumbStyle}" DataContext="{TemplateBinding Value}"
+                                       Height="{ThemeResource SliderHorizontalThumbHeight}" Width="{ThemeResource SliderHorizontalThumbWidth}"
+                                       CornerRadius="{StaticResource ControlCornerRadius}"
+                                       FocusVisualMargin="-14,-6,-14,-6" AutomationProperties.AccessibilityView="Raw"/>
+                            </Grid>
+                        </Grid>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- The FIXED block at the top of the PastCast (Timeframe) and NowCast (clock + warning tiles) windows —
          one MinHeight so the two read as the same band. PastCast's pickers set its natural height; this is
          tuned to it. If the two differ on screen, change THIS value (NowCast's tiles absorb the slack). -->

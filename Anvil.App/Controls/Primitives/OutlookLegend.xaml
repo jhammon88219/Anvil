@@ -165,7 +165,7 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="Opacity" VerticalAlignment="Center"
                                Style="{StaticResource SettingsFieldLabelStyle}"/>
-                    <Slider x:Name="HatchOpacitySlider" Grid.Column="1"
+                    <Slider x:Name="HatchOpacitySlider" Grid.Column="1" Style="{StaticResource LayerOpacitySliderStyle}"
                             HorizontalAlignment="Stretch" VerticalAlignment="Center"
                             Minimum="0" Maximum="1"
                             StepFrequency="0.05" SmallChange="0.05" LargeChange="0.1"
@@ -173,13 +173,7 @@
                             IsEnabled="{x:Bind ShowHatching, Mode=OneWay}"
                             Value="{x:Bind HatchOpacity, Mode=TwoWay}"
                             AutomationProperties.Name="Intensity hatching opacity"
-                            ToolTipService.ToolTip="How strongly the hatched intensity areas are drawn">
-                        <Slider.Resources>
-                            <x:Double x:Key="SliderHorizontalHeight">18</x:Double>
-                            <x:Double x:Key="SliderPreContentMargin">7</x:Double>
-                            <x:Double x:Key="SliderPostContentMargin">7</x:Double>
-                        </Slider.Resources>
-                    </Slider>
+                            ToolTipService.ToolTip="How strongly the hatched intensity areas are drawn"/>
                     <TextBlock Grid.Column="2" Style="{StaticResource TabularNumberTextStyle}"
                                Text="{x:Bind Percent(HatchOpacity), Mode=OneWay}"
                                Opacity="{x:Bind ReadoutOpacity(ShowHatching), Mode=OneWay}"

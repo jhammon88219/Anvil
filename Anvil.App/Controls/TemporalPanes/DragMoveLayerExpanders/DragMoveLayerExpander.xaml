@@ -163,10 +163,9 @@
                            Opacity="{x:Bind GhostDimUnless(IsEnabled, IsGhost), Mode=OneWay}"
                            Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
 
-                <!-- ⚠️ The three keys below take the stock Slider from 32 px tall to its 18 px thumb, so it
-                     centres in the header like everything else. They are read by the Slider's own template
-                     through {ThemeResource}, which finds them here first. -->
-                <Slider x:Name="OpacitySlider" Grid.Column="4"
+                <!-- ⚠️ Styles.xaml LayerOpacitySliderStyle: 18 px tall (the stock Slider is 32), so it centres in the
+                     header like everything else, and a cheaper template than the stock one. -->
+                <Slider x:Name="OpacitySlider" Grid.Column="4" Style="{StaticResource LayerOpacitySliderStyle}"
                         HorizontalAlignment="Stretch" VerticalAlignment="Center"
                         Minimum="0" Maximum="1"
                         StepFrequency="0.05" SmallChange="0.05" LargeChange="0.1"
@@ -177,13 +176,7 @@
                         IsEnabled="{x:Bind IsOpacityEnabled, Mode=OneWay}"
                         Value="{x:Bind OpacityValue, Mode=TwoWay}"
                         AutomationProperties.Name="{x:Bind OpacityName(Header), Mode=OneWay}"
-                        ToolTipService.ToolTip="{x:Bind OpacityToolTip, Mode=OneWay}">
-                    <Slider.Resources>
-                        <x:Double x:Key="SliderHorizontalHeight">18</x:Double>
-                        <x:Double x:Key="SliderPreContentMargin">7</x:Double>
-                        <x:Double x:Key="SliderPostContentMargin">7</x:Double>
-                    </Slider.Resources>
-                </Slider>
+                        ToolTipService.ToolTip="{x:Bind OpacityToolTip, Mode=OneWay}"/>
 
                 <!-- The readout formats OpacityValue — the VIEW MODEL's number, the one on the map. -->
                 <TextBlock Grid.Column="5" Style="{StaticResource TabularNumberTextStyle}"
