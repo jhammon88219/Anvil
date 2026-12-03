@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Media;
 
@@ -21,8 +22,21 @@ namespace Anvil.Converters
 	/// </remarks>
 	public sealed class HexToBrushConverter : IValueConverter
 	{
-		public object Convert(object value, Type targetType, object parameter, string language) =>
-			new SolidColorBrush(ColorUtil.FromHex(value as string));
+		// ONE BRUSH PER COLOUR, shared: the native map's ~200 radar-site keys bind four inks each, and a new brush per
+		// binding was ~800 brushes at startup and again on every status pass. Nothing changes a converted brush, so
+		// sharing is safe. Per instance, so each brush stays on the UI thread of the dictionary that made it.
+		private readonly Dictionary<string, SolidColorBrush> _brushes = new(StringComparer.OrdinalIgnoreCase);
+
+		public object Convert(object value, Type targetType, object parameter, string language)
+		{
+			var hex = value as string ?? "";
+			if (!_brushes.TryGetValue(hex, out var brush))
+			{
+				brush = new SolidColorBrush(ColorUtil.FromHex(hex));
+				_brushes[hex] = brush;
+			}
+			return brush;
+		}
 
 		public object ConvertBack(object value, Type targetType, object parameter, string language) =>
 			throw new NotSupportedException();

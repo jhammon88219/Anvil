@@ -155,7 +155,11 @@
                             <DataTemplate x:DataType="services:RadarSiteKey">
                                 <Grid nativemaps:MapItemsPanel.Longitude="{x:Bind Longitude}"
                                       nativemaps:MapItemsPanel.Latitude="{x:Bind Latitude}"
-                                      Visibility="{x:Bind IsShown, Mode=OneWay}"
+                                      Visibility="{x:Bind IsShown, Mode=OneWay}">
+                                <!-- The key itself, built (x:Load) only while it shows: which keys show follows the
+                                     settings (networks, era, favorites, isolation), never a pan or zoom, so a hidden
+                                     key costs only its place on the map. -->
+                                <Grid x:Name="SiteKeyBody" x:Load="{x:Bind IsShown, Mode=OneWay}"
                                       ToolTipService.ToolTip="{x:Bind Tooltip, Mode=OneWay}"
                                       CornerRadius="6" Background="{StaticResource SiteKeyFaceBrush}">
                                     <!-- SELECTED: the lifted face, edged in the key's own ink. Built (x:Load) only on the
@@ -173,30 +177,27 @@
                                                 AutomationProperties.Name="{x:Bind Name}">
                                             <StackPanel Orientation="Horizontal">
                                                 <Grid Width="22" Height="22">
-                                                    <!-- One glyph per key: x:Load builds only its network's. -->
-                                                    <!-- NEXRAD: a radar sweep (a dot and two arcs). -->
-                                                    <Viewbox x:Name="SiteKeyNexradGlyph" Width="15" Height="15" x:Load="{x:Bind IsNexrad}">
-                                                        <Canvas Width="18" Height="18">
-                                                            <Ellipse Canvas.Left="3.1" Canvas.Top="12.1" Width="2.8" Height="2.8"
-                                                                     Fill="{x:Bind Ink, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
-                                                            <Path Data="M4.5,9 A4.5,4.5 0 0 1 9,13.5 M4.5,4 A9.5,9.5 0 0 1 14,13.5"
-                                                                  StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                                                                  Stroke="{x:Bind Ink, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
-                                                        </Canvas>
-                                                    </Viewbox>
-                                                    <!-- TDWR: a plane. -->
-                                                    <Viewbox x:Name="SiteKeyTdwrGlyph" Width="15" Height="15" x:Load="{x:Bind IsTdwr}">
-                                                        <Path Width="24" Height="24"
-                                                              Data="M12,2 C12.6,2 13,2.9 13,4 V9.2 L20,13.2 V15.1 L13,13.1 V17 L15,18.5 V20 L12,19 L9,20 V18.5 L11,17 V13.1 L4,15.1 V13.2 L11,9.2 V4 C11,2.9 11.4,2 12,2 Z"
-                                                              Fill="{x:Bind Ink, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
-                                                    </Viewbox>
-                                                    <!-- Research: a flask. -->
-                                                    <Viewbox x:Name="SiteKeyResearchGlyph" Width="15" Height="15" x:Load="{x:Bind IsResearch}">
-                                                        <Path Width="24" Height="24"
-                                                              Data="M9,3 H15 M10,3 V8 L5.6,16.3 A1.9,1.9 0 0 0 7.3,19 H16.7 A1.9,1.9 0 0 0 18.4,16.3 L14,8 V3"
-                                                              StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                                    <!-- One glyph per key: x:Load builds only its network's. The glyphs
+                                                         are drawn at their 15 px size (no Viewbox per key): each path is
+                                                         its 24 px icon (18 px for the sweep) scaled once, by hand, stroke
+                                                         widths included. -->
+                                                    <!-- NEXRAD: a radar sweep (a dot and two arcs), the 18 px icon times 5/6. -->
+                                                    <Canvas x:Name="SiteKeyNexradGlyph" Width="15" Height="15" x:Load="{x:Bind IsNexrad}">
+                                                        <Ellipse Canvas.Left="2.583" Canvas.Top="10.083" Width="2.333" Height="2.333"
+                                                                 Fill="{x:Bind Ink, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
+                                                        <Path Data="M3.75,7.5 A3.75,3.75 0 0 1 7.5,11.25 M3.75,3.333 A7.917,7.917 0 0 1 11.667,11.25"
+                                                              StrokeThickness="1.667" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                                               Stroke="{x:Bind Ink, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
-                                                    </Viewbox>
+                                                    </Canvas>
+                                                    <!-- TDWR: a plane, the 24 px icon times 0.625. -->
+                                                    <Path x:Name="SiteKeyTdwrGlyph" Width="15" Height="15" x:Load="{x:Bind IsTdwr}"
+                                                          Data="M7.5,1.25 C7.875,1.25 8.125,1.8125 8.125,2.5 V5.75 L12.5,8.25 V9.4375 L8.125,8.1875 V10.625 L9.375,11.5625 V12.5 L7.5,11.875 L5.625,12.5 V11.5625 L6.875,10.625 V8.1875 L2.5,9.4375 V8.25 L6.875,5.75 V2.5 C6.875,1.8125 7.125,1.25 7.5,1.25 Z"
+                                                          Fill="{x:Bind Ink, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
+                                                    <!-- Research: a flask, the 24 px icon times 0.625. -->
+                                                    <Path x:Name="SiteKeyResearchGlyph" Width="15" Height="15" x:Load="{x:Bind IsResearch}"
+                                                          Data="M5.625,1.875 H9.375 M6.25,1.875 V5 L3.5,10.1875 A1.1875,1.1875 0 0 0 4.5625,11.875 H10.4375 A1.1875,1.1875 0 0 0 11.5,10.1875 L8.75,5 V1.875"
+                                                          StrokeThickness="1.25" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                                          Stroke="{x:Bind Ink, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
                                                 </Grid>
                                                 <TextBlock Text="{x:Bind Id}" Margin="3,0,7,0" VerticalAlignment="Center"
                                                            Style="{StaticResource CaptionTextStyle}" FontWeight="Bold" CharacterSpacing="25"
@@ -206,11 +207,10 @@
                                         <!-- MENU: the chevron, live even on an offline key. -->
                                         <Button Grid.Column="1" Style="{StaticResource SiteKeyZoneButtonStyle}" HorizontalAlignment="Stretch"
                                                 Tag="{x:Bind Id}" Click="OnSiteKeyMenuClick" AutomationProperties.Name="Site menu">
-                                            <Viewbox Width="13" Height="13">
-                                                <Path Width="24" Height="24" Data="M6,9 L12,15 L18,9"
-                                                      StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                                                      Stroke="{x:Bind ChevronInk, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
-                                            </Viewbox>
+                                            <!-- The 24 px chevron times 13/24, drawn at its 13 px size. -->
+                                            <Path Width="13" Height="13" Data="M3.25,4.875 L6.5,8.125 L9.75,4.875"
+                                                  StrokeThickness="1.408" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                                  Stroke="{x:Bind ChevronInk, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
                                         </Button>
                                     </Grid>
                                     <!-- The edge: chrome, or the key's ink while it is the loaded site. -->
@@ -218,6 +218,7 @@
                                     <Border x:Name="SiteKeySelectedEdge" BorderThickness="1" CornerRadius="6" IsHitTestVisible="False"
                                             x:Load="{x:Bind IsSelected, Mode=OneWay}"
                                             BorderBrush="{x:Bind Ink, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
+                                </Grid>
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
