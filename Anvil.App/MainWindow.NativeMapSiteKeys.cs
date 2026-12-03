@@ -15,8 +15,8 @@
 //   filtered to its ink. Every layer draws above the labels, and the names (a text layer marked so too) above the keys.
 // • HIT-TESTING is done here, not by a feature query: a key is a box, and NativeMaps' icon hits are circles. Each shown
 //   key is placed with TryLocationToPoint and the pointer tested against its box; the nearest key wins.
-// • HOVER lifts the zone under the pointer one step (the load zone only while the site can load), shows the hand cursor
-//   and the key's tooltip (a chip in NativeMapHost.xaml, under the key).
+// • HOVER lifts the zone under the pointer one step (the load zone only while the site can load) and shows the hand
+//   cursor. No tooltip (the user's call, 2026-12-03).
 // • CLICK (MainWindow.NativeMapClicks.cs, and the state isolation's click) checks the keys first; a press that drags
 //   pans the map, as anywhere else.
 // • PANES: the keys show in pane 0 only, as on the page (ApplyNativePaneLayers hides them in the others).
@@ -110,7 +110,6 @@ namespace Anvil
 			view.RemoveSource(NativeSiteKeysSource);
 			view.RemoveSource(NativeSiteKeyMarksSource);
 			_nativeKeyHover = null;
-			NativeMapHost.HoveredSiteKey = null;
 		}
 
 		private IEnumerable<StyleLayer> NativeSiteKeyLayers() => NativeSiteKeyLayerList;
@@ -151,7 +150,7 @@ namespace Anvil
 			try
 			{
 				_nativeSiteKeys.SetData(NativeKeysGeoJson(markers.Keys.Where(k => k.IsShown)));
-				// The hovered key may have gone, changed its status (an offline key's load zone has no hover) or its tooltip.
+				// The hovered key may have gone, or changed its status (an offline key's load zone has no hover).
 				if (_nativeKeyHover is { } hover)
 					SetNativeKeyHover(NativeMapHost.View, hover.Key.IsShown ? hover : null, force: true);
 			}
@@ -271,7 +270,6 @@ namespace Anvil
 			if (same && !force) return;
 			_nativeKeyHover = hover;
 			view.ShowsHandCursor = hover is not null || _nativeHoveredState is not null;
-			NativeMapHost.HoveredSiteKey = hover?.Key;
 			try
 			{
 				// The lifted zone: the chevron's always, the load zone only on a key that can load.

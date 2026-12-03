@@ -13,9 +13,9 @@
      the hand-over work.
 
      THE MARKERS (the view's Overlay, kept on their places by NativeMaps' MapItemsPanel): the user location RETICLE and
-     the search PIN, the WinUI port of markers.js with its CSS look, and the hovered radar-site key's tooltip chip. What
-     they show is Markers (MapMarkersMirror: what the page was told). Clicks and the reticle's drag go out as events. The
-     radar-site KEYS themselves are drawn by the map (MainWindow.NativeMapSiteKeys.cs), which sets HoveredSiteKey.
+     the search PIN, the WinUI port of markers.js with its CSS look. What they show is Markers (MapMarkersMirror: what the
+     page was told). Clicks and the reticle's drag go out as events. The radar-site KEYS are drawn by the map
+     (MainWindow.NativeMapSiteKeys.cs), not here.
 
      THE POPUP LAYER: a Canvas over the view holding the one MapPopupCard (ShowPopup / ClosePopup). The Canvas has no
      background, so the map under it still gets every click; only the card itself takes them.
@@ -91,20 +91,6 @@
             <nativemaps:MapView.Overlay>
                 <Grid>
                     <nativemaps:MapItemsPanel>
-                        <!-- The hovered radar-site key's TOOLTIP (the keys themselves are drawn by the map, in
-                             MainWindow.NativeMapSiteKeys.cs): its name and status, in a chip just under the key. Never
-                             takes a click. -->
-                        <Border IsHitTestVisible="False" Padding="7,2" CornerRadius="4" BorderThickness="1"
-                                Background="{ThemeResource MapPlaceChipBrush}" BorderBrush="{ThemeResource MapPlaceChipEdgeBrush}"
-                                nativemaps:MapItemsPanel.Longitude="{x:Bind KeyLongitude(HoveredSiteKey), Mode=OneWay}"
-                                nativemaps:MapItemsPanel.Latitude="{x:Bind KeyLatitude(HoveredSiteKey), Mode=OneWay}"
-                                nativemaps:MapItemsPanel.Anchor="0.5,0"
-                                Visibility="{x:Bind HasKey(HoveredSiteKey), Mode=OneWay}">
-                            <Border.RenderTransform><TranslateTransform Y="16"/></Border.RenderTransform>
-                            <TextBlock Style="{StaticResource CaptionTextStyle}" FontWeight="Medium"
-                                       Foreground="{ThemeResource MapPlaceChipTextBrush}"
-                                       Text="{x:Bind HoveredSiteKey.Tooltip, Mode=OneWay}"/>
-                        </Border>
 
                         <!-- SPC's "no risk areas" sentence (outlook.js), verbatim, across CONUS; over the site keys and
                              never taking a click. The halo is four offset copies under the words. -->

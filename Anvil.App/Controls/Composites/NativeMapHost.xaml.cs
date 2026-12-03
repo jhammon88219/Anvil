@@ -80,7 +80,7 @@ namespace Anvil.Controls.Composites
 		/// <summary>The view is being dropped. Sender is the <see cref="MapView"/>.</summary>
 		public event RoutedEventHandler? MapViewUnloaded;
 
-		// ── The markers (reticle, search pin, the hovered radar-site key's tooltip) ──
+		// ── The markers (reticle, search pin) ──
 
 		/// <summary>What the markers show: the page's marker state, mirrored (MapService.Markers).</summary>
 		public MapMarkersMirror? Markers
@@ -167,23 +167,6 @@ namespace Anvil.Controls.Composites
 			DependencyProperty.Register(nameof(OutlookNote), typeof(string), typeof(NativeMapHost), new PropertyMetadata(null));
 
 		public Visibility HasText(string? text) => string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
-
-		/// <summary>The radar-site key under the pointer (the map draws the keys), whose tooltip shows under it; null for none.</summary>
-		public RadarSiteKey? HoveredSiteKey
-		{
-			get => (RadarSiteKey?)GetValue(HoveredSiteKeyProperty);
-			set => SetValue(HoveredSiteKeyProperty, value);
-		}
-
-		public static readonly DependencyProperty HoveredSiteKeyProperty =
-			DependencyProperty.Register(nameof(HoveredSiteKey), typeof(RadarSiteKey), typeof(NativeMapHost), new PropertyMetadata(null));
-
-		// x:Bind helpers for the hovered key's chip: where it is (NaN = nowhere) and whether it shows.
-		public double KeyLongitude(RadarSiteKey? key) => key?.Longitude ?? double.NaN;
-
-		public double KeyLatitude(RadarSiteKey? key) => key?.Latitude ?? double.NaN;
-
-		public Visibility HasKey(RadarSiteKey? key) => key is null ? Visibility.Collapsed : Visibility.Visible;
 
 		/// <summary>The reticle was dropped somewhere new by a drag.</summary>
 		public event EventHandler<GeoPoint>? UserLocationDragged;
