@@ -49,7 +49,9 @@
         <SolidColorBrush x:Key="SiteKeyEdgeBrush" Color="#FF4A4E55"/>
 
         <!-- The key's two zones are borderless buttons whose hover lifts the face one step; disabled (an offline key's
-             body) keeps the face and the ink, so only the missing hover says it is inert. -->
+             body) keeps the face and the ink, so only the missing hover says it is inert.
+             A TEMPLATE OF ITS OWN, a face and the content: every key builds two of these, and WinUI's full Button template
+             made building all ~200 keys take 1.35 s on the UI thread at startup (measured 2026-12-02, "sitekeys.layout"). -->
         <Style x:Key="SiteKeyZoneButtonStyle" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
@@ -59,6 +61,35 @@
             <Setter Property="MinHeight" Value="0"/>
             <Setter Property="VerticalAlignment" Value="Stretch"/>
             <Setter Property="UseSystemFocusVisuals" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid x:Name="SiteKeyZoneFace" Background="{TemplateBinding Background}">
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal"/>
+                                    <VisualState x:Name="PointerOver">
+                                        <VisualState.Setters>
+                                            <Setter Target="SiteKeyZoneFace.Background" Value="{StaticResource SiteKeyHoverBrush}"/>
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <VisualState.Setters>
+                                            <Setter Target="SiteKeyZoneFace.Background" Value="{StaticResource SiteKeyHoverBrush}"/>
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Disabled"/>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                            <ContentPresenter Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              Padding="{TemplateBinding Padding}"
+                                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         <ResourceDictionary.ThemeDictionaries>
@@ -127,14 +158,11 @@
                                       Visibility="{x:Bind IsShown, Mode=OneWay}"
                                       ToolTipService.ToolTip="{x:Bind Tooltip, Mode=OneWay}"
                                       CornerRadius="6" Background="{StaticResource SiteKeyFaceBrush}">
-                                    <!-- SELECTED: the lifted face, edged in the key's own ink. -->
-                                    <Border Background="{StaticResource SiteKeyHoverBrush}" Visibility="{x:Bind IsSelected, Mode=OneWay}"/>
+                                    <!-- SELECTED: the lifted face, edged in the key's own ink. Built (x:Load) only on the
+                                         selected key: a hidden part is still built, and every key paid for it. -->
+                                    <Border x:Name="SiteKeySelectedFace" Background="{StaticResource SiteKeyHoverBrush}"
+                                            x:Load="{x:Bind IsSelected, Mode=OneWay}"/>
                                     <Grid>
-                                        <Grid.Resources>
-                                            <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SiteKeyHoverBrush"/>
-                                            <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SiteKeyHoverBrush"/>
-                                            <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="Transparent"/>
-                                        </Grid.Resources>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto"/>
                                             <ColumnDefinition Width="22"/>
@@ -145,8 +173,9 @@
                                                 AutomationProperties.Name="{x:Bind Name}">
                                             <StackPanel Orientation="Horizontal">
                                                 <Grid Width="22" Height="22">
+                                                    <!-- One glyph per key: x:Load builds only its network's. -->
                                                     <!-- NEXRAD: a radar sweep (a dot and two arcs). -->
-                                                    <Viewbox Width="15" Height="15" Visibility="{x:Bind IsNexrad}">
+                                                    <Viewbox x:Name="SiteKeyNexradGlyph" Width="15" Height="15" x:Load="{x:Bind IsNexrad}">
                                                         <Canvas Width="18" Height="18">
                                                             <Ellipse Canvas.Left="3.1" Canvas.Top="12.1" Width="2.8" Height="2.8"
                                                                      Fill="{x:Bind Ink, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
@@ -156,13 +185,13 @@
                                                         </Canvas>
                                                     </Viewbox>
                                                     <!-- TDWR: a plane. -->
-                                                    <Viewbox Width="15" Height="15" Visibility="{x:Bind IsTdwr}">
+                                                    <Viewbox x:Name="SiteKeyTdwrGlyph" Width="15" Height="15" x:Load="{x:Bind IsTdwr}">
                                                         <Path Width="24" Height="24"
                                                               Data="M12,2 C12.6,2 13,2.9 13,4 V9.2 L20,13.2 V15.1 L13,13.1 V17 L15,18.5 V20 L12,19 L9,20 V18.5 L11,17 V13.1 L4,15.1 V13.2 L11,9.2 V4 C11,2.9 11.4,2 12,2 Z"
                                                               Fill="{x:Bind Ink, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
                                                     </Viewbox>
                                                     <!-- Research: a flask. -->
-                                                    <Viewbox Width="15" Height="15" Visibility="{x:Bind IsResearch}">
+                                                    <Viewbox x:Name="SiteKeyResearchGlyph" Width="15" Height="15" x:Load="{x:Bind IsResearch}">
                                                         <Path Width="24" Height="24"
                                                               Data="M9,3 H15 M10,3 V8 L5.6,16.3 A1.9,1.9 0 0 0 7.3,19 H16.7 A1.9,1.9 0 0 0 18.4,16.3 L14,8 V3"
                                                               StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
@@ -186,8 +215,8 @@
                                     </Grid>
                                     <!-- The edge: chrome, or the key's ink while it is the loaded site. -->
                                     <Border BorderThickness="1" CornerRadius="6" BorderBrush="{StaticResource SiteKeyEdgeBrush}" IsHitTestVisible="False"/>
-                                    <Border BorderThickness="1" CornerRadius="6" IsHitTestVisible="False"
-                                            Visibility="{x:Bind IsSelected, Mode=OneWay}"
+                                    <Border x:Name="SiteKeySelectedEdge" BorderThickness="1" CornerRadius="6" IsHitTestVisible="False"
+                                            x:Load="{x:Bind IsSelected, Mode=OneWay}"
                                             BorderBrush="{x:Bind Ink, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
                                 </Grid>
                             </DataTemplate>
