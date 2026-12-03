@@ -113,7 +113,8 @@
             <nativemaps:MapView.Overlay>
                 <Grid>
                     <!-- The radar-site keys. A hidden key is Collapsed (radar-sites.js's VISIBILITY RULES, in Markers). -->
-                    <ItemsControl ItemsSource="{x:Bind Markers.Keys, Mode=OneWay}" IsTabStop="False">
+                    <!-- NativeMapHostSiteKeys: an ItemsControl that logs its slow layouts (the startup freeze hunt). -->
+                    <local:NativeMapHostSiteKeys ItemsSource="{x:Bind Markers.Keys, Mode=OneWay}" IsTabStop="False">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <nativemaps:MapItemsPanel/>
@@ -191,7 +192,7 @@
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                    </local:NativeMapHostSiteKeys>
 
                     <nativemaps:MapItemsPanel>
                         <!-- SPC's "no risk areas" sentence (outlook.js), verbatim, across CONUS; over the site keys and
