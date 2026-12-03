@@ -13,9 +13,10 @@ namespace NativeMaps.Core.Styles.StyleLayers
 		public double MaxZoom { get; init; } = 24;
 
 		/// <summary>
-		/// Draw this fill or line layer after the labels instead of in its place in the style. Labels are drawn last, on top
-		/// of every layer, so this is the way to cover them: a mask that hides everything outside a region, or an outline that
-		/// must stay in front. Layers marked this way still draw among themselves in style order.
+		/// Draw this layer after the labels instead of in its place in the style. Labels are drawn after every layer, on top,
+		/// so this is the way to cover them: a mask that hides everything outside a region, an outline that must stay in
+		/// front, or markers. Layers marked this way still draw among themselves in style order. A text (symbol) layer marked
+		/// this way is drawn after all of them, last of all: the names written on such markers.
 		/// </summary>
 		public bool DrawsAboveLabels { get; init; }
 

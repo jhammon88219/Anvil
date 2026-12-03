@@ -284,6 +284,8 @@ namespace Anvil
 			if (sender is not NativeMapView view || !ViewModel.StateIso.IsArmed || ViewModel.StateIso.HasIsolatedState) return;
 			try
 			{
+				// A click on a radar-site key is the key's (MainWindow.NativeMapSiteKeys.cs), not the state's under it.
+				if (NativeSiteKeyAt(view, e.Position) is not null) return;
 				if (await NativeStateAtAsync(view, e.Position) is not { } name) return;
 				// The same as picking it in the combo (so the page isolates it too), but keeping the zoom: the click was
 				// already over the state.
@@ -335,7 +337,7 @@ namespace Anvil
 
 		private void SetNativeHoveredState(NativeMapView view, string? name)
 		{
-			view.ShowsHandCursor = name != null;
+			view.ShowsHandCursor = name != null || _nativeKeyHover is not null;
 			if (name == _nativeHoveredState) return;
 			_nativeHoveredState = name;
 			view.MapStyle = ComposeNativeStyle();

@@ -12,13 +12,10 @@
      else. The view's Loaded / Unloaded are passed out as MapViewLoaded / MapViewUnloaded; MainWindow.NativeMap.cs does
      the hand-over work.
 
-     THE MARKERS (the view's Overlay, kept on their places by NativeMaps' MapItemsPanel): the radar-site KEYS, the user
-     location RETICLE and the search PIN, the WinUI port of radar-sites.js / markers.js with their CSS look. What they show
-     is Markers (MapMarkersMirror: what the page was told). Clicks, the chevron and the reticle's drag go out as events.
-
-        ╭──────────────╮    glyph + ICAO = one button: LOAD the site (an offline key's does nothing)
-        │ (( KTLX   v  │    chevron     = the site menu (MainWindow's SiteMenu)
-        ╰──────────────╯    face, hover and edge are chrome; the glyph, name and chevron INK is the status (DATA)
+     THE MARKERS (the view's Overlay, kept on their places by NativeMaps' MapItemsPanel): the user location RETICLE and
+     the search PIN, the WinUI port of markers.js with its CSS look, and the hovered radar-site key's tooltip chip. What
+     they show is Markers (MapMarkersMirror: what the page was told). Clicks and the reticle's drag go out as events. The
+     radar-site KEYS themselves are drawn by the map (MainWindow.NativeMapSiteKeys.cs), which sets HoveredSiteKey.
 
      THE POPUP LAYER: a Canvas over the view holding the one MapPopupCard (ShowPopup / ClosePopup). The Canvas has no
      background, so the map under it still gets every click; only the card itself takes them.
@@ -32,7 +29,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:nativemaps="using:NativeMaps.WinUI"
              xmlns:local="using:Anvil.Controls.Composites"
-             xmlns:services="using:Anvil.Services"
              xmlns:converters="using:Anvil.Converters"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -42,55 +38,6 @@
       <ResourceDictionary>
         <!-- A converter, not an x:Bind function: the inks are bound inside the key's DataTemplate. -->
         <converters:HexToBrushConverter x:Key="HexToBrush"/>
-
-        <!-- The key's CHROME: one gray face, hover face and edge in both themes (radar-site-keys.css). -->
-        <SolidColorBrush x:Key="SiteKeyFaceBrush" Color="#FF2B2D31"/>
-        <SolidColorBrush x:Key="SiteKeyHoverBrush" Color="#FF36393E"/>
-        <SolidColorBrush x:Key="SiteKeyEdgeBrush" Color="#FF4A4E55"/>
-
-        <!-- The key's two zones are borderless buttons whose hover lifts the face one step; disabled (an offline key's
-             body) keeps the face and the ink, so only the missing hover says it is inert.
-             A TEMPLATE OF ITS OWN, a face and the content: every key builds two of these, and WinUI's full Button template
-             made building all ~200 keys take 1.35 s on the UI thread at startup (measured 2026-12-02, "sitekeys.layout"). -->
-        <Style x:Key="SiteKeyZoneButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="0"/>
-            <Setter Property="CornerRadius" Value="0"/>
-            <Setter Property="MinWidth" Value="0"/>
-            <Setter Property="MinHeight" Value="0"/>
-            <Setter Property="VerticalAlignment" Value="Stretch"/>
-            <Setter Property="UseSystemFocusVisuals" Value="True"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Grid x:Name="SiteKeyZoneFace" Background="{TemplateBinding Background}">
-                            <VisualStateManager.VisualStateGroups>
-                                <VisualStateGroup x:Name="CommonStates">
-                                    <VisualState x:Name="Normal"/>
-                                    <VisualState x:Name="PointerOver">
-                                        <VisualState.Setters>
-                                            <Setter Target="SiteKeyZoneFace.Background" Value="{StaticResource SiteKeyHoverBrush}"/>
-                                        </VisualState.Setters>
-                                    </VisualState>
-                                    <VisualState x:Name="Pressed">
-                                        <VisualState.Setters>
-                                            <Setter Target="SiteKeyZoneFace.Background" Value="{StaticResource SiteKeyHoverBrush}"/>
-                                        </VisualState.Setters>
-                                    </VisualState>
-                                    <VisualState x:Name="Disabled"/>
-                                </VisualStateGroup>
-                            </VisualStateManager.VisualStateGroups>
-                            <ContentPresenter Content="{TemplateBinding Content}"
-                                              ContentTemplate="{TemplateBinding ContentTemplate}"
-                                              Padding="{TemplateBinding Padding}"
-                                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"/>
-                        </Grid>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
 
         <ResourceDictionary.ThemeDictionaries>
             <ResourceDictionary x:Key="Default">
@@ -143,88 +90,22 @@
                             Loaded="OnNativeMapViewLoaded" Unloaded="OnNativeMapViewUnloaded">
             <nativemaps:MapView.Overlay>
                 <Grid>
-                    <!-- The radar-site keys. A hidden key is Collapsed (radar-sites.js's VISIBILITY RULES, in Markers). -->
-                    <!-- NativeMapHostSiteKeys: an ItemsControl that logs its slow layouts (the startup freeze hunt). -->
-                    <local:NativeMapHostSiteKeys ItemsSource="{x:Bind Markers.Keys, Mode=OneWay}" IsTabStop="False">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <nativemaps:MapItemsPanel/>
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="services:RadarSiteKey">
-                                <Grid nativemaps:MapItemsPanel.Longitude="{x:Bind Longitude}"
-                                      nativemaps:MapItemsPanel.Latitude="{x:Bind Latitude}"
-                                      Visibility="{x:Bind IsShown, Mode=OneWay}">
-                                <!-- The key itself, built (x:Load) only while it shows: which keys show follows the
-                                     settings (networks, era, favorites, isolation), never a pan or zoom, so a hidden
-                                     key costs only its place on the map. -->
-                                <Grid x:Name="SiteKeyBody" x:Load="{x:Bind IsShown, Mode=OneWay}"
-                                      ToolTipService.ToolTip="{x:Bind Tooltip, Mode=OneWay}"
-                                      CornerRadius="6" Background="{StaticResource SiteKeyFaceBrush}">
-                                    <!-- SELECTED: the lifted face, edged in the key's own ink. Built (x:Load) only on the
-                                         selected key: a hidden part is still built, and every key paid for it. -->
-                                    <Border x:Name="SiteKeySelectedFace" Background="{StaticResource SiteKeyHoverBrush}"
-                                            x:Load="{x:Bind IsSelected, Mode=OneWay}"/>
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="22"/>
-                                        </Grid.ColumnDefinitions>
-                                        <!-- LOAD: the network glyph and the ICAO. -->
-                                        <Button Style="{StaticResource SiteKeyZoneButtonStyle}" IsEnabled="{x:Bind CanLoad, Mode=OneWay}"
-                                                Tag="{x:Bind Id}" Click="OnSiteKeyLoadClick"
-                                                AutomationProperties.Name="{x:Bind Name}">
-                                            <StackPanel Orientation="Horizontal">
-                                                <Grid Width="22" Height="22">
-                                                    <!-- One glyph per key: x:Load builds only its network's. The glyphs
-                                                         are drawn at their 15 px size (no Viewbox per key): each path is
-                                                         its 24 px icon (18 px for the sweep) scaled once, by hand, stroke
-                                                         widths included. -->
-                                                    <!-- NEXRAD: a radar sweep (a dot and two arcs), the 18 px icon times 5/6. -->
-                                                    <Canvas x:Name="SiteKeyNexradGlyph" Width="15" Height="15" x:Load="{x:Bind IsNexrad}">
-                                                        <Ellipse Canvas.Left="2.583" Canvas.Top="10.083" Width="2.333" Height="2.333"
-                                                                 Fill="{x:Bind Ink, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
-                                                        <Path Data="M3.75,7.5 A3.75,3.75 0 0 1 7.5,11.25 M3.75,3.333 A7.917,7.917 0 0 1 11.667,11.25"
-                                                              StrokeThickness="1.667" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                                                              Stroke="{x:Bind Ink, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
-                                                    </Canvas>
-                                                    <!-- TDWR: a plane, the 24 px icon times 0.625. -->
-                                                    <Path x:Name="SiteKeyTdwrGlyph" Width="15" Height="15" x:Load="{x:Bind IsTdwr}"
-                                                          Data="M7.5,1.25 C7.875,1.25 8.125,1.8125 8.125,2.5 V5.75 L12.5,8.25 V9.4375 L8.125,8.1875 V10.625 L9.375,11.5625 V12.5 L7.5,11.875 L5.625,12.5 V11.5625 L6.875,10.625 V8.1875 L2.5,9.4375 V8.25 L6.875,5.75 V2.5 C6.875,1.8125 7.125,1.25 7.5,1.25 Z"
-                                                          Fill="{x:Bind Ink, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
-                                                    <!-- Research: a flask, the 24 px icon times 0.625. -->
-                                                    <Path x:Name="SiteKeyResearchGlyph" Width="15" Height="15" x:Load="{x:Bind IsResearch}"
-                                                          Data="M5.625,1.875 H9.375 M6.25,1.875 V5 L3.5,10.1875 A1.1875,1.1875 0 0 0 4.5625,11.875 H10.4375 A1.1875,1.1875 0 0 0 11.5,10.1875 L8.75,5 V1.875"
-                                                          StrokeThickness="1.25" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                                                          Stroke="{x:Bind Ink, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
-                                                </Grid>
-                                                <TextBlock Text="{x:Bind Id}" Margin="3,0,7,0" VerticalAlignment="Center"
-                                                           Style="{StaticResource CaptionTextStyle}" FontWeight="Bold" CharacterSpacing="25"
-                                                           Foreground="{x:Bind Ink, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
-                                            </StackPanel>
-                                        </Button>
-                                        <!-- MENU: the chevron, live even on an offline key. -->
-                                        <Button Grid.Column="1" Style="{StaticResource SiteKeyZoneButtonStyle}" HorizontalAlignment="Stretch"
-                                                Tag="{x:Bind Id}" Click="OnSiteKeyMenuClick" AutomationProperties.Name="Site menu">
-                                            <!-- The 24 px chevron times 13/24, drawn at its 13 px size. -->
-                                            <Path Width="13" Height="13" Data="M3.25,4.875 L6.5,8.125 L9.75,4.875"
-                                                  StrokeThickness="1.408" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                                                  Stroke="{x:Bind ChevronInk, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
-                                        </Button>
-                                    </Grid>
-                                    <!-- The edge: chrome, or the key's ink while it is the loaded site. -->
-                                    <Border BorderThickness="1" CornerRadius="6" BorderBrush="{StaticResource SiteKeyEdgeBrush}" IsHitTestVisible="False"/>
-                                    <Border x:Name="SiteKeySelectedEdge" BorderThickness="1" CornerRadius="6" IsHitTestVisible="False"
-                                            x:Load="{x:Bind IsSelected, Mode=OneWay}"
-                                            BorderBrush="{x:Bind Ink, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
-                                </Grid>
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </local:NativeMapHostSiteKeys>
-
                     <nativemaps:MapItemsPanel>
+                        <!-- The hovered radar-site key's TOOLTIP (the keys themselves are drawn by the map, in
+                             MainWindow.NativeMapSiteKeys.cs): its name and status, in a chip just under the key. Never
+                             takes a click. -->
+                        <Border IsHitTestVisible="False" Padding="7,2" CornerRadius="4" BorderThickness="1"
+                                Background="{ThemeResource MapPlaceChipBrush}" BorderBrush="{ThemeResource MapPlaceChipEdgeBrush}"
+                                nativemaps:MapItemsPanel.Longitude="{x:Bind KeyLongitude(HoveredSiteKey), Mode=OneWay}"
+                                nativemaps:MapItemsPanel.Latitude="{x:Bind KeyLatitude(HoveredSiteKey), Mode=OneWay}"
+                                nativemaps:MapItemsPanel.Anchor="0.5,0"
+                                Visibility="{x:Bind HasKey(HoveredSiteKey), Mode=OneWay}">
+                            <Border.RenderTransform><TranslateTransform Y="16"/></Border.RenderTransform>
+                            <TextBlock Style="{StaticResource CaptionTextStyle}" FontWeight="Medium"
+                                       Foreground="{ThemeResource MapPlaceChipTextBrush}"
+                                       Text="{x:Bind HoveredSiteKey.Tooltip, Mode=OneWay}"/>
+                        </Border>
+
                         <!-- SPC's "no risk areas" sentence (outlook.js), verbatim, across CONUS; over the site keys and
                              never taking a click. The halo is four offset copies under the words. -->
                         <Grid IsHitTestVisible="False"

@@ -567,7 +567,7 @@ namespace Anvil.Services
 				// Keep the records after this one inflating, then take this one (inflating it here if no worker has).
 				for (; queued < records.Count && queued <= i + RecordLookahead; queued++)
 				{
-					if (queued > i) ThreadPool.QueueUserWorkItem(static r => r.Run(), records[queued], preferLocal: false);
+					if (queued > i) ThreadPool.QueueUserWorkItem(static r => r.RunAhead(), records[queued], preferLocal: false);
 				}
 				var block = records[i].Take();
 				if (block is null) yield break;
@@ -582,6 +582,36 @@ namespace Anvil.Services
 			private int _claimed;
 			private byte[]? _block;
 			private readonly ManualResetEventSlim _done = new(false);
+
+			// THE HELPERS FOLLOW RadarCpuWork's RULE (startup freeze hunt, 2026-12-03): several walks run at once at launch,
+			// and each queued its lookahead on the pool at NORMAL priority with no shared cap, so three walks put up to 12
+			// more threads on 8 cores beside the UI thread, and a map draw took 269 ms with the CPU at 86%. Now every
+			// walk shares ONE cap (the cores RadarCpuWork's threads leave, less one for the UI) and helpers run
+			// BELOW NORMAL, so Windows runs the UI thread first. A helper that finds the cap full leaves its record to
+			// the walk's own thread, which inflates it when it gets there.
+			private static readonly int HelperCap = Math.Max(1, Environment.ProcessorCount - RadarCpuWork.Threads - 1);
+			private static int s_helpersRunning;
+
+			public void RunAhead()
+			{
+				if (Interlocked.Increment(ref s_helpersRunning) > HelperCap)
+				{
+					Interlocked.Decrement(ref s_helpersRunning);
+					return;
+				}
+				var thread = Thread.CurrentThread;
+				var priority = thread.Priority;
+				try
+				{
+					thread.Priority = ThreadPriority.BelowNormal;
+					Run();
+				}
+				finally
+				{
+					thread.Priority = priority;
+					Interlocked.Decrement(ref s_helpersRunning);
+				}
+			}
 
 			public void Run()
 			{

@@ -256,7 +256,8 @@ namespace Anvil
 
 		// The basemap theme with Anvil's overlays appended after it, bottom to top: tropical zones, the SPC outlook and
 		// discussions (big areas), the alerts, the damage surveys, the storm cells, then the state isolation's hover, mask and outline, which cover
-		// everything, and the storm report dots over even those (each family's MainWindow.NativeMap*.cs has its layers).
+		// everything, the storm report dots over even those, and the radar-site keys on top of all (each family's
+		// MainWindow.NativeMap*.cs has its layers).
 		// The model field's image goes INTO the basemap, just under its first boundary layer (model-field.js's place), and
 		// the radar's just over it (radar.js beforeId).
 		private NativeMapStyle ComposeNativeStyle()
@@ -276,6 +277,7 @@ namespace Anvil
 				.Concat(NativeCountyLayers())
 				.Concat(NativeStateLayers(basemap))
 				.Concat(NativeStormReportLayers())
+				.Concat(NativeSiteKeyLayers())
 				.ToList();
 			return new NativeMapStyle(basemap.Name, basemap.Layers.Concat(overlays));
 		}

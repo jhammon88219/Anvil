@@ -277,7 +277,7 @@ namespace Anvil.Services
 
 	/// <summary>
 	/// NATIVE-MAP (bolt-on): one radar site's key on the native map. Its INK is its status (radar-site-keys.css): the
-	/// network's colour online, red offline, grey not checked yet; the face and edge are chrome (the XAML's).
+	/// network's colour online, red offline, grey not checked yet; the face and edge are chrome (MainWindow.NativeMapSiteKeys.cs draws them).
 	/// </summary>
 	public sealed class RadarSiteKey : ObservableObject
 	{
@@ -317,11 +317,17 @@ namespace Anvil.Services
 		public bool CanLoad => !IsOffline;
 
 		/// <summary>The status ink of the glyph and the name ("#RRGGBB"). DATA, never themed.</summary>
-		public string Ink => _status switch
+		public string Ink => InkOf(_status, Network);
+
+		/// <summary>The chevron's ink, which differs from <see cref="Ink"/> offline (near-white) and unchecked (light grey).</summary>
+		public string ChevronInk => ChevronInkOf(_status, Network);
+
+		/// <summary>The status ink of a key of this network in this state (the native map draws one layer per ink).</summary>
+		public static string InkOf(SiteAvailability status, RadarSiteClass network) => status switch
 		{
 			SiteAvailability.Offline => "#F07070",
 			SiteAvailability.Unknown => "#7A7F86",
-			_ => Network switch
+			_ => network switch
 			{
 				RadarSiteClass.Tdwr => "#7AABFA",
 				RadarSiteClass.Research => "#A893F5",
@@ -329,12 +335,12 @@ namespace Anvil.Services
 			},
 		};
 
-		/// <summary>The chevron's ink, which differs from <see cref="Ink"/> offline (near-white) and unchecked (light grey).</summary>
-		public string ChevronInk => _status switch
+		/// <summary>The chevron ink of a key of this network in this state.</summary>
+		public static string ChevronInkOf(SiteAvailability status, RadarSiteClass network) => status switch
 		{
 			SiteAvailability.Offline => "#F2F2F2",
 			SiteAvailability.Unknown => "#B0B6BE",
-			_ => Ink,
+			_ => InkOf(status, network),
 		};
 
 		/// <summary>The edge: the key's own ink while selected, else empty (the chrome edge).</summary>

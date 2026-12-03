@@ -274,15 +274,19 @@ namespace NativeMaps.WinUI.Rendering
 
 			_images.BeginFrame();
 			var labels = PlaceLabels(camera, style);
+			var (labelsBelow, labelsAbove) = SplitLabels(labels);
 			var labelsDone = System.Diagnostics.Stopwatch.GetTimestamp();
 			foreach (var pane in panes)
 			{
 				SetCommonState(pane);
 				DrawLayers(camera, style, aboveLabels: false, pane.Hidden);
-				DrawLabels(camera, labels, pane.Hidden);
+				DrawLabels(camera, labelsBelow, pane.Hidden);
 				// Layers that must cover the labels (a mask, say). The text renderer leaves its own state set, so restore ours.
 				SetCommonState(pane);
 				DrawLayers(camera, style, aboveLabels: true, pane.Hidden);
+				// Text that belongs to those layers (a marker's name on its marker) goes on top of them.
+				if (labelsAbove.Count > 0)
+					DrawLabels(camera, labelsAbove, pane.Hidden);
 			}
 			TrimGpuTiles();
 			_images.ReleaseUnused();
@@ -672,6 +676,28 @@ namespace NativeMaps.WinUI.Rendering
 					_labelTiles.Add((frameTile.Visible, frameTile.Gpu.Mesh));
 			}
 			return _labelPlacer.Place(camera, style, _labelTiles);
+		}
+
+		// The labels drawn in their place (under the layers marked DrawsAboveLabels) and those whose layer is marked so too
+		// (drawn last, over those layers). Most styles mark none, and then the list is handed on as it is.
+		private (IReadOnlyList<PlacedLabel> Below, IReadOnlyList<PlacedLabel> Above) SplitLabels(IReadOnlyList<PlacedLabel> labels)
+		{
+			var any = false;
+			foreach (var label in labels)
+			{
+				if (label.Layer.DrawsAboveLabels)
+				{
+					any = true;
+					break;
+				}
+			}
+			if (!any)
+				return (labels, Array.Empty<PlacedLabel>());
+			var below = new List<PlacedLabel>(labels.Count);
+			var above = new List<PlacedLabel>();
+			foreach (var label in labels)
+				(label.Layer.DrawsAboveLabels ? above : below).Add(label);
+			return (below, above);
 		}
 
 		private void DrawLabels(MapCamera camera, IReadOnlyList<PlacedLabel> labels, IReadOnlySet<string>? hidden)

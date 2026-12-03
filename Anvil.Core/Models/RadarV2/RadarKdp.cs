@@ -49,13 +49,36 @@ namespace Anvil.Models
 			var g = phi.Gates;
 			var values = new double[phi.Radials * g];
 			Array.Fill(values, double.NaN);
+			// One set of working arrays for the whole cut. Giving every radial its own (about 11 arrays of ~10 KB, times
+			// 720 radials, times 11 frames in the background pass) made 100+ gen0 collections a second while a loop's
+			// cc/kdp/zdr/sw were built (memory-burst hunt, 2026-12-03).
+			var work = new Work(g);
 			for (var r = 0; r < phi.Radials; r++)
 			{
 				if (!phi.HasData[r]) continue;
-				var row = FromPhi(phi, r, refl, rho, minDbz);
-				Array.Copy(row, 0, values, r * g, g);
+				FromPhi(phi, r, refl, rho, minDbz, work, values.AsSpan(r * g, g));
 			}
 			return new RadarKdpField(phi, values);
+		}
+
+		// Working arrays for FromPhi, reused radial after radial.
+		private sealed class Work
+		{
+			public Work(int n)
+			{
+				Ph = new double[n];
+				Src = new double[n];
+				Zh = new double[n];
+				Valid = new bool[n];
+				Win = new double[5];
+				Ps = new double[n + 1];
+				Pc = new double[n + 1];
+				PhShort = new double[n];
+				PhLong = new double[n];
+			}
+
+			public readonly double[] Ph, Src, Zh, Win, Ps, Pc, PhShort, PhLong;
+			public readonly bool[] Valid;
 		}
 
 		// A moment's value at one gate of one radial: (code - offset) / scale, NaN for codes 0 and 1 (V1's null).
@@ -69,16 +92,17 @@ namespace Anvil.Models
 		private static int RangeIndexOf(RadarSweep from, RadarSweep to, int j) =>
 			(int)RadarVelocity.JsRound((from.FirstGateKm + j * from.GateSpacingKm - to.FirstGateKm) / to.GateSpacingKm);
 
-		// kdpFromPhi for one radial.
-		private static double[] FromPhi(RadarSweep phi, int r, RadarSweep? refl, RadarSweep? rho, double minDbz)
+		// kdpFromPhi for one radial, written into output (one radial's slice of the cut's values).
+		private static void FromPhi(RadarSweep phi, int r, RadarSweep? refl, RadarSweep? rho, double minDbz, Work work,
+			Span<double> output)
 		{
 			var n = phi.Gates;
 			var gateKm = phi.GateSpacingKm;
 			var hasRho = rho is not null && rho.HasData[r];
 			var hasRefl = refl is not null && refl.HasData[r];
-			var ph = new double[n];
-			var valid = new bool[n];
-			var zh = new double[n];
+			var ph = work.Ph;
+			var valid = work.Valid;
+			var zh = work.Zh;
 			Array.Fill(zh, double.NaN);
 			double? prev = null;
 			double accum = 0;
@@ -113,13 +137,15 @@ namespace Anvil.Models
 				else
 				{
 					ph[j] = double.NaN;
+					valid[j] = false;
 				}
 			}
 
 			// 5-gate median of the unwrapped ΦDP (valid gates within +-2; fewer than 3 keeps the gate's own value).
 			{
-				var src = (double[])ph.Clone();
-				var win = new double[5];
+				var src = work.Src;
+				Array.Copy(ph, src, n);
+				var win = work.Win;
 				for (var j = 0; j < n; j++)
 				{
 					if (!valid[j]) continue;
@@ -139,59 +165,29 @@ namespace Anvil.Models
 			var wLong = Math.Max(1, (int)RadarVelocity.JsRound(WindowKm / gateKm));
 			var wShort = Math.Max(1, (int)RadarVelocity.JsRound(WindowShortKm / gateKm));
 
-			// Mean of the valid gates within +-w, by prefix sums.
-			double[] Smooth(int w)
+			// Prefix sums of the valid gates, shared by both smoothing windows.
+			var ps = work.Ps;
+			var pc = work.Pc;
+			ps[0] = 0;
+			pc[0] = 0;
+			for (var j = 0; j < n; j++)
 			{
-				var ps = new double[n + 1];
-				var pc = new double[n + 1];
-				for (var j = 0; j < n; j++)
-				{
-					var ok = valid[j];
-					ps[j + 1] = ps[j] + (ok ? ph[j] : 0);
-					pc[j + 1] = pc[j] + (ok ? 1 : 0);
-				}
-				var smoothed = new double[n];
-				for (var i = 0; i < n; i++)
-				{
-					int lo = i - w, hi = i + w;
-					if (lo < 0) lo = 0;
-					if (hi >= n) hi = n - 1;
-					var c = pc[hi + 1] - pc[lo];
-					smoothed[i] = c > 0 ? (ps[hi + 1] - ps[lo]) / c : double.NaN;
-				}
-				return smoothed;
+				var ok = valid[j];
+				ps[j + 1] = ps[j] + (ok ? ph[j] : 0);
+				pc[j + 1] = pc[j] + (ok ? 1 : 0);
 			}
-			var phShort = Smooth(wShort);
-			var phLong = Smooth(wLong);
+			var phShort = work.PhShort;
+			var phLong = work.PhLong;
+			Smooth(ps, pc, n, wShort, phShort);
+			Smooth(ps, pc, n, wLong, phLong);
 
-			// Least-squares slope of src vs range over the valid gates within +-w of i, halved; null where too few.
-			double? SlopeAt(int i, int w, double[] src)
-			{
-				int lo = i - w, hi = i + w;
-				if (lo < 0) lo = 0;
-				if (hi >= n) hi = n - 1;
-				double sx = 0, sy = 0, sxx = 0, sxy = 0;
-				var cnt = 0;
-				for (var k = lo; k <= hi; k++)
-				{
-					if (!valid[k]) continue;
-					double x = k * gateKm, y = src[k];
-					sx += x; sy += y; sxx += x * x; sxy += x * y; cnt++;
-				}
-				if (cnt < MinValid) return null;
-				var denom = cnt * sxx - sx * sx;
-				if (denom == 0) return null;
-				return 0.5 * (cnt * sxy - sx * sy) / denom;
-			}
-
-			var output = new double[n];
 			for (var i = 0; i < n; i++)
 			{
 				if (!valid[i]) { output[i] = double.NaN; continue; }
 				var z = zh[i];
 				var useShort = !double.IsNaN(z) && z >= ShortDbz;
-				var kdp = useShort ? SlopeAt(i, wShort, phShort) : SlopeAt(i, wLong, phLong);
-				if (kdp is null && useShort) kdp = SlopeAt(i, wLong, phLong);
+				var kdp = useShort ? SlopeAt(i, wShort, phShort, valid, n, gateKm) : SlopeAt(i, wLong, phLong, valid, n, gateKm);
+				if (kdp is null && useShort) kdp = SlopeAt(i, wLong, phLong, valid, n, gateKm);
 				if (kdp is not { } value) { output[i] = double.NaN; continue; }
 				output[i] = value > AbsMax || value < -AbsMax ? double.NaN : value;
 			}
@@ -215,7 +211,39 @@ namespace Anvil.Models
 					if (c == 0 || s / c < RhoMin) output[i] = double.NaN;
 				}
 			}
-			return output;
+		}
+
+		// Mean of the valid gates within +-w, from the prefix sums (ps: values, pc: counts).
+		private static void Smooth(double[] ps, double[] pc, int n, int w, double[] smoothed)
+		{
+			for (var i = 0; i < n; i++)
+			{
+				int lo = i - w, hi = i + w;
+				if (lo < 0) lo = 0;
+				if (hi >= n) hi = n - 1;
+				var c = pc[hi + 1] - pc[lo];
+				smoothed[i] = c > 0 ? (ps[hi + 1] - ps[lo]) / c : double.NaN;
+			}
+		}
+
+		// Least-squares slope of src vs range over the valid gates within +-w of i, halved; null where too few.
+		private static double? SlopeAt(int i, int w, double[] src, bool[] valid, int n, double gateKm)
+		{
+			int lo = i - w, hi = i + w;
+			if (lo < 0) lo = 0;
+			if (hi >= n) hi = n - 1;
+			double sx = 0, sy = 0, sxx = 0, sxy = 0;
+			var cnt = 0;
+			for (var k = lo; k <= hi; k++)
+			{
+				if (!valid[k]) continue;
+				double x = k * gateKm, y = src[k];
+				sx += x; sy += y; sxx += x * x; sxy += x * y; cnt++;
+			}
+			if (cnt < MinValid) return null;
+			var denom = cnt * sxx - sx * sx;
+			if (denom == 0) return null;
+			return 0.5 * (cnt * sxy - sx * sy) / denom;
 		}
 	}
 }

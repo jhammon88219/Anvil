@@ -3,7 +3,7 @@
 // ONE click handler for every overlay that reacts to a click on the native map, so they cannot race: it asks once what
 // is under the click and gives it to the first overlay in MapLibre's yield order, smallest mark first:
 //
-//     storm report dot  >  storm cell  >  damage survey mark  >  meso discussion area  >  tropical zone  >  nothing (closes)
+//     radar-site key  >  storm report dot  >  storm cell  >  damage survey mark  >  meso discussion area  >  tropical zone  >  nothing (closes)
 //
 // (storm-cells.js and damage-surveys.js REPORT_LAYERS, discussions.js and tropical.js YIELD_TO.) Any click on the map
 // closes an open card unless it opens another, as MapLibre's closeOnClick does. The state isolation's click is apart
@@ -31,6 +31,8 @@ namespace Anvil
 			if (sender is not NativeMapView view) return;
 			try
 			{
+				// A radar-site key is on top of everything: it takes the click before anything under it is asked.
+				if (TryNativeSiteKeyClick(view, e)) return;
 				var hits = await view.QueryFeaturesAsync(e.Position);
 				if (!ReferenceEquals(NativeMapHost.View, view)) return;
 				// The card opens in the pane that was clicked.

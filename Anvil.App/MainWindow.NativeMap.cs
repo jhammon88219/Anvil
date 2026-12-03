@@ -176,6 +176,7 @@ namespace Anvil
 				await StartNativeDamageSurveysAsync(view);
 				await StartNativeTropicalAsync(view);
 				StartNativeStormCells(view);
+				StartNativeSiteKeys(view);
 				await StartNativeOutlookAsync(view);
 				await StartNativeCountiesAsync(view);
 				StartNativeScope(view);
@@ -242,6 +243,7 @@ namespace Anvil
 			StopNativeDamageSurveys(view);
 			StopNativeTropical(view);
 			StopNativeStormCells(view);
+			StopNativeSiteKeys(view);
 			StopNativeOutlook(view);
 			StopNativeCounties(view);
 			StopNativeScope(view);

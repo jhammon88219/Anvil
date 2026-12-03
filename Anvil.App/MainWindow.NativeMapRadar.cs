@@ -399,8 +399,21 @@ namespace Anvil
 				(decoded, grids, var wind, reach, measure) = await Task.Run(() =>
 				{
 					var waitedMs = Stopwatch.GetElapsedTime(asked).TotalMilliseconds;
-					return DecodeNativeRadarFrame(path, products, siteLatitude, siteLongitude, seed, atMotion, inspect,
-						knownReflectivity, waitedMs);
+					// BELOW NORMAL, as every radar CPU job (RadarCpuWork): at launch several frames decode beside the record
+					// walks, and at normal priority they took cores from the UI thread's map draws (startup freeze hunt,
+					// 2026-12-03). The UI thread now runs first; an idle machine still decodes at full speed.
+					var thread = Thread.CurrentThread;
+					var priority = thread.Priority;
+					thread.Priority = ThreadPriority.BelowNormal;
+					try
+					{
+						return DecodeNativeRadarFrame(path, products, siteLatitude, siteLongitude, seed, atMotion, inspect,
+							knownReflectivity, waitedMs);
+					}
+					finally
+					{
+						thread.Priority = priority;
+					}
 				});
 				// The loop's dealias seed: the wind profile of the latest frame (by index) decoded so far (radar.js
 				// applyFrameResult: backfill runs newest-first, so it settles on the freshest cut).
@@ -670,6 +683,9 @@ namespace Anvil
 					if (modelHere || product.Id != paneProduct)
 						hidden.Add(NativeRadarLayerId(product));
 				}
+				// The radar-site keys live in pane 0 only, as on the page.
+				if (pane > 0)
+					hidden.AddRange(NativeSiteKeyLayerIds);
 				view.SetHiddenLayers(pane, hidden);
 			}
 		}

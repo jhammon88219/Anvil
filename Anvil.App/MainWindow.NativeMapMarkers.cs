@@ -1,8 +1,9 @@
 // ===== NATIVE-MAP (bolt-on) map markers, 2026-11-30 — part of MainWindow.NativeMap.cs's bolt-on =====
 //
-// The radar-site keys, the user-location reticle and the search pin on the native map: real WinUI elements declared in
-// NativeMapHost.xaml, kept on their places by NativeMaps' MapItemsPanel (the user's call: XAML over the map, not drawn
-// by the GPU, so the keys stay buttons with hover, tooltips, keyboard focus and the chevron's menu).
+// The radar-site keys, the user-location reticle and the search pin on the native map. The reticle and pin are real
+// WinUI elements declared in NativeMapHost.xaml, kept on their places by NativeMaps' MapItemsPanel. The keys are drawn by
+// NativeMaps itself (MainWindow.NativeMapSiteKeys.cs): as XAML, the couple of hundred keys took about a second to build
+// and lagged behind the map as it moved.
 //
 // • WHAT THEY SHOW is MapService.Markers (MapMarkersMirror): the page's own marker commands, kept in C#, so every caller
 //   (the radar engine marking the loaded site included, which stays untouched) feeds both maps. The visibility rules
@@ -42,25 +43,9 @@ namespace Anvil
 				if (e.PropertyName == nameof(MapMarkersMirror.Keys)) UpdateNativeSiteCoverage();
 			};
 			NativeMapHost.Markers = markers;
-			NativeMapHost.SiteKeyLoadRequested += (_, id) => ViewModel.Radar.OnRadarSiteClicked(id);
-			NativeMapHost.SiteKeyMenuRequested += (_, request) => OnNativeSiteKeyMenuRequested(request.Id, request.Key);
 			NativeMapHost.MarkerClicked += (_, id) => ViewModel.Markers.OnMarkerClicked(id);
 			NativeMapHost.UserLocationDragged += OnNativeUserLocationDragged;
-		}
-
-		// The page's chevron reports the key's bottom-left in the WebView's pixels; the native key says where it is itself,
-		// in the native host's (the same origin as the WebView's, and the host still shows when the WebView is hidden).
-		private void OnNativeSiteKeyMenuRequested(string id, FrameworkElement key)
-		{
-			try
-			{
-				var corner = key.TransformToVisual(NativeMapHost).TransformPoint(new Windows.Foundation.Point(0, key.ActualHeight + 4));
-				OnRadarSiteMenuRequested(id, corner.X, corner.Y);
-			}
-			catch (ArgumentException ex)
-			{
-				_logger.LogWarning(ex, "NativeMaps site menu: the key is not in the window");
-			}
+			InitNativeSiteKeys(markers);
 		}
 
 		// The reticle was dragged: the marker takes the new place (flagged manual), and the page's reticle moves with it.

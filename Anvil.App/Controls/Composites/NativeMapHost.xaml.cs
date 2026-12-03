@@ -80,7 +80,7 @@ namespace Anvil.Controls.Composites
 		/// <summary>The view is being dropped. Sender is the <see cref="MapView"/>.</summary>
 		public event RoutedEventHandler? MapViewUnloaded;
 
-		// ── The markers (radar-site keys, reticle, search pin) ──
+		// ── The markers (reticle, search pin, the hovered radar-site key's tooltip) ──
 
 		/// <summary>What the markers show: the page's marker state, mirrored (MapService.Markers).</summary>
 		public MapMarkersMirror? Markers
@@ -168,11 +168,22 @@ namespace Anvil.Controls.Composites
 
 		public Visibility HasText(string? text) => string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
 
-		/// <summary>A site key's name (or glyph) was clicked: load that site. The argument is its id.</summary>
-		public event EventHandler<string>? SiteKeyLoadRequested;
+		/// <summary>The radar-site key under the pointer (the map draws the keys), whose tooltip shows under it; null for none.</summary>
+		public RadarSiteKey? HoveredSiteKey
+		{
+			get => (RadarSiteKey?)GetValue(HoveredSiteKeyProperty);
+			set => SetValue(HoveredSiteKeyProperty, value);
+		}
 
-		/// <summary>A site key's chevron was clicked: open the site menu under it. The element is the key.</summary>
-		public event EventHandler<(string Id, FrameworkElement Key)>? SiteKeyMenuRequested;
+		public static readonly DependencyProperty HoveredSiteKeyProperty =
+			DependencyProperty.Register(nameof(HoveredSiteKey), typeof(RadarSiteKey), typeof(NativeMapHost), new PropertyMetadata(null));
+
+		// x:Bind helpers for the hovered key's chip: where it is (NaN = nowhere) and whether it shows.
+		public double KeyLongitude(RadarSiteKey? key) => key?.Longitude ?? double.NaN;
+
+		public double KeyLatitude(RadarSiteKey? key) => key?.Latitude ?? double.NaN;
+
+		public Visibility HasKey(RadarSiteKey? key) => key is null ? Visibility.Collapsed : Visibility.Visible;
 
 		/// <summary>The reticle was dropped somewhere new by a drag.</summary>
 		public event EventHandler<GeoPoint>? UserLocationDragged;
@@ -190,21 +201,6 @@ namespace Anvil.Controls.Composites
 		public Visibility HasLabel(MapMarkerPoint? point) => point is { HasLabel: true } ? Visibility.Visible : Visibility.Collapsed;
 
 		public string PointLabel(MapMarkerPoint? point) => point?.Label ?? string.Empty;
-
-		private void OnSiteKeyLoadClick(object sender, RoutedEventArgs e)
-		{
-			if (sender is FrameworkElement { Tag: string id }) SiteKeyLoadRequested?.Invoke(this, id);
-		}
-
-		private void OnSiteKeyMenuClick(object sender, RoutedEventArgs e)
-		{
-			// The menu opens under the whole key, as on the page: the key is the template's root, just inside its item container.
-			if (sender is not FrameworkElement { Tag: string id } button) return;
-			FrameworkElement key = button;
-			while (Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(key) is FrameworkElement parent and not ContentPresenter)
-				key = parent;
-			SiteKeyMenuRequested?.Invoke(this, (id, key));
-		}
 
 		// The search pin: its own press, so the map does not start a pan under it; a release on it is a click.
 		private void OnPlacePinPointerPressed(object sender, PointerRoutedEventArgs e) => e.Handled = true;
