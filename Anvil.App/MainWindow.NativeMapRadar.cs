@@ -426,6 +426,10 @@ namespace Anvil
 			// again (that loop would read its file nonstop). It shows nothing, as a frame V1 cannot decode.
 			decoded ??= products.ToDictionary(p => p.Id, _ => (MapImage?)null);
 			// Kept only while the loop still holds the frame (a new loop or a retile may have moved on).
+			// Startup freeze hunt, 2026-12-03: the UI thread is held up to a second while the first frames come in. This
+			// block is the radar's only UI-thread work then, so each part is timed and logged as "v2 frame.ui" (5 ms or more).
+			var uiStarted = Stopwatch.GetTimestamp();
+			double styleMs = 0, layersMs = 0, inspectMs = 0, reportsMs = 0, memoryMs = 0;
 			if (decoded is not null && _nativeRadarMirror is { } radar && radar.Frames.Contains(url) && NativeMapHost.View is { } view)
 			{
 				if (!_nativeRadarFrames.TryGetValue(url, out var images))
@@ -453,15 +457,35 @@ namespace Anvil
 				}
 				if (changed)
 				{
+					var part = Stopwatch.GetTimestamp();
 					view.MapStyle = ComposeNativeStyle();
+					styleMs = Stopwatch.GetElapsedTime(part).TotalMilliseconds;
+					part = Stopwatch.GetTimestamp();
 					ApplyNativePaneLayers(view);
+					layersMs = Stopwatch.GetElapsedTime(part).TotalMilliseconds;
 				}
+				var step = Stopwatch.GetTimestamp();
 				if (radar.ShownUrl == url) RefreshNativeInspect();
+				inspectMs = Stopwatch.GetElapsedTime(step).TotalMilliseconds;
 				// V2's frame-ready, progress, paint and reach reports for this decode (MainWindow.NativeMapRadarReports.cs).
+				step = Stopwatch.GetTimestamp();
 				OnNativeRadarFrameDecoded(url, images, reach);
+				reportsMs = Stopwatch.GetElapsedTime(step).TotalMilliseconds;
+				step = Stopwatch.GetTimestamp();
 				LogNativeRadarMemory();
+				memoryMs = Stopwatch.GetElapsedTime(step).TotalMilliseconds;
 			}
+			var pumpStarted = Stopwatch.GetTimestamp();
 			PumpNativeRadarDecodes();
+			var pumpMs = Stopwatch.GetElapsedTime(pumpStarted).TotalMilliseconds;
+			var uiMs = Stopwatch.GetElapsedTime(uiStarted).TotalMilliseconds;
+			if (uiMs >= 5)
+			{
+				RadarDiagnostics.Log("v2", "frame.ui", ("frame", Path.GetFileName(url)), ("ms", Math.Round(uiMs, 1)),
+					("styleMs", Math.Round(styleMs, 1)), ("layersMs", Math.Round(layersMs, 1)),
+					("inspectMs", Math.Round(inspectMs, 1)), ("reportsMs", Math.Round(reportsMs, 1)),
+					("memoryMs", Math.Round(memoryMs, 1)), ("pumpMs", Math.Round(pumpMs, 1)));
+			}
 		}
 
 		// The frame's index in the loop (for which frame's wind profile seeds the rest), or -1.
