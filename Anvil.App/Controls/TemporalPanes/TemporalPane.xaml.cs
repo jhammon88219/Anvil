@@ -63,7 +63,26 @@ namespace Anvil.Controls.TemporalPanes
 		{
 			if (IsRealized || Visibility != Visibility.Visible || !IsLoaded || ViewModel is null) { return; }
 			IsRealized = true;
+			var started = System.Diagnostics.Stopwatch.GetTimestamp();
 			Bindings.Update();
+			Anvil.Services.RadarDiagnostics.Log("ui", "pane.build", ("pane", Mode.ToString()), ("pass", "build"),
+				("ms", (long)System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds), ("minimized", IsMinimized));
+			_bodyMeasured = false;
+		}
+
+		// Startup freeze hunt, 2026-12-03: the worst launch freeze ends as the ForeCast pane first draws. Building the body
+		// (above) and its FIRST LAYOUT (here) are each logged as "ui pane.build", so a run says which pane costs what.
+		private bool _bodyMeasured = true;
+
+		protected override Size MeasureOverride(Size availableSize)
+		{
+			if (_bodyMeasured) return base.MeasureOverride(availableSize);
+			_bodyMeasured = true;
+			var started = System.Diagnostics.Stopwatch.GetTimestamp();
+			var size = base.MeasureOverride(availableSize);
+			Anvil.Services.RadarDiagnostics.Log("ui", "pane.build", ("pane", Mode.ToString()), ("pass", "measure"),
+				("ms", (long)System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds), ("minimized", IsMinimized));
+			return size;
 		}
 
 		// "Shown" once the body's first layout has run: a Low-priority hop lets the frame it is in finish first.
