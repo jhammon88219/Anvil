@@ -239,6 +239,40 @@ namespace Anvil.Services
 			finally { EndFeed(t, feed); }
 		}
 
+		// The native map's draws (NativeMaps MapView, on the UI thread): count, total, worst, and the parts. Ticks.
+		private static readonly object _mapGate = new();
+		private static int _mapDraws, _mapNewTiles;
+		private static long _mapTotal, _mapMax, _mapTiles, _mapLabels, _mapLayers, _mapPresent;
+
+		/// <summary>One native map draw and its parts (<c>NativeMaps.WinUI.MapDrawTimings</c>), as ticks.</summary>
+		public static void NoteMapDraw(TimeSpan total, TimeSpan tiles, TimeSpan labels, TimeSpan layers, TimeSpan present, int newTiles)
+		{
+			lock (_mapGate)
+			{
+				_mapDraws++;
+				_mapNewTiles += newTiles;
+				_mapTotal += total.Ticks;
+				_mapMax = Math.Max(_mapMax, total.Ticks);
+				_mapTiles += tiles.Ticks;
+				_mapLabels += labels.Ticks;
+				_mapLayers += layers.Ticks;
+				_mapPresent += present.Ticks;
+			}
+		}
+
+		/// <summary>Native map draws since the last call: count, total ms, worst ms, each part's ms, and the GPU tiles added.</summary>
+		public static (int Draws, double Ms, double Max, double TilesMs, double LabelsMs, double LayersMs, double PresentMs, int NewTiles) TakeMapDraws()
+		{
+			lock (_mapGate)
+			{
+				static double Ms(long ticks) => TimeSpan.FromTicks(ticks).TotalMilliseconds;
+				var taken = (_mapDraws, Ms(_mapTotal), Ms(_mapMax), Ms(_mapTiles), Ms(_mapLabels), Ms(_mapLayers), Ms(_mapPresent), _mapNewTiles);
+				_mapDraws = _mapNewTiles = 0;
+				_mapTotal = _mapMax = _mapTiles = _mapLabels = _mapLayers = _mapPresent = 0;
+				return taken;
+			}
+		}
+
 		/// <summary>Feed refreshes, their UI-thread ms, and the per-feed split ("warnings:2/14.1 outlook:1/3.0", refreshes/ms,
 		/// costliest first) since the last call.</summary>
 		public static (int Count, double Ms, string? By) TakeFeeds()

@@ -29,6 +29,8 @@ namespace Anvil
 	///   feedBy = the same per feed, "name:refreshes/ms" costliest first (outlookRead = the outlook VMs' cache reads)
 	///   msgBy = page-message handling per TYPE, "type:count/ms" costliest first
 	///   scrubs / scrubMs = dot-matrix scrubber paints and their cost; scrubBy = per kind "paint|lit|relay:count/ms"
+	///   map* = the native map's draws ON this thread (NativeMaps MapDrawTimings): count, total and worst ms, and the
+	///          parts: tiles (incl. GPU copies, mapNewTiles of them), label placing, layers + labels, present
 	///   gz* = legacy .gz volumes streamed, completeness checks, their gunzip / tilt-walk CPU (pool threads, NOT this
 	///         thread — logged here only because this is the one per-second line) and the download's wait on them
 	///   diag* = RadarDiagnostics cost: radarLog lines, their debugger echo, Gate wait (+ worst) and hold; report rebuilds,
@@ -180,6 +182,7 @@ namespace Anvil
 				var (readouts, readoutMs) = RadarPerfCounters.TakeReadouts();
 				var (feeds, feedMs, feedBy) = RadarPerfCounters.TakeFeeds();
 				var (scrubs, scrubMs, scrubBy) = RadarPerfCounters.TakeScrubs();
+				var map = RadarPerfCounters.TakeMapDraws();
 				var gz = RadarPerfCounters.TakeGz();
 				var cpu = SampleCpu(now);
 
@@ -195,7 +198,7 @@ namespace Anvil
 				// as busy (logging every one wrote ~50,000 lines over an idle overnight loop — 77% of a 38 MB file).
 				// A feed refresh is logged too, so a fix that takes its cost to ~0 still shows the refresh it measured.
 				var busy = lateMax >= 40 || msgMs >= 20 || syncMs >= 5 || jobsPeak > 0 || svcHops > 0 || readoutMs >= 5 || feedBy is not null || scrubs > 0 || gz.Volumes > 0 || gz.Checks > 0
-					|| gc2 > _gc2 || gcPauseMs >= 20;
+					|| gc2 > _gc2 || gcPauseMs >= 20 || map.Ms >= 20;
 				if (!busy && ++_windowNo % BaselineEvery != 0) return;
 				int dGc0 = gc0 - _gc0, dGc1 = gc1 - _gc1, dGc2 = gc2 - _gc2;
 				_gc0 = gc0; _gc1 = gc1; _gc2 = gc2; _gcPause = gcPause; _gcLastIndex = lastGc.Index;
@@ -212,6 +215,9 @@ namespace Anvil
 					("syncMs", R(syncMs)), ("svcHops", svcHops), ("readouts", readouts), ("readoutMs", R(readoutMs)),
 					("feeds", feeds), ("feedMs", R(feedMs)), ("feedBy", feedBy),
 					("scrubs", scrubs), ("scrubMs", R(scrubMs)), ("scrubBy", scrubBy),
+					("mapDraws", map.Draws), ("mapDrawMs", R(map.Ms)), ("mapDrawMax", R(map.Max)), ("mapTilesMs", R(map.TilesMs)),
+					("mapLabelsMs", R(map.LabelsMs)), ("mapLayersMs", R(map.LayersMs)), ("mapPresentMs", R(map.PresentMs)),
+					("mapNewTiles", map.NewTiles),
 					("gzVols", gz.Volumes), ("gzChecks", gz.Checks), ("gzInflateMs", R(gz.InflateMs)), ("gzWalkMs", R(gz.WalkMs)),
 					("gzWaitMs", R(gz.WaitMs)),
 					("diagLogs", diag.Logs), ("diagEchoMs", R(diag.EchoMs)), ("diagWaitMs", R(diag.WaitMs)),

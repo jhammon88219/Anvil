@@ -202,6 +202,7 @@ namespace NativeMaps.WinUI
 			CompositionTarget.Rendering -= OnRendering;
 			_renderQueued = false;
 
+			var started = System.Diagnostics.Stopwatch.GetTimestamp();
 			var now = _clock.Elapsed;
 			var seconds = (now - _lastFrameTime).TotalSeconds;
 			_lastFrameTime = now;
@@ -223,8 +224,12 @@ namespace NativeMaps.WinUI
 				Invalidate();
 				return;
 			}
+			LastDrawTimings = _renderer.LastTimings with { Total = System.Diagnostics.Stopwatch.GetElapsedTime(started) };
 			Rendered?.Invoke(this, EventArgs.Empty);
 		}
+
+		/// <summary>How long the last draw took on the UI thread, and where the time went. Read it in <see cref="Rendered"/>.</summary>
+		public MapDrawTimings LastDrawTimings { get; private set; }
 
 		private void OnLoaded(object sender, RoutedEventArgs e)
 		{

@@ -157,6 +157,7 @@ namespace Anvil
 				_nativeTileFailureReported = false;
 				view.MapStyle = ComposeNativeStyle();
 				view.TileFailed += OnNativeTileFailed;
+				view.Rendered += OnNativeMapDrawn;
 
 				// Start where the WebView map is looking (its primary pane). At launch (a Debug build starts on NativeMaps)
 				// the page isn't ready yet and has no camera: OnMapReadyForNativeMapAsync takes it once the page is up.
@@ -189,6 +190,14 @@ namespace Anvil
 				_logger.LogError(ex, "Map engine: NativeMaps failed to start");
 				ViewModel.MapEngine.Status = $"NativeMaps failed to start: {ex.GetType().Name}: {ex.Message}";
 			}
+		}
+
+		// Each native map draw's time on the UI thread, for the perf.ui line (UiThreadProbe): the startup freeze hunt.
+		private static void OnNativeMapDrawn(object? sender, EventArgs e)
+		{
+			if (sender is not NativeMapView view) return;
+			var t = view.LastDrawTimings;
+			RadarPerfCounters.NoteMapDraw(t.Total, t.Tiles, t.Labels, t.Layers, t.Present, t.NewGpuTiles);
 		}
 
 		private static void ApplyNativeCamera(NativeMapView view, MapCameraState camera)
@@ -225,6 +234,7 @@ namespace Anvil
 			var view = (NativeMapView)sender;
 			view.CameraChanged -= OnNativeCameraChanged;
 			view.TileFailed -= OnNativeTileFailed;
+			view.Rendered -= OnNativeMapDrawn;
 			StopNativeAlerts(view);
 			StopNativeDiscussions(view);
 			StopNativeStates(view);

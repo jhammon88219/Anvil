@@ -94,6 +94,10 @@ namespace NativeMaps.WinUI.Rendering
 		private int _pixelHeight;
 		private double _pixelsPerDip = 1;
 		private long _frame;
+		private int _newGpuTiles;
+
+		/// <summary>The last <see cref="Render"/>'s parts (its <c>Total</c> is left for the view to fill in).</summary>
+		public MapDrawTimings LastTimings { get; private set; }
 
 		/// <param name="textEngine">Shapes and draws label glyphs.</param>
 		/// <param name="glyphAtlas">The label glyphs' distance fields; kept by the caller so it outlives a GPU reset.</param>
@@ -256,6 +260,8 @@ namespace NativeMaps.WinUI.Rendering
 			if (_swapChain == null || _targetView == null || _target == null || _stencilView == null)
 				return true;
 			_frame++;
+			_newGpuTiles = 0;
+			var started = System.Diagnostics.Stopwatch.GetTimestamp();
 
 			_context.OMSetRenderTargets(_targetView, _stencilView);
 			_context.ClearRenderTargetView(_targetView, BackgroundColor(style, camera.Zoom));
@@ -264,9 +270,11 @@ namespace NativeMaps.WinUI.Rendering
 				list.Clear();
 			foreach (var source in sources)
 				CollectTiles(camera, source);
+			var tilesDone = System.Diagnostics.Stopwatch.GetTimestamp();
 
 			_images.BeginFrame();
 			var labels = PlaceLabels(camera, style);
+			var labelsDone = System.Diagnostics.Stopwatch.GetTimestamp();
 			foreach (var pane in panes)
 			{
 				SetCommonState(pane);
@@ -278,6 +286,7 @@ namespace NativeMaps.WinUI.Rendering
 			}
 			TrimGpuTiles();
 			_images.ReleaseUnused();
+			var layersDone = System.Diagnostics.Stopwatch.GetTimestamp();
 
 			using (var backBuffer = _swapChain.GetBuffer<ID3D11Texture2D>(0))
 			{
@@ -288,6 +297,12 @@ namespace NativeMaps.WinUI.Rendering
 			}
 
 			var result = _swapChain.Present(1, PresentFlags.None);
+			var presentDone = System.Diagnostics.Stopwatch.GetTimestamp();
+			LastTimings = new MapDrawTimings(TimeSpan.Zero,
+				System.Diagnostics.Stopwatch.GetElapsedTime(started, tilesDone),
+				System.Diagnostics.Stopwatch.GetElapsedTime(tilesDone, labelsDone),
+				System.Diagnostics.Stopwatch.GetElapsedTime(labelsDone, layersDone),
+				System.Diagnostics.Stopwatch.GetElapsedTime(layersDone, presentDone), _newGpuTiles);
 			return result.Success;
 		}
 
@@ -466,6 +481,7 @@ namespace NativeMaps.WinUI.Rendering
 			{
 				gpu?.Dispose();
 				gpu = new GpuTile(_device, mesh);
+				_newGpuTiles++;
 				_gpuTiles[(source, visible.Tile)] = gpu;
 			}
 			gpu.LastUsedFrame = _frame;
