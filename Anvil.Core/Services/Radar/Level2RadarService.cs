@@ -10,8 +10,6 @@ using System.Threading.Tasks;
 using System.Xml.Linq;
 using Microsoft.Extensions.Logging;
 using Anvil.Models;
-using SharpCompress.Compressors;
-using SharpCompress.Compressors.BZip2;
 using static Anvil.Services.Level2Format;
 
 namespace Anvil.Services
@@ -1861,11 +1859,7 @@ namespace Anvil.Services
 			}
 			try
 			{
-				using var input = new MemoryStream(chunk, offset, chunk.Length - offset, writable: false);
-				using var bz = new BZip2Stream(input, CompressionMode.Decompress, false);
-				using var output = new MemoryStream(1024 * 1024);
-				bz.CopyTo(output);
-				return output.ToArray();
+				return Bzip2Records.Decompress(chunk, offset, chunk.Length - offset); // reuses its tables: see Bzip2Records
 			}
 			catch
 			{

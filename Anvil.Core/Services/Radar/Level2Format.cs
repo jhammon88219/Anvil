@@ -5,8 +5,6 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using Anvil.Models;
-using SharpCompress.Compressors;
-using SharpCompress.Compressors.BZip2;
 
 namespace Anvil.Services
 {
@@ -590,11 +588,7 @@ namespace Anvil.Services
 				if (Interlocked.Exchange(ref _claimed, 1) != 0) return;
 				try
 				{
-					using var blockIn = new MemoryStream(raw, offset, size, writable: false);
-					using var bz = new BZip2Stream(blockIn, CompressionMode.Decompress, false);
-					using var blockOut = new MemoryStream(1024 * 1024);
-					bz.CopyTo(blockOut);
-					_block = blockOut.ToArray();
+					_block = Bzip2Records.Decompress(raw, offset, size); // reuses its tables: see Bzip2Records
 				}
 				catch
 				{
@@ -1617,11 +1611,7 @@ namespace Anvil.Services
 				byte[] block;
 				try
 				{
-					using var blockIn = new MemoryStream(raw, pos, size, writable: false);
-					using var bz = new BZip2Stream(blockIn, CompressionMode.Decompress, false);
-					using var blockOut = new MemoryStream(1024 * 1024);
-					bz.CopyTo(blockOut);
-					block = blockOut.ToArray();
+					block = Bzip2Records.Decompress(raw, pos, size); // reuses its tables: see Bzip2Records
 				}
 				catch
 				{
@@ -1837,11 +1827,7 @@ namespace Anvil.Services
 				byte[] block;
 				try
 				{
-					using var blockIn = new MemoryStream(raw, pos, size, writable: false);
-					using var bz = new BZip2Stream(blockIn, CompressionMode.Decompress, false);
-					using var blockOut = new MemoryStream(1024 * 1024);
-					bz.CopyTo(blockOut);
-					block = blockOut.ToArray();
+					block = Bzip2Records.Decompress(raw, pos, size); // reuses its tables: see Bzip2Records
 				}
 				catch
 				{
