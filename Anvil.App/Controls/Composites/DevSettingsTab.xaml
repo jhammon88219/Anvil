@@ -12,13 +12,6 @@
        │   [x] Operational only   [ ] Skip offline            │
        │   ( Start ) ( Stop ) ( Report… )                     │
        │  ────────────────────────────────────────────────    │
-       │  ⌄  Dealias validation                               │
-       │   ┌────────────────────────────────────────────┐     │
-       │   │ 4/6 · KBUF-013012 31.2% (base 31.4%)       │     │
-       │   └────────────────────────────────────────────┘     │
-       │   what it does…                                      │
-       │   ( Run ) ( Stop ) ( Report… )                       │
-       │  ────────────────────────────────────────────────    │
        │  ⌄  Pipeline console                                 │
        │   what it does…                                      │
        │   [ Hidden ●───]                                     │  ← opens the console's own window
@@ -46,24 +39,19 @@
        │  ────────────────────────────────────────────────    │
        │  ⌄  Live source timing  …                            │
        │  ────────────────────────────────────────────────    │
-       │  ⌄  Map engine                                       │  ← NATIVE-MAP (bolt-on), MapViewModel.MapEngine
-       │   [ MapLibre (WebView) | NativeMaps ]  what it does… │  ← swaps the main map NOW; not saved
+       │  ⌄  Map                                              │  ← MapViewModel.MapEngine
        │   ┌────────────────────────────────────────────┐     │
        │   │ NativeMaps is drawing usa_full.pmtiles.    │     │  ← MapEngine.Status (set by MainWindow.NativeMap.cs)
        │   └────────────────────────────────────────────┘     │
-       │   WHAT NATIVEMAPS DRAWS SO FAR                       │
-       │   ● Basemap + themes  ● Place + road labels  ○ Radar │  ← MapEngine.Layers, 3 across; ● drawn, ○ not yet
-       │   ○ Rings + ruler     ○ …                            │
        └──────────────────────────────────────────────────────┘
 
-     The first two are the two halves of one loop: the sweep is DISCOVERY over live data (it harvests
-     suspects), the corpus scorer is REGRESSION over fixed data (deterministic, so the only variable is the
-     code). They share a tab because you run the second to prove a fix for what the first found. The console
-     is the third kind — pure OBSERVATION, no run to start.
+     The sweep is DISCOVERY over live data (it harvests suspects). Its partner, the fixed-corpus Dealias
+     validation card, ran V1's page decoder and was archived with radar engine V1 (2026-12-04). The console
+     is pure OBSERVATION, no run to start.
 
      ⚠️ DEBUG-ONLY, and the gating is NOT in this file — XAML has no preprocessor. SettingsWindow omits this
      tab's entry from the strip and never x:Loads this body in Release, and MainWindow only constructs
-     SweepVm / ValidationVm under #if DEBUG. Both VMs are null in a shipped build, which is exactly why the
+     SweepVm / SeedVm under #if DEBUG. Both VMs are null in a shipped build, which is exactly why the
      body must not be constructed there.
 
      ⚠️ CONSEQUENCE, unchanged by the window merge: the Pipeline Console's only trigger is this Debug-only
@@ -83,14 +71,14 @@
     <Grid RowSpacing="8" VerticalAlignment="Top">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/> <!-- Site sweep section -->
-            <RowDefinition Height="Auto"/> <!-- Dealias validation section -->
+            <RowDefinition Height="Auto"/> <!-- (was Dealias validation, archived with V1) -->
             <RowDefinition Height="Auto"/> <!-- Pipeline console section -->
             <RowDefinition Height="Auto"/> <!-- Load-time seeding section -->
             <!-- (row 3 was the removed map style tuner's; the seeding section took it) -->
             <RowDefinition Height="Auto"/> <!-- Frame cap experiment section -->
             <RowDefinition Height="Auto"/> <!-- Map setup window section -->
             <RowDefinition Height="Auto"/> <!-- Live source timing section -->
-            <RowDefinition Height="Auto"/> <!-- Map engine section (NATIVE-MAP bolt-on) -->
+            <RowDefinition Height="Auto"/> <!-- Map section -->
         </Grid.RowDefinitions>
 
         <!-- ===== Section 1: automated site sweep (SiteSweepViewModel). ===== -->
@@ -161,42 +149,8 @@
             </Grid>
         </prim:SettingsExpander>
 
-        <!-- Divider between the two tools. -->
-
-        <!-- ===== Section 2: dealias validation (RadarValidationViewModel). ===== -->
-        <prim:SettingsExpander Grid.Row="1" Header="Dealias validation" IsExpanded="True">
-            <Grid RowSpacing="8">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/> <!-- status / live progress -->
-                    <RowDefinition Height="Auto"/> <!-- what it does -->
-                    <RowDefinition Height="Auto"/> <!-- run/stop + report -->
-                </Grid.RowDefinitions>
-
-                <!-- Live status + per-volume progress. Prominent, always visible. -->
-                <Border Grid.Row="0" CornerRadius="6" Padding="10,7"
-                        Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}">
-                    <TextBlock TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
-                               FontSize="{StaticResource BodyFontSize}" FontWeight="SemiBold"
-                               Foreground="{ThemeResource TextFillColorPrimaryBrush}"
-                               Text="{x:Bind ValidationVm.StatusText, Mode=OneWay}"/>
-                </Border>
-
-                <TextBlock Grid.Row="1" TextWrapping="Wrap" FontSize="{StaticResource CaptionFontSize}"
-                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                           Text="Replays the fixed corpus (Assets/RadarCorpus/radar-corpus.json) through the real decode/dealias path and flags any volume whose over-unfold % exceeds its baseline."/>
-
-                <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
-                    <Button Content="Run" Click="OnRunClick"
-                            IsEnabled="{x:Bind ValidationVm.IsIdle, Mode=OneWay}"/>
-                    <Button Content="Stop" Click="OnValidationStopClick"
-                            IsEnabled="{x:Bind ValidationVm.IsRunning, Mode=OneWay}"/>
-                    <Button Content="Report…" Click="OnValidationReportClick"
-                            IsEnabled="{x:Bind ValidationVm.HasReport, Mode=OneWay}"/>
-                </StackPanel>
-            </Grid>
-        </prim:SettingsExpander>
-
-        <!-- Divider before the console. -->
+        <!-- (Row 1 was the Dealias validation card: it ran V1's page decoder, so it was archived with radar engine V1,
+             2026-12-04. See Archive/RadarEngineV1/README.md.) -->
 
         <!-- ===== Section 3: the Pipeline Console's open toggle. =====
              A toggle rather than a button because the window's existence IS the state (WindowManager
@@ -403,64 +357,15 @@
             </Grid>
         </prim:SettingsExpander>
 
-        <!-- ===== Map engine (NATIVE-MAP bolt-on, MapEngineViewModel): MapLibre or NativeMaps draws the main map, swapped
-             live, plus the coverage list of what NativeMaps draws of Anvil so far. Not saved — every launch is MapLibre. ===== -->
-        <prim:SettingsExpander Grid.Row="7" Header="Map engine" IsExpanded="True">
-            <Grid RowSpacing="8">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/> <!-- the picker + what it does -->
-                    <RowDefinition Height="Auto"/> <!-- status -->
-                    <RowDefinition Height="Auto"/> <!-- coverage heading -->
-                    <RowDefinition Height="Auto"/> <!-- coverage list -->
-                </Grid.RowDefinitions>
-
-                <Grid Grid.Row="0" ColumnSpacing="16">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <prim:SegmentedPicker x:Name="MapEnginePicker" Grid.Column="0" Width="300"
-                                          ItemsSource="{x:Bind ViewModel.MapEngine.EngineLabels}"
-                                          SelectedIndex="{x:Bind ViewModel.MapEngine.EngineIndex, Mode=TwoWay}"/>
-                    <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" FontSize="{StaticResource CaptionFontSize}"
-                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                               Text="Swaps the main map now. The camera, the theme and the map file carry over; the MapLibre map keeps running underneath, so its overlays are all still there when you switch back. Not saved."/>
-                </Grid>
-
-                <Border Grid.Row="1" CornerRadius="6" Padding="10,7"
-                        Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}">
-                    <TextBlock TextWrapping="Wrap" FontSize="{StaticResource BodyFontSize}" FontWeight="SemiBold"
-                               Foreground="{ThemeResource TextFillColorPrimaryBrush}"
-                               Text="{x:Bind ViewModel.MapEngine.Status, Mode=OneWay}"/>
-                </Border>
-
-                <TextBlock Grid.Row="2" Text="WHAT NATIVEMAPS DRAWS SO FAR" FontSize="{StaticResource CaptionFontSize}"
-                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-
-                <ItemsControl Grid.Row="3" ItemsSource="{x:Bind ViewModel.MapEngine.Layers}" IsTabStop="False">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <VariableSizedWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="3" ItemWidth="230" ItemHeight="26"/>
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:MapEngineLayer">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <!-- Drawn: a filled accent check. Not yet: a hollow ring, dimmed name. The word says it too. -->
-                                <FontIcon Glyph="&#xEC61;" FontSize="14" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                          Visibility="{x:Bind IsDrawn}"/>
-                                <FontIcon Glyph="&#xEA3A;" FontSize="14" Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                                          Visibility="{x:Bind IsNotDrawn}"/>
-                                <TextBlock Text="{x:Bind Name}" VerticalAlignment="Center" FontSize="{StaticResource CaptionFontSize}"/>
-                                <TextBlock Text="drawn" VerticalAlignment="Center" FontSize="{StaticResource CaptionFontSize}"
-                                           Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" Visibility="{x:Bind IsDrawn}"/>
-                                <TextBlock Text="not yet" VerticalAlignment="Center" FontSize="{StaticResource CaptionFontSize}"
-                                           Foreground="{ThemeResource TextFillColorTertiaryBrush}" Visibility="{x:Bind IsNotDrawn}"/>
-                            </StackPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </Grid>
+        <!-- ===== Map (MapEngineViewModel): what NativeMaps is drawing, or why it can't. The MapLibre engine and its switch
+             were archived with radar engine V1 (2026-12-04), so there is nothing to pick any more. ===== -->
+        <prim:SettingsExpander Grid.Row="7" Header="Map" IsExpanded="True">
+            <Border CornerRadius="6" Padding="10,7"
+                    Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}">
+                <TextBlock TextWrapping="Wrap" FontSize="{StaticResource BodyFontSize}" FontWeight="SemiBold"
+                           Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                           Text="{x:Bind ViewModel.MapEngine.Status, Mode=OneWay}"/>
+            </Border>
         </prim:SettingsExpander>
     </Grid>
 </UserControl>

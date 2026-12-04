@@ -93,9 +93,6 @@ namespace Anvil
 			_nativeRadarRamps = new(ReadNativeRadarRamps, LazyThreadSafetyMode.ExecutionAndPublication);
 			radar.PropertyChanged += OnNativeRadarChanged;
 			radar.FrameRenamed += OnNativeRadarFrameRenamed;
-			// While the page is the radar engine, the motion it reports (radarStormMotion) is the loop's, so V2 knows it if it
-			// takes over mid-loop. While V2 is, V2 sets it itself (MainWindow.NativeMapStormMotion.cs).
-			_router.StormMotionReported += (speed, direction, insufficient, _) => radar.SetStormMotion(speed, direction, insufficient);
 			// A layout change shows or hides panes, and so which products are wanted.
 			ViewModel.Radar.PropertyChanged += (_, e) =>
 			{
@@ -623,12 +620,12 @@ namespace Anvil
 				indices);
 		}
 
-		// The colour tables are V1's generated radar-ramp-tables.js, read (never edited) from the app's map assets.
+		// The colour tables are V2's generated Assets/Radar/radar-ramp-tables.js (tools/make_radar_ramp_catalog.py).
 		private (IReadOnlyDictionary<string, RadarRamp>, RadarColor)? ReadNativeRadarRamps()
 		{
 			try
 			{
-				return RadarRamps.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Assets", "Map", "js", "radar-ramp-tables.js")));
+				return RadarRamps.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Assets", "Radar", "radar-ramp-tables.js")));
 			}
 			catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException
 				or System.Text.Json.JsonException or KeyNotFoundException or InvalidOperationException)

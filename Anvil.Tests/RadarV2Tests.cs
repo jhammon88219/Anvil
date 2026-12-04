@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Buffers.Binary;
 using System.IO;
 using System.Linq;
@@ -98,7 +98,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void ColourTables_AreReadFromV1sGeneratedFile()
 		{
-			var text = File.ReadAllText(Path.Combine(RepoRoot(), "Anvil.App", "Assets", "Map", "js", "radar-ramp-tables.js"));
+			var text = File.ReadAllText(Path.Combine(RepoRoot(), "Anvil.App", "Assets", "Radar", "radar-ramp-tables.js"));
 
 			var (ramps, folded) = RadarRamps.Read(text);
 
@@ -142,7 +142,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void EveryRawCode_GetsExactlyTheColourV1sRampGivesItsValue()
 		{
-			var (ramps, folded) = RadarRamps.Read(File.ReadAllText(Path.Combine(RepoRoot(), "Anvil.App", "Assets", "Map", "js", "radar-ramp-tables.js")));
+			var (ramps, folded) = RadarRamps.Read(File.ReadAllText(Path.Combine(RepoRoot(), "Anvil.App", "Assets", "Radar", "radar-ramp-tables.js")));
 			// Each product with the scale and offset its moment carries in the corpus (ZDR is 16-bit).
 			var cases = new (RadarProduct Product, double Scale, double Offset, int MaxRaw)[]
 			{
@@ -179,7 +179,7 @@ namespace Anvil.Tests
 		[InlineData("kdp", -20, 20, 0.013)]
 		public void DerivedValues_GetExactlyTheColourV1sRampGivesThem(string id, double from, double to, double step)
 		{
-			var (ramps, folded) = RadarRamps.Read(File.ReadAllText(Path.Combine(RepoRoot(), "Anvil.App", "Assets", "Map", "js", "radar-ramp-tables.js")));
+			var (ramps, folded) = RadarRamps.Read(File.ReadAllText(Path.Combine(RepoRoot(), "Anvil.App", "Assets", "Radar", "radar-ramp-tables.js")));
 			var product = RadarProducts.Find(id)!;
 			var ramp = ramps[id];
 			var table = RadarCodeTable.For(product, ramp, 2, 129, folded);

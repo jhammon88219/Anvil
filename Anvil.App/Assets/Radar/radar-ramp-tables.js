@@ -4,8 +4,8 @@
 // actually see, each paired with the level→value mapping measured out of a real Level III
 // product. Two variants where the NWS publishes two (see the generator's header for why).
 //
-// ⚠️ This file is DATA. rampColor, the variant choice and every ramp object live in
-// radar-ramps.js — which is still the single source of truth the decoder and legend import.
+// ⚠️ This file is DATA. The variant choice and every ramp object live in radar engine V2's
+// RadarRamps (Anvil.Core), which reads this file when the app runs.
 // Regenerate after an AWIPS change; `--verify` diffs the committed file against upstream.
 //
 // generated: 2026-09-11T21:21:27Z

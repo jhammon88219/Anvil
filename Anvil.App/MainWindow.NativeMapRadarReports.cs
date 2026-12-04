@@ -1,8 +1,7 @@
-// ===== NATIVE-MAP (bolt-on) radar, RADAR ENGINE V2 cutover phase 5, 2026-12-02: V2 REPORTS to V1 =====
+// ===== Radar engine V2 REPORTS (cutover phase 5, 2026-12-02; the only radar engine since V1's page was archived 2026-12-04) =====
 //
-// docs/radar-cutover-plan.md phase 5. While the native map shows, the page is no radar engine (MapService.RadarOnPage is
-// false, WebMessageRouter.RadarFromPage is false): V2 decodes alone and makes every report V1's loop runs on, through the
-// same public RadarViewModel methods the page's messages call:
+// docs/radar-cutover-plan.md phase 5. V2 decodes alone and makes every report the radar loop (RadarViewModel, still V1's
+// fenced loop code) runs on, through the same public RadarViewModel methods the page's messages used to call:
 //
 //     report           when                                                              to
 //     frame ready      every decode V2 lands (as radar.js applyFrameResult, upgrades too)  RadarViewModel.OnRadarFrameReady
@@ -13,7 +12,7 @@
 //     storm motion     MainWindow.NativeMapStormMotion.cs
 //     Inspect value    MainWindow.NativeMapInspect.cs
 //
-// Phase 2 built these as a SHADOW beside the page's (RadarReportShadow, which logged where they differed); they now drive.
+// Phase 2 built these as a shadow beside the page's reports; they have driven the loop since phase 5.
 
 using System;
 using System.Collections.Generic;
@@ -29,8 +28,8 @@ namespace Anvil
 {
 	public sealed partial class MainWindow
 	{
-		// V2 is the radar engine: from StartNativeRadar to StopNativeRadar. Every report checks it, so one queued before
-		// the switch back never lands after the page has taken over.
+		// V2 reports: from StartNativeRadar to StopNativeRadar. Every report checks it, so one queued before the view went
+		// away never lands after.
 		private bool _nativeRadarDrives;
 
 		// Each decoded frame file's reach (reflectivity, velocity) in metres.
@@ -75,13 +74,11 @@ namespace Anvil
 			_nativeRadarPaintWatch = null;
 		}
 
-		// From StartNativeRadar: V2 takes the radar over from the page.
+		// From StartNativeRadar: the native view is up, so V2 reports.
 		private void StartNativeRadarReports(NativeMapView view)
 		{
 			StopNativeRadarReports();
 			_nativeRadarDrives = true;
-			_router.RadarFromPage = false;
-			if (_mapService is MapService service) _ = SetNativeRadarOnPageAsync(service, onPage: false, paintWatch: null);
 			_nativeRadarRenderedView = view;
 			view.Rendered += OnNativeRadarRendered;
 			if (_nativeRadarRamps?.Value is { } colours)
@@ -89,35 +86,14 @@ namespace Anvil
 			QueueNativeRadarProgress();
 		}
 
-		// From StopNativeRadar: the page takes the radar back, told the whole loop again (with the paint watch V2 had armed
-		// and not yet reported, so a live frame arriving across the switch still completes).
+		// From StopNativeRadar: the native view is going away, so the reports stop with it.
 		private void StopNativeRadarReports()
 		{
 			if (_nativeRadarRenderedView is { } old)
 				old.Rendered -= OnNativeRadarRendered;
 			_nativeRadarRenderedView = null;
-			if (_nativeRadarDrives)
-			{
-				var watch = _nativeRadarPaintWatch?.Index;
-				_nativeRadarDrives = false;
-				_router.RadarFromPage = true;
-				if (_mapService is MapService service) _ = SetNativeRadarOnPageAsync(service, onPage: true, watch);
-			}
+			_nativeRadarDrives = false;
 			ResetNativeRadarReports();
-		}
-
-		private async Task SetNativeRadarOnPageAsync(MapService service, bool onPage, int? paintWatch)
-		{
-			try
-			{
-				await service.SetRadarOnPageAsync(onPage, paintWatch);
-				_logger.LogInformation("Radar engine: {Engine}", onPage ? "the page (V1 decode)" : "V2 (native map)");
-			}
-			catch (Exception ex)
-			{
-				// Fire-and-forget (and possible while the window closes): anything left uncaught here would vanish unseen.
-				_logger.LogWarning(ex, "Radar engine switch: could not hand the radar {Direction} the page", onPage ? "to" : "from");
-			}
 		}
 
 		// From DecodeNativeRadarFrameAsync, once a decode is kept: its frame-ready report (then the progress, as radar.js

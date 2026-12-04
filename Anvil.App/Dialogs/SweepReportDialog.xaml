@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SweepReportDialog — DEV-ONLY. The site-sweep results pop-up: a summary line over a scrollable,
      read-only monospace dump of the report (suspects first), with Save… (writes the markdown to disk via
-     a FileSavePicker) and Close. A ContentDialog, like its ValidationReportDialog sibling. Populated from a
+     a FileSavePicker) and Close. A ContentDialog. Populated from a
      SweepReport.
 
        ┌─ Site sweep report ──────────────────────────────────┐

@@ -58,11 +58,6 @@ namespace Anvil
 		{
 			LaunchTiming.Mark("launched");
 
-			// Start the map's browser process NOW (2026-10-19): it takes ~0.5-1 s to come up, and building the main
-			// window below takes ~1.4 s — so the two overlap instead of the browser starting only after the window
-			// is built. Same shared environment MainWindow awaits (WebViewEnvironment); this only creates it sooner.
-			_ = WebViewEnvironment.GetAsync();
-
 			// MAP SETUP first, on its own, while Anvil has no map (no offline file, no keyed online source) — every launch
 			// until the user ticks "Stop showing this". Anvil opens when they ask (BasemapSetupHost); closing it quits.
 			var setup = Services.GetRequiredService<BasemapSetupViewModel>();
@@ -188,9 +183,8 @@ namespace Anvil
 			// ── UI-thread marshaller seam (Core interface, WinUI impl). Resolved on the UI thread. ──
 			services.AddSingleton<IDispatcher, WinUiDispatcher>();
 
-			// ── Map command bus. Registered concretely + aliased to IMapService so MainWindow can Attach
-			//    itself as the IMapView after construction (breaking the MainWindow↔MapService ctor cycle),
-			//    while the view models depend only on IMapService. ──
+			// ── Map command bus: the mirrors the native map draws from. Registered concretely + aliased to IMapService;
+			//    the view models depend only on IMapService. ──
 			services.AddSingleton<MapService>();
 			services.AddSingleton<IMapService>(sp => sp.GetRequiredService<MapService>());
 
@@ -198,13 +192,12 @@ namespace Anvil
 			//    Reactive host with no ctor deps; MainWindow initializes + registers each window with it. ──
 			services.AddSingleton<WindowManager>();
 
-			// ── View models + the JS→C# router + the window (the composition root). ──
+			// ── View models + the window (the composition root). ──
 			// Map setup (the window before launch + Settings → Basemap) — one instance behind both; MapViewModel takes it.
 			services.AddSingleton<IBasemapDownloadService, BasemapDownloadService>();
 			services.AddSingleton<IMapKeyChecker, ProtomapsKeys>();
 			services.AddSingleton<BasemapSetupViewModel>();
 			services.AddSingleton<MapViewModel>();
-			services.AddSingleton<WebMessageRouter>();
 			services.AddSingleton<RadarSiteMenu>(); // a map site key's WinUI menu (MainWindow shows it)
 			services.AddSingleton<MainWindow>();
 

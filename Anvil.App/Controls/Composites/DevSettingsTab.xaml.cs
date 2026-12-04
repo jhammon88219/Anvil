@@ -6,11 +6,11 @@ using Anvil.ViewModels;
 namespace Anvil.Controls.Composites
 {
 	/// <summary>
-	/// DEV-ONLY dev-tools tab of the Settings window (see the XAML header): the site sweep, the fixed-corpus
-	/// dealias validation, and the Pipeline Console's switch. Bound to a <see cref="SiteSweepViewModel"/> and
-	/// a <see cref="RadarValidationViewModel"/>, plus the coordinator <see cref="MapViewModel"/> for the
-	/// console toggle. Each tool raises its own report event on run completion / its Report button so the host
-	/// can open the matching results dialog.
+	/// DEV-ONLY dev-tools tab of the Settings window (see the XAML header): the site sweep, the load-time
+	/// seeding run and the Pipeline Console's switch. Bound to a <see cref="SiteSweepViewModel"/> and a
+	/// <see cref="LoadTimeSeedingViewModel"/>, plus the coordinator <see cref="MapViewModel"/> for the console
+	/// toggle. The sweep raises its report event on run completion / its Report button so the host can open
+	/// the results dialog. (The fixed-corpus dealias validation was archived with radar engine V1, 2026-12-04.)
 	/// </summary>
 	/// <remarks>
 	/// ⚠️ Both engine view models are NULL in a Release build (MainWindow constructs them under
@@ -29,7 +29,6 @@ namespace Anvil.Controls.Composites
 			Unloaded += (_, _) =>
 			{
 				if (SweepVm is not null) SweepVm.PropertyChanged -= OnSweepPropertyChanged;
-				if (ValidationVm is not null) ValidationVm.PropertyChanged -= OnValidationPropertyChanged;
 			};
 		}
 
@@ -42,16 +41,6 @@ namespace Anvil.Controls.Composites
 
 		public static readonly DependencyProperty SweepVmProperty =
 			DependencyProperty.Register(nameof(SweepVm), typeof(SiteSweepViewModel), typeof(DevSettingsTab), new PropertyMetadata(null));
-
-		/// <summary>The dealias-validation engine; bound from the host.</summary>
-		public RadarValidationViewModel? ValidationVm
-		{
-			get => (RadarValidationViewModel?)GetValue(ValidationVmProperty);
-			set => SetValue(ValidationVmProperty, value);
-		}
-
-		public static readonly DependencyProperty ValidationVmProperty =
-			DependencyProperty.Register(nameof(ValidationVm), typeof(RadarValidationViewModel), typeof(DevSettingsTab), new PropertyMetadata(null));
 
 		/// <summary>The load-time seeding run; bound from the host.</summary>
 		public LoadTimeSeedingViewModel? SeedVm
@@ -102,9 +91,6 @@ namespace Anvil.Controls.Composites
 		/// <summary>Raised when the user asks to see the finished site-sweep report.</summary>
 		public event EventHandler<SweepReport>? SweepReportRequested;
 
-		/// <summary>Raised when the user asks to see the finished dealias-validation report.</summary>
-		public event EventHandler<RadarValidationReport>? ValidationReportRequested;
-
 
 		// Seed the sweep NumberBoxes from the VM once it's bound (they're double-valued; the VM props are int),
 		// and subscribe both VMs for auto-opening their reports on completion.
@@ -117,12 +103,6 @@ namespace Anvil.Controls.Composites
 				FramesBox.Value = SweepVm.FramesPerSite;
 				SweepVm.PropertyChanged -= OnSweepPropertyChanged; // never twice — Loaded re-fires on every re-show
 				SweepVm.PropertyChanged += OnSweepPropertyChanged;
-			}
-
-			if (ValidationVm is not null)
-			{
-				ValidationVm.PropertyChanged -= OnValidationPropertyChanged;
-				ValidationVm.PropertyChanged += OnValidationPropertyChanged;
 			}
 
 			if (SeedVm is not null)
@@ -153,15 +133,6 @@ namespace Anvil.Controls.Composites
 			}
 		}
 
-		// Auto-open the validation report the moment a run produces one.
-		private void OnValidationPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-		{
-			if (e.PropertyName == nameof(RadarValidationViewModel.HasReport) && ValidationVm?.LastReport is { } report)
-			{
-				ValidationReportRequested?.Invoke(this, report);
-			}
-		}
-
 		private void OnDwellChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
 		{
 			if (SweepVm is not null && !double.IsNaN(args.NewValue)) SweepVm.DwellSeconds = (int)args.NewValue;
@@ -189,16 +160,5 @@ namespace Anvil.Controls.Composites
 			if (SweepVm?.LastReport is { } report) SweepReportRequested?.Invoke(this, report);
 		}
 
-		private async void OnRunClick(object sender, RoutedEventArgs e)
-		{
-			if (ValidationVm is not null) await ValidationVm.StartAsync();
-		}
-
-		private void OnValidationStopClick(object sender, RoutedEventArgs e) => ValidationVm?.Stop();
-
-		private void OnValidationReportClick(object sender, RoutedEventArgs e)
-		{
-			if (ValidationVm?.LastReport is { } report) ValidationReportRequested?.Invoke(this, report);
-		}
 	}
 }

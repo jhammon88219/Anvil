@@ -4,40 +4,23 @@ using Xunit;
 
 namespace Anvil.Tests
 {
-	// NATIVE-MAP (bolt-on): the dev map-engine switch's Core half — the engine flag and the camera handed across.
+	// The map's status line, and the camera parser MapService still uses.
 	public class MapEngineTests
 	{
 		[Fact]
-		public void Starts_on_NativeMaps_in_Debug_and_MapLibre_in_Release()
+		public void Starts_by_saying_NativeMaps_is_starting()
 		{
-			var engine = new MapEngineViewModel();
-#if DEBUG
-			Assert.True(engine.IsNativeMaps);
-#else
-			Assert.False(engine.IsNativeMaps);
-#endif
-			Assert.Equal(MapEngineViewModel.DefaultEngineIndex, engine.EngineIndex);
+			Assert.Equal("Starting NativeMaps...", new MapEngineViewModel().Status);
 		}
 
 		[Fact]
-		public void Switching_engine_raises_IsNativeMaps()
+		public void Setting_the_status_raises_it()
 		{
 			var engine = new MapEngineViewModel();
 			var raised = false;
-			engine.PropertyChanged += (_, e) => raised |= e.PropertyName == nameof(MapEngineViewModel.IsNativeMaps);
-			engine.EngineIndex = 1 - engine.EngineIndex;
-			Assert.Equal(engine.EngineIndex == 1, engine.IsNativeMaps);
+			engine.PropertyChanged += (_, e) => raised |= e.PropertyName == nameof(MapEngineViewModel.Status);
+			engine.Status = "NativeMaps is drawing usa_full.pmtiles.";
 			Assert.True(raised);
-		}
-
-		[Fact]
-		public void Every_coverage_row_has_a_name_and_one_state()
-		{
-			foreach (var layer in new MapEngineViewModel().Layers)
-			{
-				Assert.False(string.IsNullOrWhiteSpace(layer.Name));
-				Assert.NotEqual(layer.IsDrawn, layer.IsNotDrawn);
-			}
 		}
 
 		[Fact]

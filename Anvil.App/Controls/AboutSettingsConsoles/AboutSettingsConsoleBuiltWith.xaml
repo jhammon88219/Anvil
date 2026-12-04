@@ -2,8 +2,8 @@
 <!-- AboutSettingsConsoleBuiltWith — Settings → About → Built with (artboard 27): the open-source work Anvil stands on.
 
        ┌ Built with ───────────────────────────────────────────────┐
-       │ MapLibre GL JS ↗                                   the map │   ← AboutSettingsConsoleLinkRow: the NAME is the
-       │ PMTiles ↗                             the offline map file │     link (its GitHub page, where its license
+       │ PMTiles ↗                             the offline map file │   ← AboutSettingsConsoleLinkRow: the NAME is the
+       │ nexrad-level-2-data ↗                      radar decoding │     link (its GitHub page, where its license
        │ …                                                          │     lives); what it does at the far right
        └────────────────────────────────────────────────────────────┘
      ⚠️ A new dependency adds its row here (and README.md). -->
@@ -18,7 +18,6 @@
 
     <prim:SettingsConsolePlate x:Name="AboutSettingsConsoleBuiltWithPlate" Title="Built with">
         <StackPanel>
-            <local:AboutSettingsConsoleLinkRow Title="MapLibre GL JS" What="the map" Url="https://github.com/maplibre/maplibre-gl-js"/>
             <local:AboutSettingsConsoleLinkRow Title="PMTiles" What="the offline map file" Url="https://github.com/protomaps/PMTiles"/>
             <local:AboutSettingsConsoleLinkRow Title="nexrad-level-2-data" What="radar decoding" Url="https://github.com/netbymatt/nexrad-level-2-data"/>
             <local:AboutSettingsConsoleLinkRow Title="Py-ART" What="velocity dealiasing (ported)" Url="https://github.com/ARM-DOE/pyart"/>

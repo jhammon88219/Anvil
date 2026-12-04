@@ -1,24 +1,15 @@
-// ===== NATIVE-MAP (bolt-on, dev switch, 2026-11-23) — grep "NATIVE-MAP (bolt-on)" for every hook =====
+// ===== THE MAP: NativeMaps (the WebView MapLibre page was archived with radar engine V1, 2026-12-04) =====
 //
-//   Settings → Dev → Map engine   [ MapLibre (WebView) | NativeMaps ]
-//
-//   MapLibre picked:  ┌ WebView2 map (every overlay) ┐        NativeMaps picked:  ┌ NativeMapView (the whole map) ──┐
-//                     │                              │                            │   drawn where the WebView was;   │
-//                     └──────────────────────────────┘                            └ the WebView is hidden underneath ┘
-//
-// • NativeMapHost (Controls/Composites) is declared straight after the WebView in MainWindow.xaml; its MapView sits behind
-//   x:Load = IsActive = MapEngine.IsNativeMaps, so it is only BUILT while picked, and all the chrome declared after it
-//   (headers, rail, strip, panes) still sits on top. (x:Load straight in a Window never builds: hence the UserControl.)
-// • ONE MAP ENGINE (docs/radar-cutover-plan.md phase 6): once its page has loaded, the WebView is hidden while NativeMaps
-//   is picked (MapEngineViewModel.ShowsWebMap), so the page stops drawing. It still takes every command, so every overlay
-//   keeps its state and switching back is quick. Menus anchor on, and focus goes to, MapSurface: whichever one shows.
-// • HANDED ACROSS: the camera (window.getCamera → the view on load; the view's last camera → window.jumpCamera on the way
-//   back), the basemap THEME (Anvil's five style ids map 1:1 onto NativeMaps' five Protomaps themes, live), and the
-//   basemap SOURCE: online tiles when MapLibre is online (a TileJSON URL or a {z}/{x}/{y} template, as UrlTileSource),
-//   otherwise the offline map file (a PMTiles archive). Re-opened live when Settings changes either. A remote PMTiles
-//   URL isn't readable yet, so then the offline file is drawn and the status says so.
-// • What NativeMaps draws of Anvil so far is MapEngineViewModel.Layers (the Dev page's coverage list) — tick a layer
-//   there in the same change that ports it. Overlays are appended to the basemap theme by ComposeNativeStyle, one
+// • NativeMapHost (Controls/Composites) is the map in MainWindow.xaml; all the chrome declared after it (headers, rail,
+//   strip, panes) sits on top. Menus anchor on, and focus goes to, MapSurface (the host).
+// • STARTUP: the view's first load starts the camera on the main region (CONUS), opens the basemap, starts every layer
+//   below, then runs the view models' map-ready fan-out once (MapViewModel.OnMapsReadyAsync; the page's 'mapReady'
+//   message used to fire it).
+// • THE BASEMAP: the THEME (Anvil's five style ids map 1:1 onto NativeMaps' five Protomaps themes, live) and the SOURCE:
+//   online tiles when they are on (a TileJSON URL or a {z}/{x}/{y} template, as UrlTileSource), otherwise the offline map
+//   file (a PMTiles archive). Re-opened live when Settings changes either. A remote PMTiles URL isn't readable yet, so
+//   then the offline file is drawn and the status says so (Settings, Dev, Map).
+// • Overlays are appended to the basemap theme by ComposeNativeStyle, one
 //   partial file per family: MainWindow.NativeMapAlerts.cs (warnings + watches, NowCast + PastCast) and
 //   MainWindow.NativeMapDiscussions.cs (MDs/MPDs, with the first click on the native map) and
 //   MainWindow.NativeMapStates.cs (the CONUS / state mask, hover, click-to-isolate, framing) and
@@ -29,27 +20,14 @@
 //   NativeMapHost's map overlay, fed by MapService.Markers (MapMarkersMirror). MainWindow.NativeMapOutlook.cs draws the
 //   SPC outlook (hatched with NativeMaps' FillHatch) from MapService.Outlook (MapOutlookMirror), and
 //   MainWindow.NativeMapCounties.cs the county names. MainWindow.NativeMapScope.cs draws the range rings and ruler from
-//   MapService.Scope (MapScopeMirror), whose site and reach the page's radar-scope.js reports (scopeReach).
+//   MapService.Scope (MapScopeMirror), whose site and reach radar engine V2 reports for the shown frame.
 //   MainWindow.NativeMapModelField.cs draws ForeCast's model field (a NativeMaps image layer) from MapService.ModelField.
 // • RADAR (engine V2, docs/radar-engine-v2-plan.md): MainWindow.NativeMapRadar.cs decodes the loop's cached tilt files in
 //   C# (RadarSweepReader, RadarSweepImage, RadarRamps) and draws the shown frame, following MapService.Radar (MapRadarMirror).
-//   While the native map shows, V2 is the ONLY radar engine (docs/radar-cutover-plan.md phase 5): the page's loop is
-//   emptied and V2 makes the reports V1 runs on (MainWindow.NativeMapRadarReports.cs, MainWindow.NativeMapStormMotion.cs);
-//   switching back hands the page the whole loop again (MapService.SetRadarOnPageAsync).
+//   V2 is the only radar engine and makes the reports the loop runs on (MainWindow.NativeMapRadarReports.cs,
+//   MainWindow.NativeMapStormMotion.cs). The loop itself is still V1's fenced C# (RadarViewModel, RadarLoopEngine).
 // • DOUBLE / QUAD PANES: the one native view is split by NativeMaps' Panes (NativeMapHost binds Radar.PaneLayout), every
 //   pane drawn from the same camera and tiles; per-pane differences are hidden layers (the model field's compare panes).
-//
-// BACK OUT = delete this file, MainWindow.NativeMapAlerts.cs, MainWindow.NativeMapDiscussions.cs, MainWindow.NativeMapStates.cs,
-// MainWindow.NativeMapStormReports.cs, MainWindow.NativeMapDamageSurveys.cs, MainWindow.NativeMapTropical.cs,
-// MainWindow.NativeMapStormCells.cs, MainWindow.NativeMapMarkers.cs, MainWindow.NativeMapOutlook.cs,
-// MainWindow.NativeMapCounties.cs, MainWindow.NativeMapScope.cs, MapMarkersMirror.cs, MapOutlookMirror.cs,
-// MapScopeMirror.cs, SpcOutlookMap.cs, RadarScope.cs, NativeScopeOverlay.cs, radar-scope.js's postReach,
-// MainWindow.NativeMapModelField.cs, MapModelFieldMirror.cs, ModelFieldMap.cs, MainWindow.NativeMapRadar.cs,
-// MainWindow.NativeMapRadarReports.cs, MainWindow.NativeMapStormMotion.cs, MainWindow.NativeMapRadarDiagnostics.cs,
-// MapRadarMirror.cs, Models/RadarV2/, MainWindow.NativeMapInspect.cs, NativeInspectOverlay.cs,
-// MainWindow.NativeMapClicks.cs, NativeMapHost.xaml(.cs), MapEngineViewModel.cs, MapCameraState.cs and every block tagged NATIVE-MAP (bolt-on) in
-// MainWindow.xaml(.cs), MapViewModel.cs, IMapService.cs, MapService.cs (with RadarOnPage), WebMessageRouter.cs (with
-// RadarFromPage), map.js and DevSettingsTab.xaml.
 
 using System;
 using System.ComponentModel;
@@ -76,24 +54,21 @@ namespace Anvil
 		private static readonly HttpClient NativeTileHttp = UrlTileSource.CreateHttpClient();
 
 		// The source the native view is drawing (an offline archive or online tiles), which open is the newest, and the
-		// camera it last showed (handed back to the WebView map).
+		// camera it last showed (kept if the view is rebuilt).
 		private ITileSource? _nativeSource;
 		private int _nativeSourceVersion;
 		private MapCameraState? _nativeCamera;
 		private bool _nativeTileFailureReported;
 
-		// The native view loaded before the WebView page could hand over its camera (launch on NativeMaps).
-		private bool _nativeCameraPending;
+		// The view models' map-ready fan-out has run (once per run, on the native view's first load).
+		private bool _mapReadyFired;
 
-		// The element the map shows in: the native host while the WebView is hidden, else the WebView. Both fill the same
-		// grid cell, so a point means the same on either; menus anchor on it and focus goes to it.
-		private UIElement MapSurface =>
-			ViewModel.MapEngine.ShowsWebMap ? MainMapWebView : NativeMapHost;
+		// The element the map shows in; menus anchor on it and focus goes to it.
+		private UIElement MapSurface => NativeMapHost;
 
 		// Called once from the constructor, after InitializeComponent.
 		private void InitNativeMap()
 		{
-			ViewModel.MapEngine.PropertyChanged += OnMapEnginePropertyChanged;
 			ViewModel.PropertyChanged += (_, e) =>
 			{
 				if (e.PropertyName == nameof(MapViewModel.SelectedStyle) && NativeMapHost.View is { } view)
@@ -116,37 +91,6 @@ namespace Anvil
 			InitNativeInspect();
 		}
 
-		// To NativeMaps: x:Load builds the view; this only reports whether it did. Back to MapLibre: put the WebView map
-		// where the native one was looking. (x:Load drops the native view itself.)
-		private void OnMapEnginePropertyChanged(object? sender, PropertyChangedEventArgs e)
-		{
-			if (e.PropertyName != nameof(MapEngineViewModel.IsNativeMaps)) return;
-			if (ViewModel.MapEngine.IsNativeMaps)
-			{
-				_logger.LogInformation("Map engine: switching to NativeMaps");
-				ViewModel.MapEngine.Status = "Starting NativeMaps...";
-				// The x:Load binding runs in this same change notification, so by the next dispatcher turn the view is
-				// either built or it never will be. If it isn't, say so instead of leaving the old status up.
-				DispatcherQueue.TryEnqueue(() =>
-				{
-					if (!ViewModel.MapEngine.IsNativeMaps) return;
-					if (NativeMapHost.View is not { } view)
-					{
-						_logger.LogWarning("Map engine: x:Load did not create NativeMapView");
-						ViewModel.MapEngine.Status = "NativeMaps view was not created (x:Load did not build it). See the log.";
-					}
-					else
-					{
-						_logger.LogInformation("Map engine: NativeMapView created, loaded={Loaded}", view.IsLoaded);
-					}
-				});
-				return;
-			}
-			if (_nativeCamera is { } camera) _ = _mapService.JumpToAsync(camera);
-			ViewModel.MapEngine.Status = "MapLibre is drawing the map.";
-			_logger.LogInformation("Map engine: MapLibre");
-		}
-
 		private async void OnNativeMapViewLoaded(object sender, RoutedEventArgs e)
 		{
 			var view = (NativeMapView)sender;
@@ -159,13 +103,13 @@ namespace Anvil
 				view.TileFailed += OnNativeTileFailed;
 				view.Rendered += OnNativeMapDrawn;
 
-				// Start where the WebView map is looking (its primary pane). At launch (a Debug build starts on NativeMaps)
-				// the page isn't ready yet and has no camera: OnMapReadyForNativeMapAsync takes it once the page is up.
-				_nativeCamera = await _mapService.GetCameraAsync();
-				_logger.LogInformation("Map engine: camera from MapLibre {Camera}", _nativeCamera);
-				_nativeCameraPending = _nativeCamera is null;
-				if (_nativeCamera is { } camera)
-					ApplyNativeCamera(view, camera);
+					// First load: start on the main region (CONUS). A later load (the view rebuilt) keeps the camera it had.
+				if (_nativeCamera is null)
+				{
+					var main = ViewModel.MainRegion;
+					_nativeCamera = new MapCameraState(main?.Longitude ?? -95.5, main?.Latitude ?? 37.0, main?.Zoom ?? 4, 0, 0);
+				}
+				ApplyNativeCamera(view, _nativeCamera);
 				view.CameraChanged += OnNativeCameraChanged;
 
 				await OpenNativeSourceAsync(view);
@@ -185,6 +129,22 @@ namespace Anvil
 				StartNativeInspect(view);
 				StartNativeClicks(view);
 				_logger.LogInformation("Map engine: NativeMaps ready. {Status}", ViewModel.MapEngine.Status);
+
+				// MAP READY, once per run: the view models' map-ready fan-out (overlays, the home radar, a restored state).
+				// The page's 'mapReady' message used to fire this; the native view is the map now.
+				if (!_mapReadyFired)
+				{
+					_mapReadyFired = true;
+					LaunchTiming.Mark("map view");
+#if DEBUG
+					// DEV-ONLY UI-thread heartbeat (perf.ui): is input to the map delayed on THIS thread? Grep perf.ui.
+					UiThreadProbe.Start();
+#endif
+					FrameNativeRestoredState(view);
+					await ViewModel.OnMapsReadyAsync();
+					LaunchTiming.Mark("map-ready");
+					LaunchTiming.LogMarks(_logger);
+				}
 			}
 			catch (Exception ex)
 			{
@@ -208,26 +168,6 @@ namespace Anvil
 			view.Zoom = camera.Zoom;
 			view.Bearing = camera.Bearing;
 			view.Pitch = camera.Pitch;
-		}
-
-		// The WebView page just reported ready. A native view that loaded before it (at launch) still has no camera: take the
-		// page's starting view now. (Not skipped when the native camera has moved since: the view raises CameraChanged on
-		// its first draw too, so that can't tell a user's pan from start-up, and map-ready comes within moments of launch.)
-		private async Task OnMapReadyForNativeMapAsync()
-		{
-			if (!_nativeCameraPending || NativeMapHost.View is not { } view) return;
-			try
-			{
-				if (await _mapService.GetCameraAsync() is not { } camera) return;
-				_nativeCameraPending = false;
-				ApplyNativeCamera(view, camera);
-				FrameNativeRestoredState(view);
-				_logger.LogInformation("Map engine: camera from MapLibre once ready {Camera}", camera);
-			}
-			catch (Exception ex)
-			{
-				_logger.LogWarning(ex, "Map engine: could not take MapLibre's camera at map-ready");
-			}
 		}
 
 		private void OnNativeMapViewUnloaded(object sender, RoutedEventArgs e)

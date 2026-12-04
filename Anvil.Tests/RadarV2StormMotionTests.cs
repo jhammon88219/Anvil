@@ -11,7 +11,7 @@ namespace Anvil.Tests
 {
 	/// <summary>
 	/// Radar cutover phase 1: the storm motion must be V1's (radar-decode.js decodeVwp and its helpers, run under Node.js by
-	/// tools/radar-v2-key/vwp.mjs and bunkers.mjs). The expected numbers below are V1's own output. Every real volume at
+	/// Archive/RadarEngineV1/tools/radar-v2-key/vwp.mjs and bunkers.mjs). The expected numbers below are V1's own output. Every real volume at
 	/// hand is too shallow for a motion, so the Bunkers and mean-wind tiers are checked on hand-built profiles (bunkers.mjs)
 	/// and the real files check each cut's rings and the diagnostics text. With ANVIL_V1_VELOCITY_KEYS pointing at the
 	/// harness's output folder, every *.vwp.json there is compared ring by ring as well (including whole volumes copied to

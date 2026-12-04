@@ -170,7 +170,7 @@ namespace Anvil
 		// A list row: fly there (zooming in to 9 at most, never out) and open the report's card, as a click on its dot.
 		private void OnStormReportFocusRequestedForNativeMap(object? sender, StormReportItem report)
 		{
-			if (!ViewModel.MapEngine.IsNativeMaps || NativeMapHost.View is not { } view) return;
+			if (NativeMapHost.View is not { } view) return;
 			if (!double.IsFinite(report.Lon) || !double.IsFinite(report.Lat)) return;
 			var at = new GeoPoint(report.Lon, report.Lat);
 			view.GlideTo(WebMercator.ToWorld(at), Math.Max(view.Zoom, NativeReportFocusZoom), TimeSpan.FromMilliseconds(900));

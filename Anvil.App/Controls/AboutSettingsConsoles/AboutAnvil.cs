@@ -14,9 +14,6 @@ namespace Anvil.Controls.AboutSettingsConsoles
 		public const string IssuesUrl = SourceUrl + "/issues";
 		public const string LicenseUrl = SourceUrl + "/blob/master/LICENSE.txt";
 
-		/// <summary>The MapLibre GL JS build in Assets/Map/vendor/maplibre-gl.js. ⚠️ Change it with the vendor file.</summary>
-		public const string MapLibreVersion = "5.21.1";
-
 		/// <summary>The installed package's version ("1.0.0.0"), or "—" when there's no package identity.</summary>
 		public static string Version { get; } = ReadVersion();
 
@@ -30,12 +27,12 @@ namespace Anvil.Controls.AboutSettingsConsoles
 		/// <summary>The Windows App SDK runtime the app is running on, or "—".</summary>
 		public static string WindowsAppSdk { get; } = ReadWindowsAppSdk();
 
-		/// <summary>The WebView2 runtime that draws the map, or "—".</summary>
-		public static string WebView2 { get; } = ReadWebView2();
+		/// <summary>What draws the map: NativeMaps, built into Anvil (the WebView2 + MapLibre page was archived 2026-12-04).</summary>
+		public const string MapEngine = "NativeMaps (built in)";
 
 		/// <summary>Every line of "This copy", for a bug report (the plate's Copy details).</summary>
 		public static string Details =>
-			$"Anvil {Version} ({BuildKind})\nWindows App SDK {WindowsAppSdk}\nWebView2 {WebView2}\nMapLibre GL JS {MapLibreVersion}\n" +
+			$"Anvil {Version} ({BuildKind})\nWindows App SDK {WindowsAppSdk}\nMap engine {MapEngine}\n" +
 			$"Windows {Environment.OSVersion.Version}";
 
 		private static string ReadVersion()
@@ -52,12 +49,6 @@ namespace Anvil.Controls.AboutSettingsConsoles
 		{
 			try { return Microsoft.Windows.ApplicationModel.WindowsAppRuntime.RuntimeInfo.AsString; }
 			catch (Exception ex) { Debug.WriteLine($"[about] Windows App SDK version: {ex.Message}"); return "—"; }
-		}
-
-		private static string ReadWebView2()
-		{
-			try { return Microsoft.Web.WebView2.Core.CoreWebView2Environment.GetAvailableBrowserVersionString() ?? "—"; }
-			catch (Exception ex) { Debug.WriteLine($"[about] WebView2 version: {ex.Message}"); return "—"; }
 		}
 
 		/// <summary>

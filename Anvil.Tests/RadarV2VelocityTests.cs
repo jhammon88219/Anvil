@@ -17,7 +17,7 @@ namespace Anvil.Tests
 	/// needs no large key files.
 	/// </summary>
 	/// <remarks>
-	/// To see WHERE a mismatch is, regenerate the key with the Node harness (tools/radar-v2-key/make-key.ps1)
+	/// To see WHERE a mismatch is, regenerate the key with the Node harness (Archive/RadarEngineV1/tools/radar-v2-key/make-key.ps1)
 	/// and point ANVIL_V1_VELOCITY_KEYS at its output folder: the test then compares gate by gate and reports the first
 	/// differences instead of only a hash.
 	/// </remarks>
@@ -115,7 +115,7 @@ namespace Anvil.Tests
 
 		/// <summary>
 		/// SRV at a fixed storm motion (15 m/s toward 230 deg), as V1's buildSrv makes it. The key is V1's value grid (the
-		/// Inspector's Int16 grid, round(SRV x 10), built from the very array buildSrv draws), from tools/radar-v2-key/srv.mjs.
+		/// Inspector's Int16 grid, round(SRV x 10), built from the very array buildSrv draws), from Archive/RadarEngineV1/tools/radar-v2-key/srv.mjs.
 		/// </summary>
 		[Theory]
 		[InlineData("KMLB_20260905_200222", "39B57E2BD4B7B4D3EB3420AC567581392A1C2D5CCF4537117C7CFDE29599694C")]

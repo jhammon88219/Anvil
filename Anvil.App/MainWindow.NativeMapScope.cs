@@ -10,8 +10,8 @@
 //     RANGE RULER            a cased spoke from the site (or you) to the ring, ticked by zoom, with a knob on the ring
 //                            (bearing only), a bead on the spoke (bearing and range) and a reading chip at the bead
 //
-// • WHAT: MapService.Scope (MapScopeMirror): the settings the page is sent, plus the site and reach the page's
-//   radar-scope.js reports as it draws (radar.js, which knows them, is sealed). No reach = no rings and no ruler.
+// • WHAT: MapService.Scope (MapScopeMirror): the scope settings, plus the site and reach radar engine V2 reports for the
+//   shown frame (MainWindow.NativeMapRadarReports.cs). No reach = no rings and no ruler.
 // • GEOMETRY: RadarScope (rings, labels, handle) and RangeRuler (spoke, ticks, chip) in Anvil.Core, ports of the two
 //   scripts in the site's own equirectangular frame, so the rings land where the page's do. The ruler's ticks depend on
 //   the zoom, so its geometry is rebuilt as the camera moves (only when the scale really changed).
@@ -19,8 +19,7 @@
 //   put back on its track (the ring, the spoke). The label handle's bearing is saved when the drag ends, as the page's.
 // • ORDER: over the overlays, under the labels and the state mask (the page puts them just above the radar).
 // • NOT YET: the fades between looks, the outline's slight blur, the labels' letter spacing; dashes restart at tile
-//   edges. The label handle's new bearing is not sent back to the page (the page keeps the old one until the next look
-//   change), as the view model does not push it.
+//   edges.
 
 using System;
 using System.Collections.Generic;
@@ -84,7 +83,6 @@ namespace Anvil
 				if (DispatcherQueue.HasThreadAccess) change();
 				else DispatcherQueue.TryEnqueue(() => change());
 			};
-			_router.ScopeReachReported += (refl, vel, lat, lon) => scope.SetReach(refl, vel, lat, lon);
 			scope.PropertyChanged += OnNativeScopeChanged;
 			NativeMapHost.Scope = _nativeScopeOverlay;
 			NativeMapHost.ScopeHandleDragged += OnNativeScopeHandleDragged;

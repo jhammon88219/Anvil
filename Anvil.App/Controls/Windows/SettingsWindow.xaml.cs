@@ -436,16 +436,6 @@ namespace Anvil.Controls.Windows
 		public static readonly DependencyProperty SweepVmProperty =
 			DependencyProperty.Register(nameof(SweepVm), typeof(SiteSweepViewModel), typeof(SettingsWindow), new PropertyMetadata(null));
 
-		/// <summary>The dealias-validation engine for the dev tab. NULL in Release.</summary>
-		public RadarValidationViewModel? ValidationVm
-		{
-			get => (RadarValidationViewModel?)GetValue(ValidationVmProperty);
-			set => SetValue(ValidationVmProperty, value);
-		}
-
-		public static readonly DependencyProperty ValidationVmProperty =
-			DependencyProperty.Register(nameof(ValidationVm), typeof(RadarValidationViewModel), typeof(SettingsWindow), new PropertyMetadata(null));
-
 		/// <summary>DEV-ONLY load-time seeding run; null in Release (the Dev tab is never loaded there).</summary>
 		public LoadTimeSeedingViewModel? SeedVm
 		{
@@ -458,9 +448,6 @@ namespace Anvil.Controls.Windows
 
 		/// <summary>Raised when the dev tab asks to show a finished site-sweep report.</summary>
 		public event EventHandler<SweepReport>? SweepReportRequested;
-
-		/// <summary>Raised when the dev tab asks to show a finished dealias-validation report.</summary>
-		public event EventHandler<RadarValidationReport>? ValidationReportRequested;
 
 		// The strip's content. Glyphs are Segoe Fluent codepoints — ⚠️ verify one by RENDERING it in the real
 		// font before swapping; a wrong codepoint ships as an empty box.
@@ -533,8 +520,6 @@ namespace Anvil.Controls.Windows
 				_persistedDevTab = tab;
 				Persist(tab, "dev");
 			}
-			tab.SweepReportRequested += (_, report) => SweepReportRequested?.Invoke(this, report);
-			tab.ValidationReportRequested += (_, report) => ValidationReportRequested?.Invoke(this, report);
-		}
+			tab.SweepReportRequested += (_, report) => SweepReportRequested?.Invoke(this, report);		}
 	}
 }

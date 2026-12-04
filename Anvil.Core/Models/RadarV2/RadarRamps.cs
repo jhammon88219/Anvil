@@ -33,14 +33,15 @@ namespace Anvil.Models
 	}
 
 	/// <summary>
-	/// RADAR ENGINE V2: the radar colour scales, read at run time from V1's GENERATED radar-ramp-tables.js (its TABLES
-	/// object is JSON), so there is still one source for every radar colour. Reading the file is not an edit to V1.
+	/// RADAR ENGINE V2: the radar colour scales, read at run time from the GENERATED Assets/Radar/radar-ramp-tables.js
+	/// (its TABLES object is JSON; tools/make_radar_ramp_catalog.py writes it), so there is one source for every radar colour.
+	/// The file sat in V1's map page until V1 was archived (2026-12-04); its JavaScript-module shape is kept from then.
 	/// </summary>
 	public static class RadarRamps
 	{
 		/// <summary>
-		/// Which official variant each product draws with: a COPY of RAMP_STYLE in radar-ramps.js (V1, fenced), kept
-		/// here because that choice is code there, not data. Spectrum width is V1's own design and comes with its phase.
+		/// Which official variant each product draws with: copied from RAMP_STYLE in V1's radar-ramps.js (now in
+		/// Archive/RadarEngineV1), because that choice was code there, not data. Spectrum width is V1's own design.
 		/// </summary>
 		public static IReadOnlyDictionary<string, string> Styles { get; } = new Dictionary<string, string>
 		{
@@ -139,7 +140,7 @@ namespace Anvil.Models
 		}
 
 		/// <summary>
-		/// Spectrum width's ramp: V1's OWN design, a COPY of SPECTRUM_WIDTH_RAMP in radar-ramps.js (fenced), because the
+		/// Spectrum width's ramp: V1's OWN design, copied from SPECTRUM_WIDTH_RAMP in V1's radar-ramps.js (archived), because the
 		/// official table's mapping could not be verified (see the note there). Smooth, 0 to 14 m/s, clamped at the ends.
 		/// </summary>
 		public static RadarRamp SpectrumWidth { get; } = new("sw", "Spectrum Width", "m/s", 0, 14,

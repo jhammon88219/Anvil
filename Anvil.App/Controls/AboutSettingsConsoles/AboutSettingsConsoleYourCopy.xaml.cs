@@ -17,7 +17,7 @@ namespace Anvil.Controls.AboutSettingsConsoles
 
 		public string WindowsAppSdk => AboutAnvil.WindowsAppSdk;
 
-		public string MapEngine => $"WebView2 {AboutAnvil.WebView2} · MapLibre GL JS {AboutAnvil.MapLibreVersion}";
+		public string MapEngine => AboutAnvil.MapEngine;
 
 		public string LogsPath => StorageService.LogsDirectory;
 

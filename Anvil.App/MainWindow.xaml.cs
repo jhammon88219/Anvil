@@ -3,7 +3,6 @@ using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Extensions.Logging;
-using Microsoft.Web.WebView2.Core;
 using Anvil.Models;
 using Anvil.Services;
 using Anvil.Controls.Composites;
@@ -23,17 +22,13 @@ using Windows.UI.ViewManagement;
 
 namespace Anvil
 {
-	public sealed partial class MainWindow : Window, IMapView
+	public sealed partial class MainWindow : Window
 	{
 		public MapViewModel ViewModel { get; }
 
 		/// <summary>DEV-ONLY site-sweep engine. Non-null only in Debug builds (see the ctor). Handed to the
 		/// Settings window, whose Dev tab exists only in Debug.</summary>
 		public SiteSweepViewModel? SweepVm { get; }
-
-		/// <summary>DEV-ONLY velocity-dealias validation engine (fixed-corpus regression scorer). Non-null
-		/// only in Debug builds. Handed to the Settings window's Debug-only Dev tab.</summary>
-		public RadarValidationViewModel? ValidationVm { get; }
 
 		/// <summary>DEV-ONLY load-time seeding run. Non-null only in Debug builds; handed to the Dev tab.</summary>
 		public LoadTimeSeedingViewModel? SeedVm { get; }
@@ -196,8 +191,7 @@ namespace Anvil
 		private readonly RadarSiteMenu _siteMenu;
 		private RadarSiteMenuState? _siteMenuState; // the site the open menu is about
 
-		// The page's client px are the WebView's DIPs (default zoom), so the point needs no conversion. Shown at MapSurface
-		// (NATIVE-MAP, bolt-on): a hidden WebView can't place a menu, and the native host has the same origin.
+		// The point is in the native map host's DIPs, so it needs no conversion. Shown at MapSurface (the native host).
 		private void OnRadarSiteMenuRequested(string id, double x, double y)
 		{
 			var state = _siteMenu.Describe(id);
@@ -402,7 +396,7 @@ namespace Anvil
 		// its strip (and never constructs its body) in Release.
 
 		// ===== Pane notches =====
-		// The overlay grid in MainWindow.xaml has to line its cells up with the page's pane rects, so both
+		// The overlay grid in MainWindow.xaml has to line its cells up with the map's pane rects, so both
 		// sides take the groove width from the same constant and the placement from PaneLayoutInfo.CellOf.
 		// x:Bind functions rather than VM properties: this is view geometry, so it stays in the view and
 		// Anvil.Core keeps no notion of grid cells.
@@ -436,8 +430,7 @@ namespace Anvil
 			IsNotchShown(selectorsVisible, hasSite, modelDrawing) ? 1 : 0;
 
 		/// <summary>
-		/// A temporal pane shows while its pane flag is set (MapViewModel; never past its mode). Also the WebView map's
-		/// visibility (MapEngineViewModel.ShowsWebMap).
+		/// A temporal pane shows while its pane flag is set (MapViewModel; never past its mode).
 		/// </summary>
 		public Visibility PaneVisibility(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
 
@@ -700,39 +693,6 @@ namespace Anvil
 			}
 		}
 
-		// LIVE MAP FILE SWITCH: the map in use (ISettingsService.MapDataFolder + MapDataFileName) changed — re-point the
-		// mapdata host at its folder, then have the page swap the archive behind the styles' name (map.js setMapFile).
-		// A folder that doesn't exist is left unmapped (the map draws blank, exactly as a missing file at launch would).
-		private void OnMapFileSettingChanged(object? sender, PropertyChangedEventArgs e)
-		{
-			if (e.PropertyName is not (nameof(AppSettings.BasemapFilePath) or nameof(AppSettings.MapDataFolder))) return;
-			// INLINE when already on the UI thread: Settings → Basemap's Delete lets go of the map in use and THEN deletes it.
-			if (DispatcherQueue.HasThreadAccess) SwitchMapFile();
-			else DispatcherQueue.TryEnqueue(SwitchMapFile);
-		}
-
-		private void SwitchMapFile()
-		{
-			var folder = _settingsService.MapDataFolder;
-			var file = _settingsService.MapDataFileName;
-			if (string.Equals(folder, WebViewEnvironment.LaunchMapDataFolder, StringComparison.OrdinalIgnoreCase)
-				&& string.Equals(file, WebViewEnvironment.LaunchMapDataFile, StringComparison.OrdinalIgnoreCase)) return;
-			try
-			{
-				var core = MainMapWebView.CoreWebView2;
-				core.ClearVirtualHostNameToFolderMapping("mapdata");
-				if (Directory.Exists(folder)) core.SetVirtualHostNameToFolderMapping("mapdata", folder, CoreWebView2HostResourceAccessKind.Allow);
-				WebViewEnvironment.LaunchMapDataFolder = folder;
-				WebViewEnvironment.LaunchMapDataFile = file;
-				_ = _mapService.SetMapFileAsync(file);
-				_logger.LogInformation("Map file switched live to {File} in {Folder}", file, folder);
-			}
-			catch (Exception ex)
-			{
-				_logger.LogError(ex, "Live map file switch to {File} failed", file);
-			}
-		}
-
 		// (The Map tab's offline-folder Browse… — and its FolderPicker here — went with that tab, 2026-11-16: the same
 		// choice lives on Settings → Basemap, whose own pickers are BasemapPickers.)
 
@@ -747,48 +707,15 @@ namespace Anvil
 			await dialog.ShowAsync();
 		}
 
-		// Opens the dealias-validation results pop-up (Save / Close). Raised by the dev window on
-		// run completion or its Report button.
-		private async void OnValidationReportRequested(object? sender, RadarValidationReport report)
-		{
-			var dialog = new ValidationReportDialog(report, WinRT.Interop.WindowNative.GetWindowHandle(this))
-			{
-				XamlRoot = Content.XamlRoot,
-			};
-			await dialog.ShowAsync();
-		}
-
-		// Routes JS→C# WebView2 messages to the view models + diagnostics (owns the map-ready latch).
-		private readonly WebMessageRouter _router;
-
-		// Drives the map (JS command strings via IMapView). Kept so the host can push chrome/theme
-		// concerns to the page (e.g. the OS accent for the radar-site halo) outside the view models.
+		// The map service: the mirrors the native map draws from (markers, outlooks, scope, model field, radar).
 		private readonly IMapService _mapService;
 
-		// Watches for OS accent-color / light-dark changes so the radar-site status halo re-tints live,
-		// the same way the OverlayBar's accent drop-shadow does. Field so it isn't garbage-collected.
-		private readonly UISettings _uiSettings = new();
-
-		// True once the page has posted map-ready; gates the accent push (the shim + page must exist).
-		private bool _webReady;
-
-		// SPC outlook data layer (fetch + cache of severe/fire-weather GeoJSON). Kept
-		// here because MainWindow owns the WebView2 host mapping for its cache folder.
+		// The data layers whose on-disk caches the native map's layers read their files from (the NativeMap*.cs
+		// partials turn a cache URL into a path under the service's CacheDirectory).
 		private readonly ISpcOutlookService _spcOutlookService;
-
-		// SPC watch-box data layer (fetch + cache of active watch GeoJSON). Same reason —
-		// MainWindow owns the WebView2 host mapping for its cache folder.
 		private readonly ISpcWatchService _spcWatchService;
-
-		// Storm-based warning data layer (fetch + cache of active Tornado / Severe Thunderstorm warning
-		// polygons). Same reason — MainWindow owns the WebView2 host mapping for its cache folder.
 		private readonly IWarningService _warningService;
-
-		// SPC storm-report data layer (fetch + cache of Tornado / Wind / Hail verification points). Same
-		// reason — MainWindow owns the WebView2 host mapping for its cache folder.
 		private readonly IStormReportService _stormReportService;
-
-		// NWS damage surveys (DAT tornado polygons / tracks / points) — same reason, its cache folder.
 		private readonly IDamageSurveyService _damageSurveyService;
 		private readonly IStormCellService _stormCellService;
 		private readonly IPastAlertService _pastAlertService;
@@ -796,25 +723,22 @@ namespace Anvil
 		private readonly ITropicalService _tropicalService;
 		private readonly IHrrrService _hrrrService;
 
-		// Level II radar data layer (fetch + cache of .V06 volumes). Kept here because
-		// MainWindow owns the WebView2 host mapping for its cache folder.
+		// Level II radar data layer (fetch + cache of .V06 volumes); radar engine V2 reads its volumes from the cache.
 		private readonly ILevel2RadarService _radarService;
 
-		// App settings (offline basemap folder, …). Read when mapping the "mapdata" WebView host.
+		// App settings (the offline basemap folder and file the native map opens, …).
 		private readonly ISettingsService _settingsService;
 
 		// Hosts each app-wide panel in its own OS window (multi-monitor). MainWindow registers each window
 		// with it after construction (below).
 		private readonly WindowManager _windows;
 
-		/// <summary>Serilog-backed log for this window. Its one job today is the WebView2 death report —
-		/// see <see cref="OnWebViewProcessFailed"/>.</summary>
+		/// <summary>Serilog-backed log for this window (launch timing, pane draws, the native map's reports).</summary>
 		private readonly ILogger<MainWindow> _logger;
 
 		public MainWindow(
 			MapViewModel viewModel,
 			MapService mapService,
-			WebMessageRouter router,
 			ISpcOutlookService spcOutlookService,
 			ISpcWatchService spcWatchService,
 			IWarningService warningService,
@@ -833,12 +757,11 @@ namespace Anvil
 			RadarSiteMenu siteMenu)
 		{
 			// The DI container (App.ConfigureServices) built the whole graph and injected it here; this
-			// window is just the composition ROOT that wires the WebView-coupled bits the container can't.
+			// window is just the composition ROOT that wires the view-coupled bits the container can't.
 			// ⚠️ ViewModel must be assigned BEFORE InitializeComponent — Maximize() below can make x:Bind
 			// evaluate synchronously, and a null ViewModel then silently breaks every binding.
 			ViewModel = viewModel;
 			_mapService = mapService;
-			_router = router;
 			_spcOutlookService = spcOutlookService;
 			_spcWatchService = spcWatchService;
 			_warningService = warningService;
@@ -854,11 +777,6 @@ namespace Anvil
 			_windows = windows;
 			_logger = logger;
 
-			// MapService needs THIS window as its IMapView (the seam that runs JS). The container couldn't
-			// pass it via ctor without a MainWindow↔MapService cycle, so attach now that both exist — well
-			// before InitializeComponent / mapReady, so no map command can run against a null view.
-			mapService.Attach(this);
-
 			// Start the dedicated radar diagnostics for this run: a per-launch JSONL event stream +
 			// a derived markdown report under a package-local Diagnostics/ folder (kept ~6 months under a
 			// size cap; see RadarDiagnostics). This is the primary tool for chasing intermittent radar issues.
@@ -871,22 +789,12 @@ namespace Anvil
 			// in Anvil.Core and ships with it, but is never constructed here in Release.)
 			SweepVm = new SiteSweepViewModel(ViewModel.Radar);
 
-			// DEV-ONLY velocity-dealias regression harness (fixed-corpus scorer). Same Debug-only lifetime
-			// as the sweep: driven through the map service (window.radarValidate) against the bundled corpus.
-			ValidationVm = new RadarValidationViewModel(_mapService, new RadarCorpusProvider());
-
 			// DEV-ONLY load-time seeding run: every built-in event × window × cold/warm into the (Debug-only) load-time log.
 			SeedVm = new LoadTimeSeedingViewModel(ViewModel.Radar, savedEventLibrary, _radarService, _mapService, ViewModel.LoadTimes);
 #endif
 
-			// Push the OS theme accent to the radar-site status halo once the page is ready, and re-push
-			// whenever the OS accent/theme changes — mirrors the OverlayBar's live-tinted accent shadow.
-			_router.MapReady += OnMapReadyAsync;
-			_uiSettings.ColorValuesChanged += OnColorValuesChanged;
-
 			// A map site key's chevron → its WinUI menu (SiteMenu, declared in MainWindow.xaml), under the key.
 			_siteMenu = siteMenu;
-			_router.RadarSiteMenuRequested += OnRadarSiteMenuRequested;
 
 			ExtendsContentIntoTitleBar = true;
 			InitializeComponent();
@@ -990,13 +898,11 @@ namespace Anvil
 					{
 						ViewModel = ViewModel,
 						SweepVm = SweepVm,
-						ValidationVm = ValidationVm,
 						SeedVm = SeedVm,
 					};
 					// Wired per-instance (the window's content is rebuilt each time it opens) so a finished
 					// dev run still pops its results dialog.
 					settings.SweepReportRequested += OnSweepReportRequested;
-					settings.ValidationReportRequested += OnValidationReportRequested;
 					return settings;
 				},
 				title: "Settings", anchor: WindowAnchor.Center,
@@ -1063,8 +969,6 @@ namespace Anvil
 			CaptionKey.IsMaximized =
 				(AppWindow.Presenter as OverlappedPresenter)?.State == OverlappedPresenterState.Maximized;
 
-			_ = InitializeMapAsync();
-
 			// Start the SPC outlook + watch background refresh loops (each owned by its own subsystem VM):
 			// the app stays usable offline from the existing cache while fresh data downloads, then
 			// keeps refreshing on a timer so a long-running session doesn't sit on stale data.
@@ -1099,30 +1003,9 @@ namespace Anvil
 			LaunchTiming.Mark("main window");
 		}
 
-		private async Task InitializeMapAsync()
-		{
-			// The page loads the currently-selected basemap directly (no flash to the
-			// default, then re-style). The view model's default is Data Viz Black.
-			// ⚠️ The full URL, not a file name: an imported style is on a different virtual host, and the
-			// model is the one place that knows which (see MapStyle.Url).
-			var styleUrl = ViewModel.SelectedStyle?.Url ?? "https://mapassets/style.json";
-			var main = ViewModel.MainRegion;
-			await InitializeWebViewAsync(MainMapWebView, BuildMapUrl(main, main?.Zoom ?? 4, styleUrl, ViewModel.StateIso.IsConusIsolated,
-				ViewModel.IsOnlineTilesActive, ViewModel.OnlineTilesUrl, ViewModel.SelectedTheme.Id, _settingsService.MapDataFileName));
-		}
-
-		// Builds the page URL for the map: framed at the given center/zoom, on the given
-		// basemap. The page posts 'mapReady' once its MapLibre map's 'load' fires.
-		// `conus` = the launch CONUS-mask default, so the page can apply the mask on first load (before it
-		// reveals) instead of waiting for the host round-trip — otherwise the world basemap flashes first.
-		// `onlineTiles`/`tilesUrl` = the basemap tile source, passed the same way and for the same reason as
-		// `conus`: the page builds its FIRST map on the right source instead of loading the offline basemap
-		// and then re-styling onto the online one (a visible reload of every tile at launch).
 		// The WinUI half of a theme change: the palette every system brush resolves against, pushed to this
-		// window's tree, to any panel window already open, and to the WebView's pre-paint ground.
-		// ⚠️ THE PAGE'S OWN CHROME IS NOT HERE. That travels as one IMapService.ApplyThemeAsync command from
-		// the view model, because the page needs the palette set before it re-adds its layers. Splitting the
-		// push across two owners is deliberate — each writes only what it can address.
+		// window's tree and to any panel window already open. (The map's own colours come from the NativeMaps
+		// theme the view model hands the native view.)
 		private void ApplyAppTheme()
 		{
 			var theme = ViewModel.SelectedTheme;
@@ -1135,236 +1018,6 @@ namespace Anvil
 			// ⚠️ A panel window is its own top-level XAML tree and takes its palette once, when it opens —
 			// nothing propagates a later change, so open ones have to be told.
 			_windows.ApplyOwnerTheme();
-
-			// Only ever seen in the gap before the page paints, and on a dead renderer — but on a dead
-			// renderer it is the whole window, so it should at least be the right color.
-			if (MainMapWebView?.CoreWebView2 is not null)
-			{
-				MainMapWebView.DefaultBackgroundColor = ParseGroundColor(theme.GroundColor);
-			}
-		}
-
-		// "#RRGGBB" (the form the map theme sheets use, so the two halves of the ground color read alike) → a Color.
-		// ⚠️ Falls back to BLACK rather than throwing: this runs on the WebView bootstrap, and a malformed
-		// value should cost a slightly-wrong flash frame, never the map.
-		private static Windows.UI.Color ParseGroundColor(string hex)
-		{
-			if (!string.IsNullOrWhiteSpace(hex) && hex.TrimStart('#').Length == 6
-				&& int.TryParse(hex.TrimStart('#'), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var rgb))
-			{
-				return Microsoft.UI.ColorHelper.FromArgb(255, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
-			}
-
-			return Microsoft.UI.Colors.Black;
-		}
-
-		// `themeId` = the chrome palette, passed for exactly the same reason as `conus` and the tile source:
-		// --anvil-ground IS the page's background, so a post-ready push would flash the other theme's ground
-		// before the map paints.
-		// `mapFile` = the offline map file in the mapdata folder (map setup's in-use file, or usa_full.pmtiles). Every bundled
-		// style names usa_full.pmtiles; the page serves this file under that name (map.js, "mapfile").
-		private static string BuildMapUrl(MapRegion? region, double zoom, string styleUrl, bool conus,
-			bool onlineTiles, string tilesUrl, string themeId, string mapFile)
-		{
-			var lng = region?.Longitude ?? -95.5;
-			var lat = region?.Latitude ?? 37.0;
-			return "https://mapassets/map.html" +
-				"?interactive=true" +
-				$"&style={Uri.EscapeDataString(styleUrl)}" +
-				$"&lng={lng.ToString(CultureInfo.InvariantCulture)}" +
-				$"&lat={lat.ToString(CultureInfo.InvariantCulture)}" +
-				$"&zoom={zoom.ToString(CultureInfo.InvariantCulture)}" +
-				$"&conus={(conus ? "true" : "false")}" +
-				$"&tiles={(onlineTiles ? "online" : "offline")}" +
-				$"&tilesUrl={Uri.EscapeDataString(tilesUrl ?? "")}" +
-				$"&theme={Uri.EscapeDataString(themeId ?? "")}" +
-				$"&mapfile={Uri.EscapeDataString(mapFile ?? "")}"
-#if DEBUG
-				// DEV-ONLY: arms the pan frame-time probe (Assets/Map/js/perf-probe.js). map.js imports
-				// that module only when this param is present, so a Release page never fetches it and
-				// pays nothing. It is a URL param for the same reason `theme` is — the page has to know
-				// before it builds its first map, and JS has no #if DEBUG of its own.
-				+ "&perf=1"
-#endif
-				;
-		}
-
-		private async Task InitializeWebViewAsync(WebView2 webView, string url)
-		{
-			// The theme's ground, so there's no flash before the page (and MapLibre) paint.
-			// ⚠️ This is ALSO what a DEAD renderer paints — see OnWebViewProcessFailed.
-			// ⚠️ The page paints the same color from --anvil-ground in styles/themes/. C# can't read the page's
-			// CSS, so the value is written in both places and AppTheme.GroundColor is the C# half.
-			webView.DefaultBackgroundColor = ParseGroundColor(ViewModel.SelectedTheme.GroundColor);
-
-			// ⚠️ The SHARED environment (forced sRGB, see WebViewEnvironment) — the Settings preview runs in it too,
-			// and a second WebView2 with different options fails to create.
-			await webView.EnsureCoreWebView2Async(await WebViewEnvironment.GetAsync());
-			LaunchTiming.Mark("browser");
-
-			// Drop a cached copy of the page's files from an earlier build before anything loads (see the remarks).
-			await WebViewEnvironment.EnsureFreshMapAssetsAsync(webView.CoreWebView2);
-
-			// The WebView2 death report. Subscribed FIRST, before any host mapping or navigation, so a
-			// failure during startup is caught too.
-			webView.CoreWebView2.ProcessFailed += OnWebViewProcessFailed;
-
-			// Map each virtual host → local folder so the page can fetch everything offline, same-origin:
-			//   mapassets  → bundled MapLibre style/glyphs/sprites/libraries
-			//   mapdata    → the user-configured (external, ~29 GB) basemap PMTiles folder
-			//   spcoutlooks/spcwatches/warnings/stormreports/damagesurveys/stormcells/pastalerts/discussions/radarlevel2 → the services' on-disk caches
-			// Services own their cache folders; MainWindow owns the WebView2 mappings.
-			var hostFolders = new (string Host, string Folder)[]
-			{
-				("mapassets", Path.Combine(AppContext.BaseDirectory, "Assets", "Map")),
-				("mapdata", _settingsService.MapDataFolder),
-				(SpcOutlookService.CacheHostName, _spcOutlookService.CacheDirectory),
-				(SpcWatchService.CacheHostName, _spcWatchService.CacheDirectory),
-				(WarningService.CacheHostName, _warningService.CacheDirectory),
-				(StormReportService.CacheHostName, _stormReportService.CacheDirectory),
-				(DamageSurveyService.CacheHostName, _damageSurveyService.CacheDirectory),
-				(StormCellService.CacheHostName, _stormCellService.CacheDirectory),
-				(PastAlertService.CacheHostName, _pastAlertService.CacheDirectory),
-				(MesoDiscussionService.CacheHostName, _discussionService.CacheDirectory),
-				(TropicalService.CacheHostName, _tropicalService.CacheDirectory),
-				(HrrrService.CacheHostName, _hrrrService.CacheDirectory),
-				(Level2RadarService.CacheHostName, _radarService.CacheDirectory),
-			};
-			WebViewEnvironment.LaunchMapDataFolder = _settingsService.MapDataFolder; // the preview maps the same one
-			WebViewEnvironment.LaunchMapDataFile = _settingsService.MapDataFileName; // …and reads the same file
-			foreach (var (host, folder) in hostFolders)
-			{
-				webView.CoreWebView2.SetVirtualHostNameToFolderMapping(
-					host, folder, CoreWebView2HostResourceAccessKind.Allow);
-			}
-			// From here a change of the map IN USE (Use, a finished download, a delete, the Map tab's folder) is drawn live.
-			_settingsService.Settings.PropertyChanged += OnMapFileSettingChanged;
-
-#if DEBUG
-			// DEV-ONLY: serve the fixed velocity-dealias corpus (Assets/RadarCorpus, Debug-only Content) so
-			// window.radarValidate can fetch each volume same-origin. Not mapped in Release (the folder
-			// isn't bundled there and the harness is unreachable).
-			webView.CoreWebView2.SetVirtualHostNameToFolderMapping(
-				Services.RadarCorpusProvider.CorpusHostName, Services.RadarCorpusProvider.CorpusDirectory,
-				CoreWebView2HostResourceAccessKind.Allow);
-#endif
-
-			webView.CoreWebView2.WebMessageReceived += _router.OnWebMessageReceived;
-#if DEBUG
-			// DEV-ONLY UI-thread heartbeat (perf.ui) — is input to the map delayed on THIS thread? Grep perf.ui.
-			UiThreadProbe.Start(webView.CoreWebView2);
-#endif
-			webView.Source = new Uri(url);
-			LaunchTiming.Mark("navigate");
-		}
-
-		/// <summary>
-		/// The WebView2 process died. PURE INSTRUMENTATION — it reports and does not recover.
-		/// </summary>
-		/// <remarks>
-		/// ⚠️ THIS IS THE "ENTIRE MAP WENT BLACK" EVENT, and until it existed the failure was invisible.
-		/// The renderer dying leaves the app itself perfectly healthy — C# keeps running, the bar and the pane
-		/// notches keep drawing, the refresh loops keep logging — while the WebView paints its
-		/// <c>DefaultBackgroundColor</c>, which is deliberately BLACK (the no-white-flash choice above). So the
-		/// symptom is a black rectangle where the map was, with working WinUI chrome around it, and nothing
-		/// anywhere said why.
-		/// <para>Observed 2026-09-03 on a 26-frame PastCast replay: the radar JSONL's JS event stream stopped
-		/// dead mid-<c>fullPrefetch</c> while Serilog kept writing for another ~10 s. Diagnosing that took
-		/// cross-referencing two logs by timestamp; this handler makes it one line. Suspected cause is renderer
-		/// memory (a fully-built 26-frame legacy-volume loop retains ~2.1 GB of gate geometry — see
-		/// <c>docs/app-notes.md</c>), which <see cref="CoreWebView2ProcessFailedKind"/> +
-		/// <c>ExitCode</c> will confirm or refute the next time it happens.</para>
-		/// <para>⚠️ Logged at CRITICAL: the app is alive but its entire map surface is gone, which is as bad as
-		/// a crash from where the user sits. It ALSO writes into the radar diagnostics stream, because that is
-		/// the timeline the JS events stop in — the death marker belongs in the same file as the last frame
-		/// event, not only in the Serilog file.</para>
-		/// <para>⚠️ It does NOT reload the WebView. <c>ProcessFailed</c> IS the hook a recovery would hang off,
-		/// but recovering means re-running the whole bootstrap (host mappings, navigation, then every overlay
-		/// re-added through <c>reAddAll</c>, panes and radar loop included) and deciding what happens to the
-		/// loop that was on screen. That is a feature, not instrumentation; keep them separate so this handler
-		/// can never be the thing that breaks.</para>
-		/// </remarks>
-		private void OnWebViewProcessFailed(object? sender, CoreWebView2ProcessFailedEventArgs e)
-		{
-			// Everything here is best-effort and defensive: we are already in a failure path, and a throw from
-			// a diagnostic handler would replace a legible report with an unhandled exception.
-			var kind = "unknown";
-			var reason = "unknown";
-			var exitCode = -1;
-			var process = string.Empty;
-			var frames = 0;
-			try { kind = e.ProcessFailedKind.ToString(); } catch { /* best effort */ }
-			try { reason = e.Reason.ToString(); } catch { /* not populated for every kind */ }
-			try { exitCode = e.ExitCode; } catch { /* not populated for every kind */ }
-			try { process = e.ProcessDescription ?? string.Empty; } catch { /* not populated for every kind */ }
-			try { frames = e.FrameInfosForFailedProcess?.Count ?? 0; } catch { /* frame-only kinds */ }
-
-			_logger.LogCritical(
-				"WebView2 process failed: kind={Kind} reason={Reason} exitCode={ExitCode} process={Process} frames={Frames}. " +
-				"The map surface is now blank (DefaultBackgroundColor) while the app keeps running; it will NOT self-recover.",
-				kind, reason, exitCode, process, frames);
-
-			// Same event, into the radar stream — the JS events simply STOP at the moment of death, so this is
-			// the line that explains the end of that timeline.
-			Services.RadarDiagnostics.Log("app", "webview.processfailed",
-				("kind", kind), ("reason", reason), ("exitCode", exitCode),
-				("process", process), ("frames", frames));
-			Services.RadarDiagnostics.FlushAll(); // the renderer is gone; don't wait on the ~2 s flush timer
-		}
-
-		/// <summary>
-		/// IMapView seam: the ONLY place that touches WebView2 / ExecuteScriptAsync.
-		/// Valid only once the map's CoreWebView2 has initialized, and only until the window closes.
-		/// </summary>
-		/// <remarks>
-		/// ⚠️ The _isClosed check is the SECOND half of the shutdown story (MapViewModel.Shutdown is the
-		/// first): cancelling a loop stops the NEXT cycle, but a cycle already in flight still runs to its
-		/// end, and its end is usually a map push landing here. CoreWebView2 is NOT null at that point — it
-		/// is non-null and dead — so the guard above cannot catch it. Same reasoning as the notch-region
-		/// latch: after Closed, every WebView2 member is a projection over a torn-down object.
-		/// </remarks>
-		public async Task<string> RunScriptAsync(string javaScript)
-		{
-			if (_isClosed || MainMapWebView.CoreWebView2 is null)
-			{
-				return string.Empty;
-			}
-
-			return await MainMapWebView.CoreWebView2.ExecuteScriptAsync(javaScript);
-		}
-
-		// Map-ready: the page + its window.setRadarSiteAccent shim now exist, so push the accent.
-		private async Task OnMapReadyAsync()
-		{
-			_webReady = true;
-			ViewModel.MapEngine.IsPageReady = true; // NATIVE-MAP (bolt-on): the WebView may now be hidden while NativeMaps draws
-			await PushRadarSiteAccentAsync();
-			await OnMapReadyForNativeMapAsync(); // NATIVE-MAP (bolt-on): a native view built at launch takes the page's camera now
-		}
-
-		// OS accent/theme changed (fires on a background thread) — re-push on the UI thread so the
-		// radar-site halo tracks the system accent live, like the OverlayBar's accent drop-shadow.
-		private void OnColorValuesChanged(UISettings sender, object args) =>
-			DispatcherQueue?.TryEnqueue(() => { if (_webReady) _ = PushRadarSiteAccentAsync(); });
-
-		// Pushes the current theme-aware accent to the page as the "available" site-marker halo color.
-		private Task PushRadarSiteAccentAsync()
-		{
-			var (border, glow) = RadarSiteAccentCss();
-			return _mapService.SetRadarSiteAccentAsync(border, glow);
-		}
-
-		// The theme-aware accent read LIVE from UISettings (matching OverlayBar.AccentShadowColor): the
-		// lightened accent variant on dark, the darkened one on light, so the ring reads on either
-		// backdrop. Returns a CSS hex for the ring border + a soft rgba for its glow.
-		private (string border, string glow) RadarSiteAccentCss()
-		{
-			var theme = (Content as FrameworkElement)?.ActualTheme ?? ElementTheme.Dark;
-			var type = theme == ElementTheme.Light ? UIColorType.AccentDark1 : UIColorType.AccentLight2;
-			var c = _uiSettings.GetColorValue(type);
-			var border = $"#{c.R:X2}{c.G:X2}{c.B:X2}";
-			var glow = string.Format(CultureInfo.InvariantCulture, "rgba({0},{1},{2},0.55)", c.R, c.G, c.B);
-			return (border, glow);
 		}
 	}
 }

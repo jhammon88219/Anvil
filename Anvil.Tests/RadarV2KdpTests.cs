@@ -9,7 +9,7 @@ namespace Anvil.Tests
 {
 	/// <summary>
 	/// Radar engine V2 phase 5: KDP must be IDENTICAL to V1's (radar-decode.js kdpFromPhi, run under Node.js by
-	/// tools/radar-v2-key/kdp.mjs). Each case holds the SHA-256 of V1's exact values (int32 radials, int32 gates, then
+	/// Archive/RadarEngineV1/tools/radar-v2-key/kdp.mjs). Each case holds the SHA-256 of V1's exact values (int32 radials, int32 gates, then
 	/// float64 per gate, NaN written as JavaScript's). With ANVIL_V1_VELOCITY_KEYS pointing at the harness's output folder,
 	/// the test compares gate by gate and reports the first differences.
 	/// </summary>

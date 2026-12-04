@@ -13,11 +13,10 @@ namespace Anvil.Services
 	/// </summary>
 	public sealed class MapService : IMapService
 	{
-		// Set once at startup by the composition root (see Attach), not injected via the ctor: MainWindow
-		// IS the IMapView and also (transitively) depends on this service, so a ctor arg would be a
-		// container resolution cycle. Non-null before any map command runs (attach happens in MainWindow's
-		// ctor, long before mapReady).
-		private IMapView _mapView = null!;
+		// The MapLibre page this used to drive was archived with radar engine V1 (2026-12-04), so nothing attaches a view any
+		// more and every script command below goes to NoMapPage. The mirrors (Markers, Outlook, Scope, ModelField, Radar)
+		// are what the native map draws from. Pruning the dead script commands is the archive's follow-up pass.
+		private IMapView _mapView = NoMapPage.Instance;
 
 		public MapService() { }
 
@@ -377,62 +376,10 @@ namespace Anvil.Services
 			return RadarScript(Call("setRadarInspect", enabled));
 		}
 
-		/// <summary>
-		/// NATIVE-MAP (bolt-on), radar engine V2 (docs/radar-cutover-plan.md phase 5): whether the PAGE is the radar engine.
-		/// True with MapLibre picked. While the native map shows, V2 decodes, draws and reports instead, and the radar calls
-		/// above only update <see cref="Radar"/>: the page decodes nothing, so the two engines never run at once.
-		/// </summary>
-		public bool RadarOnPage { get; private set; } = true;
-
-		// A radar command for the page, sent only while the page is the radar engine.
-		private Task RadarScript(string script) => RadarOnPage ? _mapView.RunScriptAsync(script) : Task.CompletedTask;
-
-		/// <summary>
-		/// NATIVE-MAP (bolt-on), radar engine V2: hands the radar to the page (MapLibre picked) or takes it away (NativeMaps
-		/// picked). Taking it away empties the page's loop, so its decodes stop. Handing it back tells the page the whole loop
-		/// again from <see cref="Radar"/>, in the order V1 tells it: begin, the panes' products, the opacity, every frame, the
-		/// shown frame, the velocity prefetch, the storm motion and Inspect, then the paint watch V2 still had armed
-		/// (<paramref name="paintWatch"/>). The page then decodes and reports each frame as on any load; V1 takes a repeat
-		/// frame-ready as it takes the page's upgrades, which post one per decode too.
-		/// </summary>
-		public async Task SetRadarOnPageAsync(bool onPage, int? paintWatch = null)
-		{
-			if (onPage == RadarOnPage) return;
-			RadarOnPage = onPage;
-			if (!onPage)
-			{
-				await _mapView.RunScriptAsync(Call("setRadarInspect", false));
-				await _mapView.RunScriptAsync(Call("clearLevel2Radar"));
-				return;
-			}
-			if (Radar.Site is not { } site)
-			{
-				await _mapView.RunScriptAsync(Call("clearLevel2Radar"));
-				return;
-			}
-			await _mapView.RunScriptAsync(Call("radarBeginLoop", site.Latitude, site.Longitude, Radar.ExpectedFrames));
-			for (var pane = 0; pane < Radar.PaneProducts.Count; pane++)
-				await _mapView.RunScriptAsync(Call("setRadarProduct", pane, Radar.PaneProducts[pane]));
-			await _mapView.RunScriptAsync(Call("setRadarOpacity", Radar.Opacity));
-			for (var index = 0; index < Radar.Frames.Count; index++)
-			{
-				if (Radar.Frames[index] is { } url)
-					await _mapView.RunScriptAsync(Call("radarAddFrame", url, index));
-			}
-			if (Radar.ShownIndex >= 0)
-				await _mapView.RunScriptAsync(Call("radarShowFrame", Radar.ShownIndex));
-			if (Radar.VelocityPrefetch)
-				await _mapView.RunScriptAsync(Call("prefetchRadarVelocity"));
-			// The motion the loop last asked for: an external one as it was handed over, else the radar's own, worked out again.
-			if (Radar.ExternalStormMotion is { } m)
-				await _mapView.RunScriptAsync(Call("setStormMotion", m.SpeedMs, m.DirectionDeg, m.Source, m.Levels, m.TopM, m.Tier));
-			else if (Radar.StormMotionTilts.Count > 0)
-				await _mapView.RunScriptAsync(Call("computeStormMotion", System.Text.Json.JsonSerializer.Serialize(Radar.StormMotionTilts)));
-			if (Radar.Inspecting)
-				await _mapView.RunScriptAsync(Call("setRadarInspect", true));
-			if (paintWatch is { } watch)
-				await _mapView.RunScriptAsync(Call("watchRadarPaint", watch));
-		}
+		// A radar command for V1's page. Radar engine V2 is the only radar engine since V1 was archived (2026-12-04): the
+		// radar calls above update Radar, which V2 draws from, and the page they used to reach is gone. Kept as a no-op
+		// so the archive's follow-up pass can prune these calls in one place.
+		private static Task RadarScript(string script) => Task.CompletedTask;
 
 		// NATIVE-MAP (bolt-on): each ring / ruler call below also tells Scope (the native map's copy) before the page.
 		public Task SetRangeRulerAsync(bool enabled)
@@ -490,15 +437,8 @@ namespace Anvil.Services
 
 		public Task SetSelectedRadarSiteAsync(string? siteId)
 		{
+			// The native markers draw the selection from Markers; nothing else needs telling.
 			Markers.SetSelected(siteId);
-			var script = Call("setSelectedRadarSite", siteId ?? string.Empty);
-			if (RadarOnPage) return _mapView.RunScriptAsync(script);
-			// NATIVE-MAP (bolt-on), radar engine V2: the native markers above already show the selection. The page still
-			// hears it (it keeps the selection for a switch back to MapLibre) but is not waited for: hidden, it is a
-			// throttled background page, and V1 awaits this before a site click starts its load (0.1 to 0.4 s a click,
-			// measured 2026-12-02). Page scripts still run in the order they are sent.
-			_ = _mapView.RunScriptAsync(script).ContinueWith(static t => _ = t.Exception,
-				CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
 			return Task.CompletedTask;
 		}
 
@@ -623,18 +563,6 @@ namespace Anvil.Services
 			Markers.ClearPlace();
 			return _mapView.RunScriptAsync(Call("clearPlaceMarker"));
 		}
-
-		// Dev-only velocity-dealias validation harness. entriesJson is single-quoted and JSON.parsed in
-		// the shim (same pattern as the remap payload). The poll returns the progress global's JSON
-		// directly (ExecuteScriptAsync serializes the object) so the VM parses it without double-decoding.
-		public Task StartRadarValidationAsync(string entriesJson) =>
-			_mapView.RunScriptAsync(Call("radarValidate", entriesJson));
-
-		public Task<string> PollRadarValidationAsync() =>
-			_mapView.RunScriptAsync("(window.__anvilValidation||null)");
-
-		public Task CancelRadarValidationAsync() =>
-			_mapView.RunScriptAsync("if(window.__anvilValidation){window.__anvilValidation.cancel=true;}");
 
 		// PIPELINE CONSOLE (dev/diagnostic — safe to remove as a unit). Returns the snapshot object's JSON
 		// directly (ExecuteScriptAsync serializes it) so the VM parses it without double-decoding, or "null".

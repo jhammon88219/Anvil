@@ -6,13 +6,12 @@ using Anvil.ViewModels;
 namespace Anvil
 {
 	/// <summary>
-	/// What the menu a map site key's CHEVRON opens SAYS and DOES (radar-sites.js posts <c>radarSiteMenu</c> →
-	/// <see cref="WebMessageRouter.RadarSiteMenuRequested"/> → <see cref="MainWindow"/>). The menu ITSELF is
-	/// declared in MainWindow.xaml (<c>SiteMenu</c>, attached to the map WebView) — UI is defined before runtime,
+	/// What the menu a map site key's CHEVRON opens SAYS and DOES (the native site keys,
+	/// MainWindow.NativeMapSiteKeys.cs, open it through <see cref="MainWindow"/>). The menu ITSELF is
+	/// declared in MainWindow.xaml (<c>SiteMenu</c>, shown over the native map) — UI is defined before runtime,
 	/// never built during it — so this class holds no UI: <see cref="Describe"/> reads a site's state into a
 	/// <see cref="RadarSiteMenuState"/> for MainWindow to show, and the four actions are what its items do.
-	/// A real WinUI <see cref="MenuFlyout"/>, while the key itself stays HTML: ~160 keys must track the map every
-	/// frame, which only the page can do, but a menu opens once and doesn't follow anything.
+	/// A real WinUI <see cref="MenuFlyout"/>: a menu opens once and doesn't follow the map.
 	/// </summary>
 	/// <remarks>
 	/// <code>

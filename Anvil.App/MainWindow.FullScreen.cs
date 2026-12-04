@@ -23,11 +23,11 @@
 // • KEYS: F11 = a root KeyboardAccelerator (placement Hidden — else an "F11" tooltip pill floats over the map). Esc = the
 //   root's BUBBLING KeyDown, so a text box / flyout / dialog that handles Esc keeps it; it backs out ONE LEVEL (an open menu
 //   closes → focus in the bar goes back to the map and the bar hides → full screen ends). F10 (the Windows menu-bar key) =
-//   reveal + focus Atlas; tabbing into the hidden bar reveals it too. A focused MAP swallows keys (WebView2), so map.js
-//   forwards F11 / F10 / Escape as "hostKey" (WebMessageRouter.HostKeyPressed → OnFullScreenHostKey).
+//   reveal + focus Atlas; tabbing into the hidden bar reveals it too. (The WebView map used to swallow keys and forward
+//   them as "hostKey"; the native map is XAML, so its keys reach the root like any other control's.)
 //
-// BACK OUT = delete this file + every block tagged FULL-SCREEN (bolt-on) in MainWindow.xaml(.cs), WebMessageRouter.cs,
-// map.js and Primitives/SectionedComboBox.xaml.cs.
+// BACK OUT = delete this file + every block tagged FULL-SCREEN (bolt-on) in MainWindow.xaml(.cs) and
+// Primitives/SectionedComboBox.xaml.cs.
 using System;
 using System.Numerics;
 using System.Runtime.InteropServices;
@@ -66,7 +66,6 @@ namespace Anvil
 
 		private void InitFullScreen()
 		{
-			_router.HostKeyPressed += OnFullScreenHostKey;
 			RootGrid.KeyDown += OnRootKeyDownForFullScreen; // bubbling: only keys nothing below handled
 			_topBarTransition = TopChrome.TranslationTransition;
 			_topBarWatch = DispatcherQueue.CreateTimer();
@@ -374,26 +373,6 @@ namespace Anvil
 				return;
 			}
 			SetFullScreen(false);
-		}
-
-		// F11 / F10 / Escape pressed while the MAP had focus (map.js FULL-SCREEN keys; Escape only if the page didn't use it).
-		private void OnFullScreenHostKey(string key)
-		{
-			switch (key)
-			{
-				case "F11":
-					SetFullScreen(!_isFullScreen);
-					break;
-				case "F10":
-					RevealTopBarFromKeyboard();
-					break;
-				case "Escape":
-					if (_isFullScreen)
-					{
-						SetFullScreen(false);
-					}
-					break;
-			}
 		}
 
 		// The caption key's – and □ in full screen: □ leaves full screen; – leaves, then minimizes (FullScreenPresenter has no

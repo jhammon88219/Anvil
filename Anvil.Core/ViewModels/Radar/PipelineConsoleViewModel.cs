@@ -7,7 +7,10 @@
 // console card is open (IsOpen), touches no decode/render hot path, and drives no map state. Removal =
 // delete this file + the PIPELINE CONSOLE-tagged blocks elsewhere (grep "PIPELINE CONSOLE").
 //
-// Threading mirrors RadarValidationViewModel: IsOpen is set on the UI thread, so the poll loop starts and
+// NOTE: the WebView page it polled was archived (Archive/RadarEngineV1), so the poll now always reads "null";
+// this console is dead until it is pruned (a follow-up in Archive/RadarEngineV1/README.md).
+//
+// Threading: IsOpen is set on the UI thread, so the poll loop starts and
 // resumes on the UI thread (no ConfigureAwait(false)) — required, since it mutates WinUI-bound props and
 // calls the WebView (ExecuteScriptAsync is UI-thread only).
 using System;

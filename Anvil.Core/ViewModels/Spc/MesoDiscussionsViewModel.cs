@@ -190,7 +190,7 @@ namespace Anvil.ViewModels
 			Selected = Discussions[j];
 		}
 
-		/// <summary>A click on the map (discussions.js → WebMessageRouter): read the discussion under it.</summary>
+		/// <summary>A click on the map (MainWindow.NativeMapDiscussions.cs): read the discussion under it.</summary>
 		public void SelectByKey(string key)
 		{
 			var row = Discussions.FirstOrDefault(d => d.Discussion.Key == key);

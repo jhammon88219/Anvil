@@ -4,7 +4,7 @@
        ┌ Your copy ────────────────────────────────── [Copy details] ┐   ← HeaderEndContent: the title row's RIGHT edge
        │ Version           1.0.0.0 · Debug                            │
        │ Windows App SDK   2.1.3                                      │   ← AboutAnvil reads each, once, never throws ("—")
-       │ Map engine        WebView2 131.0 · MapLibre GL JS 5.21.1     │
+       │ Map engine        NativeMaps (built in)                      │
        │ Logs              %LocalAppData%\Anvil\Logs         [ Open ] │   ← StorageManagerFolderLauncher (package-aware)
        └──────────────────────────────────────────────────────────────┘
      Copy details and Open are both AboutKeyWidth (112) at the same right edge — one column. Rows 6 apart.
