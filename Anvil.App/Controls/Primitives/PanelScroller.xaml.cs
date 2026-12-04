@@ -45,6 +45,11 @@ namespace Anvil.Controls.Primitives
 			ApplyLane();
 		}
 
+		// Pane-build hunt (PartMeasureProbe): this scroller's first layout, logged; "list" = a ListView body.
+		private bool _measured;
+		protected override global::Windows.Foundation.Size MeasureOverride(global::Windows.Foundation.Size availableSize) =>
+			PartMeasureProbe.First(ref _measured, Body is ListViewBase ? "Scroller list" : "Scroller", () => base.MeasureOverride(availableSize));
+
 		/// <summary>The scrolled content. A <see cref="ListViewBase"/> body is scrolled by its OWN viewer.</summary>
 		public object? Body
 		{

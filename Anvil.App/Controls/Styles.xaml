@@ -882,6 +882,397 @@
         </Setter>
     </Style>
 
+    <!-- ───────────────────────────── CheckBox — EVERY CheckBox in the app (implicit) ─────────────────────────────
+         The stock CheckBox's look and colours, state for state (the same theme brushes), with ONE change: the tick
+         is a plain font glyph, not the stock AnimatedIcon.
+         WHY (pane-build hunt, 2026-12-04): the stock tick is a Lottie animation (AnimatedAcceptVisualSource) that
+         builds its own composition tree in every box, and its square's corners bind through two converters. Every
+         layer header carries a box, so a pane builds ten or more. What is lost: the tick drawing itself in.
+         ⚠️ Every state sets its brushes with Setters, so leaving a state falls back to the UNCHECKED brushes set on
+         the elements. Glyphs are the stock ones: E73E checked, E9AE indeterminate. -->
+    <Style TargetType="CheckBox" BasedOn="{StaticResource DefaultCheckBoxStyle}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <Grid x:Name="RootGrid"
+                          Background="{TemplateBinding Background}"
+                          BorderBrush="{TemplateBinding BorderBrush}"
+                          BorderThickness="{TemplateBinding BorderThickness}"
+                          CornerRadius="{TemplateBinding CornerRadius}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CombinedStates">
+                                <VisualState x:Name="UncheckedNormal"/>
+                                <VisualState x:Name="UncheckedPointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootGrid.Background" Value="{ThemeResource CheckBoxBackgroundUncheckedPointerOver}"/>
+                                        <Setter Target="RootGrid.BorderBrush" Value="{ThemeResource CheckBoxBorderBrushUncheckedPointerOver}"/>
+                                        <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource CheckBoxForegroundUncheckedPointerOver}"/>
+                                        <Setter Target="CheckSquare.Background" Value="{ThemeResource CheckBoxCheckBackgroundFillUncheckedPointerOver}"/>
+                                        <Setter Target="CheckSquare.BorderBrush" Value="{ThemeResource CheckBoxCheckBackgroundStrokeUncheckedPointerOver}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="UncheckedPressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootGrid.Background" Value="{ThemeResource CheckBoxBackgroundUncheckedPressed}"/>
+                                        <Setter Target="RootGrid.BorderBrush" Value="{ThemeResource CheckBoxBorderBrushUncheckedPressed}"/>
+                                        <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource CheckBoxForegroundUncheckedPressed}"/>
+                                        <Setter Target="CheckSquare.Background" Value="{ThemeResource CheckBoxCheckBackgroundFillUncheckedPressed}"/>
+                                        <Setter Target="CheckSquare.BorderBrush" Value="{ThemeResource CheckBoxCheckBackgroundStrokeUncheckedPressed}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="UncheckedDisabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootGrid.Background" Value="{ThemeResource CheckBoxBackgroundUncheckedDisabled}"/>
+                                        <Setter Target="RootGrid.BorderBrush" Value="{ThemeResource CheckBoxBorderBrushUncheckedDisabled}"/>
+                                        <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource CheckBoxForegroundUncheckedDisabled}"/>
+                                        <Setter Target="CheckSquare.Background" Value="{ThemeResource CheckBoxCheckBackgroundFillUncheckedDisabled}"/>
+                                        <Setter Target="CheckSquare.BorderBrush" Value="{ThemeResource CheckBoxCheckBackgroundStrokeUncheckedDisabled}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="CheckedNormal">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootGrid.Background" Value="{ThemeResource CheckBoxBackgroundChecked}"/>
+                                        <Setter Target="RootGrid.BorderBrush" Value="{ThemeResource CheckBoxBorderBrushChecked}"/>
+                                        <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource CheckBoxForegroundChecked}"/>
+                                        <Setter Target="CheckSquare.Background" Value="{ThemeResource CheckBoxCheckBackgroundFillChecked}"/>
+                                        <Setter Target="CheckSquare.BorderBrush" Value="{ThemeResource CheckBoxCheckBackgroundStrokeChecked}"/>
+                                        <Setter Target="CheckGlyph.Foreground" Value="{ThemeResource CheckBoxCheckGlyphForegroundChecked}"/>
+                                        <Setter Target="CheckGlyph.Opacity" Value="1"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="CheckedPointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootGrid.Background" Value="{ThemeResource CheckBoxBackgroundCheckedPointerOver}"/>
+                                        <Setter Target="RootGrid.BorderBrush" Value="{ThemeResource CheckBoxBorderBrushCheckedPointerOver}"/>
+                                        <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource CheckBoxForegroundCheckedPointerOver}"/>
+                                        <Setter Target="CheckSquare.Background" Value="{ThemeResource CheckBoxCheckBackgroundFillCheckedPointerOver}"/>
+                                        <Setter Target="CheckSquare.BorderBrush" Value="{ThemeResource CheckBoxCheckBackgroundStrokeCheckedPointerOver}"/>
+                                        <Setter Target="CheckGlyph.Foreground" Value="{ThemeResource CheckBoxCheckGlyphForegroundCheckedPointerOver}"/>
+                                        <Setter Target="CheckGlyph.Opacity" Value="1"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="CheckedPressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootGrid.Background" Value="{ThemeResource CheckBoxBackgroundCheckedPressed}"/>
+                                        <Setter Target="RootGrid.BorderBrush" Value="{ThemeResource CheckBoxBorderBrushCheckedPressed}"/>
+                                        <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource CheckBoxForegroundCheckedPressed}"/>
+                                        <Setter Target="CheckSquare.Background" Value="{ThemeResource CheckBoxCheckBackgroundFillCheckedPressed}"/>
+                                        <Setter Target="CheckSquare.BorderBrush" Value="{ThemeResource CheckBoxCheckBackgroundStrokeCheckedPressed}"/>
+                                        <Setter Target="CheckGlyph.Foreground" Value="{ThemeResource CheckBoxCheckGlyphForegroundCheckedPressed}"/>
+                                        <Setter Target="CheckGlyph.Opacity" Value="1"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="CheckedDisabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootGrid.Background" Value="{ThemeResource CheckBoxBackgroundCheckedDisabled}"/>
+                                        <Setter Target="RootGrid.BorderBrush" Value="{ThemeResource CheckBoxBorderBrushCheckedDisabled}"/>
+                                        <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource CheckBoxForegroundCheckedDisabled}"/>
+                                        <Setter Target="CheckSquare.Background" Value="{ThemeResource CheckBoxCheckBackgroundFillCheckedDisabled}"/>
+                                        <Setter Target="CheckSquare.BorderBrush" Value="{ThemeResource CheckBoxCheckBackgroundStrokeCheckedDisabled}"/>
+                                        <Setter Target="CheckGlyph.Foreground" Value="{ThemeResource CheckBoxCheckGlyphForegroundCheckedDisabled}"/>
+                                        <Setter Target="CheckGlyph.Opacity" Value="1"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="IndeterminateNormal">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootGrid.Background" Value="{ThemeResource CheckBoxBackgroundIndeterminate}"/>
+                                        <Setter Target="RootGrid.BorderBrush" Value="{ThemeResource CheckBoxBorderBrushIndeterminate}"/>
+                                        <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource CheckBoxForegroundIndeterminate}"/>
+                                        <Setter Target="CheckSquare.Background" Value="{ThemeResource CheckBoxCheckBackgroundFillIndeterminate}"/>
+                                        <Setter Target="CheckSquare.BorderBrush" Value="{ThemeResource CheckBoxCheckBackgroundStrokeIndeterminate}"/>
+                                        <Setter Target="CheckGlyph.Foreground" Value="{ThemeResource CheckBoxCheckGlyphForegroundIndeterminate}"/>
+                                        <Setter Target="CheckGlyph.Opacity" Value="1"/>
+                                        <Setter Target="CheckGlyph.Glyph" Value="&#xE9AE;"/>
+                                        <Setter Target="CheckGlyph.Margin" Value="0"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="IndeterminatePointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootGrid.Background" Value="{ThemeResource CheckBoxBackgroundIndeterminatePointerOver}"/>
+                                        <Setter Target="RootGrid.BorderBrush" Value="{ThemeResource CheckBoxBorderBrushIndeterminatePointerOver}"/>
+                                        <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource CheckBoxForegroundIndeterminatePointerOver}"/>
+                                        <Setter Target="CheckSquare.Background" Value="{ThemeResource CheckBoxCheckBackgroundFillIndeterminatePointerOver}"/>
+                                        <Setter Target="CheckSquare.BorderBrush" Value="{ThemeResource CheckBoxCheckBackgroundStrokeIndeterminatePointerOver}"/>
+                                        <Setter Target="CheckGlyph.Foreground" Value="{ThemeResource CheckBoxCheckGlyphForegroundIndeterminatePointerOver}"/>
+                                        <Setter Target="CheckGlyph.Opacity" Value="1"/>
+                                        <Setter Target="CheckGlyph.Glyph" Value="&#xE9AE;"/>
+                                        <Setter Target="CheckGlyph.Margin" Value="0"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="IndeterminatePressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootGrid.Background" Value="{ThemeResource CheckBoxBackgroundIndeterminatePressed}"/>
+                                        <Setter Target="RootGrid.BorderBrush" Value="{ThemeResource CheckBoxBorderBrushIndeterminatePressed}"/>
+                                        <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource CheckBoxForegroundIndeterminatePressed}"/>
+                                        <Setter Target="CheckSquare.Background" Value="{ThemeResource CheckBoxCheckBackgroundFillIndeterminatePressed}"/>
+                                        <Setter Target="CheckSquare.BorderBrush" Value="{ThemeResource CheckBoxCheckBackgroundStrokeIndeterminatePressed}"/>
+                                        <Setter Target="CheckGlyph.Foreground" Value="{ThemeResource CheckBoxCheckGlyphForegroundIndeterminatePressed}"/>
+                                        <Setter Target="CheckGlyph.Opacity" Value="1"/>
+                                        <Setter Target="CheckGlyph.Glyph" Value="&#xE9AE;"/>
+                                        <Setter Target="CheckGlyph.Margin" Value="0"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="IndeterminateDisabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootGrid.Background" Value="{ThemeResource CheckBoxBackgroundIndeterminateDisabled}"/>
+                                        <Setter Target="RootGrid.BorderBrush" Value="{ThemeResource CheckBoxBorderBrushIndeterminateDisabled}"/>
+                                        <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource CheckBoxForegroundIndeterminateDisabled}"/>
+                                        <Setter Target="CheckSquare.Background" Value="{ThemeResource CheckBoxCheckBackgroundFillIndeterminateDisabled}"/>
+                                        <Setter Target="CheckSquare.BorderBrush" Value="{ThemeResource CheckBoxCheckBackgroundStrokeIndeterminateDisabled}"/>
+                                        <Setter Target="CheckGlyph.Foreground" Value="{ThemeResource CheckBoxCheckGlyphForegroundIndeterminateDisabled}"/>
+                                        <Setter Target="CheckGlyph.Opacity" Value="1"/>
+                                        <Setter Target="CheckGlyph.Glyph" Value="&#xE9AE;"/>
+                                        <Setter Target="CheckGlyph.Margin" Value="0"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <!-- The square: a Border (the stock one is a Rectangle whose radius binds through converters). -->
+                        <Border x:Name="CheckSquare" Grid.Column="0" VerticalAlignment="Center"
+                                Width="{StaticResource CheckBoxSize}" Height="{StaticResource CheckBoxSize}"
+                                CornerRadius="{TemplateBinding CornerRadius}" BorderThickness="1"
+                                Background="{ThemeResource CheckBoxCheckBackgroundFillUnchecked}"
+                                BorderBrush="{ThemeResource CheckBoxCheckBackgroundStrokeUnchecked}">
+                            <FontIcon x:Name="CheckGlyph" Glyph="&#xE73E;" Opacity="0" Margin="0,1,0,-1"
+                                      FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="{StaticResource CheckBoxGlyphSize}"
+                                      Foreground="{ThemeResource CheckBoxCheckGlyphForegroundUnchecked}"/>
+                        </Border>
+                        <ContentPresenter x:Name="ContentPresenter" Grid.Column="1"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}" ContentTransitions="{TemplateBinding ContentTransitions}"
+                                          Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
+                                          Margin="{TemplateBinding Padding}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                          AutomationProperties.AccessibilityView="Raw" TextWrapping="Wrap"/>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ───────────────────────────── ComboBox — EVERY ComboBox in the app (implicit) ─────────────────────────────
+         The stock template, copied, with ONE change: the drop-down chevron is a plain font glyph (E70D, the stock
+         fallback), not the stock AnimatedIcon (a Lottie animation with its own composition tree per box).
+         WHY (pane-build hunt, 2026-12-04): ForeCast's outlook section holds three of these and took ~100 ms to lay
+         out the first time. What is lost: the chevron's little nudge on hover and press.
+         ⚠️ Every part name (Popup, PopupBorder, ScrollViewer, ContentPresenter, EditableText, DropDownOverlay,
+         DropDownGlyph, HeaderContentPresenter, DescriptionPresenter, Background, HighlightBackground, Pill) is
+         looked for by ComboBox's own code. Keep them. -->
+    <Style TargetType="ComboBox" BasedOn="{StaticResource DefaultComboBoxStyle}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ComboBox">
+                    <Grid x:Name="LayoutRoot">
+                        <Grid.Resources>
+                            <Storyboard x:Key="OverlayOpeningAnimation">
+                                <DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="Opacity">
+                                    <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="0.0"/>
+                                    <SplineDoubleKeyFrame KeyTime="{StaticResource ControlNormalAnimationDuration}" KeySpline="{StaticResource ControlFastOutSlowInKeySpline}" Value="1.0"/>
+                                </DoubleAnimationUsingKeyFrames>
+                            </Storyboard>
+                            <Storyboard x:Key="OverlayClosingAnimation">
+                                <DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="Opacity">
+                                    <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="1.0"/>
+                                    <SplineDoubleKeyFrame KeyTime="{StaticResource ControlFastAnimationDuration}" KeySpline="{StaticResource ControlFastOutSlowInKeySpline}" Value="0.0"/>
+                                </DoubleAnimationUsingKeyFrames>
+                            </Storyboard>
+                        </Grid.Resources>
+
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal"/>
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="Background.Background" Value="{ThemeResource ComboBoxBackgroundPointerOver}"/>
+                                        <Setter Target="Background.BorderBrush" Value="{ThemeResource ComboBoxBorderBrushPointerOver}"/>
+                                        <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource ComboBoxForegroundPointerOver}"/>
+                                        <Setter Target="PlaceholderTextBlock.Foreground" Value="{ThemeResource ComboBoxPlaceHolderForegroundPointerOver}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Background.Background" Value="{ThemeResource ComboBoxBackgroundPressed}"/>
+                                        <Setter Target="Background.BorderBrush" Value="{ThemeResource ComboBoxBorderBrushPressed}"/>
+                                        <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource ComboBoxForegroundPressed}"/>
+                                        <Setter Target="PlaceholderTextBlock.Foreground" Value="{ThemeResource ComboBoxPlaceHolderForegroundPressed}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="Background.Background" Value="{ThemeResource ComboBoxBackgroundDisabled}"/>
+                                        <Setter Target="Background.BorderBrush" Value="{ThemeResource ComboBoxBorderBrushDisabled}"/>
+                                        <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource ComboBoxForegroundDisabled}"/>
+                                        <Setter Target="PlaceholderTextBlock.Foreground" Value="{ThemeResource ComboBoxPlaceHolderForegroundDisabled}"/>
+                                        <Setter Target="DropDownGlyph.Foreground" Value="{ThemeResource ComboBoxDropDownGlyphForegroundDisabled}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="FocusStates">
+                                <VisualState x:Name="Focused">
+                                    <VisualState.Setters>
+                                        <Setter Target="HighlightBackground.Opacity" Value="1"/>
+                                        <Setter Target="Pill.Opacity" Value="1"/>
+                                        <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource ComboBoxForegroundFocused}"/>
+                                        <Setter Target="PlaceholderTextBlock.Foreground" Value="{ThemeResource ComboBoxPlaceHolderForegroundFocused}"/>
+                                        <Setter Target="DropDownGlyph.Foreground" Value="{ThemeResource ComboBoxDropDownGlyphForegroundFocused}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="FocusedPressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="HighlightBackground.Opacity" Value="1"/>
+                                        <Setter Target="Pill.Opacity" Value="1"/>
+                                        <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource ComboBoxForegroundFocusedPressed}"/>
+                                        <Setter Target="PlaceholderTextBlock.Foreground" Value="{ThemeResource ComboBoxPlaceHolderForegroundFocusedPressed}"/>
+                                        <Setter Target="DropDownGlyph.Foreground" Value="{ThemeResource ComboBoxDropDownGlyphForegroundFocusedPressed}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Unfocused"/>
+                                <VisualState x:Name="PointerFocused"/>
+                                <VisualState x:Name="FocusedDropDown">
+                                    <VisualState.Setters>
+                                        <Setter Target="PopupBorder.Visibility" Value="Visible"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="DropDownStates">
+                                <VisualState x:Name="Opened">
+                                    <Storyboard>
+                                        <SplitOpenThemeAnimation OpenedTargetName="PopupBorder" ClosedTargetName="ContentPresenter"
+                                                                 OffsetFromCenter="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=TemplateSettings.DropDownOffset}"
+                                                                 OpenedLength="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=TemplateSettings.DropDownOpenedHeight}"/>
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Closed">
+                                    <Storyboard>
+                                        <SplitCloseThemeAnimation OpenedTargetName="PopupBorder" ClosedTargetName="ContentPresenter"
+                                                                  OffsetFromCenter="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=TemplateSettings.DropDownOffset}"
+                                                                  OpenedLength="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=TemplateSettings.DropDownOpenedHeight}"/>
+                                    </Storyboard>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="EditableModeStates">
+                                <VisualState x:Name="TextBoxFocused">
+                                    <VisualState.Setters>
+                                        <Setter Target="DropDownGlyph.Foreground" Value="{ThemeResource ComboBoxEditableDropDownGlyphForeground}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="TextBoxFocusedOverlayPointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="DropDownGlyph.Foreground" Value="{ThemeResource ComboBoxEditableDropDownGlyphForeground}"/>
+                                        <Setter Target="DropDownOverlay.Background" Value="{ThemeResource ComboBoxDropDownBackgroundPointerOver}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="TextBoxFocusedOverlayPressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="DropDownGlyph.Foreground" Value="{ThemeResource ComboBoxEditableDropDownGlyphForeground}"/>
+                                        <Setter Target="DropDownOverlay.Background" Value="{ThemeResource ComboBoxFocusedDropDownBackgroundPointerPressed}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="TextBoxOverlayPointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="DropDownOverlay.Background" Value="{ThemeResource ComboBoxDropDownBackgroundPointerOver}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="TextBoxOverlayPressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="DropDownOverlay.Background" Value="{ThemeResource ComboBoxDropDownBackgroundPointerPressed}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="TextBoxUnfocused"/>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="38"/>
+                        </Grid.ColumnDefinitions>
+                        <ContentPresenter x:Name="HeaderContentPresenter" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2"
+                                          Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}"
+                                          FlowDirection="{TemplateBinding FlowDirection}" Foreground="{ThemeResource ComboBoxHeaderForeground}"
+                                          FontWeight="{ThemeResource ComboBoxHeaderThemeFontWeight}" LineHeight="20"
+                                          Margin="{ThemeResource ComboBoxTopHeaderMargin}" TextWrapping="Wrap" VerticalAlignment="Top"
+                                          Visibility="Collapsed" x:DeferLoadStrategy="Lazy"/>
+                        <Border x:Name="HighlightBackground" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Margin="-4"
+                                Background="{ThemeResource ComboBoxBackgroundFocused}" BorderBrush="{ThemeResource ComboBoxBackgroundBorderBrushFocused}"
+                                BorderThickness="{StaticResource ComboBoxBackgroundBorderThicknessFocused}"
+                                CornerRadius="{StaticResource ComboBoxHiglightBorderCornerRadius}" Opacity="0"/>
+                        <Border x:Name="Background" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Translation="0,0,1"
+                                Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                                Control.IsTemplateFocusTarget="True" MinWidth="{ThemeResource ComboBoxThemeMinWidth}"/>
+                        <Rectangle x:Name="Pill" Style="{StaticResource ComboBoxItemPill}" Margin="1,0,0,0" Grid.Row="1" Grid.Column="0" Opacity="0">
+                            <Rectangle.RenderTransform>
+                                <CompositeTransform x:Name="PillTransform" ScaleY="1"/>
+                            </Rectangle.RenderTransform>
+                        </Rectangle>
+                        <ContentPresenter x:Name="ContentPresenter" Grid.Row="1" Grid.Column="0" Foreground="{TemplateBinding Foreground}"
+                                          Margin="{TemplateBinding Padding}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+                            <TextBlock x:Name="PlaceholderTextBlock" Text="{TemplateBinding PlaceholderText}"
+                                       Foreground="{ThemeResource ComboBoxPlaceHolderForeground}"/>
+                        </ContentPresenter>
+                        <TextBox x:Name="EditableText" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Style="{TemplateBinding TextBoxStyle}"
+                                 Margin="0,0,0,0" Padding="{ThemeResource ComboBoxEditableTextPadding}" BorderBrush="Transparent"
+                                 HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                 VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                 PlaceholderText="{TemplateBinding PlaceholderText}"
+                                 Foreground="{ThemeResource ComboBoxPlaceHolderForeground}"
+                                 Text="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 Visibility="Collapsed" Header="{TemplateBinding Header}"
+                                 AutomationProperties.Name="{TemplateBinding AutomationProperties.Name}"
+                                 x:Load="False" CornerRadius="{TemplateBinding CornerRadius}"/>
+                        <Border x:Name="DropDownOverlay" Grid.Row="1" Grid.Column="1" Background="Transparent" Margin="4,4,4,4"
+                                Visibility="Collapsed" CornerRadius="{StaticResource ComboBoxDropDownButtonBackgroundCornerRadius}"
+                                Width="30" HorizontalAlignment="Right" x:Load="False"/>
+                        <FontIcon x:Name="DropDownGlyph" Grid.Row="1" Grid.Column="1" Glyph="&#xE70D;" FontSize="12"
+                                  FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                  MinHeight="{ThemeResource ComboBoxMinHeight}" IsHitTestVisible="False" Margin="0,0,14,0"
+                                  Foreground="{ThemeResource ComboBoxDropDownGlyphForeground}"
+                                  HorizontalAlignment="Right" VerticalAlignment="Center"
+                                  AutomationProperties.AccessibilityView="Raw"/>
+                        <ContentPresenter x:Name="DescriptionPresenter" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2"
+                                          Foreground="{ThemeResource SystemControlDescriptionTextForegroundBrush}"
+                                          Content="{TemplateBinding Description}" x:Load="False"/>
+                        <Popup x:Name="Popup">
+                            <Border x:Name="PopupBorder" Background="{ThemeResource ComboBoxDropDownBackground}" BackgroundSizing="InnerBorderEdge"
+                                    BorderBrush="{ThemeResource ComboBoxDropDownBorderBrush}"
+                                    BorderThickness="{ThemeResource ComboBoxDropdownBorderThickness}" Margin="0,-0.5,0,-1"
+                                    Padding="{ThemeResource ComboBoxDropdownBorderPadding}" HorizontalAlignment="Stretch"
+                                    CornerRadius="{ThemeResource OverlayCornerRadius}">
+                                <ScrollViewer x:Name="ScrollViewer"
+                                              Foreground="{ThemeResource ComboBoxDropDownForeground}"
+                                              MinWidth="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=TemplateSettings.DropDownContentMinWidth}"
+                                              VerticalSnapPointsType="OptionalSingle" VerticalSnapPointsAlignment="Near"
+                                              HorizontalScrollMode="{TemplateBinding ScrollViewer.HorizontalScrollMode}"
+                                              HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
+                                              VerticalScrollMode="{TemplateBinding ScrollViewer.VerticalScrollMode}"
+                                              VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}"
+                                              IsHorizontalRailEnabled="{TemplateBinding ScrollViewer.IsHorizontalRailEnabled}"
+                                              IsVerticalRailEnabled="{TemplateBinding ScrollViewer.IsVerticalRailEnabled}"
+                                              IsDeferredScrollingEnabled="{TemplateBinding ScrollViewer.IsDeferredScrollingEnabled}"
+                                              BringIntoViewOnFocusChange="{TemplateBinding ScrollViewer.BringIntoViewOnFocusChange}"
+                                              ZoomMode="Disabled" AutomationProperties.AccessibilityView="Raw">
+                                    <ItemsPresenter Margin="{ThemeResource ComboBoxDropdownContentMargin}"/>
+                                </ScrollViewer>
+                            </Border>
+                        </Popup>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- The FIXED block at the top of the PastCast (Timeframe) and NowCast (clock + warning tiles) windows —
          one MinHeight so the two read as the same band. PastCast's pickers set its natural height; this is
          tuned to it. If the two differ on screen, change THIS value (NowCast's tiles absorb the slack). -->
