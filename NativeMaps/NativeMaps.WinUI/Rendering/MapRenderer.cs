@@ -71,6 +71,7 @@ namespace NativeMaps.WinUI.Rendering
 		private readonly ID3D11Buffer _squareVertices;
 		private readonly ID3D11Buffer _squareIndices;
 		private readonly ID3D11BlendState _blend;
+		private readonly ID3D11BlendState _knockout;
 		private readonly ID3D11BlendState _noColor;
 		private readonly ID3D11DepthStencilState _claimSquare;
 		private readonly ID3D11DepthStencilState _insideSquare;
@@ -166,6 +167,8 @@ namespace NativeMaps.WinUI.Rendering
 
 			// Premultiplied alpha: the pixel shader outputs colour already multiplied by alpha.
 			_blend = _device.CreateBlendState(new BlendDescription(Blend.One, Blend.InverseSourceAlpha));
+			// A knockout fill (FillStyleLayer.Knockout) REPLACES the pixel, transparency included: source * 1 + destination * 0.
+			_knockout = _device.CreateBlendState(new BlendDescription(Blend.One, Blend.Zero));
 			var noColor = new BlendDescription(Blend.One, Blend.Zero);
 			noColor.RenderTarget[0].RenderTargetWriteMask = ColorWriteEnable.None;
 			_noColor = _device.CreateBlendState(noColor);
@@ -213,7 +216,9 @@ namespace NativeMaps.WinUI.Rendering
 				SampleDescription = new SampleDescription(1, 0),
 				Scaling = Scaling.Stretch,
 				SwapEffect = SwapEffect.FlipSequential,
-				AlphaMode = AlphaMode.Ignore,
+				// Premultiplied, so a see-through background or knockout fill shows what is behind the panel (the window's
+				// backdrop, say). An opaque frame looks the same either way.
+				AlphaMode = AlphaMode.Premultiplied,
 			};
 			_swapChain = factory.CreateSwapChainForComposition(_device, description);
 			CreateTargets();
@@ -324,6 +329,7 @@ namespace NativeMaps.WinUI.Rendering
 			_claimSquare.Dispose();
 			_noColor.Dispose();
 			_blend.Dispose();
+			_knockout.Dispose();
 			_squareIndices.Dispose();
 			_squareVertices.Dispose();
 			_constants.Dispose();
@@ -423,8 +429,10 @@ namespace NativeMaps.WinUI.Rendering
 			{
 				if (layer is BackgroundStyleLayer background && background.IsVisibleAt(zoom))
 				{
+					// Premultiplied, like everything drawn: a see-through background lets what is behind the map show.
 					var c = background.Color;
-					return new Color4(c.R, c.G, c.B, 1);
+					var a = Math.Clamp(c.A, 0, 1);
+					return new Color4(c.R * a, c.G * a, c.B * a, a);
 				}
 			}
 			return new Color4(0.9f, 0.9f, 0.9f, 1);
@@ -566,6 +574,8 @@ namespace NativeMaps.WinUI.Rendering
 				{
 					case FillStyleLayer fill:
 						kind = TileMeshDrawKind.Fill;
+						if (fill.Knockout)
+							_context.OMSetBlendState(_knockout);
 						constants.Color = ToVector(fill.Color, fill.Opacity.Evaluate(zoom));
 						constants.HalfWidth = 0;
 						hatch = fill.Hatch is { Lines: not HatchLines.None, TileSize: > 0, LineWidth: > 0 } ? fill.Hatch : null;

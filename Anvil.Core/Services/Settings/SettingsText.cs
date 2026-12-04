@@ -102,7 +102,7 @@ namespace Anvil.Services
 				"Draws a different basemap under the weather while keeping the app's theme. It stays until you pick another theme, which brings back that theme's own basemap.",
 				Hint: "Overrides the theme-aware map colors"),
 			new("theme.backdrop", "Backdrop",
-				"A Windows material for the surface behind the map: Mica, Mica Alt or Acrylic. None keeps the solid ground color. The map covers this surface for now, so it shows once the map can draw see-through water.",
+				"A Windows material behind the map: Mica, Mica Alt or Acrylic. With one picked, the map's oceans and lakes turn see-through and show it, tinted by the theme's water color. None keeps the water solid.",
 				Hint: "The Windows material behind the map"),
 
 			// ── Appearance → Edges ──

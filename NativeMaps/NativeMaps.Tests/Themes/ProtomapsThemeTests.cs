@@ -32,6 +32,30 @@ namespace NativeMaps.Tests.Themes
 		}
 
 		[Fact]
+		public void WaterIsSolidByDefault()
+		{
+			var style = ProtomapsTheme.DataVizBlack;
+			Assert.Equal(1, style.Layers.OfType<BackgroundStyleLayer>().Single().Color.A);
+			Assert.False(style.Layers.OfType<FillStyleLayer>().Single(l => l.Id == "water").Knockout);
+		}
+
+		[Fact]
+		public void SeeThroughWaterTintsTheOceanAndKnocksOutLakes()
+		{
+			var style = ProtomapsTheme.Create(ProtomapsPalette.DataVizBlack, waterOpacity: 0.4f);
+
+			var ocean = style.Layers.OfType<BackgroundStyleLayer>().Single().Color;
+			Assert.Equal(0.4f, ocean.A, 3);
+			Assert.Equal(ProtomapsPalette.DataVizBlack.Water.R, ocean.R);
+			var lakes = style.Layers.OfType<FillStyleLayer>().Single(l => l.Id == "water");
+			Assert.True(lakes.Knockout);
+			Assert.Equal(0.4f, lakes.Color.A, 3);
+			Assert.Equal(0.4f, style.Layers.OfType<LineStyleLayer>().Single(l => l.Id == "water_river").Color.A, 3);
+			// Only the water: no other fill knocks out.
+			Assert.All(style.Layers.OfType<FillStyleLayer>().Where(l => l.Id != "water"), l => Assert.False(l.Knockout));
+		}
+
+		[Fact]
 		public void AThemeCanReadFromASourceUnderAnotherName()
 		{
 			var style = ProtomapsTheme.Create(ProtomapsPalette.Dark, "osm");

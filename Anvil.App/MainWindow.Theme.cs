@@ -33,7 +33,12 @@ namespace Anvil
 
 		private void OnThemeServiceChanged(object? sender, PropertyChangedEventArgs e)
 		{
-			if (e.PropertyName == nameof(IThemeService.SelectedBackdrop)) { ApplyBackdrop(); }
+			if (e.PropertyName == nameof(IThemeService.SelectedBackdrop))
+			{
+				ApplyBackdrop();
+				// The water turns see-through with a backdrop, solid without one (NativeStyleFor).
+				if (NativeMapHost.View is { } view) { view.MapStyle = ComposeNativeStyle(); }
+			}
 		}
 
 		// Raised on a background thread, and for accent changes too; the service ignores a base that didn't change.
@@ -52,7 +57,7 @@ namespace Anvil
 		}
 
 		// The backdrop behind the map: the window's SystemBackdrop, with RootGrid see-through so it is what lies under
-		// the map. The map still covers all of it (see BackdropChoice). The backdrops and the see-through brush are
+		// the map. It shows through the map's see-through water (NativeStyleFor). The backdrops and the see-through brush are
 		// declared in RootGrid.Resources; Windows draws the backdrop light or dark from RootGrid's theme, which is the
 		// DRAWN theme (ApplyAppTheme), so a System flip carries it along.
 		private void ApplyBackdrop()

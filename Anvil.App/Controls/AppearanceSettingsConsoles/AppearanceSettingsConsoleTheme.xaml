@@ -16,7 +16,8 @@
      brings the drawn theme's own basemap (and ends any Basemap override); a System flip keeps a basemap you picked.
      ⚠️ The Basemap pick is PERSISTED (AppSettings.BasemapStyleId, "" = the theme's) — MapViewModel.SelectedStyle.
      ⚠️ BACKDROP (2026-12-04): the Windows rows, then a FOOTER placeholder for custom backdrops (a later feature; never selectable).
-     It goes behind the map only, which the map covers until see-through water exists (Models/Theme/BackdropChoice).
+     It goes behind the map only and shows through the map's water, which is see-through while a backdrop is on
+     (Models/Theme/BackdropChoice; MainWindow.NativeMap.cs NativeStyleFor).
      Restore defaults = MapViewModel.ResetTheme (System, the theme's basemap, no backdrop). -->
 <UserControl x:Class="Anvil.Controls.AppearanceSettingsConsoles.AppearanceSettingsConsoleTheme"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"

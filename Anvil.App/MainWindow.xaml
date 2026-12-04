@@ -108,7 +108,8 @@
         <Grid.Resources>
             <!-- THE BACKDROP behind the map (Settings → Appearance → Backdrop; MainWindow.Theme.cs ApplyBackdrop picks one as
                  the window's SystemBackdrop and swaps this grid's ground for the see-through brush). Windows draws each light
-                 or dark from this grid's theme, the DRAWN theme. The map covers it all until see-through water exists. -->
+                 or dark from this grid's theme, the DRAWN theme. It shows through the map's water, which turns see-through
+                 while a backdrop is on (MainWindow.NativeMap.cs NativeStyleFor). -->
             <MicaBackdrop x:Key="MicaBackdrop" Kind="Base"/>
             <MicaBackdrop x:Key="MicaAltBackdrop" Kind="BaseAlt"/>
             <DesktopAcrylicBackdrop x:Key="AcrylicBackdrop"/>

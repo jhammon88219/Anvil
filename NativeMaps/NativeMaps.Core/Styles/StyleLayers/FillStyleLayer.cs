@@ -7,5 +7,12 @@ namespace NativeMaps.Core.Styles.StyleLayers
 
 		/// <summary>Hatching in <see cref="FillStyleLayer.Color"/> instead of a solid fill; null (the default) fills solid.</summary>
 		public FillHatch? Hatch { get; init; }
+
+		/// <summary>
+		/// True to REPLACE what is under the fill with its colour, transparency included, instead of blending over it. With a
+		/// see-through colour (and a see-through background) whatever is behind the map shows through the fill rather than
+		/// the layers drawn before it: a lake over land shows the window's backdrop, not the land. False (the default) blends.
+		/// </summary>
+		public bool Knockout { get; init; }
 	}
 }

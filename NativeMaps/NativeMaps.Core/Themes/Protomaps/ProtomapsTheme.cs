@@ -44,16 +44,19 @@ namespace NativeMaps.Core.Themes.Protomaps
 		public static IReadOnlyList<MapStyle> All { get; } = [Light, Dark, DataVizLight, DataVizBlack, Grayscale];
 
 		/// <summary>The theme in <paramref name="palette"/>'s colours, reading from a Protomaps source added under <paramref name="source"/>.</summary>
-		public static MapStyle Create(ProtomapsPalette palette, string source = SourceName)
+		/// <param name="waterOpacity">1 (the default) draws water solid. Below 1 the ocean (the background) and lakes are
+		/// see-through, showing whatever is behind the map (a window backdrop, say) tinted by the water colour; lakes replace
+		/// the land under them rather than blending over it (<see cref="FillStyleLayer.Knockout"/>). 0 is fully clear.</param>
+		public static MapStyle Create(ProtomapsPalette palette, string source = SourceName, float waterOpacity = 1)
 		{
 			IEnumerable<StyleLayer> layers =
 			[
-				new BackgroundStyleLayer("background", palette.Water),
+				new BackgroundStyleLayer("background", WaterColor(palette, waterOpacity)),
 				.. Earth(palette, source),
 				.. Landcover(palette, source),
 				.. Landuse(palette, source),
 				.. Airports(palette, source),
-				.. Water(palette, source),
+				.. Water(palette, source, waterOpacity),
 				.. PedestrianAreasAndPiers(palette, source),
 				.. Tunnels(palette, source),
 				.. Buildings(palette, source),
