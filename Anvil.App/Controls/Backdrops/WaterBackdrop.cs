@@ -29,11 +29,7 @@ namespace Anvil.Controls.Backdrops
 		protected override void OnTargetConnected(ICompositionSupportsSystemBackdrop connectedTarget, XamlRoot xamlRoot)
 		{
 			base.OnTargetConnected(connectedTarget, xamlRoot);
-			_configuration = new SystemBackdropConfiguration
-			{
-				IsInputActive = true,
-				Theme = GetDefaultSystemBackdropConfiguration(connectedTarget, xamlRoot).Theme,
-			};
+			_configuration = new SystemBackdropConfiguration { IsInputActive = true, Theme = ThemeOf(xamlRoot) };
 			_controller = Material == WaterBackdropMaterial.Acrylic
 				? new DesktopAcrylicController()
 				: new MicaController { Kind = Material == WaterBackdropMaterial.MicaAlt ? MicaKind.BaseAlt : MicaKind.Base };
@@ -51,13 +47,25 @@ namespace Anvil.Controls.Backdrops
 			_configuration = null;
 		}
 
-		// The window's light or dark changed (a theme pick or a System flip): follow it, but never the activation.
+		// Something in the window's default configuration changed (its light or dark, its activation): follow the light or
+		// dark, never the activation.
+		// ⚠️ Read the theme from the window's content, NOT GetDefaultSystemBackdropConfiguration: called from here it throws
+		// ArgumentException "target" (seen 2026-12-04, opening Settings → Appearance).
 		protected override void OnDefaultSystemBackdropConfigurationChanged(ICompositionSupportsSystemBackdrop target, XamlRoot xamlRoot)
 		{
 			if (_configuration is not null)
 			{
-				_configuration.Theme = GetDefaultSystemBackdropConfiguration(target, xamlRoot).Theme;
+				_configuration.Theme = ThemeOf(xamlRoot);
 			}
 		}
+
+		// The window content's ACTUAL light or dark: RootGrid's RequestedTheme, which is the DRAWN theme.
+		private static SystemBackdropTheme ThemeOf(XamlRoot? xamlRoot) =>
+			(xamlRoot?.Content as FrameworkElement)?.ActualTheme switch
+			{
+				ElementTheme.Dark => SystemBackdropTheme.Dark,
+				ElementTheme.Light => SystemBackdropTheme.Light,
+				_ => SystemBackdropTheme.Default,
+			};
 	}
 }
