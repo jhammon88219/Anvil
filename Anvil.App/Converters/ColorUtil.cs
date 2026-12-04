@@ -10,7 +10,7 @@ namespace Anvil.Converters
 	/// Shared color/brush primitives for the value converters, so hex/RGB parsing and
 	/// <see cref="SolidColorBrush"/> construction live in one place instead of being re-spelled per
 	/// converter (<see cref="HexToBrushConverter"/>, <see cref="RampToBrushConverter"/>,
-	/// <see cref="PipelineCellStateToBrushConverter"/>).
+	/// the deleted Pipeline Console's cell converter).
 	/// </summary>
 	internal static class ColorUtil
 	{

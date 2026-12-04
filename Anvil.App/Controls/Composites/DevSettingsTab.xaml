@@ -1,6 +1,6 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- DevSettingsTab — DEV-ONLY. The Dev tab of the Settings window: the automated site sweep, the
-     fixed-corpus dealias-validation harness, and the Pipeline Console's switch, stacked as labeled sections.
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- DevSettingsTab — DEV-ONLY. The Dev tab of the Settings window: the automated site sweep, load-time
+     seeding and the other dev tools, stacked as labeled sections.
 
        ┌──────────────────────────────────────────────────────┐
        │  ⌄  Site sweep                                       │
@@ -11,10 +11,6 @@
        │   Frames (0 = full dwell) [0]                        │
        │   [x] Operational only   [ ] Skip offline            │
        │   ( Start ) ( Stop ) ( Report… )                     │
-       │  ────────────────────────────────────────────────    │
-       │  ⌄  Pipeline console                                 │
-       │   what it does…                                      │
-       │   [ Hidden ●───]                                     │  ← opens the console's own window
        │  ────────────────────────────────────────────────    │
        │  ⌄  Load-time seeding                                │
        │   ┌────────────────────────────────────────────┐     │
@@ -46,17 +42,13 @@
        └──────────────────────────────────────────────────────┘
 
      The sweep is DISCOVERY over live data (it harvests suspects). Its partner, the fixed-corpus Dealias
-     validation card, ran V1's page decoder and was archived with radar engine V1 (2026-12-04). The console
-     is pure OBSERVATION, no run to start.
+     validation card, ran V1's page decoder and was archived with radar engine V1 (2026-12-04), and so was
+     the Pipeline Console (deleted; its features are listed in Archive/RadarEngineV1/README.md).
 
      ⚠️ DEBUG-ONLY, and the gating is NOT in this file — XAML has no preprocessor. SettingsWindow omits this
      tab's entry from the strip and never x:Loads this body in Release, and MainWindow only constructs
      SweepVm / SeedVm under #if DEBUG. Both VMs are null in a shipped build, which is exactly why the
-     body must not be constructed there.
-
-     ⚠️ CONSEQUENCE, unchanged by the window merge: the Pipeline Console's only trigger is this Debug-only
-     tab, so a Release build still has no way to open it — even though the "pipeline" window registration
-     itself is not Debug-gated. Shipping the console needs a non-dev trigger, not just a registration. -->
+     body must not be constructed there. -->
 
 <UserControl x:Class="Anvil.Controls.Composites.DevSettingsTab"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -72,7 +64,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/> <!-- Site sweep section -->
             <RowDefinition Height="Auto"/> <!-- (was Dealias validation, archived with V1) -->
-            <RowDefinition Height="Auto"/> <!-- Pipeline console section -->
+            <RowDefinition Height="Auto"/> <!-- (was Pipeline console, deleted with V1's page) -->
             <RowDefinition Height="Auto"/> <!-- Load-time seeding section -->
             <!-- (row 3 was the removed map style tuner's; the seeding section took it) -->
             <RowDefinition Height="Auto"/> <!-- Frame cap experiment section -->
@@ -152,33 +144,8 @@
         <!-- (Row 1 was the Dealias validation card: it ran V1's page decoder, so it was archived with radar engine V1,
              2026-12-04. See Archive/RadarEngineV1/README.md.) -->
 
-        <!-- ===== Section 3: the Pipeline Console's open toggle. =====
-             A toggle rather than a button because the window's existence IS the state (WindowManager
-             reconciles the flag), so it unlatches when you close the console from its own caption. -->
-        <!-- MAP STYLE TUNER. Five sliders over a LEVELS transform of the basemap's colours, applied LIVE.
-             ⚠️ It exists to kill the F5 loop: tuning a basemap by editing a JSON asset and redeploying the
-             MSIX is minutes per colour. The tuned map is not the product — the EXPORTED style file is, which
-             then becomes a bundled asset like the other five.
-             ⚠️ White is THE knob. The whole "too bright" pass that preceded this tool was one number.
-             ⚠️ Export writes a COPY of the pristine style with the colours substituted, so the file keeps its
-             formatting; drop it into Assets/Map and it is a real style. The click bubbles to MainWindow for
-             the save picker (a UserControl has no HWND) — same chain as the report dialogs. -->
-        <prim:SettingsExpander Grid.Row="2" Header="Pipeline console" IsExpanded="True">
-            <Grid RowSpacing="8">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/> <!-- what it does -->
-                    <RowDefinition Height="Auto"/> <!-- the toggle -->
-                </Grid.RowDefinitions>
-
-                <TextBlock Grid.Row="0" TextWrapping="Wrap" FontSize="{StaticResource CaptionFontSize}"
-                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                           Text="Opens the read-only Level-2 pipeline window: a mini-scrubber per product plus VWP/storm-motion state. Observe-only — it polls the WebView while open and changes nothing."/>
-
-                <ToggleSwitch Grid.Row="1"
-                              OffContent="Hidden" OnContent="Shown"
-                              IsOn="{x:Bind ViewModel.IsPipelineConsoleOpen, Mode=TwoWay}"/>
-            </Grid>
-        </prim:SettingsExpander>
+        <!-- (Row 2 was the Pipeline Console's switch: it watched V1's page build pipeline, so it was deleted after the
+             page was archived, 2026-12-04. What it showed, for a rebuild on engine V2: Archive/RadarEngineV1/README.md.) -->
 
         <!-- ===== Load-time seeding (LoadTimeSeedingViewModel): every built-in event × window × cold/warm, into the
              Debug-only load-time log (Usage\loop-load-times.jsonl). You watch it; it presses "View event" itself. ===== -->

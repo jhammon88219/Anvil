@@ -7,7 +7,7 @@ namespace Anvil.Layout
 	/// <summary>
 	/// Lays its children out left-to-right as EQUAL cells that tile the available width edge-to-edge — WinUI 3
 	/// has no built-in UniformGrid, and a horizontal StackPanel sizes to content. Used as the ItemsPanel for
-	/// every segmented strip in the app (the radar scrubber, and one per product row in the pipeline console),
+	/// every segmented strip in the app (the radar scrubber),
 	/// so N cells always split the track evenly and restretch on resize. Height matches the tallest child (the
 	/// cells are uniform, so any of them).
 	///
@@ -28,7 +28,7 @@ namespace Anvil.Layout
 		/// consecutive cells share an exact pixel boundary — cumulative fractional widths would otherwise
 		/// drift and leave seams between cells.
 		/// <para>⚠️ <paramref name="index"/> is a <c>double</c> because the frame indices the playheads pass
-		/// in are (<c>RadarViewModel.CurrentFrameIndex</c> / <c>PipelineConsoleViewModel.CurrentIndex</c>).
+		/// in are (<c>RadarViewModel.CurrentFrameIndex</c>).
 		/// <see cref="ArrangeOverride"/> passes a whole number; both cases go through the same
 		/// arithmetic.</para>
 		/// </summary>

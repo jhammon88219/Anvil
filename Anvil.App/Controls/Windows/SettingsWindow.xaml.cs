@@ -484,7 +484,7 @@ namespace Anvil.Controls.Windows
 #if DEBUG
 			// DEV-ONLY. Appended here rather than declared in XAML because XAML has no preprocessor — this is
 			// the one place the tab count differs between builds, and MapViewModel.SettingsTabCount mirrors it.
-			tabs.Add(new TabEntry { Glyph = "", PageIndex = (int)SettingsTab.Dev, Label = "Dev", IsSeparated = true, Tooltip = "Site sweep, dealias validation and the pipeline console" });
+			tabs.Add(new TabEntry { Glyph = "", PageIndex = (int)SettingsTab.Dev, Label = "Dev", IsSeparated = true, Tooltip = "Site sweep, load-time seeding and other dev tools" });
 #endif
 
 			return tabs;

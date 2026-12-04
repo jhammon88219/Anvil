@@ -178,7 +178,6 @@ namespace Anvil.ViewModels
 			SavedEvents = new SavedEventsViewModel(savedEventLibrary, Radar, mapService, PlaceSearch);
 			StateIso = new StateIsolationViewModel(mapService, settingsService);
 			Basemap = new BasemapViewModel(mapService, settingsService);
-			PipelineConsole = new PipelineConsoleViewModel(mapService, Radar); // PIPELINE CONSOLE (remove with the feature)
 
 			// Settings → Units: the formatter every readout goes through (UnitFormat) starts on the saved choices.
 			UnitFormat.Apply(UnitsFromSettings());
@@ -458,34 +457,10 @@ namespace Anvil.ViewModels
 		/// size cap). The settings service's first real consumer.</summary>
 		public StorageSettingsViewModel Storage { get; }
 
-		// PIPELINE CONSOLE (dev/diagnostic — safe to remove as a unit).
-		/// <summary>The Pipeline Console: a read-only glass-cockpit over the Level-2 build pipeline (a
-		/// mini-scrubber per product + VWP/storm-motion state). Opened by a switch in the DEV TOOLS window
-		/// (it was App Settings → Advanced until that window was pared back to app behavior only); polls the
-		/// WebView only while open. ⚠️ Dev Tools is Debug-only, so nothing opens this in a Release build even
-		/// though the window registration itself is not gated.</summary>
-		public PipelineConsoleViewModel PipelineConsole { get; }
-
-		private bool _isPipelineConsoleOpen;
-
 		// (Every panel window used to carry a title-bar PIN and LOCK, each with an Is…OnTop / Is…Locked flag here.
 		// Both were removed 2026-11-19, the user's call: panels are ordinary windows now — always OWNED by the main
 		// window (above Anvil only), movable, resizable, maximizable. See WindowManager's header.)
 
-		/// <summary>Whether the Pipeline Console window is open. INDEPENDENT of the other windows (it may sit
-		/// alongside them). Forwards to <see cref="PipelineConsoleViewModel.IsOpen"/> so polling runs only
-		/// while it's open.</summary>
-		public bool IsPipelineConsoleOpen
-		{
-			get => _isPipelineConsoleOpen;
-			set
-			{
-				if (SetProperty(ref _isPipelineConsoleOpen, value))
-				{
-					PipelineConsole.IsOpen = value;
-				}
-			}
-		}
 
 		// ===== Temporal toggles (Past / Now / Fore) — INDEPENDENT, deselectable ==========================
 		// The three toggles are independent on/off switches, each a PROJECTION of its subsystem's real
@@ -2274,9 +2249,6 @@ namespace Anvil.ViewModels
 		public void Shutdown()
 		{
 			_shuttingDown = true; // from here on, nothing that switches off is a user choice — see Temporal SESSION
-
-			// The console polls the WebView on a 400 ms timer while open — stop it before the WebView goes.
-			PipelineConsole.IsOpen = false;
 
 			Radar.Shutdown();
 			Outlook.Shutdown();

@@ -35,21 +35,43 @@ nothing used it after phase 5), and `IMapService` / `MapService`'s three validat
 - `Anvil.App/Assets/RadarCorpus/`: the .V06 volumes; the V2 tests read them from the repo.
 - `Anvil.App/Assets/Map/state-boundaries.geojson`, `conus-boundary.geojson`, `county-labels.geojson`: read by the native map.
 
+## Removed after the archive (2026-12-04, second pass)
+
+- **MapService's script calls.** `IMapView`, `NoMapPage`, `Attach`, and the script formatting (`Call`, `FormatArg`) are
+  deleted; so are `GetCameraAsync`, `JumpToAsync` (the old engine switch), `DescribeStormReportsAsync` (a page
+  read-back) and `GetPipelineSnapshotAsync`. Every remaining `IMapService` command either updates a mirror or is an
+  empty `Task.CompletedTask`.
+- **The Pipeline Console** (deleted: `PipelineConsoleViewModel`, `PipelineConsoleWindow`, `PipelineCellStateToBrushConverter`,
+  the Dev tab switch, the "pipeline" window registration). What it showed, for a rebuild on engine V2:
+  - its own wide window, opened from the Dev tab, observe-only (no seek, no render change);
+  - ONE row per radar product, all seven at once whatever the panes show: a mini-scrubber with a cell per loop frame,
+    each cell Unbuilt / Queued / In flight / No data / Built, filling live ("Duo fills, Trio completes": Ref + Vel
+    per frame, SRV held until the storm motion resolves, dual-pol dark until the idle second wave);
+  - per row, time to FIRST paint and time to the WHOLE loop from the site click ("…" waiting, "—" never, "no data" when
+    built everywhere with no data, such as CC on a pre-dual-pol volume);
+  - one shared playhead mirroring the main viewer's frame;
+  - a storm-motion block: computing / resolved / insufficient (with the reason and top height) / idle; when resolved,
+    bearing, kt and mph, the source and tier (both when they differ), and cuts, levels or cells as the basis;
+  - a flags line: the active product, velocity prefetch and full prefetch on/off, and the wanted product set.
+  On V2 the same facts live in `RadarDecodeStaging` (wanted, prefetch, trio settled), `RadarBuildProgress` and
+  `RadarStormMotion`, so a rebuild reads those instead of polling a page.
+
 ## Follow-ups (not done in the archive)
 
-1. **Prune the script commands.** `MapService` still holds an inert `NoMapPage`, so every `window.*` call it formats does
-   nothing. The `IMapService` methods that only ran page scripts (and their test fakes) can go; the mirrors
-   (`Markers`, `Outlook`, `Scope`, `Radar`, `ModelField`) stay.
-2. **The Pipeline Console is dead.** `PipelineConsoleViewModel` polled the page's `pipelineSnapshot()`, which now
-   always reads `null`. Remove it as a unit (grep "PIPELINE CONSOLE") or rebuild it on V2's state.
+1. **Drop the empty IMapService commands.** About fifty commands now do nothing. Removing them means editing ~120 call
+   sites in the view models (and the overlay base classes' abstract push methods), and ~50 more in the FENCED
+   `RadarViewModel` / `RadarLoopEngine`, which needs the fence yes.
+2. **Rebuild the Pipeline Console on V2** if wanted (its features are listed above).
 3. **The loop-holding blur is gone.** The frosting behind the loop gate was page CSS (`setMapBlur`). A native version
    needs a blur in NativeMaps or a XAML effect over the map; until then only the gate's dim shows.
 4. **The radar-site accent halo is gone.** It was page-only CSS on the site keys; the native site keys
    (`MainWindow.NativeMapSiteKeys.cs`) can take one if wanted.
 5. **Stale comments.** A few comments in fenced files still name the page or `WebMessageRouter` (for example
    `RadarViewModel` near line 53, `RadarPerfCounters.NoteDiagEcho`). They are left alone until engine work is approved.
-6. **CLAUDE.md's page sections** (the `Assets/Map` JS modules, MapLibre gotchas) describe this archive; trim them when
-   convenient.
+6. CLAUDE.md's page sections moved to `CLAUDE-page-sections.md` beside this file. Feature bullets still in CLAUDE.md
+   name page modules in places (`warnings.js` ...); those halves are history too.
+
+The archive is committed but marked `linguist-vendored` in `.gitattributes`, so it stays out of GitHub's language stats.
 
 ## The git tag
 

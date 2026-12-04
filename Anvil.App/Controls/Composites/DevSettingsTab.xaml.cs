@@ -7,7 +7,7 @@ namespace Anvil.Controls.Composites
 {
 	/// <summary>
 	/// DEV-ONLY dev-tools tab of the Settings window (see the XAML header): the site sweep, the load-time
-	/// seeding run and the Pipeline Console's switch. Bound to a <see cref="SiteSweepViewModel"/> and a
+	/// seeding run and the other dev tools. Bound to a <see cref="SiteSweepViewModel"/> and a
 	/// <see cref="LoadTimeSeedingViewModel"/>, plus the coordinator <see cref="MapViewModel"/> for the console
 	/// toggle. The sweep raises its report event on run completion / its Report button so the host can open
 	/// the results dialog. (The fixed-corpus dealias validation was archived with radar engine V1, 2026-12-04.)

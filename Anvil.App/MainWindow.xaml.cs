@@ -940,13 +940,6 @@ namespace Anvil
 				buildContent: () => new Controls.Windows.MesoDiscussionWindow { ViewModel = ViewModel },
 				title: "Mesoscale Discussions", anchor: WindowAnchor.Center,
 				customChrome: true);
-			_windows.Register(
-				id: "pipeline",
-				isOpen: () => ViewModel.IsPipelineConsoleOpen,
-				close: () => ViewModel.IsPipelineConsoleOpen = false,
-				buildContent: () => new Controls.Windows.PipelineConsoleWindow { ViewModel = ViewModel },
-				title: "Pipeline Console", anchor: WindowAnchor.Center,
-				customChrome: true); // extend content into the title bar so the dark surface replaces the caption
 			// (The dev tools no longer register a window of their own — they are the Settings window's
 			// Debug-only Dev tab, registered above with everything else.)
 

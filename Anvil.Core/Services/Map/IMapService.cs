@@ -5,8 +5,10 @@ using Anvil.Models;
 namespace Anvil.Services
 {
 	/// <summary>
-	/// Application-level operations against the map. Talks to it only through
-	/// <see cref="IMapView"/>; has no knowledge of WebView2 or the UI.
+	/// Application-level operations against the map, kept as the mirrors the native map draws from (MapService).
+	/// The member docs below still describe the archived MapLibre page in places (page, window.*, the .js files):
+	/// the page and its scripts are gone (2026-12-04, Archive/RadarEngineV1), and a member that only ran a script
+	/// now does nothing. Pruning those members is a later pass.
 	/// </summary>
 	public interface IMapService
 	{
@@ -321,19 +323,6 @@ namespace Anvil.Services
 		/// </remarks>
 		Task ClearStormReportsAsync();
 
-		/// <summary>Reads the page's storm-report state back as a short JSON string (url, feature count, kind
-		/// flags, whether the layers exist) — a diagnostic seam, so a "the dots are still there" report can be
-		/// answered with what the PAGE thinks it is drawing rather than with what the host believes it pushed.</summary>
-		/// <remarks>
-		/// ⚠️ DELIBERATELY UNCALLED — break-glass, not plumbing. It is what settled the 2026-09-04 stale-dots
-		/// bug after two rounds were lost to reasoning about which side was wrong, so the seam is kept wired
-		/// end to end (here → MapService → window.describeStormReports → storm-reports.js describe()) and you
-		/// add the ONE await where you are debugging. Don't delete it as dead code, and don't wire it into the
-		/// normal show path — a readback on every push is noise. ⚠️ feats=-1 means the page's fetch had not
-		/// resolved yet, not that data is missing.
-		/// </remarks>
-		Task<string> DescribeStormReportsAsync();
-
 		/// <summary>Points the page at a replay window's cached NWS damage-survey GeoJSON (tornado polygons,
 		/// tracks, survey points — tagged <c>layer</c> = area/track/point).</summary>
 		Task SetDamageSurveysSourceAsync(string url);
@@ -547,13 +536,6 @@ namespace Anvil.Services
 		/// <summary>Animates the map to the given center and zoom.</summary>
 		Task FlyToAsync(double longitude, double latitude, double zoom);
 
-		/// <summary>NATIVE-MAP (bolt-on): reads the PRIMARY pane's camera, or null before the page has a map.</summary>
-		Task<MapCameraState?> GetCameraAsync();
-
-		/// <summary>NATIVE-MAP (bolt-on): puts the PRIMARY pane's camera exactly there, no animation (the other panes follow
-		/// the camera sync). Used when the map engine switches back to MapLibre.</summary>
-		Task JumpToAsync(MapCameraState camera);
-
 		/// <summary>
 		/// Places (or moves) the user-location marker at the given coordinates. <paramref name="label"/>
 		/// is the marker tooltip (e.g. the resolved place name or "Device location").
@@ -569,12 +551,6 @@ namespace Anvil.Services
 
 		/// <summary>Removes the search-result pin, if any.</summary>
 		Task ClearPlaceMarkerAsync();
-
-		// PIPELINE CONSOLE (dev/diagnostic — safe to remove as a unit): read-only inner-state poll.
-		/// <summary>Reads a read-only snapshot of the radar loop's inner build state (per-frame
-		/// per-product build codes + VWP/storm-motion state) as JSON, or the literal <c>null</c> when no
-		/// loop is loaded. Polled by <c>PipelineConsoleViewModel</c> only while the console card is open.</summary>
-		Task<string> GetPipelineSnapshotAsync();
 
 		// (The PREVIEW MIRROR — AddMirror / RemoveMirror / ReplayToMirrorAsync / MirrorRangeRingStyleAsync, which copied
 		// every look command to the Settings window's map preview — was removed with the preview, 2026-11-16.)

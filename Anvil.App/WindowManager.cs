@@ -13,7 +13,7 @@ namespace Anvil
 	// ============================================================================================
 	// APP-WIDE WINDOWS (removable feature — see Windows/ + the manager.Register calls in MainWindow).
 	//
-	// Every app-wide panel (Settings, Radar Atlas, the discussion readers, the Pipeline Console) lives in its OWN
+	// Every app-wide panel (Settings, Radar Atlas, the discussion readers) lives in its OWN
 	// top-level OS window, not docked in MainWindow, so a multi-monitor user can park control panels on a
 	// second screen. The radar console (per-pane, Row 2) is deliberately NOT one of these; it stays in the
 	// main window.
@@ -77,7 +77,7 @@ namespace Anvil
 	/// (TemporalPanes/TemporalPane). Kept as the seam a new placement would add to.</remarks>
 	public enum WindowAnchor
 	{
-		/// <summary>Centred, ≈16:9, sized between the two temporal-pane strips (Settings, Radar Atlas, Pipeline Console).</summary>
+		/// <summary>Centred, ≈16:9, sized between the two temporal-pane strips (Settings, Radar Atlas).</summary>
 		Center,
 	}
 

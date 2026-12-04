@@ -65,19 +65,18 @@
 ###############################################################################
 # GitHub Linguist: keep the repository language stats reflecting OUR code.
 #
-# Assets/Map/vendor/ holds third-party web libraries we vendor verbatim
-# (MapLibre GL JS, PMTiles, the NEXRAD Level II decoder, seek-bzip) — downloaded,
-# not authored here, and ~97% of the repo's JavaScript by size. Marking them
-# vendored excludes them from the language breakdown so it reflects the code we
-# actually wrote. See Assets/Map/README.md for what each file is and why it's JS.
+# Archive/ holds retired code kept for reference: radar engine V1, the MapLibre
+# page and its vendored web libraries (archived 2026-12-04). It is committed so
+# the history stays whole, but it is not built and not the app any more, so it
+# is marked vendored: GitHub leaves it out of the language breakdown.
+# See Archive/RadarEngineV1/README.md.
 ###############################################################################
-Anvil.App/Assets/Map/vendor/** linguist-vendored
+Archive/** linguist-vendored
 
 ###############################################################################
-# Dev-only fixed corpus for the velocity-dealias regression harness: committed
-# NEXRAD Level II .V06 volumes (binary, ~10 MB each) replayed through the real
-# decode/dealias path. Treat as binary and keep them out of the language stats.
-# See docs/radar-validation.md.
+# The fixed radar corpus: committed NEXRAD Level II .V06 volumes (binary,
+# ~10 MB each) that the radar engine V2 tests decode. Treat as binary and keep
+# them out of the language stats.
 ###############################################################################
 Anvil.App/Assets/RadarCorpus/*.V06 binary
 Anvil.App/Assets/RadarCorpus/** linguist-vendored
