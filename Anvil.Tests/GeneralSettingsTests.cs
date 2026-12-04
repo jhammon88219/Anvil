@@ -28,7 +28,7 @@ namespace Anvil.Tests
 			var styles = TemporalPanePersistenceTests.Null<IStyleProvider>.Create(
 				new() { ["GetStyles"] = _ => (IReadOnlyList<MapStyle>)System.Array.Empty<MapStyle>() });
 			var dir = Path.Combine(Path.GetTempPath(), "AnvilGeneralTests", System.Guid.NewGuid().ToString("N"));
-			return new MapViewModel(N<IMapService>(), styles, themes, N<IRegionProvider>(),
+			return new MapViewModel(N<IMapService>(), styles, new ThemeService(themes, settingsService), N<IRegionProvider>(),
 				N<ISpcOutlookService>(), N<ISpcWatchService>(), N<IWarningService>(), N<IStormReportService>(),
 				N<IDamageSurveyService>(), N<IStormCellService>(), N<IPastAlertService>(), N<IMesoDiscussionService>(), N<ITropicalService>(),
 				N<IRadarSiteProvider>(), N<ILevel2RadarService>(), N<ILocationService>(),

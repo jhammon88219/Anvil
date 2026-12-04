@@ -817,7 +817,6 @@ namespace Anvil
 			ViewModel.PropertyChanged += (_, e) =>
 			{
 				if (e.PropertyName == nameof(MapViewModel.SelectedTheme)) ApplyAppTheme();
-				if (e.PropertyName == nameof(MapViewModel.SelectedBackdrop)) ApplyBackdrop();
 				// A temporal pane showing / hiding moves the strip's ends, the rail and the headers' visible part.
 				if (e.PropertyName is nameof(MapViewModel.IsPastPaneShown) or nameof(MapViewModel.IsNowPaneShown)
 					or nameof(MapViewModel.IsForePaneShown))

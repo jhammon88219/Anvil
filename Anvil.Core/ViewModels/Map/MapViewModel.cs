@@ -54,13 +54,12 @@ namespace Anvil.ViewModels
 		private bool _isMapReady;
 
 		private MapStyle? _selectedStyle;
-		private AppTheme _selectedTheme;
 
 		// The region the main map is framed on (CONUS).
 		private MapRegion? _mainRegion;
 
 
-		public MapViewModel(IMapService mapService, IStyleProvider styleProvider, IThemeProvider themeProvider, IRegionProvider regionProvider, ISpcOutlookService spcOutlookService, ISpcWatchService watchService, IWarningService warningService, IStormReportService stormReportService, IDamageSurveyService damageSurveyService, IStormCellService stormCellService, IPastAlertService pastAlertService, IMesoDiscussionService discussionService, ITropicalService tropicalService, IRadarSiteProvider radarSiteProvider, ILevel2RadarService radarService, ILocationService locationService, IPlaceSearchService placeSearchService, ISavedEventLibrary savedEventLibrary, IDispatcher dispatcher, ISettingsService settingsService, ILoggerFactory loggerFactory, SiteUsageStore siteUsageStore, IRadarNwsStatusService radarNwsStatusService, IRadarUptimeService uptimeService, IRadarMessageHistoryService messageHistoryService, IRadarScanPatternService scanPatternService, NonStandardVcpLog nonStandardVcps, StormMotionService? stormMotion, LoopLoadLog? loopLoadLog = null, LivePollTimingLog? livePollTimingLog = null, LiveFeedHub? liveFeed = null, BasemapSetupViewModel? basemapSetup = null, IHrrrService? hrrrService = null, IStorageService? storageService = null)
+		public MapViewModel(IMapService mapService, IStyleProvider styleProvider, IThemeService theme, IRegionProvider regionProvider, ISpcOutlookService spcOutlookService, ISpcWatchService watchService, IWarningService warningService, IStormReportService stormReportService, IDamageSurveyService damageSurveyService, IStormCellService stormCellService, IPastAlertService pastAlertService, IMesoDiscussionService discussionService, ITropicalService tropicalService, IRadarSiteProvider radarSiteProvider, ILevel2RadarService radarService, ILocationService locationService, IPlaceSearchService placeSearchService, ISavedEventLibrary savedEventLibrary, IDispatcher dispatcher, ISettingsService settingsService, ILoggerFactory loggerFactory, SiteUsageStore siteUsageStore, IRadarNwsStatusService radarNwsStatusService, IRadarUptimeService uptimeService, IRadarMessageHistoryService messageHistoryService, IRadarScanPatternService scanPatternService, NonStandardVcpLog nonStandardVcps, StormMotionService? stormMotion, LoopLoadLog? loopLoadLog = null, LivePollTimingLog? livePollTimingLog = null, LiveFeedHub? liveFeed = null, BasemapSetupViewModel? basemapSetup = null, IHrrrService? hrrrService = null, IStorageService? storageService = null)
 		{
 			_mapService = mapService;
 			_startupLog = loggerFactory.CreateLogger<MapViewModel>();
@@ -294,20 +293,10 @@ namespace Anvil.ViewModels
 
 			AvailableStyles = _styleProvider.GetStyles();
 
-			// The app's visual identity. ONE object owns both the WinUI chrome palette and the basemap
-			// under it, so the two can't be chosen apart and drift out of one look.
-			// ⚠️ The CHOICE (System or a fixed theme, saved) and the DRAWN theme (_selectedTheme) are two values; see
-			// ThemeChoice. An empty or unknown saved id (written by another build) is System. Until the view reports
-			// Windows' light or dark (SystemThemeBase, set before the first render), System draws the dark theme.
-			AvailableThemes = themeProvider.GetThemes() ?? Array.Empty<AppTheme>(); // (a test double may have none)
-			_fallbackTheme = themeProvider.Default ?? AvailableThemes.FirstOrDefault();
-			ThemeChoices = new[] { new ThemeChoice(ThemeChoice.SystemId, "System", null) }
-				.Concat(AvailableThemes.Select(t => new ThemeChoice(t.Id, t.DisplayName, t)))
-				.ToList();
-			_selectedThemeChoice = ThemeChoices.FirstOrDefault(c => !c.FollowsSystem && c.Id == settingsService.Settings.ThemeId)
-				?? ThemeChoices[0];
-			_selectedTheme = DrawnThemeFor(_selectedThemeChoice)!;
-			_selectedBackdrop = BackdropChoice.Resolve(settingsService.Settings.BackdropId);
+			// The app's visual identity lives in Services/Theme (ThemeService): the choice, the drawn theme, Windows'
+			// light or dark and the backdrop. This VM only keeps the BASEMAP in step with the drawn theme.
+			Theme = theme;
+			Theme.DrawnThemeChanged += OnDrawnThemeChanged;
 
 			// Assign the backing field directly (not the setter) so the default selection does NOT trigger a
 			// map command during construction. The page loads this style via its URL, so there is nothing to
@@ -316,7 +305,7 @@ namespace Anvil.ViewModels
 			// that pick is PERSISTED (AppSettings.BasemapStyleId, the user's call 2026-11-16; it used to be session-only).
 			// "" or an id no bundled style has = follow the theme. Picking a theme resets it to that theme's basemap.
 			_selectedStyle = AvailableStyles.FirstOrDefault(s => s.Id == settingsService.Settings.BasemapStyleId)
-				?? AvailableStyles.FirstOrDefault(s => s.Id == _selectedTheme.MapStyleId)
+				?? AvailableStyles.FirstOrDefault(s => s.Id == Theme.DrawnTheme?.MapStyleId)
 				?? AvailableStyles.FirstOrDefault();
 
 			// The Map flyout greys the rows the loaded basemap has nothing for. Every style change raises
@@ -1896,14 +1885,14 @@ namespace Anvil.ViewModels
 		/// <summary>The five bundled basemaps, in picker order.</summary>
 		public IReadOnlyList<MapStyle> AvailableStyles { get; }
 
-		/// <summary>Every visual identity the app can wear, in picker order.</summary>
-		public IReadOnlyList<AppTheme> AvailableThemes { get; }
-
-		/// <summary>Settings → Appearance → Theme's rows: System first, then one per fixed theme.</summary>
-		public IReadOnlyList<ThemeChoice> ThemeChoices { get; }
+		/// <summary>
+		/// The app's look (Services/Theme): the theme CHOICE, the DRAWN theme, Windows' light or dark and the backdrop.
+		/// Settings → Appearance binds its Theme and Backdrop pickers here; the view feeds Windows' mode into it.
+		/// </summary>
+		public IThemeService Theme { get; }
 
 		/// <summary>Settings → Appearance's DEFAULT column: a fresh install follows Windows.</summary>
-		public string DefaultThemeName => ThemeChoices[0].DisplayName;
+		public string DefaultThemeName => "System";
 
 		/// <summary>Settings → Appearance's DEFAULT column for Basemap: no fixed map — it follows the theme.</summary>
 		public string DefaultBasemapText => "The theme's";
@@ -1911,84 +1900,17 @@ namespace Anvil.ViewModels
 		/// <summary>Settings → Appearance's DEFAULT column for Backdrop.</summary>
 		public string DefaultBackdropName => BackdropChoice.None.DisplayName;
 
-		// Drawn when System can't find a theme on Windows' base (and by a test double with no themes: null).
-		private readonly AppTheme? _fallbackTheme;
-
 		/// <summary>Theme's Restore defaults: System, the basemap back to following the theme, and no backdrop.</summary>
 		public void ResetTheme()
 		{
-			SelectedBackdrop = BackdropChoice.None;
-			if (!_selectedThemeChoice.FollowsSystem)
+			var wasSystem = Theme.SelectedChoice?.FollowsSystem == true;
+			Theme.RestoreDefaults();   // a NEW choice brings the drawn theme's own basemap (OnDrawnThemeChanged)
+			if (wasSystem)
 			{
-				SelectedThemeChoice = ThemeChoices[0];   // a new choice brings the drawn theme's OWN basemap
-				return;
-			}
-			// Already System: only a Basemap override can differ — put it back to the drawn theme's own.
-			SelectedStyle = AvailableStyles.FirstOrDefault(s => s.Id == _selectedTheme?.MapStyleId) ?? _selectedStyle;
-		}
-
-		private ThemeChoice _selectedThemeChoice;
-		/// <summary>
-		/// Settings → Appearance → Theme: what the user CHOSE (saved as <c>AppSettings.ThemeId</c>). Picking one draws
-		/// its theme (<see cref="SelectedTheme"/>) and ends any Basemap override, as picking a theme always has.
-		/// </summary>
-		public ThemeChoice SelectedThemeChoice
-		{
-			get => _selectedThemeChoice;
-			set
-			{
-				if (value is null || ReferenceEquals(_selectedThemeChoice, value)) { return; }
-				_selectedThemeChoice = value;
-				_settingsService.Settings.ThemeId = value.Id;   // auto-saves, debounced
-				OnPropertyChanged();
-				DrawTheme(DrawnThemeFor(value), endBasemapOverride: true);
+				// Already System, so no new choice: only a Basemap override can differ — put it back to the theme's own.
+				SelectedStyle = AvailableStyles.FirstOrDefault(s => s.Id == SelectedTheme?.MapStyleId) ?? _selectedStyle;
 			}
 		}
-
-		private ThemeBase _systemThemeBase = ThemeBase.Dark;
-		/// <summary>
-		/// Windows' app mode, light or dark, as the VIEW reads it (Core has no Windows dependency). The view sets it
-		/// before the first render and again whenever Windows changes. With System chosen this flips the drawn theme;
-		/// a Basemap you picked yourself stays, otherwise the map follows the drawn theme.
-		/// </summary>
-		public ThemeBase SystemThemeBase
-		{
-			get => _systemThemeBase;
-			set
-			{
-				if (_systemThemeBase == value) { return; }
-				_systemThemeBase = value;
-				OnPropertyChanged();
-				if (_selectedThemeChoice.FollowsSystem)
-				{
-					DrawTheme(DrawnThemeFor(_selectedThemeChoice), endBasemapOverride: false);
-				}
-			}
-		}
-
-		/// <summary>Backdrop picker rows.</summary>
-		public IReadOnlyList<BackdropChoice> Backdrops => BackdropChoice.All;
-
-		private BackdropChoice _selectedBackdrop;
-		/// <summary>
-		/// Settings → Appearance → Backdrop (saved as <c>AppSettings.BackdropId</c>). The view puts it behind the map;
-		/// see <see cref="BackdropChoice"/> for why nothing shows yet.
-		/// </summary>
-		public BackdropChoice SelectedBackdrop
-		{
-			get => _selectedBackdrop;
-			set
-			{
-				if (value is null || ReferenceEquals(_selectedBackdrop, value)) { return; }
-				_selectedBackdrop = value;
-				_settingsService.Settings.BackdropId = value.Id;
-				OnPropertyChanged();
-			}
-		}
-
-		// The theme a choice draws: its fixed theme, or for System the first theme on Windows' current base.
-		private AppTheme? DrawnThemeFor(ThemeChoice choice) =>
-			choice.Fixed ?? AvailableThemes.FirstOrDefault(t => t.Base == _systemThemeBase) ?? _fallbackTheme;
 
 		/// <summary>"Reset all Appearance settings": every Appearance section's Restore defaults (asked first, by the page).</summary>
 		public void ResetAppearance()
@@ -1998,42 +1920,39 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>
-		/// The DRAWN visual identity — the chrome palette and the basemap under it. The view watches this to set the
-		/// WinUI palette everything else derives from (see MainWindow). With System chosen it changes with Windows.
+		/// The DRAWN visual identity — the chrome palette and the basemap under it (<see cref="IThemeService.DrawnTheme"/>).
+		/// The view watches this to set the WinUI palette everything else derives from (see MainWindow).
 		/// </summary>
 		/// <remarks>
-		/// Setting it means "choose this fixed theme": it picks the matching <see cref="SelectedThemeChoice"/>, which
-		/// is what gets saved. Anything that needs light or dark reads THIS, never the choice.
-		/// ⚠️ <see cref="DrawTheme"/> DELIBERATELY BYPASSES <see cref="SelectedStyle"/>'s SETTER. A theme owns its
+		/// Setting it means "choose this fixed theme" (<see cref="IThemeService.ChooseFixed"/>), which is what gets saved.
+		/// ⚠️ <see cref="OnDrawnThemeChanged"/> DELIBERATELY BYPASSES <see cref="SelectedStyle"/>'s SETTER. A theme owns its
 		/// basemap, so the field is assigned directly and the style is pushed as part of ONE
 		/// <c>ApplyThemeAsync</c> call rather than a second, independent style push.
 		/// ⚠️ Pre-ready changes are not pushed; <see cref="OnMapsReadyAsync"/> replays the current pair.
 		/// </remarks>
 		public AppTheme SelectedTheme
 		{
-			get => _selectedTheme;
+			get => Theme.DrawnTheme!;
 			set
 			{
-				if (value is null) { return; }
-				var choice = ThemeChoices.FirstOrDefault(c => c.Fixed is not null && c.Fixed.Id == value.Id);
-				if (choice is not null) { SelectedThemeChoice = choice; }
+				if (value is not null) { Theme.ChooseFixed(value); }
 			}
 		}
 
-		// Makes `theme` the drawn one. A new CHOICE ends any Basemap override (the theme brings its own map); a System
-		// flip keeps a basemap the user picked and otherwise moves to the new theme's own.
-		private void DrawTheme(AppTheme? theme, bool endBasemapOverride)
+		// The drawn theme changed. A new CHOICE ends any Basemap override (the theme brings its own map); a Windows flip
+		// keeps a basemap the user picked and otherwise moves to the new theme's own.
+		private void OnDrawnThemeChanged(object? sender, DrawnThemeChangedEventArgs e)
 		{
+			var theme = e.Theme;
 			if (theme is null) { return; }
-			if (endBasemapOverride) { _settingsService.Settings.BasemapStyleId = ""; }
+			if (e.ByChoice) { _settingsService.Settings.BasemapStyleId = ""; }
 			var pinned = !string.IsNullOrEmpty(_settingsService.Settings.BasemapStyleId);
 
 			// The theme's basemap, resolved the same way the constructor does. A theme naming a style that isn't in the
 			// list keeps the current one rather than blanking the map.
 			var style = pinned ? _selectedStyle : AvailableStyles.FirstOrDefault(s => s.Id == theme.MapStyleId) ?? _selectedStyle;
-			var themeChanged = !ReferenceEquals(_selectedTheme, theme);
+			var themeChanged = !ReferenceEquals(e.Previous, theme);
 			var styleChanged = !ReferenceEquals(_selectedStyle, style);
-			_selectedTheme = theme;
 			if (styleChanged)
 			{
 				_selectedStyle = style;         // ⚠️ field, not the property — see SelectedTheme's remarks
@@ -2089,7 +2008,7 @@ namespace Anvil.ViewModels
 				// PERSISTED: the theme's own basemap is stored as "" (= follow the theme), any other as its id.
 				if (value is not null)
 				{
-					_settingsService.Settings.BasemapStyleId = value.Id == _selectedTheme.MapStyleId ? "" : value.Id;
+					_settingsService.Settings.BasemapStyleId = value.Id == SelectedTheme?.MapStyleId ? "" : value.Id;
 				}
 
 				// Only push a style change once the map can receive it. Pre-ready
@@ -2240,7 +2159,7 @@ namespace Anvil.ViewModels
 			// in the order the page needs them. See SelectedTheme.
 			if (_selectedStyle is not null)
 			{
-				await _mapService.ApplyThemeAsync(_selectedTheme, _selectedStyle);
+				await _mapService.ApplyThemeAsync(SelectedTheme, _selectedStyle);
 			}
 
 			// The page formats its own distance readouts, and defaults to kilometres — push the persisted

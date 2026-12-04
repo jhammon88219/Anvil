@@ -190,7 +190,7 @@ namespace Anvil.Tests
 			var settings = new AppSettings();
 			var settingsService = TemporalPanePersistenceTests.Null<ISettingsService>.Create(new() { ["get_Settings"] = _ => settings });
 			var dir = Path.Combine(Path.GetTempPath(), "AnvilShortRangeTests", Guid.NewGuid().ToString("N"));
-			return new MapViewModel(N<IMapService>(), N<IStyleProvider>(), N<IThemeProvider>(), N<IRegionProvider>(),
+			return new MapViewModel(N<IMapService>(), N<IStyleProvider>(), N<IThemeService>(), N<IRegionProvider>(),
 				N<ISpcOutlookService>(), N<ISpcWatchService>(), N<IWarningService>(), N<IStormReportService>(),
 				N<IDamageSurveyService>(), N<IStormCellService>(), N<IPastAlertService>(), N<IMesoDiscussionService>(), N<ITropicalService>(),
 				N<IRadarSiteProvider>(), N<ILevel2RadarService>(), N<ILocationService>(),

@@ -1,5 +1,6 @@
+using System.ComponentModel;
 using Anvil.Models;
-using Anvil.ViewModels;
+using Anvil.Services;
 using Microsoft.UI.Xaml.Media;
 using Windows.UI.ViewManagement;
 
@@ -15,21 +16,32 @@ namespace Anvil
 		// RootGrid's own ground brush (declared in MainWindow.xaml), put back when the backdrop is None.
 		private Brush? _rootGround;
 
-		// Reports Windows' app mode to the view model now (before the first render), and again whenever the user
-		// changes it. With Theme on System the view model flips the drawn theme, and ApplyAppTheme follows.
+		// Reports Windows' app mode to the theme service now (before the first render), and again whenever the user
+		// changes it. With Theme on System the service flips the drawn theme, and ApplyAppTheme follows. Also puts a
+		// new backdrop pick behind the map.
 		private void StartFollowingWindowsTheme()
 		{
-			ViewModel.SystemThemeBase = ReadWindowsThemeBase();
+			ViewModel.Theme.SystemBase = ReadWindowsThemeBase();
 			_uiSettings.ColorValuesChanged += OnWindowsColorValuesChanged;
-			Closed += (_, _) => _uiSettings.ColorValuesChanged -= OnWindowsColorValuesChanged;
+			ViewModel.Theme.PropertyChanged += OnThemeServiceChanged;
+			Closed += (_, _) =>
+			{
+				_uiSettings.ColorValuesChanged -= OnWindowsColorValuesChanged;
+				ViewModel.Theme.PropertyChanged -= OnThemeServiceChanged;
+			};
 		}
 
-		// Raised on a background thread, and for accent changes too; the view model ignores a base that didn't change.
+		private void OnThemeServiceChanged(object? sender, PropertyChangedEventArgs e)
+		{
+			if (e.PropertyName == nameof(IThemeService.SelectedBackdrop)) { ApplyBackdrop(); }
+		}
+
+		// Raised on a background thread, and for accent changes too; the service ignores a base that didn't change.
 		private void OnWindowsColorValuesChanged(UISettings sender, object args) =>
 			DispatcherQueue.TryEnqueue(() =>
 			{
 				if (_isClosed) { return; }
-				ViewModel.SystemThemeBase = ReadWindowsThemeBase();
+				ViewModel.Theme.SystemBase = ReadWindowsThemeBase();
 			});
 
 		// Windows' app mode: its Background colour is black in dark mode and white in light mode.
@@ -46,7 +58,7 @@ namespace Anvil
 		private void ApplyBackdrop()
 		{
 			_rootGround ??= RootGrid.Background;
-			var key = ViewModel.SelectedBackdrop.Kind switch
+			var key = ViewModel.Theme.SelectedBackdrop.Kind switch
 			{
 				BackdropKind.Mica => "MicaBackdrop",
 				BackdropKind.MicaAlt => "MicaAltBackdrop",

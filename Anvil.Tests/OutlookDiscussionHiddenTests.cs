@@ -90,7 +90,7 @@ namespace Anvil.Tests
 			});
 			var settings = new AppSettings { ForeCastOutlookShown = shown };
 			var usageDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "AnvilDiscTests", Guid.NewGuid().ToString("N"));
-			var vm = new MapViewModel(N<IMapService>(), N<IStyleProvider>(), N<IThemeProvider>(), N<IRegionProvider>(),
+			var vm = new MapViewModel(N<IMapService>(), N<IStyleProvider>(), N<IThemeService>(), N<IRegionProvider>(),
 				spc, N<ISpcWatchService>(), N<IWarningService>(), N<IStormReportService>(),
 				N<IDamageSurveyService>(), N<IStormCellService>(), N<IPastAlertService>(), N<IMesoDiscussionService>(), N<ITropicalService>(), N<IRadarSiteProvider>(), N<ILevel2RadarService>(), N<ILocationService>(),
 				N<IPlaceSearchService>(), N<ISavedEventLibrary>(), N<IDispatcher>(),

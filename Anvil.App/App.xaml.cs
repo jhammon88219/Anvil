@@ -1,6 +1,5 @@
 ﻿using System;
 using System.IO;
-using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -65,9 +64,8 @@ namespace Anvil
 			setup.DeletePendingFiles(); // map files the user deleted while Windows held them — before anything opens one
 			if (setup.ShouldShowAtLaunch)
 			{
-				var settings = Services.GetRequiredService<ISettingsService>().Settings;
-				// Theme on System (or never chosen): Default, which is Windows' own light or dark. Else the fixed theme's base.
-				var theme = Services.GetRequiredService<IThemeProvider>().GetThemes().FirstOrDefault(t => t.Id == settings.ThemeId);
+				// Theme on System: Default, which is Windows' own light or dark. Else the fixed theme's base.
+				var theme = Services.GetRequiredService<IThemeService>().SelectedChoice.Fixed;
 				_logger.LogInformation("No usable map: showing map setup before launch");
 				_window = BasemapSetupHost.Show(setup,
 					theme is null ? ElementTheme.Default : theme.Base == ThemeBase.Dark ? ElementTheme.Dark : ElementTheme.Light, OpenMainWindow);
@@ -129,6 +127,8 @@ namespace Anvil
 			// The app's visual identities. Beside the style provider because a theme OWNS one of its
 			// styles — the pairing is the point, and the two lists have to be read together.
 			services.AddSingleton<IThemeProvider, ThemeProvider>();
+			// The app's look: the theme choice, the drawn theme, Windows' light or dark and the backdrop.
+			services.AddSingleton<IThemeService, ThemeService>();
 			services.AddSingleton<IRegionProvider, RegionProvider>();
 			services.AddSingleton<ISpcOutlookService, SpcOutlookService>();
 			services.AddSingleton<ISpcWatchService, SpcWatchService>();
