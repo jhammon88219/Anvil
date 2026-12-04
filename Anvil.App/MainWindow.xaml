@@ -88,6 +88,7 @@
     xmlns:vm="using:Anvil.ViewModels"
     xmlns:ctl="using:Anvil.Controls.Primitives"
     xmlns:comp="using:Anvil.Controls.Composites"
+    xmlns:backdrops="using:Anvil.Controls.Backdrops"
     xmlns:tp="using:Anvil.Controls.TemporalPanes"
     mc:Ignorable="d"
     Title="Anvil">
@@ -110,9 +111,11 @@
                  the window's SystemBackdrop and swaps this grid's ground for the see-through brush). Windows draws each light
                  or dark from this grid's theme, the DRAWN theme. It shows through the map's water, which turns see-through
                  while a backdrop is on (MainWindow.NativeMap.cs NativeStyleFor). -->
-            <MicaBackdrop x:Key="MicaBackdrop" Kind="Base"/>
-            <MicaBackdrop x:Key="MicaAltBackdrop" Kind="BaseAlt"/>
-            <DesktopAcrylicBackdrop x:Key="AcrylicBackdrop"/>
+            <!-- Controls/Backdrops/WaterBackdrop, not WinUI's MicaBackdrop / DesktopAcrylicBackdrop: those go solid while the
+                 window is inactive, and the backdrop is picked in Settings, another window. -->
+            <backdrops:WaterBackdrop x:Key="MicaBackdrop" Material="Mica"/>
+            <backdrops:WaterBackdrop x:Key="MicaAltBackdrop" Material="MicaAlt"/>
+            <backdrops:WaterBackdrop x:Key="AcrylicBackdrop" Material="Acrylic"/>
             <SolidColorBrush x:Key="RootBackdropBrush" Color="Transparent"/>
             <!-- The hint on entering full screen: fades in, holds ~3 s, fades out. -->
             <Storyboard x:Key="FullScreenHintFlash">
