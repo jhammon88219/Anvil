@@ -805,10 +805,11 @@ namespace Anvil
 			// authored against. Set straight after InitializeComponent, before the first render, so nothing
 			// paints on the other palette first. A panel window that is ALREADY open needs the change pushed
 			// to it (ApplyAppTheme); one opened later copies this window's ActualTheme itself.
-			// ⚠️ This PINS the app to the chosen identity instead of following the OS. Following the OS is a
-			// different feature — a "System" theme that resolves to the light or dark identity — and it is
-			// not built; the two shipped themes are picked explicitly.
+			// The theme applied is the DRAWN one: with Theme on System it follows Windows, so Windows' light or dark is
+			// read first, and every later change flips it live (MainWindow.Theme.cs).
+			StartFollowingWindowsTheme();
 			ApplyAppTheme();
+			ApplyBackdrop();
 
 			// The identity can change at runtime, and the WinUI half of it lives out here: Core raises the
 			// property, the view turns it into a palette. (The map half is pushed by the view model itself,
@@ -816,6 +817,7 @@ namespace Anvil
 			ViewModel.PropertyChanged += (_, e) =>
 			{
 				if (e.PropertyName == nameof(MapViewModel.SelectedTheme)) ApplyAppTheme();
+				if (e.PropertyName == nameof(MapViewModel.SelectedBackdrop)) ApplyBackdrop();
 				// A temporal pane showing / hiding moves the strip's ends, the rail and the headers' visible part.
 				if (e.PropertyName is nameof(MapViewModel.IsPastPaneShown) or nameof(MapViewModel.IsNowPaneShown)
 					or nameof(MapViewModel.IsForePaneShown))

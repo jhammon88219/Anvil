@@ -4,7 +4,7 @@ using Anvil.ViewModels;
 
 namespace Anvil.Controls.AppearanceSettingsConsoles
 {
-	/// <summary>Settings → Appearance's Theme section (see the XAML header): the theme and the basemap under it.</summary>
+	/// <summary>Settings → Appearance's Theme section (see the XAML header): the theme, the basemap under it, and the backdrop behind the map.</summary>
 	public sealed partial class AppearanceSettingsConsoleTheme : UserControl
 	{
 		public AppearanceSettingsConsoleTheme()
@@ -25,7 +25,7 @@ namespace Anvil.Controls.AppearanceSettingsConsoles
 		private async void OnRestoreDefaults(object sender, RoutedEventArgs e)
 		{
 			if (ViewModel is { } vm && await Anvil.Dialogs.ConfirmResetDialog.ConfirmAsync(this, "Restore Theme defaults?",
-				"The theme and basemap go back to the DEFAULT column — the basemap follows the theme again."))
+				"The theme, basemap and backdrop go back to the DEFAULT column — the theme follows Windows and the basemap follows the theme again."))
 			{
 				vm.ResetTheme();
 			}

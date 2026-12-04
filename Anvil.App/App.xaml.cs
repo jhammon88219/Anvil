@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -65,9 +66,11 @@ namespace Anvil
 			if (setup.ShouldShowAtLaunch)
 			{
 				var settings = Services.GetRequiredService<ISettingsService>().Settings;
-				var theme = Services.GetRequiredService<IThemeProvider>().Resolve(settings.ThemeId);
+				// Theme on System (or never chosen): Default, which is Windows' own light or dark. Else the fixed theme's base.
+				var theme = Services.GetRequiredService<IThemeProvider>().GetThemes().FirstOrDefault(t => t.Id == settings.ThemeId);
 				_logger.LogInformation("No usable map: showing map setup before launch");
-				_window = BasemapSetupHost.Show(setup, theme.Base == ThemeBase.Dark ? ElementTheme.Dark : ElementTheme.Light, OpenMainWindow);
+				_window = BasemapSetupHost.Show(setup,
+					theme is null ? ElementTheme.Default : theme.Base == ThemeBase.Dark ? ElementTheme.Dark : ElementTheme.Light, OpenMainWindow);
 				return;
 			}
 

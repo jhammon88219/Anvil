@@ -83,6 +83,67 @@ namespace Anvil.Tests
 			Assert.Same(Black, New(settings).SelectedStyle);
 		}
 
+		// ── Theme on System and the Backdrop (2026-12-04): the CHOICE is saved, the DRAWN theme follows Windows ──
+
+		[Fact]
+		public void A_fresh_install_follows_Windows_and_saves_the_choice_not_the_drawn_theme()
+		{
+			var settings = new AppSettings();
+			var vm = New(settings);
+			Assert.True(vm.SelectedThemeChoice.FollowsSystem);
+			Assert.Same(Dark, vm.SelectedTheme);
+
+			vm.SystemThemeBase = ThemeBase.Light;   // Windows switches to light
+			Assert.Same(Day, vm.SelectedTheme);
+			Assert.Same(Light, vm.SelectedStyle);
+			Assert.True(New(settings).SelectedThemeChoice.FollowsSystem); // the next launch is still System
+		}
+
+		[Fact]
+		public void A_fixed_theme_ignores_Windows()
+		{
+			var vm = New(new AppSettings { ThemeId = Dark.Id });
+			vm.SystemThemeBase = ThemeBase.Light;
+			Assert.Same(Dark, vm.SelectedTheme);
+			Assert.Same(Black, vm.SelectedStyle);
+		}
+
+		[Fact]
+		public void A_Windows_flip_keeps_a_basemap_you_picked()
+		{
+			var settings = new AppSettings { BasemapStyleId = "grey" };
+			var vm = New(settings);
+			vm.SystemThemeBase = ThemeBase.Light;
+			Assert.Same(Day, vm.SelectedTheme);
+			Assert.Same(Grey, vm.SelectedStyle);
+			Assert.Equal("grey", settings.BasemapStyleId);
+		}
+
+		[Fact]
+		public void Theme_restore_defaults_is_System_the_themes_basemap_and_no_backdrop()
+		{
+			var settings = new AppSettings { ThemeId = Day.Id, BasemapStyleId = "grey", BackdropId = "mica" };
+			var vm = New(settings);
+			Assert.Equal(BackdropKind.Mica, vm.SelectedBackdrop.Kind);
+
+			vm.ResetTheme();
+			Assert.True(vm.SelectedThemeChoice.FollowsSystem);
+			Assert.Equal(vm.DefaultThemeName, vm.SelectedThemeChoice.DisplayName);
+			Assert.Same(Black, vm.SelectedStyle);
+			Assert.Equal("", settings.BasemapStyleId);
+			Assert.Same(BackdropChoice.None, vm.SelectedBackdrop);
+			Assert.Equal("none", settings.BackdropId);
+		}
+
+		[Fact]
+		public void A_picked_backdrop_is_saved_and_an_unknown_one_is_None()
+		{
+			var settings = new AppSettings();
+			New(settings).SelectedBackdrop = BackdropChoice.Resolve("acrylic");
+			Assert.Equal(BackdropKind.Acrylic, New(settings).SelectedBackdrop.Kind);
+			Assert.Same(BackdropChoice.None, New(new AppSettings { BackdropId = "removed" }).SelectedBackdrop);
+		}
+
 		[Theory]
 		[InlineData(SettingsTab.Units)]
 		[InlineData(SettingsTab.WindowMode)]

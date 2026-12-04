@@ -158,6 +158,17 @@ namespace Anvil.Services
 			set => SetProperty(ref _basemapStyleId, value ?? "");
 		}
 
+		private string _backdropId = "";
+		/// <summary>
+		/// Settings → Appearance → Backdrop: a <see cref="Anvil.Models.BackdropChoice"/> id ("mica", "micaAlt", "acrylic").
+		/// "" (default) or an unknown id = None, the solid ground colour.
+		/// </summary>
+		public string BackdropId
+		{
+			get => _backdropId;
+			set => SetProperty(ref _backdropId, value ?? "");
+		}
+
 		private int _radarCacheMaxGb = 5;
 		/// <summary>
 		/// Ceiling (GB) for the on-disk NEXRAD volume cache, enforced by <see cref="SettingsService"/>'s
@@ -334,18 +345,15 @@ namespace Anvil.Services
 
 		private string _themeId = "";
 		/// <summary>
-		/// The app's chosen visual identity, as an <see cref="IThemeProvider"/> theme id — which owns BOTH
-		/// the WinUI chrome palette and the basemap style under it. Empty = use the provider's default;
-		/// resolve through <c>IThemeProvider.Resolve</c>, which also absorbs an id this build doesn't have.
+		/// Settings → Appearance → Theme: the user's CHOICE, as a <see cref="Anvil.Models.ThemeChoice"/> id. That is
+		/// <see cref="Anvil.Models.ThemeChoice.SystemId"/> (follow Windows light or dark, live) or an <see cref="IThemeProvider"/>
+		/// theme id (always that theme). Empty = System, the default since 2026-12-04.
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ A STRING, and empty-means-default, for the same reasons <see cref="MonitorMode"/> and
-		/// <see cref="MapDataFolder"/> are: an unrecognized value falls back instead of failing the whole
-		/// settings load, and the default itself is named in exactly one place (the provider) rather than
-		/// copied here where the two could drift.
-		/// ⚠️ NOTHING WRITES THIS YET — the app ships one theme, so there is no picker to write it. It is
-		/// here because the basemap style is now the theme's, and the style has never persisted at all: the
-		/// selection reset to Data Viz Black on every launch. The writer arrives with the picker.
+		/// ⚠️ This is the CHOICE, never the drawn theme. With System chosen the drawn theme changes with Windows and is
+		/// not saved anywhere; saving it here would turn System into a fixed theme on the next launch.
+		/// ⚠️ A STRING, for the same reason <see cref="MonitorMode"/> is: an id this build doesn't have falls back
+		/// (to System) instead of failing the whole settings load.
 		/// </remarks>
 		public string ThemeId
 		{

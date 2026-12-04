@@ -2,15 +2,21 @@
 <!-- AppearanceSettingsConsoleTheme — Settings → Appearance's "Theme" section, on a Primitives/SettingsConsolePlate.
 
        Theme    [Restore defaults]                                                              DEFAULT
-       Theme    [Anvil Dark      ⌄]  Sets the app theme and map colors together           Anvil Dark
+       Theme    [System          ⌄]  Sets the app theme and map colors together               System
        Basemap  [Data Viz Black  ⌄]  Overrides the theme-aware map colors                The theme's
+       Backdrop [None            ⌄]  The Windows material behind the map                        None
        96       420 (each picker 220, left)  hint (one line, trims)                       150, right
 
      ⚠️ Every row is a Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText by AboutKey).
      ⚠️ The pickers are Primitives/SectionedComboBox (commit only on a click), NEVER a ComboBox — a ComboBox changes its pick on
-     the mouse wheel (docs/ui-patterns.md "Row kinds"). Both lists are records, so each needs a template (ToString is the record).
-     ⚠️ Picking a THEME brings its own basemap (and ends any Basemap override). The Basemap pick is PERSISTED
-     (AppSettings.BasemapStyleId, "" = the theme's) — MapViewModel.SelectedStyle. Restore defaults = MapViewModel.ResetTheme. -->
+     the mouse wheel (docs/ui-patterns.md "Row kinds"). Every list is records, so each needs a template (ToString is the record).
+     ⚠️ THEME lists CHOICES (Models/Theme/ThemeChoice): System, then each fixed theme. The CHOICE is what is saved
+     (AppSettings.ThemeId); the DRAWN theme (MapViewModel.SelectedTheme) is what everything light-or-dark reads. Picking a choice
+     brings the drawn theme's own basemap (and ends any Basemap override); a System flip keeps a basemap you picked.
+     ⚠️ The Basemap pick is PERSISTED (AppSettings.BasemapStyleId, "" = the theme's) — MapViewModel.SelectedStyle.
+     ⚠️ BACKDROP (2026-12-04): the Windows rows, then a FOOTER placeholder for custom backdrops (a later feature; never selectable).
+     It goes behind the map only, which the map covers until see-through water exists (Models/Theme/BackdropChoice).
+     Restore defaults = MapViewModel.ResetTheme (System, the theme's basemap, no backdrop). -->
 <UserControl x:Class="Anvil.Controls.AppearanceSettingsConsoles.AppearanceSettingsConsoleTheme"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -21,12 +27,16 @@
              mc:Ignorable="d">
 
     <UserControl.Resources>
-        <!-- One theme, as a row AND as the closed face. -->
-        <DataTemplate x:Key="ThemeRowTemplate" x:DataType="models:AppTheme">
+        <!-- One theme choice, as a row AND as the closed face. -->
+        <DataTemplate x:Key="ThemeChoiceRowTemplate" x:DataType="models:ThemeChoice">
             <TextBlock Text="{x:Bind DisplayName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
         </DataTemplate>
         <!-- One basemap style, as a row AND as the closed face. -->
         <DataTemplate x:Key="StyleRowTemplate" x:DataType="models:MapStyle">
+            <TextBlock Text="{x:Bind DisplayName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        </DataTemplate>
+        <!-- One backdrop, as a row AND as the closed face. -->
+        <DataTemplate x:Key="BackdropRowTemplate" x:DataType="models:BackdropChoice">
             <TextBlock Text="{x:Bind DisplayName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
         </DataTemplate>
     </UserControl.Resources>
@@ -34,17 +44,17 @@
     <prim:SettingsConsolePlate x:Name="AppearanceSettingsConsoleThemePlate" Title="Theme" ShowDefaultHeader="True">
         <prim:SettingsConsolePlate.HeaderContent>
             <Button x:Name="ThemeRestoreDefaultsButton" Content="Restore defaults" Click="OnRestoreDefaults"
-                    ToolTipService.ToolTip="Put the theme and basemap back to the DEFAULT column (asks first)"/>
+                    ToolTipService.ToolTip="Put the theme, basemap and backdrop back to the DEFAULT column (asks first)"/>
         </prim:SettingsConsolePlate.HeaderContent>
 
         <StackPanel Style="{StaticResource SettingsConsoleRowsStyle}">
             <prim:SettingsConsoleRow Label="Theme" AboutKey="theme.theme" Default="{x:Bind ViewModel.DefaultThemeName}">
                 <prim:SectionedComboBox x:Name="ThemePicker" Width="220" HorizontalAlignment="Left"
                                         DropDownPlacement="BottomEdgeAlignedLeft"
-                                        ItemsSource="{x:Bind ViewModel.AvailableThemes}"
-                                        SelectedItem="{x:Bind ViewModel.SelectedTheme, Mode=TwoWay}"
-                                        ItemTemplate="{StaticResource ThemeRowTemplate}"
-                                        FaceTemplate="{StaticResource ThemeRowTemplate}"/>
+                                        ItemsSource="{x:Bind ViewModel.ThemeChoices}"
+                                        SelectedItem="{x:Bind ViewModel.SelectedThemeChoice, Mode=TwoWay}"
+                                        ItemTemplate="{StaticResource ThemeChoiceRowTemplate}"
+                                        FaceTemplate="{StaticResource ThemeChoiceRowTemplate}"/>
             </prim:SettingsConsoleRow>
 
             <prim:SettingsConsoleRow Label="Basemap" AboutKey="theme.basemap" Default="{x:Bind ViewModel.DefaultBasemapText}">
@@ -54,6 +64,21 @@
                                         SelectedItem="{x:Bind ViewModel.SelectedStyle, Mode=TwoWay}"
                                         ItemTemplate="{StaticResource StyleRowTemplate}"
                                         FaceTemplate="{StaticResource StyleRowTemplate}"/>
+            </prim:SettingsConsoleRow>
+
+            <prim:SettingsConsoleRow Label="Backdrop" AboutKey="theme.backdrop" Default="{x:Bind ViewModel.DefaultBackdropName}">
+                <prim:SectionedComboBox x:Name="BackdropPicker" Width="220" HorizontalAlignment="Left"
+                                        DropDownPlacement="BottomEdgeAlignedLeft"
+                                        ItemsSource="{x:Bind ViewModel.Backdrops}"
+                                        SelectedItem="{x:Bind ViewModel.SelectedBackdrop, Mode=TwoWay}"
+                                        ItemTemplate="{StaticResource BackdropRowTemplate}"
+                                        FaceTemplate="{StaticResource BackdropRowTemplate}">
+                    <!-- The CUSTOM placeholder: custom backdrops are a later feature, so this row is never selectable. -->
+                    <prim:SectionedComboBox.FooterContent>
+                        <TextBlock x:Name="BackdropPickerCustomPlaceholder" Text="Custom backdrops (later)" Margin="12,6"
+                                   Foreground="{ThemeResource TextFillColorDisabledBrush}"/>
+                    </prim:SectionedComboBox.FooterContent>
+                </prim:SectionedComboBox>
             </prim:SettingsConsoleRow>
         </StackPanel>
     </prim:SettingsConsolePlate>

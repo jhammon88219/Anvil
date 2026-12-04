@@ -96,11 +96,14 @@ namespace Anvil.Services
 
 			// ── Appearance → Theme ──
 			new("theme.theme", "Theme",
-				"A theme is the app's colors and its matching basemap, chosen together so they read as one look. Picking a theme also ends any Basemap override below.",
+				"A theme is the app's colors and its matching basemap, chosen together so they read as one look. System follows Windows: when Windows switches between light and dark, Anvil switches between Anvil Light and Dark at once. Picking a theme also ends any Basemap override below.",
 				Hint: "Sets the app theme and map colors together"),
 			new("theme.basemap", "Basemap",
 				"Draws a different basemap under the weather while keeping the app's theme. It stays until you pick another theme, which brings back that theme's own basemap.",
 				Hint: "Overrides the theme-aware map colors"),
+			new("theme.backdrop", "Backdrop",
+				"A Windows material for the surface behind the map: Mica, Mica Alt or Acrylic. None keeps the solid ground color. The map covers this surface for now, so it shows once the map can draw see-through water.",
+				Hint: "The Windows material behind the map"),
 
 			// ── Appearance → Edges ──
 			new("edges.pattern", "Pattern",
