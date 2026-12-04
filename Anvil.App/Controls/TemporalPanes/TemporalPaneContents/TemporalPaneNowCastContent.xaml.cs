@@ -28,7 +28,9 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 
 		public TemporalPaneNowCastContent()
 		{
+			var built = System.Diagnostics.Stopwatch.GetTimestamp();
 			InitializeComponent();
+			PartMeasureProbe.Built("NowCastContent", built); // pane-build hunt: the XAML parse, children included
 			_clock.Tick += (_, _) => UpdateClock();
 			Loaded += (_, _) => { _shownSecond = -1; UpdateClock(); _clock.Start(); };
 			Unloaded += (_, _) => _clock.Stop();

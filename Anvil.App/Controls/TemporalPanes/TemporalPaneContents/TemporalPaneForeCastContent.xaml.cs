@@ -17,7 +17,9 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 
 		public TemporalPaneForeCastContent()
 		{
+			var built = System.Diagnostics.Stopwatch.GetTimestamp();
 			InitializeComponent();
+			PartMeasureProbe.Built("ForeCastContent", built); // pane-build hunt: the XAML parse, children included
 			// Once: Loaded fires again every time the window re-shows this body.
 			Loaded += (_, _) =>
 			{

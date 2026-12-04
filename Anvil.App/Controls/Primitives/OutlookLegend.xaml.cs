@@ -18,6 +18,11 @@ namespace Anvil.Controls.Primitives
 			InitializeComponent();
 		}
 
+		// Pane-build hunt (PartMeasureProbe): this control's first layout, logged.
+		private bool _measured;
+		protected override global::Windows.Foundation.Size MeasureOverride(global::Windows.Foundation.Size availableSize) =>
+			PartMeasureProbe.First(ref _measured, "OutlookLegend", () => base.MeasureOverride(availableSize));
+
 		/// <summary>The solid half of the scale, least-severe first.</summary>
 		public IReadOnlyList<SpcRiskLevel> Entries
 		{

@@ -17,6 +17,12 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 			InitializeComponent();
 		}
 
+		// Pane-build hunt (PartMeasureProbe): this body's first layout, logged with its in-effect row count.
+		private bool _measured;
+		protected override global::Windows.Foundation.Size MeasureOverride(global::Windows.Foundation.Size availableSize) =>
+			PartMeasureProbe.First(ref _measured, "AlertsBody " + AlertNoun, () => base.MeasureOverride(availableSize),
+				("rows", (ViewModel?.ActiveAlerts as System.Collections.ICollection)?.Count));
+
 		/// <summary>x:Bind formatter for the per-type counts (int → display string). Re-evaluates when the
 		/// bound count property raises PropertyChanged.</summary>
 		public string Fmt(int count) => count.ToString(System.Globalization.CultureInfo.InvariantCulture);

@@ -31,6 +31,11 @@ namespace Anvil.Controls.TemporalPanes
 			Unloaded += (_, _) => DetachRadar();
 		}
 
+		// Pane-build hunt (PartMeasureProbe): this control's first layout, logged.
+		private bool _measured;
+		protected override global::Windows.Foundation.Size MeasureOverride(global::Windows.Foundation.Size availableSize) =>
+			PartMeasureProbe.First(ref _measured, "Activity", () => base.MeasureOverride(availableSize));
+
 		/// <summary>This window's activity (MapViewModel.ActivityFor(mode)).</summary>
 		public TemporalActivityViewModel? Activity
 		{
