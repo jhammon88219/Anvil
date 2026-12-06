@@ -107,16 +107,6 @@
             <KeyboardAccelerator Key="F10" Invoked="OnRevealTopBarAccelerator"/>
         </Grid.KeyboardAccelerators>
         <Grid.Resources>
-            <!-- THE BACKDROP behind the map (Settings → Appearance → Backdrop; MainWindow.Theme.cs ApplyBackdrop picks one as
-                 the window's SystemBackdrop and swaps this grid's ground for the see-through brush). Windows draws each light
-                 or dark from this grid's theme, the DRAWN theme. It shows through the map's water, which turns see-through
-                 while a backdrop is on (MainWindow.NativeMap.cs NativeStyleFor). -->
-            <!-- Controls/Backdrops/WaterBackdrop, not WinUI's MicaBackdrop / DesktopAcrylicBackdrop: those go solid while the
-                 window is inactive, and the backdrop is picked in Settings, another window. ONE instance, attached at
-                 start-up for the window's life (None just covers it with this grid's ground), its Material switched in
-                 place: swapping or tearing down backdrops at runtime left the window solid. -->
-            <backdrops:WaterBackdrop x:Key="WaterBackdrop"/>
-            <SolidColorBrush x:Key="RootBackdropBrush" Color="Transparent"/>
             <!-- The hint on entering full screen: fades in, holds ~3 s, fades out. -->
             <Storyboard x:Key="FullScreenHintFlash">
                 <DoubleAnimationUsingKeyFrames Storyboard.TargetName="FullScreenHint" Storyboard.TargetProperty="Opacity">
@@ -129,10 +119,18 @@
         </Grid.Resources>
         <!-- /FULL-SCREEN (bolt-on) -->
 
-        <!-- THE MAP (bottom layer; the bar floats on top of it): NativeMaps, the native C# renderer. The MapLibre WebView page
-             that drew it before was archived with radar engine V1 (2026-12-04, Archive/RadarEngineV1). The map view itself sits
-             behind x:Load inside NativeMapHost (x:Load straight in a Window never builds); MainWindow.NativeMap.cs feeds it.
-             Declared first so all the chrome below sits on top of it. -->
+        <!-- THE BACKDROP under the map (Settings, Appearance, Backdrop): Controls/Backdrops/WaterBackdropHost, one element
+             per material, the picked one built by x:Load. It shows through the map's water, which turns see-through while a
+             backdrop is on (MainWindow.NativeMap.cs NativeStyleFor). The window itself has NO SystemBackdrop: its one
+             backdrop slot showed only the first material ever put in it (the host's header says more). With None nothing is
+             built and this grid's ground is under the map. Declared first, so it is the bottom layer. -->
+        <backdrops:WaterBackdropHost x:Name="WaterBackdropHost" Grid.Row="0" Grid.RowSpan="2"
+                                     Kind="{x:Bind ViewModel.Theme.SelectedBackdrop.Kind, Mode=OneWay}"/>
+
+        <!-- THE MAP (over the backdrop; the bar floats on top of it): NativeMaps, the native C# renderer. The MapLibre WebView
+             page that drew it before was archived with radar engine V1 (2026-12-04, Archive/RadarEngineV1). The map view itself
+             sits behind x:Load inside NativeMapHost (x:Load straight in a Window never builds); MainWindow.NativeMap.cs feeds
+             it. Declared right after the backdrop so all the chrome below sits on top of it. -->
         <comp:NativeMapHost x:Name="NativeMapHost" Grid.Row="0" Grid.RowSpan="2"
                             IsActive="True" IsTabStop="True"
                             PaneLayout="{x:Bind ViewModel.Radar.PaneLayout, Mode=OneWay}"

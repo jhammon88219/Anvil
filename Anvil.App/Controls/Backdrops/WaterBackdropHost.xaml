@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- WaterBackdropHost: THE BACKDROP behind the map (Settings, Appearance, Backdrop), as elements UNDER the map instead of
+     the window's own backdrop. It shows through the map's water, which turns see-through while a backdrop is on
+     (MainWindow.NativeMap.cs NativeStyleFor).
+
+       Kind None:      nothing built; RootGrid's ground is under the map, whose water is solid then
+       Kind Mica:      SystemBackdropElementMica, built by x:Load, fills the host
+       Kind MicaAlt:   SystemBackdropElementMicaAlt
+       Kind Acrylic:   SystemBackdropElementAcrylic
+
+     WHY ELEMENTS, NOT THE WINDOW'S BACKDROP: a window has ONE backdrop slot, and only the first material put in it ever
+     showed. Every later one (a swapped Window.SystemBackdrop, a new controller, a controller moved over, a changed Mica
+     kind) left the water solid until a restart, while Windows reported it drawn (2026-12-04 and 05, WinAppSDK 2.6.5).
+     A new pick here drops the old element and builds a NEW one with its own slot, so every material is put on exactly
+     as at start-up.
+     WHY A USERCONTROL: x:Load directly inside a Window never builds the element (see NativeMapHost).
+     Each element's backdrop is a WaterBackdrop: drawn as if the window were always active, so the water stays clear
+     while Settings, another window, has focus. Decorative: no clicks, no focus, hidden from screen readers. -->
+<UserControl x:Class="Anvil.Controls.Backdrops.WaterBackdropHost"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Anvil.Controls.Backdrops"
+             IsHitTestVisible="False" IsTabStop="False" AutomationProperties.AccessibilityView="Raw">
+
+    <Grid>
+        <SystemBackdropElement x:Name="SystemBackdropElementMica" x:Load="{x:Bind ShowsMica(Kind), Mode=OneWay}">
+            <SystemBackdropElement.SystemBackdrop>
+                <local:WaterBackdrop Material="Mica"/>
+            </SystemBackdropElement.SystemBackdrop>
+        </SystemBackdropElement>
+
+        <SystemBackdropElement x:Name="SystemBackdropElementMicaAlt" x:Load="{x:Bind ShowsMicaAlt(Kind), Mode=OneWay}">
+            <SystemBackdropElement.SystemBackdrop>
+                <local:WaterBackdrop Material="MicaAlt"/>
+            </SystemBackdropElement.SystemBackdrop>
+        </SystemBackdropElement>
+
+        <SystemBackdropElement x:Name="SystemBackdropElementAcrylic" x:Load="{x:Bind ShowsAcrylic(Kind), Mode=OneWay}">
+            <SystemBackdropElement.SystemBackdrop>
+                <local:WaterBackdrop Material="Acrylic"/>
+            </SystemBackdropElement.SystemBackdrop>
+        </SystemBackdropElement>
+    </Grid>
+</UserControl>

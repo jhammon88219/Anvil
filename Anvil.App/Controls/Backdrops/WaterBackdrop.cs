@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Xaml;
@@ -11,72 +10,70 @@ namespace Anvil.Controls.Backdrops
 	public enum WaterBackdropMaterial { Mica, MicaAlt, Acrylic }
 
 	/// <summary>
-	/// The backdrop behind the map (Settings, Appearance, Backdrop), declared ONCE in MainWindow.xaml's RootGrid.Resources
-	/// and attached to the window for its whole life. Mica, Mica Alt or Acrylic that STAYS ON while the window is inactive,
-	/// switched IN PLACE.
+	/// One Windows material behind the map, drawn as if the window were always active. Each element in
+	/// <see cref="WaterBackdropHost"/> declares one with its <see cref="Material"/> fixed in XAML; a new pick builds a new
+	/// element (and so a new WaterBackdrop) instead of changing this one.
 	/// </summary>
 	/// <remarks>
 	/// Important: WHY NOT WinUI's MicaBackdrop / DesktopAcrylicBackdrop. Those follow Windows' rule that an inactive window
 	/// shows a plain solid colour instead. This backdrop is the map's WATER, and Settings (where it is picked) is its own
 	/// window, so the water went solid the moment the picker was used. Here the configuration always says "input active";
 	/// only the light or dark follows the window (the DRAWN theme, from RootGrid's RequestedTheme).
-	/// Important: ONE CONTROLLER PER MATERIAL, made once with its Mica kind and kept until the window goes; a switch only
-	/// moves the window from one controller to another, in Microsoft's documented order (the window first, then a fresh
-	/// configuration). Each of these left the window solid until a restart (2026-12-04 and 05): swapping
-	/// Window.SystemBackdrop between instances, disposing a controller and making a new one, and changing a live
-	/// MicaController's Kind. Every switch so far was made while Settings had focus (the main window inactive).
-	/// "None" is not a detach: the window covers the backdrop with RootGrid's solid ground (MainWindow.Theme.cs).
+	/// Important: ONE MATERIAL, ONE TARGET, ONE CONTROLLER for the instance's life: the controller is made when the element
+	/// shows the backdrop and closed when it goes, in the order WinUI's own MicaBackdrop uses. Nothing here moves a target
+	/// between controllers or changes a live controller; on the window's backdrop slot every such change left the water
+	/// solid (WaterBackdropHost says why).
 	/// Windows' Transparency effects setting (and Energy saver) still win: with them, every material is a solid colour.
 	/// Mica and Mica Alt never show the wallpaper's picture, only colour taken from it; Acrylic shows the blurred desktop.
 	/// </remarks>
 	public sealed partial class WaterBackdrop : SystemBackdrop
 	{
-		private readonly Dictionary<WaterBackdropMaterial, ISystemBackdropControllerWithTargets> _controllers = new();
-		private ISystemBackdropControllerWithTargets? _active;
-		private SystemBackdropConfiguration? _activeConfiguration;
-		private ICompositionSupportsSystemBackdrop? _target;
-		private SystemBackdropTheme _theme = SystemBackdropTheme.Default;
-		private WaterBackdropMaterial _material;
+		private ISystemBackdropControllerWithTargets? _controller;
+		private SystemBackdropConfiguration? _configuration;
 
 		/// <summary>
-		/// DIAGNOSIS (2026-12-05, backdrop switching): one plain line per switch and per change in how Windows draws the
-		/// material. MainWindow writes them to the app log. Remove once switching is fixed.
+		/// DIAGNOSIS (2026-12-05, backdrop switching): one plain line when a material is put on or taken off its element,
+		/// and when Windows changes how it draws it. MainWindow writes them to the app log. Remove once switching is fixed.
 		/// </summary>
-		public event Action<string>? Reported;
+		public static event Action<string>? Reported;
 
-		/// <summary>The material drawn. Changing it while attached swaps the material on the window at once.</summary>
-		public WaterBackdropMaterial Material
-		{
-			get => _material;
-			set
-			{
-				if (_material == value) { return; }
-				_material = value;
-				if (_target is { } target) { Show(target); }
-			}
-		}
+		/// <summary>The material drawn. Set in XAML; read when the backdrop is shown, never changed while it is.</summary>
+		public WaterBackdropMaterial Material { get; set; }
 
-		/// <summary>How Windows draws the material now (Active, Fallback = a plain colour, HighContrast); null when detached.</summary>
-		public SystemBackdropState? State => _active?.State;
+		/// <summary>How Windows draws the material now (Active, Fallback = a plain colour, HighContrast); null while not shown.</summary>
+		public SystemBackdropState? State => _controller?.State;
 
 		protected override void OnTargetConnected(ICompositionSupportsSystemBackdrop connectedTarget, XamlRoot xamlRoot)
 		{
 			base.OnTargetConnected(connectedTarget, xamlRoot);
-			_target = connectedTarget;
-			_theme = ThemeOf(xamlRoot);
-			Show(connectedTarget);
+			// One target per instance: every element in WaterBackdropHost has its own WaterBackdrop.
+			if (_controller is not null) { return; }
+
+			var material = Material;
+			ISystemBackdropControllerWithTargets controller = material == WaterBackdropMaterial.Acrylic
+				? new DesktopAcrylicController()
+				: new MicaController { Kind = material == WaterBackdropMaterial.MicaAlt ? MicaKind.BaseAlt : MicaKind.Base };
+			controller.StateChanged += (sender, _) => Reported?.Invoke($"Windows now draws {material} {sender.State}");
+			// WinUI's own order (MicaBackdrop.cpp): the target first, then the configuration.
+			var added = controller.AddSystemBackdropTarget(connectedTarget);
+			var configuration = new SystemBackdropConfiguration { IsInputActive = true, Theme = ThemeOf(xamlRoot) };
+			controller.SetSystemBackdropConfiguration(configuration);
+			_controller = controller;
+			_configuration = configuration;
+			Reported?.Invoke(
+				$"{material} put on a new {connectedTarget.GetType().Name} (added {added}), Windows draws it {controller.State}");
 		}
 
-		// The window is going: now, and only now, the controllers are let go.
+		// The element is going (a new pick, or the window closing): the controller goes with it.
 		protected override void OnTargetDisconnected(ICompositionSupportsSystemBackdrop disconnectedTarget)
 		{
 			base.OnTargetDisconnected(disconnectedTarget);
-			_active?.RemoveSystemBackdropTarget(disconnectedTarget);
-			_active = null;
-			_activeConfiguration = null;
-			foreach (var controller in _controllers.Values) { controller.Dispose(); }
-			_controllers.Clear();
-			_target = null;
+			if (_controller is not { } controller) { return; }
+			controller.RemoveSystemBackdropTarget(disconnectedTarget);
+			controller.Dispose();
+			_controller = null;
+			_configuration = null;
+			Reported?.Invoke($"{Material} taken off its element");
 		}
 
 		// Something in the window's default configuration changed (its light or dark, its activation): follow the light or
@@ -85,40 +82,7 @@ namespace Anvil.Controls.Backdrops
 		// it throws ArgumentException "target" (seen 2026-12-04, opening Settings, Appearance).
 		protected override void OnDefaultSystemBackdropConfigurationChanged(ICompositionSupportsSystemBackdrop target, XamlRoot xamlRoot)
 		{
-			_theme = ThemeOf(xamlRoot);
-			if (_activeConfiguration is not null) { _activeConfiguration.Theme = _theme; }
-		}
-
-		// Puts the current material on the window: off the controller that has it, onto the material's own.
-		private void Show(ICompositionSupportsSystemBackdrop target)
-		{
-			var madeNow = false;
-			if (!_controllers.TryGetValue(_material, out var wanted))
-			{
-				wanted = Create(_material);
-				_controllers[_material] = wanted;
-				madeNow = true;
-			}
-			if (ReferenceEquals(_active, wanted)) { return; }
-
-			_active?.RemoveSystemBackdropTarget(target);
-			// Microsoft's order (system-backdrop-controller docs): the window first, then the configuration, a fresh one.
-			var added = wanted.AddSystemBackdropTarget(target);
-			var configuration = new SystemBackdropConfiguration { IsInputActive = true, Theme = _theme };
-			wanted.SetSystemBackdropConfiguration(configuration);
-			_active = wanted;
-			_activeConfiguration = configuration;
-			Reported?.Invoke($"{_material} put on the window (controller made now {madeNow}, added {added}), Windows draws it {wanted.State}");
-		}
-
-		// A controller's Mica kind is set here, before it first gets the window, and never changed after.
-		private ISystemBackdropControllerWithTargets Create(WaterBackdropMaterial material)
-		{
-			ISystemBackdropControllerWithTargets controller = material == WaterBackdropMaterial.Acrylic
-				? new DesktopAcrylicController()
-				: new MicaController { Kind = material == WaterBackdropMaterial.MicaAlt ? MicaKind.BaseAlt : MicaKind.Base };
-			controller.StateChanged += (sender, _) => Reported?.Invoke($"Windows now draws {material} {sender.State}");
-			return controller;
+			if (_configuration is not null) { _configuration.Theme = ThemeOf(xamlRoot); }
 		}
 
 		// The window content's ACTUAL light or dark: RootGrid's RequestedTheme, which is the DRAWN theme.

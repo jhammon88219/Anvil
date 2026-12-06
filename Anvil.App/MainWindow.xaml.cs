@@ -809,7 +809,6 @@ namespace Anvil
 			// read first, and every later change flips it live (MainWindow.Theme.cs).
 			StartFollowingWindowsTheme();
 			ApplyAppTheme();
-			ApplyBackdrop();
 
 			// The identity can change at runtime, and the WinUI half of it lives out here: Core raises the
 			// property, the view turns it into a palette. (The map half is pushed by the view model itself,
