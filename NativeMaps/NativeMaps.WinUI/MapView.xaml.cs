@@ -267,19 +267,34 @@ namespace NativeMaps.WinUI
 		}
 
 		/// <summary>
-		/// Takes the map's swap chain off its panel and puts it back, then draws. Call after changing what is behind a
-		/// see-through map in a way Windows only takes in when the swap chain is attached: in Anvil (2026-12-06, Windows App
-		/// SDK runtime 2.7), a system backdrop shown under the map after the swap chain was attached drew solid black, while
-		/// one shown before it drew fine. Does nothing before the view has loaded.
+		/// Takes the map off the screen and builds it a new renderer and swap chain, as at load: the panel is hidden and the
+		/// renderer dropped now, and both come back two frames later. Call after changing what is behind a see-through map:
+		/// in Anvil (2026-12-06, Windows App SDK runtime 2.7) a system backdrop shown under the map after its swap chain was
+		/// on screen drew solid black, while one shown before it drew fine; putting the same swap chain back on the panel did
+		/// not help. Does nothing before the view has loaded.
 		/// </summary>
-		public void ReattachSwapChain()
+		public void RebuildSwapChain()
 		{
-			if (_renderer == null)
+			if (_renderer == null || _rebuildFramesLeft > 0)
 				return;
-			var (width, height) = PixelSize();
-			var swapChain = _renderer.GetSwapChain(width, height);
-			SetPanelSwapChain(null);
-			SetPanelSwapChain(swapChain);
+			MapSwapChainPanel.Visibility = Visibility.Collapsed;
+			DestroyRenderer();
+			_rebuildFramesLeft = 2;
+			CompositionTarget.Rendering += OnRebuildFrame;
+		}
+
+		private int _rebuildFramesLeft;
+
+		private void OnRebuildFrame(object? sender, object e)
+		{
+			if (--_rebuildFramesLeft > 0)
+				return;
+			CompositionTarget.Rendering -= OnRebuildFrame;
+			MapSwapChainPanel.Visibility = Visibility.Visible;
+			// Unloaded meanwhile: no renderer is wanted. Unloaded and loaded again: OnLoaded already made one.
+			if (!IsLoaded || _renderer != null)
+				return;
+			CreateRenderer();
 			Invalidate();
 		}
 

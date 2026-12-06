@@ -46,16 +46,16 @@ namespace Anvil
 			if (e.PropertyName != nameof(IThemeService.SelectedBackdrop) || NativeMapHost.View is not { } view) { return; }
 			var style = ComposeNativeStyle();
 			view.MapStyle = style;
-			// Important: the map's swap chain goes back on its panel AFTER the new backdrop is shown, the order start-up
-			// has. A backdrop shown under an already attached swap chain drew solid black (2026-12-06: with the map off,
-			// every switch worked). Two frames later, so the new element is already on screen when the swap chain goes back,
-			// as at start-up, where the backdrop drew well before the map view loaded.
+			// Important: the map gets a new swap chain AFTER the new backdrop is shown, the order start-up has. A backdrop
+			// shown under a swap chain already on screen drew solid black (2026-12-06: with the map off, every switch
+			// worked; putting the same swap chain back on its panel did not help). Two frames later, so the new element is
+			// already on screen when the map is rebuilt, as at start-up, where the backdrop drew before the map view loaded.
 			var framesLeft = 2;
 			void OnFrame(object? s, object e)
 			{
 				if (--framesLeft > 0) { return; }
 				Microsoft.UI.Xaml.Media.CompositionTarget.Rendering -= OnFrame;
-				if (!_isClosed) { view.ReattachSwapChain(); }
+				if (!_isClosed) { view.RebuildSwapChain(); }
 			}
 			Microsoft.UI.Xaml.Media.CompositionTarget.Rendering += OnFrame;
 			// DIAGNOSIS (2026-12-05): the map's half of a switch, to rule it in or out. Remove once switching is fixed.
