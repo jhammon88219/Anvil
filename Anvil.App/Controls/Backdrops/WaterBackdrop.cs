@@ -12,8 +12,8 @@ namespace Anvil.Controls.Backdrops
 
 	/// <summary>
 	/// One Windows material behind the map, drawn as if the window were always active. Each element in
-	/// <see cref="WaterBackdropHost"/> declares one with its <see cref="Material"/> fixed in XAML; the host builds that
-	/// element the first time its material is picked and keeps it, so this backdrop is shown once and never changed.
+	/// <see cref="WaterBackdropHost"/> declares one with its <see cref="Material"/> fixed in XAML; the host builds every
+	/// element at start-up and keeps it, so this backdrop is put on once and never changed, only shown or hidden.
 	/// </summary>
 	/// <remarks>
 	/// Important: WHY NOT WinUI's MicaBackdrop / DesktopAcrylicBackdrop. Those follow Windows' rule that an inactive window

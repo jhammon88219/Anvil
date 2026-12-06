@@ -8,16 +8,17 @@
        Kind MicaAlt:   SystemBackdropElementMicaAlt shows
        Kind Acrylic:   SystemBackdropElementAcrylic shows
 
-     BUILT ON FIRST PICK, THEN KEPT: x:Load builds an element the first time its material is picked, and nothing removes
-     it again; after that a pick only changes which element is visible. A material never picked is never built.
-     Removing an element crashed the app half a second later (2026-12-05, a fail-fast in Microsoft.UI.Input.dll): a
-     SystemBackdropElement lets go of its backdrop link without closing it, so the last reference to the link was released
-     on the garbage collector's thread (WaterBackdrop says more).
+     ALL BUILT AT START-UP, THEN ONLY SHOWN OR HIDDEN: every element (and its material) is made with the window, so a
+     pick only changes which element is visible. Important: a material put on AFTER start-up never drew. Built on first
+     pick (2026-12-06), the new element's material stayed solid black while Windows reported it drawn; every material
+     put on at start-up drew. Never remove an element either: that crashed the app half a second later (2026-12-05, a
+     fail-fast in Microsoft.UI.Input.dll): a SystemBackdropElement lets go of its backdrop link without closing it, so the
+     last reference to the link was released on the garbage collector's thread (WaterBackdrop says more).
      WHY ELEMENTS, NOT THE WINDOW'S BACKDROP: a window has ONE backdrop slot, and only the first material put in it ever
      showed. Every later one (a swapped Window.SystemBackdrop, a new controller, a controller moved over, a changed Mica
      kind) left the water solid until a restart, while Windows reported it drawn (2026-12-04 and 05, Windows App SDK
-     runtime 2.7.0). Here each element's slot gets its one material once, when the element is built, as at start-up.
-     WHY A USERCONTROL: x:Load directly inside a Window never builds the element (see NativeMapHost).
+     runtime 2.7.0). Here each element's slot gets its one material once, at start-up.
+     WHY A USERCONTROL: it keeps the three elements and their visibility helpers together, out of MainWindow.
      Each element's backdrop is a WaterBackdrop: drawn as if the window were always active, so the water stays clear
      while Settings, another window, has focus. Decorative: no clicks, no focus, hidden from screen readers. -->
 <UserControl x:Class="Anvil.Controls.Backdrops.WaterBackdropHost"
@@ -28,7 +29,6 @@
 
     <Grid>
         <SystemBackdropElement x:Name="SystemBackdropElementMica"
-                               x:Load="{x:Bind MicaBuilt(Kind), Mode=OneWay}"
                                Visibility="{x:Bind MicaVisibility(Kind), Mode=OneWay}">
             <SystemBackdropElement.SystemBackdrop>
                 <local:WaterBackdrop Material="Mica"/>
@@ -36,7 +36,6 @@
         </SystemBackdropElement>
 
         <SystemBackdropElement x:Name="SystemBackdropElementMicaAlt"
-                               x:Load="{x:Bind MicaAltBuilt(Kind), Mode=OneWay}"
                                Visibility="{x:Bind MicaAltVisibility(Kind), Mode=OneWay}">
             <SystemBackdropElement.SystemBackdrop>
                 <local:WaterBackdrop Material="MicaAlt"/>
@@ -44,7 +43,6 @@
         </SystemBackdropElement>
 
         <SystemBackdropElement x:Name="SystemBackdropElementAcrylic"
-                               x:Load="{x:Bind AcrylicBuilt(Kind), Mode=OneWay}"
                                Visibility="{x:Bind AcrylicVisibility(Kind), Mode=OneWay}">
             <SystemBackdropElement.SystemBackdrop>
                 <local:WaterBackdrop Material="Acrylic"/>
