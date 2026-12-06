@@ -5,7 +5,8 @@
        Theme    [System          ⌄]  Sets the app theme and map colors together               System
        Basemap  [Data Viz Black  ⌄]  Overrides the theme-aware map colors                The theme's
        Backdrop [None            ⌄]  The Windows material behind the map                        None
-       96       420 (each picker 220, left)  hint (one line, trims)                       150, right
+       Water tint [====o=====] 40%   How much water color covers the backdrop                    40%
+       96      420 (each picker 220, left)  hint (one line, trims)                       150, right
 
      ⚠️ Every row is a Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText by AboutKey).
      ⚠️ The pickers are Primitives/SectionedComboBox (commit only on a click), NEVER a ComboBox — a ComboBox changes its pick on
@@ -18,7 +19,10 @@
      ⚠️ BACKDROP (2026-12-04): the Windows rows, then a FOOTER placeholder for custom backdrops (a later feature; never selectable).
      It goes behind the map only and shows through the map's water, which is see-through while a backdrop is on
      (Models/Theme/BackdropChoice; MainWindow.NativeMap.cs NativeStyleFor).
-     Restore defaults = MapViewModel.ResetTheme (System, the theme's basemap, no backdrop). -->
+     WATER TINT (2026-12-06, mock-up "Anvil theme + backdrop picker", WaterTint artboard): shown only while a backdrop is
+     picked; how much of the theme's water color covers the backdrop (IThemeService.WaterTint), live while dragging.
+     The Backdrop hint turns into a caution while Windows' transparency effects are off (IThemeService.BackdropHint).
+     Restore defaults = MapViewModel.ResetTheme (System, the theme's basemap, no backdrop, 40% tint). -->
 <UserControl x:Class="Anvil.Controls.AppearanceSettingsConsoles.AppearanceSettingsConsoleTheme"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -46,7 +50,7 @@
     <prim:SettingsConsolePlate x:Name="AppearanceSettingsConsoleThemePlate" Title="Theme" ShowDefaultHeader="True">
         <prim:SettingsConsolePlate.HeaderContent>
             <Button x:Name="ThemeRestoreDefaultsButton" Content="Restore defaults" Click="OnRestoreDefaults"
-                    ToolTipService.ToolTip="Put the theme, basemap and backdrop back to the DEFAULT column (asks first)"/>
+                    ToolTipService.ToolTip="Put the theme, basemap, backdrop and water tint back to the DEFAULT column (asks first)"/>
         </prim:SettingsConsolePlate.HeaderContent>
 
         <StackPanel Style="{StaticResource SettingsConsoleRowsStyle}">
@@ -69,6 +73,15 @@
             </prim:SettingsConsoleRow>
 
             <prim:SettingsConsoleRow Label="Backdrop" AboutKey="theme.backdrop" Default="{x:Bind ViewModel.DefaultBackdropName}">
+                <!-- The hint, with a caution icon while a backdrop is picked and Windows' transparency effects are off. -->
+                <prim:SettingsConsoleRow.HintContent>
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <FontIcon x:Name="BackdropTransparencyWarningIcon" Glyph="&#xE7BA;" FontSize="14" VerticalAlignment="Center"
+                                  Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                  Visibility="{x:Bind ViewModel.Theme.ShowsTransparencyWarning, Mode=OneWay}"/>
+                        <TextBlock Style="{StaticResource SettingsConsoleHintTextStyle}" Text="{x:Bind ViewModel.Theme.BackdropHint, Mode=OneWay}"/>
+                    </StackPanel>
+                </prim:SettingsConsoleRow.HintContent>
                 <prim:SectionedComboBox x:Name="BackdropPicker" Width="220" HorizontalAlignment="Left"
                                         DropDownPlacement="BottomEdgeAlignedLeft"
                                         ItemsSource="{x:Bind ViewModel.Theme.Backdrops}"
@@ -81,6 +94,19 @@
                                    Foreground="{ThemeResource TextFillColorDisabledBrush}"/>
                     </prim:SectionedComboBox.FooterContent>
                 </prim:SectionedComboBox>
+            </prim:SettingsConsoleRow>
+
+            <!-- Shown only while a backdrop is picked: with None the water is solid whatever the tint. -->
+            <prim:SettingsConsoleRow Label="Water tint" AboutKey="theme.waterTint" Default="{x:Bind ViewModel.DefaultWaterTintText}"
+                                     Visibility="{x:Bind ViewModel.Theme.HasBackdrop, Mode=OneWay}">
+                <Grid Width="220" HorizontalAlignment="Left" ColumnSpacing="12">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="40"/></Grid.ColumnDefinitions>
+                    <Slider x:Name="WaterTintSlider" Minimum="0" Maximum="100" StepFrequency="1" SmallChange="1" LargeChange="10"
+                            VerticalAlignment="Center"
+                            Value="{x:Bind ViewModel.Theme.WaterTint, Mode=TwoWay}"/>
+                    <TextBlock Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Style="{StaticResource TabularNumberTextStyle}"
+                               Text="{x:Bind ViewModel.Theme.WaterTintText, Mode=OneWay}"/>
+                </Grid>
             </prim:SettingsConsoleRow>
         </StackPanel>
     </prim:SettingsConsolePlate>

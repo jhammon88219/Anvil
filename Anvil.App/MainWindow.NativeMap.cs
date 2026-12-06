@@ -59,10 +59,10 @@ namespace Anvil
 		private int _nativeSourceVersion;
 		private MapCameraState? _nativeCamera;
 
-		// See-through water (a backdrop is on): how much of the theme's water colour tints the backdrop in the ocean and
-		// lakes. 0 = clear, 1 = solid. One fixed value for now; tune it from what F5 shows.
-		private const float SeeThroughWaterOpacity = 0.4f;
+		// See-through water (a backdrop is on): one style per palette at the current Water tint (Settings → Appearance).
+		// A new tint empties the cache, so a slider drag builds only the palette on screen.
 		private readonly System.Collections.Generic.Dictionary<ProtomapsPalette, NativeMapStyle> _seeThroughWaterStyles = new();
+		private double _seeThroughWaterTint = -1;
 		private bool _nativeTileFailureReported;
 
 		// The view models' map-ready fan-out has run (once per run, on the native view's first load).
@@ -297,7 +297,8 @@ namespace Anvil
 
 		// Anvil's style ids (StyleProvider) → the matching NativeMaps theme. An imported style has no native twin, so it
 		// gets Data Viz Black, Anvil's default look. With a BACKDROP picked (Settings → Appearance) the water is see-through,
-		// so the backdrop behind the map shows in the ocean and lakes, tinted by the theme's water colour.
+		// so the backdrop behind the map shows in the ocean and lakes, tinted by the theme's water colour as much as the
+		// Water tint says (0% clear, 100% solid).
 		private NativeMapStyle NativeStyleFor(MapStyle? style)
 		{
 			var (solid, palette) = style?.Id switch
@@ -310,10 +311,16 @@ namespace Anvil
 			};
 			if (ViewModel.Theme.SelectedBackdrop.Kind == BackdropKind.None)
 				return solid;
-			// Built once per palette: ComposeNativeStyle runs on every overlay change.
+			// Built once per palette and tint: ComposeNativeStyle runs on every overlay change.
+			var tint = ViewModel.Theme.WaterTint;
+			if (tint != _seeThroughWaterTint)
+			{
+				_seeThroughWaterStyles.Clear();
+				_seeThroughWaterTint = tint;
+			}
 			if (!_seeThroughWaterStyles.TryGetValue(palette, out var seeThrough))
 			{
-				seeThrough = ProtomapsTheme.Create(palette, waterOpacity: SeeThroughWaterOpacity);
+				seeThrough = ProtomapsTheme.Create(palette, waterOpacity: (float)(tint / 100));
 				_seeThroughWaterStyles[palette] = seeThrough;
 			}
 			return seeThrough;

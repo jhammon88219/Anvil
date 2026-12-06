@@ -169,6 +169,18 @@ namespace Anvil.Services
 			set => SetProperty(ref _backdropId, value ?? "");
 		}
 
+		private int _backdropWaterTint = 40;
+		/// <summary>
+		/// Settings → Appearance → Water tint: with a backdrop on, how much of the theme's water color covers it in the
+		/// ocean and lakes, 0 (clear, only the backdrop) to 100 (solid water). Default 40. Read through
+		/// <see cref="Anvil.Services.IThemeService.WaterTint"/>, which clamps it.
+		/// </summary>
+		public int BackdropWaterTint
+		{
+			get => _backdropWaterTint;
+			set => SetProperty(ref _backdropWaterTint, value);
+		}
+
 		private int _radarCacheMaxGb = 5;
 		/// <summary>
 		/// Ceiling (GB) for the on-disk NEXRAD volume cache, enforced by <see cref="SettingsService"/>'s

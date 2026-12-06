@@ -1900,7 +1900,11 @@ namespace Anvil.ViewModels
 		/// <summary>Settings → Appearance's DEFAULT column for Backdrop.</summary>
 		public string DefaultBackdropName => BackdropChoice.None.DisplayName;
 
-		/// <summary>Theme's Restore defaults: System, the basemap back to following the theme, and no backdrop.</summary>
+		/// <summary>Settings → Appearance's DEFAULT column for Water tint.</summary>
+		public string DefaultWaterTintText => $"{ThemeService.DefaultWaterTint}%";
+
+		/// <summary>Theme's Restore defaults: System, the basemap back to following the theme, no backdrop and the default
+		/// water tint.</summary>
 		public void ResetTheme()
 		{
 			var wasSystem = Theme.SelectedChoice?.FollowsSystem == true;

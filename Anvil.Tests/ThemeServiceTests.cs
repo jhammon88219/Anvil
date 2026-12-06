@@ -93,5 +93,40 @@ namespace Anvil.Tests
 			Assert.Equal(BackdropKind.Acrylic, New(settings).SelectedBackdrop.Kind);
 			Assert.Same(BackdropChoice.None, New(new AppSettings { BackdropId = "removed" }).SelectedBackdrop);
 		}
+
+		[Fact]
+		public void Water_tint_is_saved_in_whole_percents_clamped_and_restored_to_40()
+		{
+			var settings = new AppSettings();
+			var theme = New(settings);
+			Assert.Equal(40, theme.WaterTint);
+
+			theme.WaterTint = 72.6;
+			Assert.Equal(73, settings.BackdropWaterTint);
+			Assert.Equal("73%", theme.WaterTintText);
+			theme.WaterTint = 150;
+			Assert.Equal(100, theme.WaterTint);
+			Assert.Equal(0, New(new AppSettings { BackdropWaterTint = -5 }).WaterTint);
+
+			theme.RestoreDefaults();
+			Assert.Equal(ThemeService.DefaultWaterTint, settings.BackdropWaterTint);
+		}
+
+		[Fact]
+		public void Backdrop_hint_warns_only_with_a_backdrop_and_transparency_effects_off()
+		{
+			var theme = New(new AppSettings());
+			theme.TransparencyEffectsOn = false;
+			Assert.False(theme.ShowsTransparencyWarning);   // None: nothing to warn about
+			Assert.Equal(SettingsText.HintOf("theme.backdrop"), theme.BackdropHint);
+
+			theme.SelectedBackdrop = BackdropChoice.Resolve("mica");
+			Assert.True(theme.HasBackdrop);
+			Assert.True(theme.ShowsTransparencyWarning);
+			Assert.Equal(SettingsText.HintOffOf("theme.backdrop"), theme.BackdropHint);
+
+			theme.TransparencyEffectsOn = true;
+			Assert.False(theme.ShowsTransparencyWarning);
+		}
 	}
 }

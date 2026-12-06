@@ -103,7 +103,11 @@ namespace Anvil.Services
 				Hint: "Overrides the theme-aware map colors"),
 			new("theme.backdrop", "Backdrop",
 				"A Windows material behind the map: Mica, Mica Alt or Acrylic. With one picked, the map's oceans and lakes turn see-through and show it, tinted by the theme's water color. None keeps the water solid.",
-				Hint: "The Windows material behind the map"),
+				Hint: "The Windows material behind the map",
+				HintOff: "Transparency effects are off in Windows, so it shows flat"),
+			new("theme.waterTint", "Water tint",
+				"With a backdrop on, how much of the theme's water color covers it in the oceans and lakes. 0% shows only the backdrop, 100% is solid water. The map follows the slider as you drag.",
+				Hint: "How much water color covers the backdrop"),
 
 			// ── Appearance → Edges ──
 			new("edges.pattern", "Pattern",

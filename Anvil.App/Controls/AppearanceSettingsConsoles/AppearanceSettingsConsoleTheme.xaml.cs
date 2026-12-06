@@ -25,7 +25,7 @@ namespace Anvil.Controls.AppearanceSettingsConsoles
 		private async void OnRestoreDefaults(object sender, RoutedEventArgs e)
 		{
 			if (ViewModel is { } vm && await Anvil.Dialogs.ConfirmResetDialog.ConfirmAsync(this, "Restore Theme defaults?",
-				"The theme, basemap and backdrop go back to the DEFAULT column — the theme follows Windows and the basemap follows the theme again."))
+				"The theme, basemap, backdrop and water tint go back to the DEFAULT column — the theme follows Windows and the basemap follows the theme again."))
 			{
 				vm.ResetTheme();
 			}

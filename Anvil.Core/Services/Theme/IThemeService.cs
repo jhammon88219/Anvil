@@ -40,10 +40,32 @@ namespace Anvil.Services
 		/// <summary>The backdrop behind the map (saved as <c>AppSettings.BackdropId</c>).</summary>
 		BackdropChoice SelectedBackdrop { get; set; }
 
+		/// <summary>True while a backdrop is picked (the Water tint row shows only then).</summary>
+		bool HasBackdrop { get; }
+
+		/// <summary>With a backdrop on, how much of the theme's water color covers it, 0 (clear) to 100 (solid), whole
+		/// percents (saved as <c>AppSettings.BackdropWaterTint</c>). The map redraws on every change, so a drag is live.</summary>
+		double WaterTint { get; set; }
+
+		/// <summary><see cref="WaterTint"/> as the row shows it ("40%").</summary>
+		string WaterTintText { get; }
+
+		/// <summary>Windows' "Transparency effects" setting as the VIEW reads it; default on until the view reports. Off,
+		/// Windows draws every backdrop as a flat color.</summary>
+		bool TransparencyEffectsOn { get; set; }
+
+		/// <summary>The Backdrop row's hint: its usual words, or the warning while a backdrop is picked and Windows'
+		/// transparency effects are off.</summary>
+		string BackdropHint { get; }
+
+		/// <summary>True while <see cref="BackdropHint"/> is that warning.</summary>
+		bool ShowsTransparencyWarning { get; }
+
 		/// <summary>Picks the choice for this fixed theme (no-op for a theme not in the list).</summary>
 		void ChooseFixed(AppTheme theme);
 
-		/// <summary>Theme's Restore defaults for the parts this service owns: System and no backdrop.</summary>
+		/// <summary>Theme's Restore defaults for the parts this service owns: System, no backdrop and the default water
+		/// tint.</summary>
 		void RestoreDefaults();
 
 		/// <summary>Raised after a new choice (always) or a Windows flip that changes the drawn theme.</summary>

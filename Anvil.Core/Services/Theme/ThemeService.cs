@@ -22,6 +22,7 @@ namespace Anvil.Services
 		private AppTheme? _drawnTheme;
 		private ThemeBase _systemBase = ThemeBase.Dark;
 		private BackdropChoice _selectedBackdrop;
+		private bool _transparencyEffectsOn = true;
 
 		public ThemeService(IThemeProvider themeProvider, ISettingsService settingsService)
 		{
@@ -85,8 +86,47 @@ namespace Anvil.Services
 				_selectedBackdrop = value;
 				_settingsService.Settings.BackdropId = value.Id;
 				OnPropertyChanged();
+				OnPropertyChanged(nameof(HasBackdrop));
+				OnBackdropHintChanged();
 			}
 		}
+
+		/// <summary>The Water tint row's DEFAULT, and what Restore defaults puts back.</summary>
+		public const int DefaultWaterTint = 40;
+
+		public bool HasBackdrop => _selectedBackdrop.Kind != BackdropKind.None;
+
+		public double WaterTint
+		{
+			get => Math.Clamp(_settingsService.Settings.BackdropWaterTint, 0, 100);
+			set
+			{
+				var percent = (int)Math.Round(Math.Clamp(value, 0, 100));
+				if (percent == _settingsService.Settings.BackdropWaterTint) { return; }
+				_settingsService.Settings.BackdropWaterTint = percent;   // auto-saves, debounced
+				OnPropertyChanged();
+				OnPropertyChanged(nameof(WaterTintText));
+			}
+		}
+
+		public string WaterTintText => $"{WaterTint:0}%";
+
+		public bool TransparencyEffectsOn
+		{
+			get => _transparencyEffectsOn;
+			set
+			{
+				if (_transparencyEffectsOn == value) { return; }
+				_transparencyEffectsOn = value;
+				OnPropertyChanged();
+				OnBackdropHintChanged();
+			}
+		}
+
+		public bool ShowsTransparencyWarning => HasBackdrop && !_transparencyEffectsOn;
+
+		// The warning's words are the row's HintOff in SettingsText ("theme.backdrop").
+		public string BackdropHint => SettingsText.HintFor("theme.backdrop", !ShowsTransparencyWarning);
 
 		public void ChooseFixed(AppTheme theme)
 		{
@@ -97,6 +137,7 @@ namespace Anvil.Services
 		public void RestoreDefaults()
 		{
 			SelectedBackdrop = BackdropChoice.None;
+			WaterTint = DefaultWaterTint;
 			SelectedChoice = Choices[0];
 		}
 
@@ -115,6 +156,12 @@ namespace Anvil.Services
 			_drawnTheme = theme;
 			if (changed) { OnPropertyChanged(nameof(DrawnTheme)); }
 			if (changed || byChoice) { DrawnThemeChanged?.Invoke(this, new DrawnThemeChangedEventArgs(previous, theme, byChoice)); }
+		}
+
+		private void OnBackdropHintChanged()
+		{
+			OnPropertyChanged(nameof(ShowsTransparencyWarning));
+			OnPropertyChanged(nameof(BackdropHint));
 		}
 
 		private void OnPropertyChanged([CallerMemberName] string? name = null) =>
