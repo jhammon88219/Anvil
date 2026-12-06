@@ -3,16 +3,20 @@
      the window's own backdrop. It shows through the map's water, which turns see-through while a backdrop is on
      (MainWindow.NativeMap.cs NativeStyleFor).
 
-       Kind None:      nothing built; RootGrid's ground is under the map, whose water is solid then
-       Kind Mica:      SystemBackdropElementMica, built by x:Load, fills the host
-       Kind MicaAlt:   SystemBackdropElementMicaAlt
-       Kind Acrylic:   SystemBackdropElementAcrylic
+       Kind None:      every element hidden; RootGrid's ground is under the map, whose water is solid then
+       Kind Mica:      SystemBackdropElementMica shows, the others are hidden
+       Kind MicaAlt:   SystemBackdropElementMicaAlt shows
+       Kind Acrylic:   SystemBackdropElementAcrylic shows
 
+     BUILT ON FIRST PICK, THEN KEPT: x:Load builds an element the first time its material is picked, and nothing removes
+     it again; after that a pick only changes which element is visible. A material never picked is never built.
+     Removing an element crashed the app half a second later (2026-12-05, a fail-fast in Microsoft.UI.Input.dll): a
+     SystemBackdropElement lets go of its backdrop link without closing it, so the last reference to the link was released
+     on the garbage collector's thread (WaterBackdrop says more).
      WHY ELEMENTS, NOT THE WINDOW'S BACKDROP: a window has ONE backdrop slot, and only the first material put in it ever
      showed. Every later one (a swapped Window.SystemBackdrop, a new controller, a controller moved over, a changed Mica
-     kind) left the water solid until a restart, while Windows reported it drawn (2026-12-04 and 05, WinAppSDK 2.6.5).
-     A new pick here drops the old element and builds a NEW one with its own slot, so every material is put on exactly
-     as at start-up.
+     kind) left the water solid until a restart, while Windows reported it drawn (2026-12-04 and 05, Windows App SDK
+     runtime 2.7.0). Here each element's slot gets its one material once, when the element is built, as at start-up.
      WHY A USERCONTROL: x:Load directly inside a Window never builds the element (see NativeMapHost).
      Each element's backdrop is a WaterBackdrop: drawn as if the window were always active, so the water stays clear
      while Settings, another window, has focus. Decorative: no clicks, no focus, hidden from screen readers. -->
@@ -23,19 +27,25 @@
              IsHitTestVisible="False" IsTabStop="False" AutomationProperties.AccessibilityView="Raw">
 
     <Grid>
-        <SystemBackdropElement x:Name="SystemBackdropElementMica" x:Load="{x:Bind ShowsMica(Kind), Mode=OneWay}">
+        <SystemBackdropElement x:Name="SystemBackdropElementMica"
+                               x:Load="{x:Bind MicaBuilt(Kind), Mode=OneWay}"
+                               Visibility="{x:Bind MicaVisibility(Kind), Mode=OneWay}">
             <SystemBackdropElement.SystemBackdrop>
                 <local:WaterBackdrop Material="Mica"/>
             </SystemBackdropElement.SystemBackdrop>
         </SystemBackdropElement>
 
-        <SystemBackdropElement x:Name="SystemBackdropElementMicaAlt" x:Load="{x:Bind ShowsMicaAlt(Kind), Mode=OneWay}">
+        <SystemBackdropElement x:Name="SystemBackdropElementMicaAlt"
+                               x:Load="{x:Bind MicaAltBuilt(Kind), Mode=OneWay}"
+                               Visibility="{x:Bind MicaAltVisibility(Kind), Mode=OneWay}">
             <SystemBackdropElement.SystemBackdrop>
                 <local:WaterBackdrop Material="MicaAlt"/>
             </SystemBackdropElement.SystemBackdrop>
         </SystemBackdropElement>
 
-        <SystemBackdropElement x:Name="SystemBackdropElementAcrylic" x:Load="{x:Bind ShowsAcrylic(Kind), Mode=OneWay}">
+        <SystemBackdropElement x:Name="SystemBackdropElementAcrylic"
+                               x:Load="{x:Bind AcrylicBuilt(Kind), Mode=OneWay}"
+                               Visibility="{x:Bind AcrylicVisibility(Kind), Mode=OneWay}">
             <SystemBackdropElement.SystemBackdrop>
                 <local:WaterBackdrop Material="Acrylic"/>
             </SystemBackdropElement.SystemBackdrop>

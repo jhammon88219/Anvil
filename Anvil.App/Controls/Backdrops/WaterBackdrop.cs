@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Xaml;
@@ -11,8 +12,8 @@ namespace Anvil.Controls.Backdrops
 
 	/// <summary>
 	/// One Windows material behind the map, drawn as if the window were always active. Each element in
-	/// <see cref="WaterBackdropHost"/> declares one with its <see cref="Material"/> fixed in XAML; a new pick builds a new
-	/// element (and so a new WaterBackdrop) instead of changing this one.
+	/// <see cref="WaterBackdropHost"/> declares one with its <see cref="Material"/> fixed in XAML; the host builds that
+	/// element the first time its material is picked and keeps it, so this backdrop is shown once and never changed.
 	/// </summary>
 	/// <remarks>
 	/// Important: WHY NOT WinUI's MicaBackdrop / DesktopAcrylicBackdrop. Those follow Windows' rule that an inactive window
@@ -20,14 +21,24 @@ namespace Anvil.Controls.Backdrops
 	/// window, so the water went solid the moment the picker was used. Here the configuration always says "input active";
 	/// only the light or dark follows the window (the DRAWN theme, from RootGrid's RequestedTheme).
 	/// Important: ONE MATERIAL, ONE TARGET, ONE CONTROLLER for the instance's life: the controller is made when the element
-	/// shows the backdrop and closed when it goes, in the order WinUI's own MicaBackdrop uses. Nothing here moves a target
+	/// is built and closed when the window closes, in the order WinUI's own MicaBackdrop uses. Nothing here moves a target
 	/// between controllers or changes a live controller; on the window's backdrop slot every such change left the water
 	/// solid (WaterBackdropHost says why).
+	/// Important: EVERY TARGET IS KEPT UNTIL THE APP EXITS (<see cref="TargetsKeptUntilExit"/>). A SystemBackdropElement
+	/// never closes its backdrop link: after OnTargetDisconnected it only lets go of it, so the last reference left is the
+	/// .NET wrapper made for the target here, and the garbage collector releases that on its own thread. Windows then
+	/// destroys the link away from the UI thread and stops the app (2026-12-05: a fail-fast in Microsoft.UI.Input.dll half
+	/// a second after an element was removed, Windows App SDK runtime 2.7.0). WinUI's own backdrops are C++ and hold no
+	/// such wrapper. WaterBackdropHost never removes an element, so this keeps at most three small objects.
 	/// Windows' Transparency effects setting (and Energy saver) still win: with them, every material is a solid colour.
 	/// Mica and Mica Alt never show the wallpaper's picture, only colour taken from it; Acrylic shows the blurred desktop.
 	/// </remarks>
 	public sealed partial class WaterBackdrop : SystemBackdrop
 	{
+		// Held for the life of the process so the garbage collector never releases a target on its own thread (see the
+		// remarks). Only touched on the UI thread.
+		private static readonly List<ICompositionSupportsSystemBackdrop> TargetsKeptUntilExit = new();
+
 		private ISystemBackdropControllerWithTargets? _controller;
 		private SystemBackdropConfiguration? _configuration;
 
@@ -40,12 +51,16 @@ namespace Anvil.Controls.Backdrops
 		/// <summary>The material drawn. Set in XAML; read when the backdrop is shown, never changed while it is.</summary>
 		public WaterBackdropMaterial Material { get; set; }
 
-		/// <summary>How Windows draws the material now (Active, Fallback = a plain colour, HighContrast); null while not shown.</summary>
+		/// <summary>
+		/// How Windows draws the material now (Active, Fallback = a plain colour, HighContrast), hidden or not; null before
+		/// its element is built.
+		/// </summary>
 		public SystemBackdropState? State => _controller?.State;
 
 		protected override void OnTargetConnected(ICompositionSupportsSystemBackdrop connectedTarget, XamlRoot xamlRoot)
 		{
 			base.OnTargetConnected(connectedTarget, xamlRoot);
+			if (!TargetsKeptUntilExit.Contains(connectedTarget)) { TargetsKeptUntilExit.Add(connectedTarget); }
 			// One target per instance: every element in WaterBackdropHost has its own WaterBackdrop.
 			if (_controller is not null) { return; }
 
@@ -64,7 +79,8 @@ namespace Anvil.Controls.Backdrops
 				$"{material} put on a new {connectedTarget.GetType().Name} (added {added}), Windows draws it {controller.State}");
 		}
 
-		// The element is going (a new pick, or the window closing): the controller goes with it.
+		// The element is going (only when the window closes; the host never removes one): the controller goes with it, on
+		// the UI thread, while the target stays in TargetsKeptUntilExit.
 		protected override void OnTargetDisconnected(ICompositionSupportsSystemBackdrop disconnectedTarget)
 		{
 			base.OnTargetDisconnected(disconnectedTarget);

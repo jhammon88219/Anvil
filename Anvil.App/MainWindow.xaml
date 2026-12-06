@@ -120,10 +120,11 @@
         <!-- /FULL-SCREEN (bolt-on) -->
 
         <!-- THE BACKDROP under the map (Settings, Appearance, Backdrop): Controls/Backdrops/WaterBackdropHost, one element
-             per material, the picked one built by x:Load. It shows through the map's water, which turns see-through while a
-             backdrop is on (MainWindow.NativeMap.cs NativeStyleFor). The window itself has NO SystemBackdrop: its one
-             backdrop slot showed only the first material ever put in it (the host's header says more). With None nothing is
-             built and this grid's ground is under the map. Declared first, so it is the bottom layer. -->
+             per material, each built the first time it is picked and then only shown or hidden. It shows through the map's
+             water, which turns see-through while a backdrop is on (MainWindow.NativeMap.cs NativeStyleFor). The window
+             itself has NO SystemBackdrop: its one backdrop slot showed only the first material ever put in it (the host's
+             header says more). With None every element is hidden and this grid's ground is under the map. Declared first,
+             so it is the bottom layer. -->
         <backdrops:WaterBackdropHost x:Name="WaterBackdropHost" Grid.Row="0" Grid.RowSpan="2"
                                      Kind="{x:Bind ViewModel.Theme.SelectedBackdrop.Kind, Mode=OneWay}"/>
 
