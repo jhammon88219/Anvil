@@ -128,12 +128,19 @@
         <backdrops:WaterBackdropHost x:Name="WaterBackdropHost" Grid.Row="0" Grid.RowSpan="2"
                                      Kind="{x:Bind ViewModel.Theme.SelectedBackdrop.Kind, Mode=OneWay}"/>
 
+        <!-- TEMPORARY TEST (2026-12-06, backdrop real fix, Stage 0): a half see-through rectangle drawn by the compositor,
+             over the left part of the backdrop, with the map turned off (NativeMapHost IsActive below). Pass: after every
+             backdrop switch, the left part shows the same material as the right, tinted red. Fail: the left part goes dark
+             or black. Remove this and set IsActive back to True after the test. -->
+        <Rectangle Grid.Row="0" Grid.RowSpan="2" Width="600" HorizontalAlignment="Left"
+                   Fill="#80FF0000" IsHitTestVisible="False"/>
+
         <!-- THE MAP (over the backdrop; the bar floats on top of it): NativeMaps, the native C# renderer. The MapLibre WebView
              page that drew it before was archived with radar engine V1 (2026-12-04, Archive/RadarEngineV1). The map view itself
              sits behind x:Load inside NativeMapHost (x:Load straight in a Window never builds); MainWindow.NativeMap.cs feeds
              it. Declared right after the backdrop so all the chrome below sits on top of it. -->
         <comp:NativeMapHost x:Name="NativeMapHost" Grid.Row="0" Grid.RowSpan="2"
-                            IsActive="True" IsTabStop="True"
+                            IsActive="False" IsTabStop="True"
                             PaneLayout="{x:Bind ViewModel.Radar.PaneLayout, Mode=OneWay}"
                             GroundColor="{x:Bind ViewModel.SelectedTheme.GroundColor, Mode=OneWay}"
                             MapViewLoaded="OnNativeMapViewLoaded" MapViewUnloaded="OnNativeMapViewUnloaded">
