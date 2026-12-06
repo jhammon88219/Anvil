@@ -131,9 +131,12 @@
         <!-- THE MAP (over the backdrop; the bar floats on top of it): NativeMaps, the native C# renderer. The MapLibre WebView
              page that drew it before was archived with radar engine V1 (2026-12-04, Archive/RadarEngineV1). The map view itself
              sits behind x:Load inside NativeMapHost (x:Load straight in a Window never builds); MainWindow.NativeMap.cs feeds
-             it. Declared right after the backdrop so all the chrome below sits on top of it. -->
+             it. Declared right after the backdrop so all the chrome below sits on top of it.
+             EXPERIMENT (2026-12-06, backdrop switching): IsActive is False so the map view and its swap chain are never
+             built, to see whether backdrop switching works without them (AppBase, with no swap chain, switches fine on
+             the same runtime). Set back to True after the test. -->
         <comp:NativeMapHost x:Name="NativeMapHost" Grid.Row="0" Grid.RowSpan="2"
-                            IsActive="True" IsTabStop="True"
+                            IsActive="False" IsTabStop="True"
                             PaneLayout="{x:Bind ViewModel.Radar.PaneLayout, Mode=OneWay}"
                             GroundColor="{x:Bind ViewModel.SelectedTheme.GroundColor, Mode=OneWay}"
                             MapViewLoaded="OnNativeMapViewLoaded" MapViewUnloaded="OnNativeMapViewUnloaded">
