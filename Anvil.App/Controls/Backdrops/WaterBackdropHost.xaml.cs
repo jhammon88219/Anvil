@@ -23,43 +23,7 @@ namespace Anvil.Controls.Backdrops
 		}
 
 		public static readonly DependencyProperty KindProperty =
-			DependencyProperty.Register(nameof(Kind), typeof(BackdropKind), typeof(WaterBackdropHost),
-				new PropertyMetadata(BackdropKind.None, (d, _) => ((WaterBackdropHost)d).ShowPickIfInFront()));
-
-		/// <summary>
-		/// The material SHOWN: follows <see cref="Kind"/>, but only while the window is in front (see
-		/// <see cref="IsWindowInFront"/>). The elements' visibility follows this, not Kind.
-		/// </summary>
-		public BackdropKind ShownKind
-		{
-			get => (BackdropKind)GetValue(ShownKindProperty);
-			private set => SetValue(ShownKindProperty, value);
-		}
-
-		public static readonly DependencyProperty ShownKindProperty =
-			DependencyProperty.Register(nameof(ShownKind), typeof(BackdropKind), typeof(WaterBackdropHost), new PropertyMetadata(BackdropKind.None));
-
-		/// <summary>
-		/// EXPERIMENT (2026-12-06, backdrop switching): set by the window as it gains or loses focus. A pick made while the
-		/// window is behind (Settings is its own window) is held until the window comes back to the front. Every switch made
-		/// from Settings went solid black; AppBase, which switches from a page in its own focused window, works.
-		/// </summary>
-		public bool IsWindowInFront
-		{
-			get => _isWindowInFront;
-			set
-			{
-				_isWindowInFront = value;
-				ShowPickIfInFront();
-			}
-		}
-
-		private bool _isWindowInFront = true;
-
-		private void ShowPickIfInFront()
-		{
-			if (_isWindowInFront) { ShownKind = Kind; }
-		}
+			DependencyProperty.Register(nameof(Kind), typeof(BackdropKind), typeof(WaterBackdropHost), new PropertyMetadata(BackdropKind.None));
 
 		// Visibility helpers: only the picked material's element shows.
 		public Visibility MicaVisibility(BackdropKind kind) => VisibleWhen(kind == BackdropKind.Mica);
@@ -74,7 +38,7 @@ namespace Anvil.Controls.Backdrops
 		/// DIAGNOSIS (2026-12-05, backdrop switching): the backdrop drawn now, or null with None. MainWindow logs how Windows
 		/// draws it when the window gains or loses focus. Remove once switching is fixed.
 		/// </summary>
-		public WaterBackdrop? Shown => ShownKind switch
+		public WaterBackdrop? Shown => Kind switch
 		{
 			BackdropKind.Mica => SystemBackdropElementMica.SystemBackdrop as WaterBackdrop,
 			BackdropKind.MicaAlt => SystemBackdropElementMicaAlt.SystemBackdrop as WaterBackdrop,
