@@ -71,7 +71,10 @@ namespace NativeMaps.WinUI.Rendering
 			pixelHeight = Math.Max(1, pixelHeight);
 			if (pixelWidth != _pixelWidth || pixelHeight != _pixelHeight)
 			{
-				_surfaceInterop.Resize(new SizeI(pixelWidth, pixelHeight)).CheckError();
+				// Important: the surface's own Resize, NOT ICompositionDrawingSurfaceInterop.Resize. Vortice (3.8.3) declares
+				// that one with a size of two floats where Windows expects two whole numbers, so 1920 arrived as a garbage
+				// value and Windows refused it (E_INVALIDARG, 2026-12-06).
+				_surface.Resize(new Windows.Graphics.SizeInt32(pixelWidth, pixelHeight));
 				_pixelWidth = pixelWidth;
 				_pixelHeight = pixelHeight;
 			}
@@ -86,6 +89,8 @@ namespace NativeMaps.WinUI.Rendering
 		public bool Draw(ID3D11DeviceContext context, ID3D11Texture2D frame)
 		{
 			// The whole surface each time: what it held before is not kept between draws.
+			// Important: keep the corner at 0, 0. Vortice's RectI holds x, y, width, height, but Windows reads the same four
+			// numbers as left, top, right, bottom; the two only agree when the rectangle starts at 0, 0.
 			var whole = new RectI(0, 0, _pixelWidth, _pixelHeight);
 			ID3D11Texture2D texture;
 			Int2 offset;
