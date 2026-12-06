@@ -266,6 +266,23 @@ namespace NativeMaps.WinUI
 			_renderer = null;
 		}
 
+		/// <summary>
+		/// Takes the map's swap chain off its panel and puts it back, then draws. Call after changing what is behind a
+		/// see-through map in a way Windows only takes in when the swap chain is attached: in Anvil (2026-12-06, Windows App
+		/// SDK runtime 2.7), a system backdrop shown under the map after the swap chain was attached drew solid black, while
+		/// one shown before it drew fine. Does nothing before the view has loaded.
+		/// </summary>
+		public void ReattachSwapChain()
+		{
+			if (_renderer == null)
+				return;
+			var (width, height) = PixelSize();
+			var swapChain = _renderer.GetSwapChain(width, height);
+			SetPanelSwapChain(null);
+			SetPanelSwapChain(swapChain);
+			Invalidate();
+		}
+
 		// Code, not XAML, by necessity: a swap chain can only be attached to a SwapChainPanel through its native COM
 		// interface (ISwapChainPanelNative), which XAML has no way to reach.
 		private void SetPanelSwapChain(IDXGISwapChain1? swapChain)

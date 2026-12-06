@@ -46,6 +46,18 @@ namespace Anvil
 			if (e.PropertyName != nameof(IThemeService.SelectedBackdrop) || NativeMapHost.View is not { } view) { return; }
 			var style = ComposeNativeStyle();
 			view.MapStyle = style;
+			// Important: the map's swap chain goes back on its panel AFTER the new backdrop is shown, the order start-up
+			// has. A backdrop shown under an already attached swap chain drew solid black (2026-12-06: with the map off,
+			// every switch worked). Two frames later, so the new element is already on screen when the swap chain goes back,
+			// as at start-up, where the backdrop drew well before the map view loaded.
+			var framesLeft = 2;
+			void OnFrame(object? s, object e)
+			{
+				if (--framesLeft > 0) { return; }
+				Microsoft.UI.Xaml.Media.CompositionTarget.Rendering -= OnFrame;
+				if (!_isClosed) { view.ReattachSwapChain(); }
+			}
+			Microsoft.UI.Xaml.Media.CompositionTarget.Rendering += OnFrame;
 			// DIAGNOSIS (2026-12-05): the map's half of a switch, to rule it in or out. Remove once switching is fixed.
 			_logger.LogInformation("Backdrop: {Backdrop} picked; the map's ocean alpha is {Alpha}",
 				ViewModel.Theme.SelectedBackdrop.Id, style.Layers.OfType<BackgroundStyleLayer>().FirstOrDefault()?.Color.A);
