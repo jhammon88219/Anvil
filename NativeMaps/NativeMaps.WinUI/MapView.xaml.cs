@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -14,8 +13,6 @@ using NativeMaps.Core.Text;
 using NativeMaps.Core.Tiles;
 using NativeMaps.WinUI.Rendering;
 using NativeMaps.WinUI.Text;
-using Vortice.DXGI;
-using ISwapChainPanelNative = Vortice.WinUI.ISwapChainPanelNative;
 
 namespace NativeMaps.WinUI
 {
@@ -52,6 +49,8 @@ namespace NativeMaps.WinUI
 		private readonly EventHandler<TileLoadFailedEventArgs> _onTileFailed;
 		private readonly EventHandler _onTilesChanged;
 		private MapRenderer? _renderer;
+		// Where the renderer's frames go on screen; made and dropped with the renderer (it is tied to the renderer's device).
+		private MapSurface? _surface;
 		private bool _renderQueued;
 		private TimeSpan _lastFrameTime;
 		private Windows.Foundation.Point? _dragFrom;
@@ -212,10 +211,10 @@ namespace NativeMaps.WinUI
 			StepGlide(now);
 
 			SyncCameraProperties();
-			if (_renderer == null)
+			if (_renderer == null || _surface == null)
 				return;
 
-			var ok = _renderer.Render(Camera, MapStyle, _tileCaches, PaneDraws());
+			var ok = _renderer.Render(Camera, MapStyle, _tileCaches, PaneDraws(), _surface);
 			if (!ok)
 			{
 				// The GPU was reset (driver update, sleep, docking). Start again with a fresh device.
@@ -233,6 +232,10 @@ namespace NativeMaps.WinUI
 
 		private void OnLoaded(object sender, RoutedEventArgs e)
 		{
+			if (_xamlRoot != null)
+				_xamlRoot.Changed -= OnXamlRootChanged;
+			_xamlRoot = XamlRoot;
+			_xamlRoot.Changed += OnXamlRootChanged;
 			CreateRenderer();
 			Invalidate();
 		}
@@ -244,16 +247,27 @@ namespace NativeMaps.WinUI
 				CompositionTarget.Rendering -= OnRendering;
 				_renderQueued = false;
 			}
+			if (_xamlRoot != null)
+			{
+				_xamlRoot.Changed -= OnXamlRootChanged;
+				_xamlRoot = null;
+			}
 			DestroyRenderer();
 		}
+
+		// Kept to unsubscribe on unload, when XamlRoot may already be gone.
+		private XamlRoot? _xamlRoot;
+
+		// The window's display scale may have changed (moved to another screen, or the Windows scale setting changed).
+		private void OnXamlRootChanged(XamlRoot sender, XamlRootChangedEventArgs args) => ResizeToPanel();
 
 		private void CreateRenderer()
 		{
 			_renderer = new MapRenderer(_textEngine, _glyphAtlas);
+			_surface = new MapSurface(MapSurfaceGrid, _renderer.Device);
 			var (width, height) = PixelSize();
-			var swapChain = _renderer.GetSwapChain(width, height);
-			_renderer.Resize(width, height, MapSwapChainPanel.CompositionScaleX, MapSwapChainPanel.CompositionScaleY);
-			SetPanelSwapChain(swapChain);
+			_renderer.Resize(width, height, PixelsPerDip);
+			_surface.Resize(width, height, PixelsPerDip);
 			UpdateViewport();
 		}
 
@@ -261,84 +275,34 @@ namespace NativeMaps.WinUI
 		{
 			if (_renderer == null)
 				return;
-			SetPanelSwapChain(null);
+			_surface?.Dispose();
+			_surface = null;
 			_renderer.Dispose();
 			_renderer = null;
 		}
 
-		/// <summary>
-		/// Takes the map off the screen for ONE frame and brings it back with a new renderer and swap chain, as at load. Call
-		/// after changing what is behind a see-through map: in Anvil (2026-12-06, Windows App SDK runtime 2.7) a system
-		/// backdrop shown under the map after its swap chain was on screen drew solid black, while one shown before it drew
-		/// fine. Both parts are needed: putting the same swap chain back did not help, and neither did a new swap chain put
-		/// straight in place of the old one; the panel has to leave the screen for a frame. Does nothing before the view has
-		/// loaded.
-		/// </summary>
-		public void RebuildSwapChain()
-		{
-			if (_renderer == null || _rebuildPending)
-				return;
-			MapSwapChainPanel.Visibility = Visibility.Collapsed;
-			DestroyRenderer();
-			_rebuildPending = true;
-			CompositionTarget.Rendering += OnRebuildFrame;
-		}
-
-		private bool _rebuildPending;
-
-		// The next frame: the hidden panel has been off the screen for one frame. It comes back already drawn, so the
-		// screen never shows it empty.
-		private void OnRebuildFrame(object? sender, object e)
-		{
-			CompositionTarget.Rendering -= OnRebuildFrame;
-			_rebuildPending = false;
-			MapSwapChainPanel.Visibility = Visibility.Visible;
-			// Unloaded meanwhile: no renderer is wanted. Unloaded and loaded again: OnLoaded already made one.
-			if (!IsLoaded || _renderer != null)
-				return;
-			CreateRenderer();
-			// A failed draw (the GPU was reset) is left to the next frame, which starts again with a fresh device.
-			_renderer!.Render(Camera, MapStyle, _tileCaches, PaneDraws());
-			Invalidate();
-		}
-
-		// Code, not XAML, by necessity: a swap chain can only be attached to a SwapChainPanel through its native COM
-		// interface (ISwapChainPanelNative), which XAML has no way to reach.
-		private void SetPanelSwapChain(IDXGISwapChain1? swapChain)
-		{
-			var unknown = WinRT.MarshalInspectable<SwapChainPanel>.FromManaged(MapSwapChainPanel);
-			try
-			{
-				Marshal.ThrowExceptionForHR(Marshal.QueryInterface(unknown, typeof(ISwapChainPanelNative).GUID, out var nativePointer));
-				using var native = new ISwapChainPanelNative(nativePointer);
-				native.SetSwapChain(swapChain!).CheckError();
-			}
-			finally
-			{
-				Marshal.Release(unknown);
-			}
-		}
-
-		private void OnPanelSizeChanged(object sender, SizeChangedEventArgs e) => ResizeToPanel();
-
-		private void OnPanelCompositionScaleChanged(SwapChainPanel sender, object args) => ResizeToPanel();
+		private void OnSurfaceSizeChanged(object sender, SizeChangedEventArgs e) => ResizeToPanel();
 
 		private void ResizeToPanel()
 		{
 			UpdateViewport();
-			if (_renderer != null)
+			if (_renderer != null && _surface != null)
 			{
 				var (width, height) = PixelSize();
-				_renderer.Resize(width, height, MapSwapChainPanel.CompositionScaleX, MapSwapChainPanel.CompositionScaleY);
+				_renderer.Resize(width, height, PixelsPerDip);
+				_surface.Resize(width, height, PixelsPerDip);
 			}
 			Invalidate();
 		}
 
+		// Physical pixels per device-independent pixel: the window's display scale (1.5 at 150%).
+		private double PixelsPerDip => XamlRoot?.RasterizationScale ?? 1;
+
 		// The camera sees one pane (every pane is the same size and shows the same view); the overlay covers the primary one.
 		private void UpdateViewport()
 		{
-			var width = MapSwapChainPanel.ActualWidth;
-			var height = MapSwapChainPanel.ActualHeight;
+			var width = MapSurfaceGrid.ActualWidth;
+			var height = MapSurfaceGrid.ActualHeight;
 			if (width <= 0 || height <= 0)
 				return;
 			var (paneWidth, paneHeight) = Panes.PaneSize(width, height);
@@ -363,11 +327,11 @@ namespace NativeMaps.WinUI
 		/// number out of range gives pane 0.
 		/// </summary>
 		public PaneBounds GetPaneBounds(int pane) =>
-			Panes.Bounds(pane, MapSwapChainPanel.ActualWidth, MapSwapChainPanel.ActualHeight);
+			Panes.Bounds(pane, MapSurfaceGrid.ActualWidth, MapSurfaceGrid.ActualHeight);
 
 		/// <summary>The pane a point of the view is in; a point in a gutter counts for the nearest pane.</summary>
 		public int PaneAt(Windows.Foundation.Point position) =>
-			Panes.PaneAt(position.X, position.Y, MapSwapChainPanel.ActualWidth, MapSwapChainPanel.ActualHeight);
+			Panes.PaneAt(position.X, position.Y, MapSurfaceGrid.ActualWidth, MapSurfaceGrid.ActualHeight);
 
 		/// <summary>
 		/// Leaves the style layers with the given ids out of pane <paramref name="pane"/> (null or none: that pane draws
@@ -386,11 +350,11 @@ namespace NativeMaps.WinUI
 
 		private readonly Dictionary<int, HashSet<string>> _hiddenLayers = new();
 
-		// Each pane's place on the swap chain in physical pixels, for the renderer.
+		// Each pane's place on the frame in physical pixels, for the renderer.
 		private List<PaneDraw> PaneDraws()
 		{
-			var scaleX = MapSwapChainPanel.CompositionScaleX;
-			var scaleY = MapSwapChainPanel.CompositionScaleY;
+			var scaleX = PixelsPerDip;
+			var scaleY = PixelsPerDip;
 			var draws = new List<PaneDraw>(Panes.Count);
 			for (var pane = 0; pane < Panes.Count; pane++)
 			{
@@ -411,10 +375,10 @@ namespace NativeMaps.WinUI
 			return new Windows.Foundation.Point(position.X - bounds.X, position.Y - bounds.Y);
 		}
 
-		// The panel's size in physical pixels: its device-independent size times the display scale (1.5 at 150%).
+		// The map's size in physical pixels: its device-independent size times the display scale (1.5 at 150%).
 		private (int Width, int Height) PixelSize() =>
-			((int)Math.Ceiling(MapSwapChainPanel.ActualWidth * MapSwapChainPanel.CompositionScaleX),
-			 (int)Math.Ceiling(MapSwapChainPanel.ActualHeight * MapSwapChainPanel.CompositionScaleY));
+			((int)Math.Ceiling(MapSurfaceGrid.ActualWidth * PixelsPerDip),
+			 (int)Math.Ceiling(MapSurfaceGrid.ActualHeight * PixelsPerDip));
 
 		/// <summary>
 		/// The map was clicked: pressed and released (left button, touch or pen) without moving further than a few pixels,
@@ -664,7 +628,7 @@ namespace NativeMaps.WinUI
 		{
 			if (_dragFrom != null)
 				return;
-			var point = e.GetCurrentPoint(MapSwapChainPanel);
+			var point = e.GetCurrentPoint(MapSurfaceGrid);
 			var rotate = false;
 			if (e.Pointer.PointerDeviceType == PointerDeviceType.Mouse)
 			{
@@ -699,7 +663,7 @@ namespace NativeMaps.WinUI
 			{
 				if (MapPointerMoved != null)
 				{
-					var at = e.GetCurrentPoint(MapSwapChainPanel).Position;
+					var at = e.GetCurrentPoint(MapSurfaceGrid).Position;
 					var pane = PaneAt(at);
 					var inPane = InPane(at, pane);
 					if (Camera.TryScreenToWorld(inPane.X, inPane.Y, out var over))
@@ -707,7 +671,7 @@ namespace NativeMaps.WinUI
 				}
 				return;
 			}
-			var to = InPane(e.GetCurrentPoint(MapSwapChainPanel).Position, _dragPane);
+			var to = InPane(e.GetCurrentPoint(MapSurfaceGrid).Position, _dragPane);
 			if (_clickFrom is { } start && Math.Abs(to.X - start.X) + Math.Abs(to.Y - start.Y) > ClickSlop)
 				_clickFrom = null;
 			if (_dragRotates)
@@ -736,7 +700,7 @@ namespace NativeMaps.WinUI
 			if (_clickFrom is not null)
 			{
 				_clickFrom = null;
-				var position = e.GetCurrentPoint(MapSwapChainPanel).Position;
+				var position = e.GetCurrentPoint(MapSurfaceGrid).Position;
 				var inPane = InPane(position, _dragPane);
 				if (Camera.TryScreenToWorld(inPane.X, inPane.Y, out var world))
 					MapClicked?.Invoke(this, new MapPointerEventArgs(position, WebMercator.ToGeo(world), _dragPane));
@@ -746,7 +710,7 @@ namespace NativeMaps.WinUI
 		private void OnPointerWheelChanged(object sender, PointerRoutedEventArgs e)
 		{
 			_glide = null;
-			var point = e.GetCurrentPoint(MapSwapChainPanel);
+			var point = e.GetCurrentPoint(MapSurfaceGrid);
 			var notches = point.Properties.MouseWheelDelta / 120.0;
 			if (!_smoothZoom.IsActive)
 				_lastFrameTime = _clock.Elapsed;

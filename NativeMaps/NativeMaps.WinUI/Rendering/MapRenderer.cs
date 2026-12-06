@@ -16,7 +16,8 @@ using Vortice.Mathematics;
 namespace NativeMaps.WinUI.Rendering
 {
 	/// <summary>
-	/// Draws the map with Direct3D 11 into a swap chain that a XAML SwapChainPanel shows.
+	/// Draws the map with Direct3D 11 and hands each finished frame to a <see cref="MapSurface"/>, the compositor surface
+	/// the view shows.
 	/// </summary>
 	/// <remarks>
 	/// <para>
@@ -33,7 +34,8 @@ namespace NativeMaps.WinUI.Rendering
 	/// </para>
 	/// <para>
 	/// Edges are smoothed with 4x multisampling: the frame is drawn into a multisampled texture and then "resolved"
-	/// (averaged) into the swap chain, because flip-model swap chains cannot be multisampled themselves.
+	/// (averaged) into a plain texture, which is copied into the compositor's surface (that surface cannot be
+	/// multisampled, and may be a part of a larger texture).
 	/// Everything here must run on one thread, the UI thread.
 	/// </para>
 	/// </remarks>
@@ -86,8 +88,9 @@ namespace NativeMaps.WinUI.Rendering
 		private readonly LabelPlacer _labelPlacer;
 		private readonly TextRenderer _textRenderer;
 
-		private IDXGISwapChain1? _swapChain;
 		private ID3D11Texture2D? _target;
+		// The finished frame, single-sampled: _target resolved into it. Null without multisampling, where _target is it.
+		private ID3D11Texture2D? _resolved;
 		private ID3D11RenderTargetView? _targetView;
 		private ID3D11Texture2D? _stencil;
 		private ID3D11DepthStencilView? _stencilView;
@@ -108,6 +111,9 @@ namespace NativeMaps.WinUI.Rendering
 			_glyphAtlas = glyphAtlas;
 			_labelPlacer = new LabelPlacer(textEngine);
 			(_device, _context) = CreateDevice();
+			// The compositor uses this device too (MapSurface), on its own thread, so every call into it must be guarded.
+			using (var multithread = _context.QueryInterface<ID3D11Multithread>())
+				multithread.SetMultithreadProtected(true);
 			_textRenderer = new TextRenderer(_device, glyphAtlas);
 
 			var source = ReadShaderSource();
@@ -195,74 +201,44 @@ namespace NativeMaps.WinUI.Rendering
 		/// <summary>Drops cached text measurements, after a font is replaced.</summary>
 		public void ForgetShapedText() => _labelPlacer.ClearCache();
 
-		/// <summary>The swap chain to hand to the SwapChainPanel. Created on the first call.</summary>
-		public IDXGISwapChain1 GetSwapChain(int pixelWidth, int pixelHeight)
-		{
-			if (_swapChain != null)
-				return _swapChain;
-
-			_pixelWidth = Math.Max(1, pixelWidth);
-			_pixelHeight = Math.Max(1, pixelHeight);
-			using var dxgiDevice = _device.QueryInterface<IDXGIDevice>();
-			using var adapter = dxgiDevice.GetAdapter();
-			using var factory = adapter.GetParent<IDXGIFactory2>();
-			var description = new SwapChainDescription1
-			{
-				Width = (uint)_pixelWidth,
-				Height = (uint)_pixelHeight,
-				Format = BackBufferFormat,
-				BufferCount = 2,
-				BufferUsage = Usage.RenderTargetOutput,
-				SampleDescription = new SampleDescription(1, 0),
-				Scaling = Scaling.Stretch,
-				SwapEffect = SwapEffect.FlipSequential,
-				// Premultiplied, so a see-through background or knockout fill shows what is behind the panel (the window's
-				// backdrop, say). An opaque frame looks the same either way.
-				AlphaMode = AlphaMode.Premultiplied,
-			};
-			_swapChain = factory.CreateSwapChainForComposition(_device, description);
-			CreateTargets();
-			return _swapChain;
-		}
+		/// <summary>The Direct3D device, for the <see cref="MapSurface"/> the frames are handed to.</summary>
+		public ID3D11Device Device => _device;
 
 		/// <summary>
-		/// Matches the swap chain to the panel: <paramref name="pixelWidth"/> by <paramref name="pixelHeight"/> physical pixels,
-		/// shown at 1 / <paramref name="scaleX"/> so it lines up with the panel's device-independent size on high-DPI screens.
+		/// Sizes the frame: <paramref name="pixelWidth"/> by <paramref name="pixelHeight"/> physical pixels, at
+		/// <paramref name="pixelsPerDip"/> physical pixels per device-independent pixel (1.5 at 150%). Call before the
+		/// first <see cref="Render"/>.
 		/// </summary>
-		public void Resize(int pixelWidth, int pixelHeight, float scaleX, float scaleY)
+		public void Resize(int pixelWidth, int pixelHeight, double pixelsPerDip)
 		{
-			if (_swapChain == null)
-				return;
 			pixelWidth = Math.Max(1, pixelWidth);
 			pixelHeight = Math.Max(1, pixelHeight);
-			if (pixelWidth != _pixelWidth || pixelHeight != _pixelHeight)
+			if (_target == null || pixelWidth != _pixelWidth || pixelHeight != _pixelHeight)
 			{
 				DisposeTargets();
 				_context.ClearState();
 				_context.Flush();
-				_swapChain.ResizeBuffers(2, (uint)pixelWidth, (uint)pixelHeight, BackBufferFormat, SwapChainFlags.None).CheckError();
 				_pixelWidth = pixelWidth;
 				_pixelHeight = pixelHeight;
 				CreateTargets();
 			}
-			_pixelsPerDip = scaleX;
-			using var swapChain2 = _swapChain.QueryInterface<IDXGISwapChain2>();
-			swapChain2.MatrixTransform = Matrix3x2.CreateScale(1f / scaleX, 1f / scaleY);
+			_pixelsPerDip = pixelsPerDip;
 		}
 
 		/// <summary>
 		/// Draws one frame from <paramref name="sources"/> (one tile cache per named source, each built for
-		/// <paramref name="style"/>) into each of <paramref name="panes"/>. Returns false if the GPU was lost (driver update,
-		/// sleep) and the renderer must be recreated.
+		/// <paramref name="style"/>) into each of <paramref name="panes"/>, and hands it to <paramref name="surface"/>.
+		/// Returns false if the GPU was lost (driver update, sleep) and the renderer must be recreated.
 		/// </summary>
 		/// <remarks>
 		/// Every pane is the same size and shows the same camera, so the tiles are gathered and the labels placed once, then
 		/// the layers are drawn once per pane with the GPU's viewport moved onto that pane. The gaps between panes keep the
 		/// background colour.
 		/// </remarks>
-		public bool Render(MapCamera camera, MapStyle style, IReadOnlyList<TileMeshCache> sources, IReadOnlyList<PaneDraw> panes)
+		public bool Render(MapCamera camera, MapStyle style, IReadOnlyList<TileMeshCache> sources, IReadOnlyList<PaneDraw> panes,
+			MapSurface surface)
 		{
-			if (_swapChain == null || _targetView == null || _target == null || _stencilView == null)
+			if (_targetView == null || _target == null || _stencilView == null)
 				return true;
 			_frame++;
 			_newGpuTiles = 0;
@@ -297,22 +273,17 @@ namespace NativeMaps.WinUI.Rendering
 			_images.ReleaseUnused();
 			var layersDone = System.Diagnostics.Stopwatch.GetTimestamp();
 
-			using (var backBuffer = _swapChain.GetBuffer<ID3D11Texture2D>(0))
-			{
-				if (_sampleCount > 1)
-					_context.ResolveSubresource(backBuffer, 0, _target, 0, BackBufferFormat);
-				else
-					_context.CopyResource(backBuffer, _target);
-			}
-
-			var result = _swapChain.Present(1, PresentFlags.None);
+			if (_resolved != null)
+				_context.ResolveSubresource(_resolved, 0, _target, 0, BackBufferFormat);
+			// A frame the surface could not take (the GPU was reset) is skipped; the check below starts again.
+			surface.Draw(_context, _resolved ?? _target);
 			var presentDone = System.Diagnostics.Stopwatch.GetTimestamp();
 			LastTimings = new MapDrawTimings(TimeSpan.Zero,
 				System.Diagnostics.Stopwatch.GetElapsedTime(started, tilesDone),
 				System.Diagnostics.Stopwatch.GetElapsedTime(tilesDone, labelsDone),
 				System.Diagnostics.Stopwatch.GetElapsedTime(labelsDone, layersDone),
 				System.Diagnostics.Stopwatch.GetElapsedTime(layersDone, presentDone), _newGpuTiles);
-			return result.Success;
+			return _device.DeviceRemovedReason.Success;
 		}
 
 		public void Dispose()
@@ -322,7 +293,6 @@ namespace NativeMaps.WinUI.Rendering
 			_gpuTiles.Clear();
 			_textRenderer.Dispose();
 			DisposeTargets();
-			_swapChain?.Dispose();
 			_rasterizer.Dispose();
 			_anywhere.Dispose();
 			_insideSquare.Dispose();
@@ -409,6 +379,12 @@ namespace NativeMaps.WinUI.Rendering
 				StencilFormat, (uint)_pixelWidth, (uint)_pixelHeight, 1, 1, BindFlags.DepthStencil,
 				ResourceUsage.Default, CpuAccessFlags.None, (uint)_sampleCount, 0));
 			_stencilView = _device.CreateDepthStencilView(_stencil);
+			if (_sampleCount > 1)
+			{
+				_resolved = _device.CreateTexture2D(new Texture2DDescription(
+					BackBufferFormat, (uint)_pixelWidth, (uint)_pixelHeight, 1, 1, BindFlags.ShaderResource,
+					ResourceUsage.Default, CpuAccessFlags.None, 1, 0));
+			}
 		}
 
 		private void DisposeTargets()
@@ -417,6 +393,8 @@ namespace NativeMaps.WinUI.Rendering
 			_stencil?.Dispose();
 			_targetView?.Dispose();
 			_target?.Dispose();
+			_resolved?.Dispose();
+			_resolved = null;
 			_stencilView = null;
 			_stencil = null;
 			_targetView = null;
@@ -766,7 +744,7 @@ namespace NativeMaps.WinUI.Rendering
 	}
 
 	/// <summary>
-	/// One pane to draw the map into: its place on the swap chain in physical pixels, and the ids of style layers it leaves
+	/// One pane to draw the map into: its place on the frame in physical pixels, and the ids of style layers it leaves
 	/// out (null for none).
 	/// </summary>
 	internal readonly record struct PaneDraw(int X, int Y, int Width, int Height, IReadOnlySet<string>? Hidden);

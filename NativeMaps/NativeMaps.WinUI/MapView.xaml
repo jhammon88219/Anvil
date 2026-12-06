@@ -11,7 +11,6 @@
 
     <!--
         The grid takes pointer input for pan and zoom: its transparent background makes its whole area hit-testable.
-        (A SwapChainPanel does not allow a Background of its own.)
     -->
     <Grid
         x:Name="MapInputGrid"
@@ -24,11 +23,14 @@
         PointerCaptureLost="OnPointerReleased"
         PointerWheelChanged="OnPointerWheelChanged">
 
-        <!-- The map is drawn by Direct3D into this panel's swap chain (see Rendering/MapRenderer). -->
-        <SwapChainPanel
-            x:Name="MapSwapChainPanel"
-            SizeChanged="OnPanelSizeChanged"
-            CompositionScaleChanged="OnPanelCompositionScaleChanged" />
+        <!--
+            The map's place. Direct3D draws the map into a compositor surface whose visual is attached to this grid
+            (Rendering/MapSurface, which says why not a SwapChainPanel). No background: the visual is the map, and where
+            it is see-through, whatever is behind the view shows.
+        -->
+        <Grid
+            x:Name="MapSurfaceGrid"
+            SizeChanged="OnSurfaceSizeChanged" />
 
         <!--
             The app's XAML over the map (Overlay): markers, pins, buttons kept on map places by a MapItemsPanel. Inside
