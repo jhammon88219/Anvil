@@ -33,17 +33,5 @@ namespace Anvil.Controls.Backdrops
 		public Visibility AcrylicVisibility(BackdropKind kind) => VisibleWhen(kind == BackdropKind.Acrylic);
 
 		private static Visibility VisibleWhen(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
-
-		/// <summary>
-		/// DIAGNOSIS (2026-12-05, backdrop switching): the backdrop drawn now, or null with None. MainWindow logs how Windows
-		/// draws it when the window gains or loses focus. Remove once switching is fixed.
-		/// </summary>
-		public WaterBackdrop? Shown => Kind switch
-		{
-			BackdropKind.Mica => SystemBackdropElementMica.SystemBackdrop as WaterBackdrop,
-			BackdropKind.MicaAlt => SystemBackdropElementMicaAlt.SystemBackdrop as WaterBackdrop,
-			BackdropKind.Acrylic => SystemBackdropElementAcrylic.SystemBackdrop as WaterBackdrop,
-			_ => null,
-		};
 	}
 }

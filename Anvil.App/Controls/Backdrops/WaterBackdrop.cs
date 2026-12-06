@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Composition.SystemBackdrops;
@@ -42,20 +41,8 @@ namespace Anvil.Controls.Backdrops
 		private ISystemBackdropControllerWithTargets? _controller;
 		private SystemBackdropConfiguration? _configuration;
 
-		/// <summary>
-		/// DIAGNOSIS (2026-12-05, backdrop switching): one plain line when a material is put on or taken off its element,
-		/// and when Windows changes how it draws it. MainWindow writes them to the app log. Remove once switching is fixed.
-		/// </summary>
-		public static event Action<string>? Reported;
-
 		/// <summary>The material drawn. Set in XAML; read when the backdrop is shown, never changed while it is.</summary>
 		public WaterBackdropMaterial Material { get; set; }
-
-		/// <summary>
-		/// How Windows draws the material now (Active, Fallback = a plain colour, HighContrast), hidden or not; null before
-		/// its element is built.
-		/// </summary>
-		public SystemBackdropState? State => _controller?.State;
 
 		protected override void OnTargetConnected(ICompositionSupportsSystemBackdrop connectedTarget, XamlRoot xamlRoot)
 		{
@@ -68,15 +55,12 @@ namespace Anvil.Controls.Backdrops
 			ISystemBackdropControllerWithTargets controller = material == WaterBackdropMaterial.Acrylic
 				? new DesktopAcrylicController()
 				: new MicaController { Kind = material == WaterBackdropMaterial.MicaAlt ? MicaKind.BaseAlt : MicaKind.Base };
-			controller.StateChanged += (sender, _) => Reported?.Invoke($"Windows now draws {material} {sender.State}");
 			// WinUI's own order (MicaBackdrop.cpp): the target first, then the configuration.
-			var added = controller.AddSystemBackdropTarget(connectedTarget);
+			controller.AddSystemBackdropTarget(connectedTarget);
 			var configuration = new SystemBackdropConfiguration { IsInputActive = true, Theme = ThemeOf(xamlRoot) };
 			controller.SetSystemBackdropConfiguration(configuration);
 			_controller = controller;
 			_configuration = configuration;
-			Reported?.Invoke(
-				$"{material} put on a new {connectedTarget.GetType().Name} (added {added}), Windows draws it {controller.State}");
 		}
 
 		// The element is going (only when the window closes; the host never removes one): the controller goes with it, on
@@ -89,7 +73,6 @@ namespace Anvil.Controls.Backdrops
 			controller.Dispose();
 			_controller = null;
 			_configuration = null;
-			Reported?.Invoke($"{Material} taken off its element");
 		}
 
 		// Something in the window's default configuration changed (its light or dark, its activation): follow the light or
