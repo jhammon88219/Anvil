@@ -5,6 +5,7 @@
 //
 //     MASK      one polygon: the WORLD as the outer ring, the region's outer ring(s) as holes, filled with the
 //               basemap theme's water colour, drawn ABOVE THE LABELS (DrawsAboveLabels) so nothing outside shows.
+//               With a backdrop on (see-through water) it is a Knockout fill, so the outside shows the backdrop.
 //               Region = the isolated state, else CONUS when "Isolate CONUS" is on, else no mask at all.
 //     OUTLINE   the isolated state's border, 1.2 px grey, also above the labels.
 //     ARMED     ("Select to Isolate", nothing isolated yet) hovering a state paints it faintly with a bold outline and
@@ -257,10 +258,12 @@ namespace Anvil
 			if (NativeRegionRings() is { Count: > 0 })
 			{
 				// The theme's own water colour, so the mask reads as sea, as states.js reads it off the water layer.
+				// With a backdrop on, that colour is see-through: the mask then KNOCKS OUT what lies under it (as the lakes
+				// do) so the outside shows the backdrop like the ocean, instead of only dimming the map over it.
 				var water = basemap.Layers.OfType<FillStyleLayer>().FirstOrDefault(l => l.Id == "water")?.Color
 					?? ColorRgba.FromHex("#1C1C1C");
 				layers.Add(new FillStyleLayer("anvil-state-mask", NativeStateMaskSource, GeoJsonSource.DefaultLayerName, water)
-					{ DrawsAboveLabels = true });
+					{ DrawsAboveLabels = true, Knockout = water.A < 1 });
 			}
 			if (iso.SelectedState is { } isolated)
 			{

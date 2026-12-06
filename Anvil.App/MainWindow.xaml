@@ -112,8 +112,9 @@
                  or dark from this grid's theme, the DRAWN theme. It shows through the map's water, which turns see-through
                  while a backdrop is on (MainWindow.NativeMap.cs NativeStyleFor). -->
             <!-- Controls/Backdrops/WaterBackdrop, not WinUI's MicaBackdrop / DesktopAcrylicBackdrop: those go solid while the
-                 window is inactive, and the backdrop is picked in Settings, another window. ONE instance whose Material is
-                 switched in place: swapping instances left the window solid. -->
+                 window is inactive, and the backdrop is picked in Settings, another window. ONE instance, attached at
+                 start-up for the window's life (None just covers it with this grid's ground), its Material switched in
+                 place: swapping or tearing down backdrops at runtime left the window solid. -->
             <backdrops:WaterBackdrop x:Key="WaterBackdrop"/>
             <SolidColorBrush x:Key="RootBackdropBrush" Color="Transparent"/>
             <!-- The hint on entering full screen: fades in, holds ~3 s, fades out. -->

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Xaml;
@@ -10,21 +11,26 @@ namespace Anvil.Controls.Backdrops
 
 	/// <summary>
 	/// The backdrop behind the map (Settings → Appearance → Backdrop), declared ONCE in MainWindow.xaml's
-	/// RootGrid.Resources. Mica, Mica Alt or Acrylic that STAYS ON while the window is inactive, switched IN PLACE.
+	/// RootGrid.Resources and attached to the window for its whole life. Mica, Mica Alt or Acrylic that STAYS ON while the
+	/// window is inactive, switched IN PLACE.
 	/// </summary>
 	/// <remarks>
 	/// ⚠️ WHY NOT WinUI's MicaBackdrop / DesktopAcrylicBackdrop: those follow Windows' rule that an inactive window shows a
 	/// plain solid colour instead. This backdrop is the map's WATER, and Settings (where it is picked) is its own window, so
 	/// the water went solid the moment the picker was used. Here the configuration always says "input active"; only the
 	/// light or dark follows the window (the DRAWN theme, from RootGrid's RequestedTheme).
-	/// ⚠️ ONE INSTANCE, the material changed in place (<see cref="Material"/>): swapping Window.SystemBackdrop between
-	/// instances left the window solid until a restart (2026-12-04) — the old instance's controller, torn down as the new
-	/// one attached, took the window's backdrop with it. Here the old controller always goes before the new one comes.
+	/// ⚠️ NO TEARDOWN WHILE THE WINDOW LIVES: swapping Window.SystemBackdrop between instances, and then disposing one
+	/// controller and making another, both left the window solid until a restart (2026-12-04/05). So each controller is made
+	/// once and kept until the window goes: Mica and Mica Alt are one MicaController whose Kind changes; Acrylic moves the
+	/// window from the Mica controller to its own (remove, then add) without disposing either. "None" is not a detach: the
+	/// window covers the backdrop with RootGrid's solid ground (MainWindow.Theme.cs).
 	/// Windows' Transparency effects setting still wins: with it off, every material is a solid colour.
 	/// </remarks>
 	public sealed partial class WaterBackdrop : SystemBackdrop
 	{
-		private ISystemBackdropControllerWithTargets? _controller;
+		private MicaController? _mica;
+		private DesktopAcrylicController? _acrylic;
+		private ISystemBackdropControllerWithTargets? _active;
 		private SystemBackdropConfiguration? _configuration;
 		private ICompositionSupportsSystemBackdrop? _target;
 		private WaterBackdropMaterial _material;
@@ -37,11 +43,7 @@ namespace Anvil.Controls.Backdrops
 			{
 				if (_material == value) { return; }
 				_material = value;
-				if (_target is { } target)
-				{
-					StopController(target);
-					StartController(target);
-				}
+				if (_target is { } target) { Show(target); }
 			}
 		}
 
@@ -50,13 +52,19 @@ namespace Anvil.Controls.Backdrops
 			base.OnTargetConnected(connectedTarget, xamlRoot);
 			_target = connectedTarget;
 			_configuration = new SystemBackdropConfiguration { IsInputActive = true, Theme = ThemeOf(xamlRoot) };
-			StartController(connectedTarget);
+			Show(connectedTarget);
 		}
 
+		// The window is going: now, and only now, the controllers are let go.
 		protected override void OnTargetDisconnected(ICompositionSupportsSystemBackdrop disconnectedTarget)
 		{
 			base.OnTargetDisconnected(disconnectedTarget);
-			StopController(disconnectedTarget);
+			_active?.RemoveSystemBackdropTarget(disconnectedTarget);
+			_active = null;
+			_mica?.Dispose();
+			_mica = null;
+			_acrylic?.Dispose();
+			_acrylic = null;
 			_target = null;
 			_configuration = null;
 		}
@@ -73,21 +81,34 @@ namespace Anvil.Controls.Backdrops
 			}
 		}
 
-		private void StartController(ICompositionSupportsSystemBackdrop target)
+		// Puts the current material on the window. The controller that draws it is made the first time it is needed and
+		// kept; the window only moves between the two controllers, never losing one to Dispose.
+		private void Show(ICompositionSupportsSystemBackdrop target)
 		{
-			_controller = _material == WaterBackdropMaterial.Acrylic
-				? new DesktopAcrylicController()
-				: new MicaController { Kind = _material == WaterBackdropMaterial.MicaAlt ? MicaKind.BaseAlt : MicaKind.Base };
-			if (_configuration is not null) { _controller.SetSystemBackdropConfiguration(_configuration); }
-			_controller.AddSystemBackdropTarget(target);
+			ISystemBackdropControllerWithTargets wanted;
+			if (_material == WaterBackdropMaterial.Acrylic)
+			{
+				wanted = _acrylic ??= Configured(new DesktopAcrylicController());
+			}
+			else
+			{
+				_mica ??= Configured(new MicaController());
+				_mica.Kind = _material == WaterBackdropMaterial.MicaAlt ? MicaKind.BaseAlt : MicaKind.Base;
+				wanted = _mica;
+			}
+			if (ReferenceEquals(_active, wanted)) { return; }
+
+			_active?.RemoveSystemBackdropTarget(target);
+			var added = wanted.AddSystemBackdropTarget(target);
+			_active = wanted;
+			// In VS's Output window on an F5 run: false here means Windows refused the material for this window.
+			Debug.WriteLine($"WaterBackdrop: {_material} on the window = {added}");
 		}
 
-		private void StopController(ICompositionSupportsSystemBackdrop target)
+		private T Configured<T>(T controller) where T : ISystemBackdropControllerWithTargets
 		{
-			if (_controller is null) { return; }
-			_controller.RemoveSystemBackdropTarget(target);
-			_controller.Dispose();
-			_controller = null;
+			if (_configuration is not null) { controller.SetSystemBackdropConfiguration(_configuration); }
+			return controller;
 		}
 
 		// The window content's ACTUAL light or dark: RootGrid's RequestedTheme, which is the DRAWN theme.

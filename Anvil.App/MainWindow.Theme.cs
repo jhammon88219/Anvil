@@ -61,11 +61,13 @@ namespace Anvil
 		// the map. It shows through the map's see-through water (NativeStyleFor). The ONE WaterBackdrop and the see-through
 		// brush are declared in RootGrid.Resources; it draws light or dark from RootGrid's theme, which is the DRAWN theme
 		// (ApplyAppTheme), so a System flip carries it along.
-		// ⚠️ A new pick changes the attached backdrop's Material IN PLACE; never swap SystemBackdrop between instances
-		// (that left the window solid until a restart — see WaterBackdrop).
+		// ⚠️ The WaterBackdrop is attached ONCE, here at start-up, and stays for the window's life, even with None: a new
+		// pick changes its Material in place, and None just covers it with RootGrid's solid ground. Never swap or clear
+		// SystemBackdrop at runtime (that left the window solid until a restart — see WaterBackdrop).
 		private void ApplyBackdrop()
 		{
 			_rootGround ??= RootGrid.Background;
+			var backdrop = (WaterBackdrop)RootGrid.Resources["WaterBackdrop"];
 			WaterBackdropMaterial? material = ViewModel.Theme.SelectedBackdrop.Kind switch
 			{
 				BackdropKind.Mica => WaterBackdropMaterial.Mica,
@@ -73,18 +75,9 @@ namespace Anvil
 				BackdropKind.Acrylic => WaterBackdropMaterial.Acrylic,
 				_ => null
 			};
-			if (material is { } m)
-			{
-				var backdrop = (WaterBackdrop)RootGrid.Resources["WaterBackdrop"];
-				backdrop.Material = m;
-				if (!ReferenceEquals(SystemBackdrop, backdrop)) { SystemBackdrop = backdrop; }
-				RootGrid.Background = (Brush)RootGrid.Resources["RootBackdropBrush"];
-			}
-			else
-			{
-				SystemBackdrop = null;
-				RootGrid.Background = _rootGround;
-			}
+			if (material is { } m) { backdrop.Material = m; }
+			if (!ReferenceEquals(SystemBackdrop, backdrop)) { SystemBackdrop = backdrop; }
+			RootGrid.Background = material is null ? _rootGround : (Brush)RootGrid.Resources["RootBackdropBrush"];
 		}
 	}
 }
