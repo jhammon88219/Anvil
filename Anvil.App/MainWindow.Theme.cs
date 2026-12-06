@@ -61,8 +61,11 @@ namespace Anvil
 
 		// DIAGNOSIS (2026-12-05): how Windows draws the backdrop each time the main window gains or loses focus, so the
 		// log shows whether coming back to the map changes it. Remove once switching is fixed.
+		// EXPERIMENT (2026-12-06): also tells the backdrop host whether this window is in front, so a pick made in Settings
+		// is shown only once the map's window is back in front (WaterBackdropHost.IsWindowInFront says why).
 		private void OnActivatedForBackdrop(object sender, WindowActivatedEventArgs args)
 		{
+			WaterBackdropHost.IsWindowInFront = args.WindowActivationState != WindowActivationState.Deactivated;
 			if (WaterBackdropHost.Shown is not { } shown) { return; }
 			_logger.LogInformation("Backdrop: main window {Activation}; Windows draws {Material} {State}",
 				args.WindowActivationState, shown.Material, shown.State);

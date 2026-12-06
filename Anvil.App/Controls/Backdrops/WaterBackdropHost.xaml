@@ -8,6 +8,8 @@
        Kind MicaAlt:   SystemBackdropElementMicaAlt shows
        Kind Acrylic:   SystemBackdropElementAcrylic shows
 
+     EXPERIMENT (2026-12-06): visibility follows ShownKind, which takes a pick only while the window is in front; a pick
+     made from Settings shows when the map's window comes back to the front (the code-behind says why).
      ALL BUILT AT START-UP, THEN ONLY SHOWN OR HIDDEN: every element (and its material) is made with the window, so a
      pick only changes which element is visible. Important: a material put on AFTER start-up never drew. Built on first
      pick (2026-12-06), the new element's material stayed solid black while Windows reported it drawn; every material
@@ -29,21 +31,21 @@
 
     <Grid>
         <SystemBackdropElement x:Name="SystemBackdropElementMica"
-                               Visibility="{x:Bind MicaVisibility(Kind), Mode=OneWay}">
+                               Visibility="{x:Bind MicaVisibility(ShownKind), Mode=OneWay}">
             <SystemBackdropElement.SystemBackdrop>
                 <local:WaterBackdrop Material="Mica"/>
             </SystemBackdropElement.SystemBackdrop>
         </SystemBackdropElement>
 
         <SystemBackdropElement x:Name="SystemBackdropElementMicaAlt"
-                               Visibility="{x:Bind MicaAltVisibility(Kind), Mode=OneWay}">
+                               Visibility="{x:Bind MicaAltVisibility(ShownKind), Mode=OneWay}">
             <SystemBackdropElement.SystemBackdrop>
                 <local:WaterBackdrop Material="MicaAlt"/>
             </SystemBackdropElement.SystemBackdrop>
         </SystemBackdropElement>
 
         <SystemBackdropElement x:Name="SystemBackdropElementAcrylic"
-                               Visibility="{x:Bind AcrylicVisibility(Kind), Mode=OneWay}">
+                               Visibility="{x:Bind AcrylicVisibility(ShownKind), Mode=OneWay}">
             <SystemBackdropElement.SystemBackdrop>
                 <local:WaterBackdrop Material="Acrylic"/>
             </SystemBackdropElement.SystemBackdrop>
