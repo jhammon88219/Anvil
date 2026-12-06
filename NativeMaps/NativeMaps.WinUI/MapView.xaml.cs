@@ -267,26 +267,38 @@ namespace NativeMaps.WinUI
 		}
 
 		/// <summary>
-		/// Gives the map a new renderer and swap chain, as at load, without a blank frame: the new one draws the map first and
-		/// only then takes the old one's place on the panel. Call after changing what is behind a see-through map: in Anvil
-		/// (2026-12-06, Windows App SDK runtime 2.7) a system backdrop shown under the map after its swap chain was on screen
-		/// drew solid black, while one shown before it drew fine; putting the same swap chain back on the panel did not help,
-		/// a new one did. Does nothing before the view has loaded.
+		/// Takes the map off the screen for ONE frame and brings it back with a new renderer and swap chain, as at load. Call
+		/// after changing what is behind a see-through map: in Anvil (2026-12-06, Windows App SDK runtime 2.7) a system
+		/// backdrop shown under the map after its swap chain was on screen drew solid black, while one shown before it drew
+		/// fine. Both parts are needed: putting the same swap chain back did not help, and neither did a new swap chain put
+		/// straight in place of the old one; the panel has to leave the screen for a frame. Does nothing before the view has
+		/// loaded.
 		/// </summary>
 		public void RebuildSwapChain()
 		{
-			if (_renderer is not { } old)
+			if (_renderer == null || _rebuildPending)
 				return;
-			_renderer = new MapRenderer(_textEngine, _glyphAtlas);
-			var (width, height) = PixelSize();
-			var swapChain = _renderer.GetSwapChain(width, height);
-			_renderer.Resize(width, height, MapSwapChainPanel.CompositionScaleX, MapSwapChainPanel.CompositionScaleY);
-			UpdateViewport();
-			// Drawn before it goes on the panel, so the panel never shows an empty swap chain. A failed draw (the GPU was
-			// reset) is left to the next frame, which starts again with a fresh device.
-			_renderer.Render(Camera, MapStyle, _tileCaches, PaneDraws());
-			SetPanelSwapChain(swapChain);
-			old.Dispose();
+			MapSwapChainPanel.Visibility = Visibility.Collapsed;
+			DestroyRenderer();
+			_rebuildPending = true;
+			CompositionTarget.Rendering += OnRebuildFrame;
+		}
+
+		private bool _rebuildPending;
+
+		// The next frame: the hidden panel has been off the screen for one frame. It comes back already drawn, so the
+		// screen never shows it empty.
+		private void OnRebuildFrame(object? sender, object e)
+		{
+			CompositionTarget.Rendering -= OnRebuildFrame;
+			_rebuildPending = false;
+			MapSwapChainPanel.Visibility = Visibility.Visible;
+			// Unloaded meanwhile: no renderer is wanted. Unloaded and loaded again: OnLoaded already made one.
+			if (!IsLoaded || _renderer != null)
+				return;
+			CreateRenderer();
+			// A failed draw (the GPU was reset) is left to the next frame, which starts again with a fresh device.
+			_renderer!.Render(Camera, MapStyle, _tileCaches, PaneDraws());
 			Invalidate();
 		}
 
