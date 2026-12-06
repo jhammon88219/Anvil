@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Anvil.Controls.Backdrops;
 using Anvil.Models;
 using Anvil.Services;
 using Microsoft.UI.Xaml.Media;
@@ -57,21 +58,33 @@ namespace Anvil
 		}
 
 		// The backdrop behind the map: the window's SystemBackdrop, with RootGrid see-through so it is what lies under
-		// the map. It shows through the map's see-through water (NativeStyleFor). The backdrops and the see-through brush are
-		// declared in RootGrid.Resources; Windows draws the backdrop light or dark from RootGrid's theme, which is the
-		// DRAWN theme (ApplyAppTheme), so a System flip carries it along.
+		// the map. It shows through the map's see-through water (NativeStyleFor). The ONE WaterBackdrop and the see-through
+		// brush are declared in RootGrid.Resources; it draws light or dark from RootGrid's theme, which is the DRAWN theme
+		// (ApplyAppTheme), so a System flip carries it along.
+		// ⚠️ A new pick changes the attached backdrop's Material IN PLACE; never swap SystemBackdrop between instances
+		// (that left the window solid until a restart — see WaterBackdrop).
 		private void ApplyBackdrop()
 		{
 			_rootGround ??= RootGrid.Background;
-			var key = ViewModel.Theme.SelectedBackdrop.Kind switch
+			WaterBackdropMaterial? material = ViewModel.Theme.SelectedBackdrop.Kind switch
 			{
-				BackdropKind.Mica => "MicaBackdrop",
-				BackdropKind.MicaAlt => "MicaAltBackdrop",
-				BackdropKind.Acrylic => "AcrylicBackdrop",
+				BackdropKind.Mica => WaterBackdropMaterial.Mica,
+				BackdropKind.MicaAlt => WaterBackdropMaterial.MicaAlt,
+				BackdropKind.Acrylic => WaterBackdropMaterial.Acrylic,
 				_ => null
 			};
-			SystemBackdrop = key is null ? null : (Microsoft.UI.Xaml.Media.SystemBackdrop)RootGrid.Resources[key];
-			RootGrid.Background = key is null ? _rootGround : (Brush)RootGrid.Resources["RootBackdropBrush"];
+			if (material is { } m)
+			{
+				var backdrop = (WaterBackdrop)RootGrid.Resources["WaterBackdrop"];
+				backdrop.Material = m;
+				if (!ReferenceEquals(SystemBackdrop, backdrop)) { SystemBackdrop = backdrop; }
+				RootGrid.Background = (Brush)RootGrid.Resources["RootBackdropBrush"];
+			}
+			else
+			{
+				SystemBackdrop = null;
+				RootGrid.Background = _rootGround;
+			}
 		}
 	}
 }
