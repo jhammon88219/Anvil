@@ -130,16 +130,21 @@
             </TextBlock>
         </DataTemplate>
 
-        <!-- The strip's three grab parts (the window's middle and its two handles): plain Buttons so they take focus and
-             arrow keys, drawn by their own content (no button chrome). -->
-        <Style x:Key="PastCastTimeframeDialogStripPartStyle" TargetType="Button">
+        <!-- The strip's three grab parts (the window's middle and its two handles): focusable ContentControls so they take
+             arrow keys, drawn by their own content.
+             Important: NOT Buttons. A Button captures the pointer on press, so the track could not capture it and the drag
+             never started (the user's report, 2026-12-07). -->
+        <Style x:Key="PastCastTimeframeDialogStripPartStyle" TargetType="ContentControl">
             <Setter Property="Padding" Value="0"/>
             <Setter Property="MinWidth" Value="0"/>
             <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="IsTabStop" Value="True"/>
             <Setter Property="UseSystemFocusVisuals" Value="True"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Stretch"/>
             <Setter Property="Template">
                 <Setter.Value>
-                    <ControlTemplate TargetType="Button">
+                    <ControlTemplate TargetType="ContentControl">
                         <ContentPresenter Content="{TemplateBinding Content}"
                                           Background="{TemplateBinding Background}"
                                           BorderBrush="{TemplateBinding BorderBrush}"
@@ -151,7 +156,7 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <Style x:Key="PastCastTimeframeDialogHandleStyle" TargetType="Button" BasedOn="{StaticResource PastCastTimeframeDialogStripPartStyle}">
+        <Style x:Key="PastCastTimeframeDialogHandleStyle" TargetType="ContentControl" BasedOn="{StaticResource PastCastTimeframeDialogStripPartStyle}">
             <Setter Property="Width" Value="14"/>
             <Setter Property="Height" Value="48"/>
             <Setter Property="CornerRadius" Value="7"/>
@@ -347,7 +352,7 @@
                            Fill="{ThemeResource TextFillColorTertiaryBrush}"/>
 
                 <Canvas x:Name="PastCastTimeframeDialogStripParts" Grid.ColumnSpan="2">
-                    <Button x:Name="PastCastTimeframeDialogStripWindow" Style="{StaticResource PastCastTimeframeDialogStripPartStyle}"
+                    <ContentControl x:Name="PastCastTimeframeDialogStripWindow" Style="{StaticResource PastCastTimeframeDialogStripPartStyle}"
                             Canvas.Top="7" Height="40" CornerRadius="6" BorderThickness="2"
                             BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
                             AutomationProperties.Name="Move the whole timeframe"
@@ -369,8 +374,8 @@
                             <TextBlock Text="{x:Bind BarLabel(Draft.DurationMinutes), Mode=OneWay}" HorizontalAlignment="Center"
                                        VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource CaptionTextStyle}"/>
                         </Grid>
-                    </Button>
-                    <Button x:Name="PastCastTimeframeDialogStripStartHandle" Style="{StaticResource PastCastTimeframeDialogHandleStyle}"
+                    </ContentControl>
+                    <ContentControl x:Name="PastCastTimeframeDialogStripStartHandle" Style="{StaticResource PastCastTimeframeDialogHandleStyle}"
                             Canvas.Top="3"
                             AutomationProperties.Name="Start of the timeframe"
                             ToolTipService.ToolTip="Drag to change the start (or use the arrow keys)"
@@ -379,8 +384,8 @@
                             <Rectangle Style="{StaticResource PastCastTimeframeDialogGripLineStyle}"/>
                             <Rectangle Style="{StaticResource PastCastTimeframeDialogGripLineStyle}"/>
                         </StackPanel>
-                    </Button>
-                    <Button x:Name="PastCastTimeframeDialogStripEndHandle" Style="{StaticResource PastCastTimeframeDialogHandleStyle}"
+                    </ContentControl>
+                    <ContentControl x:Name="PastCastTimeframeDialogStripEndHandle" Style="{StaticResource PastCastTimeframeDialogHandleStyle}"
                             Canvas.Top="3"
                             AutomationProperties.Name="End of the timeframe"
                             ToolTipService.ToolTip="Drag to change the end (or use the arrow keys)"
@@ -389,7 +394,7 @@
                             <Rectangle Style="{StaticResource PastCastTimeframeDialogGripLineStyle}"/>
                             <Rectangle Style="{StaticResource PastCastTimeframeDialogGripLineStyle}"/>
                         </StackPanel>
-                    </Button>
+                    </ContentControl>
                 </Canvas>
             </Grid>
 

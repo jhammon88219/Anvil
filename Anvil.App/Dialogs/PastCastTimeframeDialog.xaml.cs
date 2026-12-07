@@ -36,8 +36,8 @@ namespace Anvil.Dialogs
 		{
 			Draft = draft; // before InitializeComponent, or x:Bind silently breaks
 			InitializeComponent();
-			// Important: handledEventsToo. The window and its handles are Buttons, which mark a press handled; the track
-			// still has to see it to start the drag.
+			// Note: handledEventsToo, so a press the parts' content marks handled still reaches the track. The parts are
+			// ContentControls, not Buttons: a Button captures the pointer on press and the track's capture then fails.
 			PastCastTimeframeDialogStripTrack.AddHandler(PointerPressedEvent, new PointerEventHandler(OnStripPointerPressed), true);
 			// The draft lives exactly as long as this window, so the subscription needs no removal.
 			Draft.PropertyChanged += OnDraftChanged;
@@ -143,6 +143,14 @@ namespace Anvil.Dialogs
 					Draft.MoveWindowTo(at - _grab);
 					break;
 			}
+			// The pressed part takes focus, so the arrow keys carry on from it (a ContentControl doesn't focus on a click).
+			var part = _drag switch
+			{
+				DragPart.Start => PastCastTimeframeDialogStripStartHandle,
+				DragPart.End => PastCastTimeframeDialogStripEndHandle,
+				_ => PastCastTimeframeDialogStripWindow,
+			};
+			part.Focus(FocusState.Pointer);
 			if (!PastCastTimeframeDialogStripTrack.CapturePointer(e.Pointer)) _drag = DragPart.None;
 			e.Handled = true;
 		}
