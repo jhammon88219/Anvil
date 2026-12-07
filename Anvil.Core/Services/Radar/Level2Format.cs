@@ -547,6 +547,9 @@ namespace Anvil.Services
 			var spans = RecordSpans(raw, 24);
 			records = spans.Count;
 			const int RadialsPerRecord = 120, MaxMetadataRecords = 4;
+			// A packed record under this is checked for radials before it is counted. A 120-radial record packed to
+			// 38-460 KB in the volumes measured; the radial-free one was under 1 KB.
+			const int SmallRecordBytes = 16 * 1024;
 			try
 			{
 				// 1. The leading metadata and the first radial record, in order: the data ICAO resolves on the first
@@ -574,15 +577,34 @@ namespace Anvil.Services
 				if (!ScanPlan.TryRead(metadata, out var vcp, out var plan, halfDegree) || IsTdwrVcp(vcp)
 					|| halfDegree.Count != plan.Count) return null;
 				for (var k = 0; k < plan.Count; k++) if (plan[k].Number != k + 1) return null;
-				var cutStart = new int[plan.Count + 2]; // by cut number; [Count + 1] = the end of the last planned cut
-				cutStart[1] = firstRadial;
+
+				// 2b. The radial records, in file order. A volume can carry a tiny record with no radials mid-scan (KTLX
+				//     2024-05-07 04:47: one of 2 KB between cuts 12 and 13), which moves every later record one place. A
+				//     small record is unpacked here (it costs nothing) and, when it holds no radials, left out of the
+				//     count. It still goes to ListBasePasses when it sits inside a range kept below, as in the whole walk.
+				var early = new Dictionary<int, byte[]>(); // small records already unpacked
+				var notRadial = new HashSet<int>();
+				var radial = new List<int>(); // position -> record
+				for (var r = firstRadial; r < spans.Count; r++)
+				{
+					if (r > firstRadial && spans[r].Size < SmallRecordBytes)
+					{
+						var block = Bzip2Records.Decompress(raw, spans[r].Offset, spans[r].Size);
+						early[r] = block;
+						var elev = ElevationOf(block, icao);
+						if (!(elev >= 1 && (HasMoment(block, Dref) || HasMoment(block, Dvel)))) { notRadial.Add(r); continue; }
+					}
+					radial.Add(r);
+				}
+				var cutStart = new int[plan.Count + 2]; // POSITIONS in radial, by cut number; [Count + 1] = past the last cut
+				cutStart[1] = 0;
 				for (var k = 0; k < plan.Count; k++)
 				{
 					cutStart[k + 2] = cutStart[k + 1] + (halfDegree[k] ? 720 : 360) / RadialsPerRecord;
 				}
-				int PredictedCut(int record)
+				int PredictedCut(int position)
 				{
-					for (var n = 1; n <= plan.Count; n++) if (record < cutStart[n + 1]) return n;
+					for (var n = 1; n <= plan.Count; n++) if (position < cutStart[n + 1]) return n;
 					return plan.Count + 1; // past the plan
 				}
 
@@ -600,18 +622,21 @@ namespace Anvil.Services
 						&& Math.Abs(plan[j].Angle - plan[first - 1].Angle) <= SailsTiltTol; j++) last = plan[j].Number;
 					var lo = cutStart[first];
 					var hi = cutStart[last + 1];
-					if (hi > spans.Count) return null; // the volume ends early: not the plan's shape
-					if (lo - 1 >= firstRadial) wanted.Add(lo - 1);
-					for (var r = lo; r < hi; r++) wanted.Add(r);
-					if (hi < spans.Count) wanted.Add(hi);
+					if (hi > radial.Count) return null; // the volume ends early: not the plan's shape
+					// Every record from the radial one before the pass to the radial one after it, in file order, so a
+					// record without radials in between is kept exactly where the whole walk has it.
+					var from = lo - 1 >= 0 ? radial[lo - 1] : radial[lo];
+					var to = hi < radial.Count ? radial[hi] : spans.Count - 1;
+					for (var r = from; r <= to; r++) wanted.Add(r);
 					groups.Add((first, last));
 				}
 				if (groups.Count == 0) return null;
 
-				// 4. Unpack those records (the first radial one is already in hand), several at once.
+				// 4. Unpack those records (the first radial one and the small ones are already in hand), several at once.
 				// ⚠️ Only when wanted: a stray record of pass 1 would read to ListBasePasses as a pass of its own.
 				var unpacked = new Dictionary<int, byte[]>();
 				if (wanted.Remove(firstRadial)) unpacked[firstRadial] = head[firstRadial].block;
+				foreach (var (r, block) in early) if (wanted.Remove(r)) unpacked[r] = block;
 				var order = wanted.ToList();
 				var k2 = 0;
 				foreach (var block in Inflated(order.Select(r => new RecordInflate(raw, spans[r].Offset, spans[r].Size)).ToList()))
@@ -621,20 +646,24 @@ namespace Anvil.Services
 				if (k2 != order.Count) return null; // a record would not inflate
 
 				// 5. Check every record against the plan; the edges against their neighbours.
+				var positionOf = new Dictionary<int, int>(radial.Count);
+				for (var p = 0; p < radial.Count; p++) positionOf[radial[p]] = p;
 				var kept = new List<(byte[] block, int elev)>(metadata);
 				foreach (var (r, block) in unpacked.OrderBy(u => u.Key))
 				{
 					var elev = ElevationOf(block, icao);
-					var inPass = groups.Any(g => r >= cutStart[g.First] && r < cutStart[g.Last + 1]);
-					if (inPass ? elev != PredictedCut(r) : elev < 1) return null;
+					if (notRadial.Contains(r)) { kept.Add((block, elev)); continue; } // proven radial-free in 2b
+					var p = positionOf[r];
+					var inPass = groups.Any(g => p >= cutStart[g.First] && p < cutStart[g.Last + 1]);
+					if (inPass ? elev != PredictedCut(p) : elev < 1) return null;
 					kept.Add((block, elev));
 				}
 				foreach (var g in groups)
 				{
 					var before = cutStart[g.First] - 1;
-					if (before >= firstRadial && ElevationOf(unpacked[before], icao) >= g.First) return null;
+					if (before >= 0 && ElevationOf(unpacked[radial[before]], icao) >= g.First) return null;
 					var after = cutStart[g.Last + 1];
-					if (after < spans.Count && ElevationOf(unpacked[after], icao) <= g.Last) return null;
+					if (after < radial.Count && ElevationOf(unpacked[radial[after]], icao) <= g.Last) return null;
 				}
 				return kept;
 			}
