@@ -22,7 +22,14 @@ namespace Anvil.Services
 		private const int CutsStart = 22, CutStride = 46;
 
 		/// <summary>The planned cuts of the first Message 5 in <paramref name="blocks"/> (stops at the first radial).</summary>
-		internal static bool TryRead(List<(byte[] block, int elev)> blocks, out int vcp, out List<PlannedCut> cuts)
+		internal static bool TryRead(List<(byte[] block, int elev)> blocks, out int vcp, out List<PlannedCut> cuts) =>
+			TryRead(blocks, out vcp, out cuts, null);
+
+		/// <summary>As <see cref="TryRead(List{ValueTuple{byte[], int}}, out int, out List{PlannedCut})"/>, also filling
+		/// <paramref name="halfDegree"/> with each cut's super-resolution azimuth bit (cut block +4, bit 0): 720 radials
+		/// a sweep instead of 360. An archive volume packs 120 radials per record, so that is 6 records a sweep instead
+		/// of 3 (Level2Format's targeted pass unpack reads it).</summary>
+		internal static bool TryRead(List<(byte[] block, int elev)> blocks, out int vcp, out List<PlannedCut> cuts, List<bool>? halfDegree)
 		{
 			vcp = 0;
 			cuts = new List<PlannedCut>();
@@ -47,6 +54,7 @@ namespace Anvil.Services
 						var supp = Hw(block, c + 28);
 						cuts.Add(new PlannedCut(k + 1, angle, block[c + 3], AzimuthRate(Hw(block, c + 8)),
 							(supp & 1) != 0, (supp >> 1) & 0b111, (supp & 0b1_0000) != 0));
+						halfDegree?.Add((block[c + 4] & 1) != 0);
 					}
 					vcp = number;
 					return cuts.Count > 0;

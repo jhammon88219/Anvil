@@ -553,11 +553,12 @@ namespace Anvil.Services
 				// throughput-limited/variable, so the newest-alone fetch (the first-paint gate) was hitting
 				// ~3.7 s for 5 MB; parallel sub-ranges make it a reliable ~0.8 s. Backfill stays single (it
 				// already runs many frames concurrently = multi-stream across frames).
-				path = prioritized ? "prefix-parallel" : "prefix";
+				// 2026-12-06: the backfill splits too, into 2. One single-stream prefix in a NowCast KTLX fill took 3.3 s while
+				// the rest took 0.2-0.4 s, and set the whole loop's finish (4.7 s). Two half-size streams halve a slow one.
+				path = prioritized ? "prefix-parallel" : "prefix-2";
 				var netAt = clock.ElapsedMilliseconds;
-				var prefix = prioritized
-					? await TryGetRangePrefixParallelAsync(key, LowestTiltPrefixBytes, cancellationToken)
-					: await TryGetRangeAsync(key, LowestTiltPrefixBytes, cancellationToken);
+				var prefix = await TryGetRangePrefixParallelAsync(key, LowestTiltPrefixBytes, cancellationToken,
+					prioritized ? PrefixParallelism : BackfillPrefixStreams);
 				netMs += clock.ElapsedMilliseconds - netAt;
 				netBytes += prefix?.Length ?? 0;
 				if (prefix is not null)
@@ -695,7 +696,9 @@ namespace Anvil.Services
 
 		// In-flight whole-volume pass extractions, by volume key: passes 2-4 of one volume asked at once share one download,
 		// and its meter (the frames that joined it show that download filling on the loading screen).
-		private readonly ConcurrentDictionary<string, (Lazy<Task> Work, FetchMeter Meter)> _passWork = new(StringComparer.Ordinal);
+		// OnlyPass: the first-paint frame's work cuts just its own pass (TryExtractBasePasses' onlyPass); a frame of another
+		// pass that joined it starts its own work afterwards, from the raw that work kept.
+		private readonly ConcurrentDictionary<string, (Lazy<Task> Work, FetchMeter Meter, int? OnlyPass)> _passWork = new(StringComparer.Ordinal);
 
 		// Planned pass counts already read (a volume's Message 5 never changes), by volume key.
 		private readonly ConcurrentDictionary<string, int> _passCounts = new(StringComparer.Ordinal);
@@ -778,11 +781,13 @@ namespace Anvil.Services
 			if (FindPassFile(site.Id, volumeTime, pass) is null)
 			{
 				var mine = Meter.Value ?? new FetchMeter();
+				// The first-paint frame (prioritized) cuts only its own pass: on a SAILS volume that is a quarter of the unpack.
+				int? onlyPass = prioritized ? pass : null;
 				var entry = _passWork.GetOrAdd(volumeKey, _ => (new Lazy<Task>(() =>
 				{
 					Meter.Value = mine; // the download charges the meter of the frame that started it
-					return CachePassesWithRetryAsync(site, volumeKey, volumeTime, prioritized, ct);
-				}), mine));
+					return CachePassesWithRetryAsync(site, volumeKey, volumeTime, prioritized, onlyPass, ct);
+				}), mine, onlyPass));
 				var frameKey = RadarFrameKey.Of(volumeKey, pass);
 				var joined = !ReferenceEquals(entry.Meter, mine);
 				if (joined) _inFlight[frameKey] = entry.Meter; // this frame fills with the volume's one download
@@ -801,9 +806,14 @@ namespace Anvil.Services
 				finally
 				{
 					if (joined) _inFlight.TryRemove(new KeyValuePair<string, FetchMeter>(frameKey, entry.Meter));
-					_passWork.TryRemove(new KeyValuePair<string, (Lazy<Task>, FetchMeter)>(volumeKey, entry));
+					_passWork.TryRemove(new KeyValuePair<string, (Lazy<Task>, FetchMeter, int?)>(volumeKey, entry));
 				}
 				source = RadarVolumeSource.Network;
+				// Joined a first-paint work that cut another pass only: cut this one now (from the raw it kept, no download).
+				if (entry.OnlyPass is { } cutOnly && cutOnly != pass && FindPassFile(site.Id, volumeTime, pass) is null)
+				{
+					return await EnsurePassCachedAsync(site, volumeKey, pass, false, ct).ConfigureAwait(false);
+				}
 			}
 
 			if (FindPassFile(site.Id, volumeTime, pass) is not { } file)
@@ -819,9 +829,10 @@ namespace Anvil.Services
 			return Noted(new RadarVolume($"https://{CacheHostName}/{Path.GetFileName(file.Path)}", site, file.Time, mode, tilts, null, source), vcp);
 		}
 
-		private Task CachePassesWithRetryAsync(RadarSite site, string volumeKey, DateTimeOffset volumeTime, bool prioritized, CancellationToken ct) =>
+		private Task CachePassesWithRetryAsync(RadarSite site, string volumeKey, DateTimeOffset volumeTime, bool prioritized,
+			int? onlyPass, CancellationToken ct) =>
 			RetryTransientAsync<bool>(
-				async () => { await CachePassesAsync(site, volumeKey, volumeTime, prioritized, ct); return true; },
+				async () => { await CachePassesAsync(site, volumeKey, volumeTime, prioritized, onlyPass, ct); return true; },
 				(ex, attempt) => RadarDiagnostics.Log("svc", "fetch.retry", ("site", site.Id), ("key", volumeKey), ("attempt", attempt),
 					("msg", $"{ex.GetType().Name}: {ex.Message}")),
 				ct);
@@ -863,7 +874,8 @@ namespace Anvil.Services
 
 		// One whole volume → every pass's file (pass 1 under the base name, byte-identical to its prefix extraction), and
 		// the raw kept.
-		private async Task CachePassesAsync(RadarSite site, string volumeKey, DateTimeOffset volumeTime, bool prioritized, CancellationToken ct)
+		private async Task CachePassesAsync(RadarSite site, string volumeKey, DateTimeOffset volumeTime, bool prioritized,
+			int? onlyPass, CancellationToken ct)
 		{
 			// FIRST-PAINT TIMING (read-only): a SAILS newest frame waits on this whole method — KEVX 2026-10-09 sat 5.5 s
 			// here before its first decode — so split it: fetch (network or cached raw) · cpuWait (queued for a RadarCpuWork
@@ -879,7 +891,9 @@ namespace Anvil.Services
 			}
 			else
 			{
-				var parallel = prioritized ? await GetFullParallelAsync(volumeKey, ct) : null;
+				// Every whole volume splits now (2026-12-06): the backfill's single streams ran 0.2-4.6 s for the same 7-20 MB,
+				// and the slowest one set when the loop finished. The first-paint frame, fetched alone, takes the most streams.
+				var parallel = await GetFullParallelAsync(volumeKey, ct, prioritized ? FirstPaintDownloadStreams : BackfillDownloadStreams);
 				if (parallel is not null)
 				{
 					raw = parallel;
@@ -899,7 +913,7 @@ namespace Anvil.Services
 			var passes = await RadarCpuWork.Run(() =>
 			{
 				var work = System.Diagnostics.Stopwatch.StartNew();
-				var result = TryExtractBasePasses(raw, site.Id);
+				var result = TryExtractBasePasses(raw, site.Id, onlyPass);
 				cpuMs = work.ElapsedMilliseconds;
 				return result;
 			}, ct, urgent: prioritized, wide: prioritized); // the SAILS first-paint decompress: every core (RadarCpuWork)
@@ -925,7 +939,8 @@ namespace Anvil.Services
 			// refresh, the next PastCast load) uses it.
 			// The highest pass it really has: frame keys run #1..#N, so a missing MIDDLE pass stays a (null) frame between the
 			// real ones rather than the last real pass falling off the end.
-			if (passes.Count > 0) _passCounts[volumeKey] = passes.Max(p => p.Pass);
+			// Not from a one-pass cut (onlyPass): it holds only the pass it was asked for.
+			if (passes.Count > 0 && onlyPass is null) _passCounts[volumeKey] = passes.Max(p => p.Pass);
 		}
 
 		// "KVNX_20260424_011707_p2_012455.V06" = pass 2 of the 01:17:07 volume, scanned at 01:24:55. The pass's own time
@@ -1371,18 +1386,21 @@ namespace Anvil.Services
 		// already has parallelism ACROSS its 6 concurrent frames, so per-frame splitting would over-subscribe.
 		private const int PrefixParallelism = 4;
 
+		// A backfill frame's prefix: 2 streams (see FetchAndCacheAsync). Up to 12 frames run at once, so 24 connections.
+		private const int BackfillPrefixStreams = 2;
+
 		// Downloads the leading <paramref name="count"/> bytes as PrefixParallelism concurrent sub-range GETs
 		// and concatenates them, so first paint isn't hostage to one slow S3 stream. Falls back to the single
 		// TryGetRangeAsync if any sub-range doesn't return partial content — e.g. a small object whose tail
 		// sub-range starts past EOF (416), or a transient error — which handles small objects/partials cleanly.
 		// (NEXRAD volumes are ~10-30 MB, so the 5 MB prefix's sub-ranges almost always all land inside.)
-		private async Task<byte[]?> TryGetRangePrefixParallelAsync(string key, int count, CancellationToken ct)
+		private async Task<byte[]?> TryGetRangePrefixParallelAsync(string key, int count, CancellationToken ct, int streams = PrefixParallelism)
 		{
-			var per = (count + PrefixParallelism - 1) / PrefixParallelism;
-			var parts = new byte[PrefixParallelism][];
+			var per = (count + streams - 1) / streams;
+			var parts = new byte[streams][];
 			var ok = true;
 
-			await Task.WhenAll(Enumerable.Range(0, PrefixParallelism).Select(async i =>
+			await Task.WhenAll(Enumerable.Range(0, streams).Select(async i =>
 			{
 				long from = (long)i * per;
 				long to = Math.Min(from + per, count) - 1;
@@ -1418,18 +1436,27 @@ namespace Anvil.Services
 		// (Ref/Vel) latency the console measures is the guardrail if this needs tuning.
 		private const int FullDownloadStreams = 4;
 
+		// A SAILS first-paint frame's whole volume (nothing else downloading yet) and a backfill volume's (several at
+		// once, so fewer each). Measured 2026-12-06 before the split: KGSP's 19.7 MB first-paint volume took 2.96 s, half
+		// of it an 8 MB opening read on one stream; a backfill KLVX volume 4.6 s on one stream.
+		private const int FirstPaintDownloadStreams = 8, BackfillDownloadStreams = 3;
+
+		// The opening read of a split download, which learns the object's size. Small, so the bulk goes over the parallel
+		// streams; it was 8 MB (on one stream, before any other started).
+		private const int SizeProbeBytes = 512 * 1024;
+
 		// Downloads a full S3 object over FullDownloadStreams concurrent sub-range streams and concatenates
 		// them — the multi-stream analogue of PrefetchRawVolumesAsync's single GET, for the one download big
 		// enough to matter (the VWP raw). Probes the first chunk to learn the total size from Content-Range,
 		// then fetches the remainder in parallel. Returns null (caller falls back to the single-stream path)
 		// if ranges aren't honored or any sub-range fails; returns the whole object if the server sent 200.
-		private async Task<byte[]?> GetFullParallelAsync(string key, CancellationToken ct)
+		private async Task<byte[]?> GetFullParallelAsync(string key, CancellationToken ct, int streams = FullDownloadStreams)
 		{
-			// First chunk, sized to be useful on its own for the VWP caller (it carries the base tilt) while the
-			// response teaches us the object's total length. ⚠️ For a LEGACY .gz caller these bytes are just
-			// compressed stream — nothing can be read out of them until the whole object is reassembled and
-			// gunzipped — so the probe is purely a size query there, not a head start.
-			const int probeBytes = 8 * 1024 * 1024;
+			// First chunk: the response teaches us the object's total length. It used to be 8 MB, "useful on its own
+			// for the VWP caller", but nothing reads it before the whole object is assembled, so it only delayed the
+			// parallel streams (2026-12-06). ⚠️ For a LEGACY .gz caller these bytes are just compressed stream, so the
+			// probe is purely a size query there too.
+			const int probeBytes = SizeProbeBytes;
 			long total;
 			byte[] head;
 			using (var req = new HttpRequestMessage(HttpMethod.Get, BucketBase + key))
@@ -1454,10 +1481,10 @@ namespace Anvil.Services
 
 			var start = head.LongLength;
 			var remaining = total - start;
-			var per = (remaining + FullDownloadStreams - 1) / FullDownloadStreams;
-			var parts = new byte[FullDownloadStreams][];
+			var per = (remaining + streams - 1) / streams;
+			var parts = new byte[streams][];
 			var ok = true;
-			await Task.WhenAll(Enumerable.Range(0, FullDownloadStreams).Select(async i =>
+			await Task.WhenAll(Enumerable.Range(0, streams).Select(async i =>
 			{
 				var from = start + (long)i * per;
 				var to = Math.Min(from + per, total) - 1;

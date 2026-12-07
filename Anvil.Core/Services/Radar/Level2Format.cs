@@ -490,31 +490,158 @@ namespace Anvil.Services
 		/// isn't LDM (a legacy .gz volume gunzips to an uncompressed AR2V: it stays one frame per volume).</summary>
 		/// <remarks>Each entry carries its <c>Pass</c> number (see <see cref="BasePass"/>): write and look it up by THAT, never
 		/// by its position in this list — a pass the volume lacks leaves a gap in the numbers, not a shift.</remarks>
-		internal static List<(byte[] Data, DateTimeOffset? Time, int Pass)> TryExtractBasePasses(byte[] raw, string siteId)
+		/// <param name="onlyPass">Cut just this pass (1-based; the first-paint frame of a SAILS volume): the others are
+		/// left for a later call. Null = every pass.</param>
+		/// <param name="allowTargeted">False = always unpack the whole volume (the tests' reference cut).</param>
+		internal static List<(byte[] Data, DateTimeOffset? Time, int Pass)> TryExtractBasePasses(byte[] raw, string siteId, int? onlyPass = null,
+			bool allowTargeted = true)
 		{
 			var result = new List<(byte[] Data, DateTimeOffset? Time, int Pass)>();
 			if (raw.Length < 28) return result;
-			// Timing (read-only): decompressMs = every bzip2 record, one after another; cutMs = finding + building the passes.
-			// lastPassRecord vs records says how much of that decompress the passes actually needed.
+			// Timing (read-only): decompressMs = the bzip2 records unpacked; cutMs = finding + building the passes.
+			// records = the volume's records, decoded = how many of them were unpacked (all of them when not targeted).
 			var clock = System.Diagnostics.Stopwatch.StartNew();
-			var blocks = DecompressRecords(raw, siteId, out var icao);
+			byte[] icao = Array.Empty<byte>();
+			var records = 0;
+			var blocks = allowTargeted ? TryDecompressBasePassRecords(raw, siteId, onlyPass, out icao, out records) : null;
+			var targeted = blocks is not null;
+			blocks ??= DecompressRecords(raw, siteId, out icao);
+			if (!targeted) records = blocks.Count;
 			var decompressMs = clock.ElapsedMilliseconds;
 			var firstRadial = FirstRadialIndex(blocks);
 			if (firstRadial < 0) return result;
 			var header = raw[..24];
-			var lastPassRecord = 0;
 			foreach (var p in ListBasePasses(blocks, icao))
 			{
+				if (onlyPass is { } only && p.Pass != only) continue;
 				result.Add((BuildSingleTilt(header, blocks, firstRadial, p.Surveillance, p.Doppler,
 					p.Doppler2 is { } d2 ? (d2.Start, d2.End) : null), p.Time, p.Pass));
-				lastPassRecord = Math.Max(lastPassRecord, Math.Max(p.Surveillance.End, p.Doppler2?.End ?? p.Doppler?.End ?? 0));
 			}
 			RadarDiagnostics.Log("svc", "extract.passes", ("site", siteId), ("passes", result.Count),
-				("records", blocks.Count), ("lastPassRecord", lastPassRecord),
+				("records", records), ("decoded", blocks.Count), ("targeted", targeted), ("onlyPass", onlyPass ?? 0),
 				("outMb", Math.Round(blocks.Sum(b => (long)b.block.Length) / 1048576.0, 1)),
 				("decompressMs", decompressMs), ("cutMs", clock.ElapsedMilliseconds - decompressMs),
 				("msg", string.Join(" ", result.Select(r => $"#{r.Pass} " + (r.Time is { } t ? t.ToString("HH:mm:ss") : "?")))));
 			return result;
+		}
+
+		// ── TARGETED PASS UNPACK (2026-12-06) ─────────────────────────────────────────────────────────────────────────────
+		// A SAILS volume's passes are a small part of it: KGSP's 4 passes are 48 of its 118 records, and the first-paint
+		// frame (the last pass) is 12. Unpacking all of them took 1.3-2.2 s of a site click's 2.2-4.9 s first paint, and
+		// 2.3-3.9 s per backfill volume. Every archive volume measured that day (KTLX VCP 35, KCAE + KGSP VCP 212) packs
+		// exactly 120 radials per record, so a sweep is 6 records (super-res, 720 radials) or 3 (360), one cut after
+		// another in plan order, after the leading metadata. So the plan says which records hold each pass.
+		// ⚠️ The plan is only a prediction. EVERY record unpacked is checked against it: each has the cut number predicted
+		// for its place, the record just before a pass belongs to an earlier cut, the one just after to a later cut. Any
+		// miss (a dropped radial, a restarted or shortened volume, TDWR, a cut missing) returns null and the caller
+		// unpacks the whole volume, exactly as before. The records kept, and the neighbours that proved the edges, go to
+		// ListBasePasses unchanged, so the cut files are byte-identical to the whole-volume cut's.
+
+		/// <summary>Only the records the volume's base passes need (all of them, or <paramref name="onlyPass"/>'s): the
+		/// leading metadata, each pass's cuts, and the record either side of each pass, in file order. Null when the
+		/// volume doesn't match its plan; the caller then unpacks the whole volume.</summary>
+		internal static List<(byte[] block, int elev)>? TryDecompressBasePassRecords(byte[] raw, string siteId, int? onlyPass,
+			out byte[] icao, out int records)
+		{
+			icao = Encoding.ASCII.GetBytes(siteId);
+			var spans = RecordSpans(raw, 24);
+			records = spans.Count;
+			const int RadialsPerRecord = 120, MaxMetadataRecords = 4;
+			try
+			{
+				// 1. The leading metadata and the first radial record, in order: the data ICAO resolves on the first
+				//    reflectivity record, exactly as DecompressRecords does, so every elevation number reads the same.
+				var head = new List<(byte[] block, int elev)>();
+				var resolved = false;
+				var firstRadial = -1;
+				for (var i = 0; i < Math.Min(spans.Count, MaxMetadataRecords + 1) && firstRadial < 0; i++)
+				{
+					var block = Bzip2Records.Decompress(raw, spans[i].Offset, spans[i].Size);
+					if (!resolved && HasMoment(block, Dref))
+					{
+						if (IndexOf(block, icao) < 0 && TryDetectIcao(block, out var real)) icao = real;
+						resolved = true;
+					}
+					var elev = ElevationOf(block, icao);
+					head.Add((block, elev));
+					if (elev >= 1 && (HasMoment(block, Dref) || HasMoment(block, Dvel))) firstRadial = i;
+				}
+				if (firstRadial < 0 || !resolved) return null;
+				var metadata = head.GetRange(0, firstRadial);
+
+				// 2. The plan: each cut's records (6 or 3) and where it starts.
+				var halfDegree = new List<bool>();
+				if (!ScanPlan.TryRead(metadata, out var vcp, out var plan, halfDegree) || IsTdwrVcp(vcp)
+					|| halfDegree.Count != plan.Count) return null;
+				for (var k = 0; k < plan.Count; k++) if (plan[k].Number != k + 1) return null;
+				var cutStart = new int[plan.Count + 2]; // by cut number; [Count + 1] = the end of the last planned cut
+				cutStart[1] = firstRadial;
+				for (var k = 0; k < plan.Count; k++)
+				{
+					cutStart[k + 2] = cutStart[k + 1] + (halfDegree[k] ? 720 : 360) / RadialsPerRecord;
+				}
+				int PredictedCut(int record)
+				{
+					for (var n = 1; n <= plan.Count; n++) if (record < cutStart[n + 1]) return n;
+					return plan.Count + 1; // past the plan
+				}
+
+				// 3. Each wanted pass: its surveillance cut and the same-angle Doppler cuts after it (PlannedDopplerCuts' rule).
+				var baseNumbers = PlannedBasePassNumbers(metadata);
+				if (baseNumbers.Count == 0) return null;
+				var wanted = new SortedSet<int>();
+				var groups = new List<(int First, int Last)>();
+				for (var p = 0; p < baseNumbers.Count; p++)
+				{
+					if (onlyPass is { } only && p + 1 != only) continue;
+					var first = baseNumbers[p];
+					var last = first;
+					for (var j = first; j < plan.Count && plan[j].Waveform == 2
+						&& Math.Abs(plan[j].Angle - plan[first - 1].Angle) <= SailsTiltTol; j++) last = plan[j].Number;
+					var lo = cutStart[first];
+					var hi = cutStart[last + 1];
+					if (hi > spans.Count) return null; // the volume ends early: not the plan's shape
+					if (lo - 1 >= firstRadial) wanted.Add(lo - 1);
+					for (var r = lo; r < hi; r++) wanted.Add(r);
+					if (hi < spans.Count) wanted.Add(hi);
+					groups.Add((first, last));
+				}
+				if (groups.Count == 0) return null;
+
+				// 4. Unpack those records (the first radial one is already in hand), several at once.
+				// ⚠️ Only when wanted: a stray record of pass 1 would read to ListBasePasses as a pass of its own.
+				var unpacked = new Dictionary<int, byte[]>();
+				if (wanted.Remove(firstRadial)) unpacked[firstRadial] = head[firstRadial].block;
+				var order = wanted.ToList();
+				var k2 = 0;
+				foreach (var block in Inflated(order.Select(r => new RecordInflate(raw, spans[r].Offset, spans[r].Size)).ToList()))
+				{
+					unpacked[order[k2++]] = block;
+				}
+				if (k2 != order.Count) return null; // a record would not inflate
+
+				// 5. Check every record against the plan; the edges against their neighbours.
+				var kept = new List<(byte[] block, int elev)>(metadata);
+				foreach (var (r, block) in unpacked.OrderBy(u => u.Key))
+				{
+					var elev = ElevationOf(block, icao);
+					var inPass = groups.Any(g => r >= cutStart[g.First] && r < cutStart[g.Last + 1]);
+					if (inPass ? elev != PredictedCut(r) : elev < 1) return null;
+					kept.Add((block, elev));
+				}
+				foreach (var g in groups)
+				{
+					var before = cutStart[g.First] - 1;
+					if (before >= firstRadial && ElevationOf(unpacked[before], icao) >= g.First) return null;
+					var after = cutStart[g.Last + 1];
+					if (after < spans.Count && ElevationOf(unpacked[after], icao) <= g.Last) return null;
+				}
+				return kept;
+			}
+			catch
+			{
+				return null; // a record that won't inflate, or anything unexpected: the whole-volume walk decides
+			}
 		}
 
 		/// <summary>A whole LDM volume's records, each decompressed, with its elevation number — TryExtractLowestTilt's
@@ -549,18 +676,30 @@ namespace Anvil.Services
 		/// order, a one-at-a-time walk gives. A caller that stops early (the lowest-tilt walk at the next tilt) leaves at
 		/// most the lookahead's records inflated for nothing. The reading thread inflates a record itself when no worker
 		/// has started it, so a busy thread pool can slow this down but never stall it.</remarks>
-		internal static IEnumerable<byte[]> DecompressedRecords(byte[] raw, int start)
+		internal static IEnumerable<byte[]> DecompressedRecords(byte[] raw, int start) =>
+			Inflated(RecordSpans(raw, start).Select(s => new RecordInflate(raw, s.Offset, s.Size)).ToList());
+
+		/// <summary>Where each bzip2 LDM record's stream sits in <paramref name="raw"/> from <paramref name="start"/> on:
+		/// read from the 4-byte size words alone, nothing decompressed. Ends at the first malformed size, as the walk does.</summary>
+		internal static List<(int Offset, int Size)> RecordSpans(byte[] raw, int start)
 		{
-			var records = new List<RecordInflate>();
+			var spans = new List<(int Offset, int Size)>();
 			var pos = start;
 			while (pos + 4 <= raw.Length)
 			{
 				var size = Math.Abs((raw[pos] << 24) | (raw[pos + 1] << 16) | (raw[pos + 2] << 8) | raw[pos + 3]);
 				pos += 4;
 				if (size <= 0 || pos + size > raw.Length) break;
-				records.Add(new RecordInflate(raw, pos, size));
+				spans.Add((pos, size));
 				pos += size;
 			}
+			return spans;
+		}
+
+		// The records, decompressed and handed back in order, the next few inflating on other cores meanwhile (see
+		// DecompressedRecords). Ends at the first record that will not inflate.
+		private static IEnumerable<byte[]> Inflated(List<RecordInflate> records)
+		{
 			// A wide walk (a held load, or the first-paint frame: RadarCpuWork.OnWideJob) keeps one record per core inflating.
 			var wide = RadarCpuWork.Wide || RadarCpuWork.OnWideJob;
 			var lookahead = wide ? Environment.ProcessorCount : RecordLookahead;
