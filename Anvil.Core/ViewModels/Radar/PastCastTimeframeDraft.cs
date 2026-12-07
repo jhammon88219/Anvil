@@ -56,7 +56,88 @@ namespace Anvil.ViewModels
 			nameof(LongFraction), nameof(IsLong), nameof(StartClock), nameof(EndClock), nameof(NextDayText),
 			nameof(SummaryDay), nameof(LengthText), nameof(FramesText), nameof(LongNote), nameof(LoadEstimateText),
 			nameof(LoadSplitText), nameof(StripMarks), nameof(StripDay), nameof(StripNextDay), nameof(Summary),
+			nameof(IsReportsOnly), nameof(IsRadar), nameof(ShowIndex), nameof(RangeFirst), nameof(RangeLast), nameof(RangeDays),
+			nameof(RangeText), nameof(RangeHint),
 		};
+
+		// ===== Reports only (the user's design, 2026-12-07): a range of up to seven whole days, no radar =====
+
+		private bool _isReportsOnly;
+		private DateOnly _rangeFirst;
+		private DateOnly _rangeLast;
+
+		// After a first click the next click on a later day (within the limit) ends the range; any other click starts anew.
+		private bool _awaitingEnd;
+
+		/// <summary>The Show switch: false = Radar + reports (the strip), true = Reports only (a range of days).</summary>
+		public bool IsReportsOnly
+		{
+			get => _isReportsOnly;
+			set
+			{
+				if (value == _isReportsOnly) return;
+				_isReportsOnly = value;
+				if (value && !_rangeSet)
+				{
+					// The first switch to Reports only starts the range on the picked day.
+					_rangeFirst = Date;
+					_rangeLast = Date;
+					_rangeSet = true;
+				}
+				// The next click always STARTS a range (the picked day shows as a one-day range until then).
+				_awaitingEnd = false;
+				Changed();
+			}
+		}
+
+		private bool _rangeSet;
+
+		/// <summary>The Show switch as an index for a two-choice control (0 = Radar + reports, 1 = Reports only). A -1 is ignored.</summary>
+		public int ShowIndex
+		{
+			get => _isReportsOnly ? 1 : 0;
+			set { if (value is 0 or 1) IsReportsOnly = value == 1; }
+		}
+
+		/// <summary>Radar + reports: the strip and the times show.</summary>
+		public bool IsRadar => !_isReportsOnly;
+
+		/// <summary>The range's first day (Reports only).</summary>
+		public DateOnly RangeFirst => _rangeSet ? _rangeFirst : Date;
+
+		/// <summary>The range's last day (Reports only).</summary>
+		public DateOnly RangeLast => _rangeSet ? _rangeLast : Date;
+
+		/// <summary>How many days the range covers, 1 to <see cref="PastCastSpan.MaxDays"/>.</summary>
+		public int RangeDays => RangeLast.DayNumber - RangeFirst.DayNumber + 1;
+
+		/// <summary>"May 3 – 9 · 7 days".</summary>
+		public string RangeText => $"{PastCastSpan.Range(RangeFirst, RangeLast)} · {RangeDays} {(RangeDays == 1 ? "day" : "days")}";
+
+		/// <summary>What the next calendar click does.</summary>
+		public string RangeHint => _awaitingEnd
+			? $"Now click the last day, up to {PastCastSpan.MaxDays} days in all. Or Load this one day."
+			: "Click the first day of a range.";
+
+		/// <summary>Opens the window with the Show switch already on <paramref name="reportsOnly"/> (the pane's mode chip).</summary>
+		public void PresetShow(bool reportsOnly) => IsReportsOnly = reportsOnly;
+
+		/// <summary>Opens a Reports only range on these days (the range already loaded, so the window shows it).</summary>
+		public void PresetRange(DateOnly first, DateOnly last)
+		{
+			if (last < first) (first, last) = (last, first);
+			first = first < _min ? _min : first > _max ? _max : first;
+			last = last < first ? first : last > _max ? _max : last;
+			if (last.DayNumber - first.DayNumber >= PastCastSpan.MaxDays) last = first.AddDays(PastCastSpan.MaxDays - 1);
+			_rangeFirst = first;
+			_rangeLast = last;
+			_rangeSet = true;
+			_year = first.Year;
+			_month = first.Month;
+			_wantedDay = first.Day;
+			_awaitingEnd = false;
+			Changed();
+		}
 
 		private readonly DateOnly _min;
 		private readonly DateOnly _max;
@@ -207,7 +288,9 @@ namespace Anvil.ViewModels
 				for (var day = 1; day <= dim; day++)
 				{
 					var d = new DateOnly(_year, _month, day);
-					cells.Add(new PastCastTimeframeDay(day, d == selected, d >= _min && d <= _max));
+					// Reports only marks every day of the range.
+					var on = _isReportsOnly ? d >= RangeFirst && d <= RangeLast : d == selected;
+					cells.Add(new PastCastTimeframeDay(day, on, d >= _min && d <= _max));
 				}
 				return cells;
 			}
@@ -216,8 +299,31 @@ namespace Anvil.ViewModels
 		/// <summary>A day clicked in the calendar (of the shown month).</summary>
 		public void PickDay(int day)
 		{
-			if (day < 1 || day > DateTime.DaysInMonth(_year, _month) || day == _wantedDay) return;
+			if (day < 1 || day > DateTime.DaysInMonth(_year, _month)) return;
+			if (_isReportsOnly) { PickRangeDay(new DateOnly(_year, _month, day)); return; }
+			if (day == _wantedDay) return;
 			_wantedDay = day;
+			Changed();
+		}
+
+		// Reports only: the first click starts a range, a second on a later day inside the limit ends it. A day outside
+		// the archive is ignored. The range's first day is also the day Radar + reports would use.
+		private void PickRangeDay(DateOnly d)
+		{
+			if (d < _min || d > _max) return;
+			if (_awaitingEnd && d > _rangeFirst && d.DayNumber - _rangeFirst.DayNumber < PastCastSpan.MaxDays)
+			{
+				_rangeLast = d;
+				_awaitingEnd = false;
+			}
+			else
+			{
+				_rangeFirst = d;
+				_rangeLast = d;
+				_wantedDay = d.Day;
+				_awaitingEnd = true;
+			}
+			_rangeSet = true;
 			Changed();
 		}
 
@@ -353,7 +459,9 @@ namespace Anvil.ViewModels
 			$"Download {Roughly(FrameEstimate * DownloadSecondsPerFrame)} · Build {Roughly(FrameEstimate * BuildSecondsPerFrame)}";
 
 		/// <summary>"Mon May 6, 2024 · 10:30 PM to 12:30 AM (next day)": the plain-text readout.</summary>
-		public string Summary => $"{SummaryDay} · {StartClock} to {EndClock}{NextDayText}";
+		public string Summary => _isReportsOnly
+			? $"{RangeText} · reports only"
+			: $"{SummaryDay} · {StartClock} to {EndClock}{NextDayText}";
 
 		// ===== To and from the radar =====
 

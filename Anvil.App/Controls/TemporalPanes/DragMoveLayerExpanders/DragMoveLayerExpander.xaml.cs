@@ -157,6 +157,29 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 		public static readonly DependencyProperty IsGhostProperty =
 			DependencyProperty.Register(nameof(IsGhost), typeof(bool), typeof(DragMoveLayerExpander), new PropertyMetadata(false));
 
+		/// <summary>
+		/// A GREYED row: the layer can't show anything in the current mode, and this says why and what to do
+		/// (PastCast's Reports only: "Storm cells come from one radar site. Load radar to see them."). Non-empty greys
+		/// the box, title and slider, hides the chevron and body, and shows the hint under the header. The grip still
+		/// re-orders. Empty (the default) = a normal row.
+		/// </summary>
+		public string Hint
+		{
+			get => (string)GetValue(HintProperty);
+			set => SetValue(HintProperty, value);
+		}
+		public static readonly DependencyProperty HintProperty =
+			DependencyProperty.Register(nameof(Hint), typeof(string), typeof(DragMoveLayerExpander), new PropertyMetadata(string.Empty));
+
+		private static bool Greyed(string? hint) => !string.IsNullOrEmpty(hint);
+
+		public Visibility HintVisibility(string? hint) => BoolVisibility(Greyed(hint));
+		public bool EnabledUnlessGreyed(bool enabled, string? hint) => enabled && !Greyed(hint);
+		public double TitleOpacity(bool enabled, bool ghost, string? hint) => GhostDimUnless(enabled && !Greyed(hint), ghost);
+		public Visibility ChevronVisibilityUnlessGreyed(object? body, string? hint) => BoolVisibility(body is not null && !Greyed(hint));
+		public Visibility BodyVisibilityUnlessGreyed(bool expanded, object? body, string? hint) =>
+			BoolVisibility(expanded && body is not null && !Greyed(hint));
+
 		/// <summary>The header box was clicked. The handler decides (VM); see <see cref="IsChecked"/>.</summary>
 		public event RoutedEventHandler? CheckBoxClick;
 

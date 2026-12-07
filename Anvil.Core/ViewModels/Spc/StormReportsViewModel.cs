@@ -33,13 +33,15 @@ namespace Anvil.ViewModels
 		private bool _isMapReady;
 		private int _applyToken;            // guards a stale async apply when the selection/day changes mid-fetch
 		private DateOnly? _loadedDay;       // the convective day whose points are currently on the map (null = none)
+		private DateOnly? _loadedLast;      // a Reports only range's last day (null = one day, _loadedDay)
+		private readonly PastCastSpan _span;
 
 		// ⚠️ IN-FLIGHT GUARD. _applyToken decides which finished run gets to touch the map; it does NOT stop
 		// two runs starting. Leaving replay raises IsPastEventMode and then HasLoadedReplayWindow from the
 		// SAME setter, so this VM was reliably firing two EnsureAndShowAsync calls for the same day, both
 		// fetching and both writing the same cache file.
 		private bool _fetchInFlight;
-		private DateOnly? _inFlightDay;
+		private (DateOnly First, DateOnly Last)? _inFlightDays;
 
 		/// <summary>This feed's refresh timing for the NowCast activity expander (FeedStatus).</summary>
 		public FeedStatus Status { get; }
@@ -48,9 +50,12 @@ namespace Anvil.ViewModels
 		public PastLayerStatus PastStatus { get; } = new(Models.LayerOrder.Reports, "Storm reports", "SPC + IEM");
 
 		/// <param name="live">This feed's schedule from the live-feed hub (null = poll at the default interval).</param>
+		/// <param name="span">What PastCast has loaded (the radar's window or a Reports only range); null = the radar's window only.</param>
 		public StormReportsViewModel(IMapService mapService, IStormReportService reportService, RadarViewModel radar, IDispatcher dispatcher, ILogger<StormReportsViewModel> logger,
-			LiveFeedChannel? live = null)
+			LiveFeedChannel? live = null, PastCastSpan? span = null)
 		{
+			_span = span ?? new PastCastSpan(radar);
+			_span.WindowChanged += (_, _) => { if (_isMapReady && !Equals(ActiveDays(), LoadedDays())) { _ = EnsureAndShowAsync(); } };
 			Status = new FeedStatus(Models.LayerOrder.Reports, "Storm reports", dispatcher);
 			_live = live ?? LiveFeedChannel.Polling(Models.LiveFeedKind.StormReports, Models.LiveFeedKinds.DefaultPoll(Models.LiveFeedKind.StormReports));
 			PastStatus.OnRetry(() => _ = EnsureAndShowAsync());
@@ -67,7 +72,7 @@ namespace Anvil.ViewModels
 			UnitFormat.Changed += (_, _) =>
 			{
 				foreach (var row in Reports) { row.RefreshUnits(); }
-				if (_cardDay is { } d) { CardContext = ContextFor(d); }
+				if (_cardDay is { } d) { CardContext = ContextFor(d, _cardLast); }
 			};
 		}
 
@@ -197,7 +202,7 @@ namespace Anvil.ViewModels
 
 		/// <summary>Newest first over the convective day; place breaks ties so the order is stable. Internal for tests.</summary>
 		internal static IReadOnlyList<StormReportItem> Newest(IEnumerable<StormReportItem> items) =>
-			items.OrderByDescending(r => r.DayMinute).ThenBy(r => r.Place, StringComparer.Ordinal).ToList();
+			items.OrderByDescending(r => r.Day ?? DateOnly.MinValue).ThenByDescending(r => r.DayMinute).ThenBy(r => r.Place, StringComparer.Ordinal).ToList();
 
 		/// <summary>A row was clicked: fly the primary pane there and open the dot's popup (radar-less, like a
 		/// map click on the dot). Nothing until the map is ready.</summary>
@@ -259,12 +264,14 @@ namespace Anvil.ViewModels
 
 		// The day the card's context line describes; null = no line. Kept so a units change can re-word it.
 		private DateOnly? _cardDay;
+		private DateOnly? _cardLast;   // a Reports only range's last day; null = one day
 
-		private void SetCard(string headline, DateOnly? day, string footer)
+		private void SetCard(string headline, DateOnly? day, string footer, DateOnly? last = null)
 		{
 			_cardDay = day;
+			_cardLast = last;
 			CardHeadline = headline;
-			CardContext = day is { } d ? ContextFor(d) : string.Empty;
+			CardContext = day is { } d ? ContextFor(d, last) : string.Empty;
 			if (_cardFooterMessage != footer)
 			{
 				_cardFooterMessage = footer;
@@ -276,6 +283,19 @@ namespace Anvil.ViewModels
 		// before 12Z belong to the previous one. Without that the card looks wrong to anyone reading it
 		// against a wall clock late in the evening. The two 12Z ends are worded in Settings → Units' clock + zone
 		// ("7:00 AM–7:00 AM", "12:00Z–12:00Z"); each end formats whole so a 12-hour span never shares one AM/PM.
+		// A range is worded as its days, each a 12Z to 12Z convective day ("May 3 – 9 · 12Z days").
+		private static string ContextFor(DateOnly day, DateOnly? last)
+		{
+			if (last is { } l && l != day) { return $"{PastCastSpan.Range(day, l)} · each day {ClockSpan(day)}"; }
+			return ContextFor(day);
+		}
+
+		private static string ClockSpan(DateOnly day)
+		{
+			var start = new DateTimeOffset(day.ToDateTime(new TimeOnly(12, 0)), TimeSpan.Zero);
+			return $"{UnitFormat.Clock(start)}–{UnitFormat.Clock(start.AddDays(1))}";
+		}
+
 		private static string ContextFor(DateOnly day)
 		{
 			var start = new DateTimeOffset(day.ToDateTime(new TimeOnly(12, 0)), TimeSpan.Zero);
@@ -345,6 +365,7 @@ namespace Anvil.ViewModels
 			if (!_isMapReady || _radar.IsPastEventMode || !result.Found) { return; }
 			SetCounts(result);
 			_loadedDay = day;
+			_loadedLast = null;
 			SetDataUrl(_reportService.LocalUrl(day));
 			_ = _mapService.SetStormReportsSourceAsync(_reportService.LocalUrl(day));
 			SetCard(SummaryFor(result), day, string.Empty);
@@ -363,7 +384,7 @@ namespace Anvil.ViewModels
 			{
 				// Still deduped on the DAY: re-loading the same window, or a load whose window sits inside the
 				// convective day already showing, has nothing new to fetch.
-				if (_isMapReady && ActiveDay() != _loadedDay) { _ = EnsureAndShowAsync(); }
+				if (_isMapReady && !Equals(ActiveDays(), LoadedDays())) { _ = EnsureAndShowAsync(); }
 			}
 		}
 
@@ -389,7 +410,7 @@ namespace Anvil.ViewModels
 			// ⚠️ A LIVE day is refetched when a type is switched on, a past one is not: today's reports
 			// accumulate through the day, a historical day is immutable. Without the live case the counts
 			// fetched at launch would still be on screen when you finally tick a box in the evening.
-			if (AnyShown && _isModeActive && (_loadedDay != ActiveDay() || !_radar.IsPastEventMode))
+			if (AnyShown && _isModeActive && (!Equals(LoadedDays(), ActiveDays()) || !_radar.IsPastEventMode))
 			{
 				_ = EnsureAndShowAsync();
 			}
@@ -407,10 +428,15 @@ namespace Anvil.ViewModels
 		// ⚠️ IT READS THE LOADED WINDOW, NOT THE PICKERS. Between editing a date and pressing Load the two
 		// disagree, and following the pickers meant the counts described a day that was not on the map —
 		// they populated the moment you touched the date, before Load had done anything.
-		private DateOnly? ActiveDay() =>
-			_radar.IsPastEventMode
-				? _radar.LoadedReplayStartUtc is { } start ? ConvectiveDay(start) : null
-				: TodayConvectiveDay();
+		// A Reports only range is its own first to last day (PastCastSpan); everything else is one day.
+		private (DateOnly First, DateOnly Last)? ActiveDays()
+		{
+			if (!_radar.IsPastEventMode) { var today = TodayConvectiveDay(); return (today, today); }
+			if (_span.IsReportsOnly && _span.FirstDay is { } f && _span.LastDay is { } l) { return (f, l); }
+			return _radar.LoadedReplayStartUtc is { } start ? (ConvectiveDay(start), ConvectiveDay(start)) : null;
+		}
+
+		private (DateOnly First, DateOnly Last)? LoadedDays() => _loadedDay is { } d ? (d, _loadedLast ?? d) : null;
 
 		// Fetch (past = immutable/cache-forever, live = re-fetch) the active day's reports, publish the
 		// counts + card, and push the dots for whichever types are switched on.
@@ -423,7 +449,7 @@ namespace Anvil.ViewModels
 		{
 			if (!_isMapReady) { return; }
 
-			var active = ActiveDay();
+			var active = ActiveDays();
 
 			// ⚠️⚠️ DEDUPE BEFORE TAKING A TOKEN, AND NEVER TOUCH _applyToken ON A CALL THAT BAILS.
 			// _applyToken means "a newer run has superseded me"; a run that supersedes nothing must not claim
@@ -432,10 +458,10 @@ namespace Anvil.ViewModels
 			// pushing anything, leaving the PREVIOUS day's dots on the map. Leaving replay raises
 			// IsPastEventMode and then HasLoadedReplayWindow from the same setter, so this fired every time.
 			// (Measured 2026-09-04: fetch completed in 0.4 s, cache rewritten, map never updated.)
-			if (active is { } busy && _fetchInFlight && _inFlightDay == busy) { return; }
+			if (active is { } busy && _fetchInFlight && Equals(_inFlightDays, busy)) { return; }
 
 			var token = ++_applyToken;
-			if (active is not { } day)
+			if (active is not { } days)
 			{
 				// PastCast is up but nothing has been loaded — there is no day to report on yet.
 				// ⚠️ The map has to be EMPTIED here, not just the counts zeroed: whatever day was showing
@@ -449,16 +475,21 @@ namespace Anvil.ViewModels
 				return;
 			}
 
+			var (day, last) = days;
+			// A Reports only range (more than one day, or a span the user chose) reads its merged range file.
+			var isRange = _span.IsReportsOnly && _radar.IsPastEventMode;
 			var immutable = _radar.IsPastEventMode;
-			SetCard(CardHeadline, day, "Loading…");
+			SetCard(CardHeadline, day, "Loading…", isRange ? last : null);
 			if (immutable) { PastStatus.Loading(); } // only a PASTCAST day reports to the activity row
 
 			StormReportResult result;
 			_fetchInFlight = true;
-			_inFlightDay = day;
+			_inFlightDays = days;
 			try
 			{
-				result = await _reportService.EnsureReportsAsync(day, immutable);
+				result = isRange
+					? await _reportService.EnsureRangeAsync(day, last)
+					: await _reportService.EnsureReportsAsync(day, immutable);
 			}
 			catch (Exception ex)
 			{
@@ -469,7 +500,7 @@ namespace Anvil.ViewModels
 				_logger.LogWarning(ex, "Storm reports fetch failed for {Day}", day);
 				if (token == _applyToken)
 				{
-					SetCard(NoReportsHeadline, day, "Storm reports unavailable.");
+					SetCard(NoReportsHeadline, day, "Storm reports unavailable.", isRange ? last : null);
 					if (immutable) { PastStatus.Failed("Storm reports unavailable."); }
 					await ClearOverlayAsync();
 				}
@@ -478,7 +509,7 @@ namespace Anvil.ViewModels
 			finally
 			{
 				_fetchInFlight = false;
-				_inFlightDay = null;
+				_inFlightDays = null;
 			}
 
 			// ⚠️ THIS RETURN IS WHERE THE BUG HID FOR TWO ROUNDS — it is the one exit that changes nothing and
@@ -487,7 +518,7 @@ namespace Anvil.ViewModels
 
 			if (!result.Found)
 			{
-				SetCard(NoReportsHeadline, day, result.Error ?? "Storm reports unavailable.");
+				SetCard(NoReportsHeadline, day, result.Error ?? "Storm reports unavailable.", isRange ? last : null);
 				if (immutable) { PastStatus.Failed(result.Error ?? "Storm reports unavailable."); }
 				await ClearOverlayAsync();
 				return;
@@ -497,16 +528,19 @@ namespace Anvil.ViewModels
 			{
 				// The reports are the convective DAY's (12Z→12Z), not just the window's — the row says so.
 				var n = result.Reports?.Count ?? result.Tornado + result.Wind + result.Hail;
-				if (n == 0) { PastStatus.Empty("none that day"); }
-				else { PastStatus.Loaded(PastLayerStatus.Count(n, "report", "reports") + " that day"); }
+				var which = isRange ? " those days" : " that day";
+				if (n == 0) { PastStatus.Empty("none" + which); }
+				else { PastStatus.Loaded(PastLayerStatus.Count(n, "report", "reports") + which); }
 			}
 			SetCounts(result);
 			_loadedDay = day;
-			SetDataUrl(_reportService.LocalUrl(day));
-			await _mapService.SetStormReportsSourceAsync(_reportService.LocalUrl(day));
+			_loadedLast = isRange ? last : null;
+			var url = isRange ? _reportService.RangeUrl(day, last) : _reportService.LocalUrl(day);
+			SetDataUrl(url);
+			await _mapService.SetStormReportsSourceAsync(url);
 			await PushKindsAsync();
 			await _mapService.SetStormReportsOpacityAsync(_opacity);
-			SetCard(SummaryFor(result), day, string.Empty);
+			SetCard(SummaryFor(result), day, string.Empty, isRange ? last : null);
 		}
 
 		// Empty the overlay and forget the day, so nothing can later dedupe against a day that is no longer
@@ -514,6 +548,7 @@ namespace Anvil.ViewModels
 		private async Task ClearOverlayAsync()
 		{
 			_loadedDay = null;
+			_loadedLast = null;
 			// The list goes with the dots: its rows would fly to reports that are no longer drawn.
 			_all = Array.Empty<StormReportItem>();
 			RebuildList();

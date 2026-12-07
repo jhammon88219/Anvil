@@ -56,9 +56,14 @@ namespace Anvil.ViewModels
 		/// <summary>This layer's row in PastCast's activity expander (what the loaded event downloaded).</summary>
 		public PastLayerStatus PastStatus { get; } = new(Models.LayerOrder.Discussions, "Discussions", "IEM");
 
+		private readonly PastCastSpan _span;
+
+		/// <param name="span">What PastCast has loaded (the radar's window or a Reports only range); null = the radar's window only.</param>
 		public MesoDiscussionsViewModel(IMapService mapService, IMesoDiscussionService service, RadarViewModel radar,
-			IDispatcher dispatcher, ILogger<MesoDiscussionsViewModel> logger, LiveFeedChannel? live = null)
+			IDispatcher dispatcher, ILogger<MesoDiscussionsViewModel> logger, LiveFeedChannel? live = null, PastCastSpan? span = null)
 		{
+			_span = span ?? new PastCastSpan(radar);
+			_span.WindowChanged += (_, _) => { OnPropertyChanged(nameof(ShowsWholeWindow)); Reconcile(); };
 			Status = new FeedStatus(Models.LayerOrder.Discussions, "Mesoscale discussions", dispatcher);
 			_live = live ?? LiveFeedChannel.Polling(Models.LiveFeedKind.Discussions, Models.LiveFeedKinds.DefaultPoll(Models.LiveFeedKind.Discussions));
 			// A failed past fetch never set _loadedKey, so an ordinary ensure fetches again.
@@ -244,7 +249,9 @@ namespace Anvil.ViewModels
 		public bool HasLater => Later.Count > 0;
 
 		/// <summary>The section's list heading: "In effect now" (NowCast) or "In effect at 4:51 PM" (PastCast).</summary>
-		public string InEffectHeading => _loadedKey is { Live: true } || _moment is null
+		public string InEffectHeading =>
+			ShowsWholeWindow && _loadedKey is { Live: false } ? $"Issued {_span.RangeText}"
+			: _loadedKey is { Live: true } || _moment is null
 			? "In effect now"
 			: $"In effect at {UnitFormat.Clock(_moment.Value)}";
 
@@ -378,10 +385,15 @@ namespace Anvil.ViewModels
 				// ⚠️ A LOAD, not a picker move — the same two names every PastCast overlay keys on.
 				case nameof(RadarViewModel.IsPastEventMode):
 				case nameof(RadarViewModel.HasLoadedReplayWindow):
+					OnPropertyChanged(nameof(ShowsWholeWindow));
 					Reconcile();
 					break;
 			}
 		}
+
+		/// <summary>Reports only has no radar frame to follow, so every discussion of the range counts and is drawn
+		/// (the user's call, 2026-12-07).</summary>
+		public bool ShowsWholeWindow => _span.IsReportsOnly;
 
 		// ── Core ──
 
@@ -390,7 +402,7 @@ namespace Anvil.ViewModels
 			if (!_isModeActive) { return null; }
 			if (_radar.IsPastEventMode)
 			{
-				return _radar.LoadedReplayStartUtc is { } s && _radar.LoadedReplayEndUtc is { } e ? new FetchKey(false, s, e) : null;
+				return _span.StartUtc is { } s && _span.EndUtc is { } e ? new FetchKey(false, s, e) : null;
 			}
 			return new FetchKey(true, default, default);
 		}
@@ -483,16 +495,21 @@ namespace Anvil.ViewModels
 			if (moved) { OnPropertyChanged(nameof(Moment)); }
 			if (_isMapReady) { _ = _mapService.SetDiscussionTimeAsync(t?.ToUnixTimeMilliseconds()); }
 
-			foreach (var row in Discussions) { row.IsInEffect = t is { } at && row.Discussion.IsInEffectAt(at); }
+			// Reports only: every discussion of the range counts as shown.
+			var whole = ShowsWholeWindow && _loadedKey is { Live: false };
+			foreach (var row in Discussions) { row.IsInEffect = whole || t is { } at && row.Discussion.IsInEffectAt(at); }
 			foreach (var k in Kinds) { k.Count = Discussions.Count(r => r.IsInEffect && r.Discussion.Kind == k.Kind); }
 
 			var inEffect = Discussions.Count(r => r.IsInEffect);
 			// ONE card line (2026-10-21): the section header already says "discussions", so the headline doesn't.
-			CardHeadline = inEffect == 0 ? "None in effect" : $"{inEffect} in effect";
+			CardHeadline = whole ? (inEffect == 0 ? "None issued" : $"{inEffect} issued")
+				: inEffect == 0 ? "None in effect" : $"{inEffect} in effect";
 			var listed = Discussions.Count == 1 ? "1 listed" : $"{Discussions.Count} listed";
 			CardContext = _loadedKey is { Live: true }
 				? $"{Discussions.Count} in the last 24 h"
+				: whole ? _span.RangeText
 				: t is { } at2 ? $"At {UnitFormat.Clock(at2)} · {listed}" : listed;
+			OnPropertyChanged(nameof(InEffectHeading));
 			RefillGroups();
 		}
 

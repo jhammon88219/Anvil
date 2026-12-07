@@ -42,6 +42,11 @@ namespace Anvil.Models
 			var county = Text("county");
 			var place = string.Join(", ", new[] { Text("loc"), county.Length > 0 ? county + " Co." : "", Text("st") }.Where(s => s.Length > 0));
 
+			// A Reports only range's file names each report's own day (StormReportService.EnsureRangeAsync).
+			if (DateOnly.TryParseExact(Text("day"), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+					System.Globalization.DateTimeStyles.None, out var own))
+				day = own;
+
 			var facts = new List<MapPopupFact>();
 			if (place.Length > 0) facts.Add(new MapPopupFact(place));
 			if (TimeText(item, day) is { Length: > 0 } time) facts.Add(new MapPopupFact(time));

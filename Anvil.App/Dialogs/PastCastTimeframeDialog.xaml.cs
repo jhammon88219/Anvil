@@ -14,6 +14,9 @@ using Anvil.ViewModels;
 
 namespace Anvil.Dialogs
 {
+	/// <summary>What the Timeframe window's Load did: nothing, a radar timeframe for the caller to load, or a Reports only range.</summary>
+	public enum PastCastTimeframeLoad { None, Radar, ReportsOnly }
+
 	/// <summary>The PastCast Timeframe window (see the XAML header): edits a <see cref="PastCastTimeframeDraft"/> and, on
 	/// Load, writes it to the radar's pickers. The load itself is the caller's next step, so this window closes first and
 	/// the loading screen has the map to itself.</summary>
@@ -48,20 +51,38 @@ namespace Anvil.Dialogs
 		/// <summary>Su Mo Tu ... in the user's language, for the calendar's head.</summary>
 		public IReadOnlyList<string> Weekdays { get; } = CultureInfo.CurrentCulture.DateTimeFormat.ShortestDayNames;
 
-		/// <summary>Opens the window on the radar's current timeframe. True when Load was pressed AND the timeframe needs
-		/// loading (it was written to the radar's pickers); the caller then runs the load. False for Cancel, or for Load
-		/// on the very timeframe that is already fully on the map (an archive day never changes, so there is nothing
-		/// to fetch).</summary>
-		public static async Task<bool> ShowAsync(UIElement anchor, RadarViewModel radar)
+		/// <summary>Opens the window on what PastCast holds now (a Reports only range, or the radar's timeframe).
+		/// <paramref name="showReportsOnly"/> presets the Show switch (the pane's mode chip opens it on the other mode).
+		/// <para><see cref="PastCastTimeframeLoad.Radar"/>: Load was pressed on a radar timeframe that needs loading; it was
+		/// written to the radar's pickers and the caller runs the load. <see cref="PastCastTimeframeLoad.ReportsOnly"/>: a
+		/// Reports only range was loaded here (no radar involved). <see cref="PastCastTimeframeLoad.None"/>: Cancel, or Load
+		/// on exactly what is already on the map (an archive day never changes, so there is nothing to fetch).</para></summary>
+		public static async Task<PastCastTimeframeLoad> ShowAsync(UIElement anchor, MapViewModel map, bool? showReportsOnly = null)
 		{
+			var radar = map.Radar;
 			var draft = PastCastTimeframeDraft.From(radar);
+			if (map.PastCast.FirstDay is { } first && map.PastCast.LastDay is { } last)
+			{
+				draft.PresetRange(first, last);
+				draft.PresetShow(true);
+			}
+			if (showReportsOnly is { } preset) draft.PresetShow(preset);
+
 			var dialog = new PastCastTimeframeDialog(draft) { XamlRoot = anchor.XamlRoot };
-			if (await dialog.ShowAsync() != ContentDialogResult.Primary) return false;
+			if (await dialog.ShowAsync() != ContentDialogResult.Primary) return PastCastTimeframeLoad.None;
+
+			if (draft.IsReportsOnly)
+			{
+				if (map.PastCast.FirstDay == draft.RangeFirst && map.PastCast.LastDay == draft.RangeLast) return PastCastTimeframeLoad.None;
+				map.LoadReportsOnly(draft.RangeFirst, draft.RangeLast);
+				return PastCastTimeframeLoad.ReportsOnly;
+			}
+
 			var alreadyOnMap = draft.Matches(radar) && radar.HasLoadedReplayWindow
 				&& !radar.IsReplaySelectionDirty && !radar.HasReplayError;
-			if (alreadyOnMap) return false;
+			if (alreadyOnMap) return PastCastTimeframeLoad.None;
 			draft.ApplyTo(radar);
-			return true;
+			return PastCastTimeframeLoad.Radar;
 		}
 
 		// ===== x:Bind functions =====
@@ -84,7 +105,8 @@ namespace Anvil.Dialogs
 
 		private void OnDraftChanged(object? sender, PropertyChangedEventArgs e)
 		{
-			if (e.PropertyName is nameof(PastCastTimeframeDraft.StartFraction) or nameof(PastCastTimeframeDraft.EndFraction)) PlaceStrip();
+			if (e.PropertyName is nameof(PastCastTimeframeDraft.StartFraction) or nameof(PastCastTimeframeDraft.EndFraction)
+				or nameof(PastCastTimeframeDraft.IsRadar)) PlaceStrip();
 		}
 
 		private void OnStripTrackSizeChanged(object sender, SizeChangedEventArgs e) => PlaceStrip();

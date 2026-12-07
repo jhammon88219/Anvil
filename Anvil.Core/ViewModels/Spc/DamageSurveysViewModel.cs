@@ -37,13 +37,19 @@ namespace Anvil.ViewModels
 		private bool _fetchInFlight;
 		private (DateTimeOffset Start, DateTimeOffset End)? _inFlightWindow;
 
-		public DamageSurveysViewModel(IMapService mapService, IDamageSurveyService surveyService, RadarViewModel radar, ILogger<DamageSurveysViewModel> logger)
+		private readonly PastCastSpan _span;
+
+		/// <param name="span">What PastCast has loaded (the radar's window or a Reports only range); null = the radar's window only.</param>
+		public DamageSurveysViewModel(IMapService mapService, IDamageSurveyService surveyService, RadarViewModel radar, ILogger<DamageSurveysViewModel> logger,
+			PastCastSpan? span = null)
 		{
 			_mapService = mapService;
 			_surveyService = surveyService;
 			_radar = radar;
 			_logger = logger;
+			_span = span ?? new PastCastSpan(radar);
 			_radar.PropertyChanged += OnRadarChanged;
+			_span.WindowChanged += (_, _) => OnWindowChanged();
 			PastStatus.OnRetry(() => _ = EnsureAndShowAsync());
 		}
 
@@ -79,7 +85,7 @@ namespace Anvil.ViewModels
 
 		/// <summary>Whether there is a loaded replay window to act on. Gates the controls, as in the storm
 		/// reports section: before a Load there is nothing to fetch and nothing to draw.</summary>
-		public bool IsReady => _radar.IsPastEventMode && _radar.HasLoadedReplayWindow;
+		public bool IsReady => _span.HasWindow;
 
 		public bool AnyShown => _showAreas || _showTracks || _showPoints;
 
@@ -212,9 +218,15 @@ namespace Anvil.ViewModels
 			if (e.PropertyName is nameof(RadarViewModel.IsPastEventMode)
 				or nameof(RadarViewModel.HasLoadedReplayWindow))
 			{
-				OnPropertyChanged(nameof(IsReady));
-				if (_isMapReady && !Equals(ActiveWindow(), _loadedWindow)) { _ = EnsureAndShowAsync(); }
+				OnWindowChanged();
 			}
+		}
+
+		// The radar's load, or a Reports only range coming or going.
+		private void OnWindowChanged()
+		{
+			OnPropertyChanged(nameof(IsReady));
+			if (_isMapReady && !Equals(ActiveWindow(), _loadedWindow)) { _ = EnsureAndShowAsync(); }
 		}
 
 		private void OnKindToggled()
@@ -238,7 +250,7 @@ namespace Anvil.ViewModels
 
 		// The LOADED replay window, or null when PastCast has nothing loaded (or is not running).
 		private (DateTimeOffset Start, DateTimeOffset End)? ActiveWindow() =>
-			_radar.IsPastEventMode && _radar.LoadedReplayStartUtc is { } s && _radar.LoadedReplayEndUtc is { } e
+			_span.StartUtc is { } s && _span.EndUtc is { } e
 				? (s, e)
 				: null;
 

@@ -191,16 +191,32 @@
 
     <Grid x:Name="PastCastTimeframeDialogBody" Width="700" RowSpacing="14">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/> <!-- the Show switch -->
             <RowDefinition Height="Auto"/> <!-- the one-line how-to -->
-            <RowDefinition Height="Auto"/> <!-- calendar | pickers, note, estimate -->
-            <RowDefinition Height="Auto"/> <!-- the strip -->
+            <RowDefinition Height="Auto"/> <!-- calendar | pickers, note, estimate (or the range) -->
+            <RowDefinition Height="Auto"/> <!-- the strip (Radar + reports only) -->
             <RowDefinition Height="Auto"/> <!-- the readout -->
         </Grid.RowDefinitions>
 
-        <TextBlock Style="{StaticResource BodyTextStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
-                   Text="Pick the day, then drag the window on the strip or use the pickers. They follow each other. Your local time."/>
+        <!-- THE SHOW SWITCH (the user's design, 2026-12-07): Radar + reports is one timeframe of 12 hours or less on the
+             strip; Reports only is up to seven whole days with no radar, and the strip goes away. -->
+        <StackPanel x:Name="PastCastTimeframeDialogShow" Orientation="Horizontal" Spacing="12">
+            <TextBlock Text="Show" VerticalAlignment="Center" Style="{StaticResource SettingsFieldLabelStyle}"/>
+            <RadioButtons x:Name="PastCastTimeframeDialogShowChoices" MaxColumns="2"
+                          SelectedIndex="{x:Bind Draft.ShowIndex, Mode=TwoWay}">
+                <x:String>Radar + reports</x:String>
+                <x:String>Reports only</x:String>
+            </RadioButtons>
+        </StackPanel>
 
-        <Grid Grid.Row="1" ColumnSpacing="28">
+        <TextBlock Grid.Row="1" Style="{StaticResource BodyTextStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
+                   Visibility="{x:Bind ShownWhen(Draft.IsRadar), Mode=OneWay}"
+                   Text="Pick the day, then drag the window on the strip or use the pickers. They follow each other. Your local time."/>
+        <TextBlock Grid.Row="1" Style="{StaticResource BodyTextStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
+                   Visibility="{x:Bind ShownWhen(Draft.IsReportsOnly), Mode=OneWay}"
+                   Text="Click the first day, then the last. Up to seven days of storm reports, warnings, discussions, damage surveys and tropical, with no radar."/>
+
+        <Grid Grid.Row="2" ColumnSpacing="28">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="260"/> <!-- the calendar -->
                 <ColumnDefinition Width="*"/>   <!-- the times -->
@@ -251,7 +267,21 @@
             </StackPanel>
 
             <!-- THE TIMES: Start and End on Month and Year's line, then the long-window note and the estimate. -->
-            <StackPanel x:Name="PastCastTimeframeDialogTimes" Grid.Column="1" Spacing="14">
+            <!-- THE RANGE (Reports only): what the calendar has marked, and what the next click does. -->
+            <StackPanel x:Name="PastCastTimeframeDialogRange" Grid.Column="1" Spacing="10"
+                        Visibility="{x:Bind ShownWhen(Draft.IsReportsOnly), Mode=OneWay}">
+                <TextBlock Text="Days" Style="{StaticResource SettingsFieldLabelStyle}"/>
+                <TextBlock Text="{x:Bind Draft.RangeText, Mode=OneWay}" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>
+                <TextBlock Text="{x:Bind Draft.RangeHint, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                <Border Padding="12,10" CornerRadius="6" BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+                    <TextBlock Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               Text="Each day runs 12Z to 12Z, the way SPC files its reports. Radar, storm cells and the SPC outlook stay off; choose Radar + reports for a radar loop."/>
+                </Border>
+            </StackPanel>
+
+            <StackPanel x:Name="PastCastTimeframeDialogTimes" Grid.Column="1" Spacing="14"
+                        Visibility="{x:Bind ShownWhen(Draft.IsRadar), Mode=OneWay}">
                 <Grid ColumnSpacing="12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="140"/>
@@ -309,7 +339,8 @@
 
         <!-- THE STRIP: the picked day plus the next morning (36 h). Rows: the length over its bracket, the time labels, the
              track, the hour axis, the day names, a hint. -->
-        <StackPanel x:Name="PastCastTimeframeDialogStrip" Grid.Row="2" Spacing="0">
+        <StackPanel x:Name="PastCastTimeframeDialogStrip" Grid.Row="3" Spacing="0"
+                    Visibility="{x:Bind ShownWhen(Draft.IsRadar), Mode=OneWay}">
             <!-- The length ("1 h 30 min"), centred over the window on a bracket that spans it from handle to handle
                  (the user's call, 2026-12-07: inside the window it was cut off). Placed by PlaceStrip. -->
             <Canvas x:Name="PastCastTimeframeDialogStripLength" Height="22">
@@ -439,7 +470,14 @@
         </StackPanel>
 
         <!-- THE READOUT: the one place the chosen timeframe is spelled out. -->
-        <StackPanel x:Name="PastCastTimeframeDialogReadout" Grid.Row="3" Spacing="2">
+        <StackPanel x:Name="PastCastTimeframeDialogRangeReadout" Grid.Row="4" Spacing="2"
+                    Visibility="{x:Bind ShownWhen(Draft.IsReportsOnly), Mode=OneWay}">
+            <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{x:Bind Draft.RangeText, Mode=OneWay}"/>
+            <TextBlock Text="Reports only · no radar" Style="{StaticResource CaptionTextStyle}"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+        </StackPanel>
+        <StackPanel x:Name="PastCastTimeframeDialogReadout" Grid.Row="4" Spacing="2"
+                    Visibility="{x:Bind ShownWhen(Draft.IsRadar), Mode=OneWay}">
             <TextBlock FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" TextWrapping="Wrap">
                 <Run Text="{x:Bind Draft.SummaryDay, Mode=OneWay}"/><Run Text=" · "/><Run Text="{x:Bind Draft.StartClock.Time, Mode=OneWay}"/><Run Text="{x:Bind Draft.StartClock.AmText, Mode=OneWay}" Foreground="{ThemeResource SystemFillColorCautionBrush}"/><Run Text="{x:Bind Draft.StartClock.PmText, Mode=OneWay}" Foreground="{ThemeResource PastCastTimeframeDialogPmBrush}"/><Run Text=" to "/><Run Text="{x:Bind Draft.EndClock.Time, Mode=OneWay}"/><Run Text="{x:Bind Draft.EndClock.AmText, Mode=OneWay}" Foreground="{ThemeResource SystemFillColorCautionBrush}"/><Run Text="{x:Bind Draft.EndClock.PmText, Mode=OneWay}" Foreground="{ThemeResource PastCastTimeframeDialogPmBrush}"/><Run Text="{x:Bind Draft.NextDayText, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
             </TextBlock>

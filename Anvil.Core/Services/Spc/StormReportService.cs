@@ -107,6 +107,77 @@ namespace Anvil.Services
 			return Found(reports.Select(r => new StormReportItem(r.Kind, r.Lat, r.Lon, r.Time, r.Mag, r.Location, r.County, r.State)).ToList());
 		}
 
+		/// <summary>Stable cache filename for a Reports only range's combined file.</summary>
+		public static string RangeCacheName(DateOnly first, DateOnly last) =>
+			$"reports-{CacheVersion}-range-{first:yyyyMMdd}-{last:yyyyMMdd}.geojson";
+
+		public string RangeUrl(DateOnly first, DateOnly last) => $"https://{CacheHostName}/{RangeCacheName(first, last)}";
+
+		public async Task<StormReportResult> EnsureRangeAsync(DateOnly first, DateOnly last, CancellationToken cancellationToken = default)
+		{
+			if (last < first) (first, last) = (last, first);
+			var items = new List<StormReportItem>();
+			var days = new List<(DateOnly Day, string File)>();
+			string? error = null;
+			// One day at a time: each is its own small fetch (three CSVs and the LSRs), cached forever once done, and
+			// SPC is a public server, so no burst of seven days at once.
+			for (var day = first; day <= last; day = day.AddDays(1))
+			{
+				cancellationToken.ThrowIfCancellationRequested();
+				// A day that may still be growing (today, yesterday) is fetched again; older ones come from the cache.
+				var settled = day.AddDays(2) <= DateOnly.FromDateTime(DateTime.UtcNow);
+				var result = await EnsureReportsAsync(day, immutable: settled, cancellationToken).ConfigureAwait(false);
+				var file = Path.Combine(CacheDirectory, CacheName(day));
+				if (!result.Found || !File.Exists(file)) { error ??= result.Error; continue; }
+				days.Add((day, file));
+				var d = day;
+				items.AddRange((result.Reports ?? Array.Empty<StormReportItem>()).Select(r => r with { Day = d }));
+			}
+			if (days.Count == 0) return new StormReportResult(false, 0, 0, 0, error ?? "SPC storm reports unavailable.");
+
+			await WriteRangeAsync(Path.Combine(CacheDirectory, RangeCacheName(first, last)), days, cancellationToken).ConfigureAwait(false);
+			return Found(items);
+		}
+
+		// The range file: every day's features as they are, each with "day" added. Rebuilt on every call (the day files
+		// are cached, so this is a local copy, and a day that failed before may have come in since).
+		private static Task WriteRangeAsync(string rangeFile, List<(DateOnly Day, string File)> days, CancellationToken ct) =>
+			AtomicWriteAsync(rangeFile, async stream =>
+			{
+				await using var writer = new Utf8JsonWriter(stream);
+				writer.WriteStartObject();
+				writer.WriteString("type", "FeatureCollection");
+				writer.WriteStartArray("features");
+				foreach (var (day, file) in days)
+				{
+					using var doc = JsonDocument.Parse(await File.ReadAllBytesAsync(file, ct).ConfigureAwait(false));
+					if (!doc.RootElement.TryGetProperty("features", out var features) || features.ValueKind != JsonValueKind.Array) continue;
+					var dayText = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+					foreach (var f in features.EnumerateArray())
+					{
+						writer.WriteStartObject();
+						foreach (var part in f.EnumerateObject())
+						{
+							if (part.NameEquals("properties") && part.Value.ValueKind == JsonValueKind.Object)
+							{
+								writer.WriteStartObject("properties");
+								foreach (var p in part.Value.EnumerateObject()) p.WriteTo(writer);
+								writer.WriteString("day", dayText);
+								writer.WriteEndObject();
+							}
+							else
+							{
+								part.WriteTo(writer);
+							}
+						}
+						writer.WriteEndObject();
+					}
+				}
+				writer.WriteEndArray();
+				writer.WriteEndObject();
+				await writer.FlushAsync(ct).ConfigureAwait(false);
+			}, ct);
+
 		// ⚠️ THE ONE WAY A FOUND RESULT IS BUILT: the counts are taken from the list, so the rows and the numbers
 		// can never disagree (an unknown kind counts nowhere, as before). Internal for tests.
 		internal static StormReportResult Found(IReadOnlyList<StormReportItem> items) =>

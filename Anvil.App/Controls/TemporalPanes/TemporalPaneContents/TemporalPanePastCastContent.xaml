@@ -163,10 +163,12 @@
                      (the user's call: blue "until we decide otherwise"). -->
                 <tp:TemporalPaneHeader x:Name="TemporalPaneHeader" Grid.Row="0" Title="PastCast"
                                            StatusFill="#FF2F81F7"
-                                           Subtitle="{x:Bind ViewModel.Radar.LoadedReplayDateText, Mode=OneWay}"
-                                           SubtitleOpacity="{x:Bind PlaceholderOpacity(ViewModel.Radar.HasLoadedReplayWindow), Mode=OneWay}">
+                                           Subtitle="{x:Bind HeaderSubtitle(ViewModel.Radar.LoadedReplayDateText, ViewModel.PastCast.RangeLongText), Mode=OneWay}"
+                                           SubtitleOpacity="{x:Bind HeaderSubtitleOpacity(ViewModel.Radar.HasLoadedReplayWindow, ViewModel.PastCast.IsReportsOnly), Mode=OneWay}">
                     <temporalPaneHeaderReadouts:TemporalPaneHeaderPastCastReadout x:Name="TemporalPaneHeaderPastCastReadout"
-                                                              ViewModel="{x:Bind ViewModel.Radar, Mode=OneWay}"/>
+                                                              ViewModel="{x:Bind ViewModel.Radar, Mode=OneWay}"
+                                                              Span="{x:Bind ViewModel.PastCast, Mode=OneWay}"
+                                                              ModeChipClick="OnModeChipClick"/>
                 </tp:TemporalPaneHeader>
 
                 <!-- THE CASTING CARD: what is casting, then the two sources (your own timeframe, or a saved event from
@@ -190,6 +192,7 @@
         <!-- The radar's storm-cell attributes for the LOADED window and site, following the scrubber. Shared
              control (TemporalPanes/DragMoveLayerExpanders/DragMoveLayerExpanderStormCellsBody) with the Now window, like the storm reports below. -->
         <dragMoveLayerExpanders:DragMoveLayerExpander Header="Storm cells" LayerId="cells"
+                           Hint="{x:Bind ViewModel.PastCast.StormCellsHint, Mode=OneWay}"
                            ShowCheckBox="True"
                            IsChecked="{x:Bind ViewModel.StormCells.AllShown, Mode=OneWay}"
                            CheckBoxClick="OnStormCellsHeaderClick"
@@ -381,6 +384,7 @@
              ⚠️ The box works whatever the product, None included — it never greys. The opacity greys while
              hidden or None (nothing drawn to fade). -->
         <dragMoveLayerExpanders:DragMoveLayerExpander Header="SPC outlook" LayerId="outlook"
+                           Hint="{x:Bind ViewModel.PastCast.OutlookHint, Mode=OneWay}"
                            ShowCheckBox="True"
                            IsChecked="{x:Bind ViewModel.PastOutlook.IsShown, Mode=OneWay}"
                            CheckBoxClick="OnOutlookHeaderClick"
@@ -514,6 +518,7 @@
         <!-- ⚠️ The opacity is GLOBAL (one radar layer, live and replay); NowCast shows the same slider, which
              is safe only because Past and Now can't both run. -->
         <dragMoveLayerExpanders:DragMoveLayerExpander Header="Radar" LayerId="radar"
+                           Hint="{x:Bind ViewModel.PastCast.RadarHint, Mode=OneWay}"
                            ShowCheckBox="True"
                            IsChecked="{x:Bind ViewModel.Radar.ShowRadarLayer, Mode=OneWay}"
                            CheckBoxClick="OnRadarHeaderClick"

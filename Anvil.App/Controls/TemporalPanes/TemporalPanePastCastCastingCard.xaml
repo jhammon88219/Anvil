@@ -78,7 +78,14 @@
                         <!-- Nothing loaded -->
                         <TextBlock Text="Nothing yet. Choose what to replay:" TextWrapping="Wrap"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                   Visibility="{x:Bind EmptyFace(ViewModel.Radar.HasLoadedReplayWindow, ViewModel.Radar.HasReplayError), Mode=OneWay}"/>
+                                   Visibility="{x:Bind EmptyFace(ViewModel.Radar.HasLoadedReplayWindow, ViewModel.Radar.HasReplayError, ViewModel.PastCast.IsReportsOnly), Mode=OneWay}"/>
+
+                        <!-- Loaded, Reports only: the range of days, and that no radar is on -->
+                        <StackPanel Spacing="1" Visibility="{x:Bind ShownWhen(ViewModel.PastCast.IsReportsOnly), Mode=OneWay}">
+                            <TextBlock Text="{x:Bind ViewModel.PastCast.RangeLongText, Mode=OneWay}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            <TextBlock Text="Reports only · no radar loaded" Style="{StaticResource CaptionTextStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        </StackPanel>
 
                         <!-- Loaded, your own timeframe: its date -->
                         <TextBlock Text="{x:Bind ViewModel.Radar.PastEventDateText, Mode=OneWay}" FontWeight="SemiBold"
@@ -146,7 +153,7 @@
                                 Click="OnLoadAgainClick"/>
                         <Button Grid.Row="1" Content="Clear" MinWidth="84" MinHeight="32"
                                 HorizontalAlignment="Stretch" VerticalAlignment="Bottom"
-                                Visibility="{x:Bind ShownWhen(ViewModel.Radar.HasLoadedReplayWindow), Mode=OneWay}"
+                                Visibility="{x:Bind AnyLoaded(ViewModel.Radar.HasLoadedReplayWindow, ViewModel.PastCast.IsReportsOnly), Mode=OneWay}"
                                 Click="OnClearClick"
                                 ToolTipService.ToolTip="Clear the loaded timeframe or event (a timeframe you set keeps its date and time; an event's reset to now)"/>
                     </Grid>
@@ -168,7 +175,7 @@
                             <!-- E787 Calendar, as on the Timeframe window. -->
                             <FontIcon Glyph="&#xE787;" FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="14"
                                       VerticalAlignment="Center" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
-                            <TextBlock Text="{x:Bind TimeframeDoorText(ViewModel.Radar.HasLoadedReplayWindow), Mode=OneWay}"
+                            <TextBlock Text="{x:Bind TimeframeDoorText(ViewModel.Radar.HasLoadedReplayWindow, ViewModel.PastCast.IsReportsOnly), Mode=OneWay}"
                                        VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                     </Button>

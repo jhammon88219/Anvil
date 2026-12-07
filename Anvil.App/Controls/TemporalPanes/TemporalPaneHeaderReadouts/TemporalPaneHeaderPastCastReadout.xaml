@@ -1,11 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TemporalPaneHeaderPastCastReadout — the PastCast header's Readout: the LOADED replay window's time range.
+<!-- TemporalPaneHeaderPastCastReadout — the PastCast header's Readout: the MODE CHIP over what is LOADED.
 
-       5:00–7:00 PM     ← the console clock's face at 30 (not 40, so a start–end range fits), TABULAR digits,
-                          AM/PM 16 secondary on their bottom edge
-       No timeframe     ← nothing loaded: a placeholder at 16, dimmed to 40%
+       ( Radar + reports )   ← the mode chip (the user's design, 2026-12-07): blue for Radar + reports, lavender for
+       5:00–7:00 PM             Reports only. A click opens Timeframe with Show already on the OTHER mode; nothing
+                                changes until Load there. Hidden while nothing is loaded.
+       ( Reports only )
+       May 3 – 9             ← a Reports only range: its days at the same size
 
-     ⚠️ It describes the LOADED window (RadarViewModel's HEADER block), never the pickers. -->
+       No timeframe          ← nothing loaded: a placeholder at 16, dimmed to 40%
+
+     The range is the console clock's face at 30 (not 40, so a start–end range fits), TABULAR digits, AM/PM 16
+     secondary on their bottom edge.
+     Important: it describes what is LOADED (RadarViewModel's HEADER block, or PastCastSpan), never the pickers.
+     The chip's two looks are both declared here; the loaded mode picks which one shows. -->
 
 <UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPaneHeaderReadouts.TemporalPaneHeaderPastCastReadout"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -17,15 +24,77 @@
              mc:Ignorable="d"
              IsTabStop="False">
 
-    <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-        <TextBlock Text="{x:Bind ViewModel.LoadedReplayRangeDigits, Mode=OneWay}"
-                   FontSize="{x:Bind RangeFontSize(ViewModel.HasLoadedReplayWindow), Mode=OneWay}"
-                   FontWeight="SemiLight" Typography.NumeralAlignment="Tabular"
-                   VerticalAlignment="Center"
-                   Opacity="{x:Bind PlaceholderOpacity(ViewModel.HasLoadedReplayWindow), Mode=OneWay}"
-                   Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
-        <TextBlock Text="{x:Bind ViewModel.LoadedReplayRangeSuffix, Mode=OneWay}"
-                   FontSize="{StaticResource BodyLargeFontSize}" VerticalAlignment="Bottom" Margin="0,0,0,5"
-                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <!-- The chip's two colours: Radar + reports in the PastCast blue, Reports only in the Timeframe window's lavender.
+                 Light theme gets deeper shades so the text still reads. -->
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Default">
+                    <SolidColorBrush x:Key="PastCastModeChipRadarBrush" Color="#FF6FA8FF"/>
+                    <SolidColorBrush x:Key="PastCastModeChipReportsBrush" Color="#FFC9B8FF"/>
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="PastCastModeChipRadarBrush" Color="#FF1F64C8"/>
+                    <SolidColorBrush x:Key="PastCastModeChipReportsBrush" Color="#FF7A5AD0"/>
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="HighContrast">
+                    <SolidColorBrush x:Key="PastCastModeChipRadarBrush" Color="{ThemeResource SystemColorButtonTextColor}"/>
+                    <SolidColorBrush x:Key="PastCastModeChipReportsBrush" Color="{ThemeResource SystemColorButtonTextColor}"/>
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
+            <!-- A chip: a pill outlined in its colour, the words in its colour. -->
+            <Style x:Key="PastCastModeChipStyle" TargetType="Button">
+                <Setter Property="Padding" Value="8,1,8,2"/>
+                <Setter Property="MinWidth" Value="0"/>
+                <Setter Property="MinHeight" Value="0"/>
+                <Setter Property="CornerRadius" Value="10"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="HorizontalAlignment" Value="Right"/>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <StackPanel Spacing="2" VerticalAlignment="Center">
+        <!-- THE MODE CHIP: one of the two shows while something is loaded. -->
+        <Button x:Name="PastCastModeChipRadar" Style="{StaticResource PastCastModeChipStyle}"
+                Content="Radar + reports"
+                Foreground="{ThemeResource PastCastModeChipRadarBrush}"
+                BorderBrush="{ThemeResource PastCastModeChipRadarBrush}"
+                Visibility="{x:Bind ShownWhen(ViewModel.HasLoadedReplayWindow), Mode=OneWay}"
+                AutomationProperties.Name="Showing radar and reports. Switch to reports only"
+                ToolTipService.ToolTip="Showing radar and reports. Click to choose a range of days, reports only"
+                Click="OnModeChipClick"/>
+        <Button x:Name="PastCastModeChipReports" Style="{StaticResource PastCastModeChipStyle}"
+                Content="Reports only"
+                Foreground="{ThemeResource PastCastModeChipReportsBrush}"
+                BorderBrush="{ThemeResource PastCastModeChipReportsBrush}"
+                Visibility="{x:Bind ShownWhen(Span.IsReportsOnly), Mode=OneWay}"
+                AutomationProperties.Name="Showing reports only. Switch to radar and reports"
+                ToolTipService.ToolTip="Showing reports only, no radar. Click to choose a radar timeframe"
+                Click="OnModeChipClick"/>
+
+        <!-- A radar timeframe (or the placeholder) -->
+        <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right"
+                    Visibility="{x:Bind HiddenWhen(Span.IsReportsOnly), Mode=OneWay}">
+            <TextBlock Text="{x:Bind ViewModel.LoadedReplayRangeDigits, Mode=OneWay}"
+                       FontSize="{x:Bind RangeFontSize(ViewModel.HasLoadedReplayWindow), Mode=OneWay}"
+                       FontWeight="SemiLight" Typography.NumeralAlignment="Tabular"
+                       VerticalAlignment="Center"
+                       Opacity="{x:Bind PlaceholderOpacity(ViewModel.HasLoadedReplayWindow), Mode=OneWay}"
+                       Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+            <TextBlock Text="{x:Bind ViewModel.LoadedReplayRangeSuffix, Mode=OneWay}"
+                       FontSize="{StaticResource BodyLargeFontSize}" VerticalAlignment="Bottom" Margin="0,0,0,5"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+        </StackPanel>
+
+        <!-- A Reports only range of days -->
+        <TextBlock Text="{x:Bind Span.RangeText, Mode=OneWay}" HorizontalAlignment="Right"
+                   FontSize="{StaticResource TitleFontSize}" FontWeight="SemiLight" Typography.NumeralAlignment="Tabular"
+                   Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                   Visibility="{x:Bind ShownWhen(Span.IsReportsOnly), Mode=OneWay}"/>
     </StackPanel>
 </UserControl>

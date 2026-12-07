@@ -34,7 +34,10 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>"3:49 PM" / "15:49" / "20:49Z" — Settings → Units.</summary>
-		public string TimeText => _day is { } d && Report.TimeOn(d) is { } t ? UnitFormat.Clock(t) : Report.TimeText;
+		// A report from a range of days (Reports only) carries its own day, and also names it ("Tue 3:49 PM").
+		public string TimeText =>
+			Report.Day is { } own && Report.TimeOn(own) is { } at ? $"{UnitFormat.Zoned(at):ddd} {UnitFormat.Clock(at)}"
+			: _day is { } d && Report.TimeOn(d) is { } t ? UnitFormat.Clock(t) : Report.TimeText;
 
 		/// <summary>"EF2" / "65 mph" / "1.75 in" — Settings → Units.</summary>
 		public string MagText => Report.MagText;

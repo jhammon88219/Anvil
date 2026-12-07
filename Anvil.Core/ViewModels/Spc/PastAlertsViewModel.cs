@@ -39,15 +39,21 @@ namespace Anvil.ViewModels
 		private IReadOnlyList<PastAlert> _watches = Array.Empty<PastAlert>();
 		private DateTimeOffset? _frameTime;
 
-		public PastAlertsViewModel(IMapService mapService, IPastAlertService service, RadarViewModel radar, ILogger<PastAlertsViewModel> logger)
+		private readonly PastCastSpan _span;
+
+		/// <param name="span">What PastCast has loaded (the radar's window or a Reports only range); null = the radar's window only.</param>
+		public PastAlertsViewModel(IMapService mapService, IPastAlertService service, RadarViewModel radar, ILogger<PastAlertsViewModel> logger,
+			PastCastSpan? span = null)
 		{
 			_mapService = mapService;
 			_service = service;
 			_radar = radar;
 			_logger = logger;
+			_span = span ?? new PastCastSpan(radar);
 			Warnings = new PastPhenomOverlay(mapService, "warnings", "warning", "warnings", isWarnings: true);
 			Watches = new PastPhenomOverlay(mapService, "watches", "watch", "watches", isWarnings: false);
 			_radar.PropertyChanged += OnRadarChanged;
+			_span.WindowChanged += (_, _) => { RaiseWholeWindow(); Reconcile(); };
 			// ONE fetch feeds both rows, so either Retry refetches both (the in-flight dedupe drops a second press).
 			WarningsStatus.OnRetry(RetryFetch);
 			WatchesStatus.OnRetry(RetryFetch);
@@ -114,13 +120,27 @@ namespace Anvil.ViewModels
 				// ⚠️ A LOAD, not a picker move — the same two names every PastCast overlay keys on.
 				case nameof(RadarViewModel.IsPastEventMode):
 				case nameof(RadarViewModel.HasLoadedReplayWindow):
+					RaiseWholeWindow();
 					Reconcile();
 					break;
 			}
 		}
 
+		/// <summary>NATIVE-MAP (bolt-on): Reports only has no radar frame to follow, so every alert of the range is drawn
+		/// at once (the user's call, 2026-12-07: no colour coding by time, just everything in the range).</summary>
+		public bool ShowsWholeWindow => _span.IsReportsOnly;
+
+		private bool _wasWholeWindow;
+
+		private void RaiseWholeWindow()
+		{
+			if (_wasWholeWindow == ShowsWholeWindow) { return; }
+			_wasWholeWindow = ShowsWholeWindow;
+			OnPropertyChanged(nameof(ShowsWholeWindow));
+		}
+
 		private (DateTimeOffset Start, DateTimeOffset End)? ActiveWindow() =>
-			_isModeActive && _radar.IsPastEventMode && _radar.LoadedReplayStartUtc is { } s && _radar.LoadedReplayEndUtc is { } e
+			_isModeActive && _span.StartUtc is { } s && _span.EndUtc is { } e
 				? (s, e)
 				: null;
 
@@ -199,6 +219,13 @@ namespace Anvil.ViewModels
 		private void Recount()
 		{
 			if (_loadedWindow is null) { return; }
+			if (ShowsWholeWindow)
+			{
+				// Reports only: no frame, so the counts are every alert of the range, each warning at its last version.
+				Warnings.ShowOver(_span.RangeText, InEffect(_warnings, null));
+				Watches.ShowOver(_span.RangeText, InEffect(_watches, null));
+				return;
+			}
 			if (_frameTime is not { } t)
 			{
 				Warnings.ShowAt(null, Array.Empty<PastAlert>());
@@ -209,8 +236,9 @@ namespace Anvil.ViewModels
 			Watches.ShowAt(t, InEffect(_watches, t));
 		}
 
-		internal static List<PastAlert> InEffect(IReadOnlyList<PastAlert> alerts, DateTimeOffset t) =>
-			alerts.Where(a => a.IsInEffectAt(t))
+		// t = null: every alert, whatever its time.
+		internal static List<PastAlert> InEffect(IReadOnlyList<PastAlert> alerts, DateTimeOffset? t) =>
+			alerts.Where(a => t is not { } at || a.IsInEffectAt(at))
 				.GroupBy(a => a.Key)
 				.Select(g => g.OrderByDescending(a => a.Start).First())
 				.ToList();
@@ -294,6 +322,14 @@ namespace Anvil.ViewModels
 			_contextAt = null;
 			ApplyRefreshed(0, 0, 0, 0);
 			ApplyRefreshFailed(IsModeActive ? "Load a timeframe to see what was in effect" : string.Empty);
+		}
+
+		/// <summary>Reports only: the counts over the whole range ("May 3 – 9"), every alert at once.</summary>
+		internal void ShowOver(string range, IReadOnlyList<PastAlert> all)
+		{
+			ShowAt(null, all); // words the context as "waiting for a frame", replaced just below
+			_context = $"Everything issued {range}";
+			OnPropertyChanged(nameof(CardContext));
 		}
 
 		/// <summary>The counts at the displayed frame <paramref name="t"/> (null = no frame yet).</summary>

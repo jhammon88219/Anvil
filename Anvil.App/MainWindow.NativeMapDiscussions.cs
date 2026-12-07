@@ -56,6 +56,7 @@ namespace Anvil
 						_ = ReadNativeDiscussionsAsync();
 						break;
 					case nameof(MesoDiscussionsViewModel.Moment) or nameof(MesoDiscussionsViewModel.Selected)
+						or nameof(MesoDiscussionsViewModel.ShowsWholeWindow)
 						or nameof(MesoDiscussionsViewModel.Opacity) or nameof(MesoDiscussionsViewModel.AnyShown)
 						or nameof(MesoDiscussionsViewModel.IsModeActive):
 						view.MapStyle = ComposeNativeStyle();
@@ -125,7 +126,8 @@ namespace Anvil
 			var shown = vm.IsModeActive ? vm.Kinds.Where(k => k.IsShown).Select(k => k.Kind).ToList() : new List<DiscussionKind>();
 			if (shown.Count == 0) return layers;
 			var selected = vm.Selected?.Discussion.Key ?? string.Empty;
-			var filters = NativeDiscussionFilters(vm.Moment, selected, shown);
+			// Reports only: no moment to follow, every discussion of the range is drawn.
+			var filters = NativeDiscussionFilters(vm.ShowsWholeWindow ? null : vm.Moment, selected, shown, vm.ShowsWholeWindow);
 			var opacity = vm.Opacity;
 
 			foreach (var kind in shown)
@@ -149,10 +151,11 @@ namespace Anvil
 		}
 
 		// Per kind: that kind AND (in effect at the moment OR the selected one); "selected": the selected one alone.
-		private Dictionary<string, FeatureFilter> NativeDiscussionFilters(DateTimeOffset? moment, string selected, List<DiscussionKind> shown)
+		private Dictionary<string, FeatureFilter> NativeDiscussionFilters(DateTimeOffset? moment, string selected, List<DiscussionKind> shown,
+			bool whole)
 		{
 			var time = moment?.ToUnixTimeMilliseconds();
-			var kinds = string.Join(",", shown.Select(k => k.Id));
+			var kinds = string.Join(",", shown.Select(k => k.Id)) + (whole ? "|whole" : string.Empty);
 			if (_nativeDiscussionFilters is { } kept && kept.Moment == time && kept.Selected == selected && kept.Kinds == kinds)
 				return kept.Filters;
 
@@ -162,7 +165,7 @@ namespace Anvil
 				? FeatureFilter.All(FeatureFilter.Compare("t0", Comparison.LessOrEqual, t), FeatureFilter.Compare("t1", Comparison.Greater, t))
 				: null;
 			var drawn = inEffect is null ? isSelected : FeatureFilter.Any(inEffect, isSelected);
-			var filters = shown.ToDictionary(k => k.Id, k => FeatureFilter.All(FeatureFilter.Is("kind", k.Id), drawn));
+			var filters = shown.ToDictionary(k => k.Id, k => whole ? FeatureFilter.Is("kind", k.Id) : FeatureFilter.All(FeatureFilter.Is("kind", k.Id), drawn));
 			// The selected outline: only while its kind is shown, as discussions.js's selectedFilter.
 			filters["selected"] = FeatureFilter.All(FeatureFilter.IsAnyOf("kind", shown.Select(k => k.Id).ToArray()), isSelected);
 			_nativeDiscussionFilters = (time, selected, kinds, filters);

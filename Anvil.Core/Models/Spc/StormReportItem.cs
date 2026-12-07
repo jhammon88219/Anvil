@@ -11,8 +11,10 @@ namespace Anvil.Models
 	/// <param name="Kind">"torn" / "wind" / "hail" — the map's layer key.</param>
 	/// <param name="Time">SPC's UTC "HHMM" over the convective day (12Z→12Z), as written in the file.</param>
 	/// <param name="Mag">SPC's raw magnitude column — EF number / mph / hundredths of an inch, or "UNK".</param>
+	/// <param name="Day">The convective day the report belongs to, when the list spans several (PastCast Reports only);
+	/// null = the one day the whole list is for.</param>
 	public sealed record StormReportItem(string Kind, double Lat, double Lon, string Time, string Mag,
-		string Location, string County, string State)
+		string Location, string County, string State, System.DateOnly? Day = null)
 	{
 		/// <summary>"20:49Z" — SPC's own UTC wording, for when the convective day isn't known (see <see cref="TimeOn"/>).</summary>
 		public string TimeText

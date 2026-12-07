@@ -66,8 +66,12 @@ namespace Anvil
 		// One overlay on the native map: its source, its look, the view model with its ticks and opacity, where its file
 		// is, and (PastCast) the moment it shows.
 		private sealed class NativeAlertOverlay(string sourceName, string idPrefix, NativeAlertLook look,
-			PhenomOverlayViewModel viewModel, string reloadOn, Func<string?> filePath, Func<DateTimeOffset?>? frameTime = null)
+			PhenomOverlayViewModel viewModel, string reloadOn, Func<string?> filePath, Func<DateTimeOffset?>? frameTime = null,
+			Func<bool>? wholeWindowWhenNoFrame = null)
 		{
+			// PastCast Reports only: no frame to follow, so the whole range is drawn.
+			private bool WholeWindow() => wholeWindowWhenNoFrame?.Invoke() == true;
+
 			private (long? Time, Dictionary<(string, int?), FeatureFilter> Filters)? _filters;
 
 			public string SourceName => sourceName;
@@ -126,8 +130,9 @@ namespace Anvil
 				long? time = null;
 				if (frameTime != null)
 				{
-					if (frameTime() is not { } frame) return null;
-					time = frame.ToUnixTimeMilliseconds();
+					// Reports only has no frame: draw every alert of the range (no time filter, as NowCast).
+					if (frameTime() is { } frame) time = frame.ToUnixTimeMilliseconds();
+					else if (!WholeWindow()) return null;
 				}
 				if (_filters is not { } kept || kept.Time != time)
 					_filters = kept = (time, MakeFilters(time));
@@ -179,9 +184,9 @@ namespace Anvil
 				new("anvil-warnings", "anvil-warning", NativeWarningLook, ViewModel.Warnings, nameof(WarningsViewModel.LastUpdated),
 					() => Path.Combine(_warningService.CacheDirectory, WarningService.CacheFileName)),
 				new("anvil-past-watches", "anvil-past-watch", NativeWatchLook, past.Watches, nameof(PastPhenomOverlay.DataUrl),
-					() => PastAlertFile(past.Watches.DataUrl), () => past.FrameTime),
+					() => PastAlertFile(past.Watches.DataUrl), () => past.FrameTime, () => past.ShowsWholeWindow),
 				new("anvil-past-warnings", "anvil-past-warning", NativeWarningLook, past.Warnings, nameof(PastPhenomOverlay.DataUrl),
-					() => PastAlertFile(past.Warnings.DataUrl), () => past.FrameTime),
+					() => PastAlertFile(past.Warnings.DataUrl), () => past.FrameTime, () => past.ShowsWholeWindow),
 			];
 
 			foreach (var overlay in _nativeAlerts)
@@ -197,7 +202,8 @@ namespace Anvil
 			}
 			past.PropertyChanged += (_, e) =>
 			{
-				if (e.PropertyName == nameof(PastAlertsViewModel.FrameTime) && NativeMapHost.View is { } view)
+				if (e.PropertyName is nameof(PastAlertsViewModel.FrameTime) or nameof(PastAlertsViewModel.ShowsWholeWindow)
+					&& NativeMapHost.View is { } view)
 					view.MapStyle = ComposeNativeStyle();
 			};
 		}

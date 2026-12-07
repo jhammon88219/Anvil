@@ -100,14 +100,17 @@ namespace Anvil.ViewModels
 			PastOutlook = new PastOutlookViewModel(mapService, spcOutlookService, Radar);
 			Watches = new WatchesViewModel(mapService, watchService, dispatcher, loggerFactory.CreateLogger<WatchesViewModel>(), LiveFeed.Channel(LiveFeedKind.Watches));
 			Warnings = new WarningsViewModel(mapService, warningService, dispatcher, loggerFactory.CreateLogger<WarningsViewModel>(), LiveFeed.Channel(LiveFeedKind.Warnings), pastAlertService);
-			StormReports = new StormReportsViewModel(mapService, stormReportService, Radar, dispatcher, loggerFactory.CreateLogger<StormReportsViewModel>(), LiveFeed.Channel(LiveFeedKind.StormReports));
-			DamageSurveys = new DamageSurveysViewModel(mapService, damageSurveyService, Radar, loggerFactory.CreateLogger<DamageSurveysViewModel>());
+			// What PastCast has loaded: the radar's window, or a Reports only range of days. The five layers that can
+			// cover a range read it; radar, storm cells and the past outlook still follow the radar alone.
+			PastCast = new PastCastSpan(Radar);
+			StormReports = new StormReportsViewModel(mapService, stormReportService, Radar, dispatcher, loggerFactory.CreateLogger<StormReportsViewModel>(), LiveFeed.Channel(LiveFeedKind.StormReports), span: PastCast);
+			DamageSurveys = new DamageSurveysViewModel(mapService, damageSurveyService, Radar, loggerFactory.CreateLogger<DamageSurveysViewModel>(), span: PastCast);
 			StormCells = new StormCellsViewModel(mapService, stormCellService, Radar, dispatcher, loggerFactory.CreateLogger<StormCellsViewModel>(), LiveFeed.Channel(LiveFeedKind.StormCells));
-			PastAlerts = new PastAlertsViewModel(mapService, pastAlertService, Radar, loggerFactory.CreateLogger<PastAlertsViewModel>());
-			Discussions = new MesoDiscussionsViewModel(mapService, discussionService, Radar, dispatcher, loggerFactory.CreateLogger<MesoDiscussionsViewModel>(), LiveFeed.Channel(LiveFeedKind.Discussions));
+			PastAlerts = new PastAlertsViewModel(mapService, pastAlertService, Radar, loggerFactory.CreateLogger<PastAlertsViewModel>(), span: PastCast);
+			Discussions = new MesoDiscussionsViewModel(mapService, discussionService, Radar, dispatcher, loggerFactory.CreateLogger<MesoDiscussionsViewModel>(), LiveFeed.Channel(LiveFeedKind.Discussions), span: PastCast);
 			// A map click, a section row or the section's button → the Mesoscale Discussions window.
 			Discussions.ReaderRequested += (_, _) => IsMesoDiscussionOpen = true;
-			Tropical = new TropicalViewModel(mapService, tropicalService, Radar, dispatcher, loggerFactory.CreateLogger<TropicalViewModel>(), LiveFeed.Channel(LiveFeedKind.Tropical));
+			Tropical = new TropicalViewModel(mapService, tropicalService, Radar, dispatcher, loggerFactory.CreateLogger<TropicalViewModel>(), LiveFeed.Channel(LiveFeedKind.Tropical), span: PastCast);
 			// Future radar draws in RADAR'S reflectivity colours, so its legend is radar's ramp (the page pushes the table at load).
 			var reflectivityOption = Radar.RadarProductOptions.First(o => o.Id == "reflectivity");
 			ShortRange = new ShortRangeViewModel(mapService, hrrrService, dispatcher, loggerFactory.CreateLogger<ShortRangeViewModel>(),
@@ -1350,9 +1353,37 @@ namespace Anvil.ViewModels
 		/// date + start in the pickers; a played saved event's go to now (RadarViewModel.ClearReplay).</summary>
 		public void ClearPastCastTimeframe()
 		{
+			PastCast.Clear();
 			Radar.ClearReplay(keepPickers: SavedEvents.PickedId is null);
 			SavedEvents.ForgetPick();
 			PlaceSearch.ClearEventPlace();
+		}
+
+		/// <summary>What PastCast has loaded: the radar's window, or a Reports only range of days.</summary>
+		public PastCastSpan PastCast { get; }
+
+		/// <summary>
+		/// Timeframe's Reports only load: up to seven days of reports, warnings, discussions, damage surveys and
+		/// tropical, with no radar. A loaded radar window is cleared first (the radar always wins while it is
+		/// loaded). Only Storm reports is ticked afterwards, so the map opens on the reports; the user adds the
+		/// other layers from the window.
+		/// </summary>
+		public void LoadReportsOnly(DateOnly first, DateOnly last)
+		{
+			if (Radar.HasLoadedReplayWindow) { ClearPastCastTimeframe(); }
+			SetAllShown(() => StormReports.AllShown, StormReports.ToggleAll, true);
+			SetAllShown(() => PastAlerts.Warnings.AllShown, PastAlerts.Warnings.ToggleAll, false);
+			SetAllShown(() => PastAlerts.Watches.AllShown, PastAlerts.Watches.ToggleAll, false);
+			SetAllShown(() => Discussions.AllShown, Discussions.ToggleAll, false);
+			SetAllShown(() => DamageSurveys.AllShown, DamageSurveys.ToggleAll, false);
+			SetAllShown(() => Tropical.AllShown, Tropical.ToggleAll, false);
+			PastCast.LoadReportsOnly(first, last);
+		}
+
+		// A section's header checkbox ticks all unless all are ticked, then clears; two presses reach any state.
+		private static void SetAllShown(Func<bool?> all, Action toggle, bool on)
+		{
+			for (var i = 0; i < 2 && all() != on; i++) { toggle(); }
 		}
 
 		/// <summary>Open the Atlas on Radar sites — the bar's Atlas key and the site picker's "Open Atlas".

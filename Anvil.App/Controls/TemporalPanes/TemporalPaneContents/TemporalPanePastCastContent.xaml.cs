@@ -117,5 +117,18 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 		// THIS window and restacks the map. The saved order is applied once, on first load (constructor).
 		private void OnLayersReordered(object? sender, EventArgs e) =>
 			ViewModel?.SetLayerOrder(TemporalMode.Past, DragMoveLayerExpanderHost.LayerOrder);
+
+		// The header's subline: a Reports only range's long form ("Fri May 3 to Thu May 9, 2024"), else the loaded day.
+		public string HeaderSubtitle(string loadedDate, string rangeLong) =>
+			string.IsNullOrEmpty(rangeLong) ? loadedDate : rangeLong;
+
+		public double HeaderSubtitleOpacity(bool loaded, bool reportsOnly) => PlaceholderOpacity(loaded || reportsOnly);
+
+		// The header's mode chip: Timeframe opens with Show on the OTHER mode; nothing changes until Load there.
+		private void OnModeChipClick(object? sender, EventArgs e)
+		{
+			if (ViewModel is not { } map) return;
+			_ = TemporalPanePastCastCastingCard.OpenTimeframeAsync(showReportsOnly: !map.PastCast.IsReportsOnly);
+		}
 	}
 }

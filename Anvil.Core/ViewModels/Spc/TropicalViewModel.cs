@@ -51,9 +51,15 @@ namespace Anvil.ViewModels
 		/// <summary>This layer's row in PastCast's activity expander (what the loaded event downloaded).</summary>
 		public PastLayerStatus PastStatus { get; } = new(Models.LayerOrder.Tropical, "Tropical", "IEM");
 
+		private readonly PastCastSpan _span;
+
+		/// <param name="span">What PastCast has loaded (the radar's window or a Reports only range); null = the radar's window only.
+		/// With no radar frame (Reports only) the moment is null, which already means "every zone of the range".</param>
 		public TropicalViewModel(IMapService mapService, ITropicalService service, RadarViewModel radar,
-			IDispatcher dispatcher, ILogger<TropicalViewModel> logger, LiveFeedChannel? live = null)
+			IDispatcher dispatcher, ILogger<TropicalViewModel> logger, LiveFeedChannel? live = null, PastCastSpan? span = null)
 		{
+			_span = span ?? new PastCastSpan(radar);
+			_span.WindowChanged += (_, _) => Reconcile();
 			Status = new FeedStatus(Models.LayerOrder.Tropical, "Tropical", dispatcher);
 			_live = live ?? LiveFeedChannel.Polling(Models.LiveFeedKind.Tropical, Models.LiveFeedKinds.DefaultPoll(Models.LiveFeedKind.Tropical));
 			// A failed past fetch never set _loadedKey, so an ordinary ensure fetches again.
@@ -209,7 +215,7 @@ namespace Anvil.ViewModels
 			if (!_isModeActive) { return null; }
 			if (_radar.IsPastEventMode)
 			{
-				return _radar.LoadedReplayStartUtc is { } s && _radar.LoadedReplayEndUtc is { } e ? new FetchKey(false, s, e) : null;
+				return _span.StartUtc is { } s && _span.EndUtc is { } e ? new FetchKey(false, s, e) : null;
 			}
 			return new FetchKey(true, default, default);
 		}

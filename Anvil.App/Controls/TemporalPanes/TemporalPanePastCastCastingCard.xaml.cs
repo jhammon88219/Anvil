@@ -75,7 +75,10 @@ namespace Anvil.Controls.TemporalPanes
 		public Visibility ShownWhen(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
 
 		// The readout's faces: an error wins, then loaded (own timeframe or a saved event), else "Nothing yet".
-		public Visibility EmptyFace(bool loaded, bool error) => ShownWhen(!loaded && !error);
+		public Visibility EmptyFace(bool loaded, bool error, bool reportsOnly) => ShownWhen(!loaded && !error && !reportsOnly);
+
+		// Clear shows for a radar timeframe or a Reports only range.
+		public Visibility AnyLoaded(bool loaded, bool reportsOnly) => ShownWhen(loaded || reportsOnly);
 		public Visibility LoadedFace(bool loaded, bool error) => ShownWhen(loaded && !error);
 		public Visibility OwnFace(bool loaded, bool error, bool playing) => ShownWhen(loaded && !error && !playing);
 		public Visibility EventFace(bool loaded, bool error, bool playing) => ShownWhen(loaded && !error && playing);
@@ -84,7 +87,7 @@ namespace Anvil.Controls.TemporalPanes
 		public Visibility LoadAgainShown(bool dirty, bool error) => ShownWhen(dirty || error);
 
 		// The doors' words follow what is casting.
-		public string TimeframeDoorText(bool loaded) => loaded ? "Change timeframe…" : "Your own timeframe…";
+		public string TimeframeDoorText(bool loaded, bool reportsOnly) => loaded || reportsOnly ? "Change timeframe…" : "Your own timeframe…";
 		public string AtlasDoorText(bool playing) => playing ? "Another event…" : "An Atlas event…";
 
 		// "10:30 PM → 12:30 AM · 2 hours".
@@ -106,12 +109,18 @@ namespace Anvil.Controls.TemporalPanes
 		// ===== The buttons =====
 
 		// Your own timeframe: open the Timeframe window; Load there writes the pickers, and the load runs here once it has closed.
-		private async void OnTimeframeClick(object sender, RoutedEventArgs e)
+		private async void OnTimeframeClick(object sender, RoutedEventArgs e) => await OpenTimeframeAsync();
+
+		/// <summary>Opens the Timeframe window (<paramref name="showReportsOnly"/> presets its Show switch, for the header's
+		/// mode chip) and runs a radar load once it has closed. A Reports only range is loaded by the window itself (no
+		/// radar), so only the focus moves here.</summary>
+		public async Task OpenTimeframeAsync(bool? showReportsOnly = null)
 		{
-			if (ViewModel?.Radar is not RadarViewModel radar) return;
-			if (await PastCastTimeframeDialog.ShowAsync(this, radar))
+			if (ViewModel is not MapViewModel map) return;
+			switch (await PastCastTimeframeDialog.ShowAsync(this, map, showReportsOnly))
 			{
-				await LoadAsync(radar);
+				case PastCastTimeframeLoad.Radar: await LoadAsync(map.Radar); break;
+				case PastCastTimeframeLoad.ReportsOnly: FocusMap(); break;
 			}
 		}
 

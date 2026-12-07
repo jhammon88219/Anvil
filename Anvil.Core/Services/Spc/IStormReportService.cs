@@ -35,5 +35,16 @@ namespace Anvil.Services
 		/// false (today) always re-fetches, since the day's reports accumulate.
 		/// </summary>
 		Task<StormReportResult> EnsureReportsAsync(DateOnly convectiveDay, bool immutable, CancellationToken cancellationToken = default);
+
+		/// <summary>The <c>stormreports</c>-host URL of a Reports only range's combined file (<see cref="EnsureRangeAsync"/>).</summary>
+		string RangeUrl(DateOnly first, DateOnly last);
+
+		/// <summary>
+		/// PastCast Reports only: every convective day from <paramref name="first"/> to <paramref name="last"/> (each
+		/// fetched and cached as <see cref="EnsureReportsAsync"/> does, as a past day), combined into ONE file whose
+		/// features also carry <c>day</c> ("yyyy-MM-dd"), since a report's "HHMM" alone no longer says which day it is.
+		/// Found when at least one day was; the rows come back with their <see cref="StormReportItem.Day"/> set.
+		/// </summary>
+		Task<StormReportResult> EnsureRangeAsync(DateOnly first, DateOnly last, CancellationToken cancellationToken = default);
 	}
 }
