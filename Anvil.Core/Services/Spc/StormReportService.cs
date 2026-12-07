@@ -70,18 +70,24 @@ namespace Anvil.Services
 				return RadarPerfCounters.TimeFeed("reports", () => Found(ReadItems(cacheFile)));
 			}
 
+			// ALL FOUR FETCHES AT ONCE (measured 2026-12-07: each SPC CSV about 0.3 s, the IEM day feed about 1.6 s; one
+			// after another they made a day about 2.3 s, and a 7-day range about 16 s). Together a day takes as long as
+			// its slowest fetch. The IEM feed no longer waits to learn whether the day has reports; an empty day just
+			// fetches it for nothing.
+			var lsrTask = FetchLsrsOrNoneAsync(convectiveDay, cancellationToken);
+			var csvTasks = Kinds.Select(k => FetchCsvAsync(convectiveDay, k.Slug, cancellationToken)).ToArray();
+
 			var reports = new List<ReportPoint>();
 			var anyOk = false;
 			try
 			{
-				foreach (var (slug, kind) in Kinds)
+				var csvs = await Task.WhenAll(csvTasks).ConfigureAwait(false);
+				for (var i = 0; i < Kinds.Length; i++)
 				{
-					cancellationToken.ThrowIfCancellationRequested();
-					var csv = await FetchCsvAsync(convectiveDay, slug, cancellationToken).ConfigureAwait(false);
-					if (csv is null) { continue; } // this type's file was missing — others may still exist
+					if (csvs[i] is not { } csv) { continue; } // this type's file was missing — others may still exist
 					anyOk = true;
 					var feedT = RadarPerfCounters.BeginFeed();
-					ParseInto(csv, kind, reports);
+					ParseInto(csv, Kinds[i].Kind, reports);
 					RadarPerfCounters.EndFeed(feedT, "reports");
 				}
 			}
@@ -101,7 +107,7 @@ namespace Anvil.Services
 			}
 
 			// Swap SPC's truncated remarks for the full IEM LSR narratives where we can match them.
-			await EnrichWithIemAsync(convectiveDay, reports, cancellationToken).ConfigureAwait(false);
+			EnrichWithIem(convectiveDay, reports, await lsrTask.ConfigureAwait(false));
 
 			await WriteGeoJsonAsync(cacheFile, reports, cancellationToken).ConfigureAwait(false);
 			return Found(reports.Select(r => new StormReportItem(r.Kind, r.Lat, r.Lon, r.Time, r.Mag, r.Location, r.County, r.State)).ToList());
@@ -119,14 +125,18 @@ namespace Anvil.Services
 			var items = new List<StormReportItem>();
 			var days = new List<(DateOnly Day, string File)>();
 			string? error = null;
-			// One day at a time: each is its own small fetch (three CSVs and the LSRs), cached forever once done, and
-			// SPC is a public server, so no burst of seven days at once.
-			for (var day = first; day <= last; day = day.AddDays(1))
+			// EVERY DAY AT ONCE, off the caller's thread (a cached day's read included): one after another, a cold 7-day
+			// range took about 16 s, the days' fetches end to end. At most MaxDays (7) days, four requests each, and each
+			// day is cached forever once settled, so the burst happens once per range.
+			var today = DateOnly.FromDateTime(DateTime.UtcNow);
+			var span = Enumerable.Range(0, last.DayNumber - first.DayNumber + 1).Select(first.AddDays).ToList();
+			// A day that may still be growing (today, yesterday) is fetched again; older ones come from the cache.
+			var results = await Task.WhenAll(span.Select(day =>
+				Task.Run(() => EnsureReportsAsync(day, immutable: day.AddDays(2) <= today, cancellationToken), cancellationToken)))
+				.ConfigureAwait(false);
+			for (var i = 0; i < span.Count; i++)
 			{
-				cancellationToken.ThrowIfCancellationRequested();
-				// A day that may still be growing (today, yesterday) is fetched again; older ones come from the cache.
-				var settled = day.AddDays(2) <= DateOnly.FromDateTime(DateTime.UtcNow);
-				var result = await EnsureReportsAsync(day, immutable: settled, cancellationToken).ConfigureAwait(false);
+				var (day, result) = (span[i], results[i]);
 				var file = Path.Combine(CacheDirectory, CacheName(day));
 				if (!result.Found || !File.Exists(file)) { error ??= result.Error; continue; }
 				days.Add((day, file));
@@ -224,20 +234,14 @@ namespace Anvil.Services
 			_ => new[] { "G", "D" }, // wind
 		};
 
-		// Fetches the convective day's national LSRs once and replaces each SPC report's (truncated) comment
-		// with the matched LSR's full remark. Best-effort: any failure leaves the SPC snippets intact.
-		private async Task EnrichWithIemAsync(DateOnly day, List<ReportPoint> reports, CancellationToken ct)
+		// The convective day's national LSRs (12Z to 12Z, the day's own window), or none. Best-effort: any failure
+		// leaves the SPC snippets intact, so this never throws but for a cancel.
+		private async Task<List<Lsr>> FetchLsrsOrNoneAsync(DateOnly day, CancellationToken ct)
 		{
-			if (reports.Count == 0) { return; }
-
-			// The convective day is 12Z→12Z; that's also the LSR window to pull.
 			var startUtc = new DateTime(day.Year, day.Month, day.Day, 12, 0, 0, DateTimeKind.Utc);
-			var endUtc = startUtc.AddDays(1);
-
-			List<Lsr> lsrs;
 			try
 			{
-				lsrs = await FetchIemLsrsAsync(startUtc, endUtc, ct).ConfigureAwait(false);
+				return await FetchIemLsrsAsync(startUtc, startUtc.AddDays(1), ct).ConfigureAwait(false);
 			}
 			catch (OperationCanceledException)
 			{
@@ -246,9 +250,14 @@ namespace Anvil.Services
 			catch (Exception ex)
 			{
 				_logger.LogWarning(ex, "IEM LSR enrichment skipped");
-				return;
+				return [];
 			}
-			if (lsrs.Count == 0) { return; }
+		}
+
+		// Replaces each SPC report's (truncated) comment with the matched LSR's full remark.
+		private static void EnrichWithIem(DateOnly day, List<ReportPoint> reports, List<Lsr> lsrs)
+		{
+			if (reports.Count == 0 || lsrs.Count == 0) { return; }
 
 			var feedT = RadarPerfCounters.BeginFeed();
 			for (var i = 0; i < reports.Count; i++)
