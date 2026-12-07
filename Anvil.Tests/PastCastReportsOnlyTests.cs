@@ -246,6 +246,14 @@ namespace Anvil.Tests
 			Assert.Equal("reports-v2-range-20240503-20240509.geojson", StormReportService.RangeCacheName(May3, May3.AddDays(6)));
 		}
 
+		// The SPC-only file drawn before IEM's remarks land is never the day's cache: a run cut short refetches the day.
+		[Fact]
+		public void APartialDayFile_IsNotTheDaysCache()
+		{
+			Assert.NotEqual(StormReportService.CacheName(May3), StormReportService.PartialName(May3));
+			Assert.EndsWith(".geojson", StormReportService.PartialName(May3));
+		}
+
 		// ===== Step 2: "Load radar here" on a report's card =====
 
 		private static void SetPickers(RadarViewModel radar, int hour)

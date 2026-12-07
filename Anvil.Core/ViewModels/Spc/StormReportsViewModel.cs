@@ -546,7 +546,18 @@ namespace Anvil.ViewModels
 			await PushKindsAsync();
 			await _mapService.SetStormReportsOpacityAsync(_opacity);
 			SetCard(SummaryFor(result), day, string.Empty, isRange ? last : null);
+
+			// A range is drawn before IEM's full remarks are in; once the file has them, the map reads it again.
+			if (result.FullRemarks is { } remarks && await remarks && token == _applyToken)
+			{
+				_logger.LogInformation("Storm reports: {First} to {Last} full remarks in after {Ms} ms", day, last, fetchClock.ElapsedMilliseconds);
+				RemarksUpdated?.Invoke(this, EventArgs.Empty);
+			}
 		}
+
+		/// <summary>NATIVE-MAP (bolt-on): the file at <see cref="DataUrl"/> was rewritten with IEM's full remarks. Unlike a
+		/// DataUrl change, the reports are the same ones, so an open card stays open.</summary>
+		public event EventHandler? RemarksUpdated;
 
 		// Empty the overlay and forget the day, so nothing can later dedupe against a day that is no longer
 		// drawn. The page also resets its own kind flags, which the show path above re-pushes.

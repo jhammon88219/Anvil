@@ -78,6 +78,8 @@ namespace Anvil
 				}
 			};
 			reports.FocusRequested += OnStormReportFocusRequestedForNativeMap;
+			// Same dots, fuller remarks: read the file again, and leave an open card where it is.
+			reports.RemarksUpdated += (_, _) => { if (NativeMapHost.View is not null) _ = ReadNativeReportsAsync(); };
 		}
 
 		// From OnNativeMapViewLoaded / Unloaded.

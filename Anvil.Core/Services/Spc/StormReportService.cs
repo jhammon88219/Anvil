@@ -59,6 +59,20 @@ namespace Anvil.Services
 
 		public async Task<StormReportResult> EnsureReportsAsync(DateOnly convectiveDay, bool immutable, CancellationToken cancellationToken = default)
 		{
+			var (result, fresh) = await FetchDayAsync(convectiveDay, immutable, cancellationToken).ConfigureAwait(false);
+			if (fresh is null) return result;
+			// One day waits for its full remarks before its file is written (only a range draws first, see EnsureRangeAsync).
+			await FinishDayAsync(convectiveDay, fresh, cancellationToken).ConfigureAwait(false);
+			return result;
+		}
+
+		// A day just fetched from SPC: its reports with SPC's own (cut short) remarks, and IEM's full ones on the way.
+		private sealed record FreshDay(List<ReportPoint> Reports, Task<List<Lsr>> Remarks);
+
+		// A day's reports: from the cache (Fresh null, nothing more to do) or from SPC (Fresh set: its cache file is not
+		// written yet; FinishDayAsync writes it once the remarks are in).
+		private async Task<(StormReportResult Result, FreshDay? Fresh)> FetchDayAsync(DateOnly convectiveDay, bool immutable, CancellationToken cancellationToken)
+		{
 			var cacheFile = Path.Combine(CacheDirectory, CacheName(convectiveDay));
 
 			// Historical days never change — reuse the cache and just report its counts.
@@ -67,7 +81,7 @@ namespace Anvil.Services
 			RadarPerfCounters.NoteFeedRefresh("reports");
 			if (immutable && File.Exists(cacheFile))
 			{
-				return RadarPerfCounters.TimeFeed("reports", () => Found(ReadItems(cacheFile)));
+				return (RadarPerfCounters.TimeFeed("reports", () => Found(ReadItems(cacheFile))), null);
 			}
 
 			// ALL FOUR FETCHES AT ONCE (measured 2026-12-07: each SPC CSV about 0.3 s, the IEM day feed about 1.6 s; one
@@ -98,20 +112,29 @@ namespace Anvil.Services
 			catch (Exception ex)
 			{
 				// Fall through to the last-known-good handling below.
-				return AnyOkOrCache(anyOk, reports, cacheFile, convectiveDay, ex.Message);
+				return (AnyOkOrCache(anyOk, reports, cacheFile, convectiveDay, ex.Message), null);
 			}
 
 			if (!anyOk)
 			{
-				return AnyOkOrCache(false, reports, cacheFile, convectiveDay, "SPC storm reports unavailable.");
+				return (AnyOkOrCache(false, reports, cacheFile, convectiveDay, "SPC storm reports unavailable."), null);
 			}
 
-			// Swap SPC's truncated remarks for the full IEM LSR narratives where we can match them.
-			EnrichWithIem(convectiveDay, reports, await lsrTask.ConfigureAwait(false));
-
-			await WriteGeoJsonAsync(cacheFile, reports, cancellationToken).ConfigureAwait(false);
-			return Found(reports.Select(r => new StormReportItem(r.Kind, r.Lat, r.Lon, r.Time, r.Mag, r.Location, r.County, r.State)).ToList());
+			return (Found(reports.Select(r => new StormReportItem(r.Kind, r.Lat, r.Lon, r.Time, r.Mag, r.Location, r.County, r.State)).ToList()),
+				new FreshDay(reports, lsrTask));
 		}
+
+		// Swaps SPC's truncated remarks for the full IEM LSR narratives where they match, then writes the day's cache
+		// file. A failed IEM fetch just keeps SPC's remarks (FetchLsrsOrNoneAsync never throws but for a cancel).
+		private async Task FinishDayAsync(DateOnly convectiveDay, FreshDay fresh, CancellationToken cancellationToken)
+		{
+			EnrichWithIem(convectiveDay, fresh.Reports, await fresh.Remarks.ConfigureAwait(false));
+			await WriteGeoJsonAsync(Path.Combine(CacheDirectory, CacheName(convectiveDay)), fresh.Reports, cancellationToken).ConfigureAwait(false);
+		}
+
+		/// <summary>A fetched day's file with SPC's remarks only, while IEM's are on the way. Never read as the cache: a run
+		/// that ends before the remarks arrive leaves the day uncached, so it is fetched again next time.</summary>
+		internal static string PartialName(DateOnly day) => $"reports-{CacheVersion}-{day:yyyyMMdd}.partial.geojson";
 
 		/// <summary>Stable cache filename for a Reports only range's combined file.</summary>
 		public static string RangeCacheName(DateOnly first, DateOnly last) =>
@@ -132,21 +155,58 @@ namespace Anvil.Services
 			var span = Enumerable.Range(0, last.DayNumber - first.DayNumber + 1).Select(first.AddDays).ToList();
 			// A day that may still be growing (today, yesterday) is fetched again; older ones come from the cache.
 			var results = await Task.WhenAll(span.Select(day =>
-				Task.Run(() => EnsureReportsAsync(day, immutable: day.AddDays(2) <= today, cancellationToken), cancellationToken)))
+				Task.Run(() => FetchDayAsync(day, immutable: day.AddDays(2) <= today, cancellationToken), cancellationToken)))
 				.ConfigureAwait(false);
+
+			// DOTS FIRST, FULL REMARKS AFTER (the user's call, 2026-12-07): SPC's lists arrive in about 0.3 s, IEM's remarks
+			// in about 1.6 s. A fresh day goes into the range from a PARTIAL file with SPC's remarks, and FullRemarks
+			// rewrites it once IEM's are in. Only a card opened in that gap reads the cut-short remark.
+			var fresh = new List<(DateOnly Day, FreshDay Fresh)>();
 			for (var i = 0; i < span.Count; i++)
 			{
-				var (day, result) = (span[i], results[i]);
+				var (day, (result, pending)) = (span[i], results[i]);
 				var file = Path.Combine(CacheDirectory, CacheName(day));
-				if (!result.Found || !File.Exists(file)) { error ??= result.Error; continue; }
+				if (!result.Found) { error ??= result.Error; continue; }
+				if (pending is not null)
+				{
+					file = Path.Combine(CacheDirectory, PartialName(day));
+					await WriteGeoJsonAsync(file, pending.Reports, cancellationToken).ConfigureAwait(false);
+					fresh.Add((day, pending));
+				}
+				else if (!File.Exists(file)) { error ??= result.Error; continue; }
 				days.Add((day, file));
 				var d = day;
 				items.AddRange((result.Reports ?? Array.Empty<StormReportItem>()).Select(r => r with { Day = d }));
 			}
 			if (days.Count == 0) return new StormReportResult(false, 0, 0, 0, error ?? "SPC storm reports unavailable.");
 
-			await WriteRangeAsync(Path.Combine(CacheDirectory, RangeCacheName(first, last)), days, cancellationToken).ConfigureAwait(false);
-			return Found(items);
+			var rangeFile = Path.Combine(CacheDirectory, RangeCacheName(first, last));
+			await WriteRangeAsync(rangeFile, days, cancellationToken).ConfigureAwait(false);
+			return Found(items) with { FullRemarks = fresh.Count == 0 ? null : FinishRangeAsync(rangeFile, days, fresh, cancellationToken) };
+		}
+
+		// The range's fresh days get their full remarks and their real cache files; then the range file is rebuilt from
+		// those. False when anything failed (the range keeps SPC's remarks; its days are fetched again next time).
+		private async Task<bool> FinishRangeAsync(string rangeFile, List<(DateOnly Day, string File)> days,
+			List<(DateOnly Day, FreshDay Fresh)> fresh, CancellationToken ct)
+		{
+			try
+			{
+				await Task.WhenAll(fresh.Select(f => FinishDayAsync(f.Day, f.Fresh, ct))).ConfigureAwait(false);
+				var final = days.Select(d => (d.Day, File: fresh.Any(f => f.Day == d.Day) ? Path.Combine(CacheDirectory, CacheName(d.Day)) : d.File)).ToList();
+				await WriteRangeAsync(rangeFile, final, ct).ConfigureAwait(false);
+				foreach (var (day, _) in fresh)
+				{
+					try { File.Delete(Path.Combine(CacheDirectory, PartialName(day))); }
+					catch (IOException) { } // another range may be reading it; the next fetch of the day overwrites it
+				}
+				return true;
+			}
+			catch (Exception ex)
+			{
+				_logger.LogWarning(ex, "Storm reports: the range's full remarks could not be written");
+				return false;
+			}
 		}
 
 		// The range file: every day's features as they are, each with "day" added. Rebuilt on every call (the day files

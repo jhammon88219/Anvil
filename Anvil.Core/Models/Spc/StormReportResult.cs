@@ -20,5 +20,10 @@ namespace Anvil.Models
 		int Wind,
 		int Hail,
 		string? Error,
-		System.Collections.Generic.IReadOnlyList<StormReportItem>? Reports = null);
+		System.Collections.Generic.IReadOnlyList<StormReportItem>? Reports = null)
+	{
+		/// <summary>A Reports only range drawn before IEM's full remarks came in: finishes true once the file on disk has
+		/// them (rewrite the map's dots from it), false if it could not be rewritten. Null when the file is already final.</summary>
+		public System.Threading.Tasks.Task<bool>? FullRemarks { get; init; }
+	}
 }
