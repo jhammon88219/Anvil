@@ -27,7 +27,7 @@ nothing used it after phase 5), and `IMapService` / `MapService`'s three validat
 
 ## What stays in the repo and is still used
 
-- **Still fenced (radar engine V1's C# half, the sealed rule in CLAUDE.md still applies):** `Level2RadarService` and
+- **Still fenced (the C# half, renamed radar engine V2 on 2026-12-07 since V2 runs on it; the sealed rule in CLAUDE.md applies):** `Level2RadarService` and
   `Level2Format` (download, cache, unpack), `RadarLoopEngine`, `RadarViewModel`'s loop / frame / live-poll / storm-motion
   code, `ScanPlan`, `LivePollPlanner`, the other listed Core types, and the `TiltCheck` tool. V2 feeds this loop through
   its public methods (`MainWindow.NativeMapRadarReports.cs`).
