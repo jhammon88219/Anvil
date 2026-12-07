@@ -91,6 +91,8 @@ namespace Anvil.ViewModels
 				{
 					// The screen's clock starts when the gate comes UP (Begin).
 					if (was == LoopGateState.Hidden) _heldSinceMs = NowMs();
+					// The map takes no input while the gate holds, so the radar may use every core (RadarCpuWork.Wide).
+					RadarCpuWork.Wide = value is LoopGateState.Holding or LoopGateState.Cancelling;
 					OnPropertyChanged(nameof(IsShown));
 					OnPropertyChanged(nameof(IsReadyShown));
 					OnPropertyChanged(nameof(Title));

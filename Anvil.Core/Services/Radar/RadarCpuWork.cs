@@ -13,7 +13,7 @@ namespace Anvil.Services
 	/// <code>
 	///   EnsureCachedAsync ×12 ─┐   urgent lane ─┐  (first-paint frame, cache-hit parse, live select)
 	///   EnsureVwpTilts…    ────┼─▶ normal lane ─┴─▶ [ T0 ][ T1 ][ T2 ]  BelowNormal threads
-	///                          └─ queued here, never more than 3 running
+	///                          └─ queued here, never more than 3 running (one per core while Wide: a held load)
 	/// </code>
 	/// WHY (measured 2026-10-01, perf.ui): a cold replay ran up to 12 extractions at once on the pool at NORMAL
 	/// priority, beside the page's 4 decode workers, on 8 logical cores. The machine sat at 93–100%, the WinUI
@@ -31,16 +31,36 @@ namespace Anvil.Services
 		/// <summary>Concurrent CPU jobs. 3 of 8 logical cores: extraction keeps moving, the UI keeps a core.</summary>
 		public const int Threads = 3;
 
+		/// <summary>Concurrent CPU jobs while <see cref="Wide"/> is on: one per logical core.</summary>
+		public static readonly int WideThreads = Math.Max(Threads, Environment.ProcessorCount);
+
 		private static readonly object Gate = new();
 		private static readonly Queue<(Task Task, Lane Lane)> UrgentQueue = new(), NormalQueue = new();
 		private static readonly SemaphoreSlim Signal = new(0);
 		private static readonly Lane Urgent = new(urgent: true), Normal = new(urgent: false);
 
+		// WIDE WHILE HELD (the user's call, 2026-12-06): the 3-thread cap exists so the map stays responsive, but while
+		// the loop holding gate is up the map takes no input, so that reason is gone. Measured the same day: a held
+		// 27-frame KTLX load sat at about 55% CPU with all 3 threads full and each volume waiting about 8 s for one.
+		// The extra threads (index 3 and up) take work only while this is on. One already waiting for work when it
+		// turns off finishes at most one more job before it parks again.
+		private static readonly ManualResetEventSlim WideOpen = new(false);
+
+		/// <summary>Run up to <see cref="WideThreads"/> jobs at once instead of <see cref="Threads"/>. On only while the
+		/// loop holding gate swallows the map's input (LoopHoldingGateViewModel sets it). Also widens Level2Format's
+		/// decompress helpers.</summary>
+		public static bool Wide
+		{
+			get => WideOpen.IsSet;
+			set { if (value) WideOpen.Set(); else WideOpen.Reset(); }
+		}
+
 		static RadarCpuWork()
 		{
-			for (var i = 0; i < Threads; i++)
+			for (var i = 0; i < WideThreads; i++)
 			{
-				new Thread(Loop) { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = $"Radar CPU {i}" }.Start();
+				var extra = i >= Threads;
+				new Thread(() => Loop(extra)) { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = $"Radar CPU {i}" }.Start();
 			}
 		}
 
@@ -53,10 +73,11 @@ namespace Anvil.Services
 				finally { RadarPerfCounters.JobEnded(started); }
 			}, ct, TaskCreationOptions.DenyChildAttach | TaskCreationOptions.HideScheduler, urgent ? Urgent : Normal);
 
-		private static void Loop()
+		private static void Loop(bool extra)
 		{
 			while (true)
 			{
+				if (extra) WideOpen.Wait(); // the extra threads work only while a held load has made the map input-free
 				Signal.Wait();
 				(Task Task, Lane Lane) next;
 				lock (Gate)
@@ -74,7 +95,7 @@ namespace Anvil.Services
 
 			public Lane(bool urgent) => _urgent = urgent;
 
-			public override int MaximumConcurrencyLevel => Threads;
+			public override int MaximumConcurrencyLevel => WideThreads;
 
 			internal void Execute(Task task) => TryExecuteTask(task);
 

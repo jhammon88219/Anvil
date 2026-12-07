@@ -589,7 +589,10 @@ namespace Anvil.Services
 			// walk shares ONE cap (the cores RadarCpuWork's threads leave, less one for the UI) and helpers run
 			// BELOW NORMAL, so Windows runs the UI thread first. A helper that finds the cap full leaves its record to
 			// the walk's own thread, which inflates it when it gets there.
-			private static readonly int HelperCap = Math.Max(1, Environment.ProcessorCount - RadarCpuWork.Threads - 1);
+			// While a held load has made the map input-free (RadarCpuWork.Wide), the UI no longer needs a core kept free,
+			// so helpers may use every core.
+			private static readonly int NarrowHelperCap = Math.Max(1, Environment.ProcessorCount - RadarCpuWork.Threads - 1);
+			private static int HelperCap => RadarCpuWork.Wide ? Environment.ProcessorCount : NarrowHelperCap;
 			private static int s_helpersRunning;
 
 			public void RunAhead()
