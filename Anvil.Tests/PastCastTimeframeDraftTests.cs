@@ -106,29 +106,6 @@ namespace Anvil.Tests
 		}
 
 		[Fact]
-		public void ShiftByCrossesMidnightBothWays()
-		{
-			var d = Draft(new DateOnly(2024, 5, 31), start: 23 * 60 + 30);
-			Assert.True(d.ShiftBy(60));
-			Assert.Equal(new DateOnly(2024, 6, 1), d.Date);
-			Assert.Equal(30, d.StartMinutes);
-			Assert.True(d.ShiftBy(-60));
-			Assert.Equal(new DateOnly(2024, 5, 31), d.Date);
-			Assert.Equal(23 * 60 + 30, d.StartMinutes);
-		}
-
-		[Fact]
-		public void ShiftByStopsAtTheArchiveEdges()
-		{
-			var d = Draft(Max, start: 23 * 60 + 30);
-			Assert.False(d.ShiftBy(60));
-			Assert.Equal(Max, d.Date);
-			var e = Draft(Min, start: 0);
-			Assert.False(e.ShiftBy(-60));
-			Assert.Equal(Min, e.Date);
-		}
-
-		[Fact]
 		public void DaysStartOnTheRightWeekday()
 		{
 			var d = Draft(new DateOnly(2024, 5, 6)); // May 1, 2024 was a Wednesday

@@ -254,24 +254,6 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ===== Moving a whole window (the pane's One hour earlier / later) =====
-
-		/// <summary>Moves the start by <paramref name="minutes"/>, across midnight into the next or previous day if need be.
-		/// Returns false (and moves nothing) when that would leave the archive's days.</summary>
-		public bool ShiftBy(int minutes)
-		{
-			var start = Date.ToDateTime(TimeOnly.MinValue).AddMinutes(_startMinutes + minutes);
-			var day = DateOnly.FromDateTime(start);
-			if (day < _min || day > _max) return false;
-			_year = day.Year;
-			_month = day.Month;
-			_wantedDay = day.Day;
-			_startMinutes = start.Hour * 60 + start.Minute;
-			RelabelEnds();
-			Changed();
-			return true;
-		}
-
 		// ===== To and from the radar =====
 
 		/// <summary>Whether the radar's pickers already hold exactly this timeframe.</summary>

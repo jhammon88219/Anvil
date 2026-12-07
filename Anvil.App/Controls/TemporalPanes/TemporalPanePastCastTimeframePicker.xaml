@@ -7,14 +7,12 @@
        [ (cal) Pick a timeframe ]  [ Mon May 6, 2024                Change ]  [ No data for that timeframe:      ]
        [   Date, start, length  ]  [ 10:30 PM to 12:30 AM, 2 hours         ]  [ click to change the timeframe     ]
                                    [ 28 frames loaded, KTLX                ]
-                                   [ One hour earlier ][ One hour later ][Load again][ Clear ]
+                                                              [Load again][ Clear ]
 
      Important: the card shows the PICKERS' values (PastEventDateText / PastEventRangeText), which are the loaded window
      once the window's Load has run: the pickers are written only by the Timeframe window, a saved event, or Clear.
      Important: "Load again" shows only when the map holds part of the timeframe (a load cancelled from the loading
      screen) or the last load failed. A click loads the pickers' timeframe again.
-     Note: One hour earlier / later move the loaded window and load it at once (across midnight too); they stop at the
-     archive's first day and today.
      Note: Clear is 84 x 32 and 14 in from the right, the decision card's ATLAS door exactly, so the two line up; the
      card keeps the same right edge.
      Note: an ERROR tints the card red via ReplayErrorStates (theme brushes in STATES, never C#: Application resources
@@ -47,7 +45,7 @@
 
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/> <!-- the card -->
-            <RowDefinition Height="Auto"/> <!-- earlier | later | Load again | Clear (once something is loaded) -->
+            <RowDefinition Height="Auto"/> <!-- Load again | Clear (once something is loaded) -->
         </Grid.RowDefinitions>
 
         <!-- THE CARD: three faces, one shown (nothing loaded, loaded, error). Every face opens the Timeframe window. -->
@@ -115,22 +113,15 @@
               Visibility="{x:Bind RowShown(ViewModel.Radar.HasLoadedReplayWindow, ViewModel.Radar.HasReplayError), Mode=OneWay}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <Button Content="One hour earlier" MinHeight="32" HorizontalAlignment="Stretch" Click="OnEarlierClick"
-                    IsEnabled="{x:Bind ViewModel.Radar.HasLoadedReplayWindow, Mode=OneWay}"
-                    ToolTipService.ToolTip="Move the timeframe back an hour and load it"/>
-            <Button Grid.Column="1" Content="One hour later" MinHeight="32" HorizontalAlignment="Stretch" Click="OnLaterClick"
-                    IsEnabled="{x:Bind ViewModel.Radar.HasLoadedReplayWindow, Mode=OneWay}"
-                    ToolTipService.ToolTip="Move the timeframe on an hour and load it"/>
-            <Button Grid.Column="2" Content="Load again" MinHeight="32" Style="{StaticResource AccentButtonStyle}"
+            <Button Grid.Column="1" Content="Load again" MinHeight="32" Style="{StaticResource AccentButtonStyle}"
                     Visibility="{x:Bind LoadAgainShown(ViewModel.Radar.IsReplaySelectionDirty, ViewModel.Radar.HasReplayError), Mode=OneWay}"
                     ToolTipService.ToolTip="{x:Bind ViewModel.Radar.PastEventStatus, Mode=OneWay}"
                     Click="OnLoadAgainClick"/>
             <!-- Note: 84 x 32 and 14 in from the right = the decision card's ATLAS door exactly, so the two line up. -->
-            <Button Grid.Column="3" Margin="0,0,14,0" MinWidth="84" MinHeight="32" Content="Clear"
+            <Button Grid.Column="2" Margin="0,0,14,0" MinWidth="84" MinHeight="32" Content="Clear"
                     IsEnabled="{x:Bind ViewModel.Radar.HasLoadedReplayWindow, Mode=OneWay}"
                     Click="OnClearClick"
                     ToolTipService.ToolTip="Clear the loaded timeframe or event (a timeframe you set keeps its date and time; an event's reset to now)"/>

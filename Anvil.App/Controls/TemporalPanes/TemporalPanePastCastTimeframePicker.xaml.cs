@@ -106,19 +106,6 @@ namespace Anvil.Controls.TemporalPanes
 			}
 		}
 
-		private void OnEarlierClick(object sender, RoutedEventArgs e) => Shift(-60);
-		private void OnLaterClick(object sender, RoutedEventArgs e) => Shift(60);
-
-		// Move the loaded window by an hour (across midnight too) and load it. Stops at the archive's first day and today.
-		private async void Shift(int minutes)
-		{
-			if (ViewModel?.Radar is not RadarViewModel radar) return;
-			var draft = PastCastTimeframeDraft.From(radar);
-			if (!draft.ShiftBy(minutes)) return;
-			draft.ApplyTo(radar);
-			await LoadAsync(radar);
-		}
-
 		private async void OnLoadAgainClick(object sender, RoutedEventArgs e)
 		{
 			if (ViewModel?.Radar is RadarViewModel radar) await LoadAsync(radar);
