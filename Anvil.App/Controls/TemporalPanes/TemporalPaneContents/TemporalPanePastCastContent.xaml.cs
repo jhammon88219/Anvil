@@ -7,9 +7,8 @@ using Anvil.ViewModels;
 namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 {
 	/// <summary>
-	/// The PastCast window's Content (see the XAML header) — the header, the decision card and the timeframe picker
-	/// (each its own control: TemporalPaneHeader, TemporalPanePastCastUserDecisionCard,
-	/// TemporalPanePastCastTimeframePicker), then the layer sections. Bound to the coordinator
+	/// The PastCast window's Content (see the XAML header) — the header and the casting card
+	/// (each its own control: TemporalPaneHeader, TemporalPanePastCastCastingCard), then the layer sections. Bound to the coordinator
 	/// <see cref="MapViewModel"/>; the historical outlook drives <c>ViewModel.PastOutlook</c>.
 	/// </summary>
 	public sealed partial class TemporalPanePastCastContent : UserControl

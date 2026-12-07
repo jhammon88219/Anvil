@@ -8,22 +8,22 @@ using Anvil.ViewModels;
 namespace Anvil.Controls.TemporalPanes
 {
 	/// <summary>
-	/// PastCast's Timeframe card and the row under it (see the XAML header). The card opens the Timeframe window
-	/// (PastCastTimeframeDialog); the window's draft lives there, so nothing here syncs widgets.
+	/// PastCast's one card: what is casting, then the two doors (your own timeframe, or an Atlas event). See the XAML
+	/// header. The timeframe door opens the Timeframe window (PastCastTimeframeDialog); its draft lives there.
 	/// </summary>
-	public sealed partial class TemporalPanePastCastTimeframePicker : UserControl
+	public sealed partial class TemporalPanePastCastCastingCard : UserControl
 	{
-		public TemporalPanePastCastTimeframePicker()
+		public TemporalPanePastCastCastingCard()
 		{
 			InitializeComponent();
-			// ⚠️ LIFETIME: Radar is an app singleton (its PropertyChanged fires on every playback tick) and the PastCast
-			// window builds a new Content per open — listen only while loaded, or each closed window leaks.
+			// Important: LIFETIME. Radar is an app singleton (its PropertyChanged fires on every playback tick) and the
+			// PastCast window builds a new Content per open, so listen only while loaded, or each closed window leaks.
 			Loaded += (_, _) =>
 			{
 				if (ViewModel?.Radar is not RadarViewModel radar) return;
 				radar.PropertyChanged -= OnRadarPropertyChanged; // never twice
 				radar.PropertyChanged += OnRadarPropertyChanged;
-				ApplyErrorState(); // catch a change made while unloaded
+				ApplyStates(); // catch a change made while unloaded
 			};
 			Unloaded += (_, _) => { if (ViewModel?.Radar is RadarViewModel radar) radar.PropertyChanged -= OnRadarPropertyChanged; };
 		}
@@ -36,12 +36,12 @@ namespace Anvil.Controls.TemporalPanes
 		}
 
 		public static readonly DependencyProperty ViewModelProperty =
-			DependencyProperty.Register(nameof(ViewModel), typeof(MapViewModel), typeof(TemporalPanePastCastTimeframePicker),
-				new PropertyMetadata(null, (d, e) => ((TemporalPanePastCastTimeframePicker)d).OnViewModelChanged(e)));
+			DependencyProperty.Register(nameof(ViewModel), typeof(MapViewModel), typeof(TemporalPanePastCastCastingCard),
+				new PropertyMetadata(null, (d, e) => ((TemporalPanePastCastCastingCard)d).OnViewModelChanged(e)));
 
-		// ===== Set Timeframe's error state =====
-		// ⚠️ THIS LISTENER EXISTS ONLY BECAUSE THE ERROR'S BRUSHES ARE VISUAL STATES (theme brushes can't be resolved in
-		// C#). Every other value here is a plain x:Bind; do not route more through here.
+		// ===== The edge's and the error's states =====
+		// Important: THIS LISTENER EXISTS ONLY BECAUSE THOSE BRUSHES ARE VISUAL STATES (theme brushes can't be resolved
+		// in C#). Every other value here is a plain x:Bind; do not route more through here.
 		private void OnViewModelChanged(DependencyPropertyChangedEventArgs e)
 		{
 			if (e.OldValue is MapViewModel old && old.Radar is RadarViewModel oldRadar)
@@ -52,31 +52,40 @@ namespace Anvil.Controls.TemporalPanes
 			{
 				radar.PropertyChanged += OnRadarPropertyChanged;
 			}
-			ApplyErrorState();
+			ApplyStates();
 		}
 
 		private void OnRadarPropertyChanged(object? sender, PropertyChangedEventArgs e)
 		{
-			if (e.PropertyName == nameof(RadarViewModel.HasReplayError)) { ApplyErrorState(); }
+			if (e.PropertyName is nameof(RadarViewModel.IsReplaySelectionDirty) or nameof(RadarViewModel.HasReplayError))
+			{
+				ApplyStates();
+			}
 		}
 
-		private void ApplyErrorState() =>
-			VisualStateManager.GoToState(this,
-				ViewModel?.Radar?.HasReplayError == true ? "ReplayErrorShown" : "NoReplayError", false);
+		private void ApplyStates()
+		{
+			var radar = ViewModel?.Radar;
+			VisualStateManager.GoToState(this, radar?.IsReplaySelectionDirty == true ? "SelectionDirty" : "SelectionClean", false);
+			VisualStateManager.GoToState(this, radar?.HasReplayError == true ? "ReplayErrorShown" : "NoReplayError", false);
+		}
 
 		// ===== x:Bind functions =====
 
 		public Visibility ShownWhen(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
 
-		// The card's three faces: an error wins, then loaded, else the empty "Pick a timeframe".
+		// The readout's faces: an error wins, then loaded (own timeframe or a saved event), else "Nothing yet".
 		public Visibility EmptyFace(bool loaded, bool error) => ShownWhen(!loaded && !error);
 		public Visibility LoadedFace(bool loaded, bool error) => ShownWhen(loaded && !error);
-
-		// The row under the card: once something is loaded, or a load failed (so Load again can retry it).
-		public Visibility RowShown(bool loaded, bool error) => ShownWhen(loaded || error);
+		public Visibility OwnFace(bool loaded, bool error, bool playing) => ShownWhen(loaded && !error && !playing);
+		public Visibility EventFace(bool loaded, bool error, bool playing) => ShownWhen(loaded && !error && playing);
 
 		// Load again: the map holds only part of the timeframe (a cancelled load), or the last load failed.
 		public Visibility LoadAgainShown(bool dirty, bool error) => ShownWhen(dirty || error);
+
+		// The doors' words follow what is casting.
+		public string TimeframeDoorText(bool loaded) => loaded ? "Change timeframe…" : "Your own timeframe…";
+		public string AtlasDoorText(bool playing) => playing ? "Another event…" : "An Atlas event…";
 
 		// "10:30 PM → 12:30 AM · 2 hours".
 		public string RangeLine(string range, int durationIndex)
@@ -96,8 +105,8 @@ namespace Anvil.Controls.TemporalPanes
 
 		// ===== The buttons =====
 
-		// The card: open the Timeframe window; Load there writes the pickers, and the load runs here once it has closed.
-		private async void OnCardClick(object sender, RoutedEventArgs e)
+		// Your own timeframe: open the Timeframe window; Load there writes the pickers, and the load runs here once it has closed.
+		private async void OnTimeframeClick(object sender, RoutedEventArgs e)
 		{
 			if (ViewModel?.Radar is not RadarViewModel radar) return;
 			if (await PastCastTimeframeDialog.ShowAsync(this, radar))
@@ -105,6 +114,9 @@ namespace Anvil.Controls.TemporalPanes
 				await LoadAsync(radar);
 			}
 		}
+
+		// An Atlas event: the Anvil Atlas, on its Past events tab.
+		private void OnOpenAtlasClick(object sender, RoutedEventArgs e) => ViewModel?.OpenAtlasOnEvents();
 
 		private async void OnLoadAgainClick(object sender, RoutedEventArgs e)
 		{

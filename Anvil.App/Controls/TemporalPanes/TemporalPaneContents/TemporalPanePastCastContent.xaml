@@ -134,8 +134,8 @@
         <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
     </UserControl.Resources>
 
-    <!-- Two rows: the FIXED Timeframe block, then the sections. (The card's and the picker's visual states live in
-         TemporalPanePastCastUserDecisionCard / TemporalPanePastCastTimeframePicker now.) -->
+    <!-- Two rows: the FIXED Timeframe block, then the sections. (The card's visual states live in
+         TemporalPanePastCastCastingCard.) -->
     <!-- ⚠️ STRETCH, and the sections row is STAR: the scroller needs a BOUNDED height to scroll within —
          TemporalPane hands this control the full window row. -->
     <Grid>
@@ -153,9 +153,7 @@
             <Grid Grid.Row="0" Padding="0,12,4,24" MinHeight="{StaticResource TemporalHeaderMinHeight}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/> <!-- the name row: square · PastCast over date │ the window -->
-                    <RowDefinition Height="Auto"/> <!-- the card: Choose a custom timeframe… ⁘ or ⁘ [Atlas] -->
-                    <RowDefinition Height="Auto"/> <!-- rule -->
-                    <RowDefinition Height="Auto"/> <!-- the three pickers + [ Set Timeframe ] [Clear], one grid -->
+                    <RowDefinition Height="Auto"/> <!-- the casting card: what is casting, then [Your own timeframe] or [An Atlas event] -->
                 </Grid.RowDefinitions>
 
                 <!-- THE NAME ROW: TemporalPanes/TemporalPaneHeader (one control, all three windows; it owns its
@@ -171,22 +169,11 @@
                                                               ViewModel="{x:Bind ViewModel.Radar, Mode=OneWay}"/>
                 </tp:TemporalPaneHeader>
 
-                <!-- THE USER'S DECISION: the two sources — the picker below, OR a saved event from the Atlas.
-                     TemporalPanes/TemporalPanePastCastUserDecisionCard (its edge lights while the selection is dirty). -->
-                <tp:TemporalPanePastCastUserDecisionCard x:Name="TemporalPanePastCastUserDecisionCard" Grid.Row="1"
-                                                             Margin="0,14,0,0" ViewModel="{x:Bind ViewModel}"/>
-
-                <!-- The thin rule between the decision card and the picker. Pure layout. -->
-                <Border x:Name="UserDecisionPickerRule" Grid.Row="2" Height="1" Margin="0,14"
-                        Background="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
-
-                <!-- THE PICKER: Date | Start Time | Window over [ Set Timeframe ] [ Clear ].
-                     TemporalPanes/TemporalPanePastCastTimeframePicker. -->
-                <tp:TemporalPanePastCastTimeframePicker x:Name="TemporalPanePastCastTimeframePicker" Grid.Row="3"
-                                                            ViewModel="{x:Bind ViewModel}"/>
-
-                <!-- (The status line that sat here is gone, 2026-10-01: errors ride in Set Timeframe, the frame
-                     count sits above Clear, and the full sentence is both of their hover hints.) -->
+                <!-- THE CASTING CARD: what is casting, then the two sources (your own timeframe, or a saved event from
+                     the Atlas). TemporalPanes/TemporalPanePastCastCastingCard (2026-12-07: it merged the old "or" card
+                     and the Timeframe card). -->
+                <tp:TemporalPanePastCastCastingCard x:Name="TemporalPanePastCastCastingCard" Grid.Row="1"
+                                                    Margin="0,14,0,0" ViewModel="{x:Bind ViewModel}"/>
             </Grid>
 
     <!-- THE SECTIONS SCROLL; Timeframe above them doesn't. Primitives/PanelScroller: its gutter is always
