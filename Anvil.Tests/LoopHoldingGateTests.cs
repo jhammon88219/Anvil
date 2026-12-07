@@ -65,6 +65,16 @@ namespace Anvil.Tests
 			Assert.True(gate.IsBuildSlowest); // 18 frames at 2 per 3 s outlasts 10 frames at 5 MB / 2.5 MB/s
 			Assert.False(gate.IsDownloadSlowest);
 			Assert.StartsWith("About", gate.TimeLeftText);
+
+			// Done: the panel stays up as a summary; the pill keeps its last live pick.
+			now = 9_000;
+			bytes = 20_000_000;
+			gate.Report(20, 20, 20);
+			gate.Complete();
+			Assert.Equal("Finished", gate.TimeLeftText);
+			Assert.Equal("All 20 MB in, at your 2.2 MB/s", gate.DownloadReason);
+			Assert.Equal("All 20 frames built on your computer", gate.BuildReason);
+			Assert.True(gate.IsBuildSlowest);
 		}
 
 		[Fact]

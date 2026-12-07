@@ -78,22 +78,23 @@
             <TextBlock Text="{x:Bind}" HorizontalAlignment="Center" VerticalAlignment="Center"
                        Style="{StaticResource CaptionTextStyle}" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
         </DataTemplate>
-        <!-- Times: the AM / PM part is tinted (the user's call, 2026-12-07) so morning and evening read apart at a
-             glance. On a 24-hour clock that part is empty. -->
+        <!-- Times: AM and PM each have their OWN colour (the user's call, 2026-12-07) so the turn at noon and at midnight
+             stands out: AM in the caution amber, PM in the accent. Two runs, AmText and PmText; one is always empty, so
+             no colour is picked in code. On a 24-hour clock both are empty. -->
         <DataTemplate x:Key="PastCastTimeframeDialogHourMark" x:DataType="vm:PastCastClockTime">
             <TextBlock Margin="4,0,0,0" Style="{StaticResource CaptionTextStyle}"
                        Foreground="{ThemeResource TextFillColorTertiaryBrush}">
-                <Run Text="{x:Bind Time}"/><Run Text="{x:Bind MeridiemText}" Foreground="{ThemeResource AccentTextFillColorTertiaryBrush}"/>
+                <Run Text="{x:Bind Time}"/><Run Text="{x:Bind AmText}" Foreground="{ThemeResource SystemFillColorCautionBrush}"/><Run Text="{x:Bind PmText}" Foreground="{ThemeResource AccentTextFillColorSecondaryBrush}"/>
             </TextBlock>
         </DataTemplate>
         <DataTemplate x:Key="PastCastTimeframeDialogStartTime" x:DataType="vm:PastCastClockTime">
             <TextBlock Typography.NumeralAlignment="Tabular">
-                <Run Text="{x:Bind Time}"/><Run Text="{x:Bind MeridiemText}" Foreground="{ThemeResource AccentTextFillColorSecondaryBrush}"/>
+                <Run Text="{x:Bind Time}"/><Run Text="{x:Bind AmText}" Foreground="{ThemeResource SystemFillColorCautionBrush}"/><Run Text="{x:Bind PmText}" Foreground="{ThemeResource AccentTextFillColorSecondaryBrush}"/>
             </TextBlock>
         </DataTemplate>
         <DataTemplate x:Key="PastCastTimeframeDialogEndChoice" x:DataType="vm:PastCastTimeframeEndChoice">
             <TextBlock Typography.NumeralAlignment="Tabular">
-                <Run Text="{x:Bind Clock.Time, Mode=OneWay}"/><Run Text="{x:Bind Clock.MeridiemText, Mode=OneWay}" Foreground="{ThemeResource AccentTextFillColorSecondaryBrush}"/><Run Text="{x:Bind Rest, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                <Run Text="{x:Bind Clock.Time, Mode=OneWay}"/><Run Text="{x:Bind Clock.AmText, Mode=OneWay}" Foreground="{ThemeResource SystemFillColorCautionBrush}"/><Run Text="{x:Bind Clock.PmText, Mode=OneWay}" Foreground="{ThemeResource AccentTextFillColorSecondaryBrush}"/><Run Text="{x:Bind Rest, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
             </TextBlock>
         </DataTemplate>
     </ContentDialog.Resources>

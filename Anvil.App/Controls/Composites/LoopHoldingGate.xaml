@@ -159,10 +159,11 @@
                                           Detail="{x:Bind ViewModel.BuildDetail, Mode=OneWay}"/>
 
                 <!-- WHAT'S TAKING THE TIME (option B, the user's call 2026-12-07): live reasons for the wait, while
-                     loading only. Label | this load's numbers | a note, or the "Slowest step" pill on the slower of
+                     loading AND on Ready (the user's call, 2026-12-07: it stays up as the load's summary, its time line
+                     reading "Finished"). Label | this load's numbers | a note, or the "Slowest step" pill on the slower of
                      downloading and building. Wording and numbers: LoopHoldingGateViewModel.UpdateReasons. -->
                 <Border Width="560" Margin="0,30,0,0" Padding="16,14" CornerRadius="8" Background="#0FE8EAED"
-                        Visibility="{x:Bind ViewModel.IsActionsShown, Mode=OneWay}">
+                        Visibility="{x:Bind ViewModel.IsProgressShown, Mode=OneWay}">
                     <StackPanel Spacing="10">
                         <StackPanel HorizontalAlignment="Center" Spacing="2" Margin="0,0,0,4">
                             <TextBlock Text="What's taking the time" FontSize="{StaticResource BodyLargeFontSize}" FontWeight="SemiBold"

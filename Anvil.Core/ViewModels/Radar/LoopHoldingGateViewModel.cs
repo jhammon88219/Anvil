@@ -353,8 +353,28 @@ namespace Anvil.ViewModels
 		private const long MeasureAfterMs = 2_000;
 		private const int WaitingThreshold = 2;
 
-		private void UpdateReasons(int decoding)
+		// finished: the load is done (Complete). The panel stays up on Ready, so its words turn to a summary; the
+		// Slowest step pill keeps the last LIVE pick (once everything is in, "which is slower" has no answer).
+		private void UpdateReasons(int decoding, bool finished = false)
 		{
+			if (finished)
+			{
+				var bytesIn = Math.Max(0, TotalBytes() - _bytesAtBegin);
+				var secs = Math.Max(0.001, (NowMs() - _beganMs) / 1000.0);
+				var waited = _sources.Values.Any(f => f.Source == RadarVolumeSource.Network);
+				DownloadReason = waited
+					? $"All {Mb(bytesIn)} in, at your {Speed(bytesIn / 1_000_000.0 / secs)}"
+					: "Nothing to download: every scan was cached";
+				BuildReason = $"All {_total} frames built on your computer";
+				BuildNote = "Done";
+				TimeLeftText = "Finished";
+				foreach (var name in new[] { nameof(DownloadReason), nameof(BuildReason), nameof(BuildNote), nameof(TimeLeftText) })
+				{
+					OnPropertyChanged(name);
+				}
+				return;
+			}
+
 			var now = NowMs();
 			var elapsedMs = Math.Max(1, now - _beganMs);
 			var bytes = Math.Max(0, TotalBytes() - _bytesAtBegin);
@@ -454,6 +474,7 @@ namespace Anvil.ViewModels
 		internal void Complete()
 		{
 			if (!IsTracking) return;
+			UpdateReasons(0, finished: true); // the panel stays up on Ready as the load's summary
 			IsLoading = false;
 			_allBuiltMs ??= NowMs();
 			ElapsedText = $"That took {Duration(_allBuiltMs.Value - _beganMs)} to load.";

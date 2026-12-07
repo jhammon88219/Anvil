@@ -301,17 +301,25 @@ namespace Anvil.ViewModels
 		{
 			var t = DateTime.Today.AddMinutes(minutes);
 			return _units.Is24Hour
-				? new PastCastClockTime(t.ToString("HH:mm", CultureInfo.CurrentCulture), string.Empty)
-				: new PastCastClockTime(t.ToString("h:mm", CultureInfo.CurrentCulture), t.ToString("tt", CultureInfo.CurrentCulture));
+				? new PastCastClockTime(t.ToString("HH:mm", CultureInfo.CurrentCulture), string.Empty, false)
+				: new PastCastClockTime(t.ToString("h:mm", CultureInfo.CurrentCulture), t.ToString("tt", CultureInfo.CurrentCulture), t.Hour >= 12);
 		}
 	}
 
-	/// <summary>A time of day in two parts: "10:30" and "PM" (the Timeframe window tints the second). On a 24-hour clock
-	/// <see cref="Meridiem"/> is empty.</summary>
-	public sealed record PastCastClockTime(string Time, string Meridiem)
+	/// <summary>A time of day in two parts: "10:30" and "PM". The Timeframe window colours AM and PM DIFFERENTLY (the
+	/// user's call, 2026-12-07) so the noon and midnight turns stand out; it binds <see cref="AmText"/> and
+	/// <see cref="PmText"/> to two differently coloured runs, one of which is always empty. On a 24-hour clock
+	/// <see cref="Meridiem"/> is empty and so are both.</summary>
+	public sealed record PastCastClockTime(string Time, string Meridiem, bool IsPm)
 	{
 		/// <summary>" PM" with its space, or empty: what follows <see cref="Time"/> on screen.</summary>
 		public string MeridiemText => Meridiem.Length == 0 ? string.Empty : " " + Meridiem;
+
+		/// <summary>" AM" for a morning time, else empty.</summary>
+		public string AmText => IsPm ? string.Empty : MeridiemText;
+
+		/// <summary>" PM" for an afternoon or evening time, else empty.</summary>
+		public string PmText => IsPm ? MeridiemText : string.Empty;
 
 		public override string ToString() => Time + MeridiemText;
 	}
@@ -320,7 +328,7 @@ namespace Anvil.ViewModels
 	/// length) does not.</summary>
 	public sealed class PastCastTimeframeEndChoice : ObservableObject
 	{
-		private PastCastClockTime _clock = new(string.Empty, string.Empty);
+		private PastCastClockTime _clock = new(string.Empty, string.Empty, false);
 		private string _rest = string.Empty;
 
 		/// <summary>The end time.</summary>

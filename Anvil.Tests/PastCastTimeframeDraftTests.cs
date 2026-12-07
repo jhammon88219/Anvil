@@ -107,6 +107,19 @@ namespace Anvil.Tests
 		}
 
 		[Fact]
+		public void AmAndPmAreSplitForTheirOwnColours()
+		{
+			var am = new PastCastClockTime("11:30", "AM", false);
+			var pm = new PastCastClockTime("12:00", "PM", true);
+			Assert.Equal(" AM", am.AmText);
+			Assert.Equal(string.Empty, am.PmText);
+			Assert.Equal(string.Empty, pm.AmText);
+			Assert.Equal(" PM", pm.PmText);
+			Assert.Equal("12:00 PM", pm.ToString());
+			Assert.Equal(string.Empty, new PastCastClockTime("13:00", string.Empty, false).AmText); // 24-hour clock
+		}
+
+		[Fact]
 		public void AnOffGridStartIsKeptExactly()
 		{
 			var d = Draft(new DateOnly(2024, 5, 6), start: 22 * 60 + 32);
