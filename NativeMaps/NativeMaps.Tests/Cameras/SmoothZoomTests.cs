@@ -102,6 +102,21 @@ namespace NativeMaps.Tests.Cameras
 		}
 
 		[Fact]
+		public void AWheelNotchLandsWithoutALongCreep()
+		{
+			// Anvil bug U12: a pure exponential glide crept its last pixels for half a second after each notch.
+			var camera = Camera();
+			var zoom = new SmoothZoom();
+			zoom.ZoomBy(camera, 0.5, 400, 300);
+
+			var frames = Run(zoom, camera, 1.0 / 60, 5);
+
+			Assert.InRange(frames, 15, 24);
+			Assert.False(zoom.IsActive);
+			Assert.Equal(5.5, camera.Zoom, 9);
+		}
+
+		[Fact]
 		public void TheTargetStaysWithinTheCamerasLimits()
 		{
 			var camera = Camera();

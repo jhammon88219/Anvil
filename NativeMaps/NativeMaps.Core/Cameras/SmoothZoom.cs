@@ -17,6 +17,13 @@ namespace NativeMaps.Core.Cameras
 		/// <summary>How quickly the zoom closes on its target, in seconds (the time to close about 63 percent of the gap).</summary>
 		public const double TimeConstant = 0.08;
 
+		/// <summary>
+		/// The slowest the glide ever closes, in zoom steps per second. A pure exponential glide spends its last fifth of a
+		/// second creeping the final few pixels, which reads as the map and the keys on it "hunting" for their spot after
+		/// the wheel stops (Anvil bug U12). Below this speed the glide keeps this pace instead and lands, about 0.1 s sooner.
+		/// </summary>
+		public const double MinSpeed = 0.15;
+
 		// Close enough to call it done; well below a visible change.
 		private const double Settled = 1e-3;
 
@@ -48,15 +55,20 @@ namespace NativeMaps.Core.Cameras
 				return false;
 
 			var gap = target - camera.Zoom;
-			if (Math.Abs(gap) < Settled)
+			seconds = Math.Max(0, seconds);
+			var slowest = MinSpeed * seconds;
+			if (Math.Abs(gap) < Settled || Math.Abs(gap) <= slowest)
 			{
 				camera.ZoomAround(_anchorX, _anchorY, gap);
 				_target = null;
 				return false;
 			}
 
-			var fraction = 1 - Math.Exp(-Math.Max(0, seconds) / TimeConstant);
-			camera.ZoomAround(_anchorX, _anchorY, gap * fraction);
+			var fraction = 1 - Math.Exp(-seconds / TimeConstant);
+			var move = gap * fraction;
+			if (Math.Abs(move) < slowest)
+				move = Math.CopySign(slowest, gap);
+			camera.ZoomAround(_anchorX, _anchorY, move);
 			return true;
 		}
 	}

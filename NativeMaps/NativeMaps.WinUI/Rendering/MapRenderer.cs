@@ -100,6 +100,9 @@ namespace NativeMaps.WinUI.Rendering
 		private long _frame;
 		private int _newGpuTiles;
 
+		// One anchor per hatch repeat, each moved next to the view's centre once a frame (PatternAnchor says why).
+		private readonly Dictionary<float, (PatternAnchor Anchor, long Frame)> _patternAnchors = new();
+
 		/// <summary>The last <see cref="Render"/>'s parts (its <c>Total</c> is left for the view to fill in).</summary>
 		public MapDrawTimings LastTimings { get; private set; }
 
@@ -699,17 +702,23 @@ namespace NativeMaps.WinUI.Rendering
 			_textRenderer.Draw(_context, labels, _glyphAtlas, _textEngine, camera.ViewportWidth, camera.ViewportHeight, _pixelsPerDip);
 		}
 
-		// Where a tile's top-left corner falls in a hatch pattern: its place in map pixels at this zoom, modulo the repeat.
-		// Worked out here in doubles, so the shader adds only a small number and the lines join exactly across tile seams
-		// at any zoom.
-		private static Vector2 PatternOrigin(MapCamera camera, VisibleTile visible, float repeat)
+		// Where a tile's top-left corner falls in a hatch pattern: its distance in map pixels from the pattern's anchor near
+		// the view's centre, modulo the repeat. Worked out here in doubles, so the shader adds only a small number and the
+		// lines join exactly across tile seams at any zoom. Counting from near the centre (not the world's corner) keeps the
+		// hatch still while a zoom settles (Anvil bug U12).
+		private Vector2 PatternOrigin(MapCamera camera, VisibleTile visible, float repeat)
 		{
-			var tilesPerSide = (double)(1L << visible.Tile.Z);
 			var worldSize = camera.WorldSize;
-			var x = (visible.Tile.X + visible.WorldCopy * tilesPerSide) / tilesPerSide * worldSize;
-			var y = visible.Tile.Y / tilesPerSide * worldSize;
-			static double Wrap(double value, double repeat) => value - Math.Floor(value / repeat) * repeat;
-			return new Vector2((float)Wrap(x, repeat), (float)Wrap(y, repeat));
+			if (!_patternAnchors.TryGetValue(repeat, out var entry))
+				entry = (new PatternAnchor(), -1);
+			if (entry.Frame != _frame)
+			{
+				entry.Anchor.Follow(camera.CenterWorld, worldSize, repeat);
+				_patternAnchors[repeat] = (entry.Anchor, _frame);
+			}
+			var tilesPerSide = (double)(1L << visible.Tile.Z);
+			var (x, y) = entry.Anchor.PhaseAt(visible.Tile.X / tilesPerSide + visible.WorldCopy, visible.Tile.Y / tilesPerSide, worldSize, repeat);
+			return new Vector2((float)x, (float)y);
 		}
 
 		private static bool TryFindDraw(TileMesh mesh, int styleIndex, out TileMeshDraw draw)
