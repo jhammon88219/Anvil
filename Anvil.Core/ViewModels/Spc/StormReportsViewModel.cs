@@ -432,7 +432,8 @@ namespace Anvil.ViewModels
 		private (DateOnly First, DateOnly Last)? ActiveDays()
 		{
 			if (!_radar.IsPastEventMode) { var today = TodayConvectiveDay(); return (today, today); }
-			if (_span.IsReportsOnly && _span.FirstDay is { } f && _span.LastDay is { } l) { return (f, l); }
+			// The range wins over a radar window loaded on top of it ("Load radar here" keeps the range).
+			if (_span.RangeFirstDay is { } f && _span.RangeLastDay is { } l) { return (f, l); }
 			return _radar.LoadedReplayStartUtc is { } start ? (ConvectiveDay(start), ConvectiveDay(start)) : null;
 		}
 
@@ -477,7 +478,7 @@ namespace Anvil.ViewModels
 
 			var (day, last) = days;
 			// A Reports only range (more than one day, or a span the user chose) reads its merged range file.
-			var isRange = _span.IsReportsOnly && _radar.IsPastEventMode;
+			var isRange = _span.HasRange;
 			var immutable = _radar.IsPastEventMode;
 			SetCard(CardHeadline, day, "Loading…", isRange ? last : null);
 			if (immutable) { PastStatus.Loading(); } // only a PASTCAST day reports to the activity row

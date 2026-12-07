@@ -152,7 +152,35 @@ namespace Anvil
 		{
 			var hit = hits.FirstOrDefault(h => h.Source == NativeReportsSource && h.Layer is CircleStyleLayer);
 			if (hit is null || FindNativeReport(hit.Properties) is not { } report) return null;
-			return (report.At, StormReportPopup.For(hit.Properties, ViewModel.StormReports.LoadedDay));
+			return (report.At, NativeStormReportPopup(report.At, report.Properties));
+		}
+
+		// A report's card. In a Reports only range it carries "Load radar here" (step 2 of Reports only, 2026-12-07).
+		private MapPopup NativeStormReportPopup(GeoPoint at, IReadOnlyDictionary<string, object> properties)
+		{
+			var popup = StormReportPopup.For(properties, ViewModel.StormReports.LoadedDay);
+			if (!ViewModel.CanLoadRadarAtReport
+				|| StormReportPopup.MomentOf(properties, ViewModel.StormReports.LoadedDay) is not { } moment) return popup;
+			return popup with { ActionText = "Load radar here", Action = () => _ = LoadRadarAtReportAsync(at, moment) };
+		}
+
+		// "Load radar here": the Timeframe window opens on two hours around the report at its nearest radar, and loads
+		// only on its Load. The Reports only range stays (PastCastSpan keeps it through this one load).
+		private async Task LoadRadarAtReportAsync(GeoPoint at, DateTimeOffset moment)
+		{
+			try
+			{
+				var window = MapViewModel.ReportRadarWindow(moment);
+				var site = ViewModel.NearestRadarAt(at.Latitude, at.Longitude, window.StartUtc);
+				if (await Dialogs.PastCastTimeframeDialog.ShowAsync(NativeMapHost, ViewModel, radarWindow: window)
+					!= Dialogs.PastCastTimeframeLoad.Radar) return;
+				if (await ViewModel.LoadRadarAtReportAsync(site)) NativeMapHost.Focus(Microsoft.UI.Xaml.FocusState.Programmatic);
+			}
+			catch (Exception ex)
+			{
+				// Started from a click, with nothing to await it: never let it take the app down.
+				_logger.LogWarning(ex, "Load radar here failed");
+			}
 		}
 
 		private (GeoPoint At, Dictionary<string, object> Properties)? FindNativeReport(IReadOnlyDictionary<string, object> properties)
@@ -180,7 +208,7 @@ namespace Anvil
 					&& feature.Properties.TryGetValue("kind", out var kind) && (string)kind == report.Kind
 					&& feature.Properties.TryGetValue("time", out var time) && (string)time == report.Time)
 				{
-					NativeMapHost.ShowPopup(feature.At, StormReportPopup.For(feature.Properties, ViewModel.StormReports.LoadedDay));
+					NativeMapHost.ShowPopup(feature.At, NativeStormReportPopup(feature.At, feature.Properties));
 					return;
 				}
 			}

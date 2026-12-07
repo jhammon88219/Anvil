@@ -53,6 +53,18 @@ namespace Anvil.Models
 			return new MapPopup(title, kind.Color, ChipIsRound: true, facts, Body: Text("com"));
 		}
 
+		/// <summary>The report's real moment (its "time" on its convective day: the file's own "day", else
+		/// <paramref name="day"/>), or null when either is unknown. "Load radar here" centres its window on it.</summary>
+		public static DateTimeOffset? MomentOf(IReadOnlyDictionary<string, object> properties, DateOnly? day)
+		{
+			string Text(string key) => properties.TryGetValue(key, out var value) ? Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture)?.Trim() ?? "" : "";
+			if (DateOnly.TryParseExact(Text("day"), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+					System.Globalization.DateTimeStyles.None, out var own))
+				day = own;
+			var item = new StormReportItem(Text("kind"), 0, 0, Text("time"), "", "", "", "");
+			return day is { } d ? item.TimeOn(d) : null;
+		}
+
 		// "3:14 PM · May 20, 2013" in Settings → Units, or SPC's "20:14Z" when the day is unknown.
 		private static string TimeText(StormReportItem item, DateOnly? day)
 		{

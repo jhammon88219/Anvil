@@ -163,7 +163,7 @@
                      (the user's call: blue "until we decide otherwise"). -->
                 <tp:TemporalPaneHeader x:Name="TemporalPaneHeader" Grid.Row="0" Title="PastCast"
                                            StatusFill="#FF2F81F7"
-                                           Subtitle="{x:Bind HeaderSubtitle(ViewModel.Radar.LoadedReplayDateText, ViewModel.PastCast.RangeLongText), Mode=OneWay}"
+                                           Subtitle="{x:Bind HeaderSubtitle(ViewModel.Radar.LoadedReplayDateText, ViewModel.PastCast.RangeLongText, ViewModel.PastCast.KeptRangeText), Mode=OneWay}"
                                            SubtitleOpacity="{x:Bind HeaderSubtitleOpacity(ViewModel.Radar.HasLoadedReplayWindow, ViewModel.PastCast.IsReportsOnly), Mode=OneWay}">
                     <temporalPaneHeaderReadouts:TemporalPaneHeaderPastCastReadout x:Name="TemporalPaneHeaderPastCastReadout"
                                                               ViewModel="{x:Bind ViewModel.Radar, Mode=OneWay}"

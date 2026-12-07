@@ -43,7 +43,23 @@ namespace Anvil.ViewModels
 		public event EventHandler? WindowChanged;
 
 		/// <summary>Whether PastCast is showing a Reports only range (and no radar window).</summary>
-		public bool IsReportsOnly => _first is not null && _radar.IsPastEventMode && !_radar.HasLoadedReplayWindow;
+		public bool IsReportsOnly => HasRange && !_radar.HasLoadedReplayWindow;
+
+		/// <summary>Whether a Reports only range is held: alone, or KEPT under a radar window that "Load radar here" (a
+		/// storm report's card) loaded over it. Storm reports keep showing the whole range either way.</summary>
+		public bool HasRange => _first is not null && _radar.IsPastEventMode;
+
+		/// <summary>The held range's first day (with or without radar), or null.</summary>
+		public DateOnly? RangeFirstDay => HasRange ? _first : null;
+
+		/// <summary>The held range's last day (with or without radar), or null.</summary>
+		public DateOnly? RangeLastDay => HasRange ? _last : null;
+
+		/// <summary>Whether radar is loaded over a kept range (the header's subline names the range).</summary>
+		public bool IsRangeUnderRadar => HasRange && _radar.HasLoadedReplayWindow;
+
+		/// <summary>"Reports May 3 – 9" while radar is loaded over a kept range, else empty (the header's subline).</summary>
+		public string KeptRangeText => IsRangeUnderRadar && _first is { } f && _last is { } l ? $"Reports {Range(f, l)}" : string.Empty;
 
 		/// <summary>The range's first day, or null.</summary>
 		public DateOnly? FirstDay => IsReportsOnly ? _first : null;
@@ -82,7 +98,7 @@ namespace Anvil.ViewModels
 		// Empty = a normal row. The pane's DragMoveLayerExpander.Hint greys a row while its text is non-empty.
 
 		/// <summary>The Radar row's hint in Reports only.</summary>
-		public string RadarHint => IsReportsOnly ? "Radar needs a timeframe of 12 hours or less. Choose Radar + reports in Timeframe." : string.Empty;
+		public string RadarHint => IsReportsOnly ? "Radar needs a timeframe of 12 hours or less. Open a report and choose Load radar here." : string.Empty;
 
 		/// <summary>The Storm cells row's hint in Reports only.</summary>
 		public string StormCellsHint => IsReportsOnly ? "Storm cells come from one radar site. Load radar to see them." : string.Empty;
@@ -108,11 +124,30 @@ namespace Anvil.ViewModels
 		/// <summary>Forget the Reports only range (Clear, or leaving PastCast).</summary>
 		public void Clear()
 		{
+			_keepNext = false;
+			_keptWindow = null;
 			if (_first is null) return;
 			_first = null;
 			_last = null;
 			Raise();
 		}
+
+		// ===== Keeping the range under a radar load ("Load radar here", the user's call, 2026-12-07) =====
+		// A radar load normally REPLACES the range. A load started from a report's card keeps it: the flag is set just
+		// before that load, and the window it lands on is remembered. Later loads of that same window (another site
+		// clicked on the map) keep it too; a load of any other window (Change timeframe, a saved event) drops it.
+
+		private bool _keepNext;
+		private (DateTimeOffset? Start, DateTimeOffset? End)? _keptWindow;
+
+		/// <summary>The next radar load keeps the range (call just before "Load radar here" starts its load).</summary>
+		public void KeepRangeThroughNextRadarLoad()
+		{
+			if (_first is not null) _keepNext = true;
+		}
+
+		/// <summary>The load <see cref="KeepRangeThroughNextRadarLoad"/> was for did not happen (cancelled or failed).</summary>
+		public void CancelKeepRange() => _keepNext = false;
 
 		/// <summary>The SPC convective day (12Z to 12Z) a range day names starts at 12Z on that date.</summary>
 		public static DateTimeOffset ConvectiveStart(DateOnly day) =>
@@ -128,12 +163,35 @@ namespace Anvil.ViewModels
 				: $"{first.ToString("MMM d", culture)} – {last.ToString("MMM d", culture)}";
 		}
 
-		// A radar load replaces the range (the radar wins); leaving PastCast forgets it.
+		// A radar load replaces the range (the radar wins) unless it is one the range is kept through; leaving PastCast
+		// forgets it. A kept range's radar going away (a failed reload) brings Reports only back.
 		private void OnRadarChanged(object? sender, PropertyChangedEventArgs e)
 		{
 			if (_first is null) return;
-			if (e.PropertyName is nameof(RadarViewModel.IsPastEventMode) && !_radar.IsPastEventMode
-				|| e.PropertyName is nameof(RadarViewModel.HasLoadedReplayWindow) && _radar.HasLoadedReplayWindow)
+			if (e.PropertyName is nameof(RadarViewModel.IsPastEventMode) && !_radar.IsPastEventMode)
+			{
+				Clear();
+				return;
+			}
+			if (e.PropertyName is not nameof(RadarViewModel.HasLoadedReplayWindow)) return;
+			if (!_radar.HasLoadedReplayWindow)
+			{
+				// The site switch inside a kept load clears the old window first; only a settled change is shown.
+				if (!_keepNext && _keptWindow is not null) Raise();
+				return;
+			}
+			var window = (_radar.LoadedReplayStartUtc, _radar.LoadedReplayEndUtc);
+			if (_keepNext)
+			{
+				_keepNext = false;
+				_keptWindow = window;
+				Raise();
+			}
+			else if (_keptWindow == window)
+			{
+				Raise();
+			}
+			else
 			{
 				Clear();
 			}
@@ -142,6 +200,11 @@ namespace Anvil.ViewModels
 		private void Raise()
 		{
 			OnPropertyChanged(nameof(IsReportsOnly));
+			OnPropertyChanged(nameof(HasRange));
+			OnPropertyChanged(nameof(RangeFirstDay));
+			OnPropertyChanged(nameof(RangeLastDay));
+			OnPropertyChanged(nameof(IsRangeUnderRadar));
+			OnPropertyChanged(nameof(KeptRangeText));
 			OnPropertyChanged(nameof(FirstDay));
 			OnPropertyChanged(nameof(LastDay));
 			OnPropertyChanged(nameof(StartUtc));

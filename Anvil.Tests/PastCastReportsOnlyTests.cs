@@ -245,5 +245,134 @@ namespace Anvil.Tests
 		{
 			Assert.Equal("reports-v2-range-20240503-20240509.geojson", StormReportService.RangeCacheName(May3, May3.AddDays(6)));
 		}
+
+		// ===== Step 2: "Load radar here" on a report's card =====
+
+		private static void SetPickers(RadarViewModel radar, int hour)
+		{
+			radar.PastEventDate = new DateTimeOffset(2024, 5, 6, 0, 0, 0, TimeZoneInfo.Local.GetUtcOffset(new DateTime(2024, 5, 6)));
+			radar.PastEventTime = new TimeSpan(hour, 0, 0);
+			radar.PastEventDurationIndex = 3;
+		}
+
+		[Fact]
+		public async Task AKeptLoad_KeepsTheRange_UnderTheRadar()
+		{
+			var radar = NewRadar();
+			var span = new PastCastSpan(radar);
+			span.LoadReportsOnly(May3, May3.AddDays(6));
+			SetPickers(radar, 17);
+
+			span.KeepRangeThroughNextRadarLoad();
+			Assert.True(await radar.LoadSelectedPastEventAsync());
+
+			Assert.False(span.IsReportsOnly); // the radar is loaded: the rows and the alerts follow it
+			Assert.True(span.HasRange);
+			Assert.True(span.IsRangeUnderRadar);
+			Assert.Equal(May3, span.RangeFirstDay);
+			Assert.Equal(May3.AddDays(6), span.RangeLastDay);
+			Assert.Null(span.FirstDay);
+			Assert.Equal(radar.LoadedReplayStartUtc, span.StartUtc);
+			Assert.Equal("Radar + reports", span.ModeText);
+			Assert.StartsWith("Reports ", span.KeptRangeText);
+			Assert.Equal(string.Empty, span.RadarHint);
+		}
+
+		[Fact]
+		public async Task AKeptRange_SurvivesTheSameWindowAgain_AndGoesWithAnotherWindow()
+		{
+			var radar = NewRadar();
+			var span = new PastCastSpan(radar);
+			span.LoadReportsOnly(May3, May3.AddDays(6));
+			SetPickers(radar, 17);
+			span.KeepRangeThroughNextRadarLoad();
+			Assert.True(await radar.LoadSelectedPastEventAsync());
+
+			// The same window loads again (another site clicked on the map): kept.
+			Assert.True(await radar.LoadSelectedPastEventAsync());
+			Assert.True(span.HasRange);
+
+			// A different window (Change timeframe): the radar wins, the range goes.
+			SetPickers(radar, 20);
+			Assert.True(await radar.LoadSelectedPastEventAsync());
+			Assert.False(span.HasRange);
+			Assert.Equal(string.Empty, span.KeptRangeText);
+		}
+
+		[Fact]
+		public async Task ACancelledKeep_LetsTheNextLoadReplaceTheRange()
+		{
+			var radar = NewRadar();
+			var span = new PastCastSpan(radar);
+			span.LoadReportsOnly(May3, May3.AddDays(2));
+			span.KeepRangeThroughNextRadarLoad();
+			span.CancelKeepRange();
+			SetPickers(radar, 17);
+			Assert.True(await radar.LoadSelectedPastEventAsync());
+			Assert.False(span.HasRange);
+		}
+
+		[Fact]
+		public void TheRadarHint_PointsAtTheReportCard()
+		{
+			var span = new PastCastSpan(NewRadar());
+			span.LoadReportsOnly(May3, May3);
+			Assert.Contains("Load radar here", span.RadarHint);
+		}
+
+		[Theory]
+		[InlineData(14, 14, 13, 0)]  // 13:14 rounds to 13:00
+		[InlineData(14, 50, 14, 0)]  // 13:50 rounds to 14:00
+		[InlineData(0, 20, 23, 30)]  // crosses back over midnight UTC
+		public void ReportRadarWindow_IsTwoHours_CentredOnTheReport_OnTheHalfHour(int h, int m, int startH, int startM)
+		{
+			var report = new DateTimeOffset(2024, 5, 6, h, m, 0, TimeSpan.Zero);
+			var (start, index) = MapViewModel.ReportRadarWindow(report);
+			Assert.Equal(startH, start.UtcDateTime.Hour);
+			Assert.Equal(startM, start.UtcDateTime.Minute);
+			Assert.Equal(120, Minutes[index]);
+			Assert.InRange(report, start, start.AddMinutes(120));
+		}
+
+		[Fact]
+		public void NearestRadar_PicksTheClosestWorkingWsr88d()
+		{
+			var when = new DateTimeOffset(2024, 5, 6, 20, 0, 0, TimeSpan.Zero);
+			var options = new[]
+			{
+				new RadarOption("None", null),
+				new RadarOption("KTLX", new RadarSite("KTLX", "Oklahoma City", 35.333, -97.278)),
+				new RadarOption("KINX", new RadarSite("KINX", "Tulsa", 36.175, -95.564)),
+				new RadarOption("TOKC", new RadarSite("TOKC", "TDWR OKC", 35.276, -97.510, RadarSiteClass.Tdwr)),
+				new RadarOption("KOLD", new RadarSite("KOLD", "Retired", 35.30, -97.40, RetiredOn: new DateOnly(2010, 1, 1))),
+			};
+			// Moore, OK: the TDWR and the retired site are closer, but only a working WSR-88D is picked.
+			Assert.Equal("KTLX", MapViewModel.NearestRadar(options, 35.34, -97.49, when)?.Site?.Id);
+		}
+
+		[Fact]
+		public void Draft_PresetRadarWindow_OpensOnRadarAtThatDayAndTime()
+		{
+			var draft = Draft(new DateOnly(2020, 1, 1));
+			draft.PresetRange(May3, May3.AddDays(6));
+			draft.PresetShow(true);
+			draft.PresetRadarWindow(new DateOnly(2024, 5, 6), 13 * 60 + 30, 3);
+
+			Assert.True(draft.IsRadar);
+			Assert.Equal(new DateOnly(2024, 5, 6), draft.Date);
+			Assert.Equal(13 * 60 + 30, draft.StartMinutes);
+			Assert.Equal(120, draft.DurationMinutes);
+			Assert.Equal(May3, draft.RangeFirst); // the range is still there for the switch
+		}
+
+		[Fact]
+		public void MomentOf_ReadsTheReportsOwnDay()
+		{
+			var withDay = new Dictionary<string, object> { ["kind"] = "torn", ["time"] = "2014", ["day"] = "2024-05-06" };
+			Assert.Equal(new DateTimeOffset(2024, 5, 6, 20, 14, 0, TimeSpan.Zero), StormReportPopup.MomentOf(withDay, May3));
+			var early = new Dictionary<string, object> { ["kind"] = "torn", ["time"] = "0130" };
+			Assert.Equal(new DateTimeOffset(2024, 5, 4, 1, 30, 0, TimeSpan.Zero), StormReportPopup.MomentOf(early, May3));
+			Assert.Null(StormReportPopup.MomentOf(early, null));
+		}
 	}
 }

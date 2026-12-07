@@ -33,6 +33,14 @@ namespace Anvil.Controls.Composites
 
 		private void OnCloseClick(object sender, RoutedEventArgs e) => CloseRequested?.Invoke(this, EventArgs.Empty);
 
+		// The action closes the card first (what it opens, such as the Timeframe window, takes over), then runs.
+		private void OnActionClick(object sender, RoutedEventArgs e)
+		{
+			var action = Popup?.Action;
+			CloseRequested?.Invoke(this, EventArgs.Empty);
+			action?.Invoke();
+		}
+
 		// The chip's colour is DATA (the feature's own colour on the map), so it comes from the popup, not a theme.
 		public Brush ChipBrush(string? hex) => new SolidColorBrush(ColorUtil.FromHex(hex));
 

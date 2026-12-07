@@ -10,6 +10,8 @@
        ├──────────────────────────────────────┤
        │ TORNADO CROSSED I-35 ...             │   body: scrolls past 120 px
        │ Source line                          │
+       ├──────────────────────────────────────┤
+       │ [ Load radar here ]                  │   action: only when the popup has one
        └─────────────────┬────────────────────┘
                          v   the tip: its point is the card's BottomCenter, where the host places the feature
 
@@ -100,6 +102,15 @@
                                    Text="{x:Bind Popup.Source, Mode=OneWay}"
                                    Visibility="{x:Bind Popup.HasSource, Mode=OneWay}"/>
                     </StackPanel>
+                </Border>
+
+                <!-- The one action, when the popup has one ("Load radar here" on a storm report in a Reports only range). -->
+                <Border BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0"
+                        Padding="14,8,14,10"
+                        Visibility="{x:Bind Popup.HasAction, Mode=OneWay}">
+                    <Button x:Name="MapPopupCardActionButton" Style="{StaticResource AccentButtonStyle}"
+                            Content="{x:Bind Popup.ActionText, Mode=OneWay}"
+                            Click="OnActionClick"/>
                 </Border>
             </StackPanel>
         </Border>

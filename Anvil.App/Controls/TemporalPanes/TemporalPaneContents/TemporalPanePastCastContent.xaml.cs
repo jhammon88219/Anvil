@@ -119,8 +119,11 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 			ViewModel?.SetLayerOrder(TemporalMode.Past, DragMoveLayerExpanderHost.LayerOrder);
 
 		// The header's subline: a Reports only range's long form ("Fri May 3 to Thu May 9, 2024"), else the loaded day.
-		public string HeaderSubtitle(string loadedDate, string rangeLong) =>
-			string.IsNullOrEmpty(rangeLong) ? loadedDate : rangeLong;
+		// Reports only: the range. Radar: its day, and the kept range after it when "Load radar here" kept one.
+		public string HeaderSubtitle(string loadedDate, string rangeLong, string keptRange) =>
+			!string.IsNullOrEmpty(rangeLong) ? rangeLong
+			: string.IsNullOrEmpty(keptRange) ? loadedDate
+			: $"{loadedDate} · {keptRange}";
 
 		public double HeaderSubtitleOpacity(bool loaded, bool reportsOnly) => PlaceholderOpacity(loaded || reportsOnly);
 

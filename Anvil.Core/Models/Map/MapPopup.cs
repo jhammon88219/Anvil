@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace Anvil.Models
@@ -28,6 +29,14 @@ namespace Anvil.Models
 		public bool HasBody => Body.Length > 0;
 
 		public bool HasSource => Source.Length > 0;
+
+		/// <summary>The card's one action button ("Load radar here" on a storm report in a Reports only range); empty for none.</summary>
+		public string ActionText { get; init; } = "";
+
+		/// <summary>What the action button does. The card closes first.</summary>
+		public Action? Action { get; init; }
+
+		public bool HasAction => ActionText.Length > 0 && Action is not null;
 	}
 
 	/// <summary>

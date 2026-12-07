@@ -139,6 +139,22 @@ namespace Anvil.ViewModels
 			Changed();
 		}
 
+		/// <summary>Opens on a radar window ("Load radar here" on a storm report's card): Show on Radar + reports, this
+		/// local day, start and length. The range, if one was preset, is kept for the switch.</summary>
+		public void PresetRadarWindow(DateOnly day, int startMinutes, int durationIndex)
+		{
+			day = day < _min ? _min : day > _max ? _max : day;
+			_year = day.Year;
+			_month = day.Month;
+			_wantedDay = day.Day;
+			_startMinutes = Math.Clamp(startMinutes, 0, DayMinutes - 1);
+			if (durationIndex >= 0 && durationIndex < _durations.Count) _durationIndex = durationIndex;
+			_isReportsOnly = false;
+			_awaitingEnd = false;
+			RelabelEnds();
+			Changed();
+		}
+
 		private readonly DateOnly _min;
 		private readonly DateOnly _max;
 		private readonly IReadOnlyList<int> _durations;

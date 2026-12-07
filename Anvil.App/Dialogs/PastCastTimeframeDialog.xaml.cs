@@ -57,16 +57,28 @@ namespace Anvil.Dialogs
 		/// written to the radar's pickers and the caller runs the load. <see cref="PastCastTimeframeLoad.ReportsOnly"/>: a
 		/// Reports only range was loaded here (no radar involved). <see cref="PastCastTimeframeLoad.None"/>: Cancel, or Load
 		/// on exactly what is already on the map (an archive day never changes, so there is nothing to fetch).</para></summary>
-		public static async Task<PastCastTimeframeLoad> ShowAsync(UIElement anchor, MapViewModel map, bool? showReportsOnly = null)
+		/// <param name="radarWindow">"Load radar here" on a storm report's card: open on this radar window instead (Show on
+		/// Radar + reports, the window's local day and start).</param>
+		public static async Task<PastCastTimeframeLoad> ShowAsync(UIElement anchor, MapViewModel map, bool? showReportsOnly = null,
+			(DateTimeOffset StartUtc, int DurationIndex)? radarWindow = null)
 		{
 			var radar = map.Radar;
 			var draft = PastCastTimeframeDraft.From(radar);
-			if (map.PastCast.FirstDay is { } first && map.PastCast.LastDay is { } last)
+			// A held range (alone, or kept under radar) is preset so the switch to Reports only shows it.
+			if (map.PastCast.RangeFirstDay is { } first && map.PastCast.RangeLastDay is { } last)
 			{
+				var (day, start, length) = (draft.Date, draft.StartMinutes, draft.DurationIndex);
 				draft.PresetRange(first, last);
-				draft.PresetShow(true);
+				// Radar loaded over the range: the window still opens on the radar's own day.
+				if (!map.PastCast.IsReportsOnly) draft.PresetRadarWindow(day, start, length);
+				else draft.PresetShow(true);
 			}
 			if (showReportsOnly is { } preset) draft.PresetShow(preset);
+			if (radarWindow is { } window)
+			{
+				var local = window.StartUtc.ToLocalTime();
+				draft.PresetRadarWindow(new DateOnly(local.Year, local.Month, local.Day), local.Hour * 60 + local.Minute, window.DurationIndex);
+			}
 
 			var dialog = new PastCastTimeframeDialog(draft) { XamlRoot = anchor.XamlRoot };
 			if (await dialog.ShowAsync() != ContentDialogResult.Primary) return PastCastTimeframeLoad.None;

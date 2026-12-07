@@ -1380,6 +1380,52 @@ namespace Anvil.ViewModels
 			PastCast.LoadReportsOnly(first, last);
 		}
 
+		// ===== "Load radar here" on a storm report's card (Reports only step 2, the user's call, 2026-12-07) =====
+
+		/// <summary>How long the window "Load radar here" opens on, in minutes.</summary>
+		public const int ReportRadarMinutes = 120;
+
+		/// <summary>Whether a storm report's card offers "Load radar here": PastCast is holding a Reports only range.</summary>
+		public bool CanLoadRadarAtReport => PastCast.HasRange;
+
+		/// <summary>The window "Load radar here" opens on for a report at <paramref name="reportUtc"/>: two hours centred on
+		/// it, the start rounded to the nearest half hour (the Timeframe window's step). Its length index is the radar's.</summary>
+		public static (DateTimeOffset StartUtc, int DurationIndex) ReportRadarWindow(DateTimeOffset reportUtc)
+		{
+			var step = TimeSpan.FromMinutes(PastCastTimeframeDraft.StepMinutes).Ticks;
+			var start = reportUtc.UtcTicks - TimeSpan.FromMinutes(ReportRadarMinutes / 2).Ticks;
+			var snapped = new DateTimeOffset((start + step / 2) / step * step, TimeSpan.Zero);
+			return (snapped, Array.IndexOf(RadarViewModel.PastEventMinutesByIndex, ReportRadarMinutes));
+		}
+
+		/// <summary>The working WSR-88D nearest a report (research radars and TDWRs left out, a site retired before
+		/// <paramref name="whenUtc"/> too), or null when the list has none.</summary>
+		public RadarOption? NearestRadarAt(double latitude, double longitude, DateTimeOffset whenUtc) =>
+			NearestRadar(Radar.RadarOptions, latitude, longitude, whenUtc);
+
+		internal static RadarOption? NearestRadar(IEnumerable<RadarOption> options, double latitude, double longitude, DateTimeOffset whenUtc) =>
+			options
+				.Where(o => o.Site is { Class: RadarSiteClass.Operational } s && RadarSiteEra.IsInEra(s, whenUtc))
+				.MinBy(o => StormCellTracks.DistanceKm(latitude, longitude, o.Site!.Latitude, o.Site.Longitude));
+
+		/// <summary>The Timeframe window's Load, from "Load radar here": the pickers already hold the window. Selects
+		/// <paramref name="site"/> and loads it, and the Reports only range stays (storm reports keep the whole range;
+		/// the rest follow the radar). A load that doesn't land leaves Reports only as it was.</summary>
+		public async Task<bool> LoadRadarAtReportAsync(RadarOption? site)
+		{
+			PastCast.KeepRangeThroughNextRadarLoad();
+			var ok = false;
+			try
+			{
+				ok = await Radar.LoadReplayAtSiteAsync(site);
+			}
+			finally
+			{
+				if (!ok) PastCast.CancelKeepRange();
+			}
+			return ok;
+		}
+
 		// A section's header checkbox ticks all unless all are ticked, then clears; two presses reach any state.
 		private static void SetAllShown(Func<bool?> all, Action toggle, bool on)
 		{
