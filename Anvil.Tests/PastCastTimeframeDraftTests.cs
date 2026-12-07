@@ -98,6 +98,15 @@ namespace Anvil.Tests
 		}
 
 		[Fact]
+		public void StartTimesComeInHalfHours()
+		{
+			var d = Draft(new DateOnly(2024, 5, 6));
+			Assert.Equal(48, d.StartOptions.Count);
+			d.MoveStartTo(10.0 / 24 + 20.0 / PastCastTimeframeDraft.DayMinutes); // 10:20 AM
+			Assert.Equal(10 * 60 + 30, d.StartMinutes);
+		}
+
+		[Fact]
 		public void AnOffGridStartIsKeptExactly()
 		{
 			var d = Draft(new DateOnly(2024, 5, 6), start: 22 * 60 + 32);

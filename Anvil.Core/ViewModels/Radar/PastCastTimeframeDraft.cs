@@ -24,8 +24,9 @@ namespace Anvil.ViewModels
 	/// </remarks>
 	public sealed class PastCastTimeframeDraft : ObservableObject
 	{
-		/// <summary>The start time's step, in minutes (the drag and the Start list both snap to it).</summary>
-		public const int StepMinutes = 5;
+		/// <summary>The start time's step, in minutes (the drag and the Start list both snap to it). Half hours: the
+		/// user's call, 2026-12-07 (5-minute steps made a 288-row list for no gain).</summary>
+		public const int StepMinutes = 30;
 
 		/// <summary>Minutes in a day: the day strip's whole width.</summary>
 		public const int DayMinutes = 24 * 60;
@@ -65,8 +66,8 @@ namespace Anvil.ViewModels
 			YearOptions = Enumerable.Range(_min.Year, _max.Year - _min.Year + 1)
 				.Select(y => y.ToString(CultureInfo.InvariantCulture)).ToList();
 			MonthOptions = Enumerable.Range(1, 12).Select(m => CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(m)).ToList();
-			StartOptions = Enumerable.Range(0, DayMinutes / StepMinutes).Select(i => ClockText(i * StepMinutes)).ToList();
-			HourLabels = Enumerable.Range(0, 6).Select(i => ClockText(i * 4 * 60)).ToList();
+			StartOptions = Enumerable.Range(0, DayMinutes / StepMinutes).Select(i => Clock(i * StepMinutes)).ToList();
+			HourLabels = Enumerable.Range(0, 6).Select(i => Clock(i * 4 * 60)).ToList();
 			EndChoices = _durations.Select(_ => new PastCastTimeframeEndChoice()).ToList();
 			RelabelEnds();
 		}
@@ -92,10 +93,10 @@ namespace Anvil.ViewModels
 		public IReadOnlyList<string> MonthOptions { get; }
 
 		/// <summary>Every start time of the day, one per <see cref="StepMinutes"/>.</summary>
-		public IReadOnlyList<string> StartOptions { get; }
+		public IReadOnlyList<PastCastClockTime> StartOptions { get; }
 
 		/// <summary>The day strip's marks: midnight and every 4 hours after it (six, evenly spaced).</summary>
-		public IReadOnlyList<string> HourLabels { get; }
+		public IReadOnlyList<PastCastClockTime> HourLabels { get; }
 
 		/// <summary>One End choice per window length. The LIST never changes; each choice's label follows the start time,
 		/// so the End box keeps its pick when the start moves.</summary>
@@ -185,7 +186,7 @@ namespace Anvil.ViewModels
 
 		// ===== The times =====
 
-		/// <summary>The start, in minutes after local midnight. Kept exact (a saved event may start off the 5-minute grid).</summary>
+		/// <summary>The start, in minutes after local midnight. Kept exact (a saved event may start off the half-hour grid).</summary>
 		public int StartMinutes
 		{
 			get => _startMinutes;
@@ -287,31 +288,57 @@ namespace Anvil.ViewModels
 			for (var i = 0; i < EndChoices.Count; i++)
 			{
 				var end = _startMinutes + _durations[i];
-				EndChoices[i].Label = $"{ClockText(end % DayMinutes)}{(end >= DayMinutes ? " next day" : string.Empty)} · {_durationLabels[i]}";
+				EndChoices[i].Set(Clock(end % DayMinutes), $"{(end >= DayMinutes ? " next day" : string.Empty)} · {_durationLabels[i]}");
 			}
 		}
 
 		// A time of day as the user's clock shows it ("10:30 PM" or "22:30"). The window is in LOCAL time whatever the
 		// zone setting, so this never adds a "Z".
-		private string ClockText(int minutes)
+		private string ClockText(int minutes) => Clock(minutes).ToString();
+
+		// The same, in two parts, so the window can tint AM / PM (empty on a 24-hour clock).
+		private PastCastClockTime Clock(int minutes)
 		{
 			var t = DateTime.Today.AddMinutes(minutes);
 			return _units.Is24Hour
-				? t.ToString("HH:mm", CultureInfo.CurrentCulture)
-				: t.ToString("h:mm tt", CultureInfo.CurrentCulture);
+				? new PastCastClockTime(t.ToString("HH:mm", CultureInfo.CurrentCulture), string.Empty)
+				: new PastCastClockTime(t.ToString("h:mm", CultureInfo.CurrentCulture), t.ToString("tt", CultureInfo.CurrentCulture));
 		}
 	}
 
-	/// <summary>One End choice in the Timeframe window: its label moves with the start time; the choice itself (a window
+	/// <summary>A time of day in two parts: "10:30" and "PM" (the Timeframe window tints the second). On a 24-hour clock
+	/// <see cref="Meridiem"/> is empty.</summary>
+	public sealed record PastCastClockTime(string Time, string Meridiem)
+	{
+		/// <summary>" PM" with its space, or empty: what follows <see cref="Time"/> on screen.</summary>
+		public string MeridiemText => Meridiem.Length == 0 ? string.Empty : " " + Meridiem;
+
+		public override string ToString() => Time + MeridiemText;
+	}
+
+	/// <summary>One End choice in the Timeframe window: its time moves with the start time; the choice itself (a window
 	/// length) does not.</summary>
 	public sealed class PastCastTimeframeEndChoice : ObservableObject
 	{
-		private string _label = string.Empty;
+		private PastCastClockTime _clock = new(string.Empty, string.Empty);
+		private string _rest = string.Empty;
 
-		public string Label
+		/// <summary>The end time.</summary>
+		public PastCastClockTime Clock => _clock;
+
+		/// <summary>What follows the end time: " next day · 2h".</summary>
+		public string Rest => _rest;
+
+		/// <summary>The whole label, "12:30 AM next day · 2h".</summary>
+		public string Label => _clock + _rest;
+
+		internal void Set(PastCastClockTime clock, string rest)
 		{
-			get => _label;
-			set => SetProperty(ref _label, value);
+			_clock = clock;
+			_rest = rest;
+			OnPropertyChanged(nameof(Clock));
+			OnPropertyChanged(nameof(Rest));
+			OnPropertyChanged(nameof(Label));
 		}
 	}
 

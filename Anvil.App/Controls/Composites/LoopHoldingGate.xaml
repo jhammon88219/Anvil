@@ -20,15 +20,20 @@
        │   │              KTLX · Mon May 3, 1999 · 6:00 PM–8:00 PM           │     │   INK on its deep shade; 40 px
        │   ╰─────────────────────────────────────────────────────────────────╯     │   picture + words CENTRED as one
        │                              ↕ 22                                         │   group. Title ONE line (a long one
-       │        This is raw radar data, not a video. A radar sends a new scan …    │   grows the band, the bars never
-       │                              ↕ 28                                         │   move); site line WHITE, centred.
-       │                                                                           │ ← WHY (WhyText), 17 pt, WHITE, 400
+       │                                                                           │   grows the band, the bars never
+       │                                                                           │   move); site line WHITE, centred.
+       │                                                                           │   (No why line since 2026-12-07.)
        │    22 / 28   ▐█▌▐█▌▐█▌▐█▌▐▄▌▐▃▌▐ ▌▐▂▌▐ ▌▐ ▌▐ ▌▐ ▌▐ ▌▐ ▌▐ ▌▐ ▌▐ ▌▐ ▌      │ ← BARS, layout C+E: two
        │    downloaded 6:35 PM scan · 2.1 of 4.3 MB           12 at once · 61 MB   │   Primitives/LoopLoadProgressBar,
        │                              ↕ 22                                         │   560 wide, a cell per frame
        │    14 / 28   ▐█▌▐█▌▐█▌▐█▌▐█▌▐█▌▐▄▌▐█▌▐▃▌▐ ▌▐ ▌▐ ▌▐ ▌▐ ▌▐ ▌▐ ▌▐ ▌▐ ▌      │   (grey = download bytes,
        │    built     6:30 PM scan · Decoding                  3 at once · 45%     │   blue = build steps)
-       │                              ↕ 100 px                                     │
+       │                              ↕ 30                                         │
+       │    What's taking the time / About 20 s left    (option B, 2026-12-07)     │ ← live reasons, loading only:
+       │    Downloading   212 MB so far, at your 10.6 MB/s       [Slowest step]    │   Downloading / Scan size /
+       │    Scan size     4.3 MB each, from NOAA's archive       12 from cache     │   Building, the pill on the
+       │    Building      3 frames at a time on your computer    Keeping up        │   slower of the two steps
+       │                              ↕ 40 px                                      │
        │                             [ Cancel load ]                               │
        │                              dark red fill                                │
        └───────────────────────────────────────────────────────────────────────────┘
@@ -55,6 +60,16 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:prim="using:Anvil.Controls.Primitives"
              mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <!-- The "Slowest step" pill in What's taking the time: light fill, dark ink (a literal, like every colour here). -->
+        <Style x:Key="LoopHoldingGateSlowestPill" TargetType="Border">
+            <Setter Property="Padding" Value="8,2"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Background" Value="#FFE8EAED"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+    </UserControl.Resources>
 
     <!-- Background = the FROSTING: acrylic blur with the DIM (78% near-black) as its tint. See the header. -->
     <Grid x:Name="Root" RequestedTheme="Dark" Opacity="0" IsHitTestVisible="False">
@@ -123,9 +138,8 @@
                     </Grid>
                 </Border>
 
-                <!-- THE WHY LINE (the user's call, 2026-10-02): why a loop takes time. Under the band since 2026-10-04. -->
-                <TextBlock Text="{x:Bind ViewModel.Why}" FontSize="{StaticResource BodyLargeFontSize}" LineHeight="{StaticResource BodyLargeLineHeight}" TextWrapping="Wrap" Width="400"
-                           TextAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,28" Foreground="#FFFFFFFF"/>
+                <!-- (The fixed why line that sat here is gone, 2026-12-07: option B's live "What's taking the time"
+                     panel under the bars says it with this load's own numbers.) -->
 
                 <!-- THE BARS (layout C+E, the user's call 2026-10-04): Primitives/LoopLoadProgressBar — a big count
                      beside one cell per frame, each filled by how far THAT frame has got (RadarViewModel
@@ -144,6 +158,58 @@
                                           Caption="{x:Bind ViewModel.BuildCaption, Mode=OneWay}"
                                           Detail="{x:Bind ViewModel.BuildDetail, Mode=OneWay}"/>
 
+                <!-- WHAT'S TAKING THE TIME (option B, the user's call 2026-12-07): live reasons for the wait, while
+                     loading only. Label | this load's numbers | a note, or the "Slowest step" pill on the slower of
+                     downloading and building. Wording and numbers: LoopHoldingGateViewModel.UpdateReasons. -->
+                <Border Width="560" Margin="0,30,0,0" Padding="16,14" CornerRadius="8" Background="#0FE8EAED"
+                        Visibility="{x:Bind ViewModel.IsActionsShown, Mode=OneWay}">
+                    <StackPanel Spacing="10">
+                        <StackPanel HorizontalAlignment="Center" Spacing="2" Margin="0,0,0,4">
+                            <TextBlock Text="What's taking the time" FontSize="{StaticResource BodyLargeFontSize}" FontWeight="SemiBold"
+                                       HorizontalAlignment="Center" Foreground="#FFE8EAED"/>
+                            <TextBlock Text="{x:Bind ViewModel.TimeLeftText, Mode=OneWay}" FontSize="{StaticResource CaptionFontSize}"
+                                       HorizontalAlignment="Center" Foreground="#FFA6AEB8"/>
+                        </StackPanel>
+                        <Grid ColumnSpacing="18" RowSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Text="Downloading" FontWeight="SemiBold" Foreground="#FFFFFFFF" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.DownloadReason, Mode=OneWay}" Foreground="#FFFFFFFF"
+                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                            <Border Grid.Column="2" Style="{StaticResource LoopHoldingGateSlowestPill}"
+                                    Visibility="{x:Bind ViewModel.IsDownloadSlowest, Mode=OneWay}">
+                                <TextBlock Text="Slowest step" FontSize="{StaticResource CaptionFontSize}" FontWeight="SemiBold" Foreground="#FF14181E"/>
+                            </Border>
+
+                            <TextBlock Grid.Row="1" Text="Scan size" Foreground="#FFA6AEB8" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{x:Bind ViewModel.ScanSizeReason, Mode=OneWay}" Foreground="#FFC9D1DB"
+                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="1" Grid.Column="2" Text="{x:Bind ViewModel.ScanSizeNote, Mode=OneWay}"
+                                       FontSize="{StaticResource CaptionFontSize}" Foreground="#FFA6AEB8" VerticalAlignment="Center"/>
+
+                            <TextBlock Grid.Row="2" Text="Building" Foreground="#FFA6AEB8" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="2" Grid.Column="1" Text="{x:Bind ViewModel.BuildReason, Mode=OneWay}" Foreground="#FFC9D1DB"
+                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="2" Grid.Column="2" Text="{x:Bind ViewModel.BuildNote, Mode=OneWay}"
+                                       FontSize="{StaticResource CaptionFontSize}" Foreground="#FFA6AEB8" VerticalAlignment="Center"
+                                       Visibility="{x:Bind ViewModel.IsBuildNoteShown, Mode=OneWay}"/>
+                            <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource LoopHoldingGateSlowestPill}"
+                                    Visibility="{x:Bind ViewModel.IsBuildSlowest, Mode=OneWay}">
+                                <TextBlock Text="Slowest step" FontSize="{StaticResource CaptionFontSize}" FontWeight="SemiBold" Foreground="#FF14181E"/>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
                 <!-- THE LOAD'S TIME, Ready only: "That took 2 minutes and 14 seconds to load." — Begin → last frame built
                      (the same clock the load-time log records). -->
                 <TextBlock Text="{x:Bind ViewModel.ElapsedText, Mode=OneWay}" FontSize="{StaticResource BodyFontSize}" Margin="0,18,0,0"
@@ -151,8 +217,9 @@
                            Visibility="{x:Bind ViewModel.IsReadyShown, Mode=OneWay}"/>
             </StackPanel>
 
-            <!-- The 100 px between the information and the actions (the user's spec). -->
-            <Border Height="100" Visibility="{x:Bind SpacerShown(ViewModel.IsActionsShown, ViewModel.IsReadyShown), Mode=OneWay}"/>
+            <!-- The 40 px between the information and the actions (option B, 2026-12-07; it was 100 before the
+                 reasons panel took the space). -->
+            <Border Height="40" Visibility="{x:Bind SpacerShown(ViewModel.IsActionsShown, ViewModel.IsReadyShown), Mode=OneWay}"/>
 
             <!-- READY: the loop is built; the screen WAITS for this press (the user's call, 2026-10-02 — someone reading
                  the why line isn't yanked onto the map). "View event" for a chosen event, "View loop" otherwise. -->

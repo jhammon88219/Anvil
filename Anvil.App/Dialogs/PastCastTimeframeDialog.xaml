@@ -78,12 +78,23 @@
             <TextBlock Text="{x:Bind}" HorizontalAlignment="Center" VerticalAlignment="Center"
                        Style="{StaticResource CaptionTextStyle}" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
         </DataTemplate>
-        <DataTemplate x:Key="PastCastTimeframeDialogHourMark" x:DataType="x:String">
-            <TextBlock Text="{x:Bind}" Margin="4,0,0,0" Style="{StaticResource CaptionTextStyle}"
-                       Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+        <!-- Times: the AM / PM part is tinted (the user's call, 2026-12-07) so morning and evening read apart at a
+             glance. On a 24-hour clock that part is empty. -->
+        <DataTemplate x:Key="PastCastTimeframeDialogHourMark" x:DataType="vm:PastCastClockTime">
+            <TextBlock Margin="4,0,0,0" Style="{StaticResource CaptionTextStyle}"
+                       Foreground="{ThemeResource TextFillColorTertiaryBrush}">
+                <Run Text="{x:Bind Time}"/><Run Text="{x:Bind MeridiemText}" Foreground="{ThemeResource AccentTextFillColorTertiaryBrush}"/>
+            </TextBlock>
+        </DataTemplate>
+        <DataTemplate x:Key="PastCastTimeframeDialogStartTime" x:DataType="vm:PastCastClockTime">
+            <TextBlock Typography.NumeralAlignment="Tabular">
+                <Run Text="{x:Bind Time}"/><Run Text="{x:Bind MeridiemText}" Foreground="{ThemeResource AccentTextFillColorSecondaryBrush}"/>
+            </TextBlock>
         </DataTemplate>
         <DataTemplate x:Key="PastCastTimeframeDialogEndChoice" x:DataType="vm:PastCastTimeframeEndChoice">
-            <TextBlock Text="{x:Bind Label, Mode=OneWay}"/>
+            <TextBlock Typography.NumeralAlignment="Tabular">
+                <Run Text="{x:Bind Clock.Time, Mode=OneWay}"/><Run Text="{x:Bind Clock.MeridiemText, Mode=OneWay}" Foreground="{ThemeResource AccentTextFillColorSecondaryBrush}"/><Run Text="{x:Bind Rest, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+            </TextBlock>
         </DataTemplate>
     </ContentDialog.Resources>
 
@@ -189,6 +200,7 @@
                         <TextBlock Text="Start" Style="{StaticResource SettingsFieldLabelStyle}"/>
                         <ComboBox x:Name="PastCastTimeframeDialogStart" HorizontalAlignment="Stretch" MaxDropDownHeight="360"
                                   ItemsSource="{x:Bind Draft.StartOptions}"
+                                  ItemTemplate="{StaticResource PastCastTimeframeDialogStartTime}"
                                   SelectedIndex="{x:Bind Draft.StartIndex, Mode=TwoWay}"/>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="4">

@@ -30,11 +30,13 @@ namespace Anvil.ViewModels
 	/// (docs/performance-measurement.md). The gate turns that into an honest wait: real counts and a Cancel.
 	/// The user's call: EVERY PastCast load is held, even light ones.
 	/// ⚠️ TRUTH ONLY: the counts are the engine's (frames whose volume arrived; scrubber cells lit), never a
-	/// timer or an estimate. The engine pushes them through <see cref="Report"/>.
+	/// timer or an estimate. The engine pushes them through <see cref="Report"/>. The one exception is
+	/// <see cref="TimeLeftText"/> (loading screen option B, the user's call 2026-12-07): it is worked out from rates
+	/// measured during THIS load, says "About", and stays "Measuring" until there is enough to go on.
 	/// ⚠️ NO WAY PAST THE GATE BUT CANCEL (the user's call, 2026-10-10): the "Use the map" escape + its confirm, the
 	/// bar's "Loading the loop" readout that carried an escaped load ("Hold the map again"), the "Don't hold future
 	/// loads" box and AppSettings.HoldPastCastLoads were all REMOVED. Don't re-add any of them.
-	/// ⚠️ READY WAITS FOR THE PRESS (the user's call, 2026-10-02): someone reading <see cref="WhyText"/> isn't yanked
+	/// ⚠️ READY WAITS FOR THE PRESS (the user's call, 2026-10-02): someone reading the screen isn't yanked
 	/// onto the map. But only a screen that was SEEN waits: a load finishing inside <see cref="FadeInDelayMs"/> (a
 	/// cached replay) never showed the gate, so it just releases.
 	/// </remarks>
@@ -47,12 +49,6 @@ namespace Anvil.ViewModels
 		/// <summary>The dim AND the blur start this long after the gate goes up, so a load that finishes inside it
 		/// (a cached replay, well under a second) never visibly frosts. Input is gated at once regardless.</summary>
 		public const int FadeInDelayMs = 250;
-
-		/// <summary>Why a loop takes time — the line above everything (three drafts combined, the user's call 2026-10-02).</summary>
-		public const string WhyText =
-			"This is raw radar data, not a video. A radar sends a new scan every 4–6 minutes, so two hours is about 25 scans. "
-			+ "Each one is a few megabytes, downloaded from NOAA's archive and drawn here on your computer, one frame at a time. "
-			+ "Longer timeframes mean more frames.";
 
 		/// <summary>The clock the "was the screen seen" test reads (ms). Swappable for tests.</summary>
 		internal Func<long> NowMs { get; set; } = () => Environment.TickCount64;
@@ -141,9 +137,6 @@ namespace Anvil.ViewModels
 
 		/// <summary>The Ready screen's one button.</summary>
 		public string ReadyButtonText => _eventName is null ? "View loop" : "View event";
-
-		/// <summary>The why line (bound by the gate; wording lives here).</summary>
-		public string Why => WhyText;
 
 		/// <summary>The chosen saved event's id (the log's), pushed with <see cref="EventName"/>; null for your own timeframe.</summary>
 		public string? EventId { get; set; }
@@ -329,6 +322,104 @@ namespace Anvil.ViewModels
 				v => BuildCaption = v, nameof(BuildCaption));
 			SetText(decoding > 0 ? $"{decoding} at once · {share:0%}" : $"{share:0%}", BuildDetail,
 				v => BuildDetail = v, nameof(BuildDetail));
+			UpdateReasons(decoding);
+		}
+
+		// ── WHAT'S TAKING THE TIME (loading screen option B, the user's call 2026-12-07) ─────────────────────────
+		// Three rows, live: the download (bytes so far and the measured speed), the scan size (the average network
+		// frame of THIS load, and how many came from the cache) and the building (frames at a time, and whether it keeps
+		// up with the downloads). The slower of downloading and building wears the "Slowest step" pill.
+
+		/// <summary>"About 20 s left" / "About 3 min left", or "Measuring…" until both rates are known.</summary>
+		public string TimeLeftText { get; private set; } = string.Empty;
+		/// <summary>"212 MB so far, at your 10.6 MB/s" / "All 362 MB in, at your 10.6 MB/s" / "Nothing to download: every scan was cached".</summary>
+		public string DownloadReason { get; private set; } = string.Empty;
+		/// <summary>"4.3 MB each, from NOAA's archive" (the average network frame), or "Read from your cache".</summary>
+		public string ScanSizeReason { get; private set; } = string.Empty;
+		/// <summary>"12 from your cache", or empty.</summary>
+		public string ScanSizeNote { get; private set; } = string.Empty;
+		/// <summary>"3 frames at a time on your computer".</summary>
+		public string BuildReason { get; private set; } = string.Empty;
+		/// <summary>"Keeping up" / "6 waiting".</summary>
+		public string BuildNote { get; private set; } = string.Empty;
+		/// <summary>Downloading is the slow step (the pill sits on its row).</summary>
+		public bool IsDownloadSlowest { get; private set; }
+		/// <summary>Building is the slow step (the pill sits on its row, in place of <see cref="BuildNote"/>).</summary>
+		public bool IsBuildSlowest { get; private set; }
+		/// <summary>The Building row's note shows when the pill doesn't.</summary>
+		public bool IsBuildNoteShown => !IsBuildSlowest;
+
+		// Below these the rates are noise: no time-left yet.
+		private const long MeasureAfterMs = 2_000;
+		private const int WaitingThreshold = 2;
+
+		private void UpdateReasons(int decoding)
+		{
+			var now = NowMs();
+			var elapsedMs = Math.Max(1, now - _beganMs);
+			var bytes = Math.Max(0, TotalBytes() - _bytesAtBegin);
+			var mbPerSec = bytes / 1_000_000.0 / (elapsedMs / 1000.0);
+			var network = _sources.Values.Where(f => f.Source == RadarVolumeSource.Network).ToList();
+			var cached = _sources.Count - network.Count;
+			var avgBytes = network.Count > 0 ? network.Average(f => (double)f.Bytes) : 0;
+			var allIn = _total > 0 && _downloaded >= _total;
+
+			DownloadReason = bytes == 0 && allIn
+				? "Nothing to download: every scan was cached"
+				: allIn
+					? $"All {Mb(bytes)} in, at your {Speed(mbPerSec)}"
+					: $"{Mb(bytes)} so far, at your {Speed(mbPerSec)}";
+			ScanSizeReason = network.Count > 0
+				? $"{Mb((long)avgBytes)} each, from NOAA's archive"
+				: cached > 0 ? "Read from your cache" : "Waiting for the first scan";
+			ScanSizeNote = cached > 0 && network.Count > 0 ? $"{cached} from your cache" : string.Empty;
+			BuildReason = decoding == 1 ? "1 frame at a time on your computer" : $"{Math.Max(decoding, 0)} frames at a time on your computer";
+
+			var waiting = Math.Max(0, _downloaded - _built - Math.Max(decoding, 0));
+			BuildNote = waiting > WaitingThreshold ? $"{waiting} waiting" : "Keeping up";
+
+			// Time left from THIS load's rates: the download's (remaining frames at the average size, at the measured
+			// speed) and the build's (frames built per second since the first one). The longer one is the wait.
+			double? downloadLeftS = allIn ? 0
+				: network.Count >= 2 && mbPerSec > 0 ? (_total - _downloaded) * avgBytes / 1_000_000.0 / mbPerSec
+				: network.Count == 0 && cached > 0 ? 0 : null;
+			double? buildLeftS = _built >= _total && _total > 0 ? 0
+				: _firstBuiltMs is { } first && _built >= 2 && now - first > 0
+					? (_total - _built) / (_built / ((now - first) / 1000.0))
+					: null;
+			IsBuildSlowest = allIn || (downloadLeftS is { } dl && buildLeftS is { } bl ? bl > dl : waiting > WaitingThreshold);
+			IsDownloadSlowest = !IsBuildSlowest;
+			TimeLeftText = elapsedMs >= MeasureAfterMs && downloadLeftS is { } d && buildLeftS is { } b
+				? TimeLeft(Math.Max(d, b))
+				: "Measuring…";
+
+			OnPropertyChanged(nameof(TimeLeftText));
+			OnPropertyChanged(nameof(DownloadReason));
+			OnPropertyChanged(nameof(ScanSizeReason));
+			OnPropertyChanged(nameof(ScanSizeNote));
+			OnPropertyChanged(nameof(BuildReason));
+			OnPropertyChanged(nameof(BuildNote));
+			OnPropertyChanged(nameof(IsDownloadSlowest));
+			OnPropertyChanged(nameof(IsBuildSlowest));
+			OnPropertyChanged(nameof(IsBuildNoteShown));
+		}
+
+		private static string Mb(long bytes)
+		{
+			var mb = bytes / 1_000_000.0;
+			return mb.ToString(mb < 10 ? "0.0" : "0", CultureInfo.CurrentCulture) + " MB";
+		}
+
+		private static string Speed(double mbPerSec) =>
+			mbPerSec.ToString(mbPerSec < 10 ? "0.0" : "0", CultureInfo.CurrentCulture) + " MB/s";
+
+		/// <summary>"About 20 s left" (to 5 s), "About 3 min left", "Almost done".</summary>
+		internal static string TimeLeft(double seconds)
+		{
+			if (seconds < 5) return "Almost done";
+			if (seconds < 60) return $"About {Math.Max(5, (int)Math.Round(seconds / 5) * 5)} s left";
+			var minutes = (int)Math.Round(seconds / 60);
+			return minutes == 1 ? "About 1 min left" : $"About {minutes} min left";
 		}
 
 		private void SetText(string value, string current, Action<string> set, string name)
@@ -343,6 +434,14 @@ namespace Anvil.ViewModels
 		{
 			DownloadCells = BuildCells = Array.Empty<double>();
 			DownloadCaption = DownloadDetail = BuildCaption = BuildDetail = string.Empty;
+			TimeLeftText = "Measuring…";
+			DownloadReason = ScanSizeReason = ScanSizeNote = BuildReason = BuildNote = string.Empty;
+			IsDownloadSlowest = IsBuildSlowest = false;
+			foreach (var name in new[] { nameof(TimeLeftText), nameof(DownloadReason), nameof(ScanSizeReason), nameof(ScanSizeNote),
+				nameof(BuildReason), nameof(BuildNote), nameof(IsDownloadSlowest), nameof(IsBuildSlowest), nameof(IsBuildNoteShown) })
+			{
+				OnPropertyChanged(name);
+			}
 			OnPropertyChanged(nameof(DownloadCells));
 			OnPropertyChanged(nameof(BuildCells));
 			OnPropertyChanged(nameof(DownloadCaption));

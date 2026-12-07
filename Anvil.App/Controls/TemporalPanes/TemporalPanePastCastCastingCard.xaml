@@ -132,18 +132,24 @@
                         </StackPanel>
                     </StackPanel>
 
-                    <!-- THE CORNER: Clear once something is loaded; Load again under it after a cancelled or failed load. -->
-                    <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Top">
-                        <Button Content="Clear" MinWidth="84" MinHeight="32" HorizontalAlignment="Stretch"
-                                Visibility="{x:Bind ShownWhen(ViewModel.Radar.HasLoadedReplayWindow), Mode=OneWay}"
-                                Click="OnClearClick"
-                                ToolTipService.ToolTip="Clear the loaded timeframe or event (a timeframe you set keeps its date and time; an event's reset to now)"/>
+                    <!-- THE CORNER: Load again at the top (after a cancelled or failed load); Clear at the BOTTOM, its
+                         bottom edge level with the readout's last line (the user's call, 2026-12-07). -->
+                    <Grid Grid.Column="1" RowSpacing="6">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
                         <Button Content="Load again" MinWidth="84" MinHeight="32" HorizontalAlignment="Stretch"
                                 Style="{StaticResource AccentButtonStyle}"
                                 Visibility="{x:Bind LoadAgainShown(ViewModel.Radar.IsReplaySelectionDirty, ViewModel.Radar.HasReplayError), Mode=OneWay}"
                                 ToolTipService.ToolTip="{x:Bind ViewModel.Radar.PastEventStatus, Mode=OneWay}"
                                 Click="OnLoadAgainClick"/>
-                    </StackPanel>
+                        <Button Grid.Row="1" Content="Clear" MinWidth="84" MinHeight="32"
+                                HorizontalAlignment="Stretch" VerticalAlignment="Bottom"
+                                Visibility="{x:Bind ShownWhen(ViewModel.Radar.HasLoadedReplayWindow), Mode=OneWay}"
+                                Click="OnClearClick"
+                                ToolTipService.ToolTip="Clear the loaded timeframe or event (a timeframe you set keeps its date and time; an event's reset to now)"/>
+                    </Grid>
                 </Grid>
 
                 <!-- ===== THE TWO DOORS: equal stars, "or" between them ===== -->

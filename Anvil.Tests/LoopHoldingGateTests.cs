@@ -25,6 +25,48 @@ namespace Anvil.Tests
 			return (gate, cancels);
 		}
 
+		[Theory]
+		[InlineData(2, "Almost done")]
+		[InlineData(18, "About 20 s left")]
+		[InlineData(59, "About 60 s left")]
+		[InlineData(75, "About 1 min left")]
+		[InlineData(200, "About 3 min left")]
+		public void Time_left_reads_plainly(double seconds, string expected) =>
+			Assert.Equal(expected, LoopHoldingGateViewModel.TimeLeft(seconds));
+
+		// Option B (2026-12-07): the reasons come from THIS load's numbers, and the slower step wears the pill.
+		[Fact]
+		public void Reasons_follow_the_load()
+		{
+			var (gate, _) = NewGate();
+			long now = 0, bytes = 0;
+			gate.NowMs = () => now;
+			gate.TotalBytes = () => bytes;
+			gate.Begin("KTLX", "x");
+			gate.Arm();
+			Assert.Equal("Measuring…", gate.TimeLeftText);
+
+			// 4 s in: 2 network frames of 5 MB (10 MB at 2.5 MB/s), 1 cached, 2 built; downloads lead by a lot.
+			gate.NoteFrame(0, Vol(Anvil.Models.RadarVolumeSource.Network, 5_000_000));
+			gate.NoteFrame(1, Vol(Anvil.Models.RadarVolumeSource.Network, 5_000_000));
+			gate.NoteFrame(2, Vol(Anvil.Models.RadarVolumeSource.CachedTilt, 0));
+			now = 1_000;
+			gate.Report(20, 1, 1);
+			now = 4_000;
+			bytes = 10_000_000;
+			gate.Report(20, 10, 2);
+			gate.ReportCells(new double[20], new double[20], 3, 1, null, null);
+
+			Assert.Equal("10 MB so far, at your 2.5 MB/s", gate.DownloadReason);
+			Assert.Equal("5.0 MB each, from NOAA's archive", gate.ScanSizeReason);
+			Assert.Equal("1 from your cache", gate.ScanSizeNote);
+			Assert.Equal("1 frame at a time on your computer", gate.BuildReason);
+			Assert.Equal("7 waiting", gate.BuildNote);
+			Assert.True(gate.IsBuildSlowest); // 18 frames at 2 per 3 s outlasts 10 frames at 5 MB / 2.5 MB/s
+			Assert.False(gate.IsDownloadSlowest);
+			Assert.StartsWith("About", gate.TimeLeftText);
+		}
+
 		[Fact]
 		public void Begin_always_raises_the_gate()
 		{
