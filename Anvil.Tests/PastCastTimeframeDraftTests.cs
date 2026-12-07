@@ -89,14 +89,12 @@ namespace Anvil.Tests
 		}
 
 		[Fact]
-		public void TheStripMarksNameBothDays()
+		public void TheStripNamesBothDays()
 		{
 			var d = Draft(new DateOnly(2024, 5, 6)); // a Monday
-			var marks = d.StripMarks;
-			Assert.Equal(12, marks.Count);
-			Assert.Equal(CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedDayName(DayOfWeek.Monday) + " ", marks[0].Day);
-			Assert.Equal(CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedDayName(DayOfWeek.Tuesday) + " ", marks[8].Day);
-			Assert.Equal(string.Empty, marks[1].Day);
+			Assert.Equal(12, d.StripMarks.Count);
+			Assert.Equal(new DateTime(2024, 5, 6).ToString("ddd MMM d", CultureInfo.CurrentCulture), d.StripDay);
+			Assert.Equal(new DateTime(2024, 5, 7).ToString("ddd MMM d", CultureInfo.CurrentCulture), d.StripNextDay);
 		}
 
 		[Fact]

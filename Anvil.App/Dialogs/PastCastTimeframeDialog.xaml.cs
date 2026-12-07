@@ -73,16 +73,13 @@ namespace Anvil.Dialogs
 				: new CalendarCell(d.Day.ToString(CultureInfo.CurrentCulture), d.IsSelected, d.IsEnabled, () => Draft.PickDay(d.Day)))
 			.ToList();
 
-		// The window's own label ("2 h"); too narrow under an hour and a half, so empty there.
-		public string BarLabel(int minutes) => minutes < 90 ? string.Empty : Draft.LengthText;
-
 		public Visibility ShownWhen(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
 
 		public Visibility HasText(string? text) => string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
 
 		// ===== The strip's moving parts: PLACED here (computed geometry), declared in the XAML =====
 		// Note: positions come from the draft's shares of the strip times the strip's width; nothing else can say where a
-		// handle goes, so this is code. The labels point outward (start to the left of its handle, end to the right) and
+		// handle goes, so this is code. The length rides centred above the window. The time labels point outward (start to the left of its handle, end to the right) and
 		// are pushed back inside at the strip's ends.
 
 		private void OnDraftChanged(object? sender, PropertyChangedEventArgs e)
@@ -91,6 +88,9 @@ namespace Anvil.Dialogs
 		}
 
 		private void OnStripTrackSizeChanged(object sender, SizeChangedEventArgs e) => PlaceStrip();
+
+		// The length label is centred on its own width, which changes with its text ("2 h" to "1 h 30 min").
+		private void OnStripLengthLabelSizeChanged(object sender, SizeChangedEventArgs e) => PlaceStrip();
 
 		private void PlaceStrip()
 		{
@@ -115,6 +115,13 @@ namespace Anvil.Dialogs
 			Canvas.SetLeft(PastCastTimeframeDialogStripEndChip, endLeft);
 			Canvas.SetLeft(PastCastTimeframeDialogStripStartDrop, c0);
 			Canvas.SetLeft(PastCastTimeframeDialogStripEndDrop, c1);
+
+			// The length: its bracket spans the window from handle to handle; its label sits centred on the bracket,
+			// pushed back inside at the row's ends.
+			Canvas.SetLeft(PastCastTimeframeDialogStripLengthBracket, c0);
+			PastCastTimeframeDialogStripLengthBracket.Width = Math.Max(1, c1 - c0);
+			var label = PastCastTimeframeDialogStripLengthLabel.ActualWidth;
+			Canvas.SetLeft(PastCastTimeframeDialogStripLengthLabel, Math.Clamp((c0 + c1 - label) / 2, 0, Math.Max(0, row - label)));
 		}
 
 		// ===== The strip: behaviour only (its look is the XAML) =====

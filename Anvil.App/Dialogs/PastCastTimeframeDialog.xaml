@@ -11,9 +11,11 @@
         5 [6] 7  8  9 10 11      |  About 1 min                         |
         ...                      |  Download 30 s · Build 20 s          |
                                  +======================================+
+                           +=== 2 h ===+                              the length, centred over the window
                   10:30 PM_|      |_12:30 AM                          the time labels, BRACKETED to their handles
-       [..................[|##### 2 h #####|]...........:.............]   36 h: the day + the next morning
-       Mon 12 AM  3 AM  6 AM ...                         Tue 12 AM ...    the day names ride the hour axis
+       [..................[|###############|]...........:.............]   36 h: the day + the next morning
+       12 AM  3 AM  6 AM ...                             12 AM ...        the hour axis
+       |Mon May 6                                        |Tue May 7       the day names, on their own row
        Mon May 6, 2024 · 10:30 PM to 12:30 AM (next day)                   the ONE readout
        2 h · about 24 frames
                                                           [ Load ]  ( Cancel )
@@ -119,14 +121,14 @@
                 <Run Text="{x:Bind Clock.Time, Mode=OneWay}"/><Run Text="{x:Bind Clock.AmText, Mode=OneWay}" Foreground="{ThemeResource SystemFillColorCautionBrush}"/><Run Text="{x:Bind Clock.PmText, Mode=OneWay}" Foreground="{ThemeResource PastCastTimeframeDialogPmBrush}"/><Run Text="{x:Bind Rest, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
             </TextBlock>
         </DataTemplate>
-        <!-- The strip's hour lines (one every 3 hours) and their labels; the midnights carry the day's short name. -->
+        <!-- The strip's hour lines (one every 3 hours) and their labels. The day names have their own row under these. -->
         <DataTemplate x:Key="PastCastTimeframeDialogStripLine" x:DataType="vm:PastCastStripMark">
             <Border BorderThickness="1,0,0,0" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"/>
         </DataTemplate>
         <DataTemplate x:Key="PastCastTimeframeDialogStripLabel" x:DataType="vm:PastCastStripMark">
             <TextBlock Margin="3,0,0,0" FontSize="{StaticResource CaptionFontSize}" TextWrapping="NoWrap" Typography.NumeralAlignment="Tabular"
                        Foreground="{ThemeResource TextFillColorTertiaryBrush}">
-                <Run Text="{x:Bind Day}" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorPrimaryBrush}"/><Run Text="{x:Bind Clock.Time}"/><Run Text="{x:Bind Clock.AmText}" Foreground="{ThemeResource SystemFillColorCautionBrush}"/><Run Text="{x:Bind Clock.PmText}" Foreground="{ThemeResource PastCastTimeframeDialogPmBrush}"/>
+                <Run Text="{x:Bind Clock.Time}"/><Run Text="{x:Bind Clock.AmText}" Foreground="{ThemeResource SystemFillColorCautionBrush}"/><Run Text="{x:Bind Clock.PmText}" Foreground="{ThemeResource PastCastTimeframeDialogPmBrush}"/>
             </TextBlock>
         </DataTemplate>
 
@@ -305,8 +307,21 @@
             </StackPanel>
         </Grid>
 
-        <!-- THE STRIP: the picked day plus the next morning (36 h). Rows: the time labels, the track, the hour axis, a hint. -->
+        <!-- THE STRIP: the picked day plus the next morning (36 h). Rows: the length over its bracket, the time labels, the
+             track, the hour axis, the day names, a hint. -->
         <StackPanel x:Name="PastCastTimeframeDialogStrip" Grid.Row="2" Spacing="0">
+            <!-- The length ("1 h 30 min"), centred over the window on a bracket that spans it from handle to handle
+                 (the user's call, 2026-12-07: inside the window it was cut off). Placed by PlaceStrip. -->
+            <Canvas x:Name="PastCastTimeframeDialogStripLength" Height="22">
+                <Border x:Name="PastCastTimeframeDialogStripLengthBracket" Canvas.Top="11" Height="7"
+                        BorderThickness="1,1,1,0" BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"/>
+                <Border x:Name="PastCastTimeframeDialogStripLengthLabel" Canvas.Top="1" Padding="6,0"
+                        Background="{ThemeResource ContentDialogBackground}" SizeChanged="OnStripLengthLabelSizeChanged">
+                    <TextBlock Text="{x:Bind Draft.LengthText, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}"
+                               FontWeight="SemiBold" TextWrapping="NoWrap" Typography.NumeralAlignment="Tabular"/>
+                </Border>
+            </Canvas>
+
             <!-- The time labels and their brackets: placed by PlaceStrip. -->
             <Canvas x:Name="PastCastTimeframeDialogStripChips" Height="28">
                 <Border x:Name="PastCastTimeframeDialogStripStartChip" Style="{StaticResource PastCastTimeframeDialogChipStyle}"
@@ -371,8 +386,6 @@
                                     </LinearGradientBrush>
                                 </Rectangle.Fill>
                             </Rectangle>
-                            <TextBlock Text="{x:Bind BarLabel(Draft.DurationMinutes), Mode=OneWay}" HorizontalAlignment="Center"
-                                       VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource CaptionTextStyle}"/>
                         </Grid>
                     </ContentControl>
                     <ContentControl x:Name="PastCastTimeframeDialogStripStartHandle" Style="{StaticResource PastCastTimeframeDialogHandleStyle}"
@@ -407,6 +420,19 @@
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
             </ItemsControl>
+            <!-- The day names: the same two columns as the track, so each sits on its midnight line. -->
+            <Grid Margin="0,2,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Border BorderThickness="1,0,0,0" BorderBrush="{ThemeResource TextFillColorTertiaryBrush}" Padding="3,0,0,0">
+                    <TextBlock Text="{x:Bind Draft.StripDay, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}" FontWeight="SemiBold"/>
+                </Border>
+                <Border Grid.Column="1" BorderThickness="1,0,0,0" BorderBrush="{ThemeResource TextFillColorTertiaryBrush}" Padding="3,0,0,0">
+                    <TextBlock Text="{x:Bind Draft.StripNextDay, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}" FontWeight="SemiBold"/>
+                </Border>
+            </Grid>
             <TextBlock Margin="0,8,0,0" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap"
                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                        Text="Drag the middle to move it, the handles to widen or narrow it. Half-hour steps, 30 min to 12 h. The hatched part runs past 3 h."/>

@@ -55,7 +55,7 @@ namespace Anvil.ViewModels
 			nameof(DurationIndex), nameof(DurationMinutes), nameof(StartMinutes), nameof(StartFraction), nameof(EndFraction),
 			nameof(LongFraction), nameof(IsLong), nameof(StartClock), nameof(EndClock), nameof(NextDayText),
 			nameof(SummaryDay), nameof(LengthText), nameof(FramesText), nameof(LongNote), nameof(LoadEstimateText),
-			nameof(LoadSplitText), nameof(StripMarks), nameof(Summary),
+			nameof(LoadSplitText), nameof(StripMarks), nameof(StripDay), nameof(StripNextDay), nameof(Summary),
 		};
 
 		private readonly DateOnly _min;
@@ -122,23 +122,22 @@ namespace Anvil.ViewModels
 		/// so the End box keeps its pick when the start moves.</summary>
 		public IReadOnlyList<PastCastTimeframeEndChoice> EndChoices { get; }
 
-		/// <summary>The strip's hour marks: every 3 hours across <see cref="SpanMinutes"/> (twelve, evenly spaced). The two
-		/// midnights carry their day's short name ("Mon", "Tue"), so the day labels belong to the axis.</summary>
+		/// <summary>The strip's hour marks: every 3 hours across <see cref="SpanMinutes"/> (twelve, evenly spaced).</summary>
 		public IReadOnlyList<PastCastStripMark> StripMarks
 		{
 			get
 			{
-				var date = Date;
 				var marks = new List<PastCastStripMark>(SpanMinutes / 180);
-				for (var m = 0; m < SpanMinutes; m += 180)
-				{
-					var day = m % DayMinutes != 0 ? string.Empty
-						: date.AddDays(m / DayMinutes).ToString("ddd", CultureInfo.CurrentCulture) + " ";
-					marks.Add(new PastCastStripMark(day, Clock(m)));
-				}
+				for (var m = 0; m < SpanMinutes; m += 180) marks.Add(new PastCastStripMark(Clock(m)));
 				return marks;
 			}
 		}
+
+		/// <summary>The day row under the hour axis: the picked day ("Mon May 6") at the strip's start, and the next day
+		/// ("Tue May 7") at its midnight. Their own row since 2026-12-07 (the user's call), off the hour labels.</summary>
+		public string StripDay => Date.ToString("ddd MMM d", CultureInfo.CurrentCulture);
+
+		public string StripNextDay => Date.AddDays(1).ToString("ddd MMM d", CultureInfo.CurrentCulture);
 
 		// ===== The day =====
 
@@ -464,7 +463,7 @@ namespace Anvil.ViewModels
 	}
 
 	/// <summary>One hour mark under the Timeframe window's strip: "Mon " (only at a midnight, else empty) and the time.</summary>
-	public sealed record PastCastStripMark(string Day, PastCastClockTime Clock);
+	public sealed record PastCastStripMark(PastCastClockTime Clock);
 
 	/// <summary>One End choice in the Timeframe window: its time moves with the start time; the choice itself (a window
 	/// length) does not.</summary>
