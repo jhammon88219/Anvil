@@ -603,11 +603,15 @@ namespace NativeMaps.WinUI.Rendering
 					default:
 						continue;
 				}
+				// Important: a KNOCKOUT fill is never invisible, however transparent its colour: it replaces what is under it,
+				// so a fully transparent one clears those pixels. Anvil's state isolation mask and its lakes over land are
+				// knockouts in the water colour, which is fully transparent at a 0% Water tint; skipping them there drew the
+				// map straight through the mask (2026-12-06).
 				var invisible = kind switch
 				{
 					TileMeshDrawKind.Line => constants.Color.W <= 0 || constants.HalfWidth <= 0,
 					TileMeshDrawKind.Circle => (constants.Color.W <= 0 || constants.Radius <= 0) && (constants.StrokeColor.W <= 0 || constants.StrokeWidth <= 0),
-					_ => constants.Color.W <= 0,
+					_ => constants.Color.W <= 0 && layer is not FillStyleLayer { Knockout: true },
 				};
 				if (invisible)
 					continue;
