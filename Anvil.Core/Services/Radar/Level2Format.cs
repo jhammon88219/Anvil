@@ -561,13 +561,20 @@ namespace Anvil.Services
 				records.Add(new RecordInflate(raw, pos, size));
 				pos += size;
 			}
+			// A wide walk (a held load, or the first-paint frame: RadarCpuWork.OnWideJob) keeps one record per core inflating.
+			var wide = RadarCpuWork.Wide || RadarCpuWork.OnWideJob;
+			var lookahead = wide ? Environment.ProcessorCount : RecordLookahead;
 			var queued = 0;
 			for (var i = 0; i < records.Count; i++)
 			{
 				// Keep the records after this one inflating, then take this one (inflating it here if no worker has).
-				for (; queued < records.Count && queued <= i + RecordLookahead; queued++)
+				for (; queued < records.Count && queued <= i + lookahead; queued++)
 				{
-					if (queued > i) ThreadPool.QueueUserWorkItem(static r => r.RunAhead(), records[queued], preferLocal: false);
+					if (queued > i)
+					{
+						records[queued].Wide = wide; // before it is queued: its helper reads it
+						ThreadPool.QueueUserWorkItem(static r => r.RunAhead(), records[queued], preferLocal: false);
+					}
 				}
 				var block = records[i].Take();
 				if (block is null) yield break;
@@ -590,14 +597,17 @@ namespace Anvil.Services
 			// BELOW NORMAL, so Windows runs the UI thread first. A helper that finds the cap full leaves its record to
 			// the walk's own thread, which inflates it when it gets there.
 			// While a held load has made the map input-free (RadarCpuWork.Wide), the UI no longer needs a core kept free,
-			// so helpers may use every core.
+			// so helpers may use every core. So may a wide walk's helpers (the first-paint frame, RadarCpuWork.OnWideJob).
 			private static readonly int NarrowHelperCap = Math.Max(1, Environment.ProcessorCount - RadarCpuWork.Threads - 1);
 			private static int HelperCap => RadarCpuWork.Wide ? Environment.ProcessorCount : NarrowHelperCap;
 			private static int s_helpersRunning;
 
+			/// <summary>Set by a wide walk before it queues this record: its helper may take any core.</summary>
+			public bool Wide { get; set; }
+
 			public void RunAhead()
 			{
-				if (Interlocked.Increment(ref s_helpersRunning) > HelperCap)
+				if (Interlocked.Increment(ref s_helpersRunning) > (Wide ? Environment.ProcessorCount : HelperCap))
 				{
 					Interlocked.Decrement(ref s_helpersRunning);
 					return;

@@ -921,10 +921,32 @@ namespace Anvil.ViewModels
 		// frame inline so the whole sequence is atomic w.r.t. the live poll.
 		private async Task LoadLoopCoreAsync(RadarSite site, CancellationToken ct)
 		{
+			// HEAD START (2026-12-06): list the volumes, probe the NEWEST volume's pass count alone and start its fetch,
+			// all in one chain OFF the UI thread. Two waits it removes, both measured on today's site clicks:
+			//   - The first-paint frame waited for EVERY volume's pass-count probe; the slowest of those ten small reads
+			//     cost 0.15-0.9 s before its download began. The newest frame needs only its own volume's count; the
+			//     other probes (LiveFrameKeysAsync below) now run beside its download.
+			//   - On the first click after launch the listing took 1.0-1.5 s against 0.2-0.4 s later, while perf.ui showed
+			//     the UI thread up to 1.25 s late (the side panel building). Each await here resumed on that busy thread,
+			//     so the download could not start until it was free. The chain doesn't need it.
+			// EnsureAndAddFrameAsync below then finds the frame cached (or joins the same whole-volume download).
 			IReadOnlyList<string> keys;
+			Task? headStart;
+			var loopLength = _vm.LoopLength;
+			var baseTilt = _vm._selectedTiltAngle is null;
 			try
 			{
-				keys = await _vm._radarService.GetRecentKeysAsync(site, _vm.LoopLength, ct);
+				(keys, headStart) = await Task.Run(async () =>
+				{
+					var listed = await _vm._radarService.GetRecentKeysAsync(site, loopLength, ct).ConfigureAwait(false);
+					if (!baseTilt || listed.Count == 0) return (listed, (Task?)null);
+					var newestVolume = listed[^1];
+					var counts = await _vm._radarService.GetBasePassCountsAsync(site, new[] { newestVolume }, ct).ConfigureAwait(false);
+					var newestPasses = counts is not null && counts.TryGetValue(newestVolume, out var n) ? n : 1;
+					Task fetch = _vm._radarService.EnsureCachedAsync(site, RadarFrameKey.Of(newestVolume, newestPasses),
+						prioritized: true, cancellationToken: ct);
+					return (listed, (Task?)fetch);
+				}, ct);
 			}
 			catch (OperationCanceledException)
 			{
@@ -942,6 +964,7 @@ namespace Anvil.ViewModels
 			}
 
 			Services.RadarDiagnostics.Log("vm", "loop.keys", ("count", keys.Count), ("newest", keys[^1]));
+
 			try
 			{
 				keys = await LiveFrameKeysAsync(site, keys, ct); // every 0.5° pass a frame; the loop length counts FRAMES
@@ -987,6 +1010,22 @@ namespace Anvil.ViewModels
 			// Newest archive frame first (immediate display) — prioritized: its prefix downloads over several
 			// parallel S3 streams, since it's fetched ALONE and gates first paint (a single stream is slow +
 			// variable). The backfill below stays single-stream-per-frame (it already overlaps 6 frames).
+			// The head start above already began it: let it land first, so the prefix isn't fetched twice. A failed
+			// head start is ignored; the call below fetches the frame itself.
+			if (headStart is not null)
+			{
+				try
+				{
+					await headStart;
+				}
+				catch (OperationCanceledException)
+				{
+					return;
+				}
+				catch
+				{
+				}
+			}
 			var newestLoaded = await EnsureAndAddFrameAsync(site, keys, _vm._archiveCount - 1, ct, prioritized: true);
 
 			// A VCP's designed elevation table can promise tilts the volumes don't actually contain, so a

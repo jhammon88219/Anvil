@@ -520,7 +520,7 @@ namespace Anvil.Services
 					path = "raw";
 					var rawBytes = await File.ReadAllBytesAsync(rawFile, cancellationToken);
 					var cpuAt = clock.ElapsedMilliseconds;
-					toWrite = await RadarCpuWork.Run(() => ExtractTilt(rawBytes, site.Id, tiltAngle), cancellationToken, urgent: prioritized);
+					toWrite = await RadarCpuWork.Run(() => ExtractTilt(rawBytes, site.Id, tiltAngle), cancellationToken, urgent: prioritized, wide: prioritized);
 					cpuMs += clock.ElapsedMilliseconds - cpuAt;
 					fromLocalRaw = toWrite is not null;
 
@@ -574,7 +574,7 @@ namespace Anvil.Services
 						{
 							return null;
 						}
-					}, cancellationToken, urgent: prioritized);
+					}, cancellationToken, urgent: prioritized, wide: prioritized);
 					cpuMs += clock.ElapsedMilliseconds - cpuAt;
 				}
 			}
@@ -647,7 +647,7 @@ namespace Anvil.Services
 						_logger.LogWarning(ex, "{Site} tilt extract failed, caching raw volume", site.Id);
 						return (tiltAngle is null ? raw : null, null);
 					}
-				}, cancellationToken, urgent: prioritized);
+				}, cancellationToken, urgent: prioritized, wide: prioritized);
 				cpuMs += clock.ElapsedMilliseconds - cpuAt;
 				toWrite = extracted;
 				fullVolume = volume;
@@ -902,7 +902,7 @@ namespace Anvil.Services
 				var result = TryExtractBasePasses(raw, site.Id);
 				cpuMs = work.ElapsedMilliseconds;
 				return result;
-			}, ct, urgent: prioritized);
+			}, ct, urgent: prioritized, wide: prioritized); // the SAILS first-paint decompress: every core (RadarCpuWork)
 			var cpuWaitMs = clock.ElapsedMilliseconds - queuedAt - cpuMs;
 			var writeAt = clock.ElapsedMilliseconds;
 			// ⚠️ Written by the pass's OWN number (its place in the plan), not its position in the list: a pass the volume lacks

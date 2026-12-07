@@ -64,13 +64,29 @@ namespace Anvil.Services
 			}
 		}
 
-		/// <summary>Run <paramref name="work"/> on the radar CPU threads. <paramref name="urgent"/> jumps the queue.</summary>
-		public static Task<T> Run<T>(Func<T> work, CancellationToken ct, bool urgent = false) =>
+		// FIRST PAINT GETS EVERY CORE (2026-12-06): a site click's newest frame is the only thing on screen being waited
+		// for, and on a SAILS site its whole-volume decompress took 1.3-2.2 s through Level2Format's narrow helper cap
+		// (KLVX, KFFC, KMXX that day). A job run with wide: true lets its record walk use one helper per core, like a
+		// held load. Only the prioritized first-paint frame asks for it, so it is one short burst per click. The
+		// helpers still run below normal priority, so the UI thread still goes first.
+		[ThreadStatic] private static bool t_wideJob;
+
+		/// <summary>True on a radar CPU thread while it runs a job started with wide: true (Level2Format reads it).</summary>
+		public static bool OnWideJob => t_wideJob;
+
+		/// <summary>Run <paramref name="work"/> on the radar CPU threads. <paramref name="urgent"/> jumps the queue;
+		/// <paramref name="wide"/> lets the job's decompress use every core (the first-paint frame only).</summary>
+		public static Task<T> Run<T>(Func<T> work, CancellationToken ct, bool urgent = false, bool wide = false) =>
 			Task.Factory.StartNew(() =>
 			{
 				var started = RadarPerfCounters.JobStarted(); // perf.ui probe (excisable)
+				t_wideJob = wide;
 				try { return work(); }
-				finally { RadarPerfCounters.JobEnded(started); }
+				finally
+				{
+					t_wideJob = false;
+					RadarPerfCounters.JobEnded(started);
+				}
 			}, ct, TaskCreationOptions.DenyChildAttach | TaskCreationOptions.HideScheduler, urgent ? Urgent : Normal);
 
 		private static void Loop(bool extra)
