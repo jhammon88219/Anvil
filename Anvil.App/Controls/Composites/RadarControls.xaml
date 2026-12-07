@@ -170,7 +170,7 @@
                         Height="24"
                         VerticalAlignment="Center"
                         Click="OnForceLiveCheckClick"
-                        IsEnabled="{x:Bind ViewModel.CanForceLiveCheck, Mode=OneWay}"
+                        IsEnabled="{x:Bind CanCheckNow(ViewModel.CanForceLiveCheck, ViewModel.AreControlsLocked), Mode=OneWay}"
                         ToolTipService.ToolTip="Check for a newer frame now (skips the poll timer)">
                     <FontIcon Glyph="&#xE72C;" FontSize="11"/>
                 </Button>

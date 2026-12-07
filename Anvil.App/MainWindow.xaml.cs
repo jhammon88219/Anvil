@@ -168,6 +168,7 @@ namespace Anvil
 		// ===== PANE MODE (top menu bar) =====
 		// Greyed while the PastCast loading screen is up (Radar.AreControlsLocked) — Isolation too.
 		public bool Free(bool locked) => !locked;
+		public bool FreeAnd(bool can, bool locked) => can && !locked;
 
 		// x:Bind can't compare against an enum literal, so the XAML passes the member's ordinal.
 		public bool IsPaneLayout(PaneLayout layout, int ordinal) => (int)layout == ordinal;
@@ -433,6 +434,10 @@ namespace Anvil
 		/// A temporal pane shows while its pane flag is set (MapViewModel; never past its mode).
 		/// </summary>
 		public Visibility PaneVisibility(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
+
+		// The map-tools rail: View's Map tools pick, held back while the PastCast loading screen is up (the panes are too,
+		// MapViewModel.OnLoadingScreenChanged). The saved pick is never touched, so the rail comes back as it was.
+		public Visibility RailVisibility(bool wanted, bool loading) => wanted && !loading ? Visibility.Visible : Visibility.Collapsed;
 
 		/// <summary>The floating console: View → Radar console on, AND a radar site selected (Now and Past alike, the
 		/// user's call 2026-11-04) — or a ForeCast model playing in it, which needs no site.</summary>

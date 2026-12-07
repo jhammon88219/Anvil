@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <!-- PastCastTimeframeDialog: the PastCast Timeframe WINDOW (the user's design B, 2026-12-07). The pane's Timeframe card
      opens it; it replaced the pane's Date | Start Time | Window pickers.
 
@@ -35,6 +35,20 @@
                DefaultButton="Primary">
 
     <ContentDialog.Resources>
+      <ResourceDictionary>
+        <!-- PM's colour: a light lavender (the user's call, 2026-12-07). Light theme gets a deeper violet so it still
+             reads on a white face. -->
+        <ResourceDictionary.ThemeDictionaries>
+            <ResourceDictionary x:Key="Default">
+                <SolidColorBrush x:Key="PastCastTimeframeDialogPmBrush" Color="#FFC9B8FF"/>
+            </ResourceDictionary>
+            <ResourceDictionary x:Key="Light">
+                <SolidColorBrush x:Key="PastCastTimeframeDialogPmBrush" Color="#FF7A5AD0"/>
+            </ResourceDictionary>
+            <ResourceDictionary x:Key="HighContrast">
+                <SolidColorBrush x:Key="PastCastTimeframeDialogPmBrush" Color="{ThemeResource SystemColorHighlightTextColor}"/>
+            </ResourceDictionary>
+        </ResourceDictionary.ThemeDictionaries>
         <x:Double x:Key="ContentDialogMaxWidth">780</x:Double>
 
         <!-- The calendar's cells: the same three looks as DateButtonPicker's (plain, selected, blank), a size up. -->
@@ -79,24 +93,25 @@
                        Style="{StaticResource CaptionTextStyle}" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
         </DataTemplate>
         <!-- Times: AM and PM each have their OWN colour (the user's call, 2026-12-07) so the turn at noon and at midnight
-             stands out: AM in the caution amber, PM in the accent. Two runs, AmText and PmText; one is always empty, so
+             stands out: AM in the caution amber, PM in light lavender (PastCastTimeframeDialogPmBrush). Two runs, AmText and PmText; one is always empty, so
              no colour is picked in code. On a 24-hour clock both are empty. -->
         <DataTemplate x:Key="PastCastTimeframeDialogHourMark" x:DataType="vm:PastCastClockTime">
             <TextBlock Margin="4,0,0,0" Style="{StaticResource CaptionTextStyle}"
                        Foreground="{ThemeResource TextFillColorTertiaryBrush}">
-                <Run Text="{x:Bind Time}"/><Run Text="{x:Bind AmText}" Foreground="{ThemeResource SystemFillColorCautionBrush}"/><Run Text="{x:Bind PmText}" Foreground="{ThemeResource AccentTextFillColorSecondaryBrush}"/>
+                <Run Text="{x:Bind Time}"/><Run Text="{x:Bind AmText}" Foreground="{ThemeResource SystemFillColorCautionBrush}"/><Run Text="{x:Bind PmText}" Foreground="{ThemeResource PastCastTimeframeDialogPmBrush}"/>
             </TextBlock>
         </DataTemplate>
         <DataTemplate x:Key="PastCastTimeframeDialogStartTime" x:DataType="vm:PastCastClockTime">
             <TextBlock Typography.NumeralAlignment="Tabular">
-                <Run Text="{x:Bind Time}"/><Run Text="{x:Bind AmText}" Foreground="{ThemeResource SystemFillColorCautionBrush}"/><Run Text="{x:Bind PmText}" Foreground="{ThemeResource AccentTextFillColorSecondaryBrush}"/>
+                <Run Text="{x:Bind Time}"/><Run Text="{x:Bind AmText}" Foreground="{ThemeResource SystemFillColorCautionBrush}"/><Run Text="{x:Bind PmText}" Foreground="{ThemeResource PastCastTimeframeDialogPmBrush}"/>
             </TextBlock>
         </DataTemplate>
         <DataTemplate x:Key="PastCastTimeframeDialogEndChoice" x:DataType="vm:PastCastTimeframeEndChoice">
             <TextBlock Typography.NumeralAlignment="Tabular">
-                <Run Text="{x:Bind Clock.Time, Mode=OneWay}"/><Run Text="{x:Bind Clock.AmText, Mode=OneWay}" Foreground="{ThemeResource SystemFillColorCautionBrush}"/><Run Text="{x:Bind Clock.PmText, Mode=OneWay}" Foreground="{ThemeResource AccentTextFillColorSecondaryBrush}"/><Run Text="{x:Bind Rest, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                <Run Text="{x:Bind Clock.Time, Mode=OneWay}"/><Run Text="{x:Bind Clock.AmText, Mode=OneWay}" Foreground="{ThemeResource SystemFillColorCautionBrush}"/><Run Text="{x:Bind Clock.PmText, Mode=OneWay}" Foreground="{ThemeResource PastCastTimeframeDialogPmBrush}"/><Run Text="{x:Bind Rest, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
             </TextBlock>
         </DataTemplate>
+      </ResourceDictionary>
     </ContentDialog.Resources>
 
     <Grid x:Name="PastCastTimeframeDialogBody" Width="700" RowSpacing="14">

@@ -258,6 +258,9 @@ namespace Anvil.Controls.Composites
 		// blocked via IsHitTestVisible + the pointer-handler guard, this is the visual cue).
 		public double ScrubberOpacity(bool enabled) => enabled ? 1.0 : 0.4;
 
+		// Check now: greyed while the loading screen is up too, like the transport (the lock is app side, not the engine's).
+		public bool CanCheckNow(bool can, bool locked) => can && !locked;
+
 		// Foreground for the staleness readout, ramped continuously by the newest frame's age in minutes:
 		// green while fresh → amber at ~12 min (the Live→Recent boundary) → red at ~30 min (Recent→Stale),
 		// clamped red beyond. The two knees match RadarStatus's freshness thresholds so the color and the

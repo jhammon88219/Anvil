@@ -425,7 +425,11 @@
                                └───────────────────────────┘
                              ⚠️ IsChecked is ONE-WAY and RE-ASSERTED in the click handlers: picking the page already
                              showing changes no property, so the clicked item would stay flipped. -->
-                        <Button x:Name="AtlasMenuButton" Content="Atlas" Style="{StaticResource MenuBarTitleButtonStyle}">
+                        <!-- LOADING LOCK (the user's call, 2026-12-07): while the PastCast loading screen is up
+                             (Radar.AreControlsLocked) these are greyed: Atlas, Settings, Temporal Mode, Pane Mode, Isolation,
+                             Radar, and View's pane / headers / time strip / map tools items. Only View, Full screen stays live. -->
+                        <Button x:Name="AtlasMenuButton" Content="Atlas" Style="{StaticResource MenuBarTitleButtonStyle}"
+                                IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}">
                             <Button.Flyout>
                                 <MenuFlyout Placement="BottomEdgeAlignedLeft" ShouldConstrainToRootBounds="False">
                                     <ToggleMenuFlyoutItem x:Name="AtlasMenuRadarSitesItem" Text="Radar sites" Tag="0"
@@ -446,7 +450,7 @@
                                 <MenuFlyout Placement="BottomEdgeAlignedLeft" ShouldConstrainToRootBounds="False">
                                     <ToggleMenuFlyoutItem x:Name="ViewPastPaneItem" Text="PastCast pane"
                                                           IsChecked="{x:Bind ViewModel.IsPastPaneOpen, Mode=OneWay}"
-                                                          IsEnabled="{x:Bind ViewModel.CanPickPastPane, Mode=OneWay}"
+                                                          IsEnabled="{x:Bind FreeAnd(ViewModel.CanPickPastPane, ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
                                                           KeyboardAcceleratorTextOverride="{x:Bind PastPaneAccel(ViewModel.CanPickPastPane), Mode=OneWay}"
                                                           Click="OnViewPastPaneClick">
                                         <ToggleMenuFlyoutItem.KeyboardAccelerators>
@@ -455,7 +459,7 @@
                                     </ToggleMenuFlyoutItem>
                                     <ToggleMenuFlyoutItem x:Name="ViewNowPaneItem" Text="NowCast pane"
                                                           IsChecked="{x:Bind ViewModel.IsNowPaneOpen, Mode=OneWay}"
-                                                          IsEnabled="{x:Bind ViewModel.CanPickNowPane, Mode=OneWay}"
+                                                          IsEnabled="{x:Bind FreeAnd(ViewModel.CanPickNowPane, ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
                                                           KeyboardAcceleratorTextOverride="{x:Bind NowPaneAccel(ViewModel.CanPickNowPane), Mode=OneWay}"
                                                           Click="OnViewNowPaneClick">
                                         <ToggleMenuFlyoutItem.KeyboardAccelerators>
@@ -464,7 +468,7 @@
                                     </ToggleMenuFlyoutItem>
                                     <ToggleMenuFlyoutItem x:Name="ViewForePaneItem" Text="ForeCast pane"
                                                           IsChecked="{x:Bind ViewModel.IsForePaneOpen, Mode=OneWay}"
-                                                          IsEnabled="{x:Bind ViewModel.CanPickForePane, Mode=OneWay}"
+                                                          IsEnabled="{x:Bind FreeAnd(ViewModel.CanPickForePane, ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
                                                           KeyboardAcceleratorTextOverride="{x:Bind ForePaneAccel(ViewModel.CanPickForePane), Mode=OneWay}"
                                                           Click="OnViewForePaneClick">
                                         <ToggleMenuFlyoutItem.KeyboardAccelerators>
@@ -473,11 +477,14 @@
                                     </ToggleMenuFlyoutItem>
                                     <MenuFlyoutSeparator/>
                                     <ToggleMenuFlyoutItem x:Name="ViewPaneHeadersItem" Text="Pane headers"
+                                                          IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
                                                           IsChecked="{x:Bind ViewModel.ArePaneSelectorsVisible, Mode=TwoWay}"/>
                                     <ToggleMenuFlyoutItem x:Name="ViewTimeStripItem" Text="Time strip"
+                                                          IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
                                                           IsChecked="{x:Bind ViewModel.IsRadarConsoleVisible, Mode=TwoWay}"/>
                                     <!-- The tools strip had its own "Tools" tab until 2026-11-03; this item replaced it. -->
                                     <ToggleMenuFlyoutItem x:Name="ViewMapToolsItem" Text="Map tools"
+                                                          IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
                                                           IsChecked="{x:Bind ViewModel.IsMapControlsStripVisible, Mode=TwoWay}"/>
                                     <!-- FULL-SCREEN (bolt-on): never remembered. IsChecked is set from code (the window's state). -->
                                     <MenuFlyoutSeparator/>
@@ -488,7 +495,8 @@
                                 </MenuFlyout>
                             </Button.Flyout>
                         </Button>
-                        <Button x:Name="SettingsMenuButton" Content="Settings" Style="{StaticResource MenuBarTitleButtonStyle}">
+                        <Button x:Name="SettingsMenuButton" Content="Settings" Style="{StaticResource MenuBarTitleButtonStyle}"
+                                IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}">
                             <Button.Flyout>
                                 <MenuFlyout Placement="BottomEdgeAlignedLeft" ShouldConstrainToRootBounds="False">
                                     <!-- Same ORDER as the window's rail (BuildTabs), not page-number order; Tag = the page. -->
@@ -544,7 +552,8 @@
                              The body is Composites/TemporalModeMenu — its header has the sketch and the rules. Not a MenuFlyout:
                              each row is TWO click targets (the mode | its pane), which a menu item can't be.
                              ⚠️ THIS is the only place a mode turns on/off; its Pane eyes and View's pane items share one value. -->
-                        <Button x:Name="TemporalModeMenuButton" Content="Temporal Mode" Style="{StaticResource MenuBarTitleButtonStyle}">
+                        <Button x:Name="TemporalModeMenuButton" Content="Temporal Mode" Style="{StaticResource MenuBarTitleButtonStyle}"
+                                IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}">
                             <Button.Flyout>
                                 <Flyout x:Name="TemporalModeFlyout" Placement="BottomEdgeAlignedLeft" ShouldConstrainToRootBounds="False">
                                     <Flyout.FlyoutPresenterStyle>
@@ -639,6 +648,7 @@
                         <comp:RadarMenu x:Name="RadarMenu"
                                         VerticalAlignment="Stretch"
                                         Margin="0,3"
+                                        IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
                                         ViewModel="{x:Bind ViewModel}"/>
                     </StackPanel>
 
@@ -728,7 +738,7 @@
             <Grid x:Name="MapToolsRail"
                   Width="48"
                   HorizontalAlignment="Left"
-                  Visibility="{x:Bind PaneVisibility(ViewModel.IsMapControlsStripVisible), Mode=OneWay}">
+                  Visibility="{x:Bind RailVisibility(ViewModel.IsMapControlsStripVisible, ViewModel.Radar.AreControlsLocked), Mode=OneWay}">
                 <!-- Its map-side effect is the MAP FRAME's (MapEdgeFrameUpper's left side), not the rail's own. -->
                 <Border x:Name="MapToolsRailSurface" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}"/>
                 <comp:MapControlsStrip x:Name="ToolsStrip"
