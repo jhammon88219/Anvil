@@ -486,11 +486,15 @@ namespace Anvil.ViewModels
 			StormReportResult result;
 			_fetchInFlight = true;
 			_inFlightDays = days;
+			// Timed for the log (a slow 7-day range, 2026-12-07): the fetch here, the map's read in MainWindow's own line.
+			var fetchClock = System.Diagnostics.Stopwatch.StartNew();
+			_logger.LogInformation("Storm reports: loading {First} to {Last}", day, last);
 			try
 			{
 				result = isRange
 					? await _reportService.EnsureRangeAsync(day, last)
 					: await _reportService.EnsureReportsAsync(day, immutable);
+				_logger.LogInformation("Storm reports: {First} to {Last} fetched in {Ms} ms", day, last, fetchClock.ElapsedMilliseconds);
 			}
 			catch (Exception ex)
 			{

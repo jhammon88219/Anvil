@@ -1370,6 +1370,8 @@ namespace Anvil.ViewModels
 		/// </summary>
 		public void LoadReportsOnly(DateOnly first, DateOnly last)
 		{
+			// The start of a Reports only load, for timing it against the overlays' own log lines.
+			_startupLog.LogInformation("Reports only: Load pressed for {First} to {Last}", first, last);
 			if (Radar.HasLoadedReplayWindow) { ClearPastCastTimeframe(); }
 			SetAllShown(() => StormReports.AllShown, StormReports.ToggleAll, true);
 			SetAllShown(() => PastAlerts.Warnings.AllShown, PastAlerts.Warnings.ToggleAll, false);

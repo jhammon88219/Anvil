@@ -45,6 +45,10 @@ namespace Anvil
 
 		private readonly GeoJsonSource _nativeReports = new();
 
+		// Its OWN one-read-at-a-time lock, not the alerts' shared one: the reports are a small point file, and in a Reports
+		// only range they waited behind a week of warning, discussion and tropical polygons being parsed (2026-12-07).
+		private readonly System.Threading.SemaphoreSlim _nativeReportRead = new(1, 1);
+
 		// The file's reports as read, for the list's row click: its card needs the remark, which the row does not carry.
 		private IReadOnlyList<(GeoPoint At, Dictionary<string, object> Properties)> _nativeReportFeatures = [];
 
@@ -92,7 +96,9 @@ namespace Anvil
 			var path = Uri.TryCreate(url, UriKind.Absolute, out var uri)
 				? Path.Combine(_stormReportService.CacheDirectory, Path.GetFileName(uri.AbsolutePath))
 				: null;
-			await _nativeAlertRead.WaitAsync();
+			var waited = System.Diagnostics.Stopwatch.StartNew();
+			await _nativeReportRead.WaitAsync();
+			var waitMs = waited.ElapsedMilliseconds;
 			try
 			{
 				if (path is null || !File.Exists(path))
@@ -107,7 +113,8 @@ namespace Anvil
 					_nativeReports.SetData(bytes);
 					return ReadReportFeatures(bytes);
 				});
-				_logger.LogInformation("NativeMaps storm reports: {Count} dots", _nativeReports.ShapeCount);
+				_logger.LogInformation("NativeMaps storm reports: {Count} dots (waited {Wait} ms, read {Read} ms)",
+					_nativeReports.ShapeCount, waitMs, waited.ElapsedMilliseconds - waitMs);
 			}
 			catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or JsonException)
 			{
@@ -115,7 +122,7 @@ namespace Anvil
 			}
 			finally
 			{
-				_nativeAlertRead.Release();
+				_nativeReportRead.Release();
 			}
 		}
 
