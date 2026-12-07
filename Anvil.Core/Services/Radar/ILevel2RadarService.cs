@@ -84,6 +84,15 @@ namespace Anvil.Services
 			CancellationToken cancellationToken = default) =>
 			Task.FromResult<IReadOnlyDictionary<string, int>>(new Dictionary<string, int>());
 
+		/// <summary>
+		/// The loop's chosen frames: every volume that has a RESCAN frame among them (pass 2 or later) is fetched whole
+		/// for its pass 1 too, since its rescans need the whole file anyway. Every other volume's pass 1 takes the fast
+		/// prefix, even when it plans rescans: an overview window shows one frame per volume, so its rescans are never
+		/// cut (2026-12-06: a 3 h KTLX window downloaded 449 MB and decompressed every volume whole for 27 volume starts).
+		/// Call it before fetching the frames. Remembered for the session.
+		/// </summary>
+		void NoteLoopFrames(IEnumerable<string> frameKeys) { }
+
 		/// <summary>DEV-ONLY (the load-time seeding run's COLD pass)</summary>: delete every cached file of <paramref name="siteId"/>
 		/// whose volume time falls in the window (± a margin) — tilts, raws, VWP volumes — so the next load downloads
 		/// them again. Returns how many files went.</summary>

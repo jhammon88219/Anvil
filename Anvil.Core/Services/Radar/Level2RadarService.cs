@@ -412,10 +412,14 @@ namespace Anvil.Services
 				return await EnsurePassCachedAsync(site, RadarFrameKey.VolumeKey(key), pass, prioritized, cancellationToken);
 			}
 			key = RadarFrameKey.VolumeKey(key);
-			// Pass 1 of a volume KNOWN to have rescans joins that volume's one whole download (its rescans need it anyway —
-			// the 5 MB prefix would be a second fetch of the same bytes: 216 → ~165 MB cold on the Enid window). Not the
-			// first-paint frame (prioritized): it keeps the fast prefix, since nothing is on screen until it lands.
-			if (tiltAngle is null && !prioritized && _passCounts.TryGetValue(key, out var planned) && planned > 1
+			// Pass 1 of a volume whose rescans are LOOP FRAMES joins that volume's one whole download (its rescans need it
+			// anyway — the 5 MB prefix would be a second fetch of the same bytes: 216 → ~165 MB cold on the Enid window). Not
+			// the first-paint frame (prioritized): it keeps the fast prefix, since nothing is on screen until it lands.
+			// ⚠️ PLANNING rescans is not enough (2026-12-06): an overview window shows one frame per volume, and joining the
+			// whole download there cost a 3 h KTLX load 449 MB and every volume decompressed whole, 40 s, for frames the
+			// prefix gives in about 1 s each. NoteLoopFrames says which volumes' rescans the loop shows.
+			if (tiltAngle is null && !prioritized && _rescanFrameVolumes.ContainsKey(key)
+				&& _passCounts.TryGetValue(key, out var planned) && planned > 1
 				&& !File.Exists(CacheFileFor(site.Id, ParseVolumeTime(key) ?? DateTimeOffset.UtcNow)))
 			{
 				return await EnsurePassCachedAsync(site, key, 1, prioritized, cancellationToken);
@@ -695,6 +699,19 @@ namespace Anvil.Services
 
 		// Planned pass counts already read (a volume's Message 5 never changes), by volume key.
 		private readonly ConcurrentDictionary<string, int> _passCounts = new(StringComparer.Ordinal);
+
+		// Volumes with a rescan among some loop's frames (NoteLoopFrames): only their pass 1 joins the whole download.
+		// Never cleared: a volume once looped with its rescans keeps the old rule, which is only ever the slower one.
+		private readonly ConcurrentDictionary<string, byte> _rescanFrameVolumes = new(StringComparer.Ordinal);
+
+		public void NoteLoopFrames(IEnumerable<string> frameKeys)
+		{
+			foreach (var volume in RescanFrameVolumes(frameKeys)) _rescanFrameVolumes[volume] = 0;
+		}
+
+		/// <summary>The volumes that have a rescan (pass 2 or later) among <paramref name="frameKeys"/>, once each.</summary>
+		internal static IEnumerable<string> RescanFrameVolumes(IEnumerable<string> frameKeys) =>
+			frameKeys.Where(f => RadarFrameKey.Pass(f) > 1).Select(RadarFrameKey.VolumeKey).Distinct(StringComparer.Ordinal);
 
 		public async Task<IReadOnlyDictionary<string, int>> GetBasePassCountsAsync(RadarSite site, IReadOnlyList<string> volumeKeys,
 			CancellationToken cancellationToken = default)

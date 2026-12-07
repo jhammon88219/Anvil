@@ -632,6 +632,8 @@ namespace Anvil.ViewModels
 				("frames", frameKeys.Count), ("choice", choice.ToString()), ("memoryCap", memoryCap),
 				("budgetGb", _vm.Memory.BudgetGb), ("products", _vm.VisibleLoopProducts()), ("devCap", Services.DevFrameCap.Frames));
 			keys = frameKeys;
+			// Only volumes whose rescans are frames here download whole; an overview's volume starts take the fast prefix.
+			_vm._radarService.NoteLoopFrames(keys);
 
 			await LoadPastLoopAsync(site, keys, startUtc, cts.Token);
 			if (cts.Token.IsCancellationRequested)
@@ -2008,7 +2010,10 @@ namespace Anvil.ViewModels
 			var passes = await _vm._radarService.GetBasePassCountsAsync(site, volumeKeys, ct) ?? new Dictionary<string, int>();
 			var frames = RadarFrameKey.Expand(volumeKeys, passes);
 			var length = Math.Max(volumeKeys.Count, _vm.LoopLength);
-			return frames.Count > length ? frames.GetRange(frames.Count - length, length) : frames;
+			var chosen = frames.Count > length ? frames.GetRange(frames.Count - length, length) : frames;
+			// Only volumes whose rescans are frames here download whole (see ILevel2RadarService.NoteLoopFrames).
+			_vm._radarService.NoteLoopFrames(chosen);
+			return chosen;
 		}
 
 		// Pulls the freshest chunks-bucket frame and (when newer) updates the trailing live slot

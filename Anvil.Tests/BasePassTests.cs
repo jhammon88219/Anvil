@@ -212,6 +212,19 @@ namespace Anvil.Tests
 			Assert.Equal(new[] { "a", "a#2", "b", "c" }, frames); // "c" has no count → one frame
 		}
 
+		[Fact]
+		public void RescanFrameVolumes_AreOnlyVolumesWhoseRescansAreFrames()
+		{
+			// An every-pass loop: "a" and "b" show their rescans, so their pass 1 joins the whole download.
+			Assert.Equal(new[] { "a", "b" },
+				Level2RadarService.RescanFrameVolumes(new[] { "a", "a#2", "a#3", "b", "b#2", "c" }));
+			// An overview loop (one frame per volume, 2026-12-06): no rescans among the frames, so every volume start takes
+			// the fast prefix even though each plans rescans.
+			Assert.Empty(Level2RadarService.RescanFrameVolumes(new[] { "a", "b", "c" }));
+			// A trimmed event window can start mid-volume: "a"'s rescan is a frame without its volume start.
+			Assert.Equal(new[] { "a" }, Level2RadarService.RescanFrameVolumes(new[] { "a#4", "b" }));
+		}
+
 		// TDWR hazardous mode (VCP 80), shortened: the low-PRF surveillance cut (waveform 1, reflectivity only), then the
 		// surface scan repeated as reflectivity+velocity Doppler cuts between the aloft tilts — TOKC 2026-04-24 has six
 		// (TiltCheck -- --passes TOKC 2026/04/24 00:02 2). A closing aloft tilt finishes the last surface scan.
