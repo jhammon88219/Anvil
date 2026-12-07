@@ -40,8 +40,8 @@ namespace Anvil.ViewModels
 	/// </remarks>
 	public sealed class LoopHoldingGateViewModel : ObservableObject
 	{
-		/// <summary>The map's frosting while the gate is up, in CSS px (map.js <c>setMapBlur</c>). TUNE HERE — with
-		/// the dim (LoopHoldingGate.xaml's Root background) it should leave colour washes and no readable shapes.</summary>
+		/// <summary>UNUSED since the WebView went: the page-era blur in CSS px (map.js <c>setMapBlur</c>). The frosting is
+		/// now LoopHoldingGate.xaml's acrylic background; tune it there.</summary>
 		public const double MapBlurPx = 14;
 
 		/// <summary>The dim AND the blur start this long after the gate goes up, so a load that finishes inside it

@@ -3,11 +3,15 @@
      Nothing on the map should be readable (the user's call) — only colour washes. Drawn over the map band by
      MainWindow; state is Radar.LoopGate (LoopHoldingGateViewModel).
 
-     FROSTING = two layers, two knobs:
-       • the BLUR is in the PAGE (map.js setMapBlur on #panes, LoopHoldingGateViewModel.MapBlurPx = 14) — WinUI's
-         in-app acrylic doesn't reliably blur a WebView2 behind it, a CSS filter does, every pane at once;
-       • the DIM is here (Root's Background, #C7 = 78% black). The pane notches are WinUI, so they get the dim only.
-     Tune the pair together: more blur buys a lighter dim.
+     FROSTING = ONE brush: Root's Background is an in-app ACRYLIC (blur + the dim as its tint, 78% near-black).
+       • BACK 2026-12-06 (the user's call): the blur was page CSS (map.js setMapBlur) and went with the WebView. The
+         native map is a compositor drawing surface (NativeMaps Rendering/MapSurface), not external content, so the
+         acrylic's backdrop blur reaches it, and the pane notches and anything else under the gate, at once.
+       • It rides Root's opacity fade, so it starts with the dim after FadeInDelayMs and eases over the same 0.3 s.
+       • Knobs: TintOpacity = the dim. Acrylic's blur strength is fixed (stronger than the old 14 px), which suits
+         "nothing readable". Where Windows turns transparency effects off, the brush shows FallbackColor = the old dim.
+       • LoopHoldingGateViewModel.MapBlurPx / IMapService.SetMapBlurAsync are the page-era knob, now unused (the
+         calls sit in RadarViewModel's sealed loop code, so they stay as no-ops).
 
        ┌───────────────────────── map band, blurred + dimmed ─────────────────────┐
        │                                                                           │
@@ -52,8 +56,11 @@
              xmlns:prim="using:Anvil.Controls.Primitives"
              mc:Ignorable="d">
 
-    <!-- Background = the DIM (78% near-black). Tune with MapBlurPx — see the header. -->
-    <Grid x:Name="Root" Background="#C7080A0E" RequestedTheme="Dark" Opacity="0" IsHitTestVisible="False">
+    <!-- Background = the FROSTING: acrylic blur with the DIM (78% near-black) as its tint. See the header. -->
+    <Grid x:Name="Root" RequestedTheme="Dark" Opacity="0" IsHitTestVisible="False">
+        <Grid.Background>
+            <AcrylicBrush TintColor="#FF080A0E" TintOpacity="0.78" FallbackColor="#C7080A0E"/>
+        </Grid.Background>
         <Grid.OpacityTransition>
             <ScalarTransition Duration="0:0:0.3"/>
         </Grid.OpacityTransition>

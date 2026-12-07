@@ -62,8 +62,8 @@ nothing used it after phase 5), and `IMapService` / `MapService`'s three validat
    sites in the view models (and the overlay base classes' abstract push methods), and ~50 more in the FENCED
    `RadarViewModel` / `RadarLoopEngine`, which needs the fence yes.
 2. **Rebuild the Pipeline Console on V2** if wanted (its features are listed above).
-3. **The loop-holding blur is gone.** The frosting behind the loop gate was page CSS (`setMapBlur`). A native version
-   needs a blur in NativeMaps or a XAML effect over the map; until then only the gate's dim shows.
+3. **The loop-holding blur is back (2026-12-06).** It was page CSS (`setMapBlur`); now the loop gate's own background
+   is an in-app acrylic (`LoopHoldingGate.xaml`) that blurs the native map behind it.
 4. **The radar-site accent halo is gone.** It was page-only CSS on the site keys; the native site keys
    (`MainWindow.NativeMapSiteKeys.cs`) can take one if wanted.
 5. **Stale comments.** A few comments in fenced files still name the page or `WebMessageRouter` (for example

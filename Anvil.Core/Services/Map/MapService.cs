@@ -96,7 +96,7 @@ namespace Anvil.Services
 		public Task ForgetRadarDecodesAsync() => Done; // engine V2 keeps no decode past its loop
 		public Task PrewarmRadarAsync() => Done;
 		public Task SetDisplayUnitsAsync(Models.UnitSet units) => Done;
-		public Task SetMapBlurAsync(double px) => Done; // the page's blur; a native one is a follow-up
+		public Task SetMapBlurAsync(double px) => Done; // the page's blur; the loop gate's acrylic (LoopHoldingGate.xaml) does it now
 		public Task SetSiteRevealAsync(bool on) => Done;
 		public Task SetRadarSiteAccentAsync(string borderColor, string glowColor) => Done; // page-only halo, a follow-up
 
