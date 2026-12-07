@@ -55,8 +55,14 @@ namespace Anvil
 {
 	public sealed partial class MainWindow
 	{
-		// Decodes at once: a quarter of the cores, at least one, while the page still decodes the same frames beside them.
-		private static readonly int NativeRadarDecoders = Math.Max(1, Environment.ProcessorCount / 4);
+		// Decodes at once: a quarter of the cores, at least one, so the map keeps cores for its own drawing. WHILE THE LOOP
+		// HOLDING GATE IS UP (RadarCpuWork.Wide) the map takes no input, so half the cores: measured 2026-12-06, a 27-frame
+		// KTLX load's downloads were all in at 10.4 s and the last 17 frames then queued through 2 decoders for 4.3 s more
+		// (each about 0.4-0.6 s). Half, not all: each decode holds its frame's images in memory until it lands, and the
+		// record walks and the downloads still share the cores during a load.
+		private static int NativeRadarDecoders => RadarCpuWork.Wide
+			? Math.Max(2, Environment.ProcessorCount / 2)
+			: Math.Max(1, Environment.ProcessorCount / 4);
 
 		private MapRadarMirror? _nativeRadarMirror;
 
