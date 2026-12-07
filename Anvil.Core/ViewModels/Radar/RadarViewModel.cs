@@ -230,7 +230,7 @@ namespace Anvil.ViewModels
 		private int _pastEventMonthIndex = 5 - 1;
 		private int _pastEventDayIndex = 24 - 1;
 		private TimeSpan _pastEventTime = new(17, 0, 0); // 5:00 PM
-		private int _pastEventDurationIndex = 2; // 2 hours (index into PastEventDurationOptions)
+		private int _pastEventDurationIndex = 3; // 2 hours (index into PastEventDurationOptions: 30 min steps)
 		private string _pastEventStatus = string.Empty;
 
 		// Serializes loop mutation so the archive (re)load and the live-frame poll can't
@@ -974,9 +974,21 @@ namespace Anvil.ViewModels
 
 		/// <summary>Durations offered for a past-event window (label + minutes).</summary>
 		public IReadOnlyList<string> PastEventDurationOptions { get; } =
-			new[] { "30 min", "1 hour", "2 hours", "3 hours", "6 hours", "12 hours" };
+			PastEventMinutesByIndex.Select(LongLengthLabel).ToArray();
 		// ⚠️ Mirrored by SavedEventLeg.AllowedDurationMinutes (internal so the test can hold the two in step).
-		internal static readonly int[] PastEventMinutesByIndex = { 30, 60, 120, 180, 360, 720 };
+		// EVERY HALF HOUR from 30 min to 12 h (the user's call, 2026-12-07: the Timeframe window's strip and End picker
+		// set any half-hour length). It was 30m, 1h, 2h, 3h, 6h, 12h; settings and saved events store MINUTES, so they map.
+		internal static readonly int[] PastEventMinutesByIndex = Enumerable.Range(1, 24).Select(i => i * 30).ToArray();
+
+		// "30 min", "1 hour", "1 h 30 min", "2 hours".
+		private static string LongLengthLabel(int minutes) =>
+			minutes < 60 ? $"{minutes} min"
+			: minutes % 60 != 0 ? $"{minutes / 60} h {minutes % 60} min"
+			: minutes == 60 ? "1 hour" : $"{minutes / 60} hours";
+
+		// "30m", "1h", "1h30", "2h".
+		private static string ShortLengthLabel(int minutes) =>
+			minutes < 60 ? $"{minutes}m" : minutes % 60 != 0 ? $"{minutes / 60}h{minutes % 60}" : $"{minutes / 60}h";
 		// The cap on frames loaded is NOT a constant any more: it is the user's Radar memory budget (Memory.FrameCap,
 		// RadarMemoryBudget) at the panes' products — the old fixed 40 rested on a 4 GB heap wall that was measured not
 		// to bind (2026-10-08). Event windows keep every pass up to it; longer windows are thinned to it (ReplayFramePlan).
@@ -1271,7 +1283,7 @@ namespace Anvil.ViewModels
 		/// three are indexed by <see cref="PastEventDurationIndex"/>, same order and same length, so they
 		/// only stay in step if they stay together.</summary>
 		public IReadOnlyList<string> PastEventDurationShortLabels { get; } =
-			new[] { "30m", "1h", "2h", "3h", "6h", "12h" };
+			PastEventMinutesByIndex.Select(ShortLengthLabel).ToArray();
 
 		/// <summary>The selected date, as the card's headline ("Tue May 24, 2011" — Settings → Units → Date).</summary>
 		public string PastEventDateText => UnitFormat.Day(ReplayStartLocal().DateTime, weekday: true);

@@ -29,7 +29,8 @@ namespace Anvil.Models
 		/// ⚠️ A COPY of <c>RadarViewModel.PastEventMinutesByIndex</c>, kept here so the library can validate
 		/// without reaching into a view model; <c>SavedEventLibraryTests</c> fails if the two drift.
 		/// </summary>
-		public static IReadOnlyList<int> AllowedDurationMinutes { get; } = new[] { 30, 60, 120, 180, 360, 720 };
+		public static IReadOnlyList<int> AllowedDurationMinutes { get; } =
+			System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(System.Linq.Enumerable.Range(1, 24), i => i * 30)); // every half hour, 30 min to 12 h
 
 		/// <summary>When this leg's window ends.</summary>
 		public DateTimeOffset EndUtc => StartUtc.AddMinutes(DurationMinutes);

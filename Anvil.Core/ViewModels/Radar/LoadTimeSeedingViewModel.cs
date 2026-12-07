@@ -25,8 +25,9 @@ namespace Anvil.ViewModels
 	/// </remarks>
 	public sealed class LoadTimeSeedingViewModel : ObservableObject
 	{
-		/// <summary>The window lengths offered (the Timeframe picker's list) and their labels.</summary>
-		public static readonly IReadOnlyList<int> WindowChoices = SavedEventLeg.AllowedDurationMinutes;
+		/// <summary>The window lengths offered and their labels. Note: kept to the six landmark lengths on purpose; the
+		/// Timeframe window now allows every half hour (SavedEventLeg.AllowedDurationMinutes), which would be 24 rows here.</summary>
+		public static readonly IReadOnlyList<int> WindowChoices = new[] { 30, 60, 120, 180, 360, 720 };
 
 		private readonly RadarViewModel _radar;
 		private readonly ISavedEventLibrary _library;

@@ -1,4 +1,6 @@
 using System;
+using System.Globalization;
+using System.Linq;
 using Anvil.Models;
 using Anvil.ViewModels;
 using Xunit;
@@ -8,13 +10,94 @@ namespace Anvil.Tests
 	/// <summary>The PastCast Timeframe window's draft: every part is held apart, and nothing moves another part.</summary>
 	public class PastCastTimeframeDraftTests
 	{
-		private static readonly int[] Minutes = { 30, 60, 120, 180, 360, 720 };
-		private static readonly string[] Labels = { "30m", "1h", "2h", "3h", "6h", "12h" };
+		// The radar's table: every half hour, 30 min to 12 h. Index 3 = 2 hours.
+		private static readonly int[] Minutes = RadarViewModel.PastEventMinutesByIndex;
+		private static readonly string[] Labels = Minutes.Select(m => m + "m").ToArray();
 		private static readonly DateOnly Min = new(1991, 6, 1);
 		private static readonly DateOnly Max = new(2026, 12, 7);
 
-		private static PastCastTimeframeDraft Draft(DateOnly date, int start = 22 * 60 + 30, int duration = 2) =>
-			new(Min, Max, date, start, duration, Minutes, Labels, UnitSet.Default);
+		private static PastCastTimeframeDraft Draft(DateOnly date, int start = 22 * 60 + 30, int duration = 2, int frameCap = int.MaxValue) =>
+			new(Min, Max, date, start, duration, Minutes, Labels, UnitSet.Default, frameCap);
+
+		[Fact]
+		public void TheLengthTableIsEveryHalfHour()
+		{
+			Assert.Equal(24, Minutes.Length);
+			Assert.Equal(30, Minutes[0]);
+			Assert.Equal(720, Minutes[^1]);
+			Assert.All(Minutes.Zip(Minutes.Skip(1)), p => Assert.Equal(30, p.Second - p.First));
+		}
+
+		[Fact]
+		public void DraggingTheStartHandleKeepsTheEnd()
+		{
+			var d = Draft(new DateOnly(2024, 5, 6), start: 18 * 60, duration: 3); // 6 PM to 8 PM
+			d.DragStartTo(16 * 60 + 40); // snaps to 4:30 PM
+			Assert.Equal(16 * 60 + 30, d.StartMinutes);
+			Assert.Equal(210, d.DurationMinutes);
+			d.DragStartTo(20 * 60); // past the end: stops 30 min before it
+			Assert.Equal(19 * 60 + 30, d.StartMinutes);
+			Assert.Equal(30, d.DurationMinutes);
+			d.DragStartTo(0); // more than 12 h back: stops at 12 h
+			Assert.Equal(8 * 60, d.StartMinutes);
+			Assert.Equal(720, d.DurationMinutes);
+		}
+
+		[Fact]
+		public void DraggingTheEndHandleKeepsTheStartAndCanCrossMidnight()
+		{
+			var d = Draft(new DateOnly(2024, 5, 6), start: 22 * 60, duration: 3);
+			d.DragEndTo(25 * 60 + 10); // 1:10 AM next day, snaps to 1:00 AM
+			Assert.Equal(22 * 60, d.StartMinutes);
+			Assert.Equal(180, d.DurationMinutes);
+			Assert.True(d.RunsPastMidnight);
+			Assert.Equal(" (next day)", d.NextDayText);
+			d.DragEndTo(PastCastTimeframeDraft.SpanMinutes); // past 12 h: stops at 12 h
+			Assert.Equal(720, d.DurationMinutes);
+			d.DragEndTo(0); // before the start: 30 min
+			Assert.Equal(30, d.DurationMinutes);
+		}
+
+		[Fact]
+		public void TheEndPickerAndTheStripAreOneValue()
+		{
+			var d = Draft(new DateOnly(2024, 5, 6), start: 10 * 60, duration: 3);
+			d.DurationIndex = 11; // 6 hours, from the End picker
+			Assert.Equal((10 * 60 + 360) / (double)PastCastTimeframeDraft.SpanMinutes, d.EndFraction, 6);
+			d.DragEndTo(13 * 60); // from the strip
+			Assert.Equal(5, d.DurationIndex); // 3 hours: the picker follows
+		}
+
+		[Fact]
+		public void TheLongNoteAndHatchStartPastThreeHours()
+		{
+			var d = Draft(new DateOnly(2024, 5, 6), start: 12 * 60, duration: 5); // 3 h
+			Assert.False(d.IsLong);
+			Assert.Equal(d.EndFraction, d.LongFraction, 6);
+			d.DurationIndex = 6; // 3 h 30 min
+			Assert.True(d.IsLong);
+			Assert.Equal((12 * 60 + 180) / (double)PastCastTimeframeDraft.SpanMinutes, d.LongFraction, 6);
+		}
+
+		[Fact]
+		public void TheFrameEstimateIsCappedByTheMemoryBudget()
+		{
+			var d = Draft(new DateOnly(2024, 5, 6), start: 0, duration: 23, frameCap: 40); // 12 h
+			Assert.Equal(40, d.FrameEstimate);
+			Assert.StartsWith("About ", d.LoadEstimateText);
+			Assert.Contains("Download", d.LoadSplitText);
+		}
+
+		[Fact]
+		public void TheStripMarksNameBothDays()
+		{
+			var d = Draft(new DateOnly(2024, 5, 6)); // a Monday
+			var marks = d.StripMarks;
+			Assert.Equal(12, marks.Count);
+			Assert.Equal(CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedDayName(DayOfWeek.Monday) + " ", marks[0].Day);
+			Assert.Equal(CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedDayName(DayOfWeek.Tuesday) + " ", marks[8].Day);
+			Assert.Equal(string.Empty, marks[1].Day);
+		}
 
 		[Fact]
 		public void ChangingTheYearKeepsMonthDayAndTimes()
@@ -76,25 +159,17 @@ namespace Anvil.Tests
 		}
 
 		[Fact]
-		public void TheStripPartsAddUpToTheDay()
+		public void MovingTheWindowKeepsItsLengthAndStartsInTheDay()
 		{
-			var d = Draft(new DateOnly(2024, 5, 6), start: 10 * 60, duration: 2);
-			Assert.Equal(PastCastTimeframeDraft.DayMinutes, d.StripLead + d.StripBar + d.StripTail);
-			d.StartMinutes = 23 * 60; // runs past midnight: the bar is cut at the edge
-			Assert.Equal(PastCastTimeframeDraft.DayMinutes, d.StripLead + d.StripBar + d.StripTail);
-			Assert.Equal(60, d.StripBar);
-		}
-
-		[Fact]
-		public void MoveStartToSnapsAndStaysInTheDay()
-		{
-			var d = Draft(new DateOnly(2024, 5, 6));
-			d.MoveStartTo(0.5 + 2.0 / PastCastTimeframeDraft.DayMinutes); // 12:02 PM
+			var d = Draft(new DateOnly(2024, 5, 6), duration: 3);
+			d.MoveWindowTo(12 * 60 + 2); // 12:02 PM
 			Assert.Equal(12 * 60, d.StartMinutes);
-			d.MoveStartTo(-0.3);
+			Assert.Equal(120, d.DurationMinutes);
+			d.MoveWindowTo(-300);
 			Assert.Equal(0, d.StartMinutes);
-			d.MoveStartTo(1.4);
+			d.MoveWindowTo(PastCastTimeframeDraft.SpanMinutes);
 			Assert.Equal(PastCastTimeframeDraft.DayMinutes - PastCastTimeframeDraft.StepMinutes, d.StartMinutes);
+			Assert.Equal(120, d.DurationMinutes);
 		}
 
 		[Fact]
@@ -102,7 +177,7 @@ namespace Anvil.Tests
 		{
 			var d = Draft(new DateOnly(2024, 5, 6));
 			Assert.Equal(48, d.StartOptions.Count);
-			d.MoveStartTo(10.0 / 24 + 20.0 / PastCastTimeframeDraft.DayMinutes); // 10:20 AM
+			d.MoveWindowTo(10 * 60 + 20); // 10:20 AM
 			Assert.Equal(10 * 60 + 30, d.StartMinutes);
 		}
 

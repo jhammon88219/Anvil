@@ -29,7 +29,7 @@ namespace Anvil.Tests
 			radar.IsPastEventMode = true;
 			radar.PastEventDate = localDate;
 			radar.PastEventTime = start;
-			radar.PastEventDurationIndex = 2; // 2 hours
+			radar.PastEventDurationIndex = 3; // 2 hours (half-hour steps from 30 min)
 			Assert.True(await radar.LoadSelectedPastEventAsync()); // no site → arms the window
 			return radar;
 		}
@@ -78,7 +78,7 @@ namespace Anvil.Tests
 			Assert.False(radar.HasLoadedReplayWindow);
 			Assert.Equal(date.Date, radar.PastEventDate!.Value.Date);
 			Assert.Equal(new TimeSpan(17, 0, 0), radar.PastEventTime);
-			Assert.Equal(2, radar.PastEventDurationIndex);
+			Assert.Equal(3, radar.PastEventDurationIndex);
 		}
 
 		[Fact]

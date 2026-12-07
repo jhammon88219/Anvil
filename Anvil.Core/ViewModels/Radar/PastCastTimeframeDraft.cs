@@ -8,8 +8,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Anvil.ViewModels
 {
 	/// <summary>
-	/// The PastCast Timeframe WINDOW's working copy (TimeframeDialog, the user's design B, 2026-12-07): a day, a start
-	/// time and a length, edited freely and written to <see cref="RadarViewModel"/> only when the window's Load is pressed.
+	/// The PastCast Timeframe WINDOW's working copy (TimeframeDialog, the user's design B, 2026-12-07; strip and pickers
+	/// in sync, canvas "Strip + pickers in sync", same day): a day, a start time and a length, edited freely and written to
+	/// <see cref="RadarViewModel"/> only when the window's Load is pressed.
 	/// </summary>
 	/// <remarks>
 	/// WHY A DRAFT. The old pane pickers each saved on their own, and the date picker's year page only moved the page
@@ -18,23 +19,43 @@ namespace Anvil.ViewModels
 	/// <para>THE DAY IS KEPT AS ASKED. Month and year are separate choices; the day the user picked is remembered even
 	/// when the shown month is too short for it (31 in June shows June 30 and <see cref="DayNote"/> says so; back to
 	/// July, it is the 31st again). Changing the month or year never moves the day or the times.</para>
+	/// <para>THE STRIP AND THE PICKERS ARE ONE VALUE. The strip spans the picked day plus the next morning
+	/// (<see cref="SpanMinutes"/>, 36 h), so a window past midnight shows whole. Its middle moves the window
+	/// (<see cref="MoveWindowTo"/>), its two handles move one end each (<see cref="DragStartTo"/>,
+	/// <see cref="DragEndTo"/>); the Start and End pickers write the same start and length, so each follows the other.
+	/// Moving the START from its picker keeps the LENGTH; dragging the start HANDLE keeps the END.</para>
 	/// <para>A -1 written to any index (what a ComboBox writes while its list is swapped) is IGNORED, never taken as a
 	/// choice. That is the exact way a picker part gets reset behind the user's back.</para>
 	/// <para>Plain Core class: no XAML, so the rules above are unit tested (PastCastTimeframeDraftTests).</para>
 	/// </remarks>
 	public sealed class PastCastTimeframeDraft : ObservableObject
 	{
-		/// <summary>The start time's step, in minutes (the drag and the Start list both snap to it). Half hours: the
-		/// user's call, 2026-12-07 (5-minute steps made a 288-row list for no gain).</summary>
+		/// <summary>The time step, in minutes: starts, ends and lengths all snap to it (the user's call, 2026-12-07).</summary>
 		public const int StepMinutes = 30;
 
-		/// <summary>Minutes in a day: the day strip's whole width.</summary>
+		/// <summary>Minutes in a day.</summary>
 		public const int DayMinutes = 24 * 60;
+
+		/// <summary>The strip's whole width: the picked day and the next day up to noon.</summary>
+		public const int SpanMinutes = 36 * 60;
+
+		/// <summary>Past this length the window warns that the loop takes longer to load (the user's call, 2026-12-07).</summary>
+		public const int LongMinutes = 3 * 60;
+
+		// STAND-IN NUMBERS (the user's call, 2026-12-07: "untrue or approximate is fine, we test later"). Frames per hour
+		// is a typical storm-mode volume rate; the seconds per frame are guesses until real loads are measured
+		// (LoopLoadLog already records them in Debug).
+		internal const double FramesPerHour = 12;
+		internal const double DownloadSecondsPerFrame = 1.4;
+		internal const double BuildSecondsPerFrame = 0.8;
 
 		private static readonly string[] DerivedNames =
 		{
 			nameof(YearIndex), nameof(MonthIndex), nameof(Date), nameof(DayNote), nameof(Days), nameof(StartIndex),
-			nameof(DurationIndex), nameof(Summary), nameof(StripLead), nameof(StripBar), nameof(StripTail), nameof(RunsPastMidnight),
+			nameof(DurationIndex), nameof(DurationMinutes), nameof(StartMinutes), nameof(StartFraction), nameof(EndFraction),
+			nameof(LongFraction), nameof(IsLong), nameof(StartClock), nameof(EndClock), nameof(NextDayText),
+			nameof(SummaryDay), nameof(LengthText), nameof(FramesText), nameof(LongNote), nameof(LoadEstimateText),
+			nameof(LoadSplitText), nameof(StripMarks), nameof(Summary),
 		};
 
 		private readonly DateOnly _min;
@@ -42,6 +63,7 @@ namespace Anvil.ViewModels
 		private readonly IReadOnlyList<int> _durations;
 		private readonly IReadOnlyList<string> _durationLabels;
 		private readonly UnitSet _units;
+		private readonly int _frameCap;
 		private int _year;
 		private int _month;
 		private int _wantedDay;
@@ -49,13 +71,14 @@ namespace Anvil.ViewModels
 		private int _durationIndex;
 
 		public PastCastTimeframeDraft(DateOnly min, DateOnly max, DateOnly date, int startMinutes, int durationIndex,
-			IReadOnlyList<int> durationMinutes, IReadOnlyList<string> durationLabels, UnitSet? units = null)
+			IReadOnlyList<int> durationMinutes, IReadOnlyList<string> durationLabels, UnitSet? units = null, int frameCap = int.MaxValue)
 		{
 			_min = min;
 			_max = max < min ? min : max;
 			_durations = durationMinutes;
 			_durationLabels = durationLabels;
 			_units = units ?? UnitFormat.Current;
+			_frameCap = Math.Max(1, frameCap);
 			var d = date < _min ? _min : date > _max ? _max : date;
 			_year = d.Year;
 			_month = d.Month;
@@ -67,7 +90,6 @@ namespace Anvil.ViewModels
 				.Select(y => y.ToString(CultureInfo.InvariantCulture)).ToList();
 			MonthOptions = Enumerable.Range(1, 12).Select(m => CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(m)).ToList();
 			StartOptions = Enumerable.Range(0, DayMinutes / StepMinutes).Select(i => Clock(i * StepMinutes)).ToList();
-			HourLabels = Enumerable.Range(0, 6).Select(i => Clock(i * 4 * 60)).ToList();
 			EndChoices = _durations.Select(_ => new PastCastTimeframeEndChoice()).ToList();
 			RelabelEnds();
 		}
@@ -81,7 +103,8 @@ namespace Anvil.ViewModels
 			return new PastCastTimeframeDraft(
 				new DateOnly(min.Year, min.Month, min.Day), new DateOnly(max.Year, max.Month, max.Day),
 				new DateOnly(date.Year, date.Month, date.Day), (int)radar.PastEventTime.TotalMinutes,
-				radar.PastEventDurationIndex, RadarViewModel.PastEventMinutesByIndex, radar.PastEventDurationShortLabels, units);
+				radar.PastEventDurationIndex, RadarViewModel.PastEventMinutesByIndex, radar.PastEventDurationShortLabels, units,
+				radar.PastEventFrameCap());
 		}
 
 		// ===== Lists the window binds (fixed for the window's life, so a ComboBox never loses its pick) =====
@@ -95,12 +118,27 @@ namespace Anvil.ViewModels
 		/// <summary>Every start time of the day, one per <see cref="StepMinutes"/>.</summary>
 		public IReadOnlyList<PastCastClockTime> StartOptions { get; }
 
-		/// <summary>The day strip's marks: midnight and every 4 hours after it (six, evenly spaced).</summary>
-		public IReadOnlyList<PastCastClockTime> HourLabels { get; }
-
 		/// <summary>One End choice per window length. The LIST never changes; each choice's label follows the start time,
 		/// so the End box keeps its pick when the start moves.</summary>
 		public IReadOnlyList<PastCastTimeframeEndChoice> EndChoices { get; }
+
+		/// <summary>The strip's hour marks: every 3 hours across <see cref="SpanMinutes"/> (twelve, evenly spaced). The two
+		/// midnights carry their day's short name ("Mon", "Tue"), so the day labels belong to the axis.</summary>
+		public IReadOnlyList<PastCastStripMark> StripMarks
+		{
+			get
+			{
+				var date = Date;
+				var marks = new List<PastCastStripMark>(SpanMinutes / 180);
+				for (var m = 0; m < SpanMinutes; m += 180)
+				{
+					var day = m % DayMinutes != 0 ? string.Empty
+						: date.AddDays(m / DayMinutes).ToString("ddd", CultureInfo.CurrentCulture) + " ";
+					marks.Add(new PastCastStripMark(day, Clock(m)));
+				}
+				return marks;
+			}
+		}
 
 		// ===== The day =====
 
@@ -186,7 +224,8 @@ namespace Anvil.ViewModels
 
 		// ===== The times =====
 
-		/// <summary>The start, in minutes after local midnight. Kept exact (a saved event may start off the half-hour grid).</summary>
+		/// <summary>The start, in minutes after local midnight. Kept exact (a saved event may start off the half-hour grid).
+		/// Setting it keeps the LENGTH (the Start picker's rule).</summary>
 		public int StartMinutes
 		{
 			get => _startMinutes;
@@ -226,34 +265,96 @@ namespace Anvil.ViewModels
 		/// <summary>The window's length in minutes.</summary>
 		public int DurationMinutes => _durations[_durationIndex];
 
-		/// <summary>The day strip's three parts, in minutes (they become star widths): before the window, the window
-		/// (cut at midnight), after it.</summary>
-		public int StripLead => _startMinutes;
-		public int StripBar => Math.Min(DurationMinutes, DayMinutes - _startMinutes);
-		public int StripTail => Math.Max(0, DayMinutes - _startMinutes - DurationMinutes);
-
-		/// <summary>Whether the window carries on into the next day (the strip shows only this day).</summary>
+		/// <summary>Whether the window carries on into the next day.</summary>
 		public bool RunsPastMidnight => _startMinutes + DurationMinutes > DayMinutes;
 
-		/// <summary>A drag or click on the strip: <paramref name="fraction"/> is where the window's START should go, as a
-		/// share of the strip's width. Snaps to <see cref="StepMinutes"/> and stays inside the day.</summary>
-		public void MoveStartTo(double fraction)
+		// ===== The strip (shares of SpanMinutes; the window places its parts from these) =====
+
+		/// <summary>The window's start, as a share of the strip.</summary>
+		public double StartFraction => (double)_startMinutes / SpanMinutes;
+
+		/// <summary>The window's end, as a share of the strip.</summary>
+		public double EndFraction => (double)(_startMinutes + DurationMinutes) / SpanMinutes;
+
+		/// <summary>Where the window passes <see cref="LongMinutes"/>, as a share of the strip (the window's end when it
+		/// is shorter). The part after it is hatched.</summary>
+		public double LongFraction => (double)(_startMinutes + Math.Min(DurationMinutes, LongMinutes)) / SpanMinutes;
+
+		/// <summary>A drag of the window's middle: its START goes to <paramref name="minutes"/> along the strip. The
+		/// length is kept; the start snaps to the step and stays inside the picked day.</summary>
+		public void MoveWindowTo(double minutes)
 		{
-			if (double.IsNaN(fraction)) return;
-			var minutes = (int)Math.Round(fraction * DayMinutes / StepMinutes) * StepMinutes;
-			StartMinutes = Math.Clamp(minutes, 0, DayMinutes - StepMinutes);
+			if (double.IsNaN(minutes)) return;
+			StartMinutes = Math.Clamp(Snap(minutes), 0, DayMinutes - StepMinutes);
 		}
 
-		/// <summary>"Mon May 6, 2024 · 10:30 PM – 12:30 AM next day".</summary>
-		public string Summary
+		/// <summary>A drag of the START handle to <paramref name="minutes"/> along the strip. The END stays put, so the
+		/// length changes (30 min to the longest length).</summary>
+		public void DragStartTo(double minutes)
 		{
-			get
-			{
-				var end = _startMinutes + DurationMinutes;
-				return $"{UnitFormat.Day(Date.ToDateTime(TimeOnly.MinValue), _units, weekday: true)} · {ClockText(_startMinutes)} – {ClockText(end % DayMinutes)}"
-					+ (end >= DayMinutes ? " next day" : string.Empty);
-			}
+			if (double.IsNaN(minutes)) return;
+			var end = _startMinutes + DurationMinutes;
+			var hi = Math.Min(DayMinutes - StepMinutes, end - MinLength);
+			var lo = Math.Min(hi, Math.Max(0, end - MaxLength)); // an off-grid start late in the day can cross the two
+			var start = Math.Clamp(Snap(minutes), lo, hi);
+			SetWindow(start, end - start);
 		}
+
+		/// <summary>A drag of the END handle to <paramref name="minutes"/> along the strip. The start stays put.</summary>
+		public void DragEndTo(double minutes)
+		{
+			if (double.IsNaN(minutes)) return;
+			SetWindow(_startMinutes, Snap(minutes - _startMinutes));
+		}
+
+		/// <summary>An arrow key on the window's middle: one step later (+1) or earlier (-1).</summary>
+		public void NudgeWindow(int steps) => MoveWindowTo(_startMinutes + steps * StepMinutes);
+
+		/// <summary>An arrow key on the start handle.</summary>
+		public void NudgeStart(int steps) => DragStartTo(_startMinutes + steps * StepMinutes);
+
+		/// <summary>An arrow key on the end handle.</summary>
+		public void NudgeEnd(int steps) => DragEndTo(_startMinutes + DurationMinutes + steps * StepMinutes);
+
+		// ===== The readouts =====
+
+		/// <summary>The start time, in two parts for the AM / PM colours.</summary>
+		public PastCastClockTime StartClock => Clock(_startMinutes);
+
+		/// <summary>The end time, in two parts.</summary>
+		public PastCastClockTime EndClock => Clock((_startMinutes + DurationMinutes) % DayMinutes);
+
+		/// <summary>" (next day)" when the window ends after midnight, else empty.</summary>
+		public string NextDayText => RunsPastMidnight || _startMinutes + DurationMinutes == DayMinutes ? " (next day)" : string.Empty;
+
+		/// <summary>"Mon May 6, 2024".</summary>
+		public string SummaryDay => UnitFormat.Day(Date.ToDateTime(TimeOnly.MinValue), _units, weekday: true);
+
+		/// <summary>"2 h", "1 h 30 min", "30 min".</summary>
+		public string LengthText => Length(DurationMinutes);
+
+		/// <summary>How many frames the loop will likely hold: a stand-in rate, capped by the Radar memory budget (a
+		/// longer window is thinned to the cap).</summary>
+		public int FrameEstimate => Math.Min(_frameCap, Math.Max(1, (int)Math.Round(DurationMinutes / 60.0 * FramesPerHour)));
+
+		/// <summary>"2 h · about 24 frames".</summary>
+		public string FramesText => $"{LengthText} · about {FrameEstimate} frames";
+
+		/// <summary>Whether the window is past <see cref="LongMinutes"/> (the note shows).</summary>
+		public bool IsLong => DurationMinutes > LongMinutes;
+
+		/// <summary>The long-window note.</summary>
+		public string LongNote => $"Loops longer than 3 hours take longer to load. This one has about {FrameEstimate} frames to fetch and build.";
+
+		/// <summary>"About 1 min": a stand-in estimate from the frame count (see the constants).</summary>
+		public string LoadEstimateText => "About " + Roughly(FrameEstimate * (DownloadSecondsPerFrame + BuildSecondsPerFrame));
+
+		/// <summary>"Download 30 s · Build 20 s".</summary>
+		public string LoadSplitText =>
+			$"Download {Roughly(FrameEstimate * DownloadSecondsPerFrame)} · Build {Roughly(FrameEstimate * BuildSecondsPerFrame)}";
+
+		/// <summary>"Mon May 6, 2024 · 10:30 PM to 12:30 AM (next day)": the plain-text readout.</summary>
+		public string Summary => $"{SummaryDay} · {StartClock} to {EndClock}{NextDayText}";
 
 		// ===== To and from the radar =====
 
@@ -278,6 +379,31 @@ namespace Anvil.ViewModels
 
 		// ===== Helpers =====
 
+		private int MinLength => _durations[0];
+		private int MaxLength => _durations[^1];
+
+		private static int Snap(double minutes) => (int)Math.Round(minutes / StepMinutes) * StepMinutes;
+
+		// Start and length together, as one change. The length becomes the nearest offered one, inside the offered range.
+		private void SetWindow(int start, int length)
+		{
+			var index = NearestLength(Math.Clamp(length, MinLength, MaxLength));
+			if (start == _startMinutes && index == _durationIndex) return;
+			_durationIndex = index;
+			if (start != _startMinutes) { _startMinutes = start; RelabelEnds(); }
+			Changed();
+		}
+
+		private int NearestLength(int minutes)
+		{
+			var best = 0;
+			for (var i = 1; i < _durations.Count; i++)
+			{
+				if (Math.Abs(_durations[i] - minutes) < Math.Abs(_durations[best] - minutes)) best = i;
+			}
+			return best;
+		}
+
 		private void Changed()
 		{
 			foreach (var name in DerivedNames) OnPropertyChanged(name);
@@ -292,14 +418,27 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// A time of day as the user's clock shows it ("10:30 PM" or "22:30"). The window is in LOCAL time whatever the
-		// zone setting, so this never adds a "Z".
-		private string ClockText(int minutes) => Clock(minutes).ToString();
+		// "2 h", "1 h 30 min", "30 min".
+		private static string Length(int minutes) =>
+			minutes < 60 ? $"{minutes} min" : minutes % 60 == 0 ? $"{minutes / 60} h" : $"{minutes / 60} h {minutes % 60} min";
 
-		// The same, in two parts, so the window can tint AM / PM (empty on a 24-hour clock).
+		// A rough duration: "20 s", "1 min 30 s", "6 min". Never claims better than ten seconds.
+		private static string Roughly(double seconds)
+		{
+			if (seconds < 60) return $"{Math.Max(10, (int)Math.Round(seconds / 10) * 10)} s";
+			if (seconds < 120)
+			{
+				var rest = (int)Math.Round((seconds - 60) / 10) * 10;
+				return rest == 0 ? "1 min" : rest == 60 ? "2 min" : $"1 min {rest} s";
+			}
+			return $"{(int)Math.Round(seconds / 60)} min";
+		}
+
+		// A time of day as the user's clock shows it ("10:30 PM" or "22:30"), in two parts so the window can tint AM / PM
+		// (empty on a 24-hour clock). The window is in LOCAL time whatever the zone setting, so this never adds a "Z".
 		private PastCastClockTime Clock(int minutes)
 		{
-			var t = DateTime.Today.AddMinutes(minutes);
+			var t = DateTime.Today.AddMinutes(minutes % DayMinutes);
 			return _units.Is24Hour
 				? new PastCastClockTime(t.ToString("HH:mm", CultureInfo.CurrentCulture), string.Empty, false)
 				: new PastCastClockTime(t.ToString("h:mm", CultureInfo.CurrentCulture), t.ToString("tt", CultureInfo.CurrentCulture), t.Hour >= 12);
@@ -323,6 +462,9 @@ namespace Anvil.ViewModels
 
 		public override string ToString() => Time + MeridiemText;
 	}
+
+	/// <summary>One hour mark under the Timeframe window's strip: "Mon " (only at a midnight, else empty) and the time.</summary>
+	public sealed record PastCastStripMark(string Day, PastCastClockTime Clock);
 
 	/// <summary>One End choice in the Timeframe window: its time moves with the start time; the choice itself (a window
 	/// length) does not.</summary>

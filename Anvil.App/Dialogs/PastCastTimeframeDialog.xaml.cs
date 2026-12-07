@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
+using Windows.System;
 using Anvil.Controls.Primitives;
 using Anvil.ViewModels;
 
@@ -16,14 +19,28 @@ namespace Anvil.Dialogs
 	/// the loading screen has the map to itself.</summary>
 	public sealed partial class PastCastTimeframeDialog : ContentDialog
 	{
-		// Where in the window bar the pointer grabbed it, as a share of the strip's width (so a drag doesn't jump).
+		// The time labels' width: the XAML's PastCastTimeframeDialogChipWidth (kept equal by hand).
+		private const double ChipWidth = 96;
+
+		// The track's border: the chip row is that much wider than the parts canvas on each side.
+		private const double TrackBorder = 1;
+
+		private enum DragPart { None, Window, Start, End }
+
+		private DragPart _drag;
+
+		// Where in the window the pointer grabbed it, in minutes from the window's start (so a drag doesn't jump).
 		private double _grab;
-		private bool _dragging;
 
 		public PastCastTimeframeDialog(PastCastTimeframeDraft draft)
 		{
 			Draft = draft; // before InitializeComponent, or x:Bind silently breaks
 			InitializeComponent();
+			// Important: handledEventsToo. The window and its handles are Buttons, which mark a press handled; the track
+			// still has to see it to start the drag.
+			PastCastTimeframeDialogStripTrack.AddHandler(PointerPressedEvent, new PointerEventHandler(OnStripPointerPressed), true);
+			// The draft lives exactly as long as this window, so the subscription needs no removal.
+			Draft.PropertyChanged += OnDraftChanged;
 		}
 
 		public PastCastTimeframeDraft Draft { get; }
@@ -56,49 +73,131 @@ namespace Anvil.Dialogs
 				: new CalendarCell(d.Day.ToString(CultureInfo.CurrentCulture), d.IsSelected, d.IsEnabled, () => Draft.PickDay(d.Day)))
 			.ToList();
 
-		// The strip's three parts are star columns sized in minutes.
-		public GridLength Star(int minutes) => new(Math.Max(0, minutes), GridUnitType.Star);
-
-		// The bar's label ("2 h"). The index is the binding's trigger; the minutes come from the draft.
-		public string LengthText(int durationIndex)
-		{
-			var m = Draft.DurationMinutes;
-			return m < 60 ? $"{m} min" : $"{m / 60} h";
-		}
+		// The window's own label ("2 h"); too narrow under an hour and a half, so empty there.
+		public string BarLabel(int minutes) => minutes < 90 ? string.Empty : Draft.LengthText;
 
 		public Visibility ShownWhen(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
 
 		public Visibility HasText(string? text) => string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
 
+		// ===== The strip's moving parts: PLACED here (computed geometry), declared in the XAML =====
+		// Note: positions come from the draft's shares of the strip times the strip's width; nothing else can say where a
+		// handle goes, so this is code. The labels point outward (start to the left of its handle, end to the right) and
+		// are pushed back inside at the strip's ends.
+
+		private void OnDraftChanged(object? sender, PropertyChangedEventArgs e)
+		{
+			if (e.PropertyName is nameof(PastCastTimeframeDraft.StartFraction) or nameof(PastCastTimeframeDraft.EndFraction)) PlaceStrip();
+		}
+
+		private void OnStripTrackSizeChanged(object sender, SizeChangedEventArgs e) => PlaceStrip();
+
+		private void PlaceStrip()
+		{
+			var w = PastCastTimeframeDialogStripParts.ActualWidth;
+			if (w <= 0) return;
+			var x0 = w * Draft.StartFraction;
+			var x1 = w * Draft.EndFraction;
+
+			Canvas.SetLeft(PastCastTimeframeDialogStripWindow, x0);
+			PastCastTimeframeDialogStripWindow.Width = Math.Max(1, x1 - x0);
+			PastCastTimeframeDialogStripHatch.Width = Math.Max(0, x1 - w * Draft.LongFraction);
+			Canvas.SetLeft(PastCastTimeframeDialogStripStartHandle, x0 - PastCastTimeframeDialogStripStartHandle.Width / 2);
+			Canvas.SetLeft(PastCastTimeframeDialogStripEndHandle, x1 - PastCastTimeframeDialogStripEndHandle.Width / 2);
+
+			// The chip row spans the track's OUTER width: shift by its border.
+			var row = w + 2 * TrackBorder;
+			var c0 = x0 + TrackBorder;
+			var c1 = x1 + TrackBorder;
+			var startLeft = Math.Clamp(c0 - ChipWidth, 0, Math.Max(0, row - 2 * ChipWidth));
+			var endLeft = Math.Clamp(c1, startLeft + ChipWidth, Math.Max(startLeft + ChipWidth, row - ChipWidth));
+			Canvas.SetLeft(PastCastTimeframeDialogStripStartChip, startLeft);
+			Canvas.SetLeft(PastCastTimeframeDialogStripEndChip, endLeft);
+			Canvas.SetLeft(PastCastTimeframeDialogStripStartDrop, c0);
+			Canvas.SetLeft(PastCastTimeframeDialogStripEndDrop, c1);
+		}
+
 		// ===== The strip: behaviour only (its look is the XAML) =====
-		// A press on the window bar grabs it where it was pressed; a press anywhere else centres the window there. Either
-		// way the pointer is captured, so the drag keeps going outside the strip.
+		// A press on the window's middle grabs it where it was pressed; on a handle, that end; anywhere else on the track,
+		// the window centres there. The pointer is captured by the track, so the drag keeps going outside it.
+
+		private double MinutesAt(PointerRoutedEventArgs e)
+		{
+			var w = PastCastTimeframeDialogStripParts.ActualWidth;
+			return w <= 0 ? double.NaN : e.GetCurrentPoint(PastCastTimeframeDialogStripParts).Position.X / w * PastCastTimeframeDraft.SpanMinutes;
+		}
 
 		private void OnStripPointerPressed(object sender, PointerRoutedEventArgs e)
 		{
-			if (sender is not FrameworkElement strip || strip.ActualWidth <= 0) return;
-			var at = e.GetCurrentPoint(strip).Position.X / strip.ActualWidth;
-			var start = (double)Draft.StartMinutes / PastCastTimeframeDraft.DayMinutes;
-			var bar = (double)Draft.StripBar / PastCastTimeframeDraft.DayMinutes;
-			_grab = at >= start && at <= start + bar ? at - start : bar / 2;
-			_dragging = strip.CapturePointer(e.Pointer);
-			Draft.MoveStartTo(at - _grab);
+			var at = MinutesAt(e);
+			if (double.IsNaN(at)) return;
+			_drag = PartUnder(e.OriginalSource as DependencyObject);
+			switch (_drag)
+			{
+				case DragPart.Window:
+					_grab = at - Draft.StartMinutes;
+					break;
+				case DragPart.None:
+					_drag = DragPart.Window;
+					_grab = Draft.DurationMinutes / 2.0;
+					Draft.MoveWindowTo(at - _grab);
+					break;
+			}
+			if (!PastCastTimeframeDialogStripTrack.CapturePointer(e.Pointer)) _drag = DragPart.None;
 			e.Handled = true;
 		}
 
 		private void OnStripPointerMoved(object sender, PointerRoutedEventArgs e)
 		{
-			if (!_dragging || sender is not FrameworkElement strip || strip.ActualWidth <= 0) return;
-			Draft.MoveStartTo(e.GetCurrentPoint(strip).Position.X / strip.ActualWidth - _grab);
+			if (_drag == DragPart.None) return;
+			var at = MinutesAt(e);
+			switch (_drag)
+			{
+				case DragPart.Window: Draft.MoveWindowTo(at - _grab); break;
+				case DragPart.Start: Draft.DragStartTo(at); break;
+				case DragPart.End: Draft.DragEndTo(at); break;
+			}
 			e.Handled = true;
 		}
 
 		private void OnStripPointerReleased(object sender, PointerRoutedEventArgs e)
 		{
-			_dragging = false;
-			(sender as UIElement)?.ReleasePointerCapture(e.Pointer);
+			_drag = DragPart.None;
+			PastCastTimeframeDialogStripTrack.ReleasePointerCapture(e.Pointer);
 		}
 
-		private void OnStripPointerCaptureLost(object sender, PointerRoutedEventArgs e) => _dragging = false;
+		private void OnStripPointerCaptureLost(object sender, PointerRoutedEventArgs e) => _drag = DragPart.None;
+
+		// Which grab part the press landed on (walking up from what was hit to the track).
+		private DragPart PartUnder(DependencyObject? hit)
+		{
+			for (var node = hit; node is not null && node != PastCastTimeframeDialogStripTrack; node = VisualTreeHelper.GetParent(node))
+			{
+				if (node == PastCastTimeframeDialogStripStartHandle) return DragPart.Start;
+				if (node == PastCastTimeframeDialogStripEndHandle) return DragPart.End;
+				if (node == PastCastTimeframeDialogStripWindow) return DragPart.Window;
+			}
+			return DragPart.None;
+		}
+
+		// Arrow keys on a focused part: one half-hour step. PreviewKeyDown, so the dialog's focus navigation doesn't take
+		// the arrows first.
+		private static int Steps(KeyRoutedEventArgs e) =>
+			e.Key == VirtualKey.Left ? -1 : e.Key == VirtualKey.Right ? 1 : 0;
+
+		private void OnStripWindowKeyDown(object sender, KeyRoutedEventArgs e)
+		{
+			if (Steps(e) is var s && s != 0) { Draft.NudgeWindow(s); e.Handled = true; }
+		}
+
+		private void OnStripStartKeyDown(object sender, KeyRoutedEventArgs e)
+		{
+			if (Steps(e) is var s && s != 0) { Draft.NudgeStart(s); e.Handled = true; }
+		}
+
+		private void OnStripEndKeyDown(object sender, KeyRoutedEventArgs e)
+		{
+			if (Steps(e) is var s && s != 0) { Draft.NudgeEnd(s); e.Handled = true; }
+		}
 	}
 }

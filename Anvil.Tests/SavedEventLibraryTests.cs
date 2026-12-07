@@ -127,7 +127,7 @@ namespace Anvil.Tests
 
 		[Theory]
 		[InlineData("", 120, "Enter a name")]
-		[InlineData("Ok", 90, "90 minutes")]
+		[InlineData("Ok", 45, "45 minutes")] // lengths come in half hours (90 is allowed now)
 		public void Add_RejectsWhatThePickersCantHold(string name, int minutes, string expected)
 		{
 			var lib = new SavedEventLibrary(TempDir(), BuiltIns);
