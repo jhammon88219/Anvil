@@ -1,13 +1,15 @@
 using System.ComponentModel;
+using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Anvil.Dialogs;
 using Anvil.ViewModels;
 
 namespace Anvil.Controls.TemporalPanes
 {
 	/// <summary>
-	/// The PastCast pickers (Date | Start Time | Window) and their buttons (Set Timeframe, Clear) — see the XAML header.
-	/// ⚠️ No widget-sync code: the pickers bind the view model's values directly (their drafts live inside them).
+	/// PastCast's Timeframe card and the row under it (see the XAML header). The card opens the Timeframe window
+	/// (PastCastTimeframeDialog); the window's draft lives there, so nothing here syncs widgets.
 	/// </summary>
 	public sealed partial class TemporalPanePastCastTimeframePicker : UserControl
 	{
@@ -64,40 +66,29 @@ namespace Anvil.Controls.TemporalPanes
 
 		// ===== x:Bind functions =====
 
-		// Set Timeframe's error face.
 		public Visibility ShownWhen(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
 
-		// Set Timeframe's THIRD face (2026-10-02): once a window is loaded the button is dead anyway, so it carries the
-		// load readout ("28 frames loaded · KTLX", "Loading…", "Select a site") instead of its label. An error wins.
-		public Visibility ReadoutFace(bool loaded, bool error, string count, string caption) =>
-			loaded && !error && (count.Length > 0 || caption.Length > 0) ? Visibility.Visible : Visibility.Collapsed;
-		public Visibility LabelFace(bool loaded, bool error, string count, string caption) =>
-			error || ReadoutFace(loaded, error, count, caption) == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+		// The card's three faces: an error wins, then loaded, else the empty "Pick a timeframe".
+		public Visibility EmptyFace(bool loaded, bool error) => ShownWhen(!loaded && !error);
+		public Visibility LoadedFace(bool loaded, bool error) => ShownWhen(loaded && !error);
 
-		// The error's first line ends in the spaced dash that leads into the retry hint below it.
-		public string ErrorFirstLine(string error) => error + " –";
+		// The row under the card: once something is loaded, or a load failed (so Load again can retry it).
+		public Visibility RowShown(bool loaded, bool error) => ShownWhen(loaded || error);
 
-		// The pickers LOCK while a window is loaded (Clear unlocks them): disabled, and each label + picker dimmed (not
-		// their grid — Set Timeframe and Clear share it and must stay full strength). ⚠️ An ERROR unlocks them even
-		// over an armed window, or the button's "…or change timeframe" would be unanswerable.
-		public bool PickersEnabled(bool loaded, bool error) => !loaded || error;
-		public double PickerOpacity(bool loaded, bool error) => PickersEnabled(loaded, error) ? 1.0 : 0.4;
+		// Load again: the map holds only part of the timeframe (a cancelled load), or the last load failed.
+		public Visibility LoadAgainShown(bool dirty, bool error) => ShownWhen(dirty || error);
 
-		/// <summary>Set Timeframe is accent whenever pressing it would DO something — always except when a window is
-		/// loaded and the pickers still agree with it. While it carries an ERROR it is the plain style, so the error
-		/// state's critical tint (ReplayErrorStates) isn't fighting the accent fill.</summary>
-		public Style? LoadStyle(bool loaded, bool dirty, bool error) =>
-			Lookup(error || (loaded && !dirty) ? "DefaultButtonStyle" : "AccentButtonStyle") as Style;
+		// "10:30 PM → 12:30 AM · 2 hours".
+		public string RangeLine(string range, int durationIndex)
+		{
+			var options = ViewModel?.Radar?.PastEventDurationOptions;
+			return options is not null && durationIndex >= 0 && durationIndex < options.Count
+				? $"{range} · {options[durationIndex]}"
+				: range;
+		}
 
-		/// <summary>Whether pressing Set Timeframe would DO anything: nothing loaded yet, or the pickers have moved
-		/// since. ⚠️ A loaded-and-clean window has nothing to re-fetch — the archive day is immutable.</summary>
-		public bool LoadEnabled(bool loaded, bool dirty, bool error) => !loaded || dirty || error; // an error = retry
-
-		// ⚠️ TryGetValue, never the indexer: a ResourceDictionary's indexer THROWS on a missing key, and this runs the
-		// moment the panel opens. ⚠️ A STYLE IS SAFE TO LOOK UP THIS WAY, a Brush is not: these styles are keyed once,
-		// not per theme, and the brushes inside them are their own ThemeResources resolved per-element.
-		private static object? Lookup(string key) =>
-			Application.Current.Resources.TryGetValue(key, out var value) ? value : null;
+		// The error's first line ends in a colon that leads into the hint below it.
+		public string ErrorFirstLine(string error) => error + ":";
 
 		// Collapse a readout part that has nothing to say.
 		public Visibility HasText(string? value) =>
@@ -105,15 +96,39 @@ namespace Anvil.Controls.TemporalPanes
 
 		// ===== The buttons =====
 
+		// The card: open the Timeframe window; Load there writes the pickers, and the load runs here once it has closed.
+		private async void OnCardClick(object sender, RoutedEventArgs e)
+		{
+			if (ViewModel?.Radar is not RadarViewModel radar) return;
+			if (await PastCastTimeframeDialog.ShowAsync(this, radar))
+			{
+				await LoadAsync(radar);
+			}
+		}
+
+		private void OnEarlierClick(object sender, RoutedEventArgs e) => Shift(-60);
+		private void OnLaterClick(object sender, RoutedEventArgs e) => Shift(60);
+
+		// Move the loaded window by an hour (across midnight too) and load it. Stops at the archive's first day and today.
+		private async void Shift(int minutes)
+		{
+			if (ViewModel?.Radar is not RadarViewModel radar) return;
+			var draft = PastCastTimeframeDraft.From(radar);
+			if (!draft.ShiftBy(minutes)) return;
+			draft.ApplyTo(radar);
+			await LoadAsync(radar);
+		}
+
+		private async void OnLoadAgainClick(object sender, RoutedEventArgs e)
+		{
+			if (ViewModel?.Radar is RadarViewModel radar) await LoadAsync(radar);
+		}
+
 		private void OnClearClick(object sender, RoutedEventArgs e) => ViewModel?.ClearPastCastTimeframe();
 
-		private async void OnLoadClick(object sender, RoutedEventArgs e)
+		// On a successful load, hand focus back to the map so the user can click radar sites.
+		private async Task LoadAsync(RadarViewModel radar)
 		{
-			if (ViewModel?.Radar is not RadarViewModel radar)
-			{
-				return;
-			}
-			// On a successful load, hand focus back to the map so the user can click radar sites.
 			if (await radar.LoadSelectedPastEventAsync())
 			{
 				FocusMap();

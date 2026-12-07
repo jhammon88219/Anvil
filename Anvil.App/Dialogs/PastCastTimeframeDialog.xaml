@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PastCastTimeframeDialog: the PastCast Timeframe WINDOW (the user's design B, 2026-12-07). The pane's Timeframe card
+     opens it; it replaced the pane's Date | Start Time | Window pickers.
+
+       Timeframe
+       Pick the day, then drag the window along the strip. Your local time.
+       [ May       v ][ 2024 v ]     THE DAY
+        S  M  T  W  T  F  S          [..............[## 2h ##]..............]
+                  1  2  3  4         12 AM  4 AM  8 AM  12 PM  4 PM  8 PM
+        5 [6] 7  8  9 10 11          START [10:30 PM v]  END [12:30 AM next day, 2h v]
+       Mon May 6, 2024, 10:30 PM to 12:30 AM next day
+                                                          [ Load ]  ( Cancel )
+
+     Important: EVERYTHING HERE IS A DRAFT (PastCastTimeframeDraft, Core): nothing reaches the radar until Load. Cancel,
+     Esc and clicking away throw it away. Month, year, day, start and length are held APART: changing one never moves
+     another (the old picker's year page did, which is the bug this window exists to end).
+     Important: END = the window LENGTH: one choice per length, labelled with where it ends. Its list never changes (only
+     each choice's label does), so the End box keeps its pick when the start moves.
+     Note: the strip is the DAY, midnight to midnight: three star columns (before, window, after) sized from the draft.
+     A window running past midnight is cut at the edge and the note under the strip says so.
+     Note: storm-report dots and ticks (in the mock-up) are NOT built yet: they need the reports fetched per day.
+     ViewModel is set BEFORE InitializeComponent (x:Bind). -->
+<ContentDialog x:Class="Anvil.Dialogs.PastCastTimeframeDialog"
+               xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+               xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+               xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+               xmlns:vm="using:Anvil.ViewModels"
+               xmlns:prim="using:Anvil.Controls.Primitives"
+               xmlns:layout="using:Anvil.Layout"
+               mc:Ignorable="d"
+               Title="Timeframe"
+               PrimaryButtonText="Load"
+               CloseButtonText="Cancel"
+               DefaultButton="Primary">
+
+    <ContentDialog.Resources>
+        <x:Double x:Key="ContentDialogMaxWidth">780</x:Double>
+
+        <!-- The calendar's cells: the same three looks as DateButtonPicker's (plain, selected, blank), a size up. -->
+        <Style x:Key="PastCastTimeframeDialogCellStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Margin" Value="1"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="VerticalAlignment" Value="Stretch"/>
+        </Style>
+        <Style x:Key="PastCastTimeframeDialogSelectedCellStyle" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Margin" Value="1"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="VerticalAlignment" Value="Stretch"/>
+        </Style>
+        <DataTemplate x:Key="PastCastTimeframeDialogPlainCell" x:DataType="prim:CalendarCell">
+            <Button Style="{StaticResource PastCastTimeframeDialogCellStyle}" Content="{x:Bind Text}"
+                    IsEnabled="{x:Bind IsEnabled}" Click="{x:Bind Pick}"/>
+        </DataTemplate>
+        <DataTemplate x:Key="PastCastTimeframeDialogSelectedCell" x:DataType="prim:CalendarCell">
+            <Button Style="{StaticResource PastCastTimeframeDialogSelectedCellStyle}" Content="{x:Bind Text}"
+                    IsEnabled="{x:Bind IsEnabled}" Click="{x:Bind Pick}"/>
+        </DataTemplate>
+        <DataTemplate x:Key="PastCastTimeframeDialogBlankCell" x:DataType="prim:CalendarCell">
+            <TextBlock Text="{x:Bind Text}"/>
+        </DataTemplate>
+        <prim:CalendarCellTemplateSelector x:Key="PastCastTimeframeDialogCellSelector"
+                                           Plain="{StaticResource PastCastTimeframeDialogPlainCell}"
+                                           Selected="{StaticResource PastCastTimeframeDialogSelectedCell}"
+                                           Inert="{StaticResource PastCastTimeframeDialogBlankCell}"/>
+        <DataTemplate x:Key="PastCastTimeframeDialogWeekday" x:DataType="x:String">
+            <TextBlock Text="{x:Bind}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Style="{StaticResource CaptionTextStyle}" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+        </DataTemplate>
+        <DataTemplate x:Key="PastCastTimeframeDialogHourMark" x:DataType="x:String">
+            <TextBlock Text="{x:Bind}" Margin="4,0,0,0" Style="{StaticResource CaptionTextStyle}"
+                       Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+        </DataTemplate>
+        <DataTemplate x:Key="PastCastTimeframeDialogEndChoice" x:DataType="vm:PastCastTimeframeEndChoice">
+            <TextBlock Text="{x:Bind Label, Mode=OneWay}"/>
+        </DataTemplate>
+    </ContentDialog.Resources>
+
+    <Grid x:Name="PastCastTimeframeDialogBody" Width="700" RowSpacing="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/> <!-- the one-line how-to -->
+            <RowDefinition Height="Auto"/> <!-- calendar | the day -->
+            <RowDefinition Height="Auto"/> <!-- the summary -->
+        </Grid.RowDefinitions>
+
+        <TextBlock Style="{StaticResource BodyTextStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                   Text="Pick the day, then drag the window along the strip. Your local time."/>
+
+        <Grid Grid.Row="1" ColumnSpacing="28">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="260"/> <!-- the calendar -->
+                <ColumnDefinition Width="*"/>   <!-- the day -->
+            </Grid.ColumnDefinitions>
+
+            <!-- THE CALENDAR: Month and Year are their own boxes; a day click is the only thing that picks a day. -->
+            <StackPanel x:Name="PastCastTimeframeDialogCalendar" Spacing="8">
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="96"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Month" Style="{StaticResource SettingsFieldLabelStyle}"/>
+                        <ComboBox x:Name="PastCastTimeframeDialogMonth" HorizontalAlignment="Stretch"
+                                  ItemsSource="{x:Bind Draft.MonthOptions}"
+                                  SelectedIndex="{x:Bind Draft.MonthIndex, Mode=TwoWay}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="4">
+                        <TextBlock Text="Year" Style="{StaticResource SettingsFieldLabelStyle}"/>
+                        <ComboBox x:Name="PastCastTimeframeDialogYear" HorizontalAlignment="Stretch"
+                                  ItemsSource="{x:Bind Draft.YearOptions}"
+                                  SelectedIndex="{x:Bind Draft.YearIndex, Mode=TwoWay}"/>
+                    </StackPanel>
+                </Grid>
+                <ItemsControl IsTabStop="False" Height="22" ItemsSource="{x:Bind Weekdays}"
+                              ItemTemplate="{StaticResource PastCastTimeframeDialogWeekday}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <layout:UniformCellsPanel Columns="7"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+                <!-- A fixed height, so a 5-week and a 6-week month don't make the window jump. -->
+                <ItemsControl x:Name="PastCastTimeframeDialogDays" IsTabStop="False" Height="204"
+                              ItemsSource="{x:Bind DayCells(Draft.Days), Mode=OneWay}"
+                              ItemTemplateSelector="{StaticResource PastCastTimeframeDialogCellSelector}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <layout:UniformCellsPanel Columns="7"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+                <TextBlock Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap"
+                           Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                           Text="{x:Bind Draft.DayNote, Mode=OneWay}"
+                           Visibility="{x:Bind HasText(Draft.DayNote), Mode=OneWay}"/>
+            </StackPanel>
+
+            <!-- THE DAY: the strip (drag or click it), then Start and End. -->
+            <StackPanel Grid.Column="1" Spacing="8">
+                <TextBlock Text="The day" Style="{StaticResource SettingsFieldLabelStyle}"/>
+                <!-- Note: the strip's pointer handlers are behaviour only (where the window starts); its look is here. -->
+                <Grid x:Name="PastCastTimeframeDialogStrip" Height="48" CornerRadius="6"
+                      Background="{ThemeResource ControlFillColorSecondaryBrush}"
+                      BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}" BorderThickness="1"
+                      PointerPressed="OnStripPointerPressed" PointerMoved="OnStripPointerMoved"
+                      PointerReleased="OnStripPointerReleased" PointerCaptureLost="OnStripPointerCaptureLost">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="{x:Bind Star(Draft.StripLead), Mode=OneWay}"/>
+                        <ColumnDefinition Width="{x:Bind Star(Draft.StripBar), Mode=OneWay}"/>
+                        <ColumnDefinition Width="{x:Bind Star(Draft.StripTail), Mode=OneWay}"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="1" Margin="0,6" CornerRadius="4"
+                            Background="{ThemeResource AccentFillColorDefaultBrush}">
+                        <TextBlock Text="{x:Bind LengthText(Draft.DurationIndex), Mode=OneWay}" HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" FontWeight="SemiBold"
+                                   Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"/>
+                    </Border>
+                </Grid>
+                <ItemsControl IsTabStop="False" ItemsSource="{x:Bind Draft.HourLabels}"
+                              ItemTemplate="{StaticResource PastCastTimeframeDialogHourMark}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <layout:UniformCellsPanel Columns="6"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+                <TextBlock Style="{StaticResource CaptionTextStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           Text="Runs past midnight into the next day."
+                           Visibility="{x:Bind ShownWhen(Draft.RunsPastMidnight), Mode=OneWay}"/>
+
+                <Grid Margin="0,8,0,0" ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="140"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Start" Style="{StaticResource SettingsFieldLabelStyle}"/>
+                        <ComboBox x:Name="PastCastTimeframeDialogStart" HorizontalAlignment="Stretch" MaxDropDownHeight="360"
+                                  ItemsSource="{x:Bind Draft.StartOptions}"
+                                  SelectedIndex="{x:Bind Draft.StartIndex, Mode=TwoWay}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="4">
+                        <TextBlock Text="End" Style="{StaticResource SettingsFieldLabelStyle}"/>
+                        <ComboBox x:Name="PastCastTimeframeDialogEnd" HorizontalAlignment="Stretch"
+                                  ItemsSource="{x:Bind Draft.EndChoices}"
+                                  ItemTemplate="{StaticResource PastCastTimeframeDialogEndChoice}"
+                                  SelectedIndex="{x:Bind Draft.DurationIndex, Mode=TwoWay}"/>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </Grid>
+
+        <Border Grid.Row="2" Padding="12,10" CornerRadius="6" Background="{ThemeResource ControlFillColorSecondaryBrush}">
+            <TextBlock Text="{x:Bind Draft.Summary, Mode=OneWay}" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"/>
+        </Border>
+    </Grid>
+</ContentDialog>
