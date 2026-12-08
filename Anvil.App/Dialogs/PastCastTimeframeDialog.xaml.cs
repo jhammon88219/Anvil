@@ -103,8 +103,17 @@ namespace Anvil.Dialogs
 		public List<CalendarCell> DayCells(IReadOnlyList<PastCastTimeframeDay> days) =>
 			days.Select(d => d.IsBlank
 				? CalendarCell.Inert(string.Empty)
-				: new CalendarCell(d.Day.ToString(CultureInfo.CurrentCulture), d.IsSelected, d.IsEnabled, () => Draft.PickDay(d.Day)))
+				: new CalendarCell(d.Day.ToString(CultureInfo.CurrentCulture), d.IsSelected, d.IsEnabled, () => PickDay(d.Day)))
 			.ToList();
+
+		// Logged (2026-12-08): the user saw a Dec 1 to Dec 7 pick light only two days, while the draft's own test picks all
+		// seven. Each click and the range it left say where the two part ways.
+		private void PickDay(int day)
+		{
+			Draft.PickDay(day);
+			Serilog.Log.Information("Timeframe calendar: clicked day {Day} of {Month}/{Year}; reports only {ReportsOnly}, range {First} to {Last}; {Hint}",
+				day, Draft.MonthIndex + 1, Draft.YearOptions[Draft.YearIndex], Draft.IsReportsOnly, Draft.RangeFirst, Draft.RangeLast, Draft.RangeHint);
+		}
 
 		public Visibility ShownWhen(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
 

@@ -204,6 +204,21 @@ namespace Anvil.Tests
 		}
 
 		[Fact]
+		public void Draft_AWeekEndingYesterday_CanBePicked()
+		{
+			// The user, 2026-12-08: Dec 1 then Dec 7 lit only two days. Today is the archive's last day.
+			var draft = new PastCastTimeframeDraft(new DateOnly(1991, 6, 1), new DateOnly(2026, 12, 8), new DateOnly(2026, 12, 8),
+				17 * 60, 3, Minutes, Minutes.Select(m => m + "m").ToArray(), UnitSet.Default);
+			draft.ShowIndex = 1;
+			draft.PickDay(1);
+			draft.PickDay(7);
+
+			Assert.Equal(new DateOnly(2026, 12, 1), draft.RangeFirst);
+			Assert.Equal(new DateOnly(2026, 12, 7), draft.RangeLast);
+			Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7 }, draft.Days.Where(d => d.IsSelected).Select(d => d.Day).ToArray());
+		}
+
+		[Fact]
 		public void Draft_ARangeCanCrossAMonth()
 		{
 			var draft = Draft(new DateOnly(2024, 5, 30));
