@@ -41,6 +41,8 @@ namespace NativeMaps.Core.Meshes
 		private MapStyle _style;
 		private readonly int _capacity;
 		private readonly TimeProvider _time;
+
+		// Taken only through Hold, never with the lock keyword: see Hold.
 		private readonly Lock _gate = new();
 		private readonly Dictionary<TileCoord, LinkedListNode<CachedMesh>> _meshes = new();
 		private readonly LinkedList<CachedMesh> _newestFirst = new();
@@ -69,6 +71,29 @@ namespace NativeMaps.Core.Meshes
 			_style = style;
 			_capacity = capacity;
 			_time = timeProvider ?? TimeProvider.System;
+		}
+
+		// Takes the gate without ever blocking the thread. The UI thread calls TryGet every frame from inside XAML's
+		// Rendering event. When a background load holds the gate, a blocking wait on that thread (an STA thread) pumps
+		// window messages while it waits; XAML then runs again inside its own Rendering event and ends the app with
+		// "Reentrancy was detected" (0xC000027B), which was the intermittent start-up crash. The gate is only held for
+		// a few dictionary steps, so spinning until it is free costs next to nothing, and spinning never pumps messages.
+		private Held Hold()
+		{
+			var spin = new SpinWait();
+			while (!_gate.TryEnter())
+				spin.SpinOnce();
+			return new Held(_gate);
+		}
+
+		// Releases the gate at the end of a using block.
+		private readonly ref struct Held
+		{
+			private readonly Lock _gate;
+
+			public Held(Lock gate) => _gate = gate;
+
+			public void Dispose() => _gate.Exit();
 		}
 
 		// A kept mesh and the data version it was built from.
@@ -104,7 +129,7 @@ namespace NativeMaps.Core.Meshes
 		{
 			get
 			{
-				lock (_gate)
+				using (Hold())
 					return _style;
 			}
 		}
@@ -113,7 +138,7 @@ namespace NativeMaps.Core.Meshes
 		{
 			get
 			{
-				lock (_gate)
+				using (Hold())
 					return _meshes.Count;
 			}
 		}
@@ -124,7 +149,7 @@ namespace NativeMaps.Core.Meshes
 		/// </summary>
 		public void Reload()
 		{
-			lock (_gate)
+			using (Hold())
 			{
 				_generation++;
 				_failures.Clear();
@@ -140,7 +165,7 @@ namespace NativeMaps.Core.Meshes
 		public void Restyle(MapStyle style)
 		{
 			ArgumentNullException.ThrowIfNull(style);
-			lock (_gate)
+			using (Hold())
 			{
 				_style = style;
 				_generation++;
@@ -153,7 +178,7 @@ namespace NativeMaps.Core.Meshes
 		/// </summary>
 		public bool TryGet(TileCoord tile, [NotNullWhen(true)] out TileMesh? mesh)
 		{
-			lock (_gate)
+			using (Hold())
 			{
 				if (TryGetCached(tile, out var cached))
 				{
@@ -174,7 +199,7 @@ namespace NativeMaps.Core.Meshes
 		/// </summary>
 		public bool TryPeek(TileCoord tile, [NotNullWhen(true)] out TileMesh? mesh)
 		{
-			lock (_gate)
+			using (Hold())
 			{
 				var found = TryGetCached(tile, out var cached);
 				mesh = found ? cached.Mesh : null;
@@ -188,7 +213,7 @@ namespace NativeMaps.Core.Meshes
 		/// </summary>
 		public Task<TileMesh> GetAsync(TileCoord tile)
 		{
-			lock (_gate)
+			using (Hold())
 			{
 				var found = TryGetCached(tile, out var cached);
 				if (found && cached.Generation == _generation)
@@ -255,7 +280,7 @@ namespace NativeMaps.Core.Meshes
 				mesh = TileMesh.Empty(tile);
 			}
 
-			lock (_gate)
+			using (Hold())
 			{
 				FinishLoading(tile, generation);
 				if (generation == _generation)
@@ -296,7 +321,7 @@ namespace NativeMaps.Core.Meshes
 		private TileMesh SourceFailed(TileCoord tile, int generation, Exception exception)
 		{
 			TimeSpan wait;
-			lock (_gate)
+			using (Hold())
 			{
 				FinishLoading(tile, generation);
 				if (generation != _generation)
