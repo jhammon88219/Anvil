@@ -267,12 +267,13 @@ namespace Anvil.Tests
 			Assert.Equal("New range", draft.RangeStatus);
 			Assert.Contains("will be cleared", draft.RangeHint);
 
-			// A late leave from an older day doesn't clear the newer point.
+			// Moving to the next day keeps the range faded the whole way (no clear in between).
 			draft.PointDay(21);
-			draft.ClearPoint(20);
 			Assert.Equal(PastCastDayLook.NewStart, LookOf(draft, 21));
+			Assert.All(new[] { 5, 6, 7, 8, 9 }, d => Assert.Equal(PastCastDayLook.Fading, LookOf(draft, d)));
 
-			draft.ClearPoint(21);
+			// Leaving the calendar clears it.
+			draft.ClearPoint();
 			Assert.All(new[] { 5, 6, 7, 8, 9 }, d => Assert.Equal(PastCastDayLook.Solid, LookOf(draft, d)));
 			Assert.Equal(string.Empty, draft.RangeStatus);
 		}

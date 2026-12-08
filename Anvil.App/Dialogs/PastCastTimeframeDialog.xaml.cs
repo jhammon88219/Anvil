@@ -107,6 +107,17 @@ namespace Anvil.Dialogs
 
 		public Visibility HasText(string? text) => string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
 
+		// ===== The calendar: behaviour only =====
+
+		// A day lost focus (it bubbles up here). Tabbing to the next day keeps the point; only focus leaving the calendar
+		// clears it. By LostFocus the new element already has focus, so walk up from it.
+		private void OnDaysLostFocus(object sender, RoutedEventArgs e)
+		{
+			for (var node = FocusManager.GetFocusedElement(XamlRoot) as DependencyObject; node is not null; node = VisualTreeHelper.GetParent(node))
+				if (node == PastCastTimeframeDialogDays) return;
+			Draft.ClearPoint();
+		}
+
 		// ===== The strip's moving parts: PLACED here (computed geometry), declared in the XAML =====
 		// Note: positions come from the draft's shares of the strip times the strip's width; nothing else can say where a
 		// handle goes, so this is code. The length rides centred above the window. The time labels point outward (start to the left of its handle, end to the right) and

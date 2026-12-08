@@ -186,7 +186,7 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>The pointer or keyboard focus is on this day of the shown month (Reports only shows what a click there
-		/// would do). <see cref="ClearPoint"/> when it leaves.</summary>
+		/// would do). It stays pointed until another day is pointed or <see cref="ClearPoint"/>.</summary>
 		public void PointDay(int day)
 		{
 			if (!_isReportsOnly || day < 1 || day > DateTime.DaysInMonth(_year, _month)) return;
@@ -196,11 +196,13 @@ namespace Anvil.ViewModels
 			PointChanged();
 		}
 
-		/// <summary>The pointer or focus left this day. Only clears it if it is still the pointed day: leaving one cell
-		/// and entering the next can arrive in either order.</summary>
-		public void ClearPoint(int day)
+		/// <summary>The pointer or focus left the WHOLE calendar.
+		/// Important: not called when it leaves one day. The cells have gaps between them, so a per-cell leave cleared
+		/// the point on the way to the next day and the range and hint flashed back for a moment (the user's report,
+		/// 2026-12-08).</summary>
+		public void ClearPoint()
 		{
-			if (_pointed is not { } p || p.Year != _year || p.Month != _month || p.Day != day) return;
+			if (_pointed is null) return;
 			_pointed = null;
 			PointChanged();
 		}
@@ -859,10 +861,8 @@ namespace Anvil.ViewModels
 		/// <summary>The cell's Click.</summary>
 		public void Pick() => _draft?.PickDay(Day);
 
-		/// <summary>The pointer or keyboard focus arrived on the cell.</summary>
+		/// <summary>The pointer or keyboard focus arrived on the cell.
+		/// Leaving a cell does nothing: the calendar as a whole clears the point (see the draft's ClearPoint).</summary>
 		public void Point() => _draft?.PointDay(Day);
-
-		/// <summary>The pointer or keyboard focus left the cell.</summary>
-		public void Unpoint() => _draft?.ClearPoint(Day);
 	}
 }

@@ -93,8 +93,7 @@
         <DataTemplate x:Key="PastCastTimeframeDialogDayCell" x:DataType="vm:PastCastTimeframeDay">
             <Button Style="{StaticResource PastCastTimeframeDialogCellStyle}" Visibility="{x:Bind IsDay}"
                     AutomationProperties.Name="{x:Bind Text}"
-                    Click="{x:Bind Pick}" PointerEntered="{x:Bind Point}" PointerExited="{x:Bind Unpoint}"
-                    GotFocus="{x:Bind Point}" LostFocus="{x:Bind Unpoint}">
+                    Click="{x:Bind Pick}" PointerEntered="{x:Bind Point}" GotFocus="{x:Bind Point}">
                 <Grid>
                     <Border CornerRadius="4" Background="{ThemeResource AccentFillColorDefaultBrush}"
                             Visibility="{x:Bind IsSolid, Mode=OneWay}"/>
@@ -269,8 +268,12 @@
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                 </ItemsControl>
-                <!-- A fixed height, so a 5-week and a 6-week month don't make the window jump. -->
-                <ItemsControl x:Name="PastCastTimeframeDialogDays" IsTabStop="False" Height="204"
+                <!-- A fixed height, so a 5-week and a 6-week month don't make the window jump.
+                     Important: the GRID clears the pointed day, not each cell: a cell's own leave fired in the 1 px gaps
+                     between cells and the range and hint flashed (2026-12-08). The Transparent background makes those
+                     gaps part of the grid, so crossing them is not a leave. -->
+                <ItemsControl x:Name="PastCastTimeframeDialogDays" IsTabStop="False" Height="204" Background="Transparent"
+                              PointerExited="{x:Bind Draft.ClearPoint}" LostFocus="OnDaysLostFocus"
                               ItemsSource="{x:Bind Draft.Days, Mode=OneWay}"
                               ItemTemplate="{StaticResource PastCastTimeframeDialogDayCell}">
                     <ItemsControl.ItemsPanel>
