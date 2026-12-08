@@ -103,8 +103,8 @@ namespace Anvil.Controls.TemporalPanes
 		// The band's words are upper case (XAML has no text-transform).
 		public string BandText(string? text) => text?.ToUpper(System.Globalization.CultureInfo.CurrentCulture) ?? string.Empty;
 
-		/// <summary>The band's height; the title row takes the rest of the 60.</summary>
-		private const double BandHeight = 20;
+		/// <summary>The band's height (the XAML's second row); the title row takes the rest of the 64.</summary>
+		private const double BandHeight = 24;
 
 		/// <summary>Where the minimize chevron's middle sits, from this control's top (the band's middle).
 		/// TemporalPane lines the minimized key column's expand button up with it.</summary>

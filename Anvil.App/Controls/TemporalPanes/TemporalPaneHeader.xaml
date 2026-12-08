@@ -9,7 +9,7 @@
       Left panes (NowCast, PastCast; the map is on their right):
       ┌──┬────────────────────────────────────┐
       │▓▓│ NowCast                            │  ← title 30 SemiLight, row 40
-      │▓▓▓▓ TUESDAY DEC 8               ‹ ▓▓▓│  ← the band, row 20: subline, then minimize at its end
+      │▓▓▓▓ TUESDAY DEC 8               ‹ ▓▓▓│  ← the band, row 24: subline, then minimize at its end
       └───────────────────────────────────────┘
 
       ForeCast (IsRightPane; the map is on its left):
@@ -29,7 +29,7 @@
          ForeCast's risk readout came out) and stays hidden while empty; the controls are kept in
          TemporalPaneHeaderReadouts for now.
 
-     ⚠️ THE HEIGHT IS THIS CONTROL'S (60 = title 40 + band 20, set on the root below) — never on a use, never a
+     ⚠️ THE HEIGHT IS THIS CONTROL'S (64 = title 40 + band 24, set on the root below) — never on a use, never a
      shared constant, so all three headers match by construction (the user's call, 2026-10-16). Not to be
      confused with Styles.xaml TemporalHeaderMinHeight, which sizes the Now/Past FIXED BLOCK around this.
      ⚠️ The row's top/bottom spacing and its right 4 px inset belong to the HOST's layout grid, not here. -->
@@ -59,7 +59,7 @@
         <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent"/>
 
         <Style x:Key="TemporalPaneHeaderMinimizeButtonStyle" TargetType="Button">
-            <Setter Property="Height" Value="20"/>
+            <Setter Property="Height" Value="24"/>
             <Setter Property="MinWidth" Value="0"/>
             <Setter Property="MinHeight" Value="0"/>
             <Setter Property="Padding" Value="0"/>
@@ -70,10 +70,10 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid Height="60">
+    <Grid Height="64">
         <Grid.RowDefinitions>
             <RowDefinition Height="40"/> <!-- the title -->
-            <RowDefinition Height="20"/> <!-- the band -->
+            <RowDefinition Height="24"/> <!-- the band (BandHeight in code-behind) -->
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="22"/>   <!-- status block -->
@@ -115,7 +115,7 @@
                     AutomationProperties.Name="Minimize the pane to its layer keys"
                     ToolTipService.ToolTip="Minimize to layer keys"
                     Click="OnMinimizeClick">
-                <FontIcon Glyph="&#xE76B;" FontSize="10"/>
+                <FontIcon Glyph="&#xE76B;" FontSize="14"/>
             </Button>
         </Grid>
 
@@ -127,7 +127,7 @@
                 AutomationProperties.Name="Minimize the pane to its layer keys"
                 ToolTipService.ToolTip="Minimize to layer keys"
                 Click="OnMinimizeClick">
-            <FontIcon Glyph="&#xE76C;" FontSize="10"/>
+            <FontIcon Glyph="&#xE76C;" FontSize="14"/> <!-- the band chevron's size, for consistency -->
         </Button>
 
         <Border Grid.Column="2" Grid.RowSpan="2" BorderThickness="1,0,0,0" Padding="12,0,0,0" Margin="12,0,0,0"
