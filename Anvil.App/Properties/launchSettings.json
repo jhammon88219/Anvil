@@ -1,7 +1,8 @@
 {
   "profiles": {
     "Anvil (Package)": {
-      "commandName": "MsixPackage"
+      "commandName": "MsixPackage",
+      "nativeDebugging": true
     },
     "Anvil (Unpackaged)": {
       "commandName": "Project"
