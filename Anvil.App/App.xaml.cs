@@ -37,6 +37,8 @@ namespace Anvil
 			// Logging BEFORE the container: AddSerilog(dispose:true) below bridges the static Log.Logger this
 			// configures, so it must exist first.
 			ConfigureLogging();
+			// The crash log writes straight to disk, so a fail-fast can't lose its last entry (CrashLog says why).
+			CrashLog.Start();
 			Services = ConfigureServices();
 			_logger = Services.GetRequiredService<ILogger<App>>();
 
@@ -211,6 +213,7 @@ namespace Anvil
 		// tear the whole app down.
 		private void OnUnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs e)
 		{
+			CrashLog.Write("UI thread unhandled exception (handled, the app goes on): " + e.Message, e.Exception);
 			_logger.LogCritical(e.Exception, "Unhandled exception: {Message}", e.Message);
 			System.Diagnostics.Debug.WriteLine($"[CRASH] {e.Exception}");
 			e.Handled = true;
@@ -221,6 +224,7 @@ namespace Anvil
 		private void OnDomainUnhandledException(object sender, System.UnhandledExceptionEventArgs e)
 		{
 			var ex = e.ExceptionObject as Exception;
+			CrashLog.Write($"AppDomain unhandled exception (terminating: {e.IsTerminating})", ex);
 			_logger.LogCritical(ex, "AppDomain unhandled exception. IsTerminating: {IsTerminating}", e.IsTerminating);
 			System.Diagnostics.Debug.WriteLine($"[DOMAIN CRASH] {e.ExceptionObject}");
 		}
@@ -228,6 +232,7 @@ namespace Anvil
 		// A faulted Task whose exception was never observed — log it and mark observed so it doesn't escalate.
 		private void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs e)
 		{
+			CrashLog.Write("Unobserved task exception", e.Exception);
 			_logger.LogCritical(e.Exception, "Unobserved task exception.");
 			System.Diagnostics.Debug.WriteLine($"[TASK CRASH] {e.Exception}");
 			e.SetObserved();
