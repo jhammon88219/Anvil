@@ -210,10 +210,11 @@
                      the step is + the Previous outline box. -->
                 <!-- ⚠️ ONE GRID, TWO COLUMNS SHARED BY BOTH ROWS (the user's call, 2026-10-28): the Day box and the
                      ‹ Cycle › group are the SAME width (column 0) and align vertically; Product and Discussion. share
-                     column 1. Resize = the one column width. -->
+                     column 1. Resize = the one column width (160; was 212 before the panes narrowed, 2026-12-08,
+                     and PastCast's outlook grid matches it). -->
                 <Grid Grid.Row="1" RowSpacing="8" ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="212"/>
+                        <ColumnDefinition Width="160"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <Grid.RowDefinitions>

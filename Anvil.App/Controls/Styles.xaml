@@ -1279,8 +1279,11 @@
     <x:Double x:Key="TemporalHeaderMinHeight">264</x:Double>
 
     <!-- A temporal pane's width (TemporalPanes/TemporalPane, in MainWindow's map band). The map-tools rail docks to a left
-         pane's inner edge (MainWindow.LayoutRadarStrip reads the declared pane's Width), so this is the one value. -->
-    <x:Double x:Key="TemporalPaneWidth">480</x:Double>
+         pane's inner edge (MainWindow.LayoutRadarStrip reads the declared pane's Width), so this is the one value.
+         388 (was 480; 2026-12-08, for a 1080p monitor): just wide enough for a layer header's fixed columns
+         (DragMoveLayerExpander: grip, chevron, box, title 118, slider 148) plus the content margins and the scroller
+         gutter. Narrower and the header's slider is cut off. -->
+    <x:Double x:Key="TemporalPaneWidth">388</x:Double>
 
     <!-- The TIME STRIP's height (MainWindow.RadarStrip — the bottom of the rail's L). MainWindow.LayoutRadarStrip reads the
          declared strip's Height for the rail's and the panes' bottom margins, so this is the one value. -->

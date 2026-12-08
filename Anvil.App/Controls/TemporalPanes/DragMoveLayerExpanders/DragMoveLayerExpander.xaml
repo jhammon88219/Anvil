@@ -11,7 +11,7 @@
       └──────────────────────────────────────────────────────────────┘
         │  │   │    │                │
         │  │   │    │                └ ShowOpacity: the layer's opacity, IN THE HEADER — live while closed.
-        │  │   │    │                  FIXED 172 px (2026-12-08: 25% shorter, to narrow the panes); no readout
+        │  │   │    │                  FIXED 148 px (2026-12-08: 25% shorter, to narrow the panes); no readout
         │  │   │    │                  column, the percent shows in the slider's bubble while dragging
         │  │   │    └ title: FIXED 118 px when a slider follows, so sliders line up down the window
         │  │   └ ShowCheckBox: the layer's show/hide or select-all (IsChecked ONE-WAY, CheckBoxClick → VM)

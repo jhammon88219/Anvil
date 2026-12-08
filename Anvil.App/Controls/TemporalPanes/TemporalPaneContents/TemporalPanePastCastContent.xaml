@@ -413,12 +413,13 @@
                         Footer="{x:Bind ViewModel.PastOutlook.CardFooter, Mode=OneWay}"/>
 
                 <!-- THE PICKERS, COMPACT — ForeCast's grid EXACTLY (the user's call, 2026-10-28: "match exactly"): no
-                     row labels; column 0 (212) = Day ≡ ‹ Cycle ›, same width, aligned; column 1 = Product ≡ Discussion.
+                     row labels; column 0 (160; was 212 before the panes narrowed, 2026-12-08) = Day ≡ ‹ Cycle ›, same
+                     width, aligned; column 1 = Product ≡ Discussion.
                      (flush right); then the step line + Previous outline box. ‹ › step the day's issuances (never
                      Auto — from Auto they step from the cycle Auto drew). -->
                 <Grid Grid.Row="1" RowSpacing="8" ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="212"/>
+                        <ColumnDefinition Width="160"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <Grid.RowDefinitions>

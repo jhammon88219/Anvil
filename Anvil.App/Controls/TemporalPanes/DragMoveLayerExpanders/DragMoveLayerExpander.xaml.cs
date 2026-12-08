@@ -185,9 +185,10 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 
 		// ── x:Bind functions (layout) ────────────────────────────────────────────────────────────────
 
-		// SliderColumn: FIXED (2026-12-08), about 25% shorter than the share it filled at the 480 px pane width, and no
-		// longer stretching, so the pane can narrow without the slider shrinking with it.
-		private const double BoxColumn = 28, TitleColumn = 118, SliderColumn = 172;
+		// SliderColumn: FIXED (2026-12-08), 25% shorter than the 198 px it filled at the old 480 px pane width, and no
+		// longer stretching. Important: Styles.xaml TemporalPaneWidth is sized from these columns; widen one and the
+		// pane must widen too.
+		private const double BoxColumn = 28, TitleColumn = 118, SliderColumn = 148;
 
 		public GridLength BoxWidth(bool showBox) => new(showBox ? BoxColumn : 0);
 		public GridLength TitleWidth(bool showOpacity) =>

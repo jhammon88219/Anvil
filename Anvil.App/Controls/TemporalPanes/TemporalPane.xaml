@@ -6,7 +6,7 @@
        ┌────────────────────────────────────────────────┐
        │  ┌──┐ ForeCast                    │ MDT 4/5     │  ← NO title row: each CONTENT opens with
        │  └──┘ Day 1 · Wed Sep 2           │ next ~9 min │    a TemporalPanes/TemporalPaneHeader
-       │  (480 wide × full height; the CONTENT scrolls itself)
+       │  (388 wide × full height; the CONTENT scrolls itself)
        │  ┌──────────────────────────────────────────┐   │
        │  │                                          │   │
        │  │   that mode's CONTENT — all three        │   │
@@ -40,7 +40,7 @@
      MINIMIZED (2026-11-21 — MapViewModel.Is*PaneMinimized, the header's ‹ / the column's ›): the pane is 40 px wide and
      shows only TemporalPanes/TemporalPaneKeyColumn — no header, no activity expander, one icon key per layer.
 
-       full (480)                         minimized (40)
+       full (388)                         minimized (40)
        ┌──────────────────────────┐       ┌────┐
        │ ▓ NowCast   │ 5:42 PM  ‹ │       │ [›]│  ← level with the ‹
        │ …tiles / timeframe…      │       │    │
@@ -52,7 +52,7 @@
      ⚠️ The BODY keeps its FULL width (TemporalPaneWidth) at all times, so minimizing never re-lays it out narrow: on
      minimize it goes invisible, the keys are placed from its last layout (TemporalPane.PlaceKeys — the host's
      unscrolled top, the header's middle), then it collapses. A pane that STARTS minimized lays its body out once,
-     invisible, to measure. The pane's own Width (480 ⇄ 40) is what MainWindow's layout reads.
+     invisible, to measure. The pane's own Width (388 ⇄ 40) is what MainWindow's layout reads.
 
      ⚠️ THIS PANE CANNOT OUTLIVE ITS MODE: MapViewModel.OnTemporalModesChanged hides it when the mode stops, so nothing
      in these Contents needs to check whether its mode runs. ⚠️ A CONTENT NEVER STARTS ITS MODE — that is the bar key's job. -->
