@@ -23,7 +23,7 @@ namespace Anvil.Services
 		};
 
 		private readonly ILogger<LivePollTimingLog> _logger;
-		private readonly object _gate = new();
+		private readonly NoPumpLock _gate = new(); // the recorder may write from the UI thread: see NoPumpLock
 
 		/// <param name="directory">TESTS ONLY — where the file lives. Null (the DI default) = <c>%LocalAppData%\Anvil\Usage</c>.</param>
 		public LivePollTimingLog(ILogger<LivePollTimingLog> logger, string? directory = null)
@@ -43,7 +43,7 @@ namespace Anvil.Services
 			try
 			{
 				var line = JsonSerializer.Serialize(record, Json) + Environment.NewLine;
-				lock (_gate)
+				using (_gate.Hold())
 				{
 					File.AppendAllText(FilePath, line);
 				}

@@ -203,13 +203,13 @@ namespace Anvil.Services
 
 		// Overlay feeds (warnings, watches, outlook, …), PER FEED so a total can be traced to its source. Rare calls
 		// (a few per refresh), so a plain lock.
-		private static readonly object _feedGate = new();
+		private static readonly NoPumpLock _feedGate = new(); // EndFeed runs on the UI thread: see NoPumpLock
 		private static readonly System.Collections.Generic.Dictionary<string, (int N, long Ticks)> _feedBy = new(StringComparer.Ordinal);
 
 		/// <summary>One refresh of <paramref name="feed"/> got its data — the denominator for "feed ms per refresh".</summary>
 		public static void NoteFeedRefresh(string feed)
 		{
-			lock (_feedGate)
+			using (_feedGate.Hold())
 			{
 				_feedBy.TryGetValue(feed, out var c);
 				_feedBy[feed] = (c.N + 1, c.Ticks);
@@ -224,7 +224,7 @@ namespace Anvil.Services
 		{
 			if (started == 0) return;
 			var ticks = Stopwatch.GetTimestamp() - started;
-			lock (_feedGate)
+			using (_feedGate.Hold())
 			{
 				_feedBy.TryGetValue(feed, out var c);
 				_feedBy[feed] = (c.N, c.Ticks + ticks);
@@ -240,14 +240,14 @@ namespace Anvil.Services
 		}
 
 		// The native map's draws (NativeMaps MapView, on the UI thread): count, total, worst, and the parts. Ticks.
-		private static readonly object _mapGate = new();
+		private static readonly NoPumpLock _mapGate = new(); // NoteMapDraw runs on the UI thread every frame: see NoPumpLock
 		private static int _mapDraws, _mapNewTiles;
 		private static long _mapTotal, _mapMax, _mapTiles, _mapLabels, _mapLayers, _mapPresent;
 
 		/// <summary>One native map draw and its parts (<c>NativeMaps.WinUI.MapDrawTimings</c>), as ticks.</summary>
 		public static void NoteMapDraw(TimeSpan total, TimeSpan tiles, TimeSpan labels, TimeSpan layers, TimeSpan present, int newTiles)
 		{
-			lock (_mapGate)
+			using (_mapGate.Hold())
 			{
 				_mapDraws++;
 				_mapNewTiles += newTiles;
@@ -263,7 +263,7 @@ namespace Anvil.Services
 		/// <summary>Native map draws since the last call: count, total ms, worst ms, each part's ms, and the GPU tiles added.</summary>
 		public static (int Draws, double Ms, double Max, double TilesMs, double LabelsMs, double LayersMs, double PresentMs, int NewTiles) TakeMapDraws()
 		{
-			lock (_mapGate)
+			using (_mapGate.Hold())
 			{
 				static double Ms(long ticks) => TimeSpan.FromTicks(ticks).TotalMilliseconds;
 				var taken = (_mapDraws, Ms(_mapTotal), Ms(_mapMax), Ms(_mapTiles), Ms(_mapLabels), Ms(_mapLayers), Ms(_mapPresent), _mapNewTiles);
@@ -277,7 +277,7 @@ namespace Anvil.Services
 		/// costliest first) since the last call.</summary>
 		public static (int Count, double Ms, string? By) TakeFeeds()
 		{
-			lock (_feedGate)
+			using (_feedGate.Hold())
 			{
 				if (_feedBy.Count == 0) return (0, 0, null);
 				int n = 0; long ticks = 0;

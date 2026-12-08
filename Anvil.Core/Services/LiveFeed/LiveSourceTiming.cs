@@ -37,7 +37,7 @@ namespace Anvil.Services
 		/// <summary>A lag outside this is a stamp we can't trust (a re-send, a clock), not a delivery time.</summary>
 		private static readonly TimeSpan MaxTrustedLag = TimeSpan.FromMinutes(30);
 
-		private readonly object _gate = new();
+		private readonly NoPumpLock _gate = new(); // the dev card reads it on the UI thread: see NoPumpLock
 		private readonly Dictionary<string, DateTimeOffset>[] _waiting = { new(StringComparer.Ordinal), new(StringComparer.Ordinal) };
 		private readonly HashSet<string>[] _paired = { new(StringComparer.Ordinal), new(StringComparer.Ordinal) };
 		private readonly List<double> _leads = new();
@@ -50,7 +50,7 @@ namespace Anvil.Services
 			var me = (int)source;
 			var other = 1 - me;
 			var key = KeyOf(product.Office, product.AwipsId, product.Issued);
-			lock (_gate)
+			using (_gate.Hold())
 			{
 				_heard[me]++;
 				var lag = arrived - product.Issued;
@@ -78,7 +78,7 @@ namespace Anvil.Services
 
 		public LiveSourceTimingSummary Summary()
 		{
-			lock (_gate)
+			using (_gate.Hold())
 			{
 				var leads = _leads.OrderBy(x => x).ToArray();
 				return new LiveSourceTimingSummary(

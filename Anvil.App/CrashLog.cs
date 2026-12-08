@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.ExceptionServices;
+using System.Text;
 using System.Threading;
 using Anvil.Services;
 
@@ -23,7 +24,6 @@ namespace Anvil
 	{
 		private const long MaxBytes = 5 * 1024 * 1024;
 
-		private static readonly object Gate = new();
 		private static string? _directory;
 
 		// Set while this thread is writing, so an exception thrown by the write itself is not recorded again.
@@ -47,14 +47,16 @@ namespace Anvil
 			{
 				var text = $"{DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss.fff zzz} [thread {Environment.CurrentManagedThreadId}] {message}{Environment.NewLine}"
 					+ (exception is null ? "" : exception + Environment.NewLine);
-				lock (Gate)
-				{
-					var path = Path.Combine(_directory, $"crash-{DateTime.Now:yyyyMMdd}.txt");
-					var file = new FileInfo(path);
-					if (file.Exists && file.Length > MaxBytes)
-						return;
-					File.AppendAllText(path, text);
-				}
+				// No lock: first-chance exceptions are recorded on every thread, the UI thread among them, and a lock held
+				// across a disk write would make the UI thread wait (see NoPumpLock for why that can end the app). Each
+				// entry is instead one append to a file every writer opens shared, which Windows keeps whole.
+				var path = Path.Combine(_directory, $"crash-{DateTime.Now:yyyyMMdd}.txt");
+				var file = new FileInfo(path);
+				if (file.Exists && file.Length > MaxBytes)
+					return;
+				var bytes = Encoding.UTF8.GetBytes(text);
+				using var stream = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+				stream.Write(bytes, 0, bytes.Length);
 			}
 			catch
 			{

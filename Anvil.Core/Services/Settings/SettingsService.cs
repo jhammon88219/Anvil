@@ -41,7 +41,7 @@ namespace Anvil.Services
 
 		private readonly ILogger<SettingsService> _logger;
 		private readonly string _settingsFilePath;
-		private readonly object _lock = new();
+		private readonly NoPumpLock _lock = new(); // the UI thread takes it too (Reset): see NoPumpLock
 		private AppSettings _settings;
 		private Timer? _debounceTimer;
 
@@ -92,7 +92,7 @@ namespace Anvil.Services
 
 		public Task ResetToDefaultsAsync()
 		{
-			lock (_lock)
+			using (_lock.Hold())
 			{
 				_settings.PropertyChanged -= OnSettingsPropertyChanged;
 				_settings = new AppSettings();
@@ -106,7 +106,7 @@ namespace Anvil.Services
 
 		private void LoadSettings()
 		{
-			lock (_lock)
+			using (_lock.Hold())
 			{
 				if (!File.Exists(_settingsFilePath))
 				{
@@ -136,11 +136,11 @@ namespace Anvil.Services
 			try
 			{
 				string json;
-				lock (_lock) { json = JsonSerializer.Serialize(_settings, SerializerOptions); }
+				using (_lock.Hold()) { json = JsonSerializer.Serialize(_settings, SerializerOptions); }
 
 				await Task.Run(() =>
 				{
-					lock (_lock)
+					using (_lock.Hold())
 					{
 						File.WriteAllText(_settingsFilePath, json);
 						_logger.LogInformation("Settings saved to file.");

@@ -35,7 +35,7 @@ namespace Anvil.Services
 	/// </summary>
 	public static class RadarDiagnostics
 	{
-		private static readonly object Gate = new();
+		private static readonly NoPumpLock Gate = new(); // UI-thread callers (site clicks, frame-ready): see NoPumpLock
 		private static readonly StringBuilder Pending = new();
 		private static long _seq;
 		private static bool _started;
@@ -65,7 +65,7 @@ namespace Anvil.Services
 		/// </summary>
 		public static void Init(string diagDir)
 		{
-			lock (Gate)
+			using (Gate.Hold())
 			{
 				if (_started) return;
 				_started = true;
@@ -113,7 +113,7 @@ namespace Anvil.Services
 				["sub"] = sub,
 				["cat"] = cat,
 			};
-			lock (Gate)
+			using (Gate.Hold())
 			{
 				if (Live.Site is { } s) dict["site"] = s;
 				if (Live.Id > 0) dict["sid"] = Live.Id;
@@ -131,7 +131,7 @@ namespace Anvil.Services
 		/// Returns the new session id.</summary>
 		public static long BeginSession(string? siteId)
 		{
-			lock (Gate)
+			using (Gate.Hold())
 			{
 				if (siteId is null)
 				{
@@ -160,7 +160,7 @@ namespace Anvil.Services
 		/// <summary>Snapshots the current session. Thread-safe; copies out so the caller holds no lock.</summary>
 		public static SessionSnapshot SnapshotSession()
 		{
-			lock (Gate)
+			using (Gate.Hold())
 			{
 				return new SessionSnapshot(
 					Live.Site,
@@ -174,7 +174,7 @@ namespace Anvil.Services
 		/// <summary>Records a load-timing milestone (first frame / all frames / first live) once.</summary>
 		public static void Timing(string which, double seconds)
 		{
-			lock (Gate)
+			using (Gate.Hold())
 			{
 				switch (which)
 				{
@@ -190,7 +190,7 @@ namespace Anvil.Services
 		/// suspect flag can quarantine the exact <c>.V06</c> and we can sample its data latency.</summary>
 		public static void RegisterFrameSource(int index, string source, string cacheFile, DateTimeOffset? volumeTimeZ)
 		{
-			lock (Gate)
+			using (Gate.Hold())
 			{
 				var f = Live.Frame(index);
 				f.Source = source;
@@ -225,7 +225,7 @@ namespace Anvil.Services
 		/// </summary>
 		public static void Reindex(IReadOnlyList<int[]> mapping)
 		{
-			lock (Gate)
+			using (Gate.Hold())
 			{
 				// Snapshot the moves first (a from-slot may also be a to-slot), then rewrite Frames.
 				var moved = new Dictionary<int, FrameRec>(mapping.Count);
@@ -250,7 +250,7 @@ namespace Anvil.Services
 		/// <summary>A loop frame finished decoding (from the VM's OnRadarFrameReady).</summary>
 		public static void FrameReady(int index, bool hasData, int readyCount, int frameCount)
 		{
-			lock (Gate)
+			using (Gate.Hold())
 			{
 				Live.Frame(index).HasData = hasData;
 				Live.FrameCount = frameCount;
@@ -267,7 +267,7 @@ namespace Anvil.Services
 		/// <summary>Records a live-frame poll outcome + cadence (interval since the previous poll).</summary>
 		public static void LivePoll(string result, DateTimeOffset? volumeTimeZ, string? mode)
 		{
-			lock (Gate)
+			using (Gate.Hold())
 			{
 				var now = DateTimeOffset.Now;
 				double? interval = Live.LastPollAt is { } p ? (now - p).TotalSeconds : null;
@@ -288,7 +288,7 @@ namespace Anvil.Services
 		/// metrics, evaluates the suspect heuristics, and quarantines the source on a flag.</summary>
 		public static void JsFrame(JsonElement msg)
 		{
-			lock (Gate)
+			using (Gate.Hold())
 			{
 				int idx = GetInt(msg, "index") ?? -1;
 				var f = RecordFrame(idx, GetBool(msg, "empty") ?? false, GetInt(msg, "tris") ?? 0, GetInt(msg, "velTris") ?? 0,
@@ -320,7 +320,7 @@ namespace Anvil.Services
 		public static void V2Frame(int index, bool empty, Anvil.Models.RadarSweepStats reflectivity,
 			Anvil.Models.RadarSweepStats? velocity, string? dealias, double decodeMs, IReadOnlyDictionary<string, object?> detail)
 		{
-			lock (Gate)
+			using (Gate.Hold())
 			{
 				var f = RecordFrame(index, empty, reflectivity.Echo, velocity?.Echo ?? 0, reflectivity.Span, velocity?.Span ?? 0,
 					velocity?.Gates ?? 0, dealias, decodeMs);
@@ -379,7 +379,7 @@ namespace Anvil.Services
 		/// context lost-restored) from radar.js.</summary>
 		public static void JsRender(JsonElement msg)
 		{
-			lock (Gate)
+			using (Gate.Hold())
 			{
 				var kind = GetStr(msg, "kind") ?? "?";
 				// radar.js rate-limits these and carries running totals, so take the max rather than
@@ -405,7 +405,7 @@ namespace Anvil.Services
 		{
 			// perf audit issue 12: wait for the Gate vs time holding it (RadarPerfCounters → perf.ui diag*).
 			var t0 = System.Diagnostics.Stopwatch.GetTimestamp();
-			lock (Gate)
+			using (Gate.Hold())
 			{
 				var t1 = System.Diagnostics.Stopwatch.GetTimestamp();
 				WriteEnvelope("js", "log", ("msg", msg));
@@ -472,20 +472,20 @@ namespace Anvil.Services
 		/// <summary>This run's launch stamp (names its report and <c>_suspect/</c> folder); empty before Init.</summary>
 		public static string CurrentStamp
 		{
-			get { lock (Gate) { return _stamp; } }
+			get { using (Gate.Hold()) { return _stamp; } }
 		}
 
 		/// <summary>File name of the JSONL being written now (null when the sink is off) — the trim keeps it.</summary>
 		public static string? CurrentJsonlName
 		{
-			get { lock (Gate) { return _jsonlPath is null ? null : Path.GetFileName(_jsonlPath); } }
+			get { using (Gate.Hold()) { return _jsonlPath is null ? null : Path.GetFileName(_jsonlPath); } }
 		}
 
 		/// <summary>Writes any queued JSONL lines to disk (no-op when the sink is off).</summary>
 		public static void Flush()
 		{
 			string path; string text;
-			lock (Gate)
+			using (Gate.Hold())
 			{
 				if (_jsonlPath is null || Pending.Length == 0) return;
 				// Daily roll: the first flush after local midnight starts the next day's file. The few lines
@@ -524,7 +524,7 @@ namespace Anvil.Services
 		{
 			string path; string text;
 			long t0, renderTicks; int lists;
-			lock (Gate)
+			using (Gate.Hold())
 			{
 				if (_reportPath is null || !_reportDirty) return;
 				path = _reportPath;

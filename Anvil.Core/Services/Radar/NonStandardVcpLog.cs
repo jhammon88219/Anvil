@@ -28,7 +28,7 @@ namespace Anvil.Services
 
 		private static readonly JsonSerializerOptions SerializerOptions = new() { WriteIndented = true };
 
-		private readonly object _gate = new();
+		private readonly NoPumpLock _gate = new(); // All is read on the UI thread: see NoPumpLock
 		private readonly ILogger<NonStandardVcpLog> _logger;
 		private readonly string _filePath;
 		private readonly Dictionary<string, NonStandardVcpSighting> _sightings;
@@ -52,7 +52,7 @@ namespace Anvil.Services
 		{
 			get
 			{
-				lock (_gate)
+				using (_gate.Hold())
 				{
 					return _sightings.Values.OrderByDescending(s => s.LastSeenUtc).ToList();
 				}
@@ -72,7 +72,7 @@ namespace Anvil.Services
 			}
 			var stamp = TruncateToMinute(frameTime.ToUniversalTime());
 			bool isNew;
-			lock (_gate)
+			using (_gate.Hold())
 			{
 				var key = $"{siteId.ToUpperInvariant()}/{vcp}";
 				isNew = !_sightings.TryGetValue(key, out var s);

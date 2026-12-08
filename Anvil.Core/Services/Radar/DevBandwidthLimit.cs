@@ -16,22 +16,22 @@ namespace Anvil.Services
 	/// </remarks>
 	public static class DevBandwidthLimit
 	{
-		private static readonly object Gate = new();
+		private static readonly NoPumpLock Gate = new(); // the dev slider sets it on the UI thread: see NoPumpLock
 		private static double _bytesPerSecond;
 		private static DateTimeOffset _freeAt = DateTimeOffset.MinValue;
 
 		/// <summary>The cap in megabits/second; 0 = no cap.</summary>
 		public static double Mbps
 		{
-			get { lock (Gate) return _bytesPerSecond * 8 / 1_000_000; }
-			set { lock (Gate) { _bytesPerSecond = Math.Max(0, value) * 1_000_000 / 8; _freeAt = DateTimeOffset.MinValue; } }
+			get { using (Gate.Hold()) return _bytesPerSecond * 8 / 1_000_000; }
+			set { using (Gate.Hold()) { _bytesPerSecond = Math.Max(0, value) * 1_000_000 / 8; _freeAt = DateTimeOffset.MinValue; } }
 		}
 
 		/// <summary>Wait out <paramref name="bytes"/>' share of the cap (returns at once when off).</summary>
 		public static async Task ChargeAsync(long bytes, CancellationToken ct)
 		{
 			TimeSpan wait;
-			lock (Gate)
+			using (Gate.Hold())
 			{
 				if (_bytesPerSecond <= 0 || bytes <= 0) return;
 				var now = DateTimeOffset.UtcNow;

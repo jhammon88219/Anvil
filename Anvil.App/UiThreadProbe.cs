@@ -50,7 +50,7 @@ namespace Anvil
 
 		private static UiThreadProbe? _instance;
 
-		private readonly object _gate = new();
+		private readonly NoPumpLock _gate = new(); // OnTick takes it on the UI thread: see NoPumpLock
 		private readonly Stopwatch _clock = Stopwatch.StartNew();
 		private readonly DispatcherQueueTimer _tick;
 		private readonly Timer _window;
@@ -94,7 +94,7 @@ namespace Anvil
 			var now = _clock.Elapsed.TotalMilliseconds;
 			var late = Math.Max(0, now - _lastTickMs - TickMs);
 			_lastTickMs = now;
-			lock (_gate)
+			using (_gate.Hold())
 			{
 				_ticks++;
 				if (late > _lateMax) _lateMax = late;
@@ -113,7 +113,7 @@ namespace Anvil
 				var now = _clock.Elapsed.TotalMilliseconds;
 				int ticks, late50, late100;
 				double lateMax;
-				lock (_gate)
+				using (_gate.Hold())
 				{
 					// A tick that is overdue RIGHT NOW (the UI thread is stuck) has not reported yet — count it.
 					var pending = Math.Max(0, now - _lastTickMs - TickMs);

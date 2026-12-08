@@ -18,7 +18,7 @@ namespace Anvil.Services
 		internal static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
 		private readonly ILogger<LoopLoadLog> _logger;
-		private readonly object _gate = new();
+		private readonly NoPumpLock _gate = new(); // the recorder may write from the UI thread: see NoPumpLock
 
 		/// <param name="logger">Injected by the container (Serilog-backed).</param>
 		/// <param name="directory">TESTS ONLY — where the file lives. Null (the DI default) uses
@@ -40,7 +40,7 @@ namespace Anvil.Services
 			try
 			{
 				var line = JsonSerializer.Serialize(record, Json) + Environment.NewLine;
-				lock (_gate)
+				using (_gate.Hold())
 				{
 					File.AppendAllText(FilePath, line);
 				}

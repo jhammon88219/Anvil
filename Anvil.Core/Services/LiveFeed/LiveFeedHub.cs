@@ -54,7 +54,7 @@ namespace Anvil.Services
 		private readonly ICredentialStore? _credentials;
 		private readonly Func<string, ILiveProductSource?> _sourceFor;
 		private readonly ILogger _logger;
-		private readonly object _gate = new();
+		private readonly NoPumpLock _gate = new(); // Snapshot and Restart run on the UI thread: see NoPumpLock
 		private readonly Dictionary<LiveFeedKind, LiveFeedChannel> _channels = new();
 		private readonly HashSet<string> _recentIds = new(StringComparer.Ordinal);
 		private readonly Queue<string> _recentOrder = new();
@@ -96,9 +96,9 @@ namespace Anvil.Services
 		/// <summary>The chosen source's token (normalized).</summary>
 		public string Source => LiveSources.Normalize(_settings.Settings.LiveSource);
 
-		public LiveFeedSnapshot Snapshot { get { lock (_gate) { return _snapshot; } } }
+		public LiveFeedSnapshot Snapshot { get { using (_gate.Hold()) { return _snapshot; } } }
 
-		public LiveLinkState State { get { lock (_gate) { return _snapshot.State; } } }
+		public LiveLinkState State { get { using (_gate.Hold()) { return _snapshot.State; } } }
 
 		/// <summary>The schedule of one feed — handed to its VM once, at construction.</summary>
 		public LiveFeedChannel Channel(LiveFeedKind kind) => _channels[kind];
@@ -116,7 +116,7 @@ namespace Anvil.Services
 			int generation;
 			var token = Source;
 			var state = LiveLinkState.Connecting;
-			lock (_gate)
+			using (_gate.Hold())
 			{
 				if (_shutdown) { return; }
 				old = _run;
@@ -147,7 +147,7 @@ namespace Anvil.Services
 		public void Shutdown()
 		{
 			CancellationTokenSource? run;
-			lock (_gate)
+			using (_gate.Hold())
 			{
 				_shutdown = true;
 				run = _run;
@@ -233,7 +233,7 @@ namespace Anvil.Services
 		private void OnProduct(int generation, LiveProduct product)
 		{
 			if (LiveFeedKinds.KindOfProduct(product.AwipsId) is not { } kind || !LiveFeedKinds.IsPushed(kind)) { return; }
-			lock (_gate)
+			using (_gate.Hold())
 			{
 				if (generation != _generation) { return; }
 				if (!_recentIds.Add(product.ProductId)) { return; }
@@ -249,7 +249,7 @@ namespace Anvil.Services
 
 		private void OnGap(int generation, int missed)
 		{
-			lock (_gate)
+			using (_gate.Hold())
 			{
 				if (generation != _generation) { return; }
 				_snapshot = _snapshot with { Missed = _snapshot.Missed + missed };
@@ -264,7 +264,7 @@ namespace Anvil.Services
 		private bool SetState(int generation, LiveLinkState state, string? reason, string? newSource = null)
 		{
 			bool leftConnected;
-			lock (_gate)
+			using (_gate.Hold())
 			{
 				if (generation != _generation) { return false; }
 				var old = _snapshot;

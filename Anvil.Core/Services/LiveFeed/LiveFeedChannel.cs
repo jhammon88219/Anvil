@@ -27,7 +27,7 @@ namespace Anvil.Services
 	{
 		private const int NoRun = int.MaxValue;
 
-		private readonly object _gate = new();
+		private readonly NoPumpLock _gate = new(); // a feed's loop can run on the UI thread: see NoPumpLock
 		private readonly Func<bool> _isLive;
 		private readonly Func<TimeSpan> _pollInterval;
 		private readonly IReadOnlyList<TimeSpan> _chaseDelays;
@@ -62,7 +62,7 @@ namespace Anvil.Services
 		/// </summary>
 		public IReadOnlyCollection<string>? Scope()
 		{
-			lock (_gate)
+			using (_gate.Hold())
 			{
 				if (_all) { _all = false; return null; }
 				return _chase != NoRun && _keys.Count > 0 ? _keys.ToArray() : null;
@@ -73,7 +73,7 @@ namespace Anvil.Services
 		/// every key a run named is caught, the run ends.</summary>
 		public void Caught(IEnumerable<string> keys)
 		{
-			lock (_gate)
+			using (_gate.Hold())
 			{
 				if (_chase == NoRun || _keys.Count == 0) { return; }
 				foreach (var k in keys) { _keys.Remove(k); }
@@ -90,14 +90,14 @@ namespace Anvil.Services
 			if (IsLive)
 			{
 				status.Live();
-				lock (_gate)
+				using (_gate.Hold())
 				{
 					if (_chase < _chaseDelays.Count) { return _chaseDelays[_chase++]; }
 					EndRun();
 				}
 				return LiveFeedKinds.LiveSafetyInterval;
 			}
-			lock (_gate) { EndRun(); }
+			using (_gate.Hold()) { EndRun(); }
 			var interval = _pollInterval();
 			status.Scheduled(interval);
 			return interval;
@@ -108,7 +108,7 @@ namespace Anvil.Services
 		public async Task WaitAsync(TimeSpan delay, CancellationToken ct)
 		{
 			TaskCompletionSource<bool> waiter;
-			lock (_gate)
+			using (_gate.Hold())
 			{
 				if (_woken) { _woken = false; return; }
 				waiter = _waiter = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -125,7 +125,7 @@ namespace Anvil.Services
 			{
 				stopDelay.Cancel();
 				// A Wake racing the timer is served by the cycle about to run either way — nothing to keep.
-				lock (_gate) { if (ReferenceEquals(_waiter, waiter)) { _waiter = null; } }
+				using (_gate.Hold()) { if (ReferenceEquals(_waiter, waiter)) { _waiter = null; } }
 			}
 		}
 
@@ -133,7 +133,7 @@ namespace Anvil.Services
 		/// concerns (outlook file ids); none = everything.</summary>
 		internal void Trigger(IEnumerable<string>? keys = null)
 		{
-			lock (_gate)
+			using (_gate.Hold())
 			{
 				_chase = 0;
 				var any = false;
@@ -146,7 +146,7 @@ namespace Anvil.Services
 		/// <summary>Fetch everything now (a catch-up after a drop, a gap, or a source change) without a re-check run.</summary>
 		internal void Wake()
 		{
-			lock (_gate) { _all = true; }
+			using (_gate.Hold()) { _all = true; }
 			Signal();
 		}
 
@@ -159,7 +159,7 @@ namespace Anvil.Services
 		private void Signal()
 		{
 			TaskCompletionSource<bool>? waiter;
-			lock (_gate)
+			using (_gate.Hold())
 			{
 				waiter = _waiter;
 				if (waiter is null) { _woken = true; } // mid-cycle: the next wait returns at once

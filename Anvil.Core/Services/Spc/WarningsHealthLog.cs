@@ -40,7 +40,7 @@ namespace Anvil.Services
 	{
 		private readonly string? _jsonlPath;
 		private readonly string? _latestPath;
-		private readonly object _gate = new();
+		private readonly NoPumpLock _gate = new(); // a refresh may write from the UI thread: see NoPumpLock
 		private readonly LinkedList<string> _recent = new(); // last few one-line summaries for the .md
 		private const int RecentKept = 12;
 
@@ -72,7 +72,7 @@ namespace Anvil.Services
 			try
 			{
 				var line = JsonSerializer.Serialize(h, JsonOpts);
-				lock (_gate)
+				using (_gate.Hold())
 				{
 					File.AppendAllText(_jsonlPath, line + "\n");
 					PushRecent(OneLine(h));

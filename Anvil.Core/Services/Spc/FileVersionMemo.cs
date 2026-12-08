@@ -16,7 +16,7 @@ namespace Anvil.Services
 	/// </remarks>
 	internal sealed class FileVersionMemo
 	{
-		private readonly object _gate = new();
+		private readonly NoPumpLock _gate = new(); // called on the UI thread (see above): see NoPumpLock
 		private readonly Dictionary<(string Kind, string Path), (DateTime Stamp, long Length, object? Value)> _reads = new();
 
 		public T Get<T>(string kind, string path, Func<T> read)
@@ -32,7 +32,7 @@ namespace Anvil.Services
 				return read();
 			}
 			var key = (kind, path);
-			lock (_gate)
+			using (_gate.Hold())
 			{
 				if (_reads.TryGetValue(key, out var hit) && hit.Stamp == info.LastWriteTimeUtc && hit.Length == info.Length)
 				{
@@ -40,7 +40,7 @@ namespace Anvil.Services
 				}
 			}
 			var value = read();
-			lock (_gate) { _reads[key] = (info.LastWriteTimeUtc, info.Length, value); }
+			using (_gate.Hold()) { _reads[key] = (info.LastWriteTimeUtc, info.Length, value); }
 			return value;
 		}
 	}
