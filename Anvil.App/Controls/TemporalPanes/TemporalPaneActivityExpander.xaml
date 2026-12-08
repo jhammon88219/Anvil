@@ -25,7 +25,7 @@
        ● Storm cells          60 s   12:04:10 PM   12:05:10 PM        a live source carries it (LiveFeedChannel)
        ● Tropical             live   failed 12:00 PM when issued
        ─────────────────────────────────────────
-       ● Live via IEM · connected since 11:02 AM    ← THE SOURCE LINE (NowCast; LiveDataViewModel): amber "IEM lost
+       ● Live via IEM                               ← THE SOURCE LINE (NowCast; LiveDataViewModel): amber "IEM lost
                                                        at 12:08:31 PM · polling until it's back" while it's down
 
      The band is the RAISED tier face (OverlayBarSurfaceRaisedBrush) so the tab — Raised, the main rail's tabs' face —

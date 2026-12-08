@@ -563,7 +563,7 @@ namespace Anvil.Tests
 		public void Source_line_words()
 		{
 			var at = DateTimeOffset.Now;
-			Assert.StartsWith("Live via IEM · connected since ",
+			Assert.Equal("Live via IEM",
 				LiveDataViewModel.LineOf(new LiveFeedSnapshot(LiveSources.Iem, LiveLinkState.Connected, at, null, null, 0), "IEM"));
 			Assert.EndsWith("· polling until it's back",
 				LiveDataViewModel.LineOf(new LiveFeedSnapshot(LiveSources.Iem, LiveLinkState.Down, at, "IEM isn't answering", null, 0), "IEM"));

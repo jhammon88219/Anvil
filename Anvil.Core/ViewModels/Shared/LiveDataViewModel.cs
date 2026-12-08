@@ -315,7 +315,7 @@ namespace Anvil.ViewModels
 
 		public LiveLinkState LinkState { get => _linkState; private set => SetProperty(ref _linkState, value); }
 
-		/// <summary>The activity expander's last line: "Live via IEM · connected since 11:02 AM" · "IEM lost at 12:08:31 PM ·
+		/// <summary>The activity expander's last line: "Live via IEM" · "IEM lost at 12:08:31 PM ·
 		/// polling until it's back" · "Polling only · Settings → Live Data" …</summary>
 		public string SourceLine { get => _sourceLine; private set => SetProperty(ref _sourceLine, value); }
 
@@ -356,7 +356,8 @@ namespace Anvil.ViewModels
 		/// <summary>The source line's words. Internal for tests.</summary>
 		internal static string LineOf(LiveFeedSnapshot s, string name) => s.State switch
 		{
-			LiveLinkState.Connected => $"Live via {name} · connected since {ClockMinutes(s.Since)}",
+			// Just the source (2026-12-08: "connected since" dropped to fit the narrower pane; Settings' Status row keeps it).
+			LiveLinkState.Connected => $"Live via {name}",
 			LiveLinkState.Connecting => $"Connecting to {name}… · polling meanwhile",
 			LiveLinkState.Down when s.Reason?.Contains("refused", StringComparison.OrdinalIgnoreCase) == true =>
 				$"{name} refused the sign-in · polling",
@@ -370,8 +371,6 @@ namespace Anvil.ViewModels
 			string.IsNullOrWhiteSpace(office) ? string.Empty : ", " + (office.Length == 4 && office[0] == 'K' ? office[1..] : office);
 
 		private static string Clock(DateTimeOffset? t) => t is { } v ? FeedStatus.Clock(v) : "—";
-
-		private static string ClockMinutes(DateTimeOffset? t) => t is { } v ? FeedStatus.ClockMinutes(v) : "—";
 	}
 
 	/// <summary>One feed's row in Settings → Live Data → Polling.</summary>
