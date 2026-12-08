@@ -20,8 +20,9 @@ namespace NativeMaps.Core.Styles
 
 	/// <summary>
 	/// Diagonal hatching that fills a polygon instead of a solid colour, as maps mark a significant or restricted area.
-	/// The pattern repeats every <see cref="TileSize"/> pixels across and down, is anchored to the map (it moves and turns
-	/// with it, and does not swim as the view pans), and keeps its size in pixels at every zoom.
+	/// The pattern repeats every <see cref="TileSize"/> pixels across and down at each whole zoom level, and is fixed to the
+	/// ground: it moves and turns with the map, and between whole levels it stretches with it (up to twice its size), new
+	/// lines fading in half way between the old, so it never slides past the polygon it fills (<see cref="HatchZoom"/>).
 	/// </summary>
 	/// <param name="TileSize">The repeat, in pixels. Solid lines run through each tile's two diagonals and corners, so they are
 	/// TileSize / sqrt(2) apart; dashed lines run only through one diagonal, twice as far apart.</param>

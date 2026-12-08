@@ -32,13 +32,16 @@ cbuffer DrawConstants : register(b0)
 
     float Padding;
 
-    // A hatched fill's pattern: where this tile's corner falls in the pattern (map pixels, modulo the repeat), the repeat
-    // and line width in pixels, and which lines (HatchLines: 1 "/", 2 "\", 4 dashed "/"). Unused by everything else.
+    // A hatched fill's pattern: where this tile's corner falls in the pattern (map pixels at the whole zoom level below
+    // the view's, modulo the repeat), the repeat in those pixels, the line width in screen pixels, which lines
+    // (HatchLines: 1 "/", 2 "\", 4 dashed "/"), and how much the pattern is stretched with the ground (1 to 2; see
+    // HatchZoom in Core). Unused by everything else.
     float2 PatternOrigin;
     float PatternTile;
     float PatternWidth;
     float PatternLines;
-    float3 Padding2;
+    float PatternStretch;
+    float2 Padding2;
 
     // A dashed line's pattern: alternating dash and gap lengths in line widths (the first DashCount of them), starting
     // with a dash. DashCount 0 is a solid line.
@@ -250,8 +253,9 @@ float4 ImagePS(ImageOutput input) : SV_Target
 struct PatternOutput
 {
     float4 Position : SV_Position;
-    // The point in the hatch pattern, in map pixels from a corner of the pattern: continuous across tiles, so the lines
-    // run on from one tile into the next and stay put as the view pans.
+    // The point in the hatch pattern, in map pixels at the whole zoom level below the view's, from a corner of the
+    // pattern: continuous across tiles, so the lines run on from one tile into the next, and fixed to the ground, so they
+    // stay put as the view pans and stretch with it as it zooms.
     float2 Pattern : PATTERN;
 };
 
@@ -259,7 +263,7 @@ PatternOutput FillPatternVS(FillInput input)
 {
     PatternOutput output;
     output.Position = mul(float4(input.Position, 0, 1), TileToClip);
-    output.Pattern = input.Position / TileUnitsPerPixel + PatternOrigin;
+    output.Pattern = input.Position / (TileUnitsPerPixel * PatternStretch) + PatternOrigin;
     return output;
 }
 
@@ -271,31 +275,45 @@ float LineInk(float distance)
     return 1 - smoothstep(halfWidth - smoothing * 0.5, halfWidth + smoothing * 0.5, distance);
 }
 
-// The hatch in the layer colour, nothing between the lines (FillHatch.Inks in Core is the same pattern, unsmoothed).
-float4 HatchPS(PatternOutput input) : SV_Target
+// How much of the pattern with this repeat (pattern units) inks the point p. Distances are turned into screen pixels by
+// pixelsPerUnit, so the lines keep their width however far the pattern is stretched.
+float PatternInk(float2 p, float tile, uint lines, float pixelsPerUnit)
 {
     static const float Root2 = 1.41421356;
-    float tile = PatternTile;
-    float2 q = input.Pattern - floor(input.Pattern / tile) * tile;
-    uint lines = (uint)(PatternLines + 0.5);
+    float2 q = p - floor(p / tile) * tile;
     float ink = 0;
     if ((lines & 1u) != 0)
     {
         float along = q.x + q.y;
-        ink = max(ink, LineInk(abs(along - round(along / tile) * tile) / Root2));
+        ink = max(ink, LineInk(abs(along - round(along / tile) * tile) / Root2 * pixelsPerUnit));
     }
     if ((lines & 2u) != 0)
     {
         float along = q.x - q.y;
-        ink = max(ink, LineInk(abs(along - round(along / tile) * tile) / Root2));
+        ink = max(ink, LineInk(abs(along - round(along / tile) * tile) / Root2 * pixelsPerUnit));
     }
     if ((lines & 4u) != 0)
     {
         // The tile's rising diagonal, in two dashes (9-41% and 59-91% of the way along it).
         float u = (q.x - q.y + tile) / (2 * tile);
         float dashed = (u >= 0.09 && u <= 0.41) || (u >= 0.59 && u <= 0.91) ? 1 : 0;
-        ink = max(ink, dashed * LineInk(abs(q.x + q.y - tile) / Root2));
+        ink = max(ink, dashed * LineInk(abs(q.x + q.y - tile) / Root2 * pixelsPerUnit));
     }
+    return ink;
+}
+
+// The hatch in the layer colour, nothing between the lines (FillHatch.Inks in Core is the same pattern at a whole zoom
+// level, unsmoothed). Between whole levels it stretches with the ground, and the next level's pattern (half the repeat:
+// the same lines plus one half way between each pair) fades in over the upper half of the level, so the step to the
+// next level changes nothing on screen (HatchZoom in Core).
+float4 HatchPS(PatternOutput input) : SV_Target
+{
+    uint lines = (uint)(PatternLines + 0.5);
+    float stretch = PatternStretch;
+    float fade = smoothstep(0.5, 1.0, log2(stretch));
+    float ink = PatternInk(input.Pattern, PatternTile, lines, stretch);
+    if (fade > 0)
+        ink = lerp(ink, PatternInk(input.Pattern, PatternTile * 0.5, lines, stretch), fade);
     float alpha = Color.a * ink;
     return float4(Color.rgb * alpha, alpha);
 }

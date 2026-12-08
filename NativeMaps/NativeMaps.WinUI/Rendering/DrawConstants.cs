@@ -24,7 +24,8 @@ namespace NativeMaps.WinUI.Rendering
 		public float PatternTile;
 		public float PatternWidth;
 		public float PatternLines;
-		public Vector3 Padding2;
+		public float PatternStretch;
+		public Vector2 Padding2;
 		public Vector4 Dashes;
 		public float DashCount;
 		public Vector3 Padding3;
