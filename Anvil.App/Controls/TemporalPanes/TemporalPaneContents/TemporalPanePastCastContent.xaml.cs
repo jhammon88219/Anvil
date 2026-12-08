@@ -59,9 +59,6 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 
 		private void OnOutlookLegendExpandedChanged(object? sender, bool open) => ViewModel?.SetSectionExpanded(LegendFoldKey, open);
 
-		// The header's date placeholder ("No replay date") dims until a window is loaded (the Readout dims its own).
-		public double PlaceholderOpacity(bool loaded) => loaded ? 1.0 : 0.4;
-
 		/// <summary>The outlook's Cycle and Opacity need BOTH a loaded window (there is no day to fetch for
 		/// otherwise) and a product that is not None (nothing to tune).</summary>
 		public bool OutlookDetailEnabled(bool loaded, bool hasOutlook) => loaded && hasOutlook;
@@ -117,15 +114,6 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 		// THIS window and restacks the map. The saved order is applied once, on first load (constructor).
 		private void OnLayersReordered(object? sender, EventArgs e) =>
 			ViewModel?.SetLayerOrder(TemporalMode.Past, DragMoveLayerExpanderHost.LayerOrder);
-
-		// The header's subline: a Reports only range's long form ("Fri May 3 to Thu May 9, 2024"), else the loaded day.
-		// Reports only: the range. Radar: its day, and the kept range after it when "Load radar here" kept one.
-		public string HeaderSubtitle(string loadedDate, string rangeLong, string keptRange) =>
-			!string.IsNullOrEmpty(rangeLong) ? rangeLong
-			: string.IsNullOrEmpty(keptRange) ? loadedDate
-			: $"{loadedDate} · {keptRange}";
-
-		public double HeaderSubtitleOpacity(bool loaded, bool reportsOnly) => PlaceholderOpacity(loaded || reportsOnly);
 
 		// The header's mode chip: Timeframe opens with Show on the OTHER mode; nothing changes until Load there.
 		private void OnModeChipClick(object? sender, EventArgs e)

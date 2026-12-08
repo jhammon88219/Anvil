@@ -67,7 +67,20 @@ namespace Anvil.Controls.TemporalPanes
 		public static readonly DependencyProperty SubtitleOpacityProperty =
 			DependencyProperty.Register(nameof(SubtitleOpacity), typeof(double), typeof(TemporalPaneHeader), new PropertyMetadata(1.0));
 
-		/// <summary>The right slot: the mode's TemporalPaneHeader…Readout control.</summary>
+		/// <summary>The subline as a control instead of words (PastCast's mode chip). Shown under the title.</summary>
+		public object? SubtitleContent
+		{
+			get => GetValue(SubtitleContentProperty);
+			set => SetValue(SubtitleContentProperty, value);
+		}
+		public static readonly DependencyProperty SubtitleContentProperty =
+			DependencyProperty.Register(nameof(SubtitleContent), typeof(object), typeof(TemporalPaneHeader), new PropertyMetadata(null));
+
+		// The subline and the right slot hide when empty, so they take no room (PastCast has no Readout).
+		public Visibility ShownWhenText(string? text) => string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
+		public Visibility ShownWhenSet(object? content) => content is null ? Visibility.Collapsed : Visibility.Visible;
+
+		/// <summary>The right slot: the mode's TemporalPaneHeader…Readout control. Hidden, hairline and all, when unset.</summary>
 		public object? Readout
 		{
 			get => GetValue(ReadoutProperty);

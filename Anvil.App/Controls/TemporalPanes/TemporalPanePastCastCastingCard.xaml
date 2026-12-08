@@ -6,7 +6,7 @@
 
        Nothing loaded                     Own timeframe                         Saved event
        CASTING                            CASTING                    [Clear]    CASTING                    [Clear]
-       Nothing yet. Choose what to        Mon May 6, 2024                       May 22, 2011 Joplin [Tornado]
+       Nothing yet. Choose what to        Mon May 6, 2024                       May 22, 2011 Joplin
        replay:                            10:30 PM to 12:30 AM, 2 hours         5:00 PM to 7:00 PM, 2 hours
                                           28 frames loaded, KTLX                31 frames loaded, KSGF
        [Your own timeframe] or [Atlas]    [Change timeframe] or [Atlas event]   [Change timeframe] or [Another event]
@@ -91,7 +91,11 @@
                         <TextBlock Text="{x:Bind ViewModel.Radar.PastEventDateText, Mode=OneWay}" FontWeight="SemiBold"
                                    Visibility="{x:Bind OwnFace(ViewModel.Radar.HasLoadedReplayWindow, ViewModel.Radar.HasReplayError, ViewModel.SavedEvents.HasPlaying), Mode=OneWay}"/>
 
-                        <!-- Loaded, a saved event: its name, the Custom tag, the type pill (the Atlas's type colours) -->
+                        <!-- Loaded, a saved event: its name and the Custom tag.
+                             The type pill (the Atlas's type colours) is PARKED, not deleted (the user's call, 2026-12-08):
+                             x:Load="False" keeps it out of the tree until it gets a new home. Its data (SavedEvents
+                             PlayingKind, PlayingKindLabel, HasPlayingKind) and the Atlas's KindBandBrush and KindInkBrush
+                             are untouched; to move it, cut this Border and drop x:Load. -->
                         <StackPanel Orientation="Horizontal" Spacing="8"
                                     Visibility="{x:Bind EventFace(ViewModel.Radar.HasLoadedReplayWindow, ViewModel.Radar.HasReplayError, ViewModel.SavedEvents.HasPlaying), Mode=OneWay}">
                             <TextBlock Text="{x:Bind ViewModel.SavedEvents.PlayingTitle, Mode=OneWay}" FontWeight="SemiBold"
@@ -102,7 +106,8 @@
                                 <TextBlock Text="Custom" FontSize="{StaticResource CaptionFontSize}"
                                            Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"/>
                             </Border>
-                            <Border CornerRadius="4" Padding="8,1,8,2" VerticalAlignment="Center"
+                            <Border x:Name="PastCastCastingCardEventKindPill" x:Load="False"
+                                    CornerRadius="4" Padding="8,1,8,2" VerticalAlignment="Center"
                                     Background="{x:Bind comp:PastEventsAtlasTab.KindBandBrush(ViewModel.SavedEvents.PlayingKind), Mode=OneWay}"
                                     Visibility="{x:Bind ViewModel.SavedEvents.HasPlayingKind, Mode=OneWay}">
                                 <TextBlock Text="{x:Bind ViewModel.SavedEvents.PlayingKindLabel, Mode=OneWay}"

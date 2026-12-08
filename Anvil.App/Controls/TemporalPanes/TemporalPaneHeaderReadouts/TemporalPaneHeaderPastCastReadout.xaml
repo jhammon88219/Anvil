@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TemporalPaneHeaderPastCastReadout — the PastCast header's Readout: the MODE CHIP, nothing else.
+<!-- TemporalPaneHeaderPastCastReadout — the PastCast header's MODE CHIP, nothing else. Since 2026-12-08 it sits
+     UNDER the "PastCast" title (the header's SubtitleContent, where the date was), not in the right-hand Readout
+     slot, so it is left-aligned.
 
        ( Radar + reports )   ← the mode chip (the user's design, 2026-12-07): blue for Radar + reports, lavender for
        ( Reports only )         Reports only. A click opens Timeframe with Show already on the OTHER mode; nothing
@@ -48,7 +50,7 @@
                 <Setter Property="Background" Value="Transparent"/>
                 <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}"/>
                 <Setter Property="FontWeight" Value="SemiBold"/>
-                <Setter Property="HorizontalAlignment" Value="Right"/>
+                <Setter Property="HorizontalAlignment" Value="Left"/>
             </Style>
         </ResourceDictionary>
     </UserControl.Resources>

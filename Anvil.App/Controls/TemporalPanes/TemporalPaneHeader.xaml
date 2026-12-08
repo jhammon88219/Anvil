@@ -17,8 +17,12 @@
 
      Readouts (the right slot) — one per mode, each its own control:
        Now  → TemporalPanes/TemporalPaneHeaderReadouts/TemporalPaneHeaderNowCastReadout   (the clock)
-       Past → TemporalPanes/TemporalPaneHeaderReadouts/TemporalPaneHeaderPastCastReadout  (the loaded window's time range)
+       Past → none: the slot and its hairline are hidden (2026-12-08)
        Fore → TemporalPanes/TemporalPaneHeaderReadouts/TemporalPaneHeaderForeCastReadout  (highest risk over the countdown)
+
+     The subline is words (Subtitle: Now's day, Fore's day) OR a control (SubtitleContent). PastCast puts its
+     mode chip there, TemporalPaneHeaderReadouts/TemporalPaneHeaderPastCastReadout ("Radar + reports" or
+     "Reports only"), where its date used to be (the user's call, 2026-12-08).
 
      ⚠️ THE HEIGHT IS THIS CONTROL'S (60, set on the root below) — never on a use, never a shared constant, so
      all three headers match by construction (the user's call, 2026-10-16). Not to be confused with
@@ -65,11 +69,16 @@
                        Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
             <TextBlock Text="{x:Bind Subtitle, Mode=OneWay}" FontSize="{StaticResource BodyFontSize}"
                        Opacity="{x:Bind SubtitleOpacity, Mode=OneWay}"
-                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       Visibility="{x:Bind ShownWhenText(Subtitle), Mode=OneWay}"/>
+            <!-- The subline as a control instead of words (PastCast: its mode chip). Empty for Now and Fore. -->
+            <ContentPresenter Content="{x:Bind SubtitleContent, Mode=OneWay}"
+                              Visibility="{x:Bind ShownWhenSet(SubtitleContent), Mode=OneWay}"/>
         </StackPanel>
 
         <Border Grid.Column="3" BorderThickness="1,0,0,0" Padding="12,0,0,0"
-                BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}">
+                BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}"
+                Visibility="{x:Bind ShownWhenSet(Readout), Mode=OneWay}">
             <ContentPresenter Content="{x:Bind Readout, Mode=OneWay}" VerticalAlignment="Center"/>
         </Border>
     </Grid>
