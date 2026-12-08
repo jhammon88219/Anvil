@@ -109,6 +109,16 @@ namespace Anvil.Dialogs
 
 		// ===== The calendar: behaviour only =====
 
+		// PointerExited bubbles: leaving one day arrives here too, with the pointer still over the grid. Clear only when
+		// the pointer is outside the grid's own bounds.
+		private void OnDaysPointerExited(object sender, PointerRoutedEventArgs e)
+		{
+			var days = PastCastTimeframeDialogDays;
+			var at = e.GetCurrentPoint(days).Position;
+			if (at.X >= 0 && at.Y >= 0 && at.X < days.ActualWidth && at.Y < days.ActualHeight) return;
+			Draft.ClearPoint();
+		}
+
 		// A day lost focus (it bubbles up here). Tabbing to the next day keeps the point; only focus leaving the calendar
 		// clears it. By LostFocus the new element already has focus, so walk up from it.
 		private void OnDaysLostFocus(object sender, RoutedEventArgs e)

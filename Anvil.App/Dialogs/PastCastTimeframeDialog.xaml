@@ -271,9 +271,10 @@
                 <!-- A fixed height, so a 5-week and a 6-week month don't make the window jump.
                      Important: the GRID clears the pointed day, not each cell: a cell's own leave fired in the 1 px gaps
                      between cells and the range and hint flashed (2026-12-08). The Transparent background makes those
-                     gaps part of the grid, so crossing them is not a leave. -->
+                     gaps part of the grid. A cell's leave still BUBBLES up to the grid's PointerExited, so the handler
+                     clears only when the pointer is really outside the grid. -->
                 <ItemsControl x:Name="PastCastTimeframeDialogDays" IsTabStop="False" Height="204" Background="Transparent"
-                              PointerExited="{x:Bind Draft.ClearPoint}" LostFocus="OnDaysLostFocus"
+                              PointerExited="OnDaysPointerExited" LostFocus="OnDaysLostFocus"
                               ItemsSource="{x:Bind Draft.Days, Mode=OneWay}"
                               ItemTemplate="{StaticResource PastCastTimeframeDialogDayCell}">
                     <ItemsControl.ItemsPanel>
