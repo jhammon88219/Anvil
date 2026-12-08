@@ -2706,6 +2706,7 @@ namespace Anvil.Services
 			// the site stopped transmitting = "down". (Sites absent from the candidate set are down
 			// already and need no probe.)
 			var live = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+			var liveGate = new NoPumpLock(); // a probe answered from cache can finish on the caller's (UI) thread: see NoPumpLock
 			using var gate = new SemaphoreSlim(10);
 			var probes = candidates.Select(async id =>
 			{
@@ -2734,7 +2735,7 @@ namespace Anvil.Services
 
 				if (fresh)
 				{
-					lock (live)
+					using (liveGate.Hold())
 					{
 						live.Add(id);
 					}
@@ -2912,7 +2913,8 @@ namespace Anvil.Services
 			RadarPerfCounters.NoteGzVolume(); // PERF PROBE (perf.ui "gz*"): checks, their CPU, and the download's wait on them
 			var feed = new GzFeed();
 			var unzipped = new MemoryStream();
-			_ = InflateAsync(feed, unzipped); // never faults (see InflateAsync); Complete() below always ends it
+			var unzippedGate = new NoPumpLock(); // the copy below can land on the UI thread: see NoPumpLock
+			_ = InflateAsync(feed, unzipped, unzippedGate); // never faults (see InflateAsync); Complete() below always ends it
 			try
 			{
 				// ConfigureAwait(false) throughout — see ReadBodyAsync's ⚠️ (the copy below then runs off the UI thread too).
@@ -2928,7 +2930,7 @@ namespace Anvil.Services
 					await feed.WhenStarvedAsync().ConfigureAwait(false); // everything fed so far is unzipped
 					var syncAt = RadarPerfCounters.BeginSync(); // perf.ui: the copy, when it lands on the UI thread
 					byte[] soFar;
-					lock (unzipped) soFar = unzipped.ToArray();
+					using (unzippedGate.Hold()) soFar = unzipped.ToArray();
 					RadarPerfCounters.EndSync(syncAt);
 					var tilt = await RadarCpuWork.Run(() =>
 					{
@@ -2948,10 +2950,10 @@ namespace Anvil.Services
 			}
 		}
 
-		// Unzips the feed as it arrives into `output` (locked while written). A cut-off or bad gzip simply ends it — the bytes
+		// Unzips the feed as it arrives into `output` (held under `outputGate` while written). A cut-off or bad gzip simply ends it — the bytes
 		// before stand (as the old whole-prefix re-gunzip's did). ⚠️ Never faults: it is fire-and-forget, and an unobserved fault would reach the
 		// app's crash hooks. Its CPU (~60 ms a volume, in small steps as chunks land) runs on pool threads, not RadarCpuWork.
-		private static async Task InflateAsync(GzFeed feed, MemoryStream output)
+		private static async Task InflateAsync(GzFeed feed, MemoryStream output, NoPumpLock outputGate)
 		{
 			long busy = 0;
 			try
@@ -2965,7 +2967,7 @@ namespace Anvil.Services
 					var n = await gzip.ReadAsync(buffer).ConfigureAwait(false);
 					busy += System.Diagnostics.Stopwatch.GetTimestamp() - t0 - (feed.WaitTicks - waited);
 					if (n <= 0) break;
-					lock (output) output.Write(buffer, 0, n);
+					using (outputGate.Hold()) output.Write(buffer, 0, n);
 				}
 			}
 			catch (Exception)
@@ -2986,7 +2988,7 @@ namespace Anvil.Services
 		/// </summary>
 		private sealed class GzFeed : Stream
 		{
-			private readonly object _gate = new();
+			private readonly NoPumpLock _gate = new(); // the first Feed can run on the caller's (UI) thread: see NoPumpLock
 			private readonly Queue<byte[]> _chunks = new();
 			private byte[]? _current;
 			private int _offset;
@@ -3001,7 +3003,7 @@ namespace Anvil.Services
 
 			public void Feed(ReadOnlySpan<byte> bytes)
 			{
-				lock (_gate)
+				using (_gate.Hold())
 				{
 					if (_readerDone || _complete) return;
 					_chunks.Enqueue(bytes.ToArray());
@@ -3013,7 +3015,7 @@ namespace Anvil.Services
 
 			public void Complete()
 			{
-				lock (_gate)
+				using (_gate.Hold())
 				{
 					_complete = true;
 					_dataReady?.TrySetResult();
@@ -3024,7 +3026,7 @@ namespace Anvil.Services
 			/// <summary>The reader stopped (end of input or a bad gzip): nothing will ever wait on input again.</summary>
 			public void ReaderDone()
 			{
-				lock (_gate)
+				using (_gate.Hold())
 				{
 					_readerDone = true;
 					_chunks.Clear();
@@ -3035,7 +3037,7 @@ namespace Anvil.Services
 			/// <summary>Completes once the reader has consumed every byte fed so far and is waiting for more (or is done).</summary>
 			public Task WhenStarvedAsync()
 			{
-				lock (_gate) return _readerDone ? Task.CompletedTask : _starved.Task;
+				using (_gate.Hold()) return _readerDone ? Task.CompletedTask : _starved.Task;
 			}
 
 			public override async ValueTask<int> ReadAsync(Memory<byte> destination, CancellationToken cancellationToken = default)
@@ -3043,7 +3045,7 @@ namespace Anvil.Services
 				while (true)
 				{
 					Task wait;
-					lock (_gate)
+					using (_gate.Hold())
 					{
 						if (_current is null && _chunks.Count > 0) { _current = _chunks.Dequeue(); _offset = 0; }
 						if (_current is not null)

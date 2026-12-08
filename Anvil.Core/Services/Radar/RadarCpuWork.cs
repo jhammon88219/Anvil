@@ -34,7 +34,7 @@ namespace Anvil.Services
 		/// <summary>Concurrent CPU jobs while <see cref="Wide"/> is on: one per logical core.</summary>
 		public static readonly int WideThreads = Math.Max(Threads, Environment.ProcessorCount);
 
-		private static readonly object Gate = new();
+		private static readonly NoPumpLock Gate = new(); // work queued from the UI thread takes it: see NoPumpLock
 		private static readonly Queue<(Task Task, Lane Lane)> UrgentQueue = new(), NormalQueue = new();
 		private static readonly SemaphoreSlim Signal = new(0);
 		private static readonly Lane Urgent = new(urgent: true), Normal = new(urgent: false);
@@ -96,7 +96,7 @@ namespace Anvil.Services
 				if (extra) WideOpen.Wait(); // the extra threads work only while a held load has made the map input-free
 				Signal.Wait();
 				(Task Task, Lane Lane) next;
-				lock (Gate)
+				using (Gate.Hold())
 				{
 					next = UrgentQueue.Count > 0 ? UrgentQueue.Dequeue() : NormalQueue.Dequeue();
 				}
@@ -117,7 +117,10 @@ namespace Anvil.Services
 
 			protected override void QueueTask(Task task)
 			{
-				lock (Gate) (_urgent ? UrgentQueue : NormalQueue).Enqueue((task, this));
+				using (Gate.Hold())
+				{
+					(_urgent ? UrgentQueue : NormalQueue).Enqueue((task, this));
+				}
 				Signal.Release();
 			}
 
@@ -127,7 +130,7 @@ namespace Anvil.Services
 
 			protected override IEnumerable<Task> GetScheduledTasks()
 			{
-				lock (Gate)
+				using (Gate.Hold())
 				{
 					var list = new List<Task>();
 					foreach (var (t, lane) in _urgent ? UrgentQueue : NormalQueue) if (lane == this) list.Add(t);
