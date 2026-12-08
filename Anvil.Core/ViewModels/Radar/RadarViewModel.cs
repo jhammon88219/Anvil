@@ -1380,10 +1380,8 @@ namespace Anvil.ViewModels
 		}
 
 		// ── The PastCast HEADER: what is LOADED, never what the pickers say ─────────────────────────────
-		// The header row mirrors NowCast's (name over a date line │ the clock's spot). Its two readouts describe
-		// the LOADED window (LoadedReplayStartUtc / LoadedReplayEndUtc) — the pickers lock while one is loaded,
-		// and before one is, the header shows dimmed placeholders. The window as a console-clock pair: digits
-		// "5:00–7:00" + suffix "PM"; a window crossing noon/midnight names the start's designator in the digits.
+		// The header row mirrors NowCast's (name over a date line). Its date line describes the LOADED window
+		// (LoadedReplayStartUtc) — the pickers lock while one is loaded, and before one is, it shows a dimmed placeholder.
 
 		/// <summary>The loaded window's date ("Tuesday May 24, 2011" — the date part per Settings → Units → Date), or the placeholder.</summary>
 		public string LoadedReplayDateText =>
@@ -1391,34 +1389,12 @@ namespace Anvil.ViewModels
 				? start.ToLocalTime().ToString("dddd") + " " + UnitFormat.Day(start.ToLocalTime().DateTime)
 				: "No replay date";
 
-		/// <summary>The loaded window's times, without the final AM/PM ("5:00–7:00"), or the placeholder.</summary>
-		public string LoadedReplayRangeDigits
-		{
-			get
-			{
-				if (_loadedWindowStartUtc is not { } startUtc || LoadedReplayEndUtc is not { } endUtc)
-				{
-					return "No Timeframe Loaded";
-				}
-				// Settings → Units: the span less its closing suffix (shown apart, small) — "5:00–7:00" · "22:00–00:00".
-				var span = UnitFormat.ClockSpan(startUtc, endUtc);
-				var suffix = LoadedReplayRangeSuffix;
-				return suffix.Length > 0 && span.EndsWith(suffix, StringComparison.Ordinal) ? span[..^suffix.Length].TrimEnd() : span;
-			}
-		}
-
-		/// <summary>The loaded window's closing AM/PM ("PM"), or "Z" in UTC, or nothing in 24-hour local / with nothing loaded.</summary>
-		public string LoadedReplayRangeSuffix =>
-			LoadedReplayEndUtc is not { } end ? string.Empty
-			: UnitFormat.Current.IsUtc ? "Z"
-			: UnitFormat.Current.Is24Hour ? string.Empty
-			: UnitFormat.Zoned(end).ToString("tt");
+		// (The window's times, LoadedReplayRangeDigits / Suffix, went 2026-12-08 with the header readout that showed them:
+		// the Casting card already says what is loaded.)
 
 		private void RaiseLoadedReplayReadouts()
 		{
 			OnPropertyChanged(nameof(LoadedReplayDateText));
-			OnPropertyChanged(nameof(LoadedReplayRangeDigits));
-			OnPropertyChanged(nameof(LoadedReplayRangeSuffix));
 		}
 
 		/// <summary>

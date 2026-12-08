@@ -5,7 +5,7 @@ using Anvil.ViewModels;
 
 namespace Anvil.Controls.TemporalPanes.TemporalPaneHeaderReadouts
 {
-	/// <summary>The PastCast header's Readout: the mode chip over the loaded timeframe or range (see the XAML header).</summary>
+	/// <summary>The PastCast header's Readout: the mode chip only (see the XAML header).</summary>
 	public sealed partial class TemporalPaneHeaderPastCastReadout : UserControl
 	{
 		public TemporalPaneHeaderPastCastReadout()
@@ -13,17 +13,7 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneHeaderReadouts
 			InitializeComponent();
 		}
 
-		/// <summary>The range = the type scale's Title; the placeholder = Body large (Styles.xaml TYPE SCALE — doubles are
-		/// safe to read in C#, unlike theme brushes).</summary>
-		public double RangeFontSize(bool loaded) =>
-			(double)Application.Current.Resources[loaded ? "TitleFontSize" : "BodyLargeFontSize"];
-
-		/// <summary>A placeholder dims to 40%.</summary>
-		public double PlaceholderOpacity(bool loaded) => loaded ? 1.0 : 0.4;
-
 		public Visibility ShownWhen(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
-
-		public Visibility HiddenWhen(bool on) => on ? Visibility.Collapsed : Visibility.Visible;
 
 		/// <summary>The mode chip was clicked. The host opens Timeframe with Show on the other mode.</summary>
 		public event EventHandler? ModeChipClick;

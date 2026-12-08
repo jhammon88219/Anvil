@@ -41,8 +41,6 @@ namespace Anvil.Tests
 				new TimeSpan(17, 0, 0));
 			Assert.True(radar.HasLoadedReplayWindow);
 			Assert.Equal(new DateTime(2011, 5, 24).ToString("dddd MMM d, yyyy"), radar.LoadedReplayDateText);
-			Assert.Equal("5:00–7:00", radar.LoadedReplayRangeDigits);
-			Assert.Equal(new DateTime(2011, 5, 24, 19, 0, 0).ToString("tt"), radar.LoadedReplayRangeSuffix);
 		}
 
 		[Fact]
@@ -56,8 +54,6 @@ namespace Anvil.Tests
 
 			Assert.False(radar.HasLoadedReplayWindow);
 			Assert.Equal("No replay date", radar.LoadedReplayDateText);
-			Assert.Equal("No Timeframe Loaded", radar.LoadedReplayRangeDigits);
-			Assert.Equal(string.Empty, radar.LoadedReplayRangeSuffix);
 
 			// Today (either side of a midnight tick), start on a 5-minute mark within the last 5 minutes.
 			var date = radar.PastEventDate!.Value.Date;

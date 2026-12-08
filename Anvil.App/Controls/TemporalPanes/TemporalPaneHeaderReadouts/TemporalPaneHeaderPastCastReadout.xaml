@@ -1,17 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TemporalPaneHeaderPastCastReadout — the PastCast header's Readout: the MODE CHIP over what is LOADED.
+<!-- TemporalPaneHeaderPastCastReadout — the PastCast header's Readout: the MODE CHIP, nothing else.
 
        ( Radar + reports )   ← the mode chip (the user's design, 2026-12-07): blue for Radar + reports, lavender for
-       5:00–7:00 PM             Reports only. A click opens Timeframe with Show already on the OTHER mode; nothing
-                                changes until Load there. Hidden while nothing is loaded.
-       ( Reports only )
-       May 3 – 9             ← a Reports only range: its days at the same size
+       ( Reports only )         Reports only. A click opens Timeframe with Show already on the OTHER mode; nothing
+                                changes until Load there. Hidden while nothing is loaded (the readout is then empty).
 
-       No timeframe          ← nothing loaded: a placeholder at 16, dimmed to 40%
-
-     The range is the console clock's face at 30 (not 40, so a start–end range fits), TABULAR digits, AM/PM 16
-     secondary on their bottom edge.
-     Important: it describes what is LOADED (RadarViewModel's HEADER block, or PastCastSpan), never the pickers.
+     Important: NO TIMEFRAME HERE (the user's call, 2026-12-08). The loaded timeframe or range (and the "No Timeframe
+     Loaded" placeholder) used to sit under the chip; the Casting card already says what is loaded, so it went.
      The chip's two looks are both declared here; the loaded mode picks which one shows. -->
 
 <UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPaneHeaderReadouts.TemporalPaneHeaderPastCastReadout"
@@ -76,25 +71,5 @@
                 AutomationProperties.Name="Showing reports only. Switch to radar and reports"
                 ToolTipService.ToolTip="Showing reports only, no radar. Click to choose a radar timeframe"
                 Click="OnModeChipClick"/>
-
-        <!-- A radar timeframe (or the placeholder) -->
-        <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right"
-                    Visibility="{x:Bind HiddenWhen(Span.IsReportsOnly), Mode=OneWay}">
-            <TextBlock Text="{x:Bind ViewModel.LoadedReplayRangeDigits, Mode=OneWay}"
-                       FontSize="{x:Bind RangeFontSize(ViewModel.HasLoadedReplayWindow), Mode=OneWay}"
-                       FontWeight="SemiLight" Typography.NumeralAlignment="Tabular"
-                       VerticalAlignment="Center"
-                       Opacity="{x:Bind PlaceholderOpacity(ViewModel.HasLoadedReplayWindow), Mode=OneWay}"
-                       Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
-            <TextBlock Text="{x:Bind ViewModel.LoadedReplayRangeSuffix, Mode=OneWay}"
-                       FontSize="{StaticResource BodyLargeFontSize}" VerticalAlignment="Bottom" Margin="0,0,0,5"
-                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-        </StackPanel>
-
-        <!-- A Reports only range of days -->
-        <TextBlock Text="{x:Bind Span.RangeText, Mode=OneWay}" HorizontalAlignment="Right"
-                   FontSize="{StaticResource TitleFontSize}" FontWeight="SemiLight" Typography.NumeralAlignment="Tabular"
-                   Foreground="{ThemeResource TextFillColorPrimaryBrush}"
-                   Visibility="{x:Bind ShownWhen(Span.IsReportsOnly), Mode=OneWay}"/>
     </StackPanel>
 </UserControl>

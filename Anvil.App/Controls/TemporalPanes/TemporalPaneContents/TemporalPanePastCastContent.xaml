@@ -6,11 +6,11 @@
      Named as the tree reads (TemporalPane → TemporalPanePastCastContent). Bound to the coordinator MapViewModel.
 
        ┌──────────────────────────────────────────────────────┐
-       │  ┌──┐ PastCast                    │ 5:00–7:00 PM     │  ← THE NAME ROW = NowCast's header: BLUE
-       │  │██│ Tuesday May 24, 2011        │                  │     square (literal, meaning TBD), name over
-       │  └──┘                                                │     the LOADED date │ the LOADED window (30,
-       │       (nothing loaded: "No replay date" │ "No Timeframe │     console-clock face). Placeholders at 40%.
-       │        Loaded", both dimmed)                         │
+       │  ┌──┐ PastCast                  ( Radar + reports )  │  ← THE NAME ROW = NowCast's header: BLUE
+       │  │██│ Tuesday May 24, 2011                         │     square (literal, meaning TBD), name over
+       │  └──┘                                                │     the LOADED date │ the mode chip only (no
+       │       (nothing loaded: "No replay date", dimmed;     │     timeframe there since 2026-12-08: the
+       │        no chip)                                      │     Casting card says it). Placeholder at 40%.
        │  ┌──────────────────────────────────────────┐        │  ← THE CARD = the TWO SOURCES: the pickers,
        │  │ Choose timeframe… ⁘⁘⁘⁘ Or ⁘⁘⁘⁘ [📡 Atlas] │        │     or a saved event (Atlas → PAST EVENTS,
        │  │ Casting May 3, 1999 Bridge Cre… [ Tornado ]│        │  ← WHAT'S PLAYING: a chosen event only
