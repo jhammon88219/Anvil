@@ -79,11 +79,14 @@
         <TextBlock Grid.Column="3" Text="{x:Bind Status.Source, Mode=OneWay}" FontSize="{StaticResource BodyFontSize}" VerticalAlignment="Center"
                    TextTrimming="CharacterEllipsis"
                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                   Visibility="{x:Bind SourceShown(IsHeader, Status.CanRetry), Mode=OneWay}"/>
-        <!-- RETRY: in the source's place while the layer has failed; fetches only that layer again. -->
+                   Visibility="{x:Bind SourceShown(IsHeader, Status.CanRetry), Mode=OneWay, FallbackValue=Collapsed}"/>
+        <!-- RETRY: in the source's place while the layer has failed; fetches only that layer again.
+             Important: FallbackValue=Collapsed. The labels row has no Status, so x:Bind never calls RetryShown there
+             (a null step in Status.CanRetry skips the function) and the button kept its default Visible, drawn over
+             the SOURCE label (the user's report, 2026-12-08). -->
         <Button x:Name="LoadRowRetryButton" Grid.Column="3" Content="Retry" FontSize="{StaticResource CaptionFontSize}" Padding="8,0"
                 MinHeight="20" VerticalAlignment="Center" Click="OnRetryClick"
                 ToolTipService.ToolTip="Fetch this layer again for the loaded event"
-                Visibility="{x:Bind RetryShown(IsHeader, Status.CanRetry), Mode=OneWay}"/>
+                Visibility="{x:Bind RetryShown(IsHeader, Status.CanRetry), Mode=OneWay, FallbackValue=Collapsed}"/>
     </Grid>
 </UserControl>
