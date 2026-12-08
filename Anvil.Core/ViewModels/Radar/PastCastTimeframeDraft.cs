@@ -57,17 +57,35 @@ namespace Anvil.ViewModels
 			nameof(SummaryDay), nameof(LengthText), nameof(FramesText), nameof(LongNote), nameof(LoadEstimateText),
 			nameof(LoadSplitText), nameof(StripMarks), nameof(StripDay), nameof(StripNextDay), nameof(Summary),
 			nameof(IsReportsOnly), nameof(IsRadar), nameof(ShowIndex), nameof(RangeFirst), nameof(RangeLast), nameof(RangeDays),
-			nameof(RangeText), nameof(RangeHint),
+			nameof(RangeText), nameof(RangeHint), nameof(RangeStatus), nameof(HasRangeStatus), nameof(CanStartOver),
+		};
+
+		// What pointing at a day changes (PointDay): the cells' looks and these readouts, nothing else.
+		private static readonly string[] PointedNames =
+		{
+			nameof(RangeText), nameof(RangeHint), nameof(RangeStatus), nameof(HasRangeStatus),
 		};
 
 		// ===== Reports only (the user's design, 2026-12-07): a range of up to seven whole days, no radar =====
+		// Option B (the user's pick, 2026-12-08; canvas "PastCast Reports only range picker, option B"): two clicks and
+		// NOTHING HIDDEN. Before, a click past the limit or after a finished range silently started a new range, which
+		// read as "it only does 2 days". Now, while the last day is being chosen, only days the range can reach are
+		// clickable and the rest are greyed; pointing at a day shows what a click would do (a dashed preview, or the
+		// range fading under an outlined new start) and the hint says so in words.
 
 		private bool _isReportsOnly;
 		private DateOnly _rangeFirst;
 		private DateOnly _rangeLast;
 
-		// After a first click the next click on a later day (within the limit) ends the range; any other click starts anew.
+		// After a first click, the next click ends the range: on a day the range can reach (Reachable), or on the first
+		// day itself (one day). Any other day does nothing; the hint says why. Once a range is set, a click starts anew.
 		private bool _awaitingEnd;
+
+		// The day the pointer (or keyboard focus) is on, for the preview and the hint. Reports only; null = none.
+		private DateOnly? _pointed;
+
+		/// <summary>A calendar day was clicked (for the window's log).</summary>
+		public event Action<DateOnly>? DayClicked;
 
 		/// <summary>The Show switch: false = Radar + reports (the strip), true = Reports only (a range of days).</summary>
 		public bool IsReportsOnly
@@ -86,6 +104,7 @@ namespace Anvil.ViewModels
 				}
 				// The next click always STARTS a range (the picked day shows as a one-day range until then).
 				_awaitingEnd = false;
+				_pointed = null;
 				Changed();
 			}
 		}
@@ -111,13 +130,103 @@ namespace Anvil.ViewModels
 		/// <summary>How many days the range covers, 1 to <see cref="PastCastSpan.MaxDays"/>.</summary>
 		public int RangeDays => RangeLast.DayNumber - RangeFirst.DayNumber + 1;
 
-		/// <summary>"May 3 – 9 · 7 days".</summary>
-		public string RangeText => $"{PastCastSpan.Range(RangeFirst, RangeLast)} · {RangeDays} {(RangeDays == 1 ? "day" : "days")}";
+		/// <summary>"May 3 – 9 · 7 days": the range, or while the last day is being chosen and a reachable day is pointed
+		/// at, the range a click would make (<see cref="RangeStatus"/> then says Preview).</summary>
+		public string RangeText => Previewing && _pointed is { } p ? RangeWords(_rangeFirst, p) : RangeWords(RangeFirst, RangeLast);
 
-		/// <summary>What the next calendar click does.</summary>
-		public string RangeHint => _awaitingEnd
-			? $"Now click the last day, up to {PastCastSpan.MaxDays} days in all. Or Load this one day."
-			: "Click the first day of a range.";
+		/// <summary>What the next calendar click does, in words: always says what pointing at a day would do.</summary>
+		public string RangeHint
+		{
+			get
+			{
+				var first = Short(_rangeFirst);
+				if (_awaitingEnd)
+				{
+					var lastReach = LastReachable;
+					if (_pointed is not { } p) return $"Now click the last day, up to {Short(lastReach)}. Or click {first} again for one day.";
+					if (p == _rangeFirst) return $"Click {first} again to keep just that day.";
+					if (Reachable(p)) return $"Click to end the range on {Short(p)}: {p.DayNumber - _rangeFirst.DayNumber + 1} days.";
+					if (p < _min || p > _max) return $"{Short(p)} is outside the archive.";
+					if (p < _rangeFirst) return $"{Short(p)} is before the first day. Use Start over to begin earlier.";
+					return $"{Short(p)} is out of reach. A range is {PastCastSpan.MaxDays} days at most, so this one can end by {Short(lastReach)}.";
+				}
+				if (_pointed is { } q)
+				{
+					if (q < _min || q > _max) return $"{Short(q)} is outside the archive.";
+					return $"Click to start a new range on {Short(q)}. {PastCastSpan.Range(RangeFirst, RangeLast)} will be cleared.";
+				}
+				return RangeLast > RangeFirst ? "Range set. Click any day to start a new one." : "Click the first day of a range.";
+			}
+		}
+
+		/// <summary>A short tag beside the range: "Choosing the last day", "Preview", "New range", or empty.</summary>
+		public string RangeStatus
+		{
+			get
+			{
+				if (!_isReportsOnly) return string.Empty;
+				if (_awaitingEnd) return Previewing ? "Preview" : _pointed is null ? "Choosing the last day" : string.Empty;
+				return _pointed is { } q && q >= _min && q <= _max ? "New range" : string.Empty;
+			}
+		}
+
+		public bool HasRangeStatus => RangeStatus.Length > 0;
+
+		/// <summary>Start over shows while the last day is being chosen.</summary>
+		public bool CanStartOver => _isReportsOnly && _awaitingEnd;
+
+		/// <summary>Start over: back to picking a first day (the first day stays marked as a one-day range).</summary>
+		public void StartOver()
+		{
+			if (!_awaitingEnd) return;
+			_awaitingEnd = false;
+			_rangeLast = _rangeFirst;
+			_pointed = null;
+			Changed();
+		}
+
+		/// <summary>The pointer or keyboard focus is on this day of the shown month (Reports only shows what a click there
+		/// would do). <see cref="ClearPoint"/> when it leaves.</summary>
+		public void PointDay(int day)
+		{
+			if (!_isReportsOnly || day < 1 || day > DateTime.DaysInMonth(_year, _month)) return;
+			var d = new DateOnly(_year, _month, day);
+			if (_pointed == d) return;
+			_pointed = d;
+			PointChanged();
+		}
+
+		/// <summary>The pointer or focus left this day. Only clears it if it is still the pointed day: leaving one cell
+		/// and entering the next can arrive in either order.</summary>
+		public void ClearPoint(int day)
+		{
+			if (_pointed is not { } p || p.Year != _year || p.Month != _month || p.Day != day) return;
+			_pointed = null;
+			PointChanged();
+		}
+
+		// Whether a click on this day ends the range being chosen (a later day inside the limit and the archive).
+		private bool Reachable(DateOnly d) =>
+			_awaitingEnd && d > _rangeFirst && d.DayNumber - _rangeFirst.DayNumber < PastCastSpan.MaxDays && d <= _max;
+
+		private DateOnly LastReachable
+		{
+			get
+			{
+				var last = _rangeFirst.AddDays(PastCastSpan.MaxDays - 1);
+				return last > _max ? _max : last;
+			}
+		}
+
+		private bool Previewing => _awaitingEnd && _pointed is { } p && Reachable(p);
+
+		private static string RangeWords(DateOnly first, DateOnly last)
+		{
+			var days = last.DayNumber - first.DayNumber + 1;
+			return $"{PastCastSpan.Range(first, last)} · {days} {(days == 1 ? "day" : "days")}";
+		}
+
+		private static string Short(DateOnly d) => d.ToString("MMM d", CultureInfo.CurrentCulture);
 
 		/// <summary>Opens the window with the Show switch already on <paramref name="reportsOnly"/> (the pane's mode chip).</summary>
 		public void PresetShow(bool reportsOnly) => IsReportsOnly = reportsOnly;
@@ -136,6 +245,7 @@ namespace Anvil.ViewModels
 			_month = first.Month;
 			_wantedDay = first.Day;
 			_awaitingEnd = false;
+			_pointed = null;
 			Changed();
 		}
 
@@ -151,6 +261,7 @@ namespace Anvil.ViewModels
 			if (durationIndex >= 0 && durationIndex < _durations.Count) _durationIndex = durationIndex;
 			_isReportsOnly = false;
 			_awaitingEnd = false;
+			_pointed = null;
 			RelabelEnds();
 			Changed();
 		}
@@ -291,44 +402,91 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>The shown month as calendar cells: blank cells first (to the first weekday), then one per day.</summary>
+		// The shown month's cells, built once per month and RESTYLED in place (Restyle). Note: pointing at a day must not
+		// rebuild them: a new cell under the pointer would raise leave and enter again, and the calendar would flicker.
+		private List<PastCastTimeframeDay>? _cells;
+		private int _cellsYear;
+		private int _cellsMonth;
+
+		/// <summary>The shown month as calendar cells: blank cells first (to the first weekday), then one per day. The
+		/// same list (and cells) for as long as the month is shown; each cell's <see cref="PastCastTimeframeDay.Look"/>
+		/// follows the draft.</summary>
 		public IReadOnlyList<PastCastTimeframeDay> Days
 		{
 			get
 			{
-				var first = new DateOnly(_year, _month, 1);
-				var cells = new List<PastCastTimeframeDay>(42);
-				for (var i = 0; i < (int)first.DayOfWeek; i++) cells.Add(PastCastTimeframeDay.Blank);
-				var selected = Date;
-				var dim = DateTime.DaysInMonth(_year, _month);
-				for (var day = 1; day <= dim; day++)
+				if (_cells is null || _cellsYear != _year || _cellsMonth != _month)
 				{
-					var d = new DateOnly(_year, _month, day);
-					// Reports only marks every day of the range.
-					var on = _isReportsOnly ? d >= RangeFirst && d <= RangeLast : d == selected;
-					cells.Add(new PastCastTimeframeDay(day, on, d >= _min && d <= _max));
+					var first = new DateOnly(_year, _month, 1);
+					var cells = new List<PastCastTimeframeDay>(42);
+					for (var i = 0; i < (int)first.DayOfWeek; i++) cells.Add(PastCastTimeframeDay.Blank);
+					var dim = DateTime.DaysInMonth(_year, _month);
+					for (var day = 1; day <= dim; day++) cells.Add(new PastCastTimeframeDay(day, this));
+					_cells = cells;
+					_cellsYear = _year;
+					_cellsMonth = _month;
+					Restyle();
 				}
-				return cells;
+				return _cells;
 			}
+		}
+
+		// Each cell's look from the draft. Radar + reports: the picked day. Reports only: see the remarks at the top of
+		// the Reports only section.
+		private void Restyle()
+		{
+			if (_cells is null || _cellsYear != _year || _cellsMonth != _month) return;
+			var selected = Date;
+			foreach (var cell in _cells)
+			{
+				if (cell.IsBlank) continue;
+				var d = new DateOnly(_year, _month, cell.Day);
+				cell.Look = LookOf(d, selected);
+			}
+		}
+
+		private PastCastDayLook LookOf(DateOnly d, DateOnly selected)
+		{
+			var inArchive = d >= _min && d <= _max;
+			var pointedHere = _pointed == d;
+			if (!_isReportsOnly) return !inArchive ? PastCastDayLook.Out : d == selected ? PastCastDayLook.Solid : PastCastDayLook.Plain;
+			if (!inArchive) return pointedHere ? PastCastDayLook.OutPointed : PastCastDayLook.Out;
+			if (_awaitingEnd)
+			{
+				if (d == _rangeFirst) return PastCastDayLook.Solid;
+				if (Reachable(d)) return Previewing && d <= _pointed!.Value ? PastCastDayLook.Preview : PastCastDayLook.Plain;
+				return pointedHere ? PastCastDayLook.OutPointed : PastCastDayLook.Out;
+			}
+			if (pointedHere) return PastCastDayLook.NewStart;
+			if (d >= RangeFirst && d <= RangeLast) return _pointed is null ? PastCastDayLook.Solid : PastCastDayLook.Fading;
+			return PastCastDayLook.Plain;
 		}
 
 		/// <summary>A day clicked in the calendar (of the shown month).</summary>
 		public void PickDay(int day)
 		{
 			if (day < 1 || day > DateTime.DaysInMonth(_year, _month)) return;
-			if (_isReportsOnly) { PickRangeDay(new DateOnly(_year, _month, day)); return; }
+			if (_isReportsOnly)
+			{
+				PickRangeDay(new DateOnly(_year, _month, day));
+				DayClicked?.Invoke(new DateOnly(_year, _month, day));
+				return;
+			}
+			DayClicked?.Invoke(new DateOnly(_year, _month, day));
 			if (day == _wantedDay) return;
 			_wantedDay = day;
 			Changed();
 		}
 
-		// Reports only: the first click starts a range, a second on a later day inside the limit ends it. A day outside
-		// the archive is ignored. The range's first day is also the day Radar + reports would use.
+		// Reports only. Choosing the last day: a reachable day ends the range, the first day again keeps one day, any
+		// other day does nothing (it is greyed and the hint says why). Otherwise the click starts a new range there. A
+		// day outside the archive is ignored. The range's first day is also the day Radar + reports would use.
 		private void PickRangeDay(DateOnly d)
 		{
 			if (d < _min || d > _max) return;
-			if (_awaitingEnd && d > _rangeFirst && d.DayNumber - _rangeFirst.DayNumber < PastCastSpan.MaxDays)
+			if (_awaitingEnd)
 			{
+				if (d != _rangeFirst && !Reachable(d)) return;
 				_rangeLast = d;
 				_awaitingEnd = false;
 			}
@@ -340,6 +498,9 @@ namespace Anvil.ViewModels
 				_awaitingEnd = true;
 			}
 			_rangeSet = true;
+			// The pointer is still on the clicked day; showing "start a new range here" on the day just picked would only
+			// confuse. The next day pointed at shows its preview again.
+			_pointed = null;
 			Changed();
 		}
 
@@ -476,7 +637,7 @@ namespace Anvil.ViewModels
 
 		/// <summary>"Mon May 6, 2024 · 10:30 PM to 12:30 AM (next day)": the plain-text readout.</summary>
 		public string Summary => _isReportsOnly
-			? $"{RangeText} · reports only"
+			? $"{RangeWords(RangeFirst, RangeLast)} · reports only"
 			: $"{SummaryDay} · {StartClock} to {EndClock}{NextDayText}";
 
 		// ===== To and from the radar =====
@@ -529,7 +690,14 @@ namespace Anvil.ViewModels
 
 		private void Changed()
 		{
+			Restyle();
 			foreach (var name in DerivedNames) OnPropertyChanged(name);
+		}
+
+		private void PointChanged()
+		{
+			Restyle();
+			foreach (var name in PointedNames) OnPropertyChanged(name);
 		}
 
 		private void RelabelEnds()
@@ -615,10 +783,86 @@ namespace Anvil.ViewModels
 		}
 	}
 
-	/// <summary>One calendar cell of the Timeframe window: a day of the shown month, or a blank lead cell (Day 0).</summary>
-	public sealed record PastCastTimeframeDay(int Day, bool IsSelected, bool IsEnabled)
+	/// <summary>How a calendar day looks in the Timeframe window (option B, 2026-12-08). The window declares one layer per
+	/// look and shows the cell's own.</summary>
+	public enum PastCastDayLook
 	{
-		public static PastCastTimeframeDay Blank { get; } = new(0, false, false);
+		/// <summary>A day that can be clicked.</summary>
+		Plain,
+		/// <summary>The picked day, or a day of the range.</summary>
+		Solid,
+		/// <summary>A day of the range that a click elsewhere would clear (a new start is pointed at).</summary>
+		Fading,
+		/// <summary>A day the range would reach if the pointed day were clicked (dashed).</summary>
+		Preview,
+		/// <summary>The pointed day, where a click would start a new range (outlined).</summary>
+		NewStart,
+		/// <summary>Greyed: out of the range's reach, or outside the archive. A click does nothing.</summary>
+		Out,
+		/// <summary>A greyed day that is pointed at (the hint says why it can't be picked).</summary>
+		OutPointed,
+	}
+
+	/// <summary>One calendar cell of the Timeframe window: a day of the shown month, or a blank lead cell (Day 0). Its
+	/// <see cref="Look"/> changes in place as the draft changes, so the window never rebuilds the calendar under the
+	/// pointer.</summary>
+	public sealed class PastCastTimeframeDay : ObservableObject
+	{
+		private static readonly string[] LookNames =
+		{
+			nameof(Look), nameof(IsSelected), nameof(IsSolid), nameof(IsFading), nameof(IsPreview), nameof(IsNewStart),
+			nameof(IsOut), nameof(IsOutPointed), nameof(IsPlainText),
+		};
+
+		private readonly PastCastTimeframeDraft? _draft;
+		private PastCastDayLook _look;
+
+		internal PastCastTimeframeDay(int day, PastCastTimeframeDraft? draft)
+		{
+			Day = day;
+			_draft = draft;
+			Text = day == 0 ? string.Empty : day.ToString(CultureInfo.CurrentCulture);
+		}
+
+		public static PastCastTimeframeDay Blank { get; } = new(0, null);
+
+		public int Day { get; }
+		public string Text { get; }
 		public bool IsBlank => Day == 0;
+		public bool IsDay => Day != 0;
+
+		public PastCastDayLook Look
+		{
+			get => _look;
+			internal set
+			{
+				if (value == _look) return;
+				_look = value;
+				foreach (var name in LookNames) OnPropertyChanged(name);
+			}
+		}
+
+		/// <summary>Marked: the picked day, or a day of the range.</summary>
+		public bool IsSelected => _look == PastCastDayLook.Solid;
+		public bool IsSolid => _look == PastCastDayLook.Solid;
+		public bool IsFading => _look == PastCastDayLook.Fading;
+		public bool IsPreview => _look == PastCastDayLook.Preview;
+		public bool IsNewStart => _look == PastCastDayLook.NewStart;
+
+		/// <summary>Greyed (pointed at or not): its number is drawn dim.</summary>
+		public bool IsOut => _look is PastCastDayLook.Out or PastCastDayLook.OutPointed;
+		public bool IsOutPointed => _look == PastCastDayLook.OutPointed;
+
+		/// <summary>Its number in the normal text colour (neither on the accent nor greyed).</summary>
+		public bool IsPlainText => !IsSolid && !IsOut;
+
+		/// <summary>The cell's Click.</summary>
+		public void Pick() => _draft?.PickDay(Day);
+
+		/// <summary>The pointer or keyboard focus arrived on the cell.</summary>
+		public void Point() => _draft?.PointDay(Day);
+
+		/// <summary>The pointer or keyboard focus left the cell.</summary>
+		public void Unpoint() => _draft?.ClearPoint(Day);
 	}
 }

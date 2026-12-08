@@ -189,18 +189,139 @@ namespace Anvil.Tests
 			Assert.Equal(new DateOnly(2024, 5, 20), draft.RangeLast);
 		}
 
+		// Option B (the user's pick, 2026-12-08): a day out of reach is greyed and its click does nothing, where it used to
+		// start a new range without a word.
 		[Fact]
-		public void Draft_ASecondClickPastSevenDays_StartsANewRange()
+		public void Draft_ASecondClickPastSevenDays_IsIgnored_AndTheHintSaysWhy()
 		{
 			var draft = Draft(May3);
 			draft.IsReportsOnly = true;
 			draft.PickDay(1);
 			draft.PickDay(8); // 8 days: too long
-			Assert.Equal(new DateOnly(2024, 5, 8), draft.RangeFirst);
-			Assert.Equal(new DateOnly(2024, 5, 8), draft.RangeLast);
+			Assert.Equal(new DateOnly(2024, 5, 1), draft.RangeFirst);
+			Assert.Equal(new DateOnly(2024, 5, 1), draft.RangeLast);
+			Assert.True(draft.CanStartOver); // still choosing the last day
 
-			draft.PickDay(14); // 7 days: fine
+			draft.PointDay(8);
+			Assert.Contains("out of reach", draft.RangeHint);
+
+			draft.PickDay(7); // 7 days: fine
 			Assert.Equal(7, draft.RangeDays);
+			Assert.False(draft.CanStartOver);
+		}
+
+		private static PastCastDayLook LookOf(PastCastTimeframeDraft draft, int day) => draft.Days.First(d => d.Day == day).Look;
+
+		[Fact]
+		public void Draft_WhileChoosingTheLastDay_OnlyReachableDaysAreOpen()
+		{
+			var draft = Draft(May3);
+			draft.IsReportsOnly = true;
+			draft.PickDay(5);
+
+			Assert.Equal(PastCastDayLook.Out, LookOf(draft, 4));     // before the first day
+			Assert.Equal(PastCastDayLook.Solid, LookOf(draft, 5));   // the first day
+			Assert.Equal(PastCastDayLook.Plain, LookOf(draft, 11));  // the 7th day: the last reachable one
+			Assert.Equal(PastCastDayLook.Out, LookOf(draft, 12));    // the 8th day
+			Assert.Equal("Choosing the last day", draft.RangeStatus);
+
+			draft.PointDay(12);
+			Assert.Equal(PastCastDayLook.OutPointed, LookOf(draft, 12));
+			draft.PointDay(4);
+			Assert.Contains("before the first day", draft.RangeHint);
+		}
+
+		[Fact]
+		public void Draft_PointingAtAReachableDay_PreviewsTheRange()
+		{
+			var draft = Draft(May3);
+			draft.IsReportsOnly = true;
+			draft.PickDay(5);
+			draft.PointDay(8);
+
+			Assert.Equal("Preview", draft.RangeStatus);
+			Assert.Equal(PastCastDayLook.Solid, LookOf(draft, 5));
+			Assert.All(new[] { 6, 7, 8 }, d => Assert.Equal(PastCastDayLook.Preview, LookOf(draft, d)));
+			Assert.Equal(PastCastDayLook.Plain, LookOf(draft, 9));
+			var preview = draft.RangeText;
+
+			// The preview is exactly what the click makes.
+			draft.PickDay(8);
+			Assert.Equal(preview, draft.RangeText);
+			Assert.Equal(4, draft.RangeDays);
+			Assert.All(new[] { 5, 6, 7, 8 }, d => Assert.Equal(PastCastDayLook.Solid, LookOf(draft, d)));
+			Assert.Equal(string.Empty, draft.RangeStatus); // the pointer is forgotten after a click
+		}
+
+		[Fact]
+		public void Draft_PointingAfterARangeIsSet_ShowsANewStart_AndFadesTheRange()
+		{
+			var draft = Draft(May3);
+			draft.IsReportsOnly = true;
+			draft.PickDay(5);
+			draft.PickDay(9);
+
+			draft.PointDay(20);
+			Assert.Equal(PastCastDayLook.NewStart, LookOf(draft, 20));
+			Assert.All(new[] { 5, 6, 7, 8, 9 }, d => Assert.Equal(PastCastDayLook.Fading, LookOf(draft, d)));
+			Assert.Equal("New range", draft.RangeStatus);
+			Assert.Contains("will be cleared", draft.RangeHint);
+
+			// A late leave from an older day doesn't clear the newer point.
+			draft.PointDay(21);
+			draft.ClearPoint(20);
+			Assert.Equal(PastCastDayLook.NewStart, LookOf(draft, 21));
+
+			draft.ClearPoint(21);
+			Assert.All(new[] { 5, 6, 7, 8, 9 }, d => Assert.Equal(PastCastDayLook.Solid, LookOf(draft, d)));
+			Assert.Equal(string.Empty, draft.RangeStatus);
+		}
+
+		[Fact]
+		public void Draft_ClickingTheFirstDayAgain_KeepsOneDay()
+		{
+			var draft = Draft(May3);
+			draft.IsReportsOnly = true;
+			draft.PickDay(5);
+			draft.PickDay(5);
+			Assert.Equal(1, draft.RangeDays);
+			Assert.False(draft.CanStartOver);
+		}
+
+		[Fact]
+		public void Draft_StartOver_LetsAnEarlierDayBeTheFirst()
+		{
+			var draft = Draft(May3);
+			draft.IsReportsOnly = true;
+			draft.PickDay(5);
+			draft.PickDay(2); // before the first day: ignored
+			Assert.Equal(new DateOnly(2024, 5, 5), draft.RangeFirst);
+
+			draft.StartOver();
+			Assert.False(draft.CanStartOver);
+			draft.PickDay(2);
+			draft.PickDay(4);
+			Assert.Equal(new DateOnly(2024, 5, 2), draft.RangeFirst);
+			Assert.Equal(new DateOnly(2024, 5, 4), draft.RangeLast);
+		}
+
+		// The cells are restyled in place: rebuilding them under the pointer would fire leave and enter again (flicker).
+		[Fact]
+		public void Draft_PointingAndClicking_KeepTheSameCells()
+		{
+			var draft = Draft(May3);
+			draft.IsReportsOnly = true;
+			var before = draft.Days;
+			var cell = before.First(d => d.Day == 10);
+			draft.PointDay(10);
+			draft.PickDay(10);
+			draft.PointDay(12);
+			draft.PickDay(12);
+			Assert.Same(before, draft.Days);
+			Assert.Same(cell, draft.Days.First(d => d.Day == 10));
+
+			draft.MonthIndex = 5; // a new month does make new cells
+			Assert.NotSame(before, draft.Days);
 		}
 
 		[Fact]

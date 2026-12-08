@@ -39,7 +39,6 @@
                xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
                xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                xmlns:vm="using:Anvil.ViewModels"
-               xmlns:prim="using:Anvil.Controls.Primitives"
                xmlns:layout="using:Anvil.Layout"
                mc:Ignorable="d"
                Title="Timeframe"
@@ -67,7 +66,17 @@
         </ResourceDictionary.ThemeDictionaries>
         <x:Double x:Key="ContentDialogMaxWidth">780</x:Double>
 
-        <!-- The calendar's cells: the same three looks as DateButtonPicker's (plain, selected, blank), a size up. -->
+        <!-- The calendar's cells (option B, the user's pick, 2026-12-08; canvas "PastCast Reports only range picker,
+             option B"). ONE template: a cell is a Button holding one layer per look, and each layer shows only for the
+             cell's own look (PastCastTimeframeDay.Look). The cells are never rebuilt while the month is shown, so the
+             look changes in place as the pointer moves.
+               Solid      the picked day, or a day of the range           accent fill, text on accent
+               Fading     the range, while a new start is pointed at      accent fill, faint
+               Preview    the range a click on the pointed day would make  accent fill faint, dashed accent edge
+               NewStart   the pointed day, where a click starts anew      2 px accent edge
+               Out        greyed: out of reach or outside the archive     dim text (OutPointed adds a dashed grey edge)
+             Important: greyed days are NOT disabled. A disabled Button gets no pointer events, and the hint has to say why
+             the pointed day can't be picked; the draft ignores their clicks instead. -->
         <Style x:Key="PastCastTimeframeDialogCellStyle" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
@@ -78,32 +87,42 @@
             <Setter Property="CornerRadius" Value="4"/>
             <Setter Property="HorizontalAlignment" Value="Stretch"/>
             <Setter Property="VerticalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Stretch"/>
         </Style>
-        <Style x:Key="PastCastTimeframeDialogSelectedCellStyle" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="0"/>
-            <Setter Property="MinWidth" Value="0"/>
-            <Setter Property="MinHeight" Value="0"/>
-            <Setter Property="Margin" Value="1"/>
-            <Setter Property="CornerRadius" Value="4"/>
-            <Setter Property="HorizontalAlignment" Value="Stretch"/>
-            <Setter Property="VerticalAlignment" Value="Stretch"/>
-        </Style>
-        <DataTemplate x:Key="PastCastTimeframeDialogPlainCell" x:DataType="prim:CalendarCell">
-            <Button Style="{StaticResource PastCastTimeframeDialogCellStyle}" Content="{x:Bind Text}"
-                    IsEnabled="{x:Bind IsEnabled}" Click="{x:Bind Pick}"/>
+        <DataTemplate x:Key="PastCastTimeframeDialogDayCell" x:DataType="vm:PastCastTimeframeDay">
+            <Button Style="{StaticResource PastCastTimeframeDialogCellStyle}" Visibility="{x:Bind IsDay}"
+                    AutomationProperties.Name="{x:Bind Text}"
+                    Click="{x:Bind Pick}" PointerEntered="{x:Bind Point}" PointerExited="{x:Bind Unpoint}"
+                    GotFocus="{x:Bind Point}" LostFocus="{x:Bind Unpoint}">
+                <Grid>
+                    <Border CornerRadius="4" Background="{ThemeResource AccentFillColorDefaultBrush}"
+                            Visibility="{x:Bind IsSolid, Mode=OneWay}"/>
+                    <Border CornerRadius="4" Background="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0.3"
+                            Visibility="{x:Bind IsFading, Mode=OneWay}"/>
+                    <Grid Visibility="{x:Bind IsPreview, Mode=OneWay}">
+                        <Rectangle RadiusX="4" RadiusY="4" Fill="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0.28"/>
+                        <Rectangle RadiusX="4" RadiusY="4" Stroke="{ThemeResource AccentFillColorDefaultBrush}"
+                                   StrokeThickness="1" StrokeDashArray="3,2"/>
+                    </Grid>
+                    <Grid Visibility="{x:Bind IsNewStart, Mode=OneWay}">
+                        <Rectangle RadiusX="4" RadiusY="4" Fill="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0.12"/>
+                        <Border CornerRadius="4" BorderThickness="2" BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"/>
+                    </Grid>
+                    <Rectangle RadiusX="4" RadiusY="4" Stroke="{ThemeResource TextFillColorDisabledBrush}"
+                               StrokeThickness="1" StrokeDashArray="3,2" Visibility="{x:Bind IsOutPointed, Mode=OneWay}"/>
+                    <TextBlock Text="{x:Bind Text}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               FontWeight="SemiBold" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
+                               Visibility="{x:Bind IsSolid, Mode=OneWay}"/>
+                    <TextBlock Text="{x:Bind Text}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                               Visibility="{x:Bind IsPlainText, Mode=OneWay}"/>
+                    <TextBlock Text="{x:Bind Text}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Foreground="{ThemeResource TextFillColorDisabledBrush}"
+                               Visibility="{x:Bind IsOut, Mode=OneWay}"/>
+                </Grid>
+            </Button>
         </DataTemplate>
-        <DataTemplate x:Key="PastCastTimeframeDialogSelectedCell" x:DataType="prim:CalendarCell">
-            <Button Style="{StaticResource PastCastTimeframeDialogSelectedCellStyle}" Content="{x:Bind Text}"
-                    IsEnabled="{x:Bind IsEnabled}" Click="{x:Bind Pick}"/>
-        </DataTemplate>
-        <DataTemplate x:Key="PastCastTimeframeDialogBlankCell" x:DataType="prim:CalendarCell">
-            <TextBlock Text="{x:Bind Text}"/>
-        </DataTemplate>
-        <prim:CalendarCellTemplateSelector x:Key="PastCastTimeframeDialogCellSelector"
-                                           Plain="{StaticResource PastCastTimeframeDialogPlainCell}"
-                                           Selected="{StaticResource PastCastTimeframeDialogSelectedCell}"
-                                           Inert="{StaticResource PastCastTimeframeDialogBlankCell}"/>
         <DataTemplate x:Key="PastCastTimeframeDialogWeekday" x:DataType="x:String">
             <TextBlock Text="{x:Bind}" HorizontalAlignment="Center" VerticalAlignment="Center"
                        Style="{StaticResource CaptionTextStyle}" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
@@ -252,8 +271,8 @@
                 </ItemsControl>
                 <!-- A fixed height, so a 5-week and a 6-week month don't make the window jump. -->
                 <ItemsControl x:Name="PastCastTimeframeDialogDays" IsTabStop="False" Height="204"
-                              ItemsSource="{x:Bind DayCells(Draft.Days), Mode=OneWay}"
-                              ItemTemplateSelector="{StaticResource PastCastTimeframeDialogCellSelector}">
+                              ItemsSource="{x:Bind Draft.Days, Mode=OneWay}"
+                              ItemTemplate="{StaticResource PastCastTimeframeDialogDayCell}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <layout:UniformCellsPanel Columns="7"/>
@@ -271,9 +290,21 @@
             <StackPanel x:Name="PastCastTimeframeDialogRange" Grid.Column="1" Spacing="10"
                         Visibility="{x:Bind ShownWhen(Draft.IsReportsOnly), Mode=OneWay}">
                 <TextBlock Text="Days" Style="{StaticResource SettingsFieldLabelStyle}"/>
-                <TextBlock Text="{x:Bind Draft.RangeText, Mode=OneWay}" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>
+                <!-- The range (or, while pointing, the range a click would make) and a tag saying which. -->
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <TextBlock Text="{x:Bind Draft.RangeText, Mode=OneWay}" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>
+                    <Border VerticalAlignment="Center" Padding="8,1" CornerRadius="10" BorderThickness="1"
+                            BorderBrush="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                            Visibility="{x:Bind Draft.HasRangeStatus, Mode=OneWay}">
+                        <TextBlock Text="{x:Bind Draft.RangeStatus, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}"
+                                   FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                    </Border>
+                </StackPanel>
+                <!-- What a click would do, in words. Two lines kept, so the card under it doesn't jump. -->
                 <TextBlock Text="{x:Bind Draft.RangeHint, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap"
-                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                           MinHeight="32"/>
+                <HyperlinkButton Content="Start over" Padding="0" Visibility="{x:Bind Draft.CanStartOver, Mode=OneWay}"
+                                 Click="{x:Bind Draft.StartOver}"/>
                 <Border Padding="12,10" CornerRadius="6" BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
                     <TextBlock Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                Text="Each day runs 12Z to 12Z, the way SPC files its reports. Radar, storm cells and the SPC outlook stay off; choose Radar + reports for a radar loop."/>

@@ -2,14 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
-using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.System;
-using Anvil.Controls.Primitives;
 using Anvil.ViewModels;
 
 namespace Anvil.Dialogs
@@ -44,7 +42,13 @@ namespace Anvil.Dialogs
 			PastCastTimeframeDialogStripTrack.AddHandler(PointerPressedEvent, new PointerEventHandler(OnStripPointerPressed), true);
 			// The draft lives exactly as long as this window, so the subscription needs no removal.
 			Draft.PropertyChanged += OnDraftChanged;
+			Draft.DayClicked += LogDayClick;
 		}
+
+		// Logged (2026-12-08): each calendar click and the range it left, so a range that looks wrong can be traced.
+		private void LogDayClick(DateOnly day) =>
+			Serilog.Log.Information("Timeframe calendar: clicked day {Day} of {Month}/{Year}; reports only {ReportsOnly}, range {First} to {Last}; {Hint}",
+				day.Day, day.Month, day.Year, Draft.IsReportsOnly, Draft.RangeFirst, Draft.RangeLast, Draft.RangeHint);
 
 		public PastCastTimeframeDraft Draft { get; }
 
@@ -98,22 +102,6 @@ namespace Anvil.Dialogs
 		}
 
 		// ===== x:Bind functions =====
-
-		// The shown month's days as calendar cells (the cell looks are the three templates in the XAML).
-		public List<CalendarCell> DayCells(IReadOnlyList<PastCastTimeframeDay> days) =>
-			days.Select(d => d.IsBlank
-				? CalendarCell.Inert(string.Empty)
-				: new CalendarCell(d.Day.ToString(CultureInfo.CurrentCulture), d.IsSelected, d.IsEnabled, () => PickDay(d.Day)))
-			.ToList();
-
-		// Logged (2026-12-08): the user saw a Dec 1 to Dec 7 pick light only two days, while the draft's own test picks all
-		// seven. Each click and the range it left say where the two part ways.
-		private void PickDay(int day)
-		{
-			Draft.PickDay(day);
-			Serilog.Log.Information("Timeframe calendar: clicked day {Day} of {Month}/{Year}; reports only {ReportsOnly}, range {First} to {Last}; {Hint}",
-				day, Draft.MonthIndex + 1, Draft.YearOptions[Draft.YearIndex], Draft.IsReportsOnly, Draft.RangeFirst, Draft.RangeLast, Draft.RangeHint);
-		}
 
 		public Visibility ShownWhen(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
 
