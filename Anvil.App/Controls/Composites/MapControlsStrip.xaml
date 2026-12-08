@@ -1,37 +1,32 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <!-- ============================================================================
-     MapControlsStrip — the map's tools, ON the map. It is the CONTENT of the vertical MAP-TOOLS RAIL (2026-11-04, the
-     user's call — it was the bottom chrome's horizontal tier): MainWindow's MapToolsRail (in the TEMPORAL PANES layer)
-     supplies the raised surface, the map-side shade and the 8 px left padding. View → Map tools shows / hides it.
+     MapControlsStrip - the map's tools, ON the map. It is the CONTENT of the MAP-TOOLS TAB (2026-12-08, the user's call,
+     canvas "Map controls strip: back to horizontal", option B2; it was the vertical rail beside the left pane since
+     2026-11-04): MainWindow's MapToolsTab (in the TEMPORAL PANES layer) supplies the raised surface, the rounded top
+     corners and the 8 px side padding. View > Map tools shows / hides it.
 
-         ┌ top menu bar ─────────────
-         ├────┐                         one COLUMN, CENTRED top to bottom in the rail, in the user's order:
-         │    │░
-         │ ◗▸ │░   0 · RADAR NETWORKS — which networks' site keys show (NEXRAD / TDWR / research; list opens RIGHT)
-         │ ⁘  │░       ─ separator
-         │ ▤▸ │░   1 · MAP LAYERS — the map key + its car (the layers flyout opens to the RIGHT)
-         │ ⁘  │░       ─ separator
-         │ ⛶  │░   2 · FIT TO VIEW
-         │ ↻  │░   3 · RESET NORTH
-         │ ⁘  │░       ─ separator
-         │ ◍  │░   4 · MARKERS — the marker viewer, a PLACEHOLDER (no Click yet)
-         │ ⊚  │░   5 · LOCATION (lit = your marker is out)
-         │ ⁘  │░       ─ separator
-         │ ⌕  │░   6 · INSPECT (needs a loop)
-         │ ◎▸ │░   7 · RINGS / RULER (list opens RIGHT)
-         │    │░
-         └────┘     48 wide: 8 padding + a 32 key + the 8 px car on the map key's row
+                         window midpoint
+                               |
+           +───────────────────+───────────────────+
+           | net^ : map^ : fit north : mark loc : inspect rings^ |   ONE ROW, in the user's order, left to right:
+     ======+=================== the TIME STRIP ===================+======
 
-     ⚠️ PANE MODE AND ISOLATION LEFT THIS STRIP (2026-11-04): both are top-menu-bar items now (MainWindow.xaml, TOP MENU
-     BAR — Pane Mode menu, Isolation = a SectionedComboBox drawn as a menu title). The NETWORK PICKER (on top) and INSPECT +
-     RINGS/RULER (last) came here from the floating console's top row (2026-11-04); the SITE PICKER is the console's TAB
-     again (Composites/RadarConsoleSiteTab). Place search is centred on
-     the top menu bar (Composites/PlaceSearchBox).
-     ─ = Primitives/MapControlsStripSeparator, a faint 3 × 3 DOT GRID between GROUPS, centred under the keys (Width 32)
-         with generous vertical margins. Tune dot size/gap/brush on the control, not here.
+       0 RADAR NETWORKS - which networks' site keys show (NEXRAD / TDWR / research; its list opens UP)
+       1 MAP LAYERS - the map key + its car (the layers flyout opens UP)
+       2 FIT TO VIEW, 3 RESET NORTH
+       4 MARKERS - the marker viewer, a PLACEHOLDER (no Click yet), 5 LOCATION (lit = your marker is out)
+       6 INSPECT (needs a loop), 7 RINGS / RULER (its list opens UP)
+       ":" = a separator between groups.   "^" = a caret: that tool's list opens upward, onto the map.
 
-     ⚠️ THERE IS NO LINE ON THE RAIL. Its map side throws a shade onto the map (or, with the EDGE-HATCH bolt-on, the
-     hatch). The group SEPARATORS are not seams: they are small dot grids between tools.
+     PANE MODE AND ISOLATION LEFT THIS STRIP (2026-11-04): both are top-menu-bar items now (MainWindow.xaml, TOP MENU
+     BAR - Pane Mode menu, Isolation = a SectionedComboBox drawn as a menu title). The NETWORK PICKER (first) and INSPECT +
+     RINGS/RULER (last) came here from the floating console's top row (2026-11-04). Place search is centred on the top
+     menu bar (Composites/PlaceSearchBox).
+     The separator = Primitives/MapControlsStripSeparator, a faint 3 x 3 DOT GRID between GROUPS, centred between the
+         keys (Width 10) with generous side margins. Tune dot size/gap/brush on the control, not here.
+
+     THERE IS NO LINE ON THE TAB, and none where it meets the time strip: same raised face, one block. The group
+     SEPARATORS are not seams: they are small dot grids between tools.
 
      ⚠️ ITS HOVER IS THE RAISED PAIR, and that is not a detail. A control resting on the raised
      surface cannot hover to OverlayBarSurfaceHoverBrush — in dark the raised ground (#141414) is
@@ -51,7 +46,7 @@
      MAP LAYERS sits FIRST (Basemap = BasemapViewModel).
      The KEY hides the whole basemap: a blank, THEME-coloured ground (styles/themes/ anvil-map-blank) under the overlays,
      for screenshots / thumbnails / a clean storm. LIT = THE MAP IS SHOWING (default lit); the tooltip speaks
-     for the click. The CAR (▸, beside the key on the map side) opens the layer flyout to the RIGHT: which basemap GROUPS
+     for the click. The CAR (the narrow caret right of the key) opens the layer flyout UPWARD: which basemap GROUPS
      draw, as a TREE of expanders (Roads by kind, Place names by cities / POIs / water — so you can keep only highways).
      Expanders start closed and aren't persisted; the ticks are. The dimmer is GONE (the user's call, 2026-10-01).
      ⚠️ Hiding OVERRIDES the ticks without changing them — show again and your set returns (the flyout says so
@@ -254,19 +249,18 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <!-- ⚠️ NO Background here: MainWindow's MapToolsRail paints the raised surface, and a second opaque fill would be one
-         more place the rail's colour is written. ONE column, top to bottom in the user's order (the header). Keys are
-         Left-aligned at the rail's 8 px padding so the map key's car can sit beside it on the map side. -->
-    <StackPanel x:Name="MapToolsColumn" Orientation="Vertical" Spacing="4">
+    <!-- NO Background here: MainWindow's MapToolsTab paints the raised surface, and a second opaque fill would be one
+         more place the tab's colour is written. ONE row, left to right in the user's order (the header). -->
+    <StackPanel x:Name="MapToolsRow" Orientation="Horizontal" Spacing="4">
         <!-- ===== 0 · RADAR NETWORKS — which networks' site keys show on the map (Primitives/MapControlsStripNetworkPicker,
-             moved here from the console's top row, 2026-11-04). TwoWay + persisted; its list opens to the RIGHT. ===== -->
+             moved here from the console's top row, 2026-11-04). TwoWay + persisted; its list opens UP. ===== -->
         <prim:MapControlsStripNetworkPicker x:Name="MapControlsStripNetworkPicker"
                                             IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
                                             ShowNexrad="{x:Bind ViewModel.Radar.ShowNexradSites, Mode=TwoWay}"
                                             ShowTdwr="{x:Bind ViewModel.Radar.ShowTdwrs, Mode=TwoWay}"
                                             ShowResearch="{x:Bind ViewModel.Radar.ShowResearchRadars, Mode=TwoWay}"/>
 
-        <prim:MapControlsStripSeparator x:Name="MapToolsSeparatorNetworks" Width="32" HorizontalAlignment="Left" Margin="0,8"/>
+        <prim:MapControlsStripSeparator x:Name="MapToolsSeparatorNetworks" Width="10" Margin="8,0"/>
 
         <!-- ===== 1 · MAP LAYERS — the basemap's key + its layer flyout (see the header) =====
              A pair: the KEY hides/shows the whole basemap, the narrow CAR opens the flyout to the right. Plain TwoWay on
@@ -286,12 +280,12 @@
                     Style="{StaticResource StripToolButtonStyle}"
                     CornerRadius="3"
                     ToolTipService.ToolTip="Map layers">
-                <!-- A right-pointing caret in its own 6 × 10 box (it overrides the implicit 18 × 18). -->
-                <PathIcon Data="M1,1 L5,5 L1,9 Z" Width="6" Height="10"/>
+                <!-- An UP-pointing caret in its own 6 x 5 box (it overrides the implicit 18 x 18): the list opens upward. -->
+                <PathIcon Data="M0,4.5 L3,1 L6,4.5 Z" Width="6" Height="5"/>
                 <Button.Flyout>
-                    <!-- ⚠️ Windowed (ShouldConstrainToRootBounds=False), like every flyout over the map — else the owned
-                         panel windows paint over it. Opens to the RIGHT of the rail, onto the map. -->
-                    <Flyout Placement="RightEdgeAlignedTop" ShouldConstrainToRootBounds="False">
+                    <!-- Windowed (ShouldConstrainToRootBounds=False), like every flyout over the map - else the owned
+                         panel windows paint over it. Opens ABOVE the tab, onto the map. -->
+                    <Flyout Placement="TopEdgeAlignedLeft" ShouldConstrainToRootBounds="False">
                         <StackPanel Width="220" Spacing="2">
                             <TextBlock Text="Map layers" FontWeight="SemiBold" Margin="0,0,0,4"/>
                             <TextBlock Text="The map is hidden. These apply when you show it."
@@ -355,7 +349,7 @@
             </Button>
         </StackPanel>
 
-        <prim:MapControlsStripSeparator x:Name="MapToolsSeparatorLayers" Width="32" HorizontalAlignment="Left" Margin="0,8"/>
+        <prim:MapControlsStripSeparator x:Name="MapToolsSeparatorLayers" Width="10" Margin="8,0"/>
 
         <!-- ===== 2 · FIT TO VIEW — frame the effective region (isolated state, else CONUS). ===== -->
         <Button x:Name="FitToViewButton"
@@ -375,7 +369,7 @@
             <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="{StaticResource StripFontGlyphSize}" Glyph="&#xE72C;"/>
         </Button>
 
-        <prim:MapControlsStripSeparator x:Name="MapToolsSeparatorWhere" Width="32" HorizontalAlignment="Left" Margin="0,8"/>
+        <prim:MapControlsStripSeparator x:Name="MapToolsSeparatorWhere" Width="10" Margin="8,0"/>
 
         <!-- ===== 4 · MARKERS — the marker viewer, a PLACEHOLDER. No Click until the marker window exists (see the header).
              A teardrop with an eye, the search pin's own shape. ===== -->
@@ -397,7 +391,7 @@
             <Viewbox Style="{StaticResource StripGlyphBox}"><PathIcon Data="M3.8,9 A5.2,5.2 0 1,0 14.2,9 A5.2,5.2 0 1,0 3.8,9 Z M5.4,9 A3.6,3.6 0 1,0 12.6,9 A3.6,3.6 0 1,0 5.4,9 Z M6.8,9 A2.2,2.2 0 1,0 11.2,9 A2.2,2.2 0 1,0 6.8,9 Z M8.2,0 H9.8 V3 H8.2 Z M8.2,15 H9.8 V18 H8.2 Z M0,8.2 H3 V9.8 H0 Z M15,8.2 H18 V9.8 H15 Z"/></Viewbox>
         </ToggleButton>
 
-        <prim:MapControlsStripSeparator x:Name="MapToolsSeparatorRadarTools" Width="32" HorizontalAlignment="Left" Margin="0,8"/>
+        <prim:MapControlsStripSeparator x:Name="MapToolsSeparatorRadarTools" Width="10" Margin="8,0"/>
 
         <!-- ===== 6 · INSPECT — read the active product under the pointer in every pane (moved here from the console's top
              row, 2026-11-04). Plain TwoWay; DISABLED until a loop is loaded (IsTransportEnabled) and disarms when it clears.
@@ -411,7 +405,7 @@
         </ToggleButton>
 
         <!-- ===== 7 · RINGS / RULER — the rings master + the ruler row (Primitives/MapControlsStripRangeToolsPicker; the ruler
-             row needs a radar on screen). LAST on the rail; its list opens to the RIGHT. ===== -->
+             row needs a radar on screen). LAST in the row; its list opens UP. ===== -->
         <prim:MapControlsStripRangeToolsPicker x:Name="MapControlsStripRangeToolsPicker"
                                                IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
                                                AreRingsOn="{x:Bind ViewModel.Radar.RangeRings.RingsVisible, Mode=TwoWay}"

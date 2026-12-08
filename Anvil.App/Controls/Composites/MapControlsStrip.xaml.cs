@@ -7,13 +7,15 @@ using Anvil.ViewModels;
 namespace Anvil.Controls.Composites
 {
 	/// <summary>
-	/// The map tools as ONE vertical column — map layers, fit to view, reset north, markers, location — the content of
-	/// MainWindow's left MAP-TOOLS RAIL (see the XAML header for the shape and the rules). It is pure content: the rail
-	/// owns the surface, the map-side shade and the padding; View → Map tools hides it.
+	/// The map tools as ONE horizontal row (networks, map layers, fit to view, reset north, markers, location, inspect,
+	/// rings / ruler), the content of MainWindow's MAP-TOOLS TAB, which stands on the time strip centred on the window's
+	/// midpoint (see the XAML header for the shape and the rules). It is pure content: the tab owns the surface and the
+	/// padding; View > Map tools hides it.
 	/// </summary>
 	/// <remarks>
-	/// It was the bottom chrome's horizontal tier until 2026-11-04 (and before that a notched island over the bar's
-	/// pull-tab); docs/ui-bottom-bar.md keeps the story. Pane layout and isolation moved to the top menu bar.
+	/// History: the bottom chrome's horizontal tier until 2026-11-04 (and before that a notched island over the bar's
+	/// pull-tab), then a vertical rail beside the left pane until 2026-12-08, now the tab. docs/ui-bottom-bar.md keeps the
+	/// older story. Pane layout and isolation moved to the top menu bar.
 	/// </remarks>
 	public sealed partial class MapControlsStrip : UserControl
 	{
@@ -38,8 +40,8 @@ namespace Anvil.Controls.Composites
 		public bool Free(bool locked) => !locked;
 		public bool FreeAnd(bool enabled, bool locked) => enabled && !locked;
 
-		// (The horizontal strip's side-section alignment — AlignToWindowEdges and its dot spacer — is GONE with the bottom
-		// tier, 2026-11-04: this is a vertical column now, centred in the rail by layout alone.)
+		// (The old horizontal tier's side-section alignment, AlignToWindowEdges and its dot spacer, is GONE: the row is
+		// centred in the tab by layout alone.)
 
 		// Reset north — animate bearing + pitch back to 0. Fire-and-forget through IMapService, the same
 		// seam the Settings window's Map tab uses.

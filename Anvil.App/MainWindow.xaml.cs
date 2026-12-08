@@ -37,12 +37,13 @@ namespace Anvil
 		// time module is the docked TIME STRIP, joined to the MAP-TOOLS RAIL as one L (both in the TEMPORAL PANES layer), and
 		// each map pane wears a full-width HEADER (PANE HEADERS layer). The site picker is the top bar's Radar menu.
 
-		// ===== THE TIME STRIP + THE MAP-TOOLS RAIL (one L) =====
+		// ===== THE TIME STRIP + THE MAP-TOOLS TAB (one raised block) =====
 		// The strip runs from the left temporal pane's edge (or the window's) to the ForeCast pane's edge (or the window's);
 		// its content's SCRUBBER stays on the WINDOW's midpoint. A side whose block (RadarControls.LeftNeed / RightNeed)
 		// doesn't fit between the scrubber and that side's pane runs to the window edge instead, and THAT pane stops on the
-		// strip's top (nothing is ever covered). The rail docks to the left pane (or the window edge) and stops on the
-		// strip's top while the strip shows. CODE, because it reads the window width and which panes show; called on the
+		// strip's top (nothing is ever covered). The tools TAB stands on the strip's top (or the window bottom while the
+		// strip is hidden), centred on the window's midpoint, never wider than the room between the temporal panes. CODE,
+		// because it reads the window width and which panes show; called on the
 		// layer's size, the strip's visibility, the panes' shown flags and the time module's first layout.
 		private void LayoutRadarStrip()
 		{
@@ -56,7 +57,6 @@ namespace Anvil
 			var stripHeight = RadarStrip.Height;
 			var leftPane = ViewModel.IsPastPaneShown || ViewModel.IsNowPaneShown ? LeftPaneWidth : 0;
 			var rightPane = ViewModel.IsForePaneShown ? TemporalPaneForeCast.Width : 0;
-			var railWidth = MapToolsRail.Visibility == Visibility.Visible ? MapToolsRail.Width : 0;
 
 			// Room each side of the scrubber (which sits on the window's midpoint) before that side's pane.
 			var half = RadarControls.ScrubberWidthPx / 2;
@@ -72,9 +72,11 @@ namespace Anvil
 			TimeModule.SideInsets = insets;
 			ModelConsole.SideInsets = insets;
 
-			// The rail: docked to the left pane, standing ON the strip and hanging UNDER the top row's pane header — the
-			// headers, rail and strip frame the map as one raised surface.
-			MapToolsRail.Margin = new Thickness(leftPane, TopPaneHeaderHeight(), 0, stripShown ? stripHeight : 0);
+			// The tools tab: standing ON the strip (or the window bottom), centred on the window's midpoint by its own
+			// alignment. MaxWidth = twice the room from the midpoint to the NEARER pane, so it stays centred and clear of
+			// both panes; a row wider than that is clipped at the ends rather than wrapped.
+			MapToolsTab.Margin = new Thickness(0, 0, 0, stripShown ? stripHeight : 0);
+			MapToolsTab.MaxWidth = Math.Max(0, 2 * Math.Min(width / 2 - leftPane, width / 2 - rightPane));
 
 			// A side the strip had to run under: that side's pane stops on the strip's top.
 			var leftPaneBottom = stripShown && !leftFits ? stripHeight : 0;
@@ -86,8 +88,8 @@ namespace Anvil
 		}
 
 		// ===== THE MAP FRAME (2026-11-20): the edge effect traced once round each map OPENING, turning at its corners =====
-		// The opening = the map you can see: right of the rail (or a left pane), left of the ForeCast pane, under the pane
-		// headers (or the top bar), over the time strip. Each side says what is beyond it — RAISED chrome (header, rail,
+		// The opening = the map you can see: right of a left pane, left of the ForeCast pane, under the pane
+		// headers (or the top bar), over the time strip. Each side says what is beyond it — RAISED chrome (header,
 		// strip), GROUND chrome (a temporal pane, the top bar) or the WINDOW's edge (no effect). Quad with headers shown
 		// has TWO openings, split by the bottom row's headers on the crossing. Called from LayoutRadarStrip and
 		// PlacePaneHeaders, which between them see every change that moves an edge.
@@ -106,14 +108,14 @@ namespace Anvil
 			var headersShown = ArePaneHeadersShown;
 			var stripShown = RadarStrip.Visibility == Visibility.Visible;
 			var leftPane = ViewModel.IsPastPaneShown || ViewModel.IsNowPaneShown ? LeftPaneWidth : 0;
-			var railWidth = MapToolsRail.Visibility == Visibility.Visible ? MapToolsRail.Width : 0;
 			var rightPane = ViewModel.IsForePaneShown ? TemporalPaneForeCast.Width : 0;
 			var barBottom = IsTopBarOverlaid ? 0 : TopChrome.SurfaceHeight;
 
-			var left = leftPane + railWidth;
+			// The tools tab stands over the strip's top edge; the frame runs straight under it (no notch round the tab).
+			var left = leftPane;
 			var right = width - rightPane;
 			var bottom = height - (stripShown ? RadarStrip.Height : 0);
-			var leftSide = railWidth > 0 ? MapEdgeSide.Raised : leftPane > 0 ? MapEdgeSide.Ground : MapEdgeSide.None;
+			var leftSide = leftPane > 0 ? MapEdgeSide.Ground : MapEdgeSide.None;
 			var rightSide = rightPane > 0 ? MapEdgeSide.Ground : MapEdgeSide.None;
 			var bottomSide = stripShown ? MapEdgeSide.Raised : MapEdgeSide.None;
 			// Under the headers: raised. No headers: the top bar's foot (ground) — or, full screen, the screen's top (none).
@@ -285,7 +287,7 @@ namespace Anvil
 		// ===== PANE HEADERS — each across the top of its pane, BETWEEN the temporal panes (the user's call, 2026-11-20) =====
 		// The top row sits under the top bar (its MEASURED height, or the screen top while full screen overlays the bar);
 		// the bottom row on the crossing. Each bar FLOWS INTO the temporal panes (the strip's rule: left pane's edge or the
-		// window's → ForeCast pane's edge or the window's) and the rail hangs under the top row. Its content centres on the
+		// window's → ForeCast pane's edge or the window's). Its content centres on the
 		// PANE CELL's centre (Single = the window's, the scrubber's line) via ContentPadding, sliding only to stay on the
 		// visible map. The elements are declared in XAML (PaneHeaderPane0…3); this sets their margins + padding. Compare with
 		// radar's corner labels move under the headers here too.
@@ -302,7 +304,7 @@ namespace Anvil
 			}
 		}
 
-		// A header's row changed size: re-centre it (its width) and re-dock the rail under the top row (its height).
+		// A header's row changed size: re-centre it (its width) and re-trace the map frame under the top row (its height).
 		private void OnPaneHeaderRowSizeChanged(object? sender, EventArgs e)
 		{
 			PlacePaneHeaders();
@@ -311,11 +313,11 @@ namespace Anvil
 
 		private PaneHeader[] PaneHeaders => new[] { PaneHeaderPane0, PaneHeaderPane1, PaneHeaderPane2, PaneHeaderPane3 };
 
-		// The headers show (one rule for all four — IsNotchShown, bound in XAML) — the rail then stands under the top row.
+		// The headers show (one rule for all four — IsNotchShown, bound in XAML).
 		private bool ArePaneHeadersShown => PaneHeaderPane0.IsHitTestVisible;
 
-		/// <summary>The TOP row's header height while the headers show (the tallest top-row one), else 0 — where the map-tools
-		/// rail's top stands (LayoutRadarStrip), so rail + headers + strip frame the map with no seam.</summary>
+		/// <summary>The TOP row's header height while the headers show (the tallest top-row one), else 0 - where the map frame's
+		/// top side runs (LayoutMapEdges).</summary>
 		private double TopPaneHeaderHeight()
 		{
 			if (!ArePaneHeadersShown)
@@ -346,9 +348,8 @@ namespace Anvil
 			var layout = ViewModel.Radar.PaneLayout;
 			var top = IsTopBarOverlaid ? 0 : TopChrome.SurfaceHeight; // FULL-SCREEN (bolt-on): bar overlaid
 			// The bars FLOW INTO the temporal panes (the strip's rule): from the left pane's edge (or 0) to the ForeCast
-			// pane's edge (or the window's). The rail stands UNDER a top-row header, so it hides only bottom-row ones.
+			// pane's edge (or the window's).
 			var leftPane = ViewModel.IsPastPaneShown || ViewModel.IsNowPaneShown ? LeftPaneWidth : 0;
-			var railWidth = MapToolsRail.Visibility == Visibility.Visible ? MapToolsRail.Width : 0;
 			var rightEdge = width - (ViewModel.IsForePaneShown ? TemporalPaneForeCast.Width : 0);
 
 			var headers = PaneHeaders;
@@ -364,8 +365,8 @@ namespace Anvil
 				headers[i].Margin = new Thickness(barLeft - cellLeft, cell.Row == 0 ? top : 0, cellRight - barRight, 0);
 
 				// CENTRE on the cell's centre (Single = the window's, the scrubber's line); slide only as far as needed to
-				// keep the row on the map you can see (past the rail where it covers this bar, clear of a pane).
-				var seenLeft = cell.Row == 0 ? barLeft : Math.Max(barLeft, leftPane + railWidth);
+				// keep the row on the map you can see (clear of a pane).
+				var seenLeft = barLeft;
 				var row = headers[i].RowWidth;
 				var centre = (cellLeft + cellRight) / 2;
 				if (row > 0 && row <= barRight - seenLeft)
@@ -380,9 +381,9 @@ namespace Anvil
 				headers[i].ContentPadding = new Thickness(Math.Max(0, skew), 0, Math.Max(0, -skew), 0);
 			}
 
-			// Compare with radar (two across): each corner label just under its pane's header, clear of the rail / a pane.
+			// Compare with radar (two across): each corner label just under its pane's header, clear of a pane.
 			var labelTop = top + PaneHeaderPane0.ActualHeight + CompareLabelGap;
-			CompareRadarPaneLabel.Margin = new Thickness(12 + leftPane + railWidth, labelTop, 0, 0);
+			CompareRadarPaneLabel.Margin = new Thickness(12 + leftPane, labelTop, 0, 0);
 			CompareModelPaneLabel.Margin = new Thickness(12, labelTop, 0, 0);
 
 			LayoutMapEdges();
@@ -435,8 +436,8 @@ namespace Anvil
 		/// </summary>
 		public Visibility PaneVisibility(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
 
-		// The map-tools rail: View's Map tools pick, held back while the PastCast loading screen is up (the panes are too,
-		// MapViewModel.OnLoadingScreenChanged). The saved pick is never touched, so the rail comes back as it was.
+		// The map-tools tab (named for the old rail): View's Map tools pick, held back while the PastCast loading screen is
+		// up (the panes are too, MapViewModel.OnLoadingScreenChanged). The saved pick is never touched, so the tab comes back.
 		public Visibility RailVisibility(bool wanted, bool loading) => wanted && !loading ? Visibility.Visible : Visibility.Collapsed;
 
 		/// <summary>The floating console: View → Radar console on, AND a radar site selected (Now and Past alike, the
@@ -821,7 +822,7 @@ namespace Anvil
 			ViewModel.PropertyChanged += (_, e) =>
 			{
 				if (e.PropertyName == nameof(MapViewModel.SelectedTheme)) ApplyAppTheme();
-				// A temporal pane showing / hiding moves the strip's ends, the rail and the headers' visible part.
+				// A temporal pane showing / hiding moves the strip's ends, the tab's room and the headers' visible part.
 				if (e.PropertyName is nameof(MapViewModel.IsPastPaneShown) or nameof(MapViewModel.IsNowPaneShown)
 					or nameof(MapViewModel.IsForePaneShown))
 				{
@@ -837,20 +838,20 @@ namespace Anvil
 			};
 			PlacePaneHeaders();
 
-			// THE TIME STRIP + RAIL (LayoutRadarStrip): the window's width, the strip showing / hiding, the rail showing /
-			// hiding (it also moves the headers' visible part) and the hatch's depth.
+			// THE TIME STRIP + TOOLS TAB (LayoutRadarStrip): the window's width, the strip showing / hiding, the tab showing /
+			// hiding and the hatch's depth.
 			TemporalPaneLayer.SizeChanged += (_, _) =>
 			{
 				LayoutRadarStrip();
 				PlacePaneHeaders();
 			};
 			RadarStrip.RegisterPropertyChangedCallback(UIElement.VisibilityProperty, (_, _) => LayoutRadarStrip());
-			MapToolsRail.RegisterPropertyChangedCallback(UIElement.VisibilityProperty, (_, _) =>
+			MapToolsTab.RegisterPropertyChangedCallback(UIElement.VisibilityProperty, (_, _) =>
 			{
 				LayoutRadarStrip();
 				PlacePaneHeaders();
 			});
-			// The headers showing / hiding (one rule for all four, IsNotchShown) moves the rail's top.
+			// The headers showing / hiding (one rule for all four, IsNotchShown) moves the map frame's top.
 			PaneHeaderPane0.RegisterPropertyChangedCallback(UIElement.IsHitTestVisibleProperty, (_, _) => LayoutRadarStrip());
 
 

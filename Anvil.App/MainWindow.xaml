@@ -1,29 +1,26 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <!-- MainWindow — the app shell. The map fills the whole window; the UI is a MENU BAR over its top edge, a HEADER across
-     the top of each map pane, and an L down the left and along the bottom: the vertical MAP-TOOLS RAIL joined to the
-     TIME STRIP (2026-11-20, canvas "Pane headers + L strip" — they replaced the floating pane selectors and the floating
-     radar console, which read as warts on the map).
+     the top of each map pane, and along the bottom the TIME STRIP with the MAP-TOOLS TAB standing on it (the strip
+     2026-11-20, canvas "Pane headers + L strip"; the tab 2026-12-08, canvas "Map controls strip: back to horizontal",
+     option B2, replacing the vertical rail down the left).
 
-       ┌ Atlas View Settings Temporal Mode Pane Mode Isolation Radar ─ [ Search places ✕ ] ─ drag ─ – □ ✕ ┐  TOP MENU BAR
-       ├───────────────────────────────────────────────┬──────────────────────────────────────────────────┤  (Radar = the
-       │▓▓▓▓▓▓▓ ▪▫ CC ˅ │▓▒░▒▓│ 0.5° ˅ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│▓▓▓▓▓▓▓ ▫▪ SRV ˅ │▓▒░▒▓│ 0.5° ˅ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│  site picker)
-       ├──┬────────────────────────────────────────────┤                                                  │  PANE HEADERS —
-       │▤▸│  map pane 2                                │  map pane 3                                      │  between the temporal
-       │⛶ ├────────────────────────────────────────────┼──────────────────────────────────────────────────┤  panes (rail hangs
-       │↻ │▓▓▓▓ ▫▫ Ref ˅ │▓▒░▒▓│ 0.5° ˅ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓│▓▓▓▓▓▓▓ ▫▫ Vel ˅ │▓▒░▒▓│ 0.5° ˅ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│  under the top row),
-       │◍ │  map pane 0  (MAIN)                        │  map pane 1                                      │  content CENTRED on
-       │⊚ │                                            │                                                  │  the PANE's centre,
-       ├──┴─────────── 1:07 PM · 2 min ago │▮▮▮▮▮ scrubber ▮▮▮▮▮│ ◀ ▶ ▶ 22/30 ⟳ ········ VCP 212 · precip · SAILS ×1 ┤  tilt beside the ramp
-       └──────────────────────────────────────────────── ↑ window midpoint ──────────────────────────────────┘  TIME STRIP (40)
-        ↑ the MAP-TOOLS RAIL: radar networks · map layers · fit · reset north · markers · location · inspect · rings/ruler,
-          CENTRED top to bottom; on the window's left edge, or DOCKED to the NowCast / PastCast pane's right edge. It hangs
-          under the top row's pane header and stands on the strip: headers + rail + strip FRAME the map as one raised surface.
+       +- Atlas View Settings Temporal Mode Pane Mode Isolation Radar - [ Search places ] - drag - min max close -+  TOP MENU BAR
+       |  map pane 2 header                              |  map pane 3 header                                |  PANE HEADERS -
+       |  map pane 2                                     |  map pane 3                                       |  between the temporal
+       |  map pane 0 header (MAIN)                       |  map pane 1 header                                |  panes, content CENTRED
+       |  map pane 0                                     |  map pane 1                                       |  on the PANE's centre,
+       |                         +────────────────────────────────────+                                       |  tilt beside the ramp
+       |                         | net : layers : fit north : mark loc : inspect rings |  the MAP-TOOLS TAB   |
+       +────────── 1:07 PM, 2 min ago | scrubber | transport 22/30 check ........ VCP 212, precip, SAILS x1 ───+  TIME STRIP (40)
+                                             the window midpoint
+        the MAP-TOOLS TAB: radar networks, map layers, fit, reset north, markers, location, inspect, rings/ruler in ONE
+          row, CENTRED on the window's midpoint, standing on the strip (or the window bottom while the strip is hidden).
 
           ↑ NO RULES ANYWHERE. Where chrome meets the MAP: the edge effect (soft SHADOW or EDGE-HATCH) traced ONCE round the map
             opening, TURNING at every corner — the MAP FRAME (Composites/MapEdgeFrame, 2026-11-20). Where chrome meets chrome:
             the same face FLOWS IN (no seam); different faces just meet.
           ↑ THE TIME STRIP runs from the left temporal pane (or the window edge) to the ForeCast pane (or the window edge),
-            under the rail. The SCRUBBER is the WINDOW's midpoint (the user's call, 2026-11-20 — "play = midpoint" is gone).
+            under the tab. The SCRUBBER is the WINDOW's midpoint (the user's call, 2026-11-20 — "play = midpoint" is gone).
             A side too short for its block (RadarControls.LeftNeed / RightNeed) runs to the window edge and THAT side's pane
             stops on the strip's top instead (MainWindow.LayoutRadarStrip).
           ↑ "Radar" (Composites/RadarMenu) = the SITE PICKER (home + favorites) — it was the floating console's tab. Don't
@@ -31,7 +28,7 @@
           ↑ Atlas, Settings and the temporal modes are TOP MENU BAR items (2026-11-03); activity shows in each temporal
             pane's ACTIVITY EXPANDER (TemporalPaneActivityExpander, 2026-10-16).
           ↑ Not drawn above: the LOOP HOLDING GATE — while a PastCast loop loads, the whole map (pane headers included; the top
-            bar, the rail and the strip paint over it) is frosted behind "Loading the loop" + progress bars + Cancel load
+            bar, the tools tab and the strip paint over it) is frosted behind "Loading the loop" + progress bars + Cancel load
             (no escape since 2026-10-10). See Composites/LoopHoldingGate.
 
      ⚠️ WHAT REPEATS PER PANE IS NOT IN THE BAR ANY MORE. It used to be: the bar's left cluster carried a
@@ -74,8 +71,7 @@
        ├──────────┬─────────────────────────────────────────────┬──────────┤
        │ PastCast │▓▓▓▓▓▓▓▓ Ref ˅ │▓▒░▒▓│ 0.5° ˅ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│ ForeCast │  temporal panes under the bar; each map
        │ /NowCast ├──┬──────────────────────────────────────────┤          │  pane's HEADER runs pane edge to pane edge
-       │          │▤ │                                          │          │  (the rail hangs under it), content centred
-       │          │⛶ │                                          │          │  on the PANE's centre
+       │          │                                             │          │  content centred on the PANE's centre
      -->
 <Window
     x:Class="Anvil.MainWindow"
@@ -94,7 +90,7 @@
     Title="Anvil">
 
     <!-- ONE overlay cell over the whole window (the bottom chrome row went 2026-11-04; the leftover Grid.RowSpan="2"s are
-         harmless). The map fills it; the top bar, the TEMPORAL PANES + the MAP-TOOLS RAIL, the pane selectors and the
+         harmless). The map fills it; the top bar, the TEMPORAL PANES + the MAP-TOOLS TAB, the pane selectors and the
          floating console overlay it. Every other panel that pops over the map is a real top-level OS window owned by
          WindowManager. -->
     <!-- FULL-SCREEN (bolt-on): x:Name + KeyboardAcceleratorPlacementMode + the F11 accelerator + the hint storyboard (rules
@@ -174,8 +170,7 @@
 
         <!-- ===== PANE HEADERS (the user's call, 2026-11-20 — canvas "Pane headers + L strip") =====
              One per pane: Composites/PaneHeader, a RAISED bar across the top of its pane that FLOWS INTO the temporal panes
-             (left pane's edge or the window's → ForeCast pane's edge or the window's — the time strip's rule; the map-tools
-             rail hangs UNDER a top-row header), its product · legend · TILT (PaneNotchContent) CENTRED on the PANE CELL's
+             (left pane's edge or the window's → ForeCast pane's edge or the window's — the time strip's rule), its product · legend · TILT (PaneNotchContent) CENTRED on the PANE CELL's
              centre (Single = the window's, the scrubber's line) — it slides only as far as it must to stay on the visible
              map — plus a which-pane mark in Double / Quad. The top bar's View → Pane headers shows / hides all four
              (ArePaneSelectorsVisible). It replaced the floating pane selectors (OverlayBar islands). PLACEMENT is
@@ -327,22 +322,23 @@
 
                ┌ top bar ──────────────────────────────────────────────────────┐
                │ NowCast  │▓▓▓▓▓▓▓▓▓ pane header ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│ ForeCast │
-               │          ├──┬╲░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░╱│          │   MapEdgeFrameUpper = the opening
-               │          │▤ │░          …the map…              ░│          │   between header, rail, strip and the
-               │          │⛶ │╱░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░╲│          │   ForeCast pane (Single / Double; Quad's
-               ├──────────┴──┴──────────── time strip ────────────┴──────────┤   TOP row — MapEdgeFrameLower is its
+               │          ├╲░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░╱┤          │   MapEdgeFrameUpper = the opening
+               │          │░          …the map…                  ░│          │   between header, left pane, strip and the
+               │          │╱░░░░░░░░░ [ the tools tab ] ░░░░░░░░░╲│          │   ForeCast pane (Single / Double; Quad's
+               ├──────────┴──────────── time strip ───────────────┴──────────┤   TOP row — MapEdgeFrameLower is its
                └──────────────────────────────────────────────────────────────┘   bottom row, under the crossing headers)
 
              Where it sits and what is beyond each side (raised chrome, ground chrome, or the window's edge = no effect) is
-             MainWindow.LayoutMapEdges. Over the map and the pane headers' map, UNDER the loop gate's frost and the panes. -->
+             MainWindow.LayoutMapEdges. The tools tab stands over the bottom side and the frame runs straight under it.
+             Over the map and the pane headers' map, UNDER the loop gate's frost and the panes. -->
         <Grid x:Name="MapEdgeLayer" Grid.Row="0" Grid.RowSpan="2" IsHitTestVisible="False">
             <comp:MapEdgeFrame x:Name="MapEdgeFrameUpper" ViewModel="{x:Bind ViewModel.EdgeHatch}"/>
             <comp:MapEdgeFrame x:Name="MapEdgeFrameLower" ViewModel="{x:Bind ViewModel.EdgeHatch}" Visibility="Collapsed"/>
         </Grid>
 
         <!-- LOOP HOLDING GATE — PastCast's loading screen (Composites/LoopHoldingGate). It dims the map and the pane
-             notches and swallows their input while a loop loads; the top bar, the map-tools rail and the floating console
-             (all declared AFTER it) paint over it and stay live (the rail's tools grey through AreControlsLocked).
+             notches and swallows their input while a loop loads; the top bar, the map-tools tab and the time strip
+             (all declared AFTER it) paint over it and stay live (the tab's tools grey through AreControlsLocked).
              Transparent and click-through while hidden. There is no bottom chrome any more (2026-11-04), so its
              ContentBottomInset stays 0 and the screen centres on the whole map.
              ⚠️ The TEMPORAL PANES are declared after it — harmless, because every pane steps aside while the gate's frost
@@ -676,15 +672,14 @@
         <!-- ===== TEMPORAL PANES ===== (TemporalPanes/TemporalPane — one class, three declarations, Mode set here ONCE)
 
                ┌─────────────────────────── top menu bar ────────────────────────┐
-               ├──────────┬──┬────────────────────────────────────────┬──────────┤
-               │ PastCast │▤ │                                        │ ForeCast │  each 480 wide (Styles.xaml
-               │    or    │⛶ │           …the map…                    │          │  TemporalPaneWidth; 40 MINIMIZED to
-               │          │  │                                        │          │  its keys — IsMinimized), flush to
-               │ NowCast  │↻ │                                        │          │  its edge and the TOP BAR's foot,
-               │ (left)   │◍ │                                        │ (right)  │  down to the WINDOW BOTTOM (no
-               │          │⊚ │                                        │          │  bottom chrome since 2026-11-04)
-               └──────────┴──┴────────────────────────────────────────┴──────────┘
-                           ↑ the MAP-TOOLS RAIL (below), docked to the left pane, or the window edge without one
+               ├──────────┬───────────────────────────────────────────┬──────────┤
+               │ PastCast │                                           │ ForeCast │  each 480 wide (Styles.xaml
+               │    or    │              …the map…                    │          │  TemporalPaneWidth; 40 MINIMIZED to
+               │          │                                           │          │  its keys — IsMinimized), flush to
+               │ NowCast  │                                           │          │  its edge and the TOP BAR's foot,
+               │ (left)   │          [ the MAP-TOOLS TAB ]            │ (right)  │  down to the WINDOW BOTTOM (no
+               │          │                                           │          │  bottom chrome since 2026-11-04)
+               └──────────┴───────────────────────────────────────────┴──────────┘
 
              OVERLAYS, not OS windows: they never resize or push the map. Past and Now share the LEFT edge, safe only
              because Past excludes Now. Each shows while its mode runs AND it isn't HIDDEN from the top bar's View menu
@@ -711,53 +706,49 @@
                              IsMinimized="{x:Bind ViewModel.IsForePaneMinimized, Mode=OneWay}"
                              ViewModel="{x:Bind ViewModel}"/>
 
-            <!-- ===== THE MAP-TOOLS RAIL (the user's call, 2026-11-04 — it replaced the horizontal bottom tools strip) =====
+            <!-- ===== THE MAP-TOOLS TAB (the user's call, 2026-12-08, canvas "Map controls strip: back to horizontal",
+                   option B2; it replaced the vertical rail beside the left pane, which had replaced the horizontal tools tier) =====
 
-                   ┌ top menu bar ────────────────────────────    ┌ top menu bar ──────────────────────────────────
-                   ├──┐                                           ├──────────┬──┐
-                   │  │░                                          │ NowCast  │  │░
-                   │▤▸│░  ← map layers (key + car)                │    or    │▤▸│░   DOCKED to the left pane's
-                   │⁘ │░                                          │ PastCast │⁘ │░   RIGHT edge while Now or
-                   │⛶ │░  ← fit to view                           │          │⛶ │░   Past's pane shows
-                   │↻ │░  ← reset north                           │          │↻ │░   (LayoutRadarStrip)
-                   │⁘ │░                                          │          │⁘ │░
-                   │◍ │░  ← markers (placeholder)                 │          │◍ │░
-                   │⊚ │░  ← location                              │          │⊚ │░
-                   │  │░                                          │          │  │░
-                   ├──┴──────── the TIME STRIP ────────────        ├──────────┴──┴──── the TIME STRIP ─────────
-                   └─ no left pane: the window's left edge        └ (the strip runs under the pane only when its
-                                                                     clock block doesn't fit beside it)
-                   48 wide, the top bar's foot to the TIME STRIP's top (or the window bottom while the strip is hidden),
-                   the tools CENTRED top to bottom (Composites/MapControlsStrip). RAISED face — the SAME surface as the
-                   strip, so the two read as ONE L; its map side's effect is the MAP FRAME's (MapEdgeLayer), turning into
-                   the header's and the strip's. View → Map tools hides it.
-                   ⚠️ ITS MARGIN IS CODE'S (MainWindow.LayoutRadarStrip): left = the left pane's width while Now's or Past's
-                   pane shows, bottom = the strip's height while the strip shows.
-                   ⚠️ IN THIS LAYER ON PURPOSE: it shares the panes' top inset, and declared after them it covers a
-                   left pane's map-side hatch (the rail is the map side then). Past and Now never show together. -->
-            <Grid x:Name="MapToolsRail"
-                  Width="48"
-                  HorizontalAlignment="Left"
+                   | NowCast  |                 ...the map...                  | ForeCast |
+                   |  pane    |          +─────────────────────────+           |  pane    |
+                   |          |          | the tools, ONE row      |           |          |
+                   |          +==========+=== the TIME STRIP ======+===========+          |
+                                                     |
+                                              the window midpoint
+
+                   40 tall (RadarStripHeight), as wide as the tools plus 8 px each side, CENTRED on the window's
+                   midpoint (the scrubber's line), standing ON the time strip's top - or on the window bottom while the
+                   strip is hidden. RAISED face, the SAME surface as the strip, so the two read as one block (no line
+                   between them); top corners rounded. View > Map tools hides it.
+                   ITS MARGIN AND MAXWIDTH ARE CODE'S (MainWindow.LayoutRadarStrip): bottom = the strip's height while the
+                   strip shows; MaxWidth keeps it clear of the temporal panes on a narrow window (it stays centred, and the
+                   row is CLIPPED at both ends rather than wrapping).
+                   It has no map-side shade of its own: the MAP FRAME traces the strip's top straight under it.
+                   IN THIS LAYER ON PURPOSE: declared after the panes, so it paints over the map with them, and it stays
+                   live over the loop holding gate's frost like the strip. -->
+            <Grid x:Name="MapToolsTab"
+                  Height="{StaticResource RadarStripHeight}"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Bottom"
+                  Padding="8,0"
+                  CornerRadius="8,8,0,0"
+                  Background="{ThemeResource OverlayBarSurfaceRaisedBrush}"
                   Visibility="{x:Bind RailVisibility(ViewModel.IsMapControlsStripVisible, ViewModel.Radar.AreControlsLocked), Mode=OneWay}">
-                <!-- Its map-side effect is the MAP FRAME's (MapEdgeFrameUpper's left side), not the rail's own. -->
-                <Border x:Name="MapToolsRailSurface" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}"/>
                 <comp:MapControlsStrip x:Name="ToolsStrip"
-                                       HorizontalAlignment="Left"
+                                       HorizontalAlignment="Center"
                                        VerticalAlignment="Center"
-                                       Margin="8,0,0,0"
                                        ViewModel="{x:Bind ViewModel}"/>
             </Grid>
 
             <!-- ===== THE TIME STRIP (the user's call, 2026-11-20 — canvas "Pane headers + L strip", scan option 1) =====
 
                    ┌ top bar ───────────────────────────────────────────────────────────────────────────────────┐
-                   │ NowCast  │▤ │ …map…                                                          │ ForeCast │
-                   │  pane    │⛶ │╱░░░░░░░░░░░ the MAP FRAME's bottom side (turns at the corners) ░░░╲│  pane    │
-                   │          ├──┴── 1:07 PM · 2 min ago │▮▮▮▮ scrubber ▮▮▮▮│ ◀ ▶ ▶ 22/30 ⟳ ·· VCP 212 · …┤          │
-                   └──────────┴────────────────────────────── ↑ the WINDOW's midpoint ──────────────┴──────────┘
-                              ↑ the strip's LEFT end = the left pane's edge (or the window's); it runs UNDER the rail,
-                                which stops on its top: rail + strip = ONE raised L. RIGHT end = the ForeCast pane's edge
-                                (or the window's).
+                   │ NowCast  │ …map…                                                             │ ForeCast │
+                   │  pane    │╱░░░░░░░░░░░░░░░░░░░░[ the tools tab ]░░░░░░░░░░░░░░░░░░░░░░░░░░░░╲│  pane    │
+                   │          ├───── 1:07 PM · 2 min ago │ scrubber │ transport 22/30 check ·· VCP 212 · …┤          │
+                   └──────────┴────────────────────────────── ↑ the WINDOW's midpoint ─────────────────┴──────────┘
+                              ↑ the strip's LEFT end = the left pane's edge (or the window's); RIGHT end = the ForeCast
+                                pane's edge (or the window's). The tools TAB stands on its top, centred, same face.
 
                  40 tall (Styles.xaml RadarStripHeight), RAISED face; its map-side effect is the MAP FRAME's. The CONTENT (RadarControls, ModelConsole over it in
                  MODEL MODE) is laid out over the WHOLE window width so the scrubber sits on the window's midpoint; its
@@ -765,14 +756,14 @@
                  ⚠️ A SIDE THAT DOESN'T FIT: when the gap between the scrubber and a temporal pane is shorter than that side's
                  block (RadarControls.LeftNeed / RightNeed), the strip runs to the WINDOW edge on that side and the pane there
                  STOPS ON THE STRIP'S TOP — nothing is covered. All of it is MainWindow.LayoutRadarStrip (code: it reads the
-                 window width + which panes show), which also sets the rail's margin.
+                 window width + which panes show), which also sets the tools tab's margin and MaxWidth.
                  ⚠️ NO SITE, NO STRIP (the user's call, 2026-11-04, kept): it shows only while a radar site is selected
                  (Radar.HasRadarLoop, Now and Past alike) or a ForeCast model plays in it (ShortRange.IsModelConsoleShown);
-                 View → Time strip hides it (IsRadarConsoleVisible, persisted). Hidden, the rail runs to the window bottom.
+                 View → Time strip hides it (IsRadarConsoleVisible, persisted). Hidden, the tools tab drops to the window bottom.
                  ⚠️ MODEL MODE: ModelConsole plays the run IN THIS SAME CELL, over RadarControls — NOT while comparing with
                  radar: then radar's console runs and the model follows it. RadarControls stays LAID OUT underneath (Opacity 0,
                  not hit-testable — never Collapsed). Same fixed widths, so nothing moves on the swap.
-                 ⚠️ IN THIS LAYER ON PURPOSE (after the loop holding gate): it stays live over the frost, like the rail. -->
+                 ⚠️ IN THIS LAYER ON PURPOSE (after the loop holding gate): it stays live over the frost, like the tools tab. -->
             <Grid x:Name="RadarStrip"
                   VerticalAlignment="Bottom"
                   Height="{StaticResource RadarStripHeight}"
