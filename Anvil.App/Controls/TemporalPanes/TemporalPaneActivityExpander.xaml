@@ -33,12 +33,12 @@
      done · red = failed). ForeCast: no radar line, ONE feed row (Outlooks) + the source line; Hidden = "Outlooks current ·
      last …".
      PASTCAST (2026-10-19, idea A): what the LOADED EVENT downloaded — no radar line, no feed table; its own table:
-       KTLX · May 20, 2013 · 1:00 PM–3:00 PM                 loaded 3:12 PM   ← the gate's event line
+       KTLX · May 20, 13                              ← the gate's event DAY (site + date only)
        ─────────────────────────────────────────
-         LAYER                RESULT                SOURCE       ← TemporalPaneActivityExpanderLoadRow (IsHeader)
-       ● Radar                96 frames             NEXRAD (AWS)
-       ● Damage surveys       failed 3:12 PM        [ Retry ]    ← PastLayerStatus rows, PastCast's layer order
-       ● Tropical             none in window        IEM
+         LAYER                     RESULT                ← TemporalPaneActivityExpanderLoadRow (IsHeader)
+       ● Radar                     96 frames             ← PastLayerStatus rows, PastCast's layer order;
+       ● Damage surveys            failed 3:12 PM [Retry]   the SOURCE is the row's tooltip
+       ● Tropical                  none in window
        ─────────────────────────────────────────
        ● 8 of 9 layers loaded · Damage surveys failed   ← also the HIDDEN line (Activity.Summary)
 
@@ -186,17 +186,9 @@
 
                     <!-- PASTCAST's table (idea A, 2026-10-19): what the loaded event downloaded, layer by layer. -->
                     <StackPanel x:Name="PastTable" Visibility="{x:Bind Shown(Activity.HasPastLayers), Mode=OneWay}">
-                        <Grid MinHeight="22" Padding="6,0" ColumnSpacing="12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="{x:Bind Activity.EventLine, Mode=OneWay}" FontSize="{StaticResource BodyFontSize}" VerticalAlignment="Center"
-                                       TextTrimming="CharacterEllipsis" Style="{StaticResource TabularNumberTextStyle}"/>
-                            <TextBlock Grid.Column="1" Text="{x:Bind Activity.LoadedText, Mode=OneWay}" FontSize="{StaticResource BodyFontSize}"
-                                       VerticalAlignment="Center" Style="{StaticResource TabularNumberTextStyle}"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                        </Grid>
+                        <!-- Site and day only (2026-12-08): the times and "loaded 3:12 PM" went, to fit the narrower pane. -->
+                        <TextBlock MinHeight="22" Padding="6,0" Text="{x:Bind Activity.EventLine, Mode=OneWay}" FontSize="{StaticResource BodyFontSize}"
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Style="{StaticResource TabularNumberTextStyle}"/>
                         <Border Height="1" Margin="6,6,6,4" Background="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
                         <tp:TemporalPaneActivityExpanderLoadRow x:Name="TemporalPaneActivityExpanderLoadRowHeader" IsHeader="True"/>
                         <ItemsControl ItemsSource="{x:Bind Activity.PastLayers, Mode=OneWay}"

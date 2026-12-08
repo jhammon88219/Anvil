@@ -55,7 +55,8 @@ namespace Anvil.Controls.TemporalPanes
 
 		public Visibility RowShown(bool isHeader, PastLayerStatus? status) => !isHeader && status is not null ? Visibility.Visible : Visibility.Collapsed;
 
-		public Visibility SourceShown(bool isHeader, bool canRetry) => !isHeader && !canRetry && Status is not null ? Visibility.Visible : Visibility.Collapsed;
+		// The row's tooltip: where the layer came from (the SOURCE column's words before it went, 2026-12-08).
+		public object? SourceTip(string source) => string.IsNullOrEmpty(source) ? null : $"Source: {source}";
 
 		public Visibility RetryShown(bool isHeader, bool canRetry) => !isHeader && canRetry ? Visibility.Visible : Visibility.Collapsed;
 

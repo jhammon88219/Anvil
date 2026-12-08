@@ -6,8 +6,8 @@ namespace Anvil.ViewModels
 {
 	/// <summary>
 	/// PastCast's RADAR row and the table's title, read off the loop holding gate (<see cref="LoopHoldingGateViewModel"/>):
-	/// "61 of 96 frames" while it builds, "96 frames" when done, "40 of 96 frames · cancelled", and the gate's event line
-	/// ("KTLX · May 20, 2013 · 1:00 PM–3:00 PM") + "loaded 3:12 PM" as the title.
+	/// "61 of 96 frames" while it builds, "96 frames" when done, "40 of 96 frames · cancelled", and the gate's event day
+	/// ("KTLX · May 20, 13") as the title.
 	/// </summary>
 	/// <remarks>
 	/// ⚠️ READ-ONLY OVER THE GATE: it listens to the gate's public counts and its <c>LoadMeasured</c>, and to
@@ -48,8 +48,8 @@ namespace Anvil.ViewModels
 				case nameof(LoopHoldingGateViewModel.Total):
 					if (_gate.IsLoading) { Row.Loading(LoadingText(_gate.Built, _gate.Total)); }
 					break;
-				case nameof(LoopHoldingGateViewModel.EventLine):
-					if (_gate.IsLoading) { _activity.SetEvent(_gate.EventLine, null); }
+				case nameof(LoopHoldingGateViewModel.EventDay):
+					if (_gate.IsLoading) { _activity.SetEvent(_gate.EventDay); }
 					break;
 			}
 		}
@@ -60,11 +60,11 @@ namespace Anvil.ViewModels
 			{
 				case LoopLoadOutcome.Finished:
 					Row.Loaded(PastLayerStatus.Count(t.Frames, "frame", "frames"));
-					_activity.SetEvent(_gate.EventLine, DateTimeOffset.Now);
+					_activity.SetEvent(_gate.EventDay);
 					break;
 				case LoopLoadOutcome.Cancelled:
 					Row.Loaded($"{t.Kept} of {t.Frames} frames · cancelled");
-					_activity.SetEvent(_gate.EventLine, DateTimeOffset.Now);
+					_activity.SetEvent(_gate.EventDay);
 					break;
 				default:
 					Row.Failed("The radar load stopped before every frame was in.");
@@ -78,7 +78,7 @@ namespace Anvil.ViewModels
 				&& !_gate.IsLoading && !(_radar.IsPastEventMode && _radar.HasLoadedReplayWindow))
 			{
 				Row.Idle();
-				_activity.SetEvent(string.Empty, null);
+				_activity.SetEvent(string.Empty);
 			}
 		}
 

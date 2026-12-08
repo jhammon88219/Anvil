@@ -69,6 +69,7 @@ namespace Anvil.ViewModels
 		private bool _loading;   // a load is in flight, whether or not the gate is up
 		private string _siteId = string.Empty;
 		private string _eventLine = string.Empty;
+		private string _eventDay = string.Empty;
 		private int _total, _downloaded, _built;
 		private string _keptText = string.Empty;
 
@@ -211,6 +212,14 @@ namespace Anvil.ViewModels
 		/// <summary>"KTBW · Sep 28, 2022 · 1:00 PM–4:00 PM" (local time, like the rest of PastCast).</summary>
 		public string EventLine { get => _eventLine; private set => SetProperty(ref _eventLine, value); }
 
+		/// <summary>"KMVX · Jun 20, 25": the site and the window's local start day, nothing else. The PastCast activity
+		/// table's title (2026-12-08: the full line didn't fit the narrower pane). Just the site when no window was given.</summary>
+		public string EventDay { get => _eventDay; private set => SetProperty(ref _eventDay, value); }
+
+		/// <summary>The <see cref="EventDay"/> words. Internal for tests.</summary>
+		internal static string EventDayOf(string siteId, DateTimeOffset? windowStartUtc) =>
+			windowStartUtc is { } s ? $"{siteId} · {UnitFormat.Date(s, "MMM d, yy")}" : siteId;
+
 		public int Total => _total;
 		public int Downloaded => _downloaded;
 		public int Built => _built;
@@ -258,6 +267,7 @@ namespace Anvil.ViewModels
 			_bytesAtBegin = TotalBytes();
 			ElapsedText = string.Empty;
 			SiteId = siteId;
+			EventDay = EventDayOf(siteId, windowStartUtc);
 			EventLine = eventLine;
 			IsLoading = true;
 			State = LoopGateState.Holding; // EVERY load is held — there is no opt-out (removed 2026-10-10, the user's call)

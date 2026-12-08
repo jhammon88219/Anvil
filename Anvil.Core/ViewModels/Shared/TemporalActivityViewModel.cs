@@ -52,20 +52,14 @@ namespace Anvil.ViewModels
 
 		public bool HasPastLayers => PastLayers.Count > 0;
 
-		private string _eventLine = string.Empty, _loadedText = string.Empty;
+		private string _eventLine = string.Empty;
 
-		/// <summary>The table's title: the loaded event ("KTLX · May 20, 2013 · 1:00 PM–3:00 PM"), empty before a load.</summary>
+		/// <summary>The table's title: the loaded event's site and day ("KTLX · May 20, 13"), empty before a load.
+		/// (2026-12-08: the times and the "loaded 3:12 PM" on its right went, to fit the narrower pane.)</summary>
 		public string EventLine { get => _eventLine; private set => SetProperty(ref _eventLine, value); }
 
-		/// <summary>The title's right side: "loaded 3:12 PM" once the radar finished, else empty.</summary>
-		public string LoadedText { get => _loadedText; private set => SetProperty(ref _loadedText, value); }
-
-		/// <summary>Sets the title line (MapViewModel, from the loop holding gate's event line + the load's end).</summary>
-		internal void SetEvent(string eventLine, DateTimeOffset? loadedAt)
-		{
-			EventLine = eventLine;
-			LoadedText = loadedAt is { } t ? $"loaded {FeedStatus.ClockMinutes(t)}" : string.Empty;
-		}
+		/// <summary>Sets the title line (PastRadarLoadRow, from the loop holding gate's <c>EventDay</c>).</summary>
+		internal void SetEvent(string eventLine) => EventLine = eventLine;
 
 		private void OnPastLayerChanged(object? sender, PropertyChangedEventArgs e)
 		{

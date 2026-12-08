@@ -106,13 +106,19 @@ namespace Anvil.Tests
 		}
 
 		[Fact]
-		public void The_title_carries_the_event_and_when_it_finished()
+		public void The_title_carries_the_event()
 		{
 			var vm = Past(Row(LayerOrder.Radar, "Radar"));
-			vm.SetEvent("KTLX · May 20, 2013 · 1:00 PM–3:00 PM", null);
-			Assert.Equal(string.Empty, vm.LoadedText);
-			vm.SetEvent("KTLX · May 20, 2013 · 1:00 PM–3:00 PM", DateTimeOffset.Now);
-			Assert.StartsWith("loaded ", vm.LoadedText);
+			vm.SetEvent("KTLX · May 20, 13");
+			Assert.Equal("KTLX · May 20, 13", vm.EventLine);
+		}
+
+		[Fact]
+		public void The_event_day_is_the_site_and_a_short_date()
+		{
+			var day = LoopHoldingGateViewModel.EventDayOf("KMVX", new DateTimeOffset(2025, 6, 20, 17, 0, 0, TimeSpan.Zero));
+			Assert.StartsWith("KMVX · Jun 20, 25", day.Replace(' ', ' '));
+			Assert.Equal("KTLX", LoopHoldingGateViewModel.EventDayOf("KTLX", null));
 		}
 
 		[Theory]

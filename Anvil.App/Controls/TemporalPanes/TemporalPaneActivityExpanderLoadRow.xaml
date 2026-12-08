@@ -1,15 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TemporalPaneActivityExpanderLoadRow — ONE row of PastCast's LAYER · RESULT · SOURCE table (a PastLayerStatus: what
-     the loaded event downloaded for that layer), or, with IsHeader, the table's fixed column labels. ONE control for both
-     so the column widths are written ONCE. NowCast/ForeCast's sibling is TemporalPaneActivityExpanderFeedRow.
+<!-- TemporalPaneActivityExpanderLoadRow — ONE row of PastCast's LAYER · RESULT table (a PastLayerStatus: what the loaded
+     event downloaded for that layer), or, with IsHeader, the table's fixed column labels. ONE control for both so the
+     column widths are written ONCE. NowCast/ForeCast's sibling is TemporalPaneActivityExpanderFeedRow.
 
-        ┌───┬──────────────────────┬──────────────────┬──────────────┐
-        │   │ LAYER                │ RESULT           │ SOURCE       │   ← IsHeader: 11 px small caps, never lifts
-        │ ● │ Storm reports        │ 214 reports that day │ SPC + IEM │   ← 26 tall, 13 px; HOVER lifts the row
-        │ ● │ Damage surveys       │ failed 3:12 PM   │ [ Retry ]    │   ← failed: RESULT red (tooltip = why) + Retry
-        │ ● │ Tropical             │ none in window   │ IEM          │      in place of the source
-        └───┴──────────────────────┴──────────────────┴──────────────┘
-          10          *                    150              104        ColumnSpacing 12 · Padding 6,0 · CornerRadius 4
+        ┌───┬──────────────────────┬──────────────────────────┐
+        │   │ LAYER                │ RESULT                   │   ← IsHeader: 11 px small caps, never lifts
+        │ ● │ Storm reports        │ 214 reports that day     │   ← 26 tall, 13 px; HOVER lifts the row
+        │ ● │ Damage surveys       │ failed 3:12 PM  [Retry]  │   ← failed: RESULT red (tooltip = why) + Retry
+        │ ● │ Tropical             │ none in window           │      at the RESULT's right end
+        └───┴──────────────────────┴──────────────────────────┘
+          10          *                      160                 ColumnSpacing 12 · Padding 6,0 · CornerRadius 4
+     The SOURCE column went (2026-12-08, the narrower pane): the source ("SPC + IEM") is the row's tooltip.
 
      ● = the layer's state (green loaded · blue loading · red failed · grey none / not shown / waiting) — DATA colours.
      RESULT reads primary when it holds something, secondary when it doesn't ("none in window", "not shown", "—").
@@ -25,6 +26,7 @@
 
     <Grid x:Name="RowSurface" MinHeight="26" Padding="6,0" CornerRadius="4" ColumnSpacing="12"
           Background="Transparent"
+          ToolTipService.ToolTip="{x:Bind SourceTip(Status.Source), Mode=OneWay}"
           PointerEntered="OnPointerEntered" PointerExited="OnPointerExited" PointerCanceled="OnPointerExited">
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup x:Name="HoverStates">
@@ -52,16 +54,13 @@
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="10"/>  <!-- state dot -->
             <ColumnDefinition Width="*"/>   <!-- LAYER -->
-            <ColumnDefinition Width="150"/> <!-- RESULT -->
-            <ColumnDefinition Width="104"/> <!-- SOURCE / Retry -->
+            <ColumnDefinition Width="160"/> <!-- RESULT (+ Retry at its right end) -->
         </Grid.ColumnDefinitions>
 
         <!-- THE LABELS (IsHeader). -->
         <TextBlock Grid.Column="1" Text="LAYER" Style="{StaticResource AtlasFieldLabelStyle}" VerticalAlignment="Center"
                    Visibility="{x:Bind Shown(IsHeader), Mode=OneWay}"/>
         <TextBlock Grid.Column="2" Text="RESULT" Style="{StaticResource AtlasFieldLabelStyle}" VerticalAlignment="Center"
-                   Visibility="{x:Bind Shown(IsHeader), Mode=OneWay}"/>
-        <TextBlock Grid.Column="3" Text="SOURCE" Style="{StaticResource AtlasFieldLabelStyle}" VerticalAlignment="Center"
                    Visibility="{x:Bind Shown(IsHeader), Mode=OneWay}"/>
 
         <!-- THE ROW (a PastLayerStatus). -->
@@ -71,22 +70,25 @@
         <TextBlock Grid.Column="1" Text="{x:Bind Status.Name, Mode=OneWay}" FontSize="{StaticResource BodyFontSize}" VerticalAlignment="Center"
                    TextTrimming="CharacterEllipsis"
                    Visibility="{x:Bind RowShown(IsHeader, Status), Mode=OneWay}"/>
-        <TextBlock x:Name="ResultText" Grid.Column="2" Text="{x:Bind Status.ResultText, Mode=OneWay}" FontSize="{StaticResource BodyFontSize}"
-                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                   Style="{StaticResource TabularNumberTextStyle}"
-                   ToolTipService.ToolTip="{x:Bind TipOf(Status.Reason), Mode=OneWay}"
-                   Visibility="{x:Bind RowShown(IsHeader, Status), Mode=OneWay}"/>
-        <TextBlock Grid.Column="3" Text="{x:Bind Status.Source, Mode=OneWay}" FontSize="{StaticResource BodyFontSize}" VerticalAlignment="Center"
-                   TextTrimming="CharacterEllipsis"
-                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                   Visibility="{x:Bind SourceShown(IsHeader, Status.CanRetry), Mode=OneWay, FallbackValue=Collapsed}"/>
-        <!-- RETRY: in the source's place while the layer has failed; fetches only that layer again.
-             Important: FallbackValue=Collapsed. The labels row has no Status, so x:Bind never calls RetryShown there
-             (a null step in Status.CanRetry skips the function) and the button kept its default Visible, drawn over
-             the SOURCE label (the user's report, 2026-12-08). -->
-        <Button x:Name="LoadRowRetryButton" Grid.Column="3" Content="Retry" FontSize="{StaticResource CaptionFontSize}" Padding="8,0"
-                MinHeight="20" VerticalAlignment="Center" Click="OnRetryClick"
-                ToolTipService.ToolTip="Fetch this layer again for the loaded event"
-                Visibility="{x:Bind RetryShown(IsHeader, Status.CanRetry), Mode=OneWay, FallbackValue=Collapsed}"/>
+        <!-- RESULT, with Retry at its right end while the layer has failed. -->
+        <Grid Grid.Column="2" ColumnSpacing="6">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="ResultText" Text="{x:Bind Status.ResultText, Mode=OneWay}" FontSize="{StaticResource BodyFontSize}"
+                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                       Style="{StaticResource TabularNumberTextStyle}"
+                       ToolTipService.ToolTip="{x:Bind TipOf(Status.Reason), Mode=OneWay}"
+                       Visibility="{x:Bind RowShown(IsHeader, Status), Mode=OneWay}"/>
+            <!-- RETRY: fetches only that layer again.
+                 Important: FallbackValue=Collapsed. The labels row has no Status, so x:Bind never calls RetryShown there
+                 (a null step in Status.CanRetry skips the function) and the button kept its default Visible, drawn over
+                 the labels (the user's report, 2026-12-08). -->
+            <Button x:Name="LoadRowRetryButton" Grid.Column="1" Content="Retry" FontSize="{StaticResource CaptionFontSize}" Padding="8,0"
+                    MinHeight="20" VerticalAlignment="Center" Click="OnRetryClick"
+                    ToolTipService.ToolTip="Fetch this layer again for the loaded event"
+                    Visibility="{x:Bind RetryShown(IsHeader, Status.CanRetry), Mode=OneWay, FallbackValue=Collapsed}"/>
+        </Grid>
     </Grid>
 </UserControl>
