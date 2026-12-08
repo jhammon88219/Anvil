@@ -1,32 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- TemporalPaneHeader — the NAME ROW every temporal pane opens with (NowCast / PastCast / ForeCast). ONE
      control, three uses (one per TemporalPane<Mode>Content): only the CONTENTS differ — the status colour,
-     the title, the subline and the Readout.
+     the title and what the band says.
 
-      ┌──┬──────────────────────────┬┬─────────────────┬────┐
-      │▓▓│ NowCast                  ││  3:42 PM        │ ‹  │  ← title 30 SemiLight · Readout (the mode's own control)
-      │▓▓│ Thursday Oct 16          ││                 │    │  ← subline 13 secondary
-      └──┴──────────────────────────┴┴─────────────────┴────┘
-       │                             │                   │
-       │                             │                   └ MINIMIZE (28 × 28, 2026-11-21): on the MAP side — after the
-       │                             │                     Readout for the left panes; ForeCast (IsRightPane) has it
-       │                             │                     FIRST, before the status block, pointing › . Points the way
-       │                             │                     the pane will MOVE. Raises MinimizeClick (TemporalPane).
-       │                             └ hairline: the Readout's left edge
-       └ status block, 22 wide, outer corners rounded; StatusFill is DATA (literal colours), never themed
+     THE BAND (the user's design, 2026-12-08): the status block's foot grows to the right under the title, one
+     solid shape in the block's colour with no seam, and carries the pane's subline and its minimize chevron.
 
-     Readouts (the right slot) — one per mode, each its own control:
-       Now  → TemporalPanes/TemporalPaneHeaderReadouts/TemporalPaneHeaderNowCastReadout   (the clock)
-       Past → none: the slot and its hairline are hidden (2026-12-08)
-       Fore → TemporalPanes/TemporalPaneHeaderReadouts/TemporalPaneHeaderForeCastReadout  (highest risk over the countdown)
+      Left panes (NowCast, PastCast; the map is on their right):
+      ┌──┬────────────────────────────────────┐
+      │▓▓│ NowCast                            │  ← title 30 SemiLight, row 40
+      │▓▓▓▓ TUESDAY DEC 8               ‹ ▓▓▓│  ← the band, row 20: subline, then minimize at its end
+      └───────────────────────────────────────┘
 
-     The subline is words (Subtitle: Now's day, Fore's day) OR a control (SubtitleContent). PastCast puts its
-     mode chip there, TemporalPaneHeaderReadouts/TemporalPaneHeaderPastCastReadout ("Radar + reports" or
-     "Reports only"), where its date used to be (the user's call, 2026-12-08).
+      ForeCast (IsRightPane; the map is on its left):
+      ┌──┬────────────────────────────────────┐
+      │▓▓│ ForeCast                           │
+      │›▓▓▓ DAY 1 · TUE DEC 8 ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│  ← minimize sits in the block's foot, on the map side
+      └───────────────────────────────────────┘
 
-     ⚠️ THE HEIGHT IS THIS CONTROL'S (60, set on the root below) — never on a use, never a shared constant, so
-     all three headers match by construction (the user's call, 2026-10-16). Not to be confused with
-     Styles.xaml TemporalHeaderMinHeight, which sizes the Now/Past FIXED BLOCK around this, not this row.
+       • StatusFill is DATA (literal colours), never themed: NowCast's worst warning (else blue), PastCast's blue,
+         ForeCast's blue. The band's words and chevron are one dark ink that reads on all of them.
+       • The band's words: Subtitle (NowCast's date, ForeCast's outlook period), upper-cased here; or
+         SubtitleContent, a control (PastCast's mode chip, TemporalPaneHeaderReadouts/TemporalPaneHeaderPastCastReadout).
+         PastCast with nothing loaded shows an empty band; the chevron is always there.
+       • Minimize: points the way the pane will MOVE; raises MinimizeClick (TemporalPane). TemporalPane lines the
+         minimized key column's expand button up with it through MinimizeCenterY.
+       • Readout (the old right-hand slot, hairline and all) is unused since 2026-12-08 (NowCast's clock and
+         ForeCast's risk readout came out) and stays hidden while empty; the controls are kept in
+         TemporalPaneHeaderReadouts for now.
+
+     ⚠️ THE HEIGHT IS THIS CONTROL'S (60 = title 40 + band 20, set on the root below) — never on a use, never a
+     shared constant, so all three headers match by construction (the user's call, 2026-10-16). Not to be
+     confused with Styles.xaml TemporalHeaderMinHeight, which sizes the Now/Past FIXED BLOCK around this.
      ⚠️ The row's top/bottom spacing and its right 4 px inset belong to the HOST's layout grid, not here. -->
 
 <UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPaneHeader"
@@ -39,44 +44,93 @@
              HorizontalAlignment="Stretch"
              IsTabStop="False">
 
-    <Grid MinHeight="60">
+    <UserControl.Resources>
+        <!-- The band's ink: dark on every status colour (blue, yellow, red, the flood and marine fills). DATA-side,
+             like StatusFill, so not themed. -->
+        <SolidColorBrush x:Key="TemporalPaneHeaderBandInkBrush" Color="#FF06101F"/>
+
+        <!-- Buttons in the band (the chevron, PastCast's mode chip): flat on the band, a dark wash on hover/press.
+             Lightweight styling keys, so every Button under this header picks them up. -->
+        <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#24000000"/>
+        <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#3D000000"/>
+        <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#FF06101F"/>
+        <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#FF06101F"/>
+        <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="Transparent"/>
+        <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent"/>
+
+        <Style x:Key="TemporalPaneHeaderMinimizeButtonStyle" TargetType="Button">
+            <Setter Property="Height" Value="20"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="CornerRadius" Value="0"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource TemporalPaneHeaderBandInkBrush}"/>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Height="60">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="40"/> <!-- the title -->
+            <RowDefinition Height="20"/> <!-- the band -->
+        </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto"/> <!-- minimize, ForeCast (the map is on its left) -->
             <ColumnDefinition Width="22"/>   <!-- status block -->
-            <ColumnDefinition Width="*"/>    <!-- title over subline -->
-            <ColumnDefinition Width="Auto"/> <!-- hairline · Readout -->
-            <ColumnDefinition Width="Auto"/> <!-- minimize, the left panes (the map is on their right) -->
+            <ColumnDefinition Width="*"/>    <!-- title over the band -->
+            <ColumnDefinition Width="Auto"/> <!-- hairline · Readout (unused, hidden) -->
         </Grid.ColumnDefinitions>
 
-        <Button x:Name="TemporalPaneHeaderMinimizeButton" Grid.Column="{x:Bind MinimizeColumn(IsRightPane), Mode=OneWay}"
-                Width="28" Height="28" MinWidth="0" MinHeight="0" Padding="0"
-                Margin="{x:Bind MinimizeMargin(IsRightPane), Mode=OneWay}"
-                VerticalAlignment="Center" CornerRadius="4" BorderThickness="0"
-                Background="{ThemeResource SectionHeaderBackground}"
-                AutomationProperties.Name="Minimize the pane to its layer keys"
-                ToolTipService.ToolTip="Minimize to layer keys"
-                Click="OnMinimizeClick">
-            <FontIcon Glyph="{x:Bind MinimizeGlyph(IsRightPane), Mode=OneWay}" FontSize="10"
-                      Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
-        </Button>
-
-        <Border x:Name="StatusBlock" Grid.Column="1" CornerRadius="5,0,0,5"
+        <!-- The status block: both rows, outer corners rounded. -->
+        <Border x:Name="StatusBlock" Grid.RowSpan="2" CornerRadius="5,0,0,5"
                 Background="{x:Bind StatusFill, Mode=OneWay}"
                 ToolTipService.ToolTip="{x:Bind StatusToolTip, Mode=OneWay}"/>
 
-        <StackPanel Grid.Column="2" Margin="12,0,12,0" Spacing="2" VerticalAlignment="Center">
-            <TextBlock Text="{x:Bind Title, Mode=OneWay}" FontSize="{StaticResource TitleFontSize}" FontWeight="SemiLight"
-                       Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
-            <TextBlock Text="{x:Bind Subtitle, Mode=OneWay}" FontSize="{StaticResource BodyFontSize}"
-                       Opacity="{x:Bind SubtitleOpacity, Mode=OneWay}"
-                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                       Visibility="{x:Bind ShownWhenText(Subtitle), Mode=OneWay}"/>
-            <!-- The subline as a control instead of words (PastCast: its mode chip). Empty for Now and Fore. -->
-            <ContentPresenter Content="{x:Bind SubtitleContent, Mode=OneWay}"
-                              Visibility="{x:Bind ShownWhenSet(SubtitleContent), Mode=OneWay}"/>
-        </StackPanel>
+        <TextBlock Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center"
+                   Text="{x:Bind Title, Mode=OneWay}" FontSize="{StaticResource TitleFontSize}" FontWeight="SemiLight"
+                   Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
 
-        <Border Grid.Column="3" BorderThickness="1,0,0,0" Padding="12,0,0,0"
+        <!-- THE BAND: the block's foot carried on to the right, same fill, no seam. -->
+        <Grid x:Name="TemporalPaneHeaderBand" Grid.Row="1" Grid.Column="1" CornerRadius="0,5,5,0"
+              Background="{x:Bind StatusFill, Mode=OneWay}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>    <!-- the subline -->
+                <ColumnDefinition Width="Auto"/> <!-- minimize, the left panes -->
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Margin="12,0,12,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                       Text="{x:Bind BandText(Subtitle), Mode=OneWay}"
+                       FontSize="{StaticResource CaptionFontSize}" FontWeight="SemiBold" CharacterSpacing="60"
+                       Foreground="{StaticResource TemporalPaneHeaderBandInkBrush}"
+                       Visibility="{x:Bind ShownWhenText(Subtitle), Mode=OneWay}"/>
+            <!-- The subline as a control instead of words (PastCast: its mode chip). Fills the band's words area. -->
+            <ContentPresenter HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                              Content="{x:Bind SubtitleContent, Mode=OneWay}"
+                              Visibility="{x:Bind ShownWhenSet(SubtitleContent), Mode=OneWay}"/>
+
+            <!-- Minimize, the left panes: at the band's end, pointing left (the pane moves left, off the map). -->
+            <Button x:Name="TemporalPaneHeaderBandMinimizeButton" Grid.Column="1" Width="28"
+                    Style="{StaticResource TemporalPaneHeaderMinimizeButtonStyle}"
+                    Visibility="{x:Bind HiddenWhen(IsRightPane), Mode=OneWay}"
+                    AutomationProperties.Name="Minimize the pane to its layer keys"
+                    ToolTipService.ToolTip="Minimize to layer keys"
+                    Click="OnMinimizeClick">
+                <FontIcon Glyph="&#xE76B;" FontSize="10"/>
+            </Button>
+        </Grid>
+
+        <!-- Minimize, ForeCast: in the block's foot (the map side), pointing right. -->
+        <Button x:Name="TemporalPaneHeaderBlockMinimizeButton" Grid.Row="1" Width="22"
+                Style="{StaticResource TemporalPaneHeaderMinimizeButtonStyle}"
+                CornerRadius="0,0,0,5"
+                Visibility="{x:Bind ShownWhen(IsRightPane), Mode=OneWay}"
+                AutomationProperties.Name="Minimize the pane to its layer keys"
+                ToolTipService.ToolTip="Minimize to layer keys"
+                Click="OnMinimizeClick">
+            <FontIcon Glyph="&#xE76C;" FontSize="10"/>
+        </Button>
+
+        <Border Grid.Column="2" Grid.RowSpan="2" BorderThickness="1,0,0,0" Padding="12,0,0,0" Margin="12,0,0,0"
                 BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}"
                 Visibility="{x:Bind ShownWhenSet(Readout), Mode=OneWay}">
             <ContentPresenter Content="{x:Bind Readout, Mode=OneWay}" VerticalAlignment="Center"/>

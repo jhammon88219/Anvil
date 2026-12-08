@@ -1,15 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TemporalPaneHeaderPastCastReadout — the PastCast header's MODE CHIP, nothing else. Since 2026-12-08 it sits
-     UNDER the "PastCast" title (the header's SubtitleContent, where the date was), not in the right-hand Readout
-     slot, so it is left-aligned.
+<!-- TemporalPaneHeaderPastCastReadout — the PastCast header's MODE, nothing else. It fills the words area of the
+     header's BAND (TemporalPaneHeader SubtitleContent; the user's design, 2026-12-08):
 
-       ( Radar + reports )   ← the mode chip (the user's design, 2026-12-07): blue for Radar + reports, lavender for
-       ( Reports only )         Reports only. A click opens Timeframe with Show already on the OTHER mode; nothing
-                                changes until Load there. Hidden while nothing is loaded (the readout is then empty).
+      ▓▓ RADAR + REPORTS ▓▓▓▓▓▓▓▓▓▓▓▓▓▓ ‹ ▓▓   ← the band; the mode is flat text on it, the whole words area clickable
+      ▓▓ REPORTS ONLY ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ ‹ ▓▓      (the chevron is the header's own, not this control's)
 
-     Important: NO TIMEFRAME HERE (the user's call, 2026-12-08). The loaded timeframe or range (and the "No Timeframe
-     Loaded" placeholder) used to sit under the chip; the Casting card already says what is loaded, so it went.
-     The chip's two looks are both declared here; the loaded mode picks which one shows. -->
+     A click opens Timeframe with Show already on the OTHER mode; nothing changes until Load there. Both modes
+     look the same (the band's colour is the header's status colour; the user's call, 2026-12-08): only the
+     words differ. Nothing loaded: neither shows and the band is empty.
+     Hover and press washes come from TemporalPaneHeader's lightweight Button keys.
+
+     Important: NO TIMEFRAME HERE (the user's call, 2026-12-08). The Casting card already says what is loaded.
+     The two modes are both declared here; the loaded mode picks which one shows. -->
 
 <UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPaneHeaderReadouts.TemporalPaneHeaderPastCastReadout"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -19,59 +21,43 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
+             HorizontalAlignment="Stretch"
+             VerticalAlignment="Stretch"
              IsTabStop="False">
 
     <UserControl.Resources>
-        <ResourceDictionary>
-            <!-- The chip's two colours: Radar + reports in the PastCast blue, Reports only in the Timeframe window's lavender.
-                 Light theme gets deeper shades so the text still reads. -->
-            <ResourceDictionary.ThemeDictionaries>
-                <ResourceDictionary x:Key="Default">
-                    <SolidColorBrush x:Key="PastCastModeChipRadarBrush" Color="#FF6FA8FF"/>
-                    <SolidColorBrush x:Key="PastCastModeChipReportsBrush" Color="#FFC9B8FF"/>
-                </ResourceDictionary>
-                <ResourceDictionary x:Key="Light">
-                    <SolidColorBrush x:Key="PastCastModeChipRadarBrush" Color="#FF1F64C8"/>
-                    <SolidColorBrush x:Key="PastCastModeChipReportsBrush" Color="#FF7A5AD0"/>
-                </ResourceDictionary>
-                <ResourceDictionary x:Key="HighContrast">
-                    <SolidColorBrush x:Key="PastCastModeChipRadarBrush" Color="{ThemeResource SystemColorButtonTextColor}"/>
-                    <SolidColorBrush x:Key="PastCastModeChipReportsBrush" Color="{ThemeResource SystemColorButtonTextColor}"/>
-                </ResourceDictionary>
-            </ResourceDictionary.ThemeDictionaries>
-
-            <!-- A chip: a pill outlined in its colour, the words in its colour. -->
-            <Style x:Key="PastCastModeChipStyle" TargetType="Button">
-                <Setter Property="Padding" Value="8,1,8,2"/>
-                <Setter Property="MinWidth" Value="0"/>
-                <Setter Property="MinHeight" Value="0"/>
-                <Setter Property="CornerRadius" Value="10"/>
-                <Setter Property="BorderThickness" Value="1"/>
-                <Setter Property="Background" Value="Transparent"/>
-                <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}"/>
-                <Setter Property="FontWeight" Value="SemiBold"/>
-                <Setter Property="HorizontalAlignment" Value="Left"/>
-            </Style>
-        </ResourceDictionary>
+        <!-- The mode: flat on the band, the band's dark ink (TemporalPaneHeaderBandInkBrush's colour; a literal here
+             because that brush lives in the header's resources). -->
+        <Style x:Key="PastCastModeBandButtonStyle" TargetType="Button">
+            <Setter Property="Padding" Value="12,0,12,0"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="CornerRadius" Value="0"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#FF06101F"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="VerticalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
     </UserControl.Resources>
 
-    <StackPanel Spacing="2" VerticalAlignment="Center">
-        <!-- THE MODE CHIP: one of the two shows while something is loaded. -->
-        <Button x:Name="PastCastModeChipRadar" Style="{StaticResource PastCastModeChipStyle}"
-                Content="Radar + reports"
-                Foreground="{ThemeResource PastCastModeChipRadarBrush}"
-                BorderBrush="{ThemeResource PastCastModeChipRadarBrush}"
+    <Grid>
+        <!-- THE MODE: one of the two shows while something is loaded. -->
+        <Button x:Name="PastCastModeBandRadar" Style="{StaticResource PastCastModeBandButtonStyle}"
                 Visibility="{x:Bind ShownWhen(ViewModel.HasLoadedReplayWindow), Mode=OneWay}"
                 AutomationProperties.Name="Showing radar and reports. Switch to reports only"
                 ToolTipService.ToolTip="Showing radar and reports. Click to choose a range of days, reports only"
-                Click="OnModeChipClick"/>
-        <Button x:Name="PastCastModeChipReports" Style="{StaticResource PastCastModeChipStyle}"
-                Content="Reports only"
-                Foreground="{ThemeResource PastCastModeChipReportsBrush}"
-                BorderBrush="{ThemeResource PastCastModeChipReportsBrush}"
+                Click="OnModeChipClick">
+            <TextBlock Text="RADAR + REPORTS" FontSize="{StaticResource CaptionFontSize}" FontWeight="SemiBold" CharacterSpacing="60"/>
+        </Button>
+        <Button x:Name="PastCastModeBandReports" Style="{StaticResource PastCastModeBandButtonStyle}"
                 Visibility="{x:Bind ShownWhen(Span.IsReportsOnly), Mode=OneWay}"
                 AutomationProperties.Name="Showing reports only. Switch to radar and reports"
                 ToolTipService.ToolTip="Showing reports only, no radar. Click to choose a radar timeframe"
-                Click="OnModeChipClick"/>
-    </StackPanel>
+                Click="OnModeChipClick">
+            <TextBlock Text="REPORTS ONLY" FontSize="{StaticResource CaptionFontSize}" FontWeight="SemiBold" CharacterSpacing="60"/>
+        </Button>
+    </Grid>
 </UserControl>

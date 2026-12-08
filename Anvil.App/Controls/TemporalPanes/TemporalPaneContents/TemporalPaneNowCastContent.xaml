@@ -132,14 +132,12 @@
             </Grid.RowDefinitions>
 
             <!-- THE NAME ROW: TemporalPanes/TemporalPaneHeader (one control, all three windows; it owns its
-                 height). The square = the WORST warning in effect (WarningsViewModel.HeaderSquareFill — ForeCast's
-                 highest-risk square, matched); the date is written by the clock tick (code-behind); the clock
-                 itself is TemporalPaneHeaderNowCastReadout. -->
+                 height). The block AND its band = the WORST warning in effect (WarningsViewModel.HeaderSquareFill;
+                 no warnings = PastCast's blue); the band carries the date, written by the clock tick (code-behind).
+                 No clock (the user's call, 2026-12-08: "for now"; TemporalPaneHeaderNowCastReadout is kept). -->
             <tp:TemporalPaneHeader x:Name="TemporalPaneHeader" Grid.Row="0" Title="NowCast"
                                      StatusFill="{x:Bind ViewModel.Warnings.HeaderSquareFill, Mode=OneWay, Converter={StaticResource HexToBrush}}"
-                                     StatusToolTip="{x:Bind ViewModel.Warnings.HeaderSquareTip, Mode=OneWay}">
-                <temporalPaneHeaderReadouts:TemporalPaneHeaderNowCastReadout x:Name="TemporalPaneHeaderNowCastReadout"/>
-            </tp:TemporalPaneHeader>
+                                     StatusToolTip="{x:Bind ViewModel.Warnings.HeaderSquareTip, Mode=OneWay}"/>
 
             <Grid Grid.Row="1" Margin="0,14,0,0" ColumnSpacing="8">
                 <Grid.ColumnDefinitions>

@@ -86,9 +86,8 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 			if (second == _shownSecond) { return; }
 			_shownSecond = second;
 
-			// The clock is the header's Readout control; the date is the header's own. (The status square is bound in
-			// XAML — WarningsViewModel.HeaderSquareFill.)
-			TemporalPaneHeaderNowCastReadout.Time = now;
+			// The date goes in the header's band (no clock since 2026-12-08). The status colour is bound in XAML
+			// (WarningsViewModel.HeaderSquareFill).
 			// Full weekday + the date part per Settings → Units → Date ("Sunday Nov 16" · "Sunday 11/16" …), in the display zone.
 			TemporalPaneHeader.Subtitle = Anvil.Models.UnitFormat.Date(now, "dddd") + " " + Anvil.Models.UnitFormat.DateShort(now);
 		}

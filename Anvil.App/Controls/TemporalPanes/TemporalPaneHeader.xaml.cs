@@ -6,8 +6,9 @@ using Microsoft.UI.Xaml.Media;
 namespace Anvil.Controls.TemporalPanes
 {
 	/// <summary>
-	/// The name row every temporal pane opens with (see TemporalPaneHeader.xaml): status block · title over
-	/// subline · hairline · <see cref="Readout"/>. The same control in all three windows; only the contents differ.
+	/// The name row every temporal pane opens with (see TemporalPaneHeader.xaml): the status block, the title, and
+	/// the band (the block's foot carried on under the title) with the subline and the minimize chevron. The same
+	/// control in all three windows; only the contents differ.
 	/// </summary>
 	[ContentProperty(Name = nameof(Readout))]
 	public sealed partial class TemporalPaneHeader : UserControl
@@ -58,15 +59,6 @@ namespace Anvil.Controls.TemporalPanes
 		public static readonly DependencyProperty SubtitleProperty =
 			DependencyProperty.Register(nameof(Subtitle), typeof(string), typeof(TemporalPaneHeader), new PropertyMetadata(""));
 
-		/// <summary>The subline's opacity — 0.4 for a placeholder (PastCast with nothing loaded).</summary>
-		public double SubtitleOpacity
-		{
-			get => (double)GetValue(SubtitleOpacityProperty);
-			set => SetValue(SubtitleOpacityProperty, value);
-		}
-		public static readonly DependencyProperty SubtitleOpacityProperty =
-			DependencyProperty.Register(nameof(SubtitleOpacity), typeof(double), typeof(TemporalPaneHeader), new PropertyMetadata(1.0));
-
 		/// <summary>The subline as a control instead of words (PastCast's mode chip). Shown under the title.</summary>
 		public object? SubtitleContent
 		{
@@ -103,9 +95,19 @@ namespace Anvil.Controls.TemporalPanes
 
 		private void OnMinimizeClick(object sender, RoutedEventArgs e) => MinimizeClick?.Invoke(this, e);
 
-		// The button stands on the MAP side and points the way the pane will MOVE (the bar tabs' rule).
-		public int MinimizeColumn(bool rightPane) => rightPane ? 0 : 4;
-		public Thickness MinimizeMargin(bool rightPane) => rightPane ? new Thickness(0, 0, 12, 0) : new Thickness(12, 0, 0, 0);
-		public string MinimizeGlyph(bool rightPane) => rightPane ? "" : "";
+		// The minimize button stands on the MAP side and points the way the pane will MOVE (the bar tabs' rule):
+		// the band's end for the left panes, the block's foot for ForeCast. Both are declared; one shows.
+		public Visibility ShownWhen(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
+		public Visibility HiddenWhen(bool on) => on ? Visibility.Collapsed : Visibility.Visible;
+
+		// The band's words are upper case (XAML has no text-transform).
+		public string BandText(string? text) => text?.ToUpper(System.Globalization.CultureInfo.CurrentCulture) ?? string.Empty;
+
+		/// <summary>The band's height; the title row takes the rest of the 60.</summary>
+		private const double BandHeight = 20;
+
+		/// <summary>Where the minimize chevron's middle sits, from this control's top (the band's middle).
+		/// TemporalPane lines the minimized key column's expand button up with it.</summary>
+		internal double MinimizeCenterY => ActualHeight - BandHeight / 2;
 	}
 }

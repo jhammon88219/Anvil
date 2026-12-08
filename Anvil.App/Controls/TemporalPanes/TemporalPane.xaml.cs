@@ -192,7 +192,8 @@ namespace Anvil.Controls.TemporalPanes
 			if (ActiveHeader is { ActualHeight: > 0 } header)
 			{
 				var headerTop = header.TransformToVisual(this).TransformPoint(new Point(0, 0)).Y;
-				TemporalPaneKeyColumn.ExpandTop = headerTop + (header.ActualHeight - ExpandButtonHeight) / 2;
+				// Level with the header's minimize chevron, which sits in its band.
+				TemporalPaneKeyColumn.ExpandTop = headerTop + header.MinimizeCenterY - ExpandButtonHeight / 2;
 			}
 			SetKeys(host.KeyLayers.Select(layer => new TemporalPaneKeyColumnItem(layer)).ToList());
 			return true;

@@ -121,19 +121,16 @@
         <!-- ===================== THE NAME ROW: TemporalPanes/TemporalPaneHeader (one control, all three windows) =====================
              The window's chrome carries no title any more (TemporalPane); the name shows once, here. The header
              owns its height.
-             ⚠️ THE SQUARE = the HIGHEST category the shown outlook contains, in its SPC colour (DATA, never themed —
-             the feed's own fill, else the catalog's), as NowCast's square is the warnings feed's staleness. No areas
-             / nothing shown = PastCast's blue (OutlookViewModel.NoAreasFill). Its tooltip names the category.
+             ⚠️ NO SPC LINK (the user's call, 2026-12-08): the block and its band are a fixed blue, PastCast's
+             (OutlookViewModel.NoAreasFill), and the highest-risk readout is gone (TemporalPaneHeaderForeCastReadout
+             is kept, unused). The band carries the outlook period ("Day 1 · Tue Dec 8"); the minimize chevron sits
+             in the block's foot, on the map side (IsRightPane).
              ⚠️ Margin LEFT 0 / RIGHT 4 = the section stack's edges — PastCast's + NowCast's rule; change together.
              No TemporalHeaderMinHeight: there are no tiles or card under it to line up. -->
         <tp:TemporalPaneHeader x:Name="TemporalPaneHeader" Grid.Row="0" Margin="0,12,4,12" IsRightPane="True"
                                    Title="ForeCast"
-                                   StatusFill="{x:Bind ViewModel.Outlook.HeaderSquareFill, Mode=OneWay, Converter={StaticResource HexToBrush}}"
-                                   StatusToolTip="{x:Bind ViewModel.Outlook.HeaderSquareTip, Mode=OneWay}"
-                                   Subtitle="{x:Bind ViewModel.Outlook.HeaderDayText, Mode=OneWay}">
-            <temporalPaneHeaderReadouts:TemporalPaneHeaderForeCastReadout x:Name="TemporalPaneHeaderForeCastReadout"
-                                                       ViewModel="{x:Bind ViewModel.Outlook, Mode=OneWay}"/>
-        </tp:TemporalPaneHeader>
+                                   StatusFill="#FF2F81F7"
+                                   Subtitle="{x:Bind ViewModel.Outlook.HeaderDayText, Mode=OneWay}"/>
 
         <!-- GHOST ROWS box: NowCast's layers as dimmed, drag-only rows around the outlook, so you can say where the
              outlook draws among them (ONE shared Now + Fore order). Persisted, default off; the rows show only
