@@ -185,14 +185,14 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 
 		// ── x:Bind functions (layout) ────────────────────────────────────────────────────────────────
 
-		private const double BoxColumn = 28, TitleColumn = 118, PercentColumn = 44;
+		// SliderColumn: FIXED (2026-12-08), about 25% shorter than the share it filled at the 480 px pane width, and no
+		// longer stretching, so the pane can narrow without the slider shrinking with it.
+		private const double BoxColumn = 28, TitleColumn = 118, SliderColumn = 172;
 
 		public GridLength BoxWidth(bool showBox) => new(showBox ? BoxColumn : 0);
 		public GridLength TitleWidth(bool showOpacity) =>
 			showOpacity ? new GridLength(TitleColumn) : new GridLength(1, GridUnitType.Star);
-		public GridLength SliderWidth(bool showOpacity) =>
-			showOpacity ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
-		public GridLength PercentWidth(bool showOpacity) => new(showOpacity ? PercentColumn : 0);
+		public GridLength SliderWidth(bool showOpacity) => new(showOpacity ? SliderColumn : 0);
 
 		// Round only the header's top corners while the body shows beneath it.
 		public CornerRadius HeaderCorners(bool expanded, object? body) =>
@@ -233,8 +233,6 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 		public Visibility BoolVisibility(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
 		public double ChevronAngle(bool expanded) => expanded ? 90 : 0;
 
-		public string Percent(double opacity) =>
-			Math.Round(opacity * 100).ToString("0", CultureInfo.InvariantCulture) + "%";
 		// A TextBlock has no disabled state; the readout dims through Opacity (no theme brush in code).
 		public double DimUnless(bool enabled) => enabled ? 1.0 : 0.4;
 
