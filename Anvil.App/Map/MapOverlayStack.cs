@@ -14,7 +14,7 @@
 //   radar-site key, storm report dot, storm cell, damage survey mark, meso discussion area, tropical zone, nothing
 //
 // The first overlay that answers wins; a click nobody answers closes an open card, as MapLibre's closeOnClick does. The
-// state isolation's click is apart (MainWindow.NativeMapStates.cs): it only acts while armed.
+// state isolation's click is apart (Map/MapOverlays/MapOverlayStates.cs): it only acts while armed.
 
 using System;
 using System.Collections.Generic;

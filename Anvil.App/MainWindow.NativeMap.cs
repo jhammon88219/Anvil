@@ -6,9 +6,11 @@
 //   Map/MapOverlayStack.cs   every overlay in draw order: builds the map's style and answers its clicks
 //   Map/MapOverlay.cs        what one overlay is
 //
-// MOVING OUT (2026-12-09): the overlay families move into Map/MapOverlays one at a time. Moved so far: tropical
-// (MapOverlayTropical), county names (MapOverlayCounties) and storm reports (MapOverlayStormReports). The rest still
-// live in the MainWindow.NativeMap*.cs partial files and join the stack through MapOverlayBridge (BuildNativeOverlays).
+//   Map/MapMarkers.cs        the reticle and search pin (XAML in NativeMapHost), fed by MapService.Markers
+//
+// MOVING OUT (2026-12-09): the overlay families move into Map/MapOverlays one at a time. Moved so far: tropical,
+// county names, storm reports, states and isolation, and the radar-site keys. The rest still live in the
+// MainWindow.NativeMap*.cs partial files and join the stack through MapOverlayBridge (BuildNativeOverlays).
 //
 // - NativeMapHost (Controls/Composites) is the map in MainWindow.xaml; all the chrome declared after it (headers, rail,
 //   strip, panes) sits on top. Menus anchor on, and focus goes to, MapSurface (the host).
@@ -16,11 +18,8 @@
 //   below, then runs the view models' map-ready fan-out once (MapViewModel.OnMapsReadyAsync; the page's 'mapReady'
 //   message used to fire it).
 // - The families: MainWindow.NativeMapAlerts.cs (warnings and watches, NowCast and PastCast),
-//   MainWindow.NativeMapDiscussions.cs (MDs and MPDs), MainWindow.NativeMapStates.cs (the CONUS or state mask, hover,
-//   click-to-isolate, framing), MainWindow.NativeMapDamageSurveys.cs and MainWindow.NativeMapStormCells.cs (both with
-//   cards; cells with NativeMaps icons). MainWindow.NativeMapMarkers.cs has the radar-site keys, reticle and
-//   search pin: XAML in NativeMapHost's map overlay, fed by MapService.Markers (MapMarkersMirror).
-//   MainWindow.NativeMapOutlook.cs draws the SPC outlook (hatched with NativeMaps' FillHatch) from MapService.Outlook
+//   MainWindow.NativeMapDiscussions.cs (MDs and MPDs), MainWindow.NativeMapDamageSurveys.cs and
+//   MainWindow.NativeMapStormCells.cs (both with cards; cells with NativeMaps icons). MainWindow.NativeMapOutlook.cs draws the SPC outlook (hatched with NativeMaps' FillHatch) from MapService.Outlook
 //   (MapOutlookMirror). MainWindow.NativeMapScope.cs draws the range
 //   rings and ruler from MapService.Scope (MapScopeMirror), whose site and reach radar engine V2 reports for the shown
 //   frame. MainWindow.NativeMapModelField.cs draws ForeCast's model field (a NativeMaps image layer) from
@@ -62,9 +61,13 @@ namespace Anvil
 		private const double NativeWorldKeep = 0.8;
 		private const bool NativeKeepsWorldInView = true;
 
-		// Both made in InitNativeMap, from the constructor, so never null after it.
+		// Made in InitNativeMap, from the constructor, so never null after it.
 		private MapBasemap _basemap = null!;
 		private MapOverlayStack _overlays = null!;
+		private MapOverlayStates _overlayStates = null!;
+
+		// Null only when the map service has no marker mirror (then there are no keys, reticle or pin).
+		private MapMarkers? _markers;
 
 		// The view models' map-ready fan-out has run (once per run, on the native view's first load).
 		private bool _mapReadyFired;
@@ -76,7 +79,12 @@ namespace Anvil
 		private void InitNativeMap()
 		{
 			_basemap = new MapBasemap(ViewModel, _settingsService, NativeMapHost, _logger, DispatcherQueue);
-			_overlays = new MapOverlayStack(NativeMapHost, _logger, BuildNativeOverlays());
+			var mirror = (_mapService as MapService)?.Markers;
+			if (mirror is not null)
+				_markers = new MapMarkers(mirror, ViewModel.Markers, _mapService, NativeMapHost, DispatcherQueue);
+			var siteKeys = new MapOverlaySiteKeys(mirror, ViewModel, NativeMapHost, OnRadarSiteMenuRequested, _logger, DispatcherQueue);
+			_overlayStates = new MapOverlayStates(ViewModel, siteKeys, mirror, NativeMapHost, _logger);
+			_overlays = new MapOverlayStack(NativeMapHost, _logger, BuildNativeOverlays(siteKeys));
 			_overlays.Changed += (_, _) =>
 			{
 				if (NativeMapHost.View is { } view) view.MapStyle = ComposeNativeStyle();
@@ -88,10 +96,8 @@ namespace Anvil
 			};
 			InitNativeAlerts();
 			InitNativeDiscussions();
-			InitNativeStates();
 			InitNativeDamageSurveys();
 			InitNativeStormCells();
-			InitNativeMarkers();
 			InitNativeOutlook();
 			InitNativeScope();
 			InitNativeModelField();
@@ -101,7 +107,7 @@ namespace Anvil
 
 		// Every overlay, bottom to top (MapOverlayStack's header has the order and why). TEMPORARY bridges to the families
 		// still in the MainWindow.NativeMap*.cs files; each is replaced by its own class as it moves to Map/MapOverlays.
-		private MapOverlay[] BuildNativeOverlays() =>
+		private MapOverlay[] BuildNativeOverlays(MapOverlaySiteKeys siteKeys) =>
 		[
 			// Inside the basemap, under its boundaries: the model field's image, then the radar just over it.
 			new MapOverlayBridge(_ => [NativeModelFieldLayer()], MapOverlayZone.UnderBoundaries),
@@ -118,9 +124,9 @@ namespace Anvil
 				click: hits => NativeStormCellCard(hits) is { } cell ? new MapOverlayClick(cell.Popup, cell.At) : null),
 			new MapOverlayBridge(_ => NativeScopeLayers()),
 			new MapOverlayCounties(ViewModel, NativeMapHost, _logger),
-			new MapOverlayBridge(basemap => NativeStateLayers(basemap)),
+			_overlayStates,
 			new MapOverlayStormReports(ViewModel, _stormReportService, NativeMapHost, _logger),
-			new MapOverlayBridge(_ => NativeSiteKeyLayers(), clickBeforeQuery: TryNativeSiteKeyClick),
+			siteKeys,
 		];
 
 		// TEMPORARY: the outlook and the range rings (not moved yet) still ask the window. Goes when they move.
@@ -154,10 +160,8 @@ namespace Anvil
 				await _basemap.StartAsync(view);
 				await StartNativeAlertsAsync(view);
 				await StartNativeDiscussionsAsync(view);
-				await StartNativeStatesAsync(view);
 				await StartNativeDamageSurveysAsync(view);
 				StartNativeStormCells(view);
-				StartNativeSiteKeys(view);
 				await StartNativeOutlookAsync(view);
 				StartNativeScope(view);
 				await StartNativeModelFieldAsync(view);
@@ -177,7 +181,7 @@ namespace Anvil
 					// DEV-ONLY UI-thread heartbeat (perf.ui): is input to the map delayed on THIS thread? Grep perf.ui.
 					UiThreadProbe.Start();
 #endif
-					FrameNativeRestoredState(view);
+					_overlayStates.FrameRestoredState(view);
 					await ViewModel.OnMapsReadyAsync();
 					LaunchTiming.Mark("map-ready");
 					LaunchTiming.LogMarks(_logger);
@@ -214,10 +218,8 @@ namespace Anvil
 			view.Rendered -= OnNativeMapDrawn;
 			StopNativeAlerts(view);
 			StopNativeDiscussions(view);
-			StopNativeStates(view);
 			StopNativeDamageSurveys(view);
 			StopNativeStormCells(view);
-			StopNativeSiteKeys(view);
 			StopNativeOutlook(view);
 			StopNativeScope(view);
 			_overlays.Stop(view);

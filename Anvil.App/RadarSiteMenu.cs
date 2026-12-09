@@ -7,7 +7,7 @@ namespace Anvil
 {
 	/// <summary>
 	/// What the menu a map site key's CHEVRON opens SAYS and DOES (the native site keys,
-	/// MainWindow.NativeMapSiteKeys.cs, open it through <see cref="MainWindow"/>). The menu ITSELF is
+	/// Map/MapOverlays/MapOverlaySiteKeys.cs, open it through <see cref="MainWindow"/>). The menu ITSELF is
 	/// declared in MainWindow.xaml (<c>SiteMenu</c>, shown over the native map) — UI is defined before runtime,
 	/// never built during it — so this class holds no UI: <see cref="Describe"/> reads a site's state into a
 	/// <see cref="RadarSiteMenuState"/> for MainWindow to show, and the four actions are what its items do.

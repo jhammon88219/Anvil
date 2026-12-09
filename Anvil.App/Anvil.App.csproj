@@ -81,7 +81,7 @@
   </ItemGroup>
 
 
-	<!-- The native map's bundled data: the state and CONUS outlines (MainWindow.NativeMapStates.cs) and the county
+	<!-- The native map's bundled data: the state and CONUS outlines (Map/MapOverlays/MapOverlayStates.cs) and the county
 	     names (Map/MapOverlays/MapOverlayCounties.cs). The rest of Assets\Map was the WebView page, archived 2026-12-04. -->
 	<ItemGroup>
 		<Content Include="Assets\Map\state-boundaries.geojson">

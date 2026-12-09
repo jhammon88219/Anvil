@@ -15,7 +15,7 @@
      THE MARKERS (the view's Overlay, kept on their places by NativeMaps' MapItemsPanel): the user location RETICLE and
      the search PIN, the WinUI port of markers.js with its CSS look. What they show is Markers (MapMarkersMirror: what the
      page was told). Clicks and the reticle's drag go out as events. The radar-site KEYS are drawn by the map
-     (MainWindow.NativeMapSiteKeys.cs), not here.
+     (Map/MapOverlays/MapOverlaySiteKeys.cs), not here.
 
      THE POPUP LAYER: a Canvas over the view holding the one MapPopupCard (ShowPopup / ClosePopup). The Canvas has no
      background, so the map under it still gets every click; only the card itself takes them.

@@ -2067,7 +2067,7 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>NATIVE-MAP (bolt-on): raised by <see cref="FitToViewAsync"/>, so the native map frames the same region
-		/// (MainWindow.NativeMapStates.cs).</summary>
+		/// (Map/MapOverlays/MapOverlayStates.cs).</summary>
 		public event EventHandler? FitToViewRequested;
 
 		/// <summary>"Reset north": animates the map's bearing and pitch back to 0 (north up, flat), undoing a
@@ -2080,7 +2080,7 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>NATIVE-MAP (bolt-on): raised by <see cref="ResetOrientationAsync"/>, so the native map turns back to north
-		/// up and flat (MainWindow.NativeMapStates.cs).</summary>
+		/// up and flat (Map/MapOverlays/MapOverlayStates.cs).</summary>
 		public event EventHandler? ResetOrientationRequested;
 
 		public MapStyle? SelectedStyle

@@ -690,7 +690,7 @@ namespace Anvil
 				}
 				// The radar-site keys live in pane 0 only, as on the page.
 				if (pane > 0)
-					hidden.AddRange(NativeSiteKeyLayerIds);
+					hidden.AddRange(Anvil.Map.MapOverlays.MapOverlaySiteKeys.LayerIds);
 				view.SetHiddenLayers(pane, hidden);
 			}
 		}

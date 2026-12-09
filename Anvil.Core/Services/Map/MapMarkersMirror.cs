@@ -9,7 +9,7 @@ namespace Anvil.Services
 {
 	/// <summary>
 	/// NATIVE-MAP (bolt-on): what the map PAGE has been told about its markers, kept in C# so the native map can draw the
-	/// same radar-site keys, location reticle and search pin (MainWindow.NativeMapMarkers.cs).
+	/// same radar-site keys, location reticle and search pin (Anvil.App Map/MapMarkers.cs).
 	/// </summary>
 	/// <remarks>
 	/// <para>
@@ -277,7 +277,7 @@ namespace Anvil.Services
 
 	/// <summary>
 	/// NATIVE-MAP (bolt-on): one radar site's key on the native map. Its INK is its status (radar-site-keys.css): the
-	/// network's colour online, red offline, grey not checked yet; the face and edge are chrome (MainWindow.NativeMapSiteKeys.cs draws them).
+	/// network's colour online, red offline, grey not checked yet; the face and edge are chrome (Map/MapOverlays/MapOverlaySiteKeys.cs draws them).
 	/// </summary>
 	public sealed class RadarSiteKey : ObservableObject
 	{
