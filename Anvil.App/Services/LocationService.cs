@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Anvil.Models;
+using Microsoft.Extensions.Logging;
 using Windows.Devices.Geolocation;
 
 namespace Anvil.Services
@@ -14,7 +15,7 @@ namespace Anvil.Services
 	/// <see cref="Windows.Devices.Geolocation.Geolocator"/> (requires the <c>location</c> device
 	/// capability in the manifest + user consent); the IP method does a single HTTPS GET to a free
 	/// IP-geolocation endpoint. Both swallow failures and return <c>null</c> so the caller can fall
-	/// back. Mirrors the no-DI, own-HttpClient style of the other services.
+	/// back; the failure's type is logged (never a position). Owns its HttpClient, like the other services.
 	/// </summary>
 	public sealed class LocationService : ILocationService
 	{
@@ -24,9 +25,11 @@ namespace Anvil.Services
 		private const string IpLookupUrl = "https://ipwho.is/";
 
 		private readonly HttpClient _http;
+		private readonly ILogger<LocationService> _logger;
 
-		public LocationService()
+		public LocationService(ILogger<LocationService> logger)
 		{
+			_logger = logger;
 			_http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
 			_http.DefaultRequestHeaders.UserAgent.ParseAdd("Anvil/1.0");
 		}
@@ -58,9 +61,10 @@ namespace Anvil.Services
 			{
 				throw;
 			}
-			catch
+			catch (Exception ex)
 			{
 				// No fix, consent revoked mid-call, location services off, etc. - fall back to IP.
+				_logger.LogInformation("Location: no device fix ({Error}); falling back", ex.GetType().Name);
 				return null;
 			}
 		}
@@ -95,9 +99,10 @@ namespace Anvil.Services
 			{
 				throw;
 			}
-			catch
+			catch (Exception ex)
 			{
 				// Offline or the endpoint is unreachable / changed shape - no IP location.
+				_logger.LogWarning("Location: IP lookup failed ({Error})", ex.GetType().Name);
 				return null;
 			}
 		}

@@ -10,3 +10,11 @@ pass that ruled it) whenever DevJohn rules "keep it".
 - Bolt-ons kept apart on purpose so they can be backed out: `EDGE-HATCH`, `FULL-SCREEN (bolt-on)`.
 - Empty `Task.CompletedTask` map commands in `MapService`: waiting for the archive prune (a separate task, not a pass).
 - `RadarDiagnostics` as its own JSONL system, separate from Serilog.
+- Type-scale STYLES with no TextBlock using them yet (`PageTitleTextStyle`, `TitleTextStyle`, `SubtitleTextStyle`,
+  `BodyLargeStrongTextStyle`): the scale is one designed set and stays complete (2026-12-09, P01-04).
+- `WindowAnchor` with only `Center`, and the three "MONITOR MODE (multi: TODO)" branches that run Single's rule:
+  the documented seams for Multi-monitor mode (2026-12-09, P01-15).
+- `NavRailTabStyle` and `NavRailJoinedTabStyle` as two near-identical templates side by side: a ControlTemplate can't be
+  partly inherited (2026-12-09, P01-21).
+- Fixed DATA colours in converters and the theme dictionaries' literals in Styles.xaml and dialog Resources: that is
+  where colour literals belong (2026-12-09, P01 sweep).

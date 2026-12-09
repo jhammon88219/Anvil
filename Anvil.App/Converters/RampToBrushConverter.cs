@@ -6,7 +6,7 @@ using Anvil.Models;
 namespace Anvil.Converters
 {
 	/// <summary>
-	/// Turns a <see cref="RadarRampInfo"/> (pushed from the WebView's <c>radar-ramps.js</c> - the SAME
+	/// Turns a <see cref="RadarRampInfo"/> (built by Core's <c>RadarRamps</c> from the SAME
 	/// stops that color the gates) into a horizontal <see cref="LinearGradientBrush"/>, so any ramp bar
 	/// is generated from the renderer's own data and can never drift from the pixels.
 	///

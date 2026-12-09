@@ -4,14 +4,13 @@ using System.Diagnostics;
 using System.Linq;
 using Microsoft.Extensions.Logging;
 
-namespace Anvil
+namespace Anvil.Diagnostics
 {
 	/// <summary>
 	/// LAUNCH TIMING (2026-10-19): where a launch's seconds go, counted from PROCESS START (so the CLR and XAML
 	/// startup before App's ctor are in it too). Each step <see cref="Mark"/>s itself; map-ready logs ONE line -
-	/// "Launch: app 0.4 s, launched 0.9 s, main window 2.1 s, browser 2.6 s, navigate 2.7 s, page 5.0 s,
-	/// map-ready 5.4 s" - and the home radar's first frame + each window drawn in the first minute log their own
-	/// "Launch: ... at N s" lines. Instrumentation only; nothing reads it back.
+	/// "Launch: app 0.4 s, launched 0.9 s, main window 2.1 s, map view 2.3 s, map-ready 2.6 s" (example numbers) - and
+	/// the home radar's first frame + each window drawn in the first minute log their own "Launch: ... at N s" lines. Instrumentation only; nothing reads it back.
 	/// </summary>
 	internal static class LaunchTiming
 	{

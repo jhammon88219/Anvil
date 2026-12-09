@@ -19,6 +19,8 @@ using Windows.Foundation;
 using Windows.Storage.Pickers;   // the basemap folder picker (Map settings tab)
 using Windows.Graphics;
 using Windows.UI.ViewManagement;
+using Anvil.Diagnostics;
+using Anvil.Windowing;
 
 namespace Anvil
 {

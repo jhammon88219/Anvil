@@ -162,7 +162,7 @@ namespace Anvil.ViewModels
 
 		private async Task EnsureAsync((DateTimeOffset Start, DateTimeOffset End) window)
 		{
-			// Important:Important: DEDUPE BEFORE TAKING A TOKEN, AND NEVER TOUCH _applyToken ON A CALL THAT BAILS.
+			// Important: DEDUPE BEFORE TAKING A TOKEN, AND NEVER TOUCH _applyToken ON A CALL THAT BAILS.
 			if (Equals(_inFlightWindow, window)) { return; }
 			var token = ++_applyToken;
 			Warnings.SetMessage("Loading…");

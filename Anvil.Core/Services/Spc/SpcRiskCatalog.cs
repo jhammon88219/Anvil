@@ -14,7 +14,7 @@ namespace Anvil.Services
 	/// Conditional Intensity Group, with the colours and names NOAA publishes.
 	///
 	/// <para>
-	/// Important:Important: <b>Nothing in here is authored.</b> The data is harvested by
+	/// Important: <b>Nothing in here is authored.</b> The data is harvested by
 	/// <c>tools/make_spc_catalog.py</c> from NOAA's own ArcGIS layer symbology into the embedded
 	/// <c>Assets/spc-risk-catalog.json</c>. It replaced three hand-typed tables that had drifted badly -
 	/// a 15% wind risk rendered RED where SPC renders it yellow, fire weather matched nothing at all and

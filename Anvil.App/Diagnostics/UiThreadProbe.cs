@@ -6,41 +6,47 @@ using System.Threading;
 using Microsoft.UI.Dispatching;
 using Anvil.Services;
 
-namespace Anvil
+namespace Anvil.Diagnostics
 {
 	/// <summary>
 	/// DEV-ONLY UI-thread heartbeat (<c>perf.ui</c>): is input to the map delayed on THIS thread? The native map draws
 	/// on the UI thread, so a busy or CPU-starved UI thread delays every drag and every frame.
 	/// </summary>
 	/// <remarks>
-	/// <code>
-	///   UI thread:  tick -50ms- tick -50ms- tick ------ 180ms ------ tick     lateness = gap - 50
-	///   pool timer (1 s): read lateness + work cost + CPU -> one perf.ui line
-	///
-	///   lateness HIGH + syncMs/map* HIGH   -> our own UI-thread work
-	///   lateness HIGH + both LOW, cpu HIGH -> CPU starvation
-	///   lateness LOW                       -> input is not delayed here
-	///   svcHops = download chunks that resumed ON this thread (Level2RadarService.ReadBodyAsync)
-	///   readouts / readoutMs = radar readout refreshes and their cost, bindings included (RaiseRadarReadout)
-	///   feeds / feedMs = overlay-feed refreshes (warnings, ...) and their parse/merge time ON this thread;
-	///   feedBy = the same per feed, "name:refreshes/ms" costliest first (outlookRead = the outlook VMs' cache reads)
-	///   scrubs / scrubMs = dot-matrix scrubber paints and their cost; scrubBy = per kind "paint|lit|relay:count/ms"
-	///   map* = the native map's draws ON this thread (NativeMaps MapDrawTimings): count, total and worst ms, and the
-	///          parts: tiles (incl. GPU copies, mapNewTiles of them), label placing, layers + labels, present
-	///   gz* = legacy .gz volumes streamed, completeness checks, their gunzip / tilt-walk CPU (pool threads, NOT this
-	///         thread - logged here only because this is the one per-second line) and the download's wait on them
-	///   diag* = RadarDiagnostics cost: radarLog lines, their debugger echo, Gate wait (+ worst) and hold; report rebuilds,
-	///         render ms under the Gate (+ worst), .md write ms, and the run-wide sample lists' length
-	///   gc* = .NET GC: collections per gen, total pause ms (a blocking GC stops the UI thread too), the latest GC's
-	///         gen / pause / concurrent / compacted, managed heap MB
-	///   cpuApp = this process, cpuSys = the whole machine (both as % of every core)
-	/// </code>
+	/// <para>How it works: the UI thread is asked to tick every 50 ms. Lateness is how much longer than 50 ms the gap
+	/// between two ticks really was. Once a second a pool timer reads the lateness, the work cost and the CPU, and writes
+	/// one perf.ui line.</para>
+	/// <para>How to read it:</para>
+	/// <list type="bullet">
+	/// <item>High lateness with high syncMs or map* numbers: our own UI-thread work is the delay.</item>
+	/// <item>High lateness with both low but high cpu: CPU starvation.</item>
+	/// <item>Low lateness: input is not delayed on this thread.</item>
+	/// </list>
+	/// <para>The fields:</para>
+	/// <list type="bullet">
+	/// <item>svcHops: download chunks that resumed ON this thread (Level2RadarService.ReadBodyAsync).</item>
+	/// <item>readouts, readoutMs: radar readout refreshes and their cost, bindings included (RaiseRadarReadout).</item>
+	/// <item>feeds, feedMs: overlay-feed refreshes (warnings and the rest) and their parse and merge time ON this thread.
+	/// feedBy is the same per feed, as "name:refreshes/ms", costliest first (outlookRead is the outlook VMs' cache reads).</item>
+	/// <item>scrubs, scrubMs: dot-matrix scrubber paints and their cost. scrubBy is the same per kind (paint, lit, relay)
+	/// as "kind:count/ms".</item>
+	/// <item>map*: the native map's draws ON this thread (NativeMaps MapDrawTimings): count, total and worst ms, and the
+	/// parts: tiles (GPU copies included, mapNewTiles of them), label placing, layers and labels, present.</item>
+	/// <item>gz*: legacy .gz volumes streamed, completeness checks, their gunzip and tilt-walk CPU, and the download's wait
+	/// on them. That work runs on pool threads, NOT this thread; it is logged here only because this is the one
+	/// per-second line.</item>
+	/// <item>diag*: RadarDiagnostics cost: radarLog lines, their debugger echo, Gate wait (and worst) and hold; report
+	/// rebuilds, render ms under the Gate (and worst), .md write ms, and the run-wide sample lists' length.</item>
+	/// <item>gc*: .NET GC: collections per generation, total pause ms (a blocking GC stops the UI thread too), and the
+	/// latest GC's generation, pause, concurrent and compacted flags, plus the managed heap in MB.</item>
+	/// <item>cpuApp is this process and cpuSys the whole machine, both as a percentage of every core.</item>
+	/// </list>
 	/// Important: IT MUST NOT PERTURB WHAT IT MEASURES: the UI thread does one timestamp per tick; process CPU and the JSONL
 	/// write happen on the pool timer.
 	/// Important: Quiet when idle: a window is written only when something happened (late tick, work cost, radar CPU jobs),
 	/// else every 10th window as a baseline.
 	/// Important: EXCISABLE: this file, its <c>#if DEBUG</c> start in MainWindow.NativeMap.cs and <see cref="RadarPerfCounters"/>.
-	/// Grep <c>perf.ui</c>. (The WebView page's message costs and its browser processes' CPU went with the page.)
+	/// Grep <c>perf.ui</c>.
 	/// </remarks>
 	internal sealed class UiThreadProbe
 	{

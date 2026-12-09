@@ -25,6 +25,6 @@
         </Style>
     </ContentDialog.PrimaryButtonStyle>
 
-    <TextBlock x:Name="BodyText" TextWrapping="Wrap" MaxWidth="420"
+    <TextBlock x:Name="ConfirmResetDialogBody" TextWrapping="Wrap" MaxWidth="420"
                Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
 </ContentDialog>

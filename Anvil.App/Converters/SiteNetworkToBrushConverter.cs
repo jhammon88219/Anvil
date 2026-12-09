@@ -8,13 +8,12 @@ namespace Anvil.Converters
 {
 	/// <summary>
 	/// Maps a site's <see cref="RadarSiteClass"/> to the fill of its NETWORK bar - the right-hand zone of a
-	/// Radar Atlas row, mirroring the map key's class bar: TDWR = blue, research = violet, NEXRAD = transparent
-	/// (the row lays a themed neutral underneath, because the majority network is chrome, not data).
+	/// Radar Atlas row: TDWR = blue, research = violet, NEXRAD = transparent (the row lays a themed neutral
+	/// underneath, because the majority network is chrome, not data).
 	/// </summary>
 	/// <remarks>
-	/// Important: FIXED COLOURS - the same literals as radar-sites.js (<c>.radar-site-class.tdwr / .research</c>), so a
-	/// row and the marker it describes can't disagree. A converter can never resolve a theme brush, which is
-	/// exactly why NEXRAD returns Transparent instead of a neutral.
+	/// Important: FIXED COLOURS - the network is DATA, not theme. A converter can never resolve a theme brush,
+	/// which is exactly why NEXRAD returns Transparent instead of a neutral.
 	/// </remarks>
 	public sealed class SiteNetworkToBrushConverter : IValueConverter
 	{

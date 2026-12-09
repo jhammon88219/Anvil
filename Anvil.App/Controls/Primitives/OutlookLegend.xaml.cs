@@ -4,6 +4,7 @@ using System.Globalization;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Anvil.Models;
+using Anvil.Diagnostics;
 
 namespace Anvil.Controls.Primitives
 {

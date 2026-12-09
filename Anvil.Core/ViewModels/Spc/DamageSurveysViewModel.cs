@@ -260,7 +260,7 @@ namespace Anvil.ViewModels
 
 			var active = ActiveWindow();
 
-			// Important:Important: DEDUPE BEFORE TAKING A TOKEN, AND NEVER TOUCH _applyToken ON A CALL THAT BAILS - see the
+			// Important: DEDUPE BEFORE TAKING A TOKEN, AND NEVER TOUCH _applyToken ON A CALL THAT BAILS - see the
 			// same block in StormReportsViewModel for the bug this ordering fixed.
 			if (active is { } busy && _fetchInFlight && Equals(_inFlightWindow, busy)) { return; }
 

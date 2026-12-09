@@ -21,11 +21,11 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <TextBlock x:Name="SummaryText" Grid.Row="0" TextWrapping="Wrap"
+        <TextBlock x:Name="SweepReportDialogSummary" Grid.Row="0" TextWrapping="Wrap"
                    FontWeight="SemiBold"/>
 
         <!-- Read-only monospace body so the columns line up; scrolls for a full 160-site run. -->
-        <TextBox x:Name="ReportText" Grid.Row="1"
+        <TextBox x:Name="SweepReportDialogReport" Grid.Row="1"
                  IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
                  FontFamily="Cascadia Mono,Consolas,monospace" FontSize="{StaticResource CaptionFontSize}"
                  ScrollViewer.HorizontalScrollBarVisibility="Auto"

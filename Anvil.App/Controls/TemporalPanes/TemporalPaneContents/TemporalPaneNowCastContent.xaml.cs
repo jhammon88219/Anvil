@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Anvil.Controls.Primitives;
 using Anvil.ViewModels;
+using Anvil.Diagnostics;
 
 namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 {

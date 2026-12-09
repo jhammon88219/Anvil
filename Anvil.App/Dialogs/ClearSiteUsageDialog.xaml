@@ -31,8 +31,8 @@
     </ContentDialog.PrimaryButtonStyle>
 
     <StackPanel Spacing="14" MaxWidth="420">
-        <TextBlock x:Name="BodyText" TextWrapping="Wrap"
+        <TextBlock x:Name="ClearSiteUsageDialogBody" TextWrapping="Wrap"
                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-        <CheckBox x:Name="AllSitesBox"/>
+        <CheckBox x:Name="ClearSiteUsageDialogAllSites"/>
     </StackPanel>
 </ContentDialog>

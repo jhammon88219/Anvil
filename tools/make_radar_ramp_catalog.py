@@ -49,7 +49,7 @@ OUT = REPO / "Anvil.App" / "Assets" / "Radar" / "radar-ramp-tables.js"
 AWIPS = ("https://raw.githubusercontent.com/Unidata/awips2/unidata_18.2.1/edexOsgi/"
          "com.raytheon.uf.common.dataplugin.radar/utility/common_static/base/colormaps/Radar/")
 
-# Important:Important: AWIPS SAYS WHICH TABLE GOES WITH WHICH PRODUCT -- WE DO NOT CHOOSE. This file pairs every radar
+# Important: AWIPS SAYS WHICH TABLE GOES WITH WHICH PRODUCT -- WE DO NOT CHOOSE. This file pairs every radar
 # product code with the colormap AWIPS draws it in. Harvesting it is what turns "which table looks right?"
 # into a lookup, and it is not academic: velocity's 8-bit table was picked BY HAND as
 # `OSF/256 Level Velocity` because it sat beside the reflectivity one -- and that table is an ORPHAN no

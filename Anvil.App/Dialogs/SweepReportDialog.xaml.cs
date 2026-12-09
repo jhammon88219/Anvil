@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 using Anvil.ViewModels;
 using Windows.Storage;
 using Windows.Storage.Pickers;
+using Anvil.Diagnostics;
 
 namespace Anvil.Dialogs
 {
@@ -21,8 +22,8 @@ namespace Anvil.Dialogs
 			_report = report;
 			_ownerHwnd = ownerHwnd;
 			InitializeComponent();
-			SummaryText.Text = report.Summary;
-			ReportText.Text = report.ToMarkdown();
+			SweepReportDialogSummary.Text = report.Summary;
+			SweepReportDialogReport.Text = report.ToMarkdown();
 		}
 
 		private async void OnSaveClick(ContentDialog sender, ContentDialogButtonClickEventArgs args)
@@ -43,9 +44,10 @@ namespace Anvil.Dialogs
 					await FileIO.WriteTextAsync(file, _report.ToMarkdown());
 				}
 			}
-			catch
+			catch (Exception ex)
 			{
 				// A failed save must not take down the dev tool; the report stays on screen to retry.
+				CrashLog.Write("Sweep report: save failed", ex);
 			}
 			finally
 			{

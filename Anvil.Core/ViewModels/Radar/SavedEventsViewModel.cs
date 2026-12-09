@@ -18,7 +18,7 @@ namespace Anvil.ViewModels
 	/// editing your own events' type + key times). One list, one search, one filter - the two views agree.
 	/// </summary>
 	/// <remarks>
-	/// Important:Important: <b>PICKING AN EVENT LOADS IT.</b> It writes the leg's window into the Timeframe pickers, flies the
+	/// Important: <b>PICKING AN EVENT LOADS IT.</b> It writes the leg's window into the Timeframe pickers, flies the
 	/// map to the leg's site (or pins + flies to the town the event is named for - see <c>Apply</c>), and loads through <see cref="RadarViewModel.LoadReplayAtSiteAsync"/> - the same
 	/// replay path Load uses, exactly once. There is no event mode in the engine. (It armed-only at first;
 	/// changed by request 2026-09-12 - a pick is a request to watch.)

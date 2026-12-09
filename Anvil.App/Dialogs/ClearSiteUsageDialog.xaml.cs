@@ -12,11 +12,11 @@ namespace Anvil.Dialogs
 		{
 			InitializeComponent();
 			Title = title;
-			BodyText.Text = body;
-			AllSitesBox.Content = allSitesLabel;
+			ClearSiteUsageDialogBody.Text = body;
+			ClearSiteUsageDialogAllSites.Content = allSitesLabel;
 		}
 
 		/// <summary>Whether "clear all sites instead" was ticked.</summary>
-		public bool AllSites => AllSitesBox.IsChecked == true;
+		public bool AllSites => ClearSiteUsageDialogAllSites.IsChecked == true;
 	}
 }

@@ -9,8 +9,7 @@ namespace Anvil.Converters
 	/// <summary>
 	/// Shared color/brush primitives for the value converters, so hex/RGB parsing and
 	/// <see cref="SolidColorBrush"/> construction live in one place instead of being re-spelled per
-	/// converter (<see cref="HexToBrushConverter"/>, <see cref="RampToBrushConverter"/>,
-	/// the deleted Pipeline Console's cell converter).
+	/// converter (<see cref="HexToBrushConverter"/>, <see cref="RampToBrushConverter"/>).
 	/// </summary>
 	internal static class ColorUtil
 	{
@@ -25,7 +24,7 @@ namespace Anvil.Converters
 				if (s.Length == 6) { return Color.FromArgb(255, Byte(s, 0), Byte(s, 2), Byte(s, 4)); }
 				if (s.Length == 8) { return Color.FromArgb(Byte(s, 0), Byte(s, 2), Byte(s, 4), Byte(s, 6)); }
 			}
-			catch { /* fall through to transparent */ }
+			catch (FormatException) { /* not hex digits: fall through to transparent */ }
 			return Colors.Transparent;
 		}
 
@@ -35,10 +34,6 @@ namespace Anvil.Converters
 			rgb is { Length: >= 3 }
 				? Color.FromArgb(255, (byte)rgb[0], (byte)rgb[1], (byte)rgb[2])
 				: Color.FromArgb(0, 0, 0, 0);
-
-		/// <summary>A <see cref="SolidColorBrush"/> from ARGB bytes.</summary>
-		public static SolidColorBrush Solid(byte a, byte r, byte g, byte b) =>
-			new(Color.FromArgb(a, r, g, b));
 
 		private static byte Byte(string s, int i) =>
 			byte.Parse(s.Substring(i, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);

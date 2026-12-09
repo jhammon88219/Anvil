@@ -352,3 +352,4 @@ A living document. Each change gets a line, so every pass record can say which v
 | 2026-12-09 | Review: pre-flight, exclusions, fence covers comments, comments-only glyph scope, secrets, cross-slice rule, build/test commands | Gaps found reviewing before P01 |
 | 2026-12-09 | Folder table removed; slice map rebuilt from the repo each pass + coverage check + changed-since | A written folder list goes stale and misses new folders |
 | 2026-12-09 | Became a project skill; ledger, on-purpose list, map and records moved to tracked `docs/housekeeping/`; NO diagrams of any kind; deg / ~ / section replacements | DevJohn's answers before P01 |
+| 2026-12-09 | comment_scan.py: catches tall boxes, slider sketches and annotation columns; more glyphs mapped; `apply` reads a BOM; after a XAML comment rewrite, check for `--` inside `<!-- -->` (WMC9999) | P01's repo-wide cleanup: the first scan missed these, and a rewrite broke the XAML build |

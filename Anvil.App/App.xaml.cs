@@ -8,6 +8,8 @@ using Serilog;
 using Anvil.Models;
 using Anvil.Services;
 using Anvil.ViewModels;
+using Anvil.Diagnostics;
+using Anvil.Windowing;
 
 namespace Anvil
 {

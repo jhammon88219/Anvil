@@ -7,6 +7,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Anvil.ViewModels
 {
+	/// <summary>What the Timeframe window's Load did: nothing, a radar timeframe for the caller to load, or a Reports only range.</summary>
+	public enum PastCastTimeframeLoad { None, Radar, ReportsOnly }
+
 	/// <summary>
 	/// The PastCast Timeframe WINDOW's working copy (TimeframeDialog, the user's design B, 2026-12-07; strip and pickers
 	/// in sync, canvas "Strip + pickers in sync", same day): a day, a start time and a length, edited freely and written to
@@ -661,6 +664,55 @@ namespace Anvil.ViewModels
 				TimeZoneInfo.Local.GetUtcOffset(new DateTime(d.Year, d.Month, d.Day)));
 			radar.PastEventTime = TimeSpan.FromMinutes(_startMinutes);
 			radar.PastEventDurationIndex = _durationIndex;
+		}
+
+		// ===== To and from the map (the Timeframe window's open and Load) =====
+
+		/// <summary>The draft the Timeframe window opens on: what PastCast holds now (a Reports only range, or the radar's
+		/// timeframe). <paramref name="showReportsOnly"/> presets the Show switch (the pane's mode chip opens it on the
+		/// other mode). <paramref name="radarWindow"/> is "Load radar here" on a storm report's card: open on that radar
+		/// window instead (Show on Radar + reports, the window's local day and start).</summary>
+		public static PastCastTimeframeDraft ForMap(MapViewModel map, bool? showReportsOnly = null,
+			(DateTimeOffset StartUtc, int DurationIndex)? radarWindow = null, UnitSet? units = null)
+		{
+			var draft = From(map.Radar, units);
+			// A held range (alone, or kept under radar) is preset so the switch to Reports only shows it.
+			if (map.PastCast.RangeFirstDay is { } first && map.PastCast.RangeLastDay is { } last)
+			{
+				var (day, start, length) = (draft.Date, draft.StartMinutes, draft.DurationIndex);
+				draft.PresetRange(first, last);
+				// Radar loaded over the range: the window still opens on the radar's own day.
+				if (!map.PastCast.IsReportsOnly) draft.PresetRadarWindow(day, start, length);
+				else draft.PresetShow(true);
+			}
+			if (showReportsOnly is { } preset) draft.PresetShow(preset);
+			if (radarWindow is { } window)
+			{
+				var local = window.StartUtc.ToLocalTime();
+				draft.PresetRadarWindow(new DateOnly(local.Year, local.Month, local.Day), local.Hour * 60 + local.Minute, window.DurationIndex);
+			}
+			return draft;
+		}
+
+		/// <summary>The window's Load. <see cref="PastCastTimeframeLoad.ReportsOnly"/>: a Reports only range was loaded
+		/// here (no radar involved). <see cref="PastCastTimeframeLoad.Radar"/>: a radar timeframe that needs loading was
+		/// written to the radar's pickers, and the caller runs the load. <see cref="PastCastTimeframeLoad.None"/>: it is
+		/// exactly what is already on the map (an archive day never changes, so there is nothing to fetch).</summary>
+		public PastCastTimeframeLoad LoadInto(MapViewModel map)
+		{
+			if (_isReportsOnly)
+			{
+				if (map.PastCast.FirstDay == RangeFirst && map.PastCast.LastDay == RangeLast) return PastCastTimeframeLoad.None;
+				map.LoadReportsOnly(RangeFirst, RangeLast);
+				return PastCastTimeframeLoad.ReportsOnly;
+			}
+
+			var radar = map.Radar;
+			var alreadyOnMap = Matches(radar) && radar.HasLoadedReplayWindow
+				&& !radar.IsReplaySelectionDirty && !radar.HasReplayError;
+			if (alreadyOnMap) return PastCastTimeframeLoad.None;
+			ApplyTo(radar);
+			return PastCastTimeframeLoad.Radar;
 		}
 
 		// ===== Helpers =====

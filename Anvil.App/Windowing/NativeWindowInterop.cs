@@ -1,13 +1,12 @@
 using System;
 using System.Runtime.InteropServices;
 
-namespace Anvil
+namespace Anvil.Windowing
 {
 	/// <summary>
 	/// The Win32 calls <see cref="WindowManager"/> needs and WinUI's AppWindow does not offer: the VISIBLE frame
 	/// of a window (Windows 11 pads every resizable window with an invisible resize border, so the outer rect
-	/// AppWindow reports is wider than what you see), and Win32 ownership + a forced taskbar button. (The window
-	/// subclass that refused moves/resizes for a LOCKED panel went with the lock, 2026-11-19.)
+	/// AppWindow reports is wider than what you see), and Win32 ownership + a forced taskbar button.
 	/// Nothing else in the app touches Win32; keep it that way.
 	/// </summary>
 	internal static class NativeWindowInterop

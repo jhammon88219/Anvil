@@ -452,7 +452,7 @@ namespace Anvil.ViewModels
 
 			var active = ActiveDays();
 
-			// Important:Important: DEDUPE BEFORE TAKING A TOKEN, AND NEVER TOUCH _applyToken ON A CALL THAT BAILS.
+			// Important: DEDUPE BEFORE TAKING A TOKEN, AND NEVER TOUCH _applyToken ON A CALL THAT BAILS.
 			// _applyToken means "a newer run has superseded me"; a run that supersedes nothing must not claim
 			// one. This dedupe used to sit AFTER `++_applyToken`, so the dropped call invalidated the very run
 			// it was deduping against - that run finished its fetch, saw a newer token, and returned without

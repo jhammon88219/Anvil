@@ -7,14 +7,14 @@ Roots (from Anvil.slnx + tools/): Anvil.App, Anvil.Core, Anvil.Tests, NativeMaps
 | # | Slice | Files | Lines | Last pass | Changed since |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Anvil.App (root files) | 7 | 2737 | never | first pass |
-| 2 | Anvil.App/Controls (root files) | 1 | 1587 | never | first pass |
+| 2 | Anvil.App/Controls (root files) | 1 | 1439 | P01 (2026-12-09) | done |
 | 3 | Anvil.App/Controls/Composites | 46 | 5470 | never | first pass |
 | 4 | Anvil.App/Controls/Primitives | 60 | 8980 | never | first pass |
 | 5 | Anvil.App/Controls/TemporalPanes | 50 | 6285 | never | first pass |
 | 6 | Anvil.App/Controls/Windows | 8 | 3091 | never | first pass |
 | 7 | Anvil.App/Controls/AboutSettingsConsoles + Anvil.App/Controls/AppearanceSettingsConsoles + Anvil.App/Controls/Backdrops + Anvil.App/Controls/Basemaps + Anvil.App/Controls/GeneralSettingsConsoles + Anvil.App/Controls/LiveDataSettingsConsoles + Anvil.App/Controls/RadarSettingsConsoles + Anvil.App/Controls/RingsSettingsConsoles + Anvil.App/Controls/SettingsSearch + Anvil.App/Controls/StorageManagers + Anvil.App/Controls/StorageSettingsConsoles | 84 | 5233 | never | first pass |
 | 8 | Anvil.App/Map | 23 | 5014 | never | first pass |
-| 9 | Anvil.App/Converters + Anvil.App/Diagnostics + Anvil.App/Dialogs + Anvil.App/Layout + Anvil.App/Services + Anvil.App/Windowing | 34 | 3256 | never | first pass |
+| 9 | Anvil.App/Converters + Anvil.App/Diagnostics + Anvil.App/Dialogs + Anvil.App/Layout + Anvil.App/Services + Anvil.App/Windowing | 34 | 3256 | P01 (2026-12-09) | done (line count as of the map) |
 | 10 | Anvil.Core/Models | 101 | 8512 | never | first pass |
 | 11 | Anvil.Core/Services/Map | 24 | 3598 | never | first pass |
 | 12 | Anvil.Core/Services/Radar (root files ArchiveVolumeLister..Level2Format) | 12 | 3324 | never | first pass |

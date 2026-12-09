@@ -6,9 +6,9 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Anvil.Models;
-using static Anvil.NativeWindowInterop;
+using static Anvil.Windowing.NativeWindowInterop;
 
-namespace Anvil
+namespace Anvil.Windowing
 {
 	// APP-WIDE WINDOWS (removable feature: see Controls/Windows/ + the manager.Register calls in MainWindow).
 	//
@@ -29,13 +29,12 @@ namespace Anvil
 	// headerless (the window's own content supplies the title; the native caption supplies the buttons).
 	//
 	// Note: ORDINARY WINDOWS (2026-11-19, the user's call): a panel is a plain window: MINIMIZE + MAXIMIZE + CLOSE,
-	// movable, resizable, a taskbar/Alt-Tab entry. The title-bar PIN and LOCK toggles (and the move/size-blocking
-	// window subclass + the "locked panels follow the main window" pass behind them) were REMOVED outright.
+	// movable, resizable, a taskbar/Alt-Tab entry. No pinning or locking.
 	//
 	// Important: ALWAYS OWNED BY THE MAIN WINDOW: "above Anvil", NOT topmost. Every panel is a Win32 OWNED window of the
 	// main window (NativeWindowInterop.SetOwner): it always stacks above Anvil and moves through the z-order WITH
-	// it, so another app covers both, and minimizing Anvil takes the panels with it. This is what used to be
-	// "pinned"; it is no longer optional because Anvil runs MAXIMIZED: an un-owned panel fell behind the map the
+	// it, so another app covers both, and minimizing Anvil takes the panels with it. It is not optional because
+	// Anvil runs MAXIMIZED: an un-owned panel fell behind the map the
 	// moment you clicked it (e.g. to see a setting draw live). IsAlwaysOnTop is never set (it floated panels over
 	// every app and the desktop).
 	//
@@ -57,9 +56,9 @@ namespace Anvil
 	// Important: MONITOR MODE: everything above is the SINGLE-monitor design (MapViewModel.MonitorMode; only Single is
 	// built). The manager reads the mode at the three points where Multi would differ, each marked
 	// "MONITOR MODE (multi: TODO)" and each running Single's rule for Multi today:
-	//   1. OWNERSHIP    (ApplyOwner)           - Single: always owned by the main window.
-	//   2. PLACEMENT    (TryGetReferenceArea)  - Single: measured off the main window's client area.
-	//   3. CHROME       (OpenWindow)           - Single: minimize + maximize + close, taskbar button, never topmost.
+	// - Ownership (ApplyOwner): in Single, always owned by the main window.
+	// - Placement (TryGetReferenceArea): in Single, measured off the main window's client area.
+	// - Chrome (OpenWindow): in Single, minimize, maximize and close, a taskbar button, never topmost.
 	// Building Multi = fill in those three branches (and whatever new ones it finds), then enable the mode.
 	// (Multi will likely want panels UN-owned, so one can live on a second screen while Anvil is minimized.)
 
@@ -104,9 +103,9 @@ namespace Anvil
 		// it for the user clicking the OS caption's Close and re-fire the Close action.
 		private readonly HashSet<string> _closingProgrammatically = new();
 
-		private readonly Microsoft.Extensions.Logging.ILogger<WindowManager> _logger;
+		private readonly ILogger<WindowManager> _logger;
 
-		public WindowManager(Microsoft.Extensions.Logging.ILogger<WindowManager> logger) => _logger = logger;
+		public WindowManager(ILogger<WindowManager> logger) => _logger = logger;
 
 		/// <summary>A panel window drew its first frame after opening (its id). See OPEN TIMING.</summary>
 		public event EventHandler<string>? WindowShown;
@@ -322,7 +321,7 @@ namespace Anvil
 			{
 				// Important: A TASKBAR + ALT-TAB ENTRY, and it is what makes minimize (below) safe: a minimized panel is
 				// found again from its taskbar button.
-				// Important:Important: IsShownInSwitchers ALONE IS NOT ENOUGH for an OWNED window (every panel is one): an owned window
+				// Important: IsShownInSwitchers ALONE IS NOT ENOUGH for an OWNED window (every panel is one): an owned window
 				// never gets a taskbar button, and minimizing a window with no button collapses it into a small title
 				// bar parked at the bottom-left of the screen (over the radar controls) instead of going to the
 				// taskbar. WS_EX_APPWINDOW forces the button; it has to land before the first show (Activate).

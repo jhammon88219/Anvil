@@ -6,7 +6,7 @@ using System.Text;
 using System.Threading;
 using Anvil.Services;
 
-namespace Anvil
+namespace Anvil.Diagnostics
 {
 	/// <summary>
 	/// A crash log written straight to disk, beside the normal logs (crash-YYYYMMDD.txt). The normal log writes in the

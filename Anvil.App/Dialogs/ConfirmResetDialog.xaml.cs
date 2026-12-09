@@ -15,7 +15,7 @@ namespace Anvil.Dialogs
 		{
 			InitializeComponent();
 			Title = title;
-			BodyText.Text = body;
+			ConfirmResetDialogBody.Text = body;
 			PrimaryButtonText = action;
 		}
 

@@ -30,6 +30,7 @@ using Anvil.Services;
 using Anvil.ViewModels;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
+using Anvil.Diagnostics;
 using NativeMapStyle = NativeMaps.Core.Styles.MapStyle;
 using NativeMapView = NativeMaps.WinUI.MapView;
 

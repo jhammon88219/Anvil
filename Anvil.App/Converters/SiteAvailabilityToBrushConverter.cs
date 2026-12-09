@@ -12,9 +12,9 @@ namespace Anvil.Converters
 	/// </summary>
 	/// <remarks>
 	/// Important: FIXED COLOURS, NOT THEME BRUSHES - availability is DATA, and by the membership rule (docs/theming.md)
-	/// a colour that tells you what something IS is never the theme's. These are the SAME three values the
-	/// on-map site key's availability square uses (radar-sites.js, literals for the same reason), so a dot in a
-	/// list and the marker on the map cannot disagree about what a colour means.
+	/// a colour that tells you what something IS is never the theme's. The green and red are the app's shared
+	/// status values (the Activity rows and the Atlas use the same literals), so a status dot means the same
+	/// thing everywhere.
 	///
 	/// Important: A converter has no element, so it can never resolve a theme brush correctly (the old version resolved
 	/// SystemFillColorSuccessBrush through Application.Current.Resources and drew the OS theme's dots over the

@@ -25,7 +25,7 @@
      plain layout.
      Note: the load-time estimate is a STAND-IN (the draft's constants) until real loads are measured.
      Note: storm-report dots and ticks (in the mock-up) are NOT built yet: they need the reports fetched per day.
-     ViewModel is set BEFORE InitializeComponent (x:Bind). -->
+     Draft is set BEFORE InitializeComponent (x:Bind). -->
 <ContentDialog x:Class="Anvil.Dialogs.PastCastTimeframeDialog"
                xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -63,11 +63,11 @@
              option B"). ONE template: a cell is a Button holding one layer per look, and each layer shows only for the
              cell's own look (PastCastTimeframeDay.Look). The cells are never rebuilt while the month is shown, so the
              look changes in place as the pointer moves.
-               Solid      the picked day, or a day of the range           accent fill, text on accent
-               Fading     the range, while a new start is pointed at      accent fill, faint
-               Preview    the range a click on the pointed day would make  accent fill faint, dashed accent edge
-               NewStart   the pointed day, where a click starts anew      2 px accent edge
-               Out        greyed: out of reach or outside the archive     dim text (OutPointed adds a dashed grey edge)
+             - Solid: the picked day, or a day of the range. Accent fill, text on accent.
+             - Fading: the range, while a new start is pointed at. Faint accent fill.
+             - Preview: the range a click on the pointed day would make. Faint accent fill, dashed accent edge.
+             - NewStart: the pointed day, where a click starts anew. A 2 px accent edge.
+             - Out: greyed, out of reach or outside the archive. Dim text (OutPointed adds a dashed grey edge).
              Important: greyed days are NOT disabled. A disabled Button gets no pointer events, and the hint has to say why
              the pointed day can't be picked; the draft ignores their clicks instead. -->
         <Style x:Key="PastCastTimeframeDialogCellStyle" TargetType="Button">
@@ -121,7 +121,11 @@
         </DataTemplate>
         <!-- Times: AM and PM each have their OWN colour (the user's call, 2026-12-07) so the turn at noon and at midnight
              stands out: AM in the caution amber, PM in light lavender (PastCastTimeframeDialogPmBrush). Two runs, AmText
-             and PmText; one is always empty, so no colour is picked in code. On a 24-hour clock both are empty. -->
+             and PmText; one is always empty, so no colour is picked in code. On a 24-hour clock both are empty.
+             PastCastTimeframeDialogStartTime is THE clock text: the Start list, the strip's hour labels and its two time
+             labels all present a PastCastClockTime through it. The End list and the readout spell the runs inline,
+             because they add more runs to the same line. -->
+        <!-- The template's TextBlock sets no size or colour, so each host's FontSize and Foreground flow in. -->
         <DataTemplate x:Key="PastCastTimeframeDialogStartTime" x:DataType="vm:PastCastClockTime">
             <TextBlock Typography.NumeralAlignment="Tabular">
                 <Run Text="{x:Bind Time}"/><Run Text="{x:Bind AmText}" Foreground="{ThemeResource SystemFillColorCautionBrush}"/><Run Text="{x:Bind PmText}" Foreground="{ThemeResource PastCastTimeframeDialogPmBrush}"/>
@@ -137,10 +141,8 @@
             <Border BorderThickness="1,0,0,0" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"/>
         </DataTemplate>
         <DataTemplate x:Key="PastCastTimeframeDialogStripLabel" x:DataType="vm:PastCastStripMark">
-            <TextBlock Margin="3,0,0,0" FontSize="{StaticResource CaptionFontSize}" TextWrapping="NoWrap" Typography.NumeralAlignment="Tabular"
-                       Foreground="{ThemeResource TextFillColorTertiaryBrush}">
-                <Run Text="{x:Bind Clock.Time}"/><Run Text="{x:Bind Clock.AmText}" Foreground="{ThemeResource SystemFillColorCautionBrush}"/><Run Text="{x:Bind Clock.PmText}" Foreground="{ThemeResource PastCastTimeframeDialogPmBrush}"/>
-            </TextBlock>
+            <ContentPresenter Margin="3,0,0,0" FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                              Content="{x:Bind Clock}" ContentTemplate="{StaticResource PastCastTimeframeDialogStartTime}"/>
         </DataTemplate>
 
         <!-- The strip's three grab parts (the window's middle and its two handles): focusable ContentControls so they take
@@ -184,7 +186,7 @@
             <Setter Property="Fill" Value="{ThemeResource SolidBackgroundFillColorBaseBrush}"/>
         </Style>
         <!-- A time label over the strip: a line runs under it and drops into its handle (the drop is its own Rectangle).
-             Important: PlaceStrip reads the same width (ChipWidth in code). -->
+             Important: PlaceStrip reads this resource from code, so the width lives here only. -->
         <x:Double x:Key="PastCastTimeframeDialogChipWidth">96</x:Double>
         <Style x:Key="PastCastTimeframeDialogChipStyle" TargetType="Border">
             <Setter Property="Width" Value="{StaticResource PastCastTimeframeDialogChipWidth}"/>
@@ -385,15 +387,13 @@
             <Canvas x:Name="PastCastTimeframeDialogStripChips" Height="28">
                 <Border x:Name="PastCastTimeframeDialogStripStartChip" Style="{StaticResource PastCastTimeframeDialogChipStyle}"
                         Canvas.Top="4" Padding="0,0,6,0">
-                    <TextBlock HorizontalAlignment="Right" Style="{StaticResource CaptionTextStyle}" Typography.NumeralAlignment="Tabular">
-                        <Run Text="{x:Bind Draft.StartClock.Time, Mode=OneWay}"/><Run Text="{x:Bind Draft.StartClock.AmText, Mode=OneWay}" Foreground="{ThemeResource SystemFillColorCautionBrush}"/><Run Text="{x:Bind Draft.StartClock.PmText, Mode=OneWay}" Foreground="{ThemeResource PastCastTimeframeDialogPmBrush}"/>
-                    </TextBlock>
+                    <ContentPresenter HorizontalAlignment="Right" FontSize="{StaticResource CaptionFontSize}" LineHeight="{StaticResource CaptionLineHeight}"
+                                      Content="{x:Bind Draft.StartClock, Mode=OneWay}" ContentTemplate="{StaticResource PastCastTimeframeDialogStartTime}"/>
                 </Border>
                 <Border x:Name="PastCastTimeframeDialogStripEndChip" Style="{StaticResource PastCastTimeframeDialogChipStyle}"
                         Canvas.Top="4" Padding="6,0,0,0">
-                    <TextBlock HorizontalAlignment="Left" Style="{StaticResource CaptionTextStyle}" Typography.NumeralAlignment="Tabular">
-                        <Run Text="{x:Bind Draft.EndClock.Time, Mode=OneWay}"/><Run Text="{x:Bind Draft.EndClock.AmText, Mode=OneWay}" Foreground="{ThemeResource SystemFillColorCautionBrush}"/><Run Text="{x:Bind Draft.EndClock.PmText, Mode=OneWay}" Foreground="{ThemeResource PastCastTimeframeDialogPmBrush}"/>
-                    </TextBlock>
+                    <ContentPresenter HorizontalAlignment="Left" FontSize="{StaticResource CaptionFontSize}" LineHeight="{StaticResource CaptionLineHeight}"
+                                      Content="{x:Bind Draft.EndClock, Mode=OneWay}" ContentTemplate="{StaticResource PastCastTimeframeDialogStartTime}"/>
                 </Border>
                 <Rectangle x:Name="PastCastTimeframeDialogStripStartDrop" Style="{StaticResource PastCastTimeframeDialogDropStyle}" Canvas.Top="23"/>
                 <Rectangle x:Name="PastCastTimeframeDialogStripEndDrop" Style="{StaticResource PastCastTimeframeDialogDropStyle}" Canvas.Top="23"/>

@@ -27,7 +27,7 @@ namespace Anvil.Services
 	/// </remarks>
 	public sealed class ThemeProvider : IThemeProvider
 	{
-		// Important:Important: A THEME AND ITS BASEMAP ARE A NAMED PAIR, ONE TO ONE. Light takes Data Viz Light, Dark takes
+		// Important: A THEME AND ITS BASEMAP ARE A NAMED PAIR, ONE TO ONE. Light takes Data Viz Light, Dark takes
 		// Data Viz Black, and a future AnvilGray takes Data Viz Grayscale - an identity does not borrow
 		// another identity's map. So when a theme is too bright or too dark, the fix is that theme's OWN
 		// style file, never a re-point at someone else's.

@@ -246,7 +246,7 @@
             <RowDefinition Height="Auto"/> <!-- overlay bar (collapses when hidden) -->
         </Grid.RowDefinitions>
 
-        <!-- Important:Important: THE CAST SHADOW HANGS OUTSIDE THE SURFACE ON A NEGATIVE MARGIN AND RESERVES NO LAYOUT,
+        <!-- Important: THE CAST SHADOW HANGS OUTSIDE THE SURFACE ON A NEGATIVE MARGIN AND RESERVES NO LAYOUT,
              exactly like the side bands below. It shipped in the TAB'S ROW instead, reasoned as "with
              ShowTab=False that row collapses to the band's height, so the shadow reserves its own space
              over the map" - which is only true when the thing standing above the surface is the tab IN

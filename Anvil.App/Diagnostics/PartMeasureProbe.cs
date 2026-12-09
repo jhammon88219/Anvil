@@ -2,7 +2,7 @@ using System;
 using System.Diagnostics;
 using Windows.Foundation;
 
-namespace Anvil
+namespace Anvil.Diagnostics
 {
 	/// <summary>
 	/// DEV-ONLY: times a control's FIRST layout and logs it as radar diag "ui part.measure" (pane-build hunt,

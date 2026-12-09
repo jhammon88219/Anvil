@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Anvil.ViewModels;
+using Anvil.Diagnostics;
 
 namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 {

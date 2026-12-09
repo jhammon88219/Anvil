@@ -33,7 +33,7 @@ namespace Anvil.Services
 		// comes from NOAA's ArcGIS SPC_firewx MapServer as a per-layer GeoJSON query.
 		// Each day is a group layer. outSR=4326 forces WGS84 lon/lat for MapLibre.
 		//
-		// Important:Important: THE SUB-LAYER ORDER FLIPS AFTER DAY 2, and reading it wrong is silent - you get real
+		// Important: THE SUB-LAYER ORDER FLIPS AFTER DAY 2, and reading it wrong is silent - you get real
 		// polygons for the wrong product. Days 1-2 are [outlook, dry thunderstorm], so the outlook is
 		// the FIRST sub-layer (1, 4). Days 3-8 are [dry thunderstorm, winds and low humidity], so the
 		// outlook is the SECOND (8, 11, 14, 17, 20, 23). This list read 7, 10, 13, ... until 2026-09

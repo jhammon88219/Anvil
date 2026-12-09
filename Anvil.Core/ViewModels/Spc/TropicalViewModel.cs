@@ -239,7 +239,7 @@ namespace Anvil.ViewModels
 		private async Task EnsureAsync(bool refresh)
 		{
 			if (!_isMapReady || DesiredKey() is not { } key) { return; }
-			// Important:Important: DEDUPE BEFORE TAKING A TOKEN, AND NEVER TOUCH _applyToken ON A CALL THAT BAILS.
+			// Important: DEDUPE BEFORE TAKING A TOKEN, AND NEVER TOUCH _applyToken ON A CALL THAT BAILS.
 			if (Equals(_inFlightKey, key)) { return; }
 			if (!refresh && Equals(_loadedKey, key)) { return; }
 

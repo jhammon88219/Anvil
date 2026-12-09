@@ -7,9 +7,8 @@ namespace Anvil.Layout
 	/// <summary>
 	/// Lays its children out left-to-right as EQUAL cells that tile the available width edge-to-edge - WinUI 3
 	/// has no built-in UniformGrid, and a horizontal StackPanel sizes to content. Used as the ItemsPanel for
-	/// every segmented strip in the app (the radar scrubber),
-	/// so N cells always split the track evenly and restretch on resize. Height matches the tallest child (the
-	/// cells are uniform, so any of them).
+	/// every segmented strip in the app (the radar scrubber), so N cells always split the track evenly and
+	/// restretch on resize. Height matches the tallest child (the cells are uniform, so any of them).
 	///
 	/// Important: Domain-free on purpose: it knows nothing about frames, products or readiness - only "divide this
 	/// width into N cells". WHICH cells are lit is entirely view-model state (see

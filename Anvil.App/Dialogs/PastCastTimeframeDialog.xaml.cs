@@ -12,16 +12,13 @@ using Anvil.ViewModels;
 
 namespace Anvil.Dialogs
 {
-	/// <summary>What the Timeframe window's Load did: nothing, a radar timeframe for the caller to load, or a Reports only range.</summary>
-	public enum PastCastTimeframeLoad { None, Radar, ReportsOnly }
-
 	/// <summary>The PastCast Timeframe window (see the XAML header): edits a <see cref="PastCastTimeframeDraft"/> and, on
 	/// Load, writes it to the radar's pickers. The load itself is the caller's next step, so this window closes first and
 	/// the loading screen has the map to itself.</summary>
 	public sealed partial class PastCastTimeframeDialog : ContentDialog
 	{
-		// The time labels' width: the XAML's PastCastTimeframeDialogChipWidth (kept equal by hand).
-		private const double ChipWidth = 96;
+		// The time labels' width, read from the XAML's PastCastTimeframeDialogChipWidth so the two can't differ.
+		private readonly double _chipWidth;
 
 		// The track's border: the chip row is that much wider than the parts canvas on each side.
 		private const double TrackBorder = 1;
@@ -37,6 +34,7 @@ namespace Anvil.Dialogs
 		{
 			Draft = draft; // before InitializeComponent, or x:Bind silently breaks
 			InitializeComponent();
+			_chipWidth = (double)Resources["PastCastTimeframeDialogChipWidth"];
 			// Note: handledEventsToo, so a press the parts' content marks handled still reaches the track. The parts are
 			// ContentControls, not Buttons: a Button captures the pointer on press and the track's capture then fails.
 			PastCastTimeframeDialogStripTrack.AddHandler(PointerPressedEvent, new PointerEventHandler(OnStripPointerPressed), true);
@@ -55,50 +53,16 @@ namespace Anvil.Dialogs
 		/// <summary>Su Mo Tu ... in the user's language, for the calendar's head.</summary>
 		public IReadOnlyList<string> Weekdays { get; } = CultureInfo.CurrentCulture.DateTimeFormat.ShortestDayNames;
 
-		/// <summary>Opens the window on what PastCast holds now (a Reports only range, or the radar's timeframe).
-		/// <paramref name="showReportsOnly"/> presets the Show switch (the pane's mode chip opens it on the other mode).
-		/// <para><see cref="PastCastTimeframeLoad.Radar"/>: Load was pressed on a radar timeframe that needs loading; it was
-		/// written to the radar's pickers and the caller runs the load. <see cref="PastCastTimeframeLoad.ReportsOnly"/>: a
-		/// Reports only range was loaded here (no radar involved). <see cref="PastCastTimeframeLoad.None"/>: Cancel, or Load
-		/// on exactly what is already on the map (an archive day never changes, so there is nothing to fetch).</para></summary>
-		/// <param name="radarWindow">"Load radar here" on a storm report's card: open on this radar window instead (Show on
-		/// Radar + reports, the window's local day and start).</param>
+		/// <summary>Opens the window on what PastCast holds now and, on Load, loads into the map
+		/// (<see cref="PastCastTimeframeDraft.ForMap"/> and <see cref="PastCastTimeframeDraft.LoadInto"/> hold the rules).
+		/// Cancel gives <see cref="PastCastTimeframeLoad.None"/>.</summary>
 		public static async Task<PastCastTimeframeLoad> ShowAsync(UIElement anchor, MapViewModel map, bool? showReportsOnly = null,
 			(DateTimeOffset StartUtc, int DurationIndex)? radarWindow = null)
 		{
-			var radar = map.Radar;
-			var draft = PastCastTimeframeDraft.From(radar);
-			// A held range (alone, or kept under radar) is preset so the switch to Reports only shows it.
-			if (map.PastCast.RangeFirstDay is { } first && map.PastCast.RangeLastDay is { } last)
-			{
-				var (day, start, length) = (draft.Date, draft.StartMinutes, draft.DurationIndex);
-				draft.PresetRange(first, last);
-				// Radar loaded over the range: the window still opens on the radar's own day.
-				if (!map.PastCast.IsReportsOnly) draft.PresetRadarWindow(day, start, length);
-				else draft.PresetShow(true);
-			}
-			if (showReportsOnly is { } preset) draft.PresetShow(preset);
-			if (radarWindow is { } window)
-			{
-				var local = window.StartUtc.ToLocalTime();
-				draft.PresetRadarWindow(new DateOnly(local.Year, local.Month, local.Day), local.Hour * 60 + local.Minute, window.DurationIndex);
-			}
-
+			var draft = PastCastTimeframeDraft.ForMap(map, showReportsOnly, radarWindow);
 			var dialog = new PastCastTimeframeDialog(draft) { XamlRoot = anchor.XamlRoot };
 			if (await dialog.ShowAsync() != ContentDialogResult.Primary) return PastCastTimeframeLoad.None;
-
-			if (draft.IsReportsOnly)
-			{
-				if (map.PastCast.FirstDay == draft.RangeFirst && map.PastCast.LastDay == draft.RangeLast) return PastCastTimeframeLoad.None;
-				map.LoadReportsOnly(draft.RangeFirst, draft.RangeLast);
-				return PastCastTimeframeLoad.ReportsOnly;
-			}
-
-			var alreadyOnMap = draft.Matches(radar) && radar.HasLoadedReplayWindow
-				&& !radar.IsReplaySelectionDirty && !radar.HasReplayError;
-			if (alreadyOnMap) return PastCastTimeframeLoad.None;
-			draft.ApplyTo(radar);
-			return PastCastTimeframeLoad.Radar;
+			return draft.LoadInto(map);
 		}
 
 		// ===== x:Bind functions =====
@@ -130,8 +94,8 @@ namespace Anvil.Dialogs
 
 		// ===== The strip's moving parts: PLACED here (computed geometry), declared in the XAML =====
 		// Note: positions come from the draft's shares of the strip times the strip's width; nothing else can say where a
-		// handle goes, so this is code. The length rides centred above the window. The time labels point outward (start to the left of its handle, end to the right) and
-		// are pushed back inside at the strip's ends.
+		// handle goes, so this is code. The length rides centred above the window. The time labels point outward (start
+		// to the left of its handle, end to the right) and are pushed back inside at the strip's ends.
 
 		private void OnDraftChanged(object? sender, PropertyChangedEventArgs e)
 		{
@@ -161,8 +125,8 @@ namespace Anvil.Dialogs
 			var row = w + 2 * TrackBorder;
 			var c0 = x0 + TrackBorder;
 			var c1 = x1 + TrackBorder;
-			var startLeft = Math.Clamp(c0 - ChipWidth, 0, Math.Max(0, row - 2 * ChipWidth));
-			var endLeft = Math.Clamp(c1, startLeft + ChipWidth, Math.Max(startLeft + ChipWidth, row - ChipWidth));
+			var startLeft = Math.Clamp(c0 - _chipWidth, 0, Math.Max(0, row - 2 * _chipWidth));
+			var endLeft = Math.Clamp(c1, startLeft + _chipWidth, Math.Max(startLeft + _chipWidth, row - _chipWidth));
 			Canvas.SetLeft(PastCastTimeframeDialogStripStartChip, startLeft);
 			Canvas.SetLeft(PastCastTimeframeDialogStripEndChip, endLeft);
 			Canvas.SetLeft(PastCastTimeframeDialogStripStartDrop, c0);

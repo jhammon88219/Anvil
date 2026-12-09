@@ -32,7 +32,7 @@ namespace Anvil.Controls.Primitives
 			ApplyChrome();
 			ApplySurface();
 
-			// Important:Important: RE-APPLY THE FACE ONCE THE TEMPLATE EXISTS, AND THIS IS NOT BELT-AND-BRACES.
+			// Important: RE-APPLY THE FACE ONCE THE TEMPLATE EXISTS, AND THIS IS NOT BELT-AND-BRACES.
 			// SurfaceStates lives inside TabButton's ControlTemplate, and a Button's template is applied
 			// on its first MEASURE - not in its constructor. VisualStateManager.GoToState is a silent
 			// no-op until then (it returns false and nothing is written), so every ApplySurface that runs
@@ -155,7 +155,7 @@ namespace Anvil.Controls.Primitives
 		/// show; on a top-edge pane notch it is the reverse - up to hide, down to show.
 		/// </summary>
 		/// <remarks>
-		/// Important:Important: IT TAKES <see cref="Edge"/> AND MUST KEEP TAKING IT. It was briefly made edge-blind ("up = show,
+		/// Important: IT TAKES <see cref="Edge"/> AND MUST KEEP TAKING IT. It was briefly made edge-blind ("up = show,
 		/// down = hide, everywhere") after "up means show" was said about the BOTTOM tabs and read as a
 		/// universal rule. On a notch hanging from the top of a pane that put a DOWN arrow on an open notch
 		/// whose click collapses it UPWARD - every notch pointing the opposite way at the opposite time. The

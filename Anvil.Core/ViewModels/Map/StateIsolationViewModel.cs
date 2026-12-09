@@ -325,7 +325,7 @@ namespace Anvil.ViewModels
 			if (_isConusIsolated) { await _mapService.SetConusIsolationAsync(true); } // restored, or picked pre-ready
 			if (_isArmed) { await _mapService.SetStateIsolationAsync(true); }
 
-			// Important:Important: REPLAY THE ISOLATED STATE TOO. Every command here is dropped while the page is not ready
+			// Important: REPLAY THE ISOLATED STATE TOO. Every command here is dropped while the page is not ready
 			// (see the _isMapReady guards), so ANY state this VM holds must be re-applied when it becomes
 			// ready - and this one was missing, which is a silent, INTERMITTENT "nothing happened".
 			// Important: It only became reachable when isolation MOVED to the map controls strip: the strip is on
