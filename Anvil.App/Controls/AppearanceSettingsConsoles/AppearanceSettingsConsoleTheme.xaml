@@ -18,7 +18,7 @@
      ⚠️ The Basemap pick is PERSISTED (AppSettings.BasemapStyleId, "" = the theme's) — MapViewModel.SelectedStyle.
      ⚠️ BACKDROP (2026-12-04): the Windows rows, then a FOOTER placeholder for custom backdrops (a later feature; never selectable).
      It goes behind the map only and shows through the map's water, which is see-through while a backdrop is on
-     (Models/Theme/BackdropChoice; MainWindow.NativeMap.cs NativeStyleFor).
+     (Models/Theme/BackdropChoice; Map/MapBasemap.cs Theme).
      WATER TINT (2026-12-06, mock-up "Anvil theme + backdrop picker", WaterTint artboard): shown only while a backdrop is
      picked; how much of the theme's water color covers the backdrop (IThemeService.WaterTint), live while dragging.
      The Backdrop hint turns into a caution while Windows' transparency effects are off (IThemeService.BackdropHint).

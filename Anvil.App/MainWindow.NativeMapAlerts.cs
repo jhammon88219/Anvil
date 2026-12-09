@@ -260,32 +260,8 @@ namespace Anvil
 			}
 		}
 
-		// The basemap theme with Anvil's overlays appended after it, bottom to top: tropical zones, the SPC outlook and
-		// discussions (big areas), the alerts, the damage surveys, the storm cells, then the state isolation's hover, mask and outline, which cover
-		// everything, the storm report dots over even those, and the radar-site keys on top of all (each family's
-		// MainWindow.NativeMap*.cs has its layers).
-		// The model field's image goes INTO the basemap, just under its first boundary layer (model-field.js's place), and
-		// the radar's just over it (radar.js beforeId).
-		private NativeMapStyle ComposeNativeStyle()
-		{
-			var theme = NativeStyleFor(ViewModel.SelectedStyle);
-			var boundaries = theme.Layers.ToList().FindIndex(l => l.Id.StartsWith("boundaries", StringComparison.Ordinal));
-			var basemapLayers = theme.Layers.ToList();
-			basemapLayers.InsertRange(boundaries < 0 ? basemapLayers.Count : boundaries, NativeRadarLayers().Prepend(NativeModelFieldLayer()));
-			var basemap = new NativeMapStyle(theme.Name, basemapLayers);
-			var overlays = NativeTropicalLayers()
-				.Concat(NativeOutlookLayers())
-				.Concat(NativeDiscussionLayers())
-				.Concat(_nativeAlerts.SelectMany(o => o.Layers()))
-				.Concat(NativeDamageSurveyLayers())
-				.Concat(NativeStormCellLayers())
-				.Concat(NativeScopeLayers())
-				.Concat(NativeCountyLayers())
-				.Concat(NativeStateLayers(basemap))
-				.Concat(NativeStormReportLayers())
-				.Concat(NativeSiteKeyLayers())
-				.ToList();
-			return new NativeMapStyle(basemap.Name, basemap.Layers.Concat(overlays));
-		}
+		// Every alert overlay's layers, bottom to top (watches under warnings). Their place among the other overlays is
+		// MapOverlayStack's.
+		private IEnumerable<StyleLayer> NativeAlertLayers() => _nativeAlerts.SelectMany(o => o.Layers());
 	}
 }

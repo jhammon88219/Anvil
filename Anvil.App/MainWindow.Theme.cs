@@ -33,7 +33,7 @@ namespace Anvil
 		}
 
 		// A new backdrop pick or Water tint: WaterBackdropHost follows the pick by itself (its binding in MainWindow.xaml);
-		// the map's water turns see-through with a backdrop, at the tint, and solid without one (NativeStyleFor). Nothing
+		// the map's water turns see-through with a backdrop, at the tint, and solid without one (MapBasemap.Theme). Nothing
 		// else is needed: NativeMaps draws into a compositor surface, which a backdrop shows through at any time (its
 		// MapSurface says why).
 		private void OnThemeServiceChanged(object? sender, PropertyChangedEventArgs e)

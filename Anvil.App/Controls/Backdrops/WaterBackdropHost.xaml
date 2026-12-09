@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- WaterBackdropHost: THE BACKDROP behind the map (Settings, Appearance, Backdrop), as elements UNDER the map instead of
      the window's own backdrop. It shows through the map's water, which turns see-through while a backdrop is on
-     (MainWindow.NativeMap.cs NativeStyleFor).
+     (Map/MapBasemap.cs Theme).
 
        Kind None:      every element hidden; RootGrid's ground is under the map, whose water is solid then
        Kind Mica:      SystemBackdropElementMica shows, the others are hidden

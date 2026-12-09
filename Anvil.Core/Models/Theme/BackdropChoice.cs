@@ -18,7 +18,7 @@ namespace Anvil.Models
 	/// <remarks>
 	/// ⚠️ ONE SURFACE for now (the user's call, 2026-12-04): the main window, behind the map. The backdrop IS
 	/// the water: with one picked, the map's ocean and lakes turn see-through (tinted by the theme's water colour) and
-	/// show it; with None the water is solid (MainWindow.NativeMap.cs NativeStyleFor).
+	/// show it; with None the water is solid (Anvil.App Map/MapBasemap.cs Theme).
 	/// ⚠️ A backdrop has no light or dark of its own. Windows draws it from the theme on the window's content, which is
 	/// the DRAWN theme (see <see cref="ThemeChoice"/>), so a System flip carries the backdrop with it.
 	/// Custom backdrops are a later feature; the picker shows a greyed placeholder row for them.
