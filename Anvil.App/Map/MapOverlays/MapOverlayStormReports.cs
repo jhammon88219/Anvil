@@ -10,7 +10,7 @@
 //
 // - WHEN: the file is read on view load and whenever DataUrl is raised (a new day, or a live refresh rewriting it). The
 //   ticks, the mode and the opacity re-style live. All three layers are always present; an unticked type gets a filter
-//   that matches nothing, so a tick only re-filters in place (no blink), as MainWindow.NativeMapDiscussions.cs does.
+//   that matches nothing, so a tick only re-filters in place (no blink), as MapOverlayDiscussions does.
 // - CLICK (MapOverlayStack, where every other overlay yields to a dot): the topmost dot under the click opens its card.
 //   The list's row click flies there and opens the same card (storm-reports.js focus).
 // - The card closes when the day changes, since its report may be gone.

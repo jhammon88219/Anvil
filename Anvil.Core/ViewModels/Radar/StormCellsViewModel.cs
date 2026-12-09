@@ -362,7 +362,7 @@ namespace Anvil.ViewModels
 			await _mapService.ClearStormCellsAsync();
 		}
 
-		// ── NATIVE-MAP (bolt-on) hooks: what MainWindow.NativeMapStormCells.cs needs to draw the same scan ──
+		// NATIVE-MAP hooks: what MapOverlayStormCells needs to draw the same scan.
 
 		// What DisplayedScan was last raised for, so a frame that keeps the same scan raises nothing.
 		private (IReadOnlyList<StormCellScan> Scans, int Index) _raisedScan = (Array.Empty<StormCellScan>(), -1);

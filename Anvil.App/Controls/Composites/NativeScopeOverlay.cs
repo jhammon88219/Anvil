@@ -4,7 +4,7 @@ namespace Anvil.Controls.Composites
 {
 	/// <summary>
 	/// NATIVE-MAP (bolt-on): what the native map's range-ring handle and range-ruler handles show (NativeMapHost.xaml's
-	/// overlay), set by MainWindow.NativeMapScope.cs. Data only: where each handle is, its words, and its colours (the
+	/// overlay), set by MapOverlayScope. Data only: where each handle is, its words, and its colours (the
 	/// ink can be the user's Settings colour, so it is a value, not a theme resource).
 	/// </summary>
 	public sealed class NativeScopeOverlay : ObservableObject

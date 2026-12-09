@@ -5,7 +5,7 @@ namespace Anvil.Services
 {
 	/// <summary>
 	/// NATIVE-MAP (bolt-on): what the map PAGE has been told about the SPC outlook (outlook.js), kept in C# so the native
-	/// map draws the same (MainWindow.NativeMapOutlook.cs). <see cref="MapService"/> updates it in the same calls that send
+	/// map draws the same (MapOverlayOutlook). <see cref="MapService"/> updates it in the same calls that send
 	/// the page showOutlook, clearOutlook, setOutlookOpacity, setOutlookHatching and showOutlookPrevious, so both outlook
 	/// sections (ForeCast and PastCast) feed both maps.
 	/// </summary>

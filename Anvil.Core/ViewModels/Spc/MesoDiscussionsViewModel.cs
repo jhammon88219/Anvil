@@ -195,7 +195,7 @@ namespace Anvil.ViewModels
 			Selected = Discussions[j];
 		}
 
-		/// <summary>A click on the map (MainWindow.NativeMapDiscussions.cs): read the discussion under it.</summary>
+		/// <summary>A click on the map (MapOverlayDiscussions): read the discussion under it.</summary>
 		public void SelectByKey(string key)
 		{
 			var row = Discussions.FirstOrDefault(d => d.Discussion.Key == key);
@@ -527,7 +527,7 @@ namespace Anvil.ViewModels
 			OnPropertyChanged(nameof(DataUrl));
 		}
 
-		// ── NATIVE-MAP (bolt-on): what the native map reads instead of being pushed (MainWindow.NativeMapDiscussions.cs) ──
+		// NATIVE-MAP: what the native map reads instead of being pushed (MapOverlayDiscussions).
 
 		private string _dataUrl = string.Empty;
 

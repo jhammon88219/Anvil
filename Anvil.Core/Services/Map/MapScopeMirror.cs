@@ -7,7 +7,7 @@ namespace Anvil.Services
 {
 	/// <summary>
 	/// NATIVE-MAP (bolt-on): what the map PAGE knows about the radar's range rings and range ruler (radar-scope.js,
-	/// radar-ruler.js), kept in C# so the native map draws the same (MainWindow.NativeMapScope.cs).
+	/// radar-ruler.js), kept in C# so the native map draws the same (MapOverlayScope).
 	/// </summary>
 	/// <remarks>
 	/// <para>

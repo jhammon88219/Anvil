@@ -1,4 +1,4 @@
-// ===== NATIVE-MAP (bolt-on) alerts, 2026-11-30 — part of MainWindow.NativeMap.cs's bolt-on, backed out with it =====
+// ===== WARNINGS AND WATCHES, NOWCAST AND PASTCAST (moved out of MainWindow 2026-12-09) =====
 //
 // NativeMaps draws the WARNINGS and WATCHES of both modes from the same cached files MapLibre fetches, each read straight
 // from disk into a GeoJsonSource of its own, with the looks of warnings.js and watches.js (past-alerts.js reuses both):
@@ -12,12 +12,13 @@
 //   PastCast  PastAlertService's warnings-* / watches-* file   read whenever the overlay's DataUrl changes (a loaded
 //                                                              window), drawn only while t0 <= displayed frame < t1
 //
-// • Layers are appended AFTER the basemap theme's (watches under warnings, as in MapLibre), so changing them never
+// - Layers are appended AFTER the basemap theme's (watches under warnings, as in MapLibre), so changing them never
 //   reloads the basemap. The ticks (ShowTornado...), the overall IsVisible and the Opacity slider re-style live.
-// • Filters are made ONCE (NowCast) or once per frame time (PastCast) and kept: MapView compares filters as objects, so
+// - Filters are made ONCE (NowCast) or once per frame time (PastCast) and kept: MapView compares filters as objects, so
 //   an opacity change rebuilds nothing, and a new frame time only re-filters the overlay's tiles in place (MapView restyles
 //   a cache whose layers didn't move, showing the old shapes until the new ones are ready, so playback doesn't blink).
-// • NOT YET: the fly-to flash, click popups, and drawing under the basemap's boundaries as MapLibre does.
+// - The file read gate is shared with the tropical overlay (MainWindow makes it): one cached file read at a time.
+// - NOT YET: the fly-to flash, click popups, and drawing under the basemap's boundaries as MapLibre does.
 
 using System;
 using System.Collections.Generic;
@@ -26,6 +27,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Anvil.Controls.Composites;
 using Anvil.Services;
 using Anvil.ViewModels;
 using Microsoft.Extensions.Logging;
@@ -35,10 +37,32 @@ using NativeMaps.Core.Styles.StyleLayers;
 using NativeMapStyle = NativeMaps.Core.Styles.MapStyle;
 using NativeMapView = NativeMaps.WinUI.MapView;
 
-namespace Anvil
+namespace Anvil.Map.MapOverlays
 {
-	public sealed partial class MainWindow
+	/// <summary>Warnings and watches, NowCast's and PastCast's. See the file header.</summary>
+	public sealed class MapOverlayAlerts : MapOverlay
 	{
+		private readonly MapViewModel _viewModel;
+		private readonly ISpcWatchService _spcWatchService;
+		private readonly IWarningService _warningService;
+		private readonly IPastAlertService _pastAlertService;
+		private readonly NativeMapHost _host;
+		private readonly ILogger _logger;
+
+		/// <param name="readGate">One cached file read at a time, shared with the tropical overlay.</param>
+		public MapOverlayAlerts(MapViewModel viewModel, ISpcWatchService spcWatchService, IWarningService warningService,
+			IPastAlertService pastAlertService, NativeMapHost host, SemaphoreSlim readGate, ILogger logger)
+		{
+			_viewModel = viewModel;
+			_spcWatchService = spcWatchService;
+			_warningService = warningService;
+			_pastAlertService = pastAlertService;
+			_host = host;
+			_read = readGate;
+			_logger = logger;
+			Init();
+		}
+
 		// What a kind of alert looks like. Kinds run bottom to top; each is named by the tick that shows it (TO, SV, FF for
 		// the flood row, MA) and lists the phenom codes it draws. One outline width = no tiers.
 		private sealed record NativeAlertLook(
@@ -168,20 +192,20 @@ namespace Anvil
 		}
 
 		// Bottom to top: watches under warnings, NowCast's then PastCast's (only one mode draws at a time).
-		private NativeAlertOverlay[] _nativeAlerts = [];
+		private NativeAlertOverlay[] _alerts = [];
 
 		// One file read at a time: each read takes its file as it is then, so the last one to run shows the newest data.
-		private readonly SemaphoreSlim _nativeAlertRead = new(1, 1);
+		private readonly SemaphoreSlim _read;
 
-		// Called once from InitNativeMap.
-		private void InitNativeAlerts()
+		// From the constructor.
+		private void Init()
 		{
-			var past = ViewModel.PastAlerts;
-			_nativeAlerts =
+			var past = _viewModel.PastAlerts;
+			_alerts =
 			[
-				new("anvil-watches", "anvil-watch", NativeWatchLook, ViewModel.Watches, nameof(WatchesViewModel.LastUpdated),
+				new("anvil-watches", "anvil-watch", NativeWatchLook, _viewModel.Watches, nameof(WatchesViewModel.LastUpdated),
 					() => Path.Combine(_spcWatchService.CacheDirectory, SpcWatchService.CacheFileName)),
-				new("anvil-warnings", "anvil-warning", NativeWarningLook, ViewModel.Warnings, nameof(WarningsViewModel.LastUpdated),
+				new("anvil-warnings", "anvil-warning", NativeWarningLook, _viewModel.Warnings, nameof(WarningsViewModel.LastUpdated),
 					() => Path.Combine(_warningService.CacheDirectory, WarningService.CacheFileName)),
 				new("anvil-past-watches", "anvil-past-watch", NativeWatchLook, past.Watches, nameof(PastPhenomOverlay.DataUrl),
 					() => PastAlertFile(past.Watches.DataUrl), () => past.FrameTime, () => past.ShowsWholeWindow),
@@ -189,22 +213,22 @@ namespace Anvil
 					() => PastAlertFile(past.Warnings.DataUrl), () => past.FrameTime, () => past.ShowsWholeWindow),
 			];
 
-			foreach (var overlay in _nativeAlerts)
+			foreach (var overlay in _alerts)
 			{
 				overlay.ViewModel.PropertyChanged += (_, e) =>
 				{
-					if (NativeMapHost.View is not { } view) return;
+					if (_host.View is null) return;
 					if (e.PropertyName == overlay.ReloadOn)
-						_ = ReadNativeAlertFileAsync(overlay);
+						_ = ReadFileAsync(overlay);
 					else if (IsAlertLookProperty(e.PropertyName))
-						view.MapStyle = ComposeNativeStyle();
+						RaiseChanged();
 				};
 			}
 			past.PropertyChanged += (_, e) =>
 			{
 				if (e.PropertyName is nameof(PastAlertsViewModel.FrameTime) or nameof(PastAlertsViewModel.ShowsWholeWindow)
-					&& NativeMapHost.View is { } view)
-					view.MapStyle = ComposeNativeStyle();
+					&& _host.View is not null)
+					RaiseChanged();
 			};
 		}
 
@@ -219,26 +243,25 @@ namespace Anvil
 				? Path.Combine(_pastAlertService.CacheDirectory, Path.GetFileName(uri.AbsolutePath))
 				: null;
 
-		// From OnNativeMapViewLoaded / Unloaded.
-		private async Task StartNativeAlertsAsync(NativeMapView view)
+		public override async Task StartAsync(NativeMapView view)
 		{
-			foreach (var overlay in _nativeAlerts)
+			foreach (var overlay in _alerts)
 				view.AddSource(overlay.SourceName, overlay.Source);
-			foreach (var overlay in _nativeAlerts)
-				await ReadNativeAlertFileAsync(overlay);
+			foreach (var overlay in _alerts)
+				await ReadFileAsync(overlay);
 		}
 
-		private void StopNativeAlerts(NativeMapView view)
+		public override void Stop(NativeMapView view)
 		{
-			foreach (var overlay in _nativeAlerts)
+			foreach (var overlay in _alerts)
 				view.RemoveSource(overlay.SourceName);
 		}
 
 		// No file (never fetched, or no replay loaded) = nothing to draw. A file that can't be read or parsed leaves the
 		// last shapes up: the next refresh or load tries again.
-		private async Task ReadNativeAlertFileAsync(NativeAlertOverlay overlay)
+		private async Task ReadFileAsync(NativeAlertOverlay overlay)
 		{
-			await _nativeAlertRead.WaitAsync();
+			await _read.WaitAsync();
 			try
 			{
 				if (overlay.FilePath is not { } path || !File.Exists(path))
@@ -256,12 +279,12 @@ namespace Anvil
 			}
 			finally
 			{
-				_nativeAlertRead.Release();
+				_read.Release();
 			}
 		}
 
 		// Every alert overlay's layers, bottom to top (watches under warnings). Their place among the other overlays is
 		// MapOverlayStack's.
-		private IEnumerable<StyleLayer> NativeAlertLayers() => _nativeAlerts.SelectMany(o => o.Layers());
+		public override IEnumerable<StyleLayer> Layers(NativeMapStyle basemap) => _alerts.SelectMany(o => o.Layers());
 	}
 }

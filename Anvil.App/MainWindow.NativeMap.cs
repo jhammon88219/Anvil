@@ -7,31 +7,22 @@
 //   Map/MapOverlay.cs        what one overlay is
 //
 //   Map/MapMarkers.cs        the reticle and search pin (XAML in NativeMapHost), fed by MapService.Markers
-//
-// MOVING OUT (2026-12-09): the overlay families move into Map/MapOverlays one at a time. Moved so far: tropical,
-// county names, storm reports, states and isolation, and the radar-site keys. The rest still live in the
-// MainWindow.NativeMap*.cs partial files and join the stack through MapOverlayBridge (BuildNativeOverlays).
+//   Map/MapOverlays/         one class per overlay family (MapOverlayRadar is split over five files)
 //
 // - NativeMapHost (Controls/Composites) is the map in MainWindow.xaml; all the chrome declared after it (headers, rail,
 //   strip, panes) sits on top. Menus anchor on, and focus goes to, MapSurface (the host).
-// - STARTUP: the view's first load starts the camera on the main region (CONUS), opens the basemap, starts every layer
-//   below, then runs the view models' map-ready fan-out once (MapViewModel.OnMapsReadyAsync; the page's 'mapReady'
-//   message used to fire it).
-// - The families: MainWindow.NativeMapAlerts.cs (warnings and watches, NowCast and PastCast),
-//   MainWindow.NativeMapDiscussions.cs (MDs and MPDs), MainWindow.NativeMapDamageSurveys.cs and
-//   MainWindow.NativeMapStormCells.cs (both with cards; cells with NativeMaps icons). MainWindow.NativeMapOutlook.cs draws the SPC outlook (hatched with NativeMaps' FillHatch) from MapService.Outlook
-//   (MapOutlookMirror). MainWindow.NativeMapScope.cs draws the range
-//   rings and ruler from MapService.Scope (MapScopeMirror), whose site and reach radar engine V2 reports for the shown
-//   frame. MainWindow.NativeMapModelField.cs draws ForeCast's model field (a NativeMaps image layer) from
-//   MapService.ModelField.
-// - RADAR (engine V2, docs/radar-engine-v2-plan.md): MainWindow.NativeMapRadar.cs decodes the loop's cached tilt files in
-//   C# (RadarSweepReader, RadarSweepImage, RadarRamps) and draws the shown frame, following MapService.Radar (MapRadarMirror).
-//   V2 is the only radar engine and makes the reports the loop runs on (MainWindow.NativeMapRadarReports.cs,
-//   MainWindow.NativeMapStormMotion.cs). The loop itself is still V1's fenced C# (RadarViewModel, RadarLoopEngine).
+// - STARTUP: the view's first load starts the camera on the main region (CONUS), opens the basemap, starts every overlay
+//   (bottom to top), then runs the view models' map-ready fan-out once (MapViewModel.OnMapsReadyAsync; the page's
+//   'mapReady' message used to fire it).
+// - STYLE: any overlay's change, a new basemap style or a theme change rebuilds the map's whole style (ComposeNativeStyle).
+// - RADAR (engine V2, docs/radar-engine-v2-plan.md): MapOverlayRadar decodes the loop's cached tilt files in C# and draws
+//   the shown frame, following MapService.Radar (MapRadarMirror). The loop itself is still V1's fenced C#
+//   (RadarViewModel, RadarLoopEngine).
 // - DOUBLE AND QUAD PANES: the one native view is split by NativeMaps' Panes (NativeMapHost binds Radar.PaneLayout), every
-//   pane drawn from the same camera and tiles; per-pane differences are hidden layers (the model field's compare panes).
+//   pane drawn from the same camera and tiles; per-pane differences are hidden layers (MapOverlayRadar.ApplyPaneLayers).
 
 using System;
+using System.Threading;
 using Anvil.Map;
 using Anvil.Map.MapOverlays;
 using Anvil.Models;
@@ -94,43 +85,42 @@ namespace Anvil
 				if (e.PropertyName == nameof(MapViewModel.SelectedStyle) && NativeMapHost.View is { } view)
 					view.MapStyle = ComposeNativeStyle();
 			};
-			InitNativeAlerts();
-			InitNativeDiscussions();
-			InitNativeDamageSurveys();
-			InitNativeStormCells();
-			InitNativeOutlook();
-			InitNativeScope();
-			InitNativeModelField();
-			InitNativeRadar();
-			InitNativeInspect();
+			// Several overlays take their ink from the theme (the outlook's, the county names').
+			NativeMapHost.ActualThemeChanged += (_, _) =>
+			{
+				if (NativeMapHost.View is { } view) view.MapStyle = ComposeNativeStyle();
+			};
 		}
 
-		// Every overlay, bottom to top (MapOverlayStack's header has the order and why). TEMPORARY bridges to the families
-		// still in the MainWindow.NativeMap*.cs files; each is replaced by its own class as it moves to Map/MapOverlays.
-		private MapOverlay[] BuildNativeOverlays(MapOverlaySiteKeys siteKeys) =>
-		[
-			// Inside the basemap, under its boundaries: the model field's image, then the radar just over it.
-			new MapOverlayBridge(_ => [NativeModelFieldLayer()], MapOverlayZone.UnderBoundaries),
-			new MapOverlayBridge(_ => NativeRadarLayers(), MapOverlayZone.UnderBoundaries),
-			// After the basemap.
-			new MapOverlayTropical(ViewModel.Tropical, _tropicalService, NativeMapHost, _nativeAlertRead, _logger),
-			new MapOverlayBridge(_ => NativeOutlookLayers()),
-			new MapOverlayBridge(_ => NativeDiscussionLayers(),
-				click: hits => SelectNativeDiscussion(hits) ? new MapOverlayClick(null) : null),
-			new MapOverlayBridge(_ => NativeAlertLayers()),
-			new MapOverlayBridge(_ => NativeDamageSurveyLayers(),
-				click: hits => NativeDamageSurveyCard(hits) is { } survey ? new MapOverlayClick(survey) : null),
-			new MapOverlayBridge(_ => NativeStormCellLayers(),
-				click: hits => NativeStormCellCard(hits) is { } cell ? new MapOverlayClick(cell.Popup, cell.At) : null),
-			new MapOverlayBridge(_ => NativeScopeLayers()),
-			new MapOverlayCounties(ViewModel, NativeMapHost, _logger),
-			_overlayStates,
-			new MapOverlayStormReports(ViewModel, _stormReportService, NativeMapHost, _logger),
-			siteKeys,
-		];
+		// One file read at a time for the overlays that read the services' JSON files (alerts, discussions, damage
+		// surveys, tropical), so a burst of them never floods the disk.
+		private readonly SemaphoreSlim _mapFileRead = new(1, 1);
 
-		// TEMPORARY: the outlook and the range rings (not moved yet) still ask the window. Goes when they move.
-		private bool NativeIsLightTheme => MapOverlayPaint.IsLightTheme(NativeMapHost);
+		// Every overlay, bottom to top (MapOverlayStack's header has the order and why).
+		private MapOverlay[] BuildNativeOverlays(MapOverlaySiteKeys siteKeys)
+		{
+			var mapService = _mapService as MapService;
+			var modelField = new MapOverlayModelField(mapService?.ModelField, _hrrrService, NativeMapHost, _logger, DispatcherQueue);
+			return
+			[
+				// Inside the basemap, under its boundaries: the model field's image, then the radar just over it.
+				modelField,
+				new MapOverlayRadar(mapService?.Radar, mapService?.Scope, modelField, ViewModel, _radarService, NativeMapHost,
+					_logger, DispatcherQueue),
+				// After the basemap.
+				new MapOverlayTropical(ViewModel.Tropical, _tropicalService, NativeMapHost, _mapFileRead, _logger),
+				new MapOverlayOutlook(mapService?.Outlook, _spcOutlookService, NativeMapHost, _logger, DispatcherQueue),
+				new MapOverlayDiscussions(ViewModel, _discussionService, NativeMapHost, _mapFileRead, _logger),
+				new MapOverlayAlerts(ViewModel, _spcWatchService, _warningService, _pastAlertService, NativeMapHost, _mapFileRead, _logger),
+				new MapOverlayDamageSurveys(ViewModel, _damageSurveyService, _settingsService, NativeMapHost, _mapFileRead, _logger),
+				new MapOverlayStormCells(ViewModel, NativeMapHost, _logger, DispatcherQueue),
+				new MapOverlayScope(mapService?.Scope, ViewModel, NativeMapHost, DispatcherQueue),
+				new MapOverlayCounties(ViewModel, NativeMapHost, _logger),
+				_overlayStates,
+				new MapOverlayStormReports(ViewModel, _stormReportService, NativeMapHost, _logger),
+				siteKeys,
+			];
+		}
 
 		// The map's whole style: the basemap theme with every overlay in its place.
 		private NativeMapStyle ComposeNativeStyle() => _overlays.ComposeStyle(_basemap.Theme());
@@ -158,16 +148,7 @@ namespace Anvil
 				view.CameraChanged += OnNativeCameraChanged;
 
 				await _basemap.StartAsync(view);
-				await StartNativeAlertsAsync(view);
-				await StartNativeDiscussionsAsync(view);
-				await StartNativeDamageSurveysAsync(view);
-				StartNativeStormCells(view);
-				await StartNativeOutlookAsync(view);
-				StartNativeScope(view);
-				await StartNativeModelFieldAsync(view);
-				StartNativeRadar(view);
-				StartNativeInspect(view);
-				// The moved overlays (bottom to top) and the click handler.
+				// Every overlay (bottom to top) and the click handler.
 				await _overlays.StartAsync(view);
 				_logger.LogInformation("Map engine: NativeMaps ready. {Status}", ViewModel.MapEngine.Status);
 
@@ -216,15 +197,7 @@ namespace Anvil
 			var view = (NativeMapView)sender;
 			view.CameraChanged -= OnNativeCameraChanged;
 			view.Rendered -= OnNativeMapDrawn;
-			StopNativeAlerts(view);
-			StopNativeDiscussions(view);
-			StopNativeDamageSurveys(view);
-			StopNativeStormCells(view);
-			StopNativeOutlook(view);
-			StopNativeScope(view);
 			_overlays.Stop(view);
-			StopNativeInspect(view);
-			StopNativeRadar();
 			_basemap.Stop(view);
 		}
 

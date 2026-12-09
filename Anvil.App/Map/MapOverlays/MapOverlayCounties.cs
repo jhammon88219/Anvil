@@ -102,7 +102,7 @@ namespace Anvil.Map.MapOverlays
 		{
 			if (NamesGroup is { IsShown: false }) return [];
 			var light = MapOverlayPaint.IsLightTheme(_host);
-			return
+			return (StyleLayer[])
 			[
 				new SymbolStyleLayer("anvil-county-names", SourceName, GeoJsonSource.DefaultLayerName, "name",
 					TextSize, ColorRgba.FromHex(light ? "#A15C00" : "#F2B544"))

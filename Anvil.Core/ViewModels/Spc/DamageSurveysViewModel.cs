@@ -336,7 +336,7 @@ namespace Anvil.ViewModels
 			await _mapService.ClearDamageSurveysAsync();
 		}
 
-		// ── NATIVE-MAP (bolt-on) hook: what MainWindow.NativeMapDamageSurveys.cs needs to draw the same marks ──
+		// NATIVE-MAP hook: what MapOverlayDamageSurveys needs to draw the same marks.
 
 		private string? _dataUrl;
 

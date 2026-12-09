@@ -92,7 +92,7 @@ namespace Anvil.Controls.Composites
 		public static readonly DependencyProperty MarkersProperty =
 			DependencyProperty.Register(nameof(Markers), typeof(MapMarkersMirror), typeof(NativeMapHost), new PropertyMetadata(null));
 
-		/// <summary>The range-ring handle's and range ruler's handles and chip (MainWindow.NativeMapScope.cs sets them).</summary>
+		/// <summary>The range-ring handle's and range ruler's handles and chip (MapOverlayScope sets them).</summary>
 		public NativeScopeOverlay? Scope
 		{
 			get => (NativeScopeOverlay?)GetValue(ScopeProperty);
@@ -102,7 +102,7 @@ namespace Anvil.Controls.Composites
 		public static readonly DependencyProperty ScopeProperty =
 			DependencyProperty.Register(nameof(Scope), typeof(NativeScopeOverlay), typeof(NativeMapHost), new PropertyMetadata(null));
 
-		/// <summary>The radar Inspect readouts, one per pane (MainWindow.NativeMapInspect.cs sets them).</summary>
+		/// <summary>The radar Inspect readouts, one per pane (MapOverlayRadar.Inspect.cs sets them).</summary>
 		public NativeInspectOverlay? Inspect
 		{
 			get => (NativeInspectOverlay?)GetValue(InspectProperty);

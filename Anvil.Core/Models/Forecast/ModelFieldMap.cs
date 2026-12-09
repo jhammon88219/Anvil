@@ -8,7 +8,7 @@ using System.Text.Json;
 namespace Anvil.Models
 {
 	/// <summary>
-	/// What the native map needs to draw one model field frame (MainWindow.NativeMapModelField.cs): a port of the data
+	/// What the native map needs to draw one model field frame (MapOverlayModelField): a port of the data
 	/// side of model-field.js. The descriptor names the frame and mesh files and the encoding; this reads it, turns the
 	/// encoding and ramp into 256 colours (one per code), reads the mesh's lon / lat lattice, and unpacks a frame's codes.
 	/// </summary>

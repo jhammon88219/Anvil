@@ -8,7 +8,7 @@ namespace Anvil.Services
 {
 	/// <summary>
 	/// NATIVE-MAP (bolt-on), RADAR ENGINE V2 (docs/radar-engine-v2-plan.md): what the map PAGE has been told about the
-	/// radar loop, kept in C# so the native map draws the same frames (MainWindow.NativeMapRadar.cs). <see cref="MapService"/>
+	/// radar loop, kept in C# so the native map draws the same frames (MapOverlayRadar). <see cref="MapService"/>
 	/// updates it in the same calls that send the page radarBeginLoop, radarAddFrame, radarShowFrame, radarRemap,
 	/// radarRetile, clearLevel2Radar, setRadarOpacity and setRadarProduct, so V1 (sealed) is not touched. Since cutover phase
 	/// 5 it is also what the page is told again when it takes the radar back (MapService.SetRadarOnPageAsync), so it keeps

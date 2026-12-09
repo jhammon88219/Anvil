@@ -7,7 +7,7 @@ namespace Anvil.Controls.Composites
 {
 	/// <summary>
 	/// NATIVE-MAP (bolt-on): what the native map's radar Inspect readout shows (NativeMapHost.xaml's Inspect layer), set by
-	/// MainWindow.NativeMapInspect.cs. Data only: one <see cref="NativeInspectMark"/> per pane, each a readout box and the
+	/// MapOverlayRadar.Inspect.cs. Data only: one <see cref="NativeInspectMark"/> per pane, each a readout box and the
 	/// mirrored crosshair (radar-inspect.js). The look is the user's option B (2026-12-02): swatch, product tag, value,
 	/// and on velocity the fold line.
 	/// </summary>

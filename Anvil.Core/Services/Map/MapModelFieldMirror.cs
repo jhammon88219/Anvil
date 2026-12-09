@@ -7,7 +7,7 @@ namespace Anvil.Services
 {
 	/// <summary>
 	/// NATIVE-MAP (bolt-on): what the map PAGE has been told about ForeCast's model field (model-field.js), kept in C# so
-	/// the native map draws the same (MainWindow.NativeMapModelField.cs). <see cref="MapService"/> updates it in the same
+	/// the native map draws the same (MapOverlayModelField). <see cref="MapService"/> updates it in the same
 	/// calls that send the page setModelField, setModelFieldOpacity, clearModelField and setModelFieldPanes.
 	/// </summary>
 	public sealed class MapModelFieldMirror : ObservableObject
