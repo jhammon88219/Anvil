@@ -6,24 +6,24 @@ Roots (from Anvil.slnx + tools/): Anvil.App, Anvil.Core, Anvil.Tests, NativeMaps
 
 | # | Slice | Files | Lines | Last pass | Changed since |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Anvil.App (root files) | 7 | 2784 | never | first pass |
-| 2 | Anvil.App/Controls (root files) | 1 | 1596 | never | first pass |
-| 3 | Anvil.App/Controls/Composites | 46 | 5640 | never | first pass |
-| 4 | Anvil.App/Controls/Primitives | 60 | 9150 | never | first pass |
-| 5 | Anvil.App/Controls/TemporalPanes | 50 | 6453 | never | first pass |
-| 6 | Anvil.App/Controls/Windows | 8 | 3148 | never | first pass |
-| 7 | Anvil.App/Controls/AboutSettingsConsoles + Anvil.App/Controls/AppearanceSettingsConsoles + Anvil.App/Controls/Backdrops + Anvil.App/Controls/Basemaps + Anvil.App/Controls/GeneralSettingsConsoles + Anvil.App/Controls/LiveDataSettingsConsoles + Anvil.App/Controls/RadarSettingsConsoles + Anvil.App/Controls/RingsSettingsConsoles + Anvil.App/Controls/SettingsSearch + Anvil.App/Controls/StorageManagers + Anvil.App/Controls/StorageSettingsConsoles | 84 | 5359 | never | first pass |
-| 8 | Anvil.App/Map | 23 | 5021 | never | first pass |
-| 9 | Anvil.App/Converters + Anvil.App/Diagnostics + Anvil.App/Dialogs + Anvil.App/Layout + Anvil.App/Services + Anvil.App/Windowing | 34 | 3299 | never | first pass |
-| 10 | Anvil.Core/Models | 101 | 8526 | never | first pass |
+| 1 | Anvil.App (root files) | 7 | 2737 | never | first pass |
+| 2 | Anvil.App/Controls (root files) | 1 | 1587 | never | first pass |
+| 3 | Anvil.App/Controls/Composites | 46 | 5470 | never | first pass |
+| 4 | Anvil.App/Controls/Primitives | 60 | 8980 | never | first pass |
+| 5 | Anvil.App/Controls/TemporalPanes | 50 | 6285 | never | first pass |
+| 6 | Anvil.App/Controls/Windows | 8 | 3091 | never | first pass |
+| 7 | Anvil.App/Controls/AboutSettingsConsoles + Anvil.App/Controls/AppearanceSettingsConsoles + Anvil.App/Controls/Backdrops + Anvil.App/Controls/Basemaps + Anvil.App/Controls/GeneralSettingsConsoles + Anvil.App/Controls/LiveDataSettingsConsoles + Anvil.App/Controls/RadarSettingsConsoles + Anvil.App/Controls/RingsSettingsConsoles + Anvil.App/Controls/SettingsSearch + Anvil.App/Controls/StorageManagers + Anvil.App/Controls/StorageSettingsConsoles | 84 | 5233 | never | first pass |
+| 8 | Anvil.App/Map | 23 | 5014 | never | first pass |
+| 9 | Anvil.App/Converters + Anvil.App/Diagnostics + Anvil.App/Dialogs + Anvil.App/Layout + Anvil.App/Services + Anvil.App/Windowing | 34 | 3256 | never | first pass |
+| 10 | Anvil.Core/Models | 101 | 8512 | never | first pass |
 | 11 | Anvil.Core/Services/Map | 24 | 3598 | never | first pass |
 | 12 | Anvil.Core/Services/Radar (root files ArchiveVolumeLister..Level2Format) | 12 | 3324 | never | first pass |
-| 13 | Anvil.Core/Services/Radar (root files Level2RadarService..UptimeCalculator) | 26 | 8034 | never | first pass |
+| 13 | Anvil.Core/Services/Radar (root files Level2RadarService..UptimeCalculator) | 26 | 8033 | never | first pass |
 | 14 | Anvil.Core/Services/Settings | 8 | 2220 | never | first pass |
 | 15 | Anvil.Core/Services/Spc | 29 | 6468 | never | first pass |
 | 16 | Anvil.Core/Services/Forecast + Anvil.Core/Services/LiveFeed + Anvil.Core/Services/Platform + Anvil.Core/Services/Theme | 19 | 2450 | never | first pass |
 | 17 | Anvil.Core/ViewModels/Map | 15 | 5326 | never | first pass |
-| 18 | Anvil.Core/ViewModels/Radar (root files AtlasFilterChip..RadarSiteGroup) | 19 | 6725 | never | first pass |
+| 18 | Anvil.Core/ViewModels/Radar (root files AtlasFilterChip..RadarSiteGroup) | 19 | 6723 | never | first pass |
 | 19 | Anvil.Core/ViewModels/Radar (root files RadarSiteHistoryViewModel..StormCellsViewModel) | 14 | 6849 | never | first pass |
 | 20 | Anvil.Core/ViewModels/Shared | 13 | 2368 | never | first pass |
 | 21 | Anvil.Core/ViewModels/Spc | 17 | 5566 | never | first pass |
@@ -35,7 +35,7 @@ Roots (from Anvil.slnx + tools/): Anvil.App, Anvil.Core, Anvil.Tests, NativeMaps
 | 27 | NativeMaps/NativeMaps.WinUI | 15 | 3131 | never | first pass |
 | 28 | tools | 30 | 7473 | never | first pass |
 
-Total: 922 files, 149202 lines, 28 slices.
+Total: 922 files, 148388 lines, 28 slices.
 Coverage: OK, every file in exactly one slice.
 
 ## New folders since the last map
