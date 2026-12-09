@@ -2073,7 +2073,15 @@ namespace Anvil.ViewModels
 		/// <summary>"Reset north": animates the map's bearing and pitch back to 0 (north up, flat), undoing a
 		/// right-click-drag rotate/tilt. Invoked by the Map Controls window's Reset-north button. No-op until
 		/// the map is ready.</summary>
-		public Task ResetOrientationAsync() => _isMapReady ? _mapService.ResetMapOrientationAsync() : Task.CompletedTask;
+		public Task ResetOrientationAsync()
+		{
+			ResetOrientationRequested?.Invoke(this, EventArgs.Empty); // NATIVE-MAP (bolt-on): the map service's command is empty since the page went
+			return _isMapReady ? _mapService.ResetMapOrientationAsync() : Task.CompletedTask;
+		}
+
+		/// <summary>NATIVE-MAP (bolt-on): raised by <see cref="ResetOrientationAsync"/>, so the native map turns back to north
+		/// up and flat (MainWindow.NativeMapStates.cs).</summary>
+		public event EventHandler? ResetOrientationRequested;
 
 		public MapStyle? SelectedStyle
 		{

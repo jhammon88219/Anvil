@@ -24,7 +24,9 @@ namespace NativeMaps.Core.Cameras
 	/// There is one world, never repeated east or west. Two rules keep it in sight (see <see cref="WorldFill"/> and
 	/// <see cref="KeepsWorldInView"/>): zoomed all the way out the world fills a set share of the view, with backdrop round
 	/// it; and on each screen axis a world smaller than the view stays wholly inside it, while a world bigger than the view
-	/// always covers it. Every change to the camera (center, zoom, rotation, tilt, view size) passes through those rules.
+	/// always covers it. Every change to the camera (center, zoom, rotation, view size) passes through those rules. Tilt does
+	/// not: the rules are judged on the view as if looking straight down, so tilting never moves the map and a tilted view
+	/// pans exactly as far as a flat one.
 	/// </para>
 	/// </remarks>
 	public sealed class MapCamera
@@ -98,8 +100,13 @@ namespace NativeMaps.Core.Cameras
 		/// the switch to turn the rule off when checking whether it is behind a problem.
 		/// </summary>
 		/// <remarks>
-		/// Rotated or tilted, the rule works on the box round the world's outline on screen, so a turned world can leave a
-		/// little backdrop showing in the view's corners when zoomed in.
+		/// Rotated, the rule works on the box round the world's outline on screen, so a turned world can leave a little
+		/// backdrop showing in the view's corners when zoomed in.
+		/// <para>
+		/// Tilt is left out: the rule is judged as if the view looked straight down. Judged on the tilted picture, the far
+		/// ground near the top of the view meets the world's edge long before the center does, so a tilted map could barely
+		/// be panned (DevJohn, 2026-12-09). So near an edge a tilted view can show backdrop beyond the world toward the top.
+		/// </para>
 		/// </remarks>
 		public bool KeepsWorldInView
 		{
@@ -155,8 +162,8 @@ namespace NativeMaps.Core.Cameras
 			get => _pitch;
 			set
 			{
+				// No edge rule here: it ignores tilt (see KeepsWorldInView), so tilting leaves the center where it is.
 				_pitch = Math.Clamp(value, 0, _maxPitch);
-				KeepWorldInView();
 			}
 		}
 
@@ -472,9 +479,9 @@ namespace NativeMaps.Core.Cameras
 		// The world's four corners, for the edge rule.
 		private static readonly WorldPoint[] WorldCorners = [new(0, 0), new(1, 0), new(1, 1), new(0, 1)];
 
-		// Most passes of the edge rule. A flat or merely rotated view is put right by the first; tilted, moving the world
-		// also changes its size on screen (perspective), so a few more passes settle it.
-		private const int EdgePasses = 8;
+		// Most passes of the edge rule. The view is judged flat, where a pan moves the whole world rigidly on screen, so the
+		// first pass puts it right; the rest are a guard.
+		private const int EdgePasses = 4;
 
 		// The edge rule (KeepsWorldInView): moves the center, never the zoom, so the world obeys it on both screen axes.
 		private void KeepWorldInView()
@@ -484,38 +491,44 @@ namespace NativeMaps.Core.Cameras
 				_center = new WorldPoint(Math.Clamp(_center.X, 0, 1), Math.Clamp(_center.Y, 0, 1));
 				return;
 			}
-			for (var pass = 0; pass < EdgePasses; pass++)
+			// Judged as if looking straight down (see KeepsWorldInView): tilt is set aside for the sums and put back after.
+			var pitch = _pitch;
+			_pitch = 0;
+			try
 			{
-				var moved = false;
-				foreach (var across in new[] { true, false })
+				for (var pass = 0; pass < EdgePasses; pass++)
 				{
-					// Pan so the corner that breaks the rule lands exactly on the view's edge, as a drag of that corner
-					// would. Its target is on the same screen row or on the view's top or bottom edge, so always on the ground.
-					if (!TryEdgeFix(across, out var corner, out var toX, out var toY) || !TryScreenToWorld(toX, toY, out var to))
-						continue;
-					_center = new WorldPoint(_center.X + corner.X - to.X, _center.Y + corner.Y - to.Y);
-					moved = true;
+					var moved = false;
+					foreach (var across in new[] { true, false })
+					{
+						// Pan so the corner that breaks the rule lands exactly on the view's edge, as a drag of that corner would.
+						if (!TryEdgeFix(across, out var corner, out var toX, out var toY) || !TryScreenToWorld(toX, toY, out var to))
+							continue;
+						_center = new WorldPoint(_center.X + corner.X - to.X, _center.Y + corner.Y - to.Y);
+						moved = true;
+					}
+					if (!moved)
+						return;
 				}
-				if (!moved)
-					return;
+			}
+			finally
+			{
+				_pitch = pitch;
 			}
 		}
 
-		// One screen axis of the edge rule (across or down), from the box round the world's corners on screen. True when a
-		// corner breaks it: that corner, and the screen point it must move to.
+		// One screen axis of the edge rule (across or down), from the box round the world's corners on the flat view. True
+		// when a corner breaks it: that corner, and the screen point it must move to.
 		private bool TryEdgeFix(bool across, out WorldPoint corner, out double toX, out double toY)
 		{
 			var size = across ? ViewportWidth : ViewportHeight;
 			double min = double.PositiveInfinity, max = double.NegativeInfinity;
 			(WorldPoint Corner, double X, double Y) atMin = default, atMax = default;
-			var behind = false;
 			foreach (var c in WorldCorners)
 			{
+				// Looking straight down, nothing is ever behind the camera.
 				if (!TryWorldToScreen(c, out var x, out var y))
-				{
-					behind = true;
 					continue;
-				}
 				var v = across ? x : y;
 				if (v < min)
 				{
@@ -532,13 +545,6 @@ namespace NativeMaps.Core.Cameras
 			toX = toY = 0;
 			if (double.IsPositiveInfinity(min))
 				return false;
-			if (behind)
-			{
-				// A corner behind a tilted camera: the world runs off the bottom of the view and out both sides, without end.
-				if (across)
-					min = double.NegativeInfinity;
-				max = double.PositiveInfinity;
-			}
 
 			// Smaller than the view, the world must sit wholly inside it; bigger, it must reach both of the view's edges.
 			double target;

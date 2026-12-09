@@ -82,6 +82,7 @@ namespace Anvil
 			{
 				if (NativeMapHost.View is { } view) FrameNativeRegion(view, instant: false);
 			};
+			ViewModel.ResetOrientationRequested += (_, _) => NativeMapHost.View?.ResetOrientation();
 		}
 
 		private void OnStateIsolationChangedForNativeMap(object? sender, PropertyChangedEventArgs e)

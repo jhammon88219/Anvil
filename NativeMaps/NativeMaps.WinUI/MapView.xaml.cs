@@ -468,12 +468,38 @@ namespace NativeMaps.WinUI
 				Invalidate();
 				return;
 			}
-			_glide = new Glide(Camera.CenterWorld, Camera.Zoom, center, zoom, _clock.Elapsed, duration);
+			_glide = new Glide(Camera.CenterWorld, Camera.Zoom, center, zoom, Camera.Bearing, Camera.Bearing, Camera.Pitch,
+				Camera.Pitch, _clock.Elapsed, duration);
+			Invalidate();
+		}
+
+		/// <summary>
+		/// Turns the map back to north up and flat (bearing 0, tilt 0), gliding over <paramref name="duration"/> (0.5 s by
+		/// default; zero jumps). Keeps the center and zoom; it turns the short way round. Any pan, zoom or rotate by the user
+		/// stops it where it is.
+		/// </summary>
+		public void ResetOrientation(TimeSpan? duration = null)
+		{
+			_smoothZoom.Stop();
+			var time = duration ?? TimeSpan.FromMilliseconds(500);
+			if (time <= TimeSpan.Zero)
+			{
+				_glide = null;
+				Camera.Bearing = 0;
+				Camera.Pitch = 0;
+				Invalidate();
+				return;
+			}
+			// The short way round: 350 degrees turns on to 360, not back through 180.
+			var toBearing = Camera.Bearing > 180 ? 360.0 : 0.0;
+			_glide = new Glide(Camera.CenterWorld, Camera.Zoom, Camera.CenterWorld, Camera.Zoom, Camera.Bearing, toBearing,
+				Camera.Pitch, 0, _clock.Elapsed, time);
 			Invalidate();
 		}
 
 		// A camera move in progress: from where to where, starting when, lasting how long.
-		private sealed record Glide(WorldPoint From, double FromZoom, WorldPoint To, double ToZoom, TimeSpan Start, TimeSpan Duration);
+		private sealed record Glide(WorldPoint From, double FromZoom, WorldPoint To, double ToZoom, double FromBearing,
+			double ToBearing, double FromPitch, double ToPitch, TimeSpan Start, TimeSpan Duration);
 
 		private Glide? _glide;
 
@@ -484,6 +510,11 @@ namespace NativeMaps.WinUI
 				return;
 			var t = Math.Clamp((now - glide.Start) / glide.Duration, 0, 1);
 			var eased = 1 - Math.Pow(1 - t, 3);
+			// Turn and tilt first, so the edge rule below judges the center at this frame's bearing.
+			if (glide.FromBearing != glide.ToBearing)
+				Camera.Bearing = glide.FromBearing + (glide.ToBearing - glide.FromBearing) * eased;
+			if (glide.FromPitch != glide.ToPitch)
+				Camera.Pitch = glide.FromPitch + (glide.ToPitch - glide.FromPitch) * eased;
 			Camera.SetCenterAndZoom(
 				new WorldPoint(glide.From.X + (glide.To.X - glide.From.X) * eased, glide.From.Y + (glide.To.Y - glide.From.Y) * eased),
 				glide.FromZoom + (glide.ToZoom - glide.FromZoom) * eased);

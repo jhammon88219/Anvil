@@ -281,7 +281,7 @@ namespace NativeMaps.Tests.Cameras
 
 		[Theory]
 		[MemberData(nameof(Orientations))]
-		public void TheEdgeRuleHoldsTurnedAndTilted(double bearing, double pitch)
+		public void TheEdgeRuleHoldsTurnedAndIsJudgedFlatWhenTilted(double bearing, double pitch)
 		{
 			foreach (var zoom in new[] { 0.0, 1.2, 3.0 })
 			{
@@ -289,10 +289,10 @@ namespace NativeMaps.Tests.Cameras
 				foreach (var center in new[] { new WorldPoint(-4, -4), new WorldPoint(5, 0.5), new WorldPoint(0.5, 9) })
 				{
 					camera.CenterWorld = center;
-					// A world corner behind a tilted camera has no place on screen: the rule treats that side as endless.
-					if (WorldCorners.Any(c => !camera.TryWorldToScreen(c, out _, out _)))
-						continue;
+					// The rule ignores tilt, so it is checked on the same view looked at straight down.
+					camera.Pitch = 0;
 					var (minX, maxX, minY, maxY) = WorldOnScreen(camera);
+					camera.Pitch = pitch;
 					AssertAxis(minX, maxX, 1200);
 					AssertAxis(minY, maxY, 800);
 				}
@@ -312,6 +312,32 @@ namespace NativeMaps.Tests.Cameras
 					Assert.True(max >= size - slack, $"gap of {size - max} px after the world");
 				}
 			}
+		}
+
+		[Fact]
+		public void TiltingNeverMovesTheMap()
+		{
+			var camera = Camera(5, 1600, 900);
+			camera.CenterWorld = new WorldPoint(0.27, 0.12); // far north, where a tilted view sees past the world's edge
+			var before = camera.CenterWorld;
+
+			camera.Pitch = 60;
+
+			AssertNear(before, camera.CenterWorld);
+		}
+
+		[Fact]
+		public void ATiltedMapPansAsFarAsAFlatOne()
+		{
+			var flat = Camera(5, 1600, 900);
+			var tilted = Camera(5, 1600, 900, pitch: 60);
+			var wanted = new WorldPoint(0.27, 0.02); // past where the flat rule stops a pan north
+
+			flat.CenterWorld = wanted;
+			tilted.CenterWorld = wanted;
+
+			AssertNear(flat.CenterWorld, tilted.CenterWorld);
+			Assert.True(tilted.CenterWorld.Y < 0.06, $"a tilted pan north stopped at y = {tilted.CenterWorld.Y}");
 		}
 
 		[Fact]
