@@ -21,12 +21,12 @@ namespace NativeMaps.Core.Cameras
 	/// Pixels are device-independent (DIPs); the view scales them for high-DPI screens. All maths is double precision,
 	/// relative to the view center, so it stays exact at deep zooms.
 	/// <para>
-	/// There is one world, never repeated east or west. Two rules keep it in sight (see <see cref="WorldFill"/> and
-	/// <see cref="KeepsWorldInView"/>): zoomed all the way out the world fills a set share of the view, with backdrop round
-	/// it; and on each screen axis a world smaller than the view stays wholly inside it, while a world bigger than the view
-	/// always covers it. Every change to the camera (center, zoom, rotation, view size) passes through those rules. Tilt does
-	/// not: the rules are judged on the view as if looking straight down, so tilting never moves the map and a tilted view
-	/// pans exactly as far as a flat one.
+	/// There is one world, never repeated east or west. Two rules keep it in sight: zoomed all the way out the world fills a
+	/// set share of the view, with backdrop round it (<see cref="WorldFill"/>); and on each screen axis at least a set amount
+	/// of the world always stays in view, the whole world when it is smaller than that (<see cref="WorldKeep"/>,
+	/// <see cref="KeepsWorldInView"/>). Every change to the camera (center, zoom, rotation, view size) passes through those
+	/// rules. Tilt does not: they are judged on the view as if looking straight down, so tilting never moves the map and a
+	/// tilted view pans exactly as far as a flat one.
 	/// </para>
 	/// </remarks>
 	public sealed class MapCamera
@@ -45,10 +45,17 @@ namespace NativeMaps.Core.Cameras
 		private double _pitch;
 		private double _maxPitch = 60;
 		private double _worldFill = DefaultWorldFill;
+		private double _worldKeep = DefaultWorldKeep;
 		private bool _keepsWorldInView = true;
 
 		/// <summary>The default for <see cref="WorldFill"/>: zoomed all the way out, the world fills 80 percent of the view's shorter side.</summary>
 		public const double DefaultWorldFill = 0.8;
+
+		/// <summary>
+		/// The default for <see cref="WorldKeep"/>: 80 percent of the view's shorter side always shows map. Equal to
+		/// <see cref="DefaultWorldFill"/>, so a world zoomed all the way out stays wholly in view.
+		/// </summary>
+		public const double DefaultWorldKeep = 0.8;
 
 		public double ViewportWidth { get; private set; } = 1;
 
@@ -94,14 +101,39 @@ namespace NativeMaps.Core.Cameras
 		}
 
 		/// <summary>
-		/// Whether the edge rule is on (it is by default). On each screen axis, a world smaller than the view stays wholly
-		/// inside it and a world bigger than the view always covers it, so the map can be moved round the backdrop but never
-		/// hidden, and no backdrop shows past an edge once zoomed in. Off, the view's center merely stays on the world. This is
-		/// the switch to turn the rule off when checking whether it is behind a problem.
+		/// How much map always stays in view, as a share of the view's shorter side: the edge rule's floor (see
+		/// <see cref="KeepsWorldInView"/>). On each screen axis the world can be dragged anywhere, its edge well into the
+		/// view, until only this much of it still shows; a world smaller than this stays wholly in view. 0.8 keeps 720 pixels
+		/// of a 1600 by 900 view. Best kept equal to <see cref="WorldFill"/>: lower, a world zoomed all the way out can be
+		/// pushed partly off; higher, a world smaller than the floor must sit wholly inside, so zooming in near the view's
+		/// edge nudges the map instead of growing it round the cursor. Worked out again whenever the view changes size.
+		/// </summary>
+		public double WorldKeep
+		{
+			get => _worldKeep;
+			set
+			{
+				_worldKeep = Math.Clamp(value, 0, 1);
+				KeepWorldInView();
+			}
+		}
+
+		/// <summary>
+		/// Whether the edge rule is on (it is by default): on each screen axis at least <see cref="WorldKeep"/> of the view
+		/// shows map, or the whole world when it is smaller than that, so the map can be dragged round the backdrop, edges
+		/// and all, but never lost. Off, the view's center merely stays on the world. This is the switch to turn the rule off
+		/// when checking whether it is behind a problem.
 		/// </summary>
 		/// <remarks>
-		/// Rotated, the rule works on the box round the world's outline on screen, so a turned world can leave a little
-		/// backdrop showing in the view's corners when zoomed in.
+		/// The rule is a floor, not "cover the view": zoomed in, the world's edge may still be dragged into view, so a place
+		/// near it (Hawaii, the Aleutians) can be brought out from under the app's panes. The floor grows smoothly with the
+		/// world, so zooming never makes the rule switch and pull the map away from the cursor (DevJohn, 2026-12-09).
+		/// <para>
+		/// The rule sees only the view itself. Panes and bars laid over the map by an app play no part in it.
+		/// </para>
+		/// <para>
+		/// Rotated, the rule works on the box round the world's outline on screen.
+		/// </para>
 		/// <para>
 		/// Tilt is left out: the rule is judged as if the view looked straight down. Judged on the tilted picture, the far
 		/// ground near the top of the view meets the world's edge long before the center does, so a tilted map could barely
@@ -479,6 +511,9 @@ namespace NativeMaps.Core.Cameras
 		// The world's four corners, for the edge rule.
 		private static readonly WorldPoint[] WorldCorners = [new(0, 0), new(1, 0), new(1, 1), new(0, 1)];
 
+		// The edge rule's floor in pixels: WorldKeep of the view's shorter side, so never more than either side.
+		private double KeptInView => _worldKeep * Math.Min(ViewportWidth, ViewportHeight);
+
 		// Most passes of the edge rule. The view is judged flat, where a pan moves the whole world rigidly on screen, so the
 		// first pass puts it right; the rest are a guard.
 		private const int EdgePasses = 4;
@@ -501,7 +536,7 @@ namespace NativeMaps.Core.Cameras
 					var moved = false;
 					foreach (var across in new[] { true, false })
 					{
-						// Pan so the corner that breaks the rule lands exactly on the view's edge, as a drag of that corner would.
+						// Pan so the corner that breaks the rule lands exactly on its limit, as a drag of that corner would.
 						if (!TryEdgeFix(across, out var corner, out var toX, out var toY) || !TryScreenToWorld(toX, toY, out var to))
 							continue;
 						_center = new WorldPoint(_center.X + corner.X - to.X, _center.Y + corner.Y - to.Y);
@@ -546,21 +581,15 @@ namespace NativeMaps.Core.Cameras
 			if (double.IsPositiveInfinity(min))
 				return false;
 
-			// Smaller than the view, the world must sit wholly inside it; bigger, it must reach both of the view's edges.
+			// The floor: at least `keep` pixels of the world on this axis stay in view, or the whole world when it is smaller.
+			// That holds while the world's far side is at least `keep` into the view from one edge and its near side at least
+			// `keep` short of the other. A world no bigger than `keep` is thereby held wholly inside.
+			var keep = Math.Min(max - min, KeptInView);
 			double target;
 			bool minSide;
-			if (max - min <= size)
-			{
-				if (min < 0) (minSide, target) = (true, 0);
-				else if (max > size) (minSide, target) = (false, size);
-				else return false;
-			}
-			else
-			{
-				if (min > 0) (minSide, target) = (true, 0);
-				else if (max < size) (minSide, target) = (false, size);
-				else return false;
-			}
+			if (max < keep) (minSide, target) = (false, keep);
+			else if (min > size - keep) (minSide, target) = (true, size - keep);
+			else return false;
 			var at = minSide ? atMin : atMax;
 			if (Math.Abs((across ? at.X : at.Y) - target) < 1e-6)
 				return false;

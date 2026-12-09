@@ -61,9 +61,14 @@ namespace Anvil
 
 		// The one-world map's knobs (NativeMaps MapCamera), set on each load. NativeWorldFill: how much of the map's shorter
 		// side the whole world fills when zoomed all the way out (0.8 = 80 percent, a margin of backdrop round it; 0 = no
-		// limit). NativeKeepsWorldInView: the edge rule (the world can be moved round the backdrop but never hidden, and no
-		// backdrop shows past an edge once zoomed in); false turns it off, to check whether it is behind a problem.
+		// limit). NativeWorldKeep: how much map always stays on screen, as a share of the shorter side (0.8 = 720 px of a
+		// 1600 x 900 map); lower lets the world be dragged further off, edges and all. Best kept equal to NativeWorldFill:
+		// lower, a fully zoomed-out world can be pushed partly off; higher, zooming in near the map's edge nudges the map
+		// away from the cursor. NativeKeepsWorldInView: the edge rule that NativeWorldKeep
+		// sets; false turns it off, to check whether it is behind a problem. The panes and bars over the map play no part
+		// in any of these (DevJohn, 2026-12-09).
 		private const double NativeWorldFill = 0.8;
+		private const double NativeWorldKeep = 0.8;
 		private const bool NativeKeepsWorldInView = true;
 
 		// See-through water (a backdrop is on): one style per palette at the current Water tint (Settings → Appearance).
@@ -115,6 +120,7 @@ namespace Anvil
 				view.TileFailed += OnNativeTileFailed;
 				view.Rendered += OnNativeMapDrawn;
 				view.Camera.WorldFill = NativeWorldFill;
+				view.Camera.WorldKeep = NativeWorldKeep;
 				view.Camera.KeepsWorldInView = NativeKeepsWorldInView;
 
 					// First load: start on the main region (CONUS). A later load (the view rebuilt) keeps the camera it had.

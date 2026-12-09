@@ -237,31 +237,96 @@ namespace NativeMaps.Tests.Cameras
 		}
 
 		[Fact]
-		public void AWorldBiggerThanTheViewAlwaysCoversIt()
+		public void AZoomedInWorldCanBeDraggedUntilOnlyItsFloorShows()
 		{
+			// 8192 pixels of world in an 800 x 600 view: the floor is 0.8 * 600 = 480 pixels of map on each axis.
 			var camera = Camera(4, 800, 600);
 
+			// Looking far west and south of the world: it is held where 480 pixels of it still show at the right and top.
 			camera.CenterWorld = new WorldPoint(-3, 5);
 
 			var (minX, _, _, maxY) = WorldOnScreen(camera);
-			Assert.Equal(0, minX, 6);
-			Assert.Equal(600, maxY, 6);
-			AssertNear(new WorldPoint(400.0 / 8192, 1 - 300.0 / 8192), camera.CenterWorld);
+			Assert.Equal(800 - 480, minX, 6);
+			Assert.Equal(480, maxY, 6);
+			AssertNear(new WorldPoint(80.0 / 8192, 1 - 180.0 / 8192), camera.CenterWorld);
 		}
 
 		[Fact]
-		public void EachAxisFollowsItsOwnRule()
+		public void WorldKeepSetsTheFloor()
 		{
-			// 1200 pixels of world: narrower than the view (1600) but taller than it (900).
+			var camera = Camera(4, 800, 600);
+			camera.WorldKeep = 0.5;
+
+			camera.CenterWorld = new WorldPoint(-3, 0.5);
+
+			// Half of the shorter side (600) is 300 pixels of map left showing at the view's right.
+			var (minX, _, _, _) = WorldOnScreen(camera);
+			Assert.Equal(800 - 300, minX, 6);
+		}
+
+		[Fact]
+		public void EachAxisKeepsItsOwnFloor()
+		{
+			// 1200 pixels of world in a 1600 x 900 view: bigger than the 720-pixel floor both ways.
 			var camera = Camera(Math.Log2(1200.0 / 512), 1600, 900);
 
-			// Looking far to the north-east of the world: it is pushed into the view's left side, and down until its top
-			// edge meets the view's top.
+			// Looking far to the north-east of the world: it is held with 720 pixels showing at the view's left and bottom.
 			camera.CenterWorld = new WorldPoint(5, -5);
 
-			var (minX, _, minY, _) = WorldOnScreen(camera);
-			Assert.Equal(0, minX, 6); // across: pushed back inside, against the left edge
-			Assert.Equal(0, minY, 6); // down: still covers the view, its top edge at the view's top
+			var (_, maxX, minY, _) = WorldOnScreen(camera);
+			Assert.Equal(720, maxX, 6);
+			Assert.Equal(900 - 720, minY, 6);
+		}
+
+		[Fact]
+		public void AtAMediumZoomHawaiiCanBeDraggedToTheMiddleOfTheView()
+		{
+			// Zoom 3: 4096 pixels of world, Hawaii about 250 pixels in from its west edge, so under a pane at the view's left
+			// while the map filled the view.
+			var hawaii = new GeoPoint(-157.8, 21.3);
+			var camera = Camera(3, 1600, 900, OklahomaCity);
+			var (startX, startY) = camera.WorldToScreen(WebMercator.ToWorld(hawaii));
+
+			camera.Pan(startX, startY, 800, 450);
+
+			var (x, y) = camera.WorldToScreen(WebMercator.ToWorld(hawaii));
+			Assert.Equal(800, x, 6);
+			Assert.Equal(450, y, 6);
+		}
+
+		[Fact]
+		public void AtAMediumZoomTheWorldsEdgeCanBeDraggedWellIntoView()
+		{
+			var camera = Camera(3, 1600, 900, OklahomaCity);
+
+			camera.Pan(0, 450, 5000, 450); // a long drag to the right
+
+			// The west edge stops where the 720-pixel floor of map is left: 880 pixels into the view.
+			var (minX, _, _, _) = WorldOnScreen(camera);
+			Assert.Equal(1600 - 720, minX, 6);
+		}
+
+		[Theory]
+		[InlineData(-97.5, 35.5)] // Oklahoma City
+		[InlineData(-157.8, 21.3)] // Hawaii, near the world's west edge
+		[InlineData(-179, 80)] // the world's top-left corner
+		[InlineData(179, -80)] // the world's bottom-right corner
+		public void ZoomingInAtTheCursorKeepsThatPlaceUnderIt(double longitude, double latitude)
+		{
+			// Zoomed all the way out, with the world pushed against the view's left edge.
+			var camera = Camera(-10, 1600, 900);
+			camera.Pan(800, 450, -5000, 450);
+			var place = WebMercator.ToWorld(new GeoPoint(longitude, latitude));
+			var (cursorX, cursorY) = camera.WorldToScreen(place);
+
+			// Wheel notches all the way to street level: the edge rule never pulls the place away from the cursor.
+			while (camera.Zoom < 14)
+			{
+				camera.ZoomAround(cursorX, cursorY, 0.25);
+				var (x, y) = camera.WorldToScreen(place);
+				Assert.Equal(cursorX, x, 4);
+				Assert.Equal(cursorY, y, 4);
+			}
 		}
 
 		[Fact]
@@ -298,19 +363,13 @@ namespace NativeMaps.Tests.Cameras
 				}
 			}
 
+			// At least the floor (0.8 of the shorter side, 800) of the world shows, or all of it when it is smaller.
 			static void AssertAxis(double min, double max, double size)
 			{
-				const double slack = 0.5;
-				if (max - min <= size)
-				{
-					Assert.InRange(min, -slack, size);
-					Assert.InRange(max, 0, size + slack);
-				}
-				else
-				{
-					Assert.True(min <= slack, $"gap of {min} px before the world");
-					Assert.True(max >= size - slack, $"gap of {size - max} px after the world");
-				}
+				const double slack = 1e-6;
+				var keep = Math.Min(max - min, 0.8 * 800);
+				Assert.True(max >= keep - slack, $"only {max} px of the world shows past the view's start");
+				Assert.True(min <= size - keep + slack, $"only {size - min} px of the world shows before the view's end");
 			}
 		}
 
@@ -361,7 +420,7 @@ namespace NativeMaps.Tests.Cameras
 
 			Assert.Equal(before, camera.CenterWorld);
 			Assert.Equal(4, zoom);
-			AssertNear(new WorldPoint(400.0 / 8192, 1 - 300.0 / 8192), center);
+			AssertNear(new WorldPoint(80.0 / 8192, 1 - 180.0 / 8192), center);
 		}
 
 		[Fact]
