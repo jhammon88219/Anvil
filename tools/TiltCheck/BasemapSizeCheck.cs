@@ -1,6 +1,6 @@
-// --basemap-sizes: what each offline-map area REALLY costs on the newest Protomaps build — the numbers behind
+// --basemap-sizes: what each offline-map area REALLY costs on the newest Protomaps build - the numbers behind
 // BasemapAreas' StandardMegabytes / FullMegabytes, the world overview and the OVERLAPS (BasemapAreas.Overlaps).
-// Plans only (BasemapExtractPlanner over range reads of the build's directories) — no tile data is downloaded.
+// Plans only (BasemapExtractPlanner over range reads of the build's directories) - no tile data is downloaded.
 //
 // Every plan carries the world overview, as a real download does, so an area's number is its cost ON TOP of the
 // overview (its own zoom 0-7 tiles are already in the overview), and an overlap is what two areas share:

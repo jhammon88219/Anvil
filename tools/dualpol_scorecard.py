@@ -87,7 +87,7 @@ def main():
     files = sorted(glob.glob(os.path.join(ks.CORPUS, "*.V06")))
     if args.volume:
         files = [f for f in files if os.path.basename(f) == args.volume]
-    # ⚠️ N0C AND N0X SHARE ONE MASK. Verified 2026-09-11 on KMLB: distinct files, distinct fields, and
+    # Important: N0C AND N0X SHARE ONE MASK. Verified 2026-09-11 on KMLB: distinct files, distinct fields, and
     # the valid-gate masks are byte-identical - 0 differing gates out of 432,000. The ORPG applies a
     # single data-quality mask across the dual-pol trio, so running both products against a MASK question
     # prints the same table twice. N0C is therefore the default; --product N0X re-checks that claim, and
@@ -135,7 +135,7 @@ def main():
                                   az, rng, r3.azimuth["data"], r3.range["data"])
             l3_has = ~np.ma.getmaskarray(ref)
             ours = np.isfinite(d) & (d >= 0.5)
-            # ⚠️ THE DENOMINATOR IS "GATES WHERE OUR SWEEP HAS SIGNAL", not the union of both grids.
+            # Important: THE DENOMINATOR IS "GATES WHERE OUR SWEEP HAS SIGNAL", not the union of both grids.
             # A gate we never sampled (inside our first gate, past the product's range, a radial the
             # product masked wholesale) is a COVERAGE difference, and counting it as a masking
             # disagreement inflates L3-only enormously - it read 26.6% before this was corrected, which

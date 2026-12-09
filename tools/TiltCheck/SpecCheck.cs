@@ -6,7 +6,7 @@
 //   B7  Does Message 5's VCP SEQUENCING word (header halfword 9) ever say "truncated"? Then the volume scans fewer
 //       cuts than its number promises, and we blame AVSET.
 //   B8  Does any volume carry the BASE TILT / MPDA flags (header hw 10 bits 11-15, per-cut E15 bits 9-10)?
-//   B9  Does our PlannedBasePassNumbers (angle + waveform) pick the same 0.5° passes as the spec's own per-cut
+//   B9  Does our PlannedBasePassNumbers (angle + waveform) pick the same 0.5 deg passes as the spec's own per-cut
 //       SAILS / MRLE / BASE TILT flags?
 //   B10 Do Model Data records (Message 29) appear in archive volumes, or `M` chunks in the chunks bucket?
 //
@@ -230,7 +230,7 @@ static class SpecCheck
         return keys.OrderBy(k => k, StringComparer.Ordinal).ToList();
     }
 
-    // Kind letter of every chunk key under SITE/ (…/yyyyMMdd-HHmmss-seq-K). Capped at 50 pages (50,000 keys).
+    // Kind letter of every chunk key under SITE/ (.../yyyyMMdd-HHmmss-seq-K). Capped at 50 pages (50,000 keys).
     static async Task<SortedDictionary<char, int>> ChunkKindsAsync(HttpClient http, string site)
     {
         var kinds = new SortedDictionary<char, int>();

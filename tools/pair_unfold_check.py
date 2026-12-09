@@ -121,7 +121,7 @@ def read_pair(radar):
         return None
     ip = radar.instrument_parameters
     sA, sB = cuts[0], cuts[1]
-    # ⚠️ Rounded to cm/s, the unit the radar stores and the JS reads: Py-ART hands back a float32 (23.18000030517578),
+    # Important: Rounded to cm/s, the unit the radar stores and the JS reads: Py-ART hands back a float32 (23.18000030517578),
     # and with 0.5 m/s velocity steps a pair residual lands EXACTLY on PAIR_TOL often enough that the last bit decides.
     N1 = round(float(ip["nyquist_velocity"]["data"][radar.get_slice(sA)][0]), 2)
     N2 = round(float(ip["nyquist_velocity"]["data"][radar.get_slice(sB)][0]), 2)

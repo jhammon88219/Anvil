@@ -22,7 +22,7 @@ from datetime import datetime, timedelta, timezone
 PACKAGED = os.path.expandvars(r"%LOCALAPPDATA%\Packages\Anvil_c78sma71wz9qr\LocalCache\Local\Anvil\Usage\live-poll-timing.jsonl")
 UNPACKAGED = os.path.expandvars(r"%LOCALAPPDATA%\Anvil\Usage\live-poll-timing.jsonl")
 
-# What "good" means — from the 2026-10-07 offline measurement (TiltCheck --regime). Retune both together.
+# What "good" means - from the 2026-10-07 offline measurement (TiltCheck --regime). Retune both together.
 TARGET_MODEL_ABS = 3.0     # |median model error|, s
 TARGET_REGIME_LAG = 6.0    # median regime-aware poll lag, s
 

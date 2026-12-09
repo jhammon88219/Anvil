@@ -1,6 +1,6 @@
-// --passes SITE yyyy/MM/dd HH:mm [VOLUMES]: WHICH 0.5° PASSES THE APP MAKES FRAMES OF, on real archive volumes.
+// --passes SITE yyyy/MM/dd HH:mm [VOLUMES]: WHICH 0.5 deg PASSES THE APP MAKES FRAMES OF, on real archive volumes.
 //
-// Runs the app's own rule (Level2Format.PlannedBasePassNumbers → PlannedBasePasses = the frame count the loop plans,
+// Runs the app's own rule (Level2Format.PlannedBasePassNumbers -> PlannedBasePasses = the frame count the loop plans,
 // TryExtractBasePasses = the frames it actually cuts) and prints them beside the volume's Message 5 base-angle cuts and
 // the cuts the volume really holds. Written for TDWR (2026-10-14): its storm mode repeats the surface scan every
 // ~minute as a reflectivity+velocity cut, a shape the NEXRAD-built rule didn't expect. Works on NEXRAD (_V06) and

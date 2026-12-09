@@ -9,25 +9,25 @@ namespace Anvil.ViewModels
 	/// <summary>How a replay window's frame list was chosen (the PastCast readout says which).</summary>
 	internal enum ReplayFrameChoice
 	{
-		/// <summary>Every 0.5° pass of every volume — the whole window, full density.</summary>
+		/// <summary>Every 0.5 deg pass of every volume - the whole window, full density.</summary>
 		EveryPass,
-		/// <summary>Every 0.5° pass, but the span was shortened around the event (more passes than the frame cap).</summary>
+		/// <summary>Every 0.5 deg pass, but the span was shortened around the event (more passes than the frame cap).</summary>
 		TrimmedAroundEvent,
-		/// <summary>One frame per volume — an overview window too long for every pass.</summary>
+		/// <summary>One frame per volume - an overview window too long for every pass.</summary>
 		VolumeStarts,
-		/// <summary>One frame per volume, evenly thinned — an overview with more volumes than the cap.</summary>
+		/// <summary>One frame per volume, evenly thinned - an overview with more volumes than the cap.</summary>
 		SampledVolumes,
 	}
 
 	/// <summary>
-	/// Which frames a PastCast window loads. A SAILS / MESO-SAILS / MRLE volume scans 0.5° 2-4 times, and a warning
-	/// forecaster loops EVERY low-level scan — never thinned (AWIPS / GR2Analyst / RadarScope cap a loop's frame COUNT and
-	/// let its span shrink). So: every pass while the window fits the cap; an EVENT window (≤ <see cref="EventWindowMaxMinutes"/>)
+	/// Which frames a PastCast window loads. A SAILS / MESO-SAILS / MRLE volume scans 0.5 deg 2-4 times, and a warning
+	/// forecaster loops EVERY low-level scan - never thinned (AWIPS / GR2Analyst / RadarScope cap a loop's frame COUNT and
+	/// let its span shrink). So: every pass while the window fits the cap; an EVENT window (<= <see cref="EventWindowMaxMinutes"/>)
 	/// that doesn't keeps every pass and trims the span, centred on the event's key moment (or the window's middle); a
 	/// longer OVERVIEW window shows one frame per volume as it always did, thinned evenly past the cap.
 	/// </summary>
-	/// <remarks>⚠️ The cap is MEMORY, not taste: a decoded frame is ~18 MB per product (radar-diag 2026-10-08, Enid 4-pane:
-	/// 1,286 MB of geometry for 18 frames × 4 products, under the renderer's ~4,192 MB heap). Pure, so it is tested alone.</remarks>
+	/// <remarks>Important: The cap is MEMORY, not taste: a decoded frame is ~18 MB per product (radar-diag 2026-10-08, Enid 4-pane:
+	/// 1,286 MB of geometry for 18 frames x 4 products, under the renderer's ~4,192 MB heap). Pure, so it is tested alone.</remarks>
 	internal static class ReplayFramePlan
 	{
 		/// <summary>The longest window treated as one EVENT (every pass, span trimmed to fit); longer is an overview.</summary>
@@ -62,7 +62,7 @@ namespace Anvil.ViewModels
 			{
 				return (volumeKeys.ToList(), ReplayFrameChoice.VolumeStarts);
 			}
-			// More volumes than the cap → evenly subsample across the whole window (first + last kept).
+			// More volumes than the cap -> evenly subsample across the whole window (first + last kept).
 			var pick = new List<string>(cap);
 			for (var i = 0; i < cap; i++)
 			{

@@ -1,6 +1,6 @@
 // --hrrr [yyyyMMddHH] [--png DIR]: the HRRR data path (HrrrService + Grib2Decoder) against the LIVE bucket. Finds the
 // newest run (or the one named), prints which hours have landed, then decodes composite reflectivity at f00 and +1 h
-// and 2–5 km updraft helicity for the first hour: grid, corners, value range, and WHERE the max is — compare those
+// and 2-5 km updraft helicity for the first hour: grid, corners, value range, and WHERE the max is - compare those
 // against Pivotal / COD for the same run and hour. --png writes each field as a picture (north up, grid space) to eyeball.
 
 using System.Buffers.Binary;
@@ -54,7 +54,7 @@ static class HrrrCheck
 		if (run.SubHourlyIn.Contains(1)) await Frame(svc, run, HrrrFields.CompositeReflectivity, 60, false);
 		if (run.HourlyIn.Contains(3)) await Frame(svc, run, HrrrFields.UpdraftHelicity25, 180, true);
 
-		// --whole: the console's whole-run download — every reflectivity frame to f18, 3 at a time (as
+		// --whole: the console's whole-run download - every reflectivity frame to f18, 3 at a time (as
 		// ModelPlaybackViewModel does), then the UH run-so-far series IN ORDER (each frame one decode on the last).
 		if (args.Contains("--whole"))
 		{
@@ -118,7 +118,7 @@ static class HrrrCheck
 		Console.WriteLine($"   round trip cell {maxAt % g.Nx},{maxAt / g.Nx} → {ri:0.000},{rj:0.000}");
 	}
 
-	// A plain RGB PNG in grid space, north up (the grid's rows run south → north, so rows are written in reverse).
+	// A plain RGB PNG in grid space, north up (the grid's rows run south -> north, so rows are written in reverse).
 	private static void WritePng(string path, GribField f, bool helicity)
 	{
 		var (w, h) = (f.Grid.Nx, f.Grid.Ny);

@@ -8,12 +8,12 @@ namespace Anvil.Models
 	/// cached <c>.V06</c> file, the site it belongs to, and the volume's scan time. The
 	/// WebView fetches <see cref="LocalUrl"/>, decodes it, and projects the gates using the
 	/// site's antenna coordinates. <see cref="ModeText"/> (live frames only) describes the
-	/// radar's operating mode parsed from the volume — VCP number, precip vs clear-air, and
-	/// how many 0.5° sweeps the volume has (the SAILS indicator). For <see cref="VolumeTime"/>,
-	/// the live (chunks) path uses the actual radial collection time of the chosen 0.5° sweep,
+	/// radar's operating mode parsed from the volume - VCP number, precip vs clear-air, and
+	/// how many 0.5 deg sweeps the volume has (the SAILS indicator). For <see cref="VolumeTime"/>,
+	/// the live (chunks) path uses the actual radial collection time of the chosen 0.5 deg sweep,
 	/// so it stays accurate when a mid-volume SAILS cut is fresher than the volume start.
 	///
-	/// <para><see cref="Tilts"/> lists the DISTINCT elevation angles the volume's VCP scans — the tilt
+	/// <para><see cref="Tilts"/> lists the DISTINCT elevation angles the volume's VCP scans - the tilt
 	/// choices the UI offers. It's read from the Message 5 elevation table, which the extraction copies
 	/// into every tilt's buffer, so the full list is known from any single cached tilt with no extra
 	/// fetch. Empty when the VCP doesn't parse (a legacy/raw volume), which the UI reads as "no tilt
@@ -32,19 +32,19 @@ namespace Anvil.Models
 		/// <summary>Bytes downloaded to produce this volume (0 for a cache hit or a local raw). Load-time log only.</summary>
 		public long NetworkBytes { get; init; }
 
-		/// <summary>Wall time <c>EnsureCachedAsync</c> took for it — download + extract. Load-time log only.</summary>
+		/// <summary>Wall time <c>EnsureCachedAsync</c> took for it - download + extract. Load-time log only.</summary>
 		public long FetchMs { get; init; }
 	}
 
-	/// <summary>Where <c>EnsureCachedAsync</c> got a volume's bytes — the load-time log's "already on disk" counts
+	/// <summary>Where <c>EnsureCachedAsync</c> got a volume's bytes - the load-time log's "already on disk" counts
 	/// (the biggest predictor of how long a loop takes). Live frames are always <see cref="Network"/>.</summary>
 	public enum RadarVolumeSource
 	{
 		/// <summary>Downloaded now (range prefix or whole object).</summary>
 		Network,
-		/// <summary>This tilt's extracted file was already cached — no download, no extract.</summary>
+		/// <summary>This tilt's extracted file was already cached - no download, no extract.</summary>
 		CachedTilt,
-		/// <summary>Extracted from a whole volume already on disk (the raw prefetch) — no download.</summary>
+		/// <summary>Extracted from a whole volume already on disk (the raw prefetch) - no download.</summary>
 		LocalRaw,
 	}
 }

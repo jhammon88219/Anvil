@@ -1,14 +1,14 @@
-// --sails SITE yyyy/MM/dd HH:mm [VOLUMES]: SAILS RESCANS IN THE ARCHIVE — measure before changing the frame model.
+// --sails SITE yyyy/MM/dd HH:mm [VOLUMES]: SAILS RESCANS IN THE ARCHIVE - measure before changing the frame model.
 //
-// The loop shows ONE frame per archive volume (TryExtractLowestTilt keeps the volume-START 0.5° pair), so a SAILS /
-// MESO-SAILS volume's 1-3 extra 0.5° rescans never become frames (found 2026-10-08 on the Enid 2026 replay: 6 min
-// between frames under MESO-SAILS ×3). Before building "one frame per 0.5° sweep", this proves on real volumes:
-//   1. WHERE every cut sits — elevation number, angle, moments, first/last radial time, and its byte span in the
+// The loop shows ONE frame per archive volume (TryExtractLowestTilt keeps the volume-START 0.5 deg pair), so a SAILS /
+// MESO-SAILS volume's 1-3 extra 0.5 deg rescans never become frames (found 2026-10-08 on the Enid 2026 replay: 6 min
+// between frames under MESO-SAILS x3). Before building "one frame per 0.5 deg sweep", this proves on real volumes:
+//   1. WHERE every cut sits - elevation number, angle, moments, first/last radial time, and its byte span in the
 //      COMPRESSED file (what a range read would have to fetch);
-//   2. that every 0.5° SURVEILLANCE cut has a Doppler companion (the pairing SelectLatestSweep does, orphans skipped);
+//   2. that every 0.5 deg SURVEILLANCE cut has a Doppler companion (the pairing SelectLatestSweep does, orphans skipped);
 //   3. that the live selector can already CUT each pair out of an archive volume: SelectLatestSweep over the records
 //      up to that pair's companion must return that pair (its time, velocity complete), re-scanned independently;
-//   4. the true 0.5° cadence (gaps between pairs, and across the volume boundary).
+//   4. the true 0.5 deg cadence (gaps between pairs, and across the volume boundary).
 // Downloads whole volumes (~10-30 MB each). Read-only; nothing in the app changes.
 
 using System.Text;
@@ -60,7 +60,7 @@ static class SailsCheck
         return 0;
     }
 
-    // --sailsload SITE yyyy-MM-ddTHH:mmZ MINUTES [FOCUS]: a PastCast load through the APP'S OWN service — list the window,
+    // --sailsload SITE yyyy-MM-ddTHH:mmZ MINUTES [FOCUS]: a PastCast load through the APP'S OWN service - list the window,
     // read every volume's planned passes (GetBasePassCountsAsync), choose the frames (ReplayFramePlan), then fetch +
     // cache every frame (EnsureCachedAsync), cold and again warm. Proves frame times, sources, bytes and the one-download-
     // per-volume sharing on real data. Caches to the UNPACKAGED %LocalAppData%\Anvil\RadarLevel2 (not the app's).
@@ -112,7 +112,7 @@ static class SailsCheck
         return u >= 0 && name.Length >= u + 5 ? name[(u + 1)..(u + 5)] : "";
     }
 
-    // Returns the surveillance time of every 0.5° pair in the volume, in order.
+    // Returns the surveillance time of every 0.5 deg pair in the volume, in order.
     static List<DateTimeOffset> Measure(string key, byte[] raw, string site)
     {
         var pairTimes = new List<DateTimeOffset>();
@@ -133,7 +133,7 @@ static class SailsCheck
             Console.WriteLine($"   VCP {vcp}: {plan.Count} planned cuts; planned 0.5° passes (non-Doppler): {string.Join(", ", planned)}");
         }
 
-        // Group consecutive same-elevation-NUMBER records into cuts — SelectLatestSweep's own grouping.
+        // Group consecutive same-elevation-NUMBER records into cuts - SelectLatestSweep's own grouping.
         var cuts = new List<Cut>();
         var firstRadial = recs.FindIndex(r => r.Elev >= 1);
         for (var i = Math.Max(0, firstRadial); i < recs.Count;)
@@ -167,7 +167,7 @@ static class SailsCheck
                               $"{(c.T0 is { } a && c.T1 is { } b ? (b - a).TotalSeconds : 0),4:0}   {c.FileStart / 1e6,5:0.00}-{c.FileEnd / 1e6,5:0.00}");
         }
 
-        // 0.5° pairs: every base-angle SURVEILLANCE cut (R, no V) + the next real-angle cut if it is a same-angle V cut.
+        // 0.5 deg pairs: every base-angle SURVEILLANCE cut (R, no V) + the next real-angle cut if it is a same-angle V cut.
         const float tiltTol = 0.12f; // SelectLatestSweep's SAILS tolerance
         var refCuts = cuts.Where(c => c.HasRef && !float.IsNaN(c.Angle)).ToList();
         if (refCuts.Count == 0) { Console.WriteLine("   no reflectivity cuts"); return pairTimes; }
@@ -217,8 +217,8 @@ static class SailsCheck
         // must be the measured first radial. And the PLANNED count (Message 5, what the frame list is built from).
         var plannedPasses = Level2Format.PlannedBasePasses(new List<(byte[], int)> { (recs[0].Block, 0) });
         var passes = Level2Format.TryExtractBasePasses(raw, site);
-        // Each pass is checked against the cut its PLAN number names (the extractor picks by plan, 2026-10-10 — KTLH's
-        // jittered 0.57° pass 1 sits outside the angle window the pairs above use); no plan → the pairs, in order.
+        // Each pass is checked against the cut its PLAN number names (the extractor picks by plan, 2026-10-10 - KTLH's
+        // jittered 0.57 deg pass 1 sits outside the angle window the pairs above use); no plan -> the pairs, in order.
         var planNumbers = Level2Format.PlannedBasePassNumbers(new List<(byte[], int)> { (recs[0].Block, 0) });
         Console.WriteLine($"   extractor: {passes.Count} pass(es), planned {plannedPasses}{(plannedPasses == passes.Count ? "" : "  ⚠️ PLAN ≠ VOLUME")}" +
                           (planNumbers.Count > 0 ? $" (plan cuts #{string.Join(", #", planNumbers)})" : " (no plan: angle rule)"));
@@ -248,7 +248,7 @@ static class SailsCheck
     static string T(DateTimeOffset? t) => t is { } x ? x.ToString("HH:mm:ss") : "   ?    ";
 
     // The archive file's LDM records (24-byte header, then [4-byte control word][bzip2 block] repeated), each
-    // decompressed, with its elevation number — the same walk TryExtractLowestTilt does, without stopping.
+    // decompressed, with its elevation number - the same walk TryExtractLowestTilt does, without stopping.
     static List<Rec> SplitRecords(byte[] raw, ref byte[] icao)
     {
         var recs = new List<Rec>();

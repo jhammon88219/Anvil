@@ -49,7 +49,7 @@ Z_LO, Z_HI, Z_STEP = 5.0, 35.0, 5.0
 MIN_PER_BIN = 200          # below this a bin's median is not worth reading
 RAIN_ZDR_MAX = 3.0         # dB. The independent rain gate - see the confound note above.
 DROOP_THRESHOLD = 0.02     # a climb bigger than this, AFTER the rain filter, is a real low-SNR droop
-# ⚠️ THIRD CONTROL, and it is not optional. A volume whose rhoHV never REACHES rain values contains no
+# Important: THIRD CONTROL, and it is not optional. A volume whose rhoHV never REACHES rain values contains no
 # rain to testify about - the ZDR filter cannot rescue a scene that is all insects (Phoenix) or all
 # biology (KBUF sits at ~0.53 in every bin). Such a volume still produces a big "climb" as scatterer type
 # changes, and averaging it in flips the verdict. Only volumes that actually reach rain may vote.
@@ -135,7 +135,7 @@ def main():
     print(f"'no rain' = the volume's rhoHV never reaches {RAIN_PRESENT_RHO}, so there is no rain in it to")
     print("testify about SNR droop. Those volumes are EXCLUDED from the verdict - including them inverts it.")
     print()
-    # ⚠️ The verdict requires AGREEMENT, not an average. These volumes are different weather - averaging a
+    # Important: The verdict requires AGREEMENT, not an average. These volumes are different weather - averaging a
     # clean stratiform sweep with a mixed convective one produces a number describing neither, and a mean
     # is exactly how the first two versions of this tool talked themselves into the wrong answer.
     if not climbs:

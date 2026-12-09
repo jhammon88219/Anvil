@@ -16,11 +16,11 @@ namespace Anvil.ViewModels
 	{
 		/// <summary>No loop / not yet ready.</summary>
 		None,
-		/// <summary>Newest frame within ~12 min — current.</summary>
+		/// <summary>Newest frame within ~12 min - current.</summary>
 		Live,
-		/// <summary>~12–30 min old.</summary>
+		/// <summary>~12-30 min old.</summary>
 		Recent,
-		/// <summary>Over ~30 min old — the site looks stale/offline.</summary>
+		/// <summary>Over ~30 min old - the site looks stale/offline.</summary>
 		Stale
 	}
 
@@ -35,7 +35,7 @@ namespace Anvil.ViewModels
 		private readonly IMapService _mapService;
 		private readonly IRadarSiteProvider _radarSiteProvider;
 		private readonly ILevel2RadarService _radarService;
-		private readonly ISettingsService _settings;   // persisted app settings (the three site-marker toggles, …)
+		private readonly ISettingsService _settings;   // persisted app settings (the three site-marker toggles, ...)
 
 		// The loop engine (site load, live poll, playback, refresh, incremental reload, past-event replay).
 		// Extracted into its own collaborator class (RadarLoopEngine.cs); this VM owns the bindable
@@ -49,8 +49,8 @@ namespace Anvil.ViewModels
 		// RadarDiagnostics methods). Mirrors the engine's own Diag helper for the VM-side callers.
 		private static void Diag(string message) => Services.RadarDiagnostics.Log("vm", "note", ("msg", message));
 
-		// ── Public loop API — thin forwarders onto the engine (the loop logic lives in RadarLoopEngine).
-		//    Kept on the VM because the view/router bind these names (WebMessageRouter, PastEventInput). ──
+		// Public loop API: thin forwarders onto the engine (the loop logic lives in RadarLoopEngine).
+		// Kept on the VM because the view/router bind these names (WebMessageRouter, PastEventInput).
 
 		/// <summary>Called by the view when a radar site marker is clicked (toggles selection).</summary>
 		public void OnRadarSiteClicked(string? id) => _engine.OnRadarSiteClicked(id);
@@ -62,7 +62,7 @@ namespace Anvil.ViewModels
 		public void ResetRadarLoop() => _engine.ResetRadarLoop();
 
 		/// <summary>The bar's refresh button: poll the live (chunks) frame NOW instead of waiting for the timer.
-		/// Debounced — ignored while a check is running and until <see cref="ForceLiveCheckCooldown"/> has passed
+		/// Debounced - ignored while a check is running and until <see cref="ForceLiveCheckCooldown"/> has passed
 		/// since the press, so a double-click or a hammered button is one fetch. The button's IsEnabled binds
 		/// <see cref="CanForceLiveCheck"/>, which is the visible cooldown.</summary>
 		public async Task ForceLiveFrameCheckAsync()
@@ -103,31 +103,31 @@ namespace Anvil.ViewModels
 		private double _radarOpacity = 0.80;
 		private bool _showRadarLayer = true;
 
-		// ShowNexradSites / ShowResearchRadars / ShowTdwrs are PERSISTED — backed by _settings.Settings, not local fields.
+		// ShowNexradSites / ShowResearchRadars / ShowTdwrs are PERSISTED - backed by _settings.Settings, not local fields.
 
 		// Radar loop state. The loop is a sequence of recent volumes (newest last).
 		// _frameTimes[i] is set as each frame's volume caches; _readyCount tracks how many
 		// have decoded in the WebView; _loadedNewestKey detects a new volume on refresh.
 		// _loopCts cancels the load + auto-refresh + playback for the current selection.
-		// Loop length (frame count) — user-selectable in the Radar Loop tool window via discrete
+		// Loop length (frame count) - user-selectable in the Radar Loop tool window via discrete
 		// presets (so each change rebuilds the loop at most once). Capped at 30: memory + initial
 		// decode cost grow with length, though steady-state stays cheap via the incremental reload.
 		private static readonly int[] LoopLengthByIndex = { 6, 10, 15, 20, 25, 30 };
 		private int _loopLengthIndex = 1; // default 10 frames
 		private int LoopLength => LoopLengthByIndex[Math.Clamp(_loopLengthIndex, 0, LoopLengthByIndex.Length - 1)];
 		private DateTimeOffset?[] _frameTimes = Array.Empty<DateTimeOffset?>();
-		// Per-frame scan mode ("VCP 212 · precip"), parallel to _frameTimes. Populated for every
+		// Per-frame scan mode ("VCP 212, precip"), parallel to _frameTimes. Populated for every
 		// frame (archive via EnsureCachedAsync, live via the poll) but only SHOWN in replay, where
 		// there's no live poll to drive the single _liveModeText. null = unknown for that frame.
 		private string?[] _frameModes = Array.Empty<string?>();
-		// ── The kinds of "ready" (one frame, four questions; docs/radar-loop-flow.md) ──
-		//   DECODED      Segments[i].IsDecoded — reflectivity landed in the page (counted by _readyCount; all of them
+		// -- The kinds of "ready" (one frame, four questions; docs/radar-loop-flow.md) --
+		//   DECODED      Segments[i].IsDecoded - reflectivity landed in the page (counted by _readyCount; all of them
 		//                = IsLoopReady, the DECODE count, nothing about velocity).
-		//   FILL-READY   IsFrameFillReady — decoded AND fill-built (refl + velocity, + visible dual-pol; never SRV,
+		//   FILL-READY   IsFrameFillReady - decoded AND fill-built (refl + velocity, + visible dual-pol; never SRV,
 		//                "Duo fills, Trio completes"). Lights the scrubber cell, left to right (Rule 2).
-		//   ACTIVE-READY IsFrameDisplayReady — every visible pane's product built. Playback's frontier: it won't
+		//   ACTIVE-READY IsFrameDisplayReady - every visible pane's product built. Playback's frontier: it won't
 		//                advance onto a frame a pane would draw blank.
-		//   BUILT        IsFrameBuiltForGate — fill-built or no data, NOT left-to-right. The loading screen's count.
+		//   BUILT        IsFrameBuiltForGate - fill-built or no data, NOT left-to-right. The loading screen's count.
 		private int _frameCount;
 		private int _readyCount;
 		private int _currentFrameIndex;
@@ -157,31 +157,31 @@ namespace Anvil.ViewModels
 		// Recomputes every scrubber cell's DISPLAYED readiness (RadarFrameSegment.IsReady).
 		//
 		// A cell is fill-ready once its reflectivity + velocity are built (IsFrameFillReady), regardless of the
-		// product on screen — the two products that build PER FRAME during the backfill, so cells light one-by-
+		// product on screen - the two products that build PER FRAME during the backfill, so cells light one-by-
 		// one as it progresses. SRV is NOT part of this: it rides the loop's ONE storm motion (a single loop-wide
 		// event that lands last), so gating on it would flip the whole scrubber at once instead of incrementally;
 		// SRV trails per docs/radar-loop-flow.md Rule 4 and doesn't hold the fill. (Playback uses a separate,
-		// active-product gate — IsFrameDisplayReady — so browsing reflectivity never stalls on velocity.)
+		// active-product gate - IsFrameDisplayReady - so browsing reflectivity never stalls on velocity.)
 		//
-		// docs/radar-loop-flow.md Rule 2 — the scrubber fills LEFT-TO-RIGHT toward completion. The backfill
+		// docs/radar-loop-flow.md Rule 2 - the scrubber fills LEFT-TO-RIGHT toward completion. The backfill
 		// decodes frames in PARALLEL (MaxParallelBackfill), so they finish out of order; lighting each cell the
 		// instant it finishes makes the scrubber fill in a jumble. So we compute each cell's fill-readiness, then
 		// REVEAL only a contiguous run growing from the left. The exceptions are the frames Rule 1 shows
 		// immediately regardless of the backfill: the first-paint frame (newest in NowCast, oldest in PastCast)
 		// and the appended live frame. Once the whole loop is built the frontier reaches the end and every cell
-		// is revealed, so this only orders the transient fill — nothing stays hidden.
+		// is revealed, so this only orders the transient fill - nothing stays hidden.
 		private void RefreshSegmentReadiness()
 		{
 			var n = Segments.Count;
 			// Contiguous-from-left frontier: the largest index whose cell AND every cell before it is fill-ready.
-			// ⚠️ Immediate frames (first-paint, live) must NOT BLOCK the frontier. In PastCast the first-paint
-			// frame is index 0 (leftmost) and decodes REFLECTIVITY-ONLY — its velocity backfills LATE (behind the
+			// Important: Immediate frames (first-paint, live) must NOT BLOCK the frontier. In PastCast the first-paint
+			// frame is index 0 (leftmost) and decodes REFLECTIVITY-ONLY - its velocity backfills LATE (behind the
 			// loop's parallel backfill in the shared decode pool). Treating that incomplete duo as a blocker
 			// pinned the ENTIRE frontier until the late velocity landed, so the whole scrubber lit AT ONCE
-			// instead of left-to-right (Rule 2) — making a slow load look stuck/broken. Skipping immediate frames
+			// instead of left-to-right (Rule 2) - making a slow load look stuck/broken. Skipping immediate frames
 			// lets the frames after them reveal as they complete. (Live avoids this only because its refl-only
 			// first-paint frame is the RIGHTMOST cell, so it never blocked the left-growing frontier.)
-			// ⚠️ A frame that will NEVER fill (its scan isn't in the archive, or it decoded empty) doesn't block it either:
+			// Important: A frame that will NEVER fill (its scan isn't in the archive, or it decoded empty) doesn't block it either:
 			// it stays a dim cell, an honest gap, and the frames after it reveal. Without this, TTUL 2026-04-24 (two volumes
 			// cut short at a VCP switch, 6 planned scans missing) left every cell after the first gap dark for good.
 			var frontier = -1;
@@ -193,7 +193,7 @@ namespace Anvil.ViewModels
 			for (var i = 0; i < n; i++)
 			{
 				// Rule 1: an immediate frame (first-paint / live) is shown the instant it's decoded, so its cell
-				// lights on decode — even before its duo completes (it's the frame you're already looking at).
+				// lights on decode - even before its duo completes (it's the frame you're already looking at).
 				// Every other cell lights on its duo (refl+velocity) once the left-to-right frontier reaches it.
 				Segments[i].IsReady = IsImmediateFrame(i)
 					? Segments[i].IsDecoded
@@ -214,7 +214,7 @@ namespace Anvil.ViewModels
 		private string[] _loadedKeys = Array.Empty<string>();
 		private CancellationTokenSource? _loopCts;
 
-		// ── Past Event Viewer (replay a historical window instead of the live loop) ──
+		// -- Past Event Viewer (replay a historical window instead of the live loop) --
 		// Start of the decodable archive. 2008+ is Message-31 super-res; 1991-2007 is legacy AR2V0001
 		// Message 1 (single-pol, no CC), now decoded by the vendored Message-1 path. The calendar's floor is
 		// the archive's first DAY (Level2RadarService.ArchiveFirstDay, KTLX 1991-06-05); this year is only
@@ -222,9 +222,9 @@ namespace Anvil.ViewModels
 		private const int PastEventStartYear = 1991;
 		private bool _isPastEventMode;
 		// The selected window, as the indices the pickers bind to: year 1991-based, month 0-based,
-		// day 0-based. ⚠️ These initializers are the FALLBACK, not the default the user gets: the ctor
+		// day 0-based. Important: These initializers are the FALLBACK, not the default the user gets: the ctor
 		// restores the last chosen timeframe from settings (RestorePastCastSelection) and every picker
-		// change persists it again (PersistPastCastSelection). They still matter — a missing or
+		// change persists it again (PersistPastCastSelection). They still matter - a missing or
 		// unparseable persisted value lands back here (2011-05-24 17:00 +2 h, a revisited event).
 		private int _pastEventYearIndex = 2011 - PastEventStartYear;
 		private int _pastEventMonthIndex = 5 - 1;
@@ -234,23 +234,23 @@ namespace Anvil.ViewModels
 		private string _pastEventStatus = string.Empty;
 
 		// Serializes loop mutation so the archive (re)load and the live-frame poll can't
-		// interleave at await points and corrupt the frame arrays / VM↔JS index state.
+		// interleave at await points and corrupt the frame arrays / VM<->JS index state.
 		private readonly System.Threading.SemaphoreSlim _loopGate = new(1, 1);
 
 		// Near-real-time "live" frame from the chunks bucket, appended as an extra newest frame
 		// (index _archiveCount) on top of the archive-bucket history. _hasLiveFrame says whether
 		// that slot exists; _liveFrame holds the current one (its time gates in-place updates).
 		// A faster poll (RunLiveFrameRefreshAsync) keeps it fresh between archive reloads; 30s
-		// catches each new SAILS 0.5° re-scan (~every 1.5-3 min) soon after it finishes without
+		// catches each new SAILS 0.5 deg re-scan (~every 1.5-3 min) soon after it finishes without
 		// much wasted traffic (clear-air VCPs only scan ~every 10 min, the real floor there).
-		// Live-frame poll cadence for the FIXED-TIME side of Settings → Radar → NowCast live polling (PERSISTED,
+		// Live-frame poll cadence for the FIXED-TIME side of Settings -> Radar -> NowCast live polling (PERSISTED,
 		// AppSettings.LivePollSeconds). RunLiveFrameRefreshAsync reads it each cycle, so a change takes effect on the next
 		// poll with no reload. (The faster retry-until-first-frame cadence below is unaffected.)
 		private static readonly double[] RefreshSecondsByIndex = { 20, 30, 45, 60 };
 		private int CurrentIntervalIndex => Math.Max(0, Array.IndexOf(RefreshSecondsByIndex, (double)_settings.Settings.LivePollSeconds));
 		internal double RefreshIntervalSeconds => RefreshSecondsByIndex[Math.Clamp(CurrentIntervalIndex, 0, RefreshSecondsByIndex.Length - 1)];
 
-		/// <summary>Settings → Radar → NowCast live polling: the mode picker's segments.</summary>
+		/// <summary>Settings -> Radar -> NowCast live polling: the mode picker's segments.</summary>
 		public IReadOnlyList<string> LivePollingModeLabels { get; } = new[] { "Regime-aware", "Fixed time" };
 
 		/// <summary>0 = regime-aware, 1 = fixed time (AppSettings.RegimeAwarePolling).</summary>
@@ -273,7 +273,7 @@ namespace Anvil.ViewModels
 
 		/// <summary>The fixed interval's segments.</summary>
 		public IReadOnlyList<string> LivePollIntervalLabels { get; } = new[] { "20 s", "30 s", "45 s", "60 s" };
-		// Playback animation speed — user-selectable. RunPlaybackAsync reads ms-per-frame each tick,
+		// Playback animation speed - user-selectable. RunPlaybackAsync reads ms-per-frame each tick,
 		// so a change applies immediately (no restart).
 		private static readonly int[] PlaybackMsByIndex = { 1000, 500, 333, 250 }; // 0.5x / 1x / 1.5x / 2x
 		private int _playbackSpeedIndex = 1; // default 1x (500 ms)
@@ -289,15 +289,15 @@ namespace Anvil.ViewModels
 		// blinking through empty. OnRadarFrameReady completes it via CompleteLiveAppend; cleared on a new load.
 		private Models.RadarVolume? _pendingLiveAppend;
 		// The same deferral for an in-place live-frame UPDATE (the slot already exists): we've kicked off the
-		// re-decode but hold the visible swap — frame time/mode and the readout — until the geometry lands, so the
+		// re-decode but hold the visible swap - frame time/mode and the readout - until the geometry lands, so the
 		// time never leads the picture by the ~3 s the worker spends fetching + decoding the volume.
 		// OnRadarFrameReady completes it via CompleteLiveUpdate.
 		private Models.RadarVolume? _pendingLiveUpdate;
 
-		// ── LIVE POLL announcements (the bar's activity slot; replaced the sweep pulse 2026-10-07) ──
+		// -- LIVE POLL announcements (the bar's activity slot; replaced the sweep pulse 2026-10-07) --
 		// EVERY NowCast poll is shown (the user's call: "I like to see what's going on"): Checking (the chunk download,
-		// done of total) → Unchanged / Failed, or → Found → Decoding → Painting → Shown. ⚠️ Shown = the page DREW the
-		// new frame (radarPainted, armed by WatchRadarPaintAsync before its decode starts) — not merely decoded; when the
+		// done of total) -> Unchanged / Failed, or -> Found -> Decoding -> Painting -> Shown. Important: Shown = the page DREW the
+		// new frame (radarPainted, armed by WatchRadarPaintAsync before its decode starts) - not merely decoded; when the
 		// new frame is not the one on screen there is nothing to draw, so built = shown. A loop's FIRST load is not
 		// announced (that is "loading the loop"), and PastCast has no live path.
 
@@ -305,7 +305,7 @@ namespace Anvil.ViewModels
 		public event EventHandler<LiveFrameActivity>? LiveFrameActivity;
 
 		private string? _liveCheckSite;              // a poll is checking (its chunk download), not yet resolved
-		private Models.RadarVolume? _announcedLive;  // the new frame the slot is following, Found → Shown
+		private Models.RadarVolume? _announcedLive;  // the new frame the slot is following, Found -> Shown
 		private bool _announcedDecoding, _announcedPainting, _announcedPaintedEarly;
 
 		private void RaiseLive(LiveFrameStage stage, string site, DateTimeOffset? time, int done = 0, int total = 0) =>
@@ -313,12 +313,12 @@ namespace Anvil.ViewModels
 
 		internal void BeginLiveCheck(string siteId)
 		{
-			if (_announcedLive is not null) return; // a new frame is still on its way — it keeps the slot
+			if (_announcedLive is not null) return; // a new frame is still on its way - it keeps the slot
 			_liveCheckSite = siteId;
 			RaiseLive(LiveFrameStage.Checking, siteId, null);
 		}
 
-		// From the chunk download (Progress<T> → the UI thread). Late reports after the poll ended are ignored.
+		// From the chunk download (Progress<T> -> the UI thread). Late reports after the poll ended are ignored.
 		internal void ReportLiveCheck(int done, int total)
 		{
 			if (_liveCheckSite is { } site) RaiseLive(LiveFrameStage.Checking, site, null, done, total);
@@ -348,7 +348,7 @@ namespace Anvil.ViewModels
 			RaiseLive(LiveFrameStage.Decoding, live.Site.Id, live.VolumeTime);
 		}
 
-		// From CompleteLiveAppend/Update: the frame is decoded and in the loop. On screen → wait for the page to draw it.
+		// From CompleteLiveAppend/Update: the frame is decoded and in the loop. On screen -> wait for the page to draw it.
 		internal void AnnounceLiveBuilt(Models.RadarVolume live, bool onScreen)
 		{
 			if (!ReferenceEquals(_announcedLive, live)) return; // a first-load frame: never announced
@@ -367,8 +367,8 @@ namespace Anvil.ViewModels
 			_ = PaintTimeoutAsync(live, ++_paintWatchToken);
 		}
 
-		/// <summary>How long a built frame waits for the page's paint report before it completes as NOT DRAWN. ⚠️ A
-		/// minimized or hidden window draws nothing at all — before this, every overnight frame (2026-10-08) stalled at
+		/// <summary>How long a built frame waits for the page's paint report before it completes as NOT DRAWN. Important: A
+		/// minimized or hidden window draws nothing at all - before this, every overnight frame (2026-10-08) stalled at
 		/// "painting": the slot froze and none reached the timing log. Normal paints land ~3 s after the decode.</summary>
 		internal int PaintTimeoutMs { get; set; } = 10_000;
 
@@ -386,7 +386,7 @@ namespace Anvil.ViewModels
 		{
 			if (_announcedLive is null || index != _archiveCount) return;
 			if (_announcedPainting) AnnounceLiveShown(drawn: true);
-			else _announcedPaintedEarly = true; // drawn before frame-ready reached us — complete at Built
+			else _announcedPaintedEarly = true; // drawn before frame-ready reached us - complete at Built
 		}
 
 		private void AnnounceLiveShown(bool drawn)
@@ -412,7 +412,7 @@ namespace Anvil.ViewModels
 
 		// Mode text (VCP/precip/SAILS) from the most recent successful live poll. Tracked
 		// SEPARATELY from _liveFrame because the mode is known from any decoded live volume even
-		// when we don't append it as a new frame — e.g. an offline/stale site (KVNX) whose newest
+		// when we don't append it as a new frame - e.g. an offline/stale site (KVNX) whose newest
 		// chunks volume merely equals the archive newest, so it's correctly not appended, yet we
 		// still want to show its scan mode rather than "awaiting live frame" forever.
 		private string? _liveModeText;
@@ -427,8 +427,8 @@ namespace Anvil.ViewModels
 		private DateTimeOffset? _nextLivePollAt;
 		private DateTimeOffset? _livePollCycleStart;
 
-		// ── REGIME-AWARE POLLING (docs/regime-aware-polling.md; AppSettings.RegimeAwarePolling) ──
-		// The live volume's schedule after each poll, this site's learned volume period (start → next start; AVSET makes
+		// -- REGIME-AWARE POLLING (docs/regime-aware-polling.md; AppSettings.RegimeAwarePolling) --
+		// The live volume's schedule after each poll, this site's learned volume period (start -> next start; AVSET makes
 		// it shorter than the plan), and the resulting expected landing of the next frame. Reset per site.
 		private LiveScanSchedule? _liveSchedule;
 		private TimeSpan? _liveVolumePeriod;
@@ -444,7 +444,7 @@ namespace Anvil.ViewModels
 
 		internal bool IsRegimeAwarePolling => _settings.Settings.RegimeAwarePolling;
 
-		/// <summary>A NowCast live loop is polling (a site, not PastCast, a next check scheduled) — the bar's activity
+		/// <summary>A NowCast live loop is polling (a site, not PastCast, a next check scheduled) - the bar's activity
 		/// slot shows its idle countdown only then.</summary>
 		public bool IsLivePolling => !IsPastEventMode && _selectedRadarOption?.Site is not null && _nextLivePollAt is not null;
 
@@ -477,8 +477,8 @@ namespace Anvil.ViewModels
 			// The volume length: the one SEEN here (a volume change) wins; until then, the previous volume in the bucket.
 			var length = _liveVolumePeriod
 				?? (sched.PreviousVolumeStart is { } prevStart ? LivePollPlanner.Period(prevStart, sched.VolumeStart) : null);
-			// Held scan: one still DECODING into a new live slot (an append — after a held frame, there is no slot while it
-			// decodes), the live slot's, or — once an archive reload has retired the slot — the loop's newest frame (the
+			// Held scan: one still DECODING into a new live slot (an append - after a held frame, there is no slot while it
+			// decodes), the live slot's, or - once an archive reload has retired the slot - the loop's newest frame (the
 			// same scan, now from the archive), so the planner never waits for a frame already on its way or on screen.
 			ExpectedNextScanAt = LivePollPlanner.ExpectedNext(sched, _selectedTiltAngle, length,
 				_pendingLiveAppend?.VolumeTime ?? _liveFrame?.VolumeTime ?? NewestLoadedFrameTime);
@@ -529,7 +529,7 @@ namespace Anvil.ViewModels
 			// binding exists, so it writes the fields directly and raises nothing.
 			RestorePastCastSelection();
 
-			// Range rings: which are drawn, how they look (Settings → Radar Range Ring). Replayed at map-ready.
+			// Range rings: which are drawn, how they look (Settings -> Radar Range Ring). Replayed at map-ready.
 			RangeRings = new RangeRingsViewModel(mapService, settings);
 
 			// Radar site selector: a leading "None" entry plus the curated sites.
@@ -540,7 +540,7 @@ namespace Anvil.ViewModels
 
 			// FOUR panes always exist; the layout decides how many are VISIBLE. Keeping the hidden ones
 			// alive means a pane remembers its product across a trip through single-pane, and it lets the
-			// notches bind to fixed Pane0…Pane3 properties instead of an index into a mutating list.
+			// notches bind to fixed Pane0...Pane3 properties instead of an index into a mutating list.
 			var panes = new RadarPaneViewModel[PaneLayoutInfo.MaxPanes];
 			for (var i = 0; i < panes.Length; i++)
 			{
@@ -552,14 +552,14 @@ namespace Anvil.ViewModels
 
 			Panes = panes;
 
-			// Observable rows (site + availability) — the Atlas's list and the flyout's. Their availability is
+			// Observable rows (site + availability) - the Atlas's list and the flyout's. Their availability is
 			// written ONLY by the SITE AVAILABILITY block, which pushes the same state to the markers.
 			RadarSiteRows = _radarSiteProvider.GetSites().Select(s => new RadarSiteRow(s)).ToList();
 			RefreshSiteEra(); // retired sites start hidden (live); pushed to the markers at map-ready
 
 			// A loaded loop's newest frame is EVIDENCE for its own site (SITE AVAILABILITY block): a site whose
-			// loop just landed a fresh frame can't sit red for up to a 10-min pass. ⚠️ It may only mark a site
-			// ONLINE — a loop fills in older frames as it loads, so a transiently old "newest" must never flag a
+			// loop just landed a fresh frame can't sit red for up to a 10-min pass. Important: It may only mark a site
+			// ONLINE - a loop fills in older frames as it loads, so a transiently old "newest" must never flag a
 			// healthy site down. Going DOWN is left to the pass and the Atlas's authoritative scan fetch.
 			PropertyChanged += (_, e) =>
 			{
@@ -571,7 +571,7 @@ namespace Anvil.ViewModels
 				}
 			};
 
-			// Settings → Units: DISPLAY ONLY — re-word the radar's clock / range / motion texts (user-approved engine
+			// Settings -> Units: DISPLAY ONLY - re-word the radar's clock / range / motion texts (user-approved engine
 			// edit, 2026-10-22). Nothing about the loop, decode or polling reads these.
 			UnitFormat.Changed += (_, _) =>
 			{
@@ -579,8 +579,8 @@ namespace Anvil.ViewModels
 				OnPropertyChanged(nameof(RadarCardTime));
 				OnPropertyChanged(nameof(RadarLoopSpanText));
 				OnPropertyChanged(nameof(PastEventRangeText));
-				OnPropertyChanged(nameof(PastEventDateText)); // Settings → Units → Date (2026-11-16)
-				OnPropertyChanged(nameof(RadarCardCoords));   // Settings → Units → Coordinates
+				OnPropertyChanged(nameof(PastEventDateText)); // Settings -> Units -> Date (2026-11-16)
+				OnPropertyChanged(nameof(RadarCardCoords));   // Settings -> Units -> Coordinates
 				RaiseLoadedReplayReadouts();
 				WordAutoStormMotion();
 			};
@@ -592,7 +592,7 @@ namespace Anvil.ViewModels
 		/// their state for when a layout brings them back.</summary>
 		public IReadOnlyList<RadarPaneViewModel> Panes { get; }
 
-		/// <summary>The MAIN pane — bottom-left in a quad, and the view you were already looking at
+		/// <summary>The MAIN pane - bottom-left in a quad, and the view you were already looking at
 		/// before entering a layout. Named accessors so the notches can x:Bind directly.</summary>
 		public RadarPaneViewModel Pane0 => Panes[0];
 		public RadarPaneViewModel Pane1 => Panes[1];
@@ -600,12 +600,12 @@ namespace Anvil.ViewModels
 		public RadarPaneViewModel Pane3 => Panes[3];
 
 		/// <summary>A pane's product changed (its notch). Only that pane re-renders in the WebView; the
-		/// loop, the frames and every other pane are untouched — which is what makes a product change in a
+		/// loop, the frames and every other pane are untouched - which is what makes a product change in a
 		/// quad cost nothing for the other three.</summary>
 		private void OnPaneProductChanged(RadarPaneViewModel pane)
 		{
 			// Re-derive the scrubber cells: the visible product SET changed, so the built frontier may
-			// have moved. We deliberately do NOT blank the ready set — radar.js posts fresh build progress
+			// have moved. We deliberately do NOT blank the ready set - radar.js posts fresh build progress
 			// synchronously from setProduct, so SetBuildProgress corrects it a moment later. With the trio
 			// prefetched (Rule 3) it is usually already built, so the scrubber stays lit.
 			RefreshSegmentReadiness();
@@ -616,12 +616,12 @@ namespace Anvil.ViewModels
 				return;
 			}
 
-			// A switch just re-renders bytes already decoded (velocity is prefetched; Rule 3) — instant.
+			// A switch just re-renders bytes already decoded (velocity is prefetched; Rule 3) - instant.
 			// (The pane's notch follows on its own: it is a XAML overlay bound to the pane view model.)
 			_ = _mapService.SetRadarProductAsync(pane.Index, pane.ProductId);
 
-			// The loop's storm motion is computed ON DEMAND — gated out while nothing Doppler is in view
-			// (see IsDopplerProductActive) — so a pane switching INTO velocity/SRV must kick it if it has
+			// The loop's storm motion is computed ON DEMAND - gated out while nothing Doppler is in view
+			// (see IsDopplerProductActive) - so a pane switching INTO velocity/SRV must kick it if it has
 			// not run for this loop yet. Deduped by _motionRefKey, so it is a no-op once computed; SRV
 			// shows the velocity stand-in (Rule 4) until the motion lands.
 			if (pane.IsDoppler)
@@ -633,10 +633,10 @@ namespace Anvil.ViewModels
 		/// <summary>
 		/// Observable rows (site + offline state). The Radar Atlas filters a view over THESE instances
 		/// (<c>RadarAtlasViewModel.FilteredSites</c>), and <c>SiteSweepViewModel</c> reads their
-		/// <c>IsOffline</c> to skip dead sites — so a row is shared state, not a private list model.
+		/// <c>IsOffline</c> to skip dead sites - so a row is shared state, not a private list model.
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ There is NO second list and no selection mirror. A <c>SelectedSiteRow</c> property, a
+		/// Important: There is NO second list and no selection mirror. A <c>SelectedSiteRow</c> property, a
 		/// <c>_syncingSelection</c> guard and a <c>_rowBySite</c> dictionary used to two-way bind the dock's
 		/// "Radar Sites" ListView; that list is gone, the Radar Atlas owns its own <c>SelectedSite</c>,
 		/// and all three were DELETED. Selection has one source of truth, <see cref="SelectedRadarOption"/>.
@@ -667,14 +667,14 @@ namespace Anvil.ViewModels
 					("to", value?.Site?.Id ?? "none"), ("mode", _isPastEventMode ? "past" : "live"));
 
 				// Open every site switch in REFLECTIVITY. SRV (and velocity, until its dealias lands) can't be
-				// instant on a fresh site — the storm motion isn't computed yet — so carrying SRV over from the
+				// instant on a fresh site - the storm motion isn't computed yet - so carrying SRV over from the
 				// last site would show the motion-compute delay. Reflectivity paints immediately; the user can
 				// switch back once the loop is complete (which by then is instant). Only on a real site pick.
 				if (value?.Site is not null && Pane0.ProductIndex != 0)
 				{
 					// Rule 8 (docs/radar-loop-flow.md): a site switch opens in reflectivity, so a fresh
 					// loop's velocity/motion latency hides behind an instant first paint. SCOPED TO
-					// SINGLE PANE — in multi-pane the pane assignment is the user's explicit intent,
+					// SINGLE PANE - in multi-pane the pane assignment is the user's explicit intent,
 					// and resetting every pane to reflectivity on each site click would destroy it.
 					if (IsSinglePane)
 					{
@@ -696,10 +696,10 @@ namespace Anvil.ViewModels
 					else
 					{
 						// Kept (not discarded) so LoadReplayAtSiteAsync can wait for the clear to finish before
-						// it loads — otherwise its ClearRadarAsync could land on top of the new loop.
+						// it loads - otherwise its ClearRadarAsync could land on top of the new loop.
 						_pastSiteSelect = _engine.SelectPastSiteAsync(value?.Site);
 						// The site was UNPICKED over a set timeframe: its loop is gone, so its count goes with it
-						// and the prompt comes back (the window stays set — the next site loads it).
+						// and the prompt comes back (the window stays set - the next site loads it).
 						if (_pastWindowLoaded && value?.Site is null)
 						{
 							SetReplayReadout(caption: SelectASite,
@@ -718,10 +718,10 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ── SITE USAGE seam (the Atlas's "Your use" strip; SiteUsageTracker listens) ─────────────────
+		// -- SITE USAGE seam (the Atlas's "Your use" strip; SiteUsageTracker listens) -----------------
 		/// <summary>
 		/// A loop the USER asked for: a live site pick (raised from <see cref="SelectedRadarOption"/>), or a
-		/// PastCast replay window that actually loaded (raised by the engine's success path). ⚠️ A PastCast site
+		/// PastCast replay window that actually loaded (raised by the engine's success path). Important: A PastCast site
 		/// pick that only ARMS or targets the window is not a load. Silenced while <see cref="IsSiteUsageSuppressed"/>.
 		/// </summary>
 		public event EventHandler<SiteLoad>? SiteLoaded;
@@ -743,23 +743,23 @@ namespace Anvil.ViewModels
 
 		/// <summary>Whether a radar frame is currently displayed (a NEXRAD loop). Gates the product Inspect
 		/// toggle and the Color Scale legend. (It was also true for a DOW frame until that feature was removed,
-		/// 2026-11-11 — kept as its own name so its many bindings didn't move.)</summary>
+		/// 2026-11-11 - kept as its own name so its many bindings didn't move.)</summary>
 		public bool HasRadarDisplay => HasRadarLoop;
 
-		/// <summary>The range rings' preferences — which rings, their look, the label bearing.</summary>
+		/// <summary>The range rings' preferences - which rings, their look, the label bearing.</summary>
 		public RangeRingsViewModel RangeRings { get; }
 
-		/// <summary>The loop holding gate — the map's loading screen during a PastCast load.</summary>
+		/// <summary>The loop holding gate - the map's loading screen during a PastCast load.</summary>
 		public LoopHoldingGateViewModel LoopGate { get; }
 
-		/// <summary>Settings → Radar → Radar memory: the PastCast loop's RAM budget (sizes the frame cap).</summary>
+		/// <summary>Settings -> Radar -> Radar memory: the PastCast loop's RAM budget (sizes the frame cap).</summary>
 		public RadarMemoryViewModel Memory { get; }
 
-		// ── LOOP HOLDING GATE: progress + release ────────────────────────────────────────────────
+		// -- LOOP HOLDING GATE: progress + release ------------------------------------------------
 		// The gate reads the SAME state the scrubber does: downloaded = frames whose volume arrived (their
 		// _frameTimes slot is set), built = lit scrubber cells (Rule 2's left-to-right run). It releases once
-		// every frame that arrived has SETTLED — built (refl+velocity, the fill gate) or decoded with nothing
-		// to draw — and the backfill is over. A frame whose volume never arrived is skipped, as the loop skips
+		// every frame that arrived has SETTLED - built (refl+velocity, the fill gate) or decoded with nothing
+		// to draw - and the backfill is over. A frame whose volume never arrived is skipped, as the loop skips
 		// it, so a bad volume can't hold the gate forever.
 		internal void UpdateLoopGate()
 		{
@@ -779,15 +779,15 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ── The loading screen's CELLS: one per frame, each filled by what is TRUE about that frame right now ──────
-		// Download cell: arrived = full; being fetched = bytes so far ÷ the bodies it has started (the service's meter,
+		// -- The loading screen's CELLS: one per frame, each filled by what is TRUE about that frame right now ------
+		// Download cell: arrived = full; being fetched = bytes so far / the bodies it has started (the service's meter,
 		// streamed per 64 KB); not started = empty. Build cell, in real steps only (the page can't report a decode's
-		// middle): a worker decoding it = ⅓, reflectivity drawn (velocity still to come) = ⅔, built
-		// (IsFrameBuiltForGate) = full — the same "built" the count above uses.
+		// middle): a worker decoding it = 13, reflectivity drawn (velocity still to come) = 23, built
+		// (IsFrameBuiltForGate) = full - the same "built" the count above uses.
 		internal const double DecodingStep = 1.0 / 3, LitStep = 2.0 / 3;
 
 		// BUILT, for the loading screen's count and cells: filled (duo built) or decoded with nothing to draw.
-		// ⚠️ Not "lit": the first-paint cell lights on reflectivity alone (Rule 1) — counting lit cells read "10 of 10"
+		// Important: Not "lit": the first-paint cell lights on reflectivity alone (Rule 1) - counting lit cells read "10 of 10"
 		// for 8 s on a 2024 replay while the gate still waited on that frame's velocity (2026-10-02). And not gated by
 		// the scrubber's left-to-right reveal either: a finished frame behind a slower one IS built, and the loading
 		// screen shows what is true, not the scrubber's tidy order (2026-10-04).
@@ -826,7 +826,7 @@ namespace Anvil.ViewModels
 			}
 			LoopGate.ReportCells(download, build, downloading, decoding, downloadItem, buildItem);
 
-			// "6:35 PM scan" — local time, like the rest of PastCast: the frame's REAL time once it has arrived; before
+			// "6:35 PM scan" - local time, like the rest of PastCast: the frame's REAL time once it has arrived; before
 			// that its volume's start, and a SAILS / MRLE rescan says which one ("6:35 PM rescan 2").
 			string ScanName(string key, int index)
 			{
@@ -840,8 +840,8 @@ namespace Anvil.ViewModels
 		}
 
 		// ONE frame's progress, the ONE rule both the loading screen's cells (above) and the dot-matrix scrubber's fill
-		// (RefreshSegmentFill) read. Download: arrived 1 · being fetched bytes ÷ expected (< 1) · not started 0. Build:
-		// built (IsFrameBuiltForGate) 1 · reflectivity drawn ⅔ · a worker decoding it ⅓ · else 0.
+		// (RefreshSegmentFill) read. Download: arrived 1, being fetched bytes / expected (< 1), not started 0. Build:
+		// built (IsFrameBuiltForGate) 1, reflectivity drawn 23, a worker decoding it 13, else 0.
 		private readonly record struct FrameProgress(double Download, double Build, bool Downloading, bool Decoding,
 			long Bytes, long ExpectedBytes);
 
@@ -869,9 +869,9 @@ namespace Anvil.ViewModels
 			return new FrameProgress(download, build, downloading, isDecoding, bytes, expected);
 		}
 
-		// ── DOT-MATRIX SCRUBBER FILL (Primitives/DotMatrixScrubber) ─────────────────────────────────────────────
+		// -- DOT-MATRIX SCRUBBER FILL (Primitives/DotMatrixScrubber) ---------------------------------------------
 		// Each cell's dots fill with its frame's progress: half download, half build, from FrameProgressOf. A LIT cell
-		// (IsReady — Rule 2's left-to-right reveal) is exactly 1; anything else is capped just below, so a frame that
+		// (IsReady - Rule 2's left-to-right reveal) is exactly 1; anything else is capped just below, so a frame that
 		// is built but not yet revealed never reads as lit. Runs after every readiness pass and on the loading
 		// screen's byte tick (RunLoopGateCellsAsync); outside a PastCast load it steps on arrivals and decodes only.
 		internal const double MaxUnlitFill = 0.9;
@@ -891,7 +891,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// The download cells move between arrivals (bytes stream in), which nothing else announces — so while a load is
+		// The download cells move between arrivals (bytes stream in), which nothing else announces - so while a load is
 		// tracked, re-read them a few times a second. Only with a live page: without one nothing downloads for real.
 		internal const int LoopGateCellsTickMs = 150;
 
@@ -911,7 +911,7 @@ namespace Anvil.ViewModels
 
 		// The map's frosting follows the gate: on after the same delay as the dim (so a cached load never frosts),
 		// off at once. The version drops a delayed "on" that the gate outlived.
-		// ⚠️ The CONTROLS LOCK rides the same clock (AreControlsLocked): on with the dim, off at once.
+		// Important: The CONTROLS LOCK rides the same clock (AreControlsLocked): on with the dim, off at once.
 		private int _loopGateBlurVersion;
 		private async Task ApplyLoopGateBlurAsync()
 		{
@@ -935,7 +935,7 @@ namespace Anvil.ViewModels
 		/// The loading screen is up (holding, confirming, Ready waiting on "View event", or the cancelled popup), so the
 		/// controls that act on the map or the loop are greyed (app note, done 2026-10-04): the transport, scrubber and each
 		/// pane's product (all via <see cref="IsTransportEnabled"/>), each pane's tilt, and every tool on the map strip
-		/// (Location included). Settings, the Atlas, the temporal keys, the caption key and the bar's activity slot stay live — they
+		/// (Location included). Settings, the Atlas, the temporal keys, the caption key and the bar's activity slot stay live - they
 		/// are exits or harmless. Turns on with the dim (after FadeInDelayMs, so a cached load never flickers the controls)
 		/// and off at once; never on while holding is turned off (the gate stays hidden then).
 		/// </summary>
@@ -959,14 +959,14 @@ namespace Anvil.ViewModels
 		{
 			for (var i = 0; i < _frameCount && i < _frameTimes.Length; i++)
 			{
-				if (_frameTimes[i] is null) continue;                 // never arrived — the loop skips it too
+				if (_frameTimes[i] is null) continue;                 // never arrived - the loop skips it too
 				if (i >= Segments.Count || !Segments[i].IsDecoded) return false;
 				if (!Segments[i].HasNoData && !IsFrameFillBuilt(i)) return false;
 			}
 			return true;
 		}
 
-		// ── Past Event Viewer ────────────────────────────────────────────────────────────────────
+		// -- Past Event Viewer --------------------------------------------------------------------
 		// A second radar "mode": instead of the live loop (recent volumes + a near-real-time frame
 		// that auto-refreshes), replay a fixed historical window the user picks. Same loop machinery
 		// (decode/render/scrub/play), but no live poll and no auto-refresh. The site is picked in the
@@ -975,7 +975,7 @@ namespace Anvil.ViewModels
 		/// <summary>Durations offered for a past-event window (label + minutes).</summary>
 		public IReadOnlyList<string> PastEventDurationOptions { get; } =
 			PastEventMinutesByIndex.Select(LongLengthLabel).ToArray();
-		// ⚠️ Mirrored by SavedEventLeg.AllowedDurationMinutes (internal so the test can hold the two in step).
+		// Important: Mirrored by SavedEventLeg.AllowedDurationMinutes (internal so the test can hold the two in step).
 		// EVERY HALF HOUR from 30 min to 12 h (the user's call, 2026-12-07: the Timeframe window's strip and End picker
 		// set any half-hour length). It was 30m, 1h, 2h, 3h, 6h, 12h; settings and saved events store MINUTES, so they map.
 		internal static readonly int[] PastEventMinutesByIndex = Enumerable.Range(1, 24).Select(i => i * 30).ToArray();
@@ -990,7 +990,7 @@ namespace Anvil.ViewModels
 		private static string ShortLengthLabel(int minutes) =>
 			minutes < 60 ? $"{minutes}m" : minutes % 60 != 0 ? $"{minutes / 60}h{minutes % 60}" : $"{minutes / 60}h";
 		// The cap on frames loaded is NOT a constant any more: it is the user's Radar memory budget (Memory.FrameCap,
-		// RadarMemoryBudget) at the panes' products — the old fixed 40 rested on a 4 GB heap wall that was measured not
+		// RadarMemoryBudget) at the panes' products - the old fixed 40 rested on a 4 GB heap wall that was measured not
 		// to bind (2026-10-08). Event windows keep every pass up to it; longer windows are thinned to it (ReplayFramePlan).
 
 		/// <summary>The PastCast frame cap for what the visible panes show now (Radar memory budget).</summary>
@@ -1000,7 +1000,7 @@ namespace Anvil.ViewModels
 		internal int VisibleLoopProducts() =>
 			RadarMemoryBudget.ProductsFor(Panes.Take(VisiblePaneCount).Select(p => p.ProductId));
 
-		// "Pane change after a big load": the user's call is LOG ONLY (no prompt, no reload) — the next Load re-plans.
+		// "Pane change after a big load": the user's call is LOG ONLY (no prompt, no reload) - the next Load re-plans.
 		// One line when the visible panes now cost more than the budget holds for the loaded PastCast loop.
 		private void NoteLoopMemory(string why)
 		{
@@ -1016,7 +1016,7 @@ namespace Anvil.ViewModels
 		public IReadOnlyList<int> PastEventYearOptions { get; } =
 			Enumerable.Range(PastEventStartYear, DateTime.Now.Year - PastEventStartYear + 1).ToList();
 
-		// ⚠️ There are no Month/Day OPTION lists: the form is a DatePicker bound through the PastEventDate
+		// Important: There are no Month/Day OPTION lists: the form is a DatePicker bound through the PastEventDate
 		// facade, so only the three INDEX properties below survive (the engine + the two overlay VMs read
 		// them by name). A month/day combo would need its list back.
 
@@ -1087,9 +1087,9 @@ namespace Anvil.ViewModels
 				SetReplayReadout(status: value ? NothingLoadedStatus : string.Empty);
 				// Leaving replay: restore the LIVE site availability promptly (the status loop skips its
 				// pushes while in past mode, so it wouldn't refresh the markers for up to ~10 min).
-				// ⚠️ The rows still hold the TIMEFRAME's availability — grey them first so PastCast dots are
+				// Important: The rows still hold the TIMEFRAME's availability - grey them first so PastCast dots are
 				// never read as live ones, even if the live pass fails.
-				// Entering: no site check at all — every site "Not checked" until you load it (PASTCAST availability).
+				// Entering: no site check at all - every site "Not checked" until you load it (PASTCAST availability).
 				if (!value)
 				{
 					_ = ResetThenRefreshLiveSiteStatusAsync();
@@ -1115,7 +1115,7 @@ namespace Anvil.ViewModels
 		/// <see cref="LoadSelectedPastEventAsync"/> keeps its own inline copy because it also needs the end.</summary>
 		internal DateTimeOffset ReplayStartUtc() => ReplayStartLocal().ToUniversalTime();
 
-		/// <summary>The same instant in LOCAL time — what the Timeframe card shows, and the only form the
+		/// <summary>The same instant in LOCAL time - what the Timeframe card shows, and the only form the
 		/// user ever sees. <see cref="ReplayStartUtc"/> is this converted; both exist so the conversion
 		/// happens in exactly one place.</summary>
 		private DateTimeOffset ReplayStartLocal()
@@ -1139,13 +1139,13 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ── The replay window as ONE selection: the Timeframe card ───────────────────────────────
+		// -- The replay window as ONE selection: the Timeframe card -------------------------------
 		// The PastCast window shows a SUMMARY CARD above the pickers. The card previews what Load WILL do
 		// (PastEventDateText / PastEventRangeText, both derived live from the pickers), and its footer
 		// reports whether that is what is actually on the map (HasLoadedReplayWindow +
 		// IsReplaySelectionDirty). Everything in this block feeds that card.
 		//
-		// ⚠️ WHY THE CARD NEEDS A DIRTY FLAG. PastEventStatus is written once, by the load, and describes
+		// Important: WHY THE CARD NEEDS A DIRTY FLAG. PastEventStatus is written once, by the load, and describes
 		// the window that WAS loaded. Touch any picker afterwards and the card would be previewing one
 		// window while claiming another is on screen. The dirty flag is what lets it say so instead.
 
@@ -1153,21 +1153,21 @@ namespace Anvil.ViewModels
 		/// The replay date as a single value, for a calendar picker.
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ THIS IS A FACADE OVER THE THREE INDEX PROPERTIES, NOT A REPLACEMENT FOR THEM. The indices are
+		/// Important: THIS IS A FACADE OVER THE THREE INDEX PROPERTIES, NOT A REPLACEMENT FOR THEM. The indices are
 		/// read directly by <c>RadarLoopEngine</c> and subscribed to BY NAME by both
 		/// <c>StormReportsViewModel</c> and <c>PastOutlookViewModel</c>; swapping them for one date would
 		/// reach into the parked radar engine for what is a form-layout change. The calendar writes a date
 		/// here, and everything downstream still reads the indices exactly as it did.
-		/// <para>⚠️ It raises ONLY the index properties that actually changed. Both overlay view models
+		/// <para>Important: It raises ONLY the index properties that actually changed. Both overlay view models
 		/// re-fetch on any of those three names, so raising all three for a one-day move would kick off
 		/// three refreshes where one is needed.</para>
 		/// <para>A null (a cleared picker) is IGNORED rather than treated as a date: there is no such thing
 		/// as a replay with no date, and the last good one is a better answer than an empty control.</para>
-		/// <para>⚠️ IT MUST HAND BACK THE SAME FRAME IT IS GIVEN — see <see cref="LocalMidnight"/>. This
+		/// <para>Important: IT MUST HAND BACK THE SAME FRAME IT IS GIVEN - see <see cref="LocalMidnight"/>. This
 		/// property STACK-OVERFLOWED the app when the getter emitted a zero offset: CalendarDatePicker works
 		/// in LOCAL time, so a UTC-midnight value came back as the previous evening, the binding wrote the
 		/// earlier day in, the getter emitted THAT at zero offset, and the two walked backwards a day per
-		/// round trip — synchronously, through the binding, so it blew the stack rather than merely landing
+		/// round trip - synchronously, through the binding, so it blew the stack rather than merely landing
 		/// on the wrong date.</para>
 		/// </remarks>
 		public DateTimeOffset? PastEventDate
@@ -1179,9 +1179,9 @@ namespace Anvil.ViewModels
 			}
 			set
 			{
-				// ⚠️ RE-ENTRANCY GUARD, and it is not belt-and-braces. Raising below makes the binding read
+				// Important: RE-ENTRANCY GUARD, and it is not belt-and-braces. Raising below makes the binding read
 				// the getter and push the result straight back into this setter; if those two ever disagree
-				// again the recursion is unbounded, and a StackOverflowException cannot be caught — it takes
+				// again the recursion is unbounded, and a StackOverflowException cannot be caught - it takes
 				// the process with it. The frame fix above is the real answer; this is what keeps a future
 				// mismatch to a picker that will not move.
 				if (value is not { } date || _settingPastEventDate)
@@ -1203,7 +1203,7 @@ namespace Anvil.ViewModels
 
 		private bool _settingPastEventDate;
 
-		// ⚠️ The incoming value's OWN date parts are used as-is, with no time-zone conversion: it is a
+		// Important: The incoming value's OWN date parts are used as-is, with no time-zone conversion: it is a
 		// calendar day, not an instant. Converting a zero-offset midnight to local time would move it to the
 		// previous day, which is exactly the shift that caused the overflow.
 		private void ApplyPastEventDate(DateTimeOffset date)
@@ -1239,22 +1239,22 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>
-		/// A calendar day as LOCAL midnight — the one frame every date this view model hands a picker is
+		/// A calendar day as LOCAL midnight - the one frame every date this view model hands a picker is
 		/// expressed in.
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ THE OFFSET IS THE WHOLE POINT. CalendarDatePicker interprets and returns local time, so a date
+		/// Important: THE OFFSET IS THE WHOLE POINT. CalendarDatePicker interprets and returns local time, so a date
 		/// handed to it at any other offset comes back as a different calendar day; see the overflow note on
 		/// <see cref="PastEventDate"/>. Min, Max and the selected date all go through here so they cannot
 		/// disagree about which day they mean.
-		/// <para>⚠️ Built from PARTS, never from a <see cref="DateTime"/>: the
+		/// <para>Important: Built from PARTS, never from a <see cref="DateTime"/>: the
 		/// <c>DateTimeOffset(DateTime, TimeSpan)</c> constructor THROWS when the DateTime's Kind is Local and
 		/// the offset is not the machine's own, which crashed the panel on open once already.</para>
 		/// </remarks>
 		private static DateTimeOffset LocalMidnight(int year, int month, int day) =>
 			new(year, month, day, 0, 0, 0, TimeZoneInfo.Local.GetUtcOffset(new DateTime(year, month, day)));
 
-		/// <summary>Earliest date the calendar offers — the archive's first day with a loadable volume.</summary>
+		/// <summary>Earliest date the calendar offers - the archive's first day with a loadable volume.</summary>
 		public DateTimeOffset PastEventMinDate
 		{
 			get
@@ -1264,10 +1264,10 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>Latest date the calendar offers: today. ⚠️ Without a bound a calendar will happily
-		/// offer 2087, which the three year/month/day combos could never express — the constraint used to
+		/// <summary>Latest date the calendar offers: today. Important: Without a bound a calendar will happily
+		/// offer 2087, which the three year/month/day combos could never express - the constraint used to
 		/// live in the year list, so it has to be restated here.
-		/// <para>⚠️ Goes through <see cref="LocalMidnight"/> like every other date here — same frame, same
+		/// <para>Important: Goes through <see cref="LocalMidnight"/> like every other date here - same frame, same
 		/// parts-based construction, same two traps avoided.</para></summary>
 		public DateTimeOffset PastEventMaxDate
 		{
@@ -1279,16 +1279,16 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>Short labels for the same durations, for the Timeframe card's segmented picker.
-		/// ⚠️ Kept beside <see cref="PastEventDurationOptions"/> and <c>PastEventMinutesByIndex</c>: all
+		/// Important: Kept beside <see cref="PastEventDurationOptions"/> and <c>PastEventMinutesByIndex</c>: all
 		/// three are indexed by <see cref="PastEventDurationIndex"/>, same order and same length, so they
 		/// only stay in step if they stay together.</summary>
 		public IReadOnlyList<string> PastEventDurationShortLabels { get; } =
 			PastEventMinutesByIndex.Select(ShortLengthLabel).ToArray();
 
-		/// <summary>The selected date, as the card's headline ("Tue May 24, 2011" — Settings → Units → Date).</summary>
+		/// <summary>The selected date, as the card's headline ("Tue May 24, 2011" - Settings -> Units -> Date).</summary>
 		public string PastEventDateText => UnitFormat.Day(ReplayStartLocal().DateTime, weekday: true);
 
-		/// <summary>The selected window, as the card's second line ("5:00 PM → 7:00 PM"). Derived from the
+		/// <summary>The selected window, as the card's second line ("5:00 PM -> 7:00 PM"). Derived from the
 		/// pickers, so it previews what Load will do rather than reporting what was loaded.</summary>
 		public string PastEventRangeText
 		{
@@ -1304,11 +1304,11 @@ namespace Anvil.ViewModels
 		public bool HasLoadedReplayWindow => _pastWindowLoaded;
 
 		/// <summary>
-		/// Whether the pickers now describe a DIFFERENT window from the one that was loaded — so the card
+		/// Whether the pickers now describe a DIFFERENT window from the one that was loaded - so the card
 		/// can offer Load again instead of reporting a frame count for a window you have since edited away.
 		/// </summary>
-		/// <remarks>⚠️ Also true for a load CANCELLED from the loop holding gate (<see cref="MarkReplayIncomplete"/>):
-		/// the window on the map is the pickers' window, but only part of it — so Load stays lit ("Load again to
+		/// <remarks>Important: Also true for a load CANCELLED from the loop holding gate (<see cref="MarkReplayIncomplete"/>):
+		/// the window on the map is the pickers' window, but only part of it - so Load stays lit ("Load again to
 		/// resume").</remarks>
 		public bool IsReplaySelectionDirty =>
 			_pastWindowLoaded
@@ -1329,14 +1329,14 @@ namespace Anvil.ViewModels
 		/// <see cref="ReplayStartUtc"/>, which follows the PICKERS and so describes what Load would do next.
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ Overlays keyed to the replay day (the storm reports) must read THIS, not the pickers: between
+		/// Important: Overlays keyed to the replay day (the storm reports) must read THIS, not the pickers: between
 		/// editing a date and pressing Load the two disagree, and an overlay following the pickers would be
 		/// describing a day that is not on the map.
 		/// </remarks>
 		public DateTimeOffset? LoadedReplayStartUtc => _loadedWindowStartUtc;
 
 		/// <summary>The UTC end of the LOADED window (start + its duration), or null if none has been. Same
-		/// rule as <see cref="LoadedReplayStartUtc"/> — the damage-survey overlay filters to this span.</summary>
+		/// rule as <see cref="LoadedReplayStartUtc"/> - the damage-survey overlay filters to this span.</summary>
 		public DateTimeOffset? LoadedReplayEndUtc =>
 			_loadedWindowStartUtc is { } start && _loadedWindowDurationIndex >= 0
 				? start.AddMinutes(PastEventMinutesByIndex[_loadedWindowDurationIndex])
@@ -1347,7 +1347,7 @@ namespace Anvil.ViewModels
 		private int _loadedWindowDurationIndex = -1;
 
 		/// <summary>Record that the current selection is now the loaded (or armed) window. Called by the
-		/// loop engine from both of its success paths — arming without a site, and a real load.</summary>
+		/// loop engine from both of its success paths - arming without a site, and a real load.</summary>
 		internal void MarkReplayWindowLoaded()
 		{
 			_pastWindowLoaded = true;
@@ -1379,11 +1379,11 @@ namespace Anvil.ViewModels
 			RefreshSiteEra();
 		}
 
-		// ── The PastCast HEADER: what is LOADED, never what the pickers say ─────────────────────────────
+		// -- The PastCast HEADER: what is LOADED, never what the pickers say -----------------------------
 		// The header row mirrors NowCast's (name over a date line). Its date line describes the LOADED window
-		// (LoadedReplayStartUtc) — the pickers lock while one is loaded, and before one is, it shows a dimmed placeholder.
+		// (LoadedReplayStartUtc) - the pickers lock while one is loaded, and before one is, it shows a dimmed placeholder.
 
-		/// <summary>The loaded window's date ("Tuesday May 24, 2011" — the date part per Settings → Units → Date), or the placeholder.</summary>
+		/// <summary>The loaded window's date ("Tuesday May 24, 2011" - the date part per Settings -> Units -> Date), or the placeholder.</summary>
 		public string LoadedReplayDateText =>
 			_loadedWindowStartUtc is { } start
 				? start.ToLocalTime().ToString("dddd") + " " + UnitFormat.Day(start.ToLocalTime().DateTime)
@@ -1399,11 +1399,11 @@ namespace Anvil.ViewModels
 
 		/// <summary>
 		/// PastCast's Clear: forget the loaded window (yours or a played saved event), drop its loop and its site,
-		/// and unlock the pickers. <paramref name="keepPickers"/> (a CUSTOM window — the user's call, 2026-10-26)
+		/// and unlock the pickers. <paramref name="keepPickers"/> (a CUSTOM window - the user's call, 2026-10-26)
 		/// leaves the date + start where the user put them; otherwise (a played saved event) they go to NOW (the
 		/// user's call, 2026-10-01). The window length is kept either way.
 		/// </summary>
-		/// <remarks>⚠️ Moving the pickers is also what un-picks a saved event (SavedEventsViewModel watches them).
+		/// <remarks>Important: Moving the pickers is also what un-picks a saved event (SavedEventsViewModel watches them).
 		/// The start rounds DOWN to 5 minutes, the TimePicker's increment.</remarks>
 		public void ClearReplay(bool keepPickers = false)
 		{
@@ -1412,8 +1412,8 @@ namespace Anvil.ViewModels
 				return;
 			}
 			ClearReplayWindowLoaded();
-			// ⚠️ NO SITE after a Clear (the user's call, 2026-10-02): unselect it. With the window already cleared, the
-			// setter's PastCast branch runs SelectPastSiteAsync(null) — loop gone, map marker unselected.
+			// Important: NO SITE after a Clear (the user's call, 2026-10-02): unselect it. With the window already cleared, the
+			// setter's PastCast branch runs SelectPastSiteAsync(null) - loop gone, map marker unselected.
 			if (_selectedRadarOption is null)
 			{
 				_pastSiteSelect = _engine.SelectPastSiteAsync(null);
@@ -1434,8 +1434,8 @@ namespace Anvil.ViewModels
 		/// <summary>The status line with nothing loaded (mode entry, Clear).</summary>
 		private const string NothingLoadedStatus = "Pick a site and a timeframe, then Set Timeframe.";
 
-		// ── Saved events: the two seams SavedEventsViewModel drives ──────────────────────────────
-		// A saved event is the pickers' three values plus a site, so applying one is just writing those —
+		// -- Saved events: the two seams SavedEventsViewModel drives ------------------------------
+		// A saved event is the pickers' three values plus a site, so applying one is just writing those -
 		// through the SAME setters a hand edit uses, so the card, the dirty flag and the persisted
 		// selection all follow without a parallel path.
 
@@ -1444,9 +1444,9 @@ namespace Anvil.ViewModels
 		/// and nowhere else (the pickers are local; a saved event is UTC).
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ The date goes through <see cref="LocalMidnight"/> like every other date handed to the calendar —
+		/// Important: The date goes through <see cref="LocalMidnight"/> like every other date handed to the calendar -
 		/// see the stack-overflow note on <see cref="PastEventDate"/>.
-		/// ⚠️ A duration the picker doesn't offer leaves the window length ALONE rather than snapping to the
+		/// Important: A duration the picker doesn't offer leaves the window length ALONE rather than snapping to the
 		/// nearest one; the library refuses such a leg, so this is only a guard.
 		/// </remarks>
 		internal void ApplyReplayWindow(DateTimeOffset startUtc, int durationMinutes, DateTimeOffset? focusUtc = null)
@@ -1463,7 +1463,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// A saved event's key moment and the window it came with (ApplyReplayWindow). When a replay window has more 0.5°
+		// A saved event's key moment and the window it came with (ApplyReplayWindow). When a replay window has more 0.5 deg
 		// passes than the frame cap, the loop keeps every pass and trims the span around this (ReplayFramePlan).
 		private (DateTimeOffset StartUtc, int Minutes, DateTimeOffset FocusUtc)? _replayFocus;
 
@@ -1475,17 +1475,17 @@ namespace Anvil.ViewModels
 		private Task _pastSiteSelect = Task.CompletedTask;
 
 		/// <summary>
-		/// Selects a replay site (when given) and loads the pickers' window at it — EXACTLY ONE load.
+		/// Selects a replay site (when given) and loads the pickers' window at it - EXACTLY ONE load.
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ <b>Why this isn't just <c>SelectedRadarOption = option</c>:</b> that setter's behaviour depends on
-		/// hidden state — once a window is loaded it auto-loads the new site, otherwise it only clears and
+		/// Important: <b>Why this isn't just <c>SelectedRadarOption = option</c>:</b> that setter's behaviour depends on
+		/// hidden state - once a window is loaded it auto-loads the new site, otherwise it only clears and
 		/// highlights. So a DIFFERENT site first forgets the loaded window (always the clear-only path), the
 		/// clear is AWAITED, and then one explicit load runs. Without the await, the clear's
 		/// <c>ClearRadarAsync</c> could land after the new loop had begun drawing.
-		/// ⚠️ The SAME site skips straight to the load — which the engine treats as a fresh replay, the same as
+		/// Important: The SAME site skips straight to the load - which the engine treats as a fresh replay, the same as
 		/// pressing Load. Loaded and already matching = nothing to do (the archive day is immutable).
-		/// ⚠️ The pickers must already hold the window: callers apply it FIRST.
+		/// Important: The pickers must already hold the window: callers apply it FIRST.
 		/// </remarks>
 		internal async Task<bool> LoadReplayAtSiteAsync(RadarOption? option)
 		{
@@ -1513,7 +1513,7 @@ namespace Anvil.ViewModels
 		// added that updates the pickers but not the card.
 		private void OnReplaySelectionChanged()
 		{
-			// Changing the timeframe answers an error ("…or change timeframe"): Set Timeframe reads normally again.
+			// Changing the timeframe answers an error ("...or change timeframe"): Set Timeframe reads normally again.
 			if (HasReplayError) { ReplayError = string.Empty; }
 			OnPropertyChanged(nameof(PastEventDate));
 			OnPropertyChanged(nameof(PastEventDateText));
@@ -1523,21 +1523,21 @@ namespace Anvil.ViewModels
 			RefreshSiteEra(); // dialling the date can bring a retired site into (or out of) range
 		}
 
-		// ── The chosen timeframe SURVIVES A RESTART ──────────────────────────────────────────────
+		// -- The chosen timeframe SURVIVES A RESTART ----------------------------------------------
 		// Reopening PastCast offers the event you were last watching. The pair below is the whole feature:
 		// the ctor restores, and the one selection hook above persists.
 		//
-		// ⚠️ IT FOLLOWS THE PICKERS, NOT THE LOAD. Anything you dial in is remembered whether or not you
-		// pressed Load — "chosen" is the selection, and a half-set window you were about to load is a
+		// Important: IT FOLLOWS THE PICKERS, NOT THE LOAD. Anything you dial in is remembered whether or not you
+		// pressed Load - "chosen" is the selection, and a half-set window you were about to load is a
 		// better thing to come back to than the one before it. Nothing about the loaded state is persisted:
 		// a restored selection is NOT loaded, so the card correctly opens on "Not loaded yet".
 		//
-		// ⚠️ Settings store VALUES (a calendar day, minutes past midnight, a window length), never the
-		// picker INDICES — see the AppSettings block for why. So both directions convert.
+		// Important: Settings store VALUES (a calendar day, minutes past midnight, a window length), never the
+		// picker INDICES - see the AppSettings block for why. So both directions convert.
 
-		// Pull the last chosen timeframe out of settings, into the picker fields. ⚠️ Ctor-time only: it
+		// Pull the last chosen timeframe out of settings, into the picker fields. Important: Ctor-time only: it
 		// writes the FIELDS, not the properties, so nothing raises and nothing persists straight back.
-		// Every value is validated independently — one unparseable entry falls back to that field's own
+		// Every value is validated independently - one unparseable entry falls back to that field's own
 		// default rather than discarding the rest of the selection.
 		private void RestorePastCastSelection()
 		{
@@ -1546,7 +1546,7 @@ namespace Anvil.ViewModels
 			if (DateOnly.TryParseExact(stored.PastCastDate, "yyyy-MM-dd", CultureInfo.InvariantCulture,
 				DateTimeStyles.None, out var date))
 			{
-				// Clamp to what the calendar actually offers (PastEventMinDate…PastEventMaxDate). A persisted
+				// Clamp to what the calendar actually offers (PastEventMinDate...PastEventMaxDate). A persisted
 				// date can only land outside it if the machine clock moved or the file was hand-edited.
 				var earliest = Services.Level2RadarService.ArchiveFirstDay;
 				var today = DateOnly.FromDateTime(DateTime.Today);
@@ -1563,7 +1563,7 @@ namespace Anvil.ViewModels
 				_pastEventTime = TimeSpan.FromMinutes(stored.PastCastStartMinutes);
 			}
 
-			// A length the picker no longer offers keeps the default duration — never the nearest match,
+			// A length the picker no longer offers keeps the default duration - never the nearest match,
 			// which would silently load a different window than the one that was saved.
 			var durationIndex = Array.IndexOf(PastEventMinutesByIndex, stored.PastCastDurationMinutes);
 			if (durationIndex >= 0)
@@ -1576,8 +1576,8 @@ namespace Anvil.ViewModels
 		// service debounces its own save (~500 ms), so this only ever sets three properties.
 		private void PersistPastCastSelection()
 		{
-			// ⚠️ The DATE comes from ReplayStartLocal, not from the raw indices, because that is where the
-			// day is clamped to the month's length — so what lands in settings is always a real calendar day.
+			// Important: The DATE comes from ReplayStartLocal, not from the raw indices, because that is where the
+			// day is clamped to the month's length - so what lands in settings is always a real calendar day.
 			var local = ReplayStartLocal();
 			var stored = _settings.Settings;
 			stored.PastCastDate = local.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -1585,7 +1585,7 @@ namespace Anvil.ViewModels
 			stored.PastCastDurationMinutes = PastEventMinutesByIndex[_pastEventDurationIndex];
 		}
 
-		/// <summary>The load's full status sentence (loading / loaded N frames / errors) — the readouts below are
+		/// <summary>The load's full status sentence (loading / loaded N frames / errors) - the readouts below are
 		/// what's SHOWN; this is their hover hint and the diagnostic record.</summary>
 		public string PastEventStatus
 		{
@@ -1593,10 +1593,10 @@ namespace Anvil.ViewModels
 			private set => SetProperty(ref _pastEventStatus, value);
 		}
 
-		// ── The load's READOUTS on PastCast's buttons (the user's design, 2026-10-01) ─────────────────────
+		// -- The load's READOUTS on PastCast's buttons (the user's design, 2026-10-01) ---------------------
 		// An ERROR rides IN the Set Timeframe button (two lines: the error, then the retry hint) and only while
 		// there is one; otherwise, once a window is loaded, the button carries the readout (2026-10-02): a NUMBER +
-		// CAPTION + site ("28 frames loaded · KTLX"), or a caption alone ("Loading…", "Select a site"). ⚠️ ONE setter writes all three
+		// CAPTION + site ("28 frames loaded, KTLX"), or a caption alone ("Loading...", "Select a site"). Important: ONE setter writes all three
 		// (SetReplayReadout), so no path can leave a stale error beside a fresh count.
 
 		private string _replayError = string.Empty;
@@ -1611,7 +1611,7 @@ namespace Anvil.ViewModels
 		public string ReplayCount { get => _replayCount; private set => SetProperty(ref _replayCount, value); }
 
 		private string _replayCaption = string.Empty;
-		/// <summary>The space above Clear: the caption ("frames loaded", "Loading…", "Select a site"); empty = none.</summary>
+		/// <summary>The space above Clear: the caption ("frames loaded", "Loading...", "Select a site"); empty = none.</summary>
 		public string ReplayCaption { get => _replayCaption; private set => SetProperty(ref _replayCaption, value); }
 
 		private string _replaySite = string.Empty;
@@ -1631,8 +1631,8 @@ namespace Anvil.ViewModels
 			if (status is not null) { PastEventStatus = status; }
 		}
 
-		// ── User-tunable loop settings. ⚠️ The three OPTION LISTS these indices used to point into are
-		//    GONE with the Radar Loop tool window that hosted the combos — only the index properties and
+		// -- User-tunable loop settings. Important: The three OPTION LISTS these indices used to point into are
+		//    GONE with the Radar Loop tool window that hosted the combos - only the index properties and
 		//    their *ByIndex tables survive, so each setting sits at its default. Re-surfacing any of them
 		//    means a new list beside its *ByIndex table (the two are indexed alike and must move together).
 
@@ -1689,7 +1689,7 @@ namespace Anvil.ViewModels
 				OnPropertyChanged(nameof(IsTransportEnabled)); // NowCast gates the transport on this
 
 				// The whole loop is decoded. Velocity/SRV building and the storm-motion compute were already
-				// armed right after first paint (see the load paths) — per docs/radar-loop-flow.md Rule 3
+				// armed right after first paint (see the load paths) - per docs/radar-loop-flow.md Rule 3
 				// (a filled frame is complete) they ride the backfill's ONE decode per frame, not a second
 				// pass here. All that's left is the tilt-switch raw prefetch.
 				if (value && _frameCount > 0)
@@ -1699,17 +1699,17 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// PastCast enables the transport once this many reflectivity frames have decoded — replay loops can
-		// be long (a 3 h window ≈ 36 frames), so waiting for the WHOLE loop (as NowCast does) is too slow.
+		// PastCast enables the transport once this many reflectivity frames have decoded - replay loops can
+		// be long (a 3 h window ~ 36 frames), so waiting for the WHOLE loop (as NowCast does) is too slow.
 		// Safe because the scrubber is clamped to MaxReachableFrame (you can only reach decoded frames).
 		private const int PastCastEarlyReadyFrames = 3;
 
 		/// <summary>Whether the transport controls (play / prev / next, scrubber, product selector, inspect)
 		/// are enabled. NowCast waits for the WHOLE reflectivity loop (<see cref="IsLoopReady"/>) since it's
-		/// short; PastCast enables EARLY — once the first few refl frames decode — because replay loops can be
+		/// short; PastCast enables EARLY - once the first few refl frames decode - because replay loops can be
 		/// long. Both gate on REFLECTIVITY readiness only (velocity/SRV/dual-pol build later and are handled
 		/// per-frame by <see cref="MaxReachableFrame"/>).</summary>
-		/// ⚠️ False while the loading screen is up (<see cref="AreControlsLocked"/>).
+		/// Important: False while the loading screen is up (<see cref="AreControlsLocked"/>).
 		public bool IsTransportEnabled =>
 			!_areControlsLocked && (_isPastEventMode
 				? _frameCount > 0 && (_readyCount >= System.Math.Min(PastCastEarlyReadyFrames, _frameCount) || _isLoopReady)
@@ -1720,7 +1720,7 @@ namespace Anvil.ViewModels
 		/// so you can't scrub onto a not-yet-built frame of a slower product. Reflectivity is always
 		/// display-ready, so this is the decoded range; a slower product's range grows as it builds, and in
 		/// PastCast the decoded range itself grows with the backfill. Never below the current frame (so the
-		/// frame you're on — e.g. the first-paint frame — is never yanked back). Read on demand at seek/step.</summary>
+		/// frame you're on - e.g. the first-paint frame - is never yanked back). Read on demand at seek/step.</summary>
 		public int MaxReachableFrame
 		{
 			get
@@ -1754,8 +1754,8 @@ namespace Anvil.ViewModels
 				}
 
 				OnPropertyChanged(nameof(CurrentFrameTimeText));
-				// Refresh the card readouts (frame N/M, time) NOW rather than waiting for the 1s tick —
-				// otherwise at fast playback (≤500ms/frame) the "frame N/M" line only updates every
+				// Refresh the card readouts (frame N/M, time) NOW rather than waiting for the 1s tick -
+				// otherwise at fast playback (<=500ms/frame) the "frame N/M" line only updates every
 				// other frame and visibly lags the actual loop.
 				RaiseRadarReadout();
 
@@ -1767,7 +1767,7 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>The displayed frame's local time (shown beside the transport). Empty until that frame's
-		/// time is known — load progress is conveyed by the segmented scrubber now, not text.</summary>
+		/// time is known - load progress is conveyed by the segmented scrubber now, not text.</summary>
 		public string CurrentFrameTimeText
 		{
 			get
@@ -1775,14 +1775,14 @@ namespace Anvil.ViewModels
 				var t = (_currentFrameIndex >= 0 && _currentFrameIndex < _frameTimes.Length)
 					? _frameTimes[_currentFrameIndex]
 					: null;
-				return t is { } v ? UnitFormat.Clock(v) : ""; // Settings → Units
+				return t is { } v ? UnitFormat.Clock(v) : ""; // Settings -> Units
 			}
 		}
 
 		/// <summary>
 		/// The displayed frame's volume time (UTC), or null until that frame's time is known. For overlays that
-		/// follow the SCRUBBER rather than the clock (the storm cells). Raised with the radar readout — on
-		/// every frame change and the readout tick — so a listener should act only when the value moves.
+		/// follow the SCRUBBER rather than the clock (the storm cells). Raised with the radar readout - on
+		/// every frame change and the readout tick - so a listener should act only when the value moves.
 		/// </summary>
 		public DateTimeOffset? DisplayedFrameTimeUtc =>
 			_currentFrameIndex >= 0 && _currentFrameIndex < _frameTimes.Length ? _frameTimes[_currentFrameIndex] : null;
@@ -1798,8 +1798,8 @@ namespace Anvil.ViewModels
 			IsPlaying = !_isPlaying;
 		}
 
-		/// <summary>Stops the loop: halts playback and returns to the newest frame. ⚠️ The transport is ONE
-		/// play/stop button gated on <see cref="IsTransportEnabled"/> — there is no separate Stop button to
+		/// <summary>Stops the loop: halts playback and returns to the newest frame. Important: The transport is ONE
+		/// play/stop button gated on <see cref="IsTransportEnabled"/> - there is no separate Stop button to
 		/// enable, so nothing tracks "engaged" (playing OR paused) as a state of its own.</summary>
 		public void StopRadarLoop()
 		{
@@ -1807,7 +1807,7 @@ namespace Anvil.ViewModels
 			CurrentFrameIndex = MaxFrameIndex; // snap back to the latest frame
 		}
 
-		/// <summary>Steps the shown frame by <paramref name="delta"/> (−1 = previous, +1 = next). Pauses
+		/// <summary>Steps the shown frame by <paramref name="delta"/> (-1 = previous, +1 = next). Pauses
 		/// playback so the step sticks (stepping is a manual seek), and keeps the loop engaged so Stop stays
 		/// available. No-op until the loop is fully loaded. The CurrentFrameIndex setter clamps at the ends.</summary>
 		public void StepFrame(int delta)
@@ -1834,7 +1834,7 @@ namespace Anvil.ViewModels
 		/// stepping pass over it, and it counts as settled for <see cref="IsLoopReady"/>.</summary>
 		internal bool IsMissingFrame(int i) => i >= 0 && i < Segments.Count && Segments[i].IsMissing;
 
-		/// <summary>Every frame has decoded, or is known not to exist — the loop is as complete as it will get.</summary>
+		/// <summary>Every frame has decoded, or is known not to exist - the loop is as complete as it will get.</summary>
 		internal bool AllFramesSettled()
 		{
 			if (_frameCount <= 0) return false;
@@ -1843,7 +1843,7 @@ namespace Anvil.ViewModels
 			return _readyCount + missing >= _frameCount;
 		}
 
-		/// <summary>Opacity (0-1) of the radar layer — the temporal windows' Radar slider. Kept while the
+		/// <summary>Opacity (0-1) of the radar layer - the temporal windows' Radar slider. Kept while the
 		/// layer is hidden, so showing it again restores this value.</summary>
 		public double RadarOpacity
 		{
@@ -1858,12 +1858,12 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>
-		/// Show/hide the radar layer — the Radar header checkbox in the NowCast and PastCast windows. On by
+		/// Show/hide the radar layer - the Radar header checkbox in the NowCast and PastCast windows. On by
 		/// default; persisted (AppSettings.ShowRadarLayer, via TemporalPanePersistence).
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ HIDING IS OPACITY 0, NOT AN UNLOAD. The loop keeps fetching and decoding underneath, so showing
-		/// it again is instant — and it saves no memory. The same map command as the slider, so there is one
+		/// Important: HIDING IS OPACITY 0, NOT AN UNLOAD. The loop keeps fetching and decoding underneath, so showing
+		/// it again is instant - and it saves no memory. The same map command as the slider, so there is one
 		/// radar opacity on the page and this VM is the only thing that decides it.
 		/// </remarks>
 		public bool ShowRadarLayer
@@ -1878,24 +1878,24 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ⚠️ The ONLY radar opacity push. The page keeps its own default (radar.js `opacity`), which is why
+		// Important: The ONLY radar opacity push. The page keeps its own default (radar.js `opacity`), which is why
 		// OnMapsReadyAsync pushes too: without it the page drew its default until the slider first moved,
 		// and the window's readout would have described a value the map was not using.
 		private Task PushRadarOpacityAsync() =>
 			_mapService.SetRadarOpacityAsync(_showRadarLayer ? _radarOpacity : 0);
 
 		// ===== Storm-Relative Velocity (SRV) storm motion ===============================================
-		// SRV = base velocity − the storm motion's component along each beam, so a storm's own translation is
-		// removed and rotation (mesocyclones) reads near zero. The motion is automatic — there is no manual
+		// SRV = base velocity - the storm motion's component along each beam, so a storm's own translation is
+		// removed and rotation (mesocyclones) reads near zero. The motion is automatic - there is no manual
 		// override. FIRST choice: the mean motion of the storm cells the radar tracked over the loop's span
-		// (TrackedCellMotion — how the storms on screen actually moved). FALLBACK, when the span has too few
+		// (TrackedCellMotion - how the storms on screen actually moved). FALLBACK, when the span has too few
 		// tracked cells (no storms, no IEM data, non-WSR-88D sites): the Bunkers right-mover from a wind
-		// profile — Level III NVW, else our own FULL-VOLUME VAD in the decoder. ⚠️ A single low tilt is too shallow for a correct
-		// 0–6 km profile, so the VM hands the WebView a volume's bottom velocity tilts (EnsureVwpTiltsAsync)
-		// whenever a Doppler product is in view; the WebView merges their VAD profiles → Bunkers (per volume,
+		// profile - Level III NVW, else our own FULL-VOLUME VAD in the decoder. Important: A single low tilt is too shallow for a correct
+		// 0-6 km profile, so the VM hands the WebView a volume's bottom velocity tilts (EnsureVwpTiltsAsync)
+		// whenever a Doppler product is in view; the WebView merges their VAD profiles -> Bunkers (per volume,
 		// cached) and reports the result back via SetAutoStormMotion for the readout.
 		private string _autoStormMotionText = "Auto — awaiting SRV";
-		/// <summary>The wind-profile provider chain (doc 01 §5). Null = no chain configured, in which case the
+		/// <summary>The wind-profile provider chain (doc 01 section 5). Null = no chain configured, in which case the
 		/// local Level II VAD is used directly, exactly as before this existed.</summary>
 		private readonly StormMotionService? _stormMotion;
 		/// <summary>The radar's tracked storm cells (the motion's first choice). Null = skip straight to the
@@ -1904,7 +1904,7 @@ namespace Anvil.ViewModels
 		private string? _motionRefKey; // the FIRST-PAINT volume the loop's one storm motion is computed from
 		private string? _lastVwpKey;   // the ref key we last asked the WebView to compute an auto motion for
 
-		/// <summary>Human-readable readout of the current AUTOMATIC storm motion (e.g. "245° at 18 kt ·
+		/// <summary>Human-readable readout of the current AUTOMATIC storm motion (e.g. "245 deg at 18 kt,
 		/// Bunkers R"), updated from the decoder each time an SRV frame is built in Auto mode.</summary>
 		public string AutoStormMotionText
 		{
@@ -1913,11 +1913,11 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>Records the AUTOMATIC (VAD-derived) storm motion the WebView computed for a volume's
-		/// full-volume wind profile — speed in m/s, direction = bearing the storm moves toward, plus the
+		/// full-volume wind profile - speed in m/s, direction = bearing the storm moves toward, plus the
 		/// estimate's source ("Bunkers R" / "Mean wind"). When <paramref name="insufficient"/> the volume's
 		/// merged profile was too shallow to trust (SRV stays at base velocity), shown as such. Refreshes the
 		/// <see cref="AutoStormMotionText"/> readout.</summary>
-		/// <summary>Plain-English form of the decoder's typed no-solution reason (doc 03 §9: "storm motion is
+		/// <summary>Plain-English form of the decoder's typed no-solution reason (doc 03 section 9: "storm motion is
 		/// blank" must always be traceable to a named cause, never to a bare null). Unknown/empty reasons fall
 		/// back to the generic wording rather than showing a raw token.</summary>
 		public static string DescribeStormMotionFailure(string? why) => why switch
@@ -1939,7 +1939,7 @@ namespace Anvil.ViewModels
 				AutoStormMotionText = "Auto — " + DescribeStormMotionFailure(why);
 				return;
 			}
-			// Provider and tier are different claims — see the pipeline console for the full note.
+			// Provider and tier are different claims - see the pipeline console for the full note.
 			var origin = string.IsNullOrWhiteSpace(source) ? "" : source;
 			if (!string.IsNullOrWhiteSpace(tier) && !string.Equals(tier, source, StringComparison.Ordinal))
 			{
@@ -1951,7 +1951,7 @@ namespace Anvil.ViewModels
 			WordAutoStormMotion();
 		}
 
-		// The last automatic motion, kept as NUMBERS so a Settings → Units change can re-word it (display only).
+		// The last automatic motion, kept as NUMBERS so a Settings -> Units change can re-word it (display only).
 		private (double SpeedMs, double DirectionDeg, string Source)? _autoMotionWords;
 
 		private void WordAutoStormMotion()
@@ -1961,11 +1961,11 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>Asks the WebView to compute the loop's ONE auto storm motion (docs/radar-loop-flow.md
-		/// Rules 4 & 5), from the FIRST-PAINT volume's bottom velocity tilts (<see cref="_motionRefKey"/> —
+		/// Rules 4 & 5), from the FIRST-PAINT volume's bottom velocity tilts (<see cref="_motionRefKey"/> -
 		/// newest in NowCast, oldest in PastCast, whichever we already fetched for first paint).
 		///
 		/// <para>Fired ONCE per loop, right after first paint (see the load paths), and again if the user turns
-		/// Auto on. NOT gated on the viewed product — under the law the loop always builds velocity+SRV, so the
+		/// Auto on. NOT gated on the viewed product - under the law the loop always builds velocity+SRV, so the
 		/// motion always computes (Rule 3). NOT per-frame: storm motion barely varies over a loop, and a
 		/// per-frame motion churned scrubbing. Until it lands the WebView renders base velocity as the SRV
 		/// stand-in (Rule 4's asterisk). Guarded by <see cref="_motionRefKey"/> + the WebView's own cache so it
@@ -1973,9 +1973,9 @@ namespace Anvil.ViewModels
 		// True when the active product needs the loop's VAD storm motion (SRV subtracts it; velocity is its
 		// always-built companion). Gates the periodic RELOAD recompute ONLY (see RequestAutoStormMotion):
 		// first paint computes the motion regardless of product so SRV pre-warms in the background, but the
-		// ~5-min reload skips the recompute while on reflectivity — otherwise it re-warmed the whole loop's
+		// ~5-min reload skips the recompute while on reflectivity - otherwise it re-warmed the whole loop's
 		// SRV every reload even with SRV off-screen (the churn: 200+ needless re-decodes a soak).
-		// ⚠️ MULTI-PANE: ANY visible pane showing velocity/SRV needs the motion — the loop has exactly
+		// Important: MULTI-PANE: ANY visible pane showing velocity/SRV needs the motion - the loop has exactly
 		// one (Rule 5), so one Doppler pane is enough to want it.
 		private bool IsDopplerProductActive
 		{
@@ -1992,7 +1992,7 @@ namespace Anvil.ViewModels
 
 		// gateToDoppler is set ONLY by the ~5-min reload: while browsing reflectivity we must not recompute the
 		// motion + re-warm the whole loop's SRV on every reload (the churn). First paint + a switch INTO a
-		// Doppler product pass false → compute eagerly so SRV is PRE-WARMED off-screen and the switch is instant.
+		// Doppler product pass false -> compute eagerly so SRV is PRE-WARMED off-screen and the switch is instant.
 		// Deduped by _motionRefKey so it runs at most once per loop reference volume.
 		private void RequestAutoStormMotion(bool gateToDoppler = false)
 		{
@@ -2017,17 +2017,17 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>
-		/// Resolves the loop's ONE storm motion, following the provider chain of doc 01 §5.
+		/// Resolves the loop's ONE storm motion, following the provider chain of doc 01 section 5.
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ ORDER IS THE SPEC'S, NOT A PREFERENCE. The NWS's own VAD (Level III NVW) is tried first: it is
+		/// Important: ORDER IS THE SPEC'S, NOT A PREFERENCE. The NWS's own VAD (Level III NVW) is tried first: it is
 		/// computed by the ORPG from dealiased velocity over the full volume, with QC we cannot match, and it
 		/// costs ONE ~3 kB fetch. Our Level II VAD is the fallback.
 		///
-		/// <para>The fallback is not optional. The NVW bucket is REAL-TIME ONLY, so every PastCast replay —
-		/// and any site or moment the product is missing — lands on our own retrieval.</para>
+		/// <para>The fallback is not optional. The NVW bucket is REAL-TIME ONLY, so every PastCast replay -
+		/// and any site or moment the product is missing - lands on our own retrieval.</para>
 		///
-		/// <para>⚠️ Skipping the local VAD when NVW answers is also the big perf win: it avoids
+		/// <para>Important: Skipping the local VAD when NVW answers is also the big perf win: it avoids
 		/// EnsureVwpTiltsAsync's ~8 tilt extractions and the 8 dealiases that follow, which is the most
 		/// expensive thing in the storm-motion path.</para>
 		/// </remarks>
@@ -2042,8 +2042,8 @@ namespace Anvil.ViewModels
 
 				if (_stormMotion is not null)
 				{
-					// ⚠️ Ask about the REFERENCE VOLUME's time, not whatever is loaded right now. In replay this
-					// fires straight after first paint, and replay paints OLDEST-first — so the only loaded
+					// Important: Ask about the REFERENCE VOLUME's time, not whatever is loaded right now. In replay this
+					// fires straight after first paint, and replay paints OLDEST-first - so the only loaded
 					// frame is the far end of the window from the volume we are actually computing for. Using
 					// the loaded time there would query the product ~3 h away, fall outside the provider's
 					// age tolerance, and silently never use NVW on a recent replay.
@@ -2061,7 +2061,7 @@ namespace Anvil.ViewModels
 						return;
 					}
 
-					// A named failure here is informative — it says the NWS product existed and why it was
+					// A named failure here is informative - it says the NWS product existed and why it was
 					// unusable, rather than just "we fell back".
 					Diag($"storm-motion {key}: chain declined ({resolved.Failure}) — using local VAD");
 				}
@@ -2084,9 +2084,9 @@ namespace Anvil.ViewModels
 		/// wind-profile chain exactly as before.
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ The span comes from the loop's keys, not <see cref="LoadedReplayStartUtc"/>: this runs at first
+		/// Important: The span comes from the loop's keys, not <see cref="LoadedReplayStartUtc"/>: this runs at first
 		/// paint, before a replay window is recorded as loaded, and the same rule then serves NowCast.
-		/// <para>⚠️ Fetched as a HISTORICAL window (<c>live: false</c>) even in NowCast: the live fetch rewrites
+		/// <para>Important: Fetched as a HISTORICAL window (<c>live: false</c>) even in NowCast: the live fetch rewrites
 		/// the ONE rolling file the storm-cell overlay serves to the page, over its own (longer) window.</para>
 		/// <para>Only WSR-88D sites have cell attributes; TDWR and research radars go straight to the chain.</para>
 		/// </remarks>
@@ -2149,7 +2149,7 @@ namespace Anvil.ViewModels
 
 		// ===== Pane layout ==============================================================================
 		// A pane is a PRODUCT VIEW of one site: panes share the site, the camera and the time cursor, and
-		// differ only in the moment they draw. So the layout lives on the RADAR view model — it decides how
+		// differ only in the moment they draw. So the layout lives on the RADAR view model - it decides how
 		// many product views exist, which is what the notch grid mirrors and what the page lays its
 		// maps out from. Two-pane is side-by-side only (see PaneLayout).
 		private PaneLayout _paneLayout = PaneLayout.Single;
@@ -2183,9 +2183,9 @@ namespace Anvil.ViewModels
 
 		/// <summary>
 		/// The product each pane opens on for a given layout: Ref/Vel for two, Ref/Vel/SRV/CC for
-		/// four. That is the engine's OWN staging order — the trio (reflectivity, velocity, SRV) is
+		/// four. That is the engine's OWN staging order - the trio (reflectivity, velocity, SRV) is
 		/// built together per <c>docs/radar-loop-flow.md</c> Rule 3, and CC leads the dual-pol second
-		/// wave — so the default quad asks for nothing the loop wasn't already going to build.
+		/// wave - so the default quad asks for nothing the loop wasn't already going to build.
 		/// <para>Pane 1 is deliberately left alone: entering multi-pane must not disturb the view you
 		/// were already looking at.</para>
 		/// </summary>
@@ -2206,7 +2206,7 @@ namespace Anvil.ViewModels
 			return 0;
 		}
 
-		/// <summary>True when no visible pane shows anything but reflectivity — the one case where every
+		/// <summary>True when no visible pane shows anything but reflectivity - the one case where every
 		/// frame is display-ready by construction, since reflectivity is always built.</summary>
 		private bool AllVisiblePanesAreReflectivity()
 		{
@@ -2240,7 +2240,7 @@ namespace Anvil.ViewModels
 			}
 
 			// A pane REVEALED for the first time opens on its default product; one that has been shown
-			// before keeps whatever the user last put in it. Pane 0 is never reassigned — entering a
+			// before keeps whatever the user last put in it. Pane 0 is never reassigned - entering a
 			// layout must not disturb the view you were already looking at.
 			for (var i = 1; i < count && i < DefaultPaneProducts.Length; i++)
 			{
@@ -2254,7 +2254,7 @@ namespace Anvil.ViewModels
 			}
 
 			// Push every visible pane's product. Done here rather than in the loop above so a pane that kept
-			// a remembered product is re-pushed too — the page defaults a new view to reflectivity, so it
+			// a remembered product is re-pushed too - the page defaults a new view to reflectivity, so it
 			// has to be told. (Watermarks need no push; they are a XAML overlay bound to the panes.)
 			for (var i = 0; i < count; i++)
 			{
@@ -2264,10 +2264,10 @@ namespace Anvil.ViewModels
 			RefreshSegmentReadiness(); // the visible product SET changed, so the frontier may have moved
 		}
 
-		/// <summary>The radar products (moments) selectable in the Product combo — the single source the
+		/// <summary>The radar products (moments) selectable in the Product combo - the single source the
 		/// combo binds to, mirroring the JS registry in <c>radar-products.js</c>. <see cref="RadarProductOption.Id"/>
-		/// must match the JS product id passed to <c>window.setRadarProduct</c>. ⚠️ There is no per-product
-		/// "expensive to build" flag any more — every product builds on demand, and the display-ready gate
+		/// must match the JS product id passed to <c>window.setRadarProduct</c>. Important: There is no per-product
+		/// "expensive to build" flag any more - every product builds on demand, and the display-ready gate
 		/// keys off reflectivity by id (see <c>IsFrameDisplayReady</c>).
 		/// Adding a product = one entry here + the JS side (a build fn + ramp + registry entry).</summary>
 		public IReadOnlyList<RadarProductOption> RadarProductOptions { get; } = new[]
@@ -2283,7 +2283,7 @@ namespace Anvil.ViewModels
 
 		/// <summary>
 		/// Fans the WebView's full ramp table (radar-ramps.js, keyed by product id) onto the product
-		/// options, so the Product combo can draw EVERY product's scale — not just the active one. Pushed
+		/// options, so the Product combo can draw EVERY product's scale - not just the active one. Pushed
 		/// once when the page loads; unknown ids are ignored and a product with no ramp simply draws none.
 		/// </summary>
 		public void SetAllRamps(IReadOnlyDictionary<string, RadarRampInfo>? ramps)
@@ -2295,7 +2295,7 @@ namespace Anvil.ViewModels
 			}
 
 			// Each pane resolves its ramp from its selected option, so they all have to re-announce now
-			// that the table has landed — otherwise a notch draws its product name with no scale beside it.
+			// that the table has landed - otherwise a notch draws its product name with no scale beside it.
 			foreach (var pane in Panes)
 			{
 				pane.RaiseProductDerived();
@@ -2303,25 +2303,25 @@ namespace Anvil.ViewModels
 		}
 
 		// ===== Tilt (elevation) selection ===============================================================
-		// Unlike a PRODUCT switch — which re-renders bytes already decoded in the WebView — a TILT switch
+		// Unlike a PRODUCT switch - which re-renders bytes already decoded in the WebView - a TILT switch
 		// needs different bytes entirely: each cached .V06 holds exactly ONE tilt, which is why the JS
 		// never learned about tilts (its Math.min(elevations) picks whatever tilt the file contains). So
 		// changing tilt reloads the loop through the normal load path, just with a different tilt angle.
 		//
 		// The choices come from the VCP's designed elevation table, which rides in every cached tilt's
-		// metadata — so the list populates from the newest frame with no extra fetch, and re-populates if
+		// metadata - so the list populates from the newest frame with no extra fetch, and re-populates if
 		// the radar changes VCP.
 
 		// How many tilts the LIVE loop offers, counting up from the base.
 		//
 		// A radar scans bottom-up over a ~4.5-min volume, so a tilt's freshness floor is set by when the
 		// antenna reaches it: the bottom ~4 are cut within the first ~2 min and the chunks feed can serve
-		// them ~2-3 min old, but by 8°+ the tilt isn't scanned until ~4 min in and its best-case age has
-		// converged on the archive's ~5-10 min — there's nothing left to win, so offering it would just
+		// them ~2-3 min old, but by 8 deg+ the tilt isn't scanned until ~4 min in and its best-case age has
+		// converged on the archive's ~5-10 min - there's nothing left to win, so offering it would just
 		// be shipping stale data behind a live-looking UI. 4 matches what RadarScope exposes.
 		//
-		// Past Event replay is NOT capped: every frame there is historical, so 19.5° from 2013 is exactly
-		// as current as 0.5° from 2013 and there's no freshness to protect. See docs/radar-tilts.md.
+		// Past Event replay is NOT capped: every frame there is historical, so 19.5 deg from 2013 is exactly
+		// as current as 0.5 deg from 2013 and there's no freshness to protect. See docs/radar-tilts.md.
 		private const int LiveTiltCount = 4;
 
 		// The full designed tilt list of the last-loaded volume's VCP, before the live cap. Retained so
@@ -2331,7 +2331,7 @@ namespace Anvil.ViewModels
 
 		/// <summary>The tilts selectable for the current site + mode (base tilt first): the whole VCP in
 		/// replay, the freshest <see cref="LiveTiltCount"/> in a live loop. Empty until the first frame
-		/// loads, or when the VCP doesn't parse — the combo is then disabled rather than offering a
+		/// loads, or when the VCP doesn't parse - the combo is then disabled rather than offering a
 		/// guess.</summary>
 		public ObservableCollection<RadarTiltOption> RadarTiltOptions { get; } = new();
 
@@ -2360,7 +2360,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>The loaded tilt, for the Selected Site readout ("0.5°"). Empty with no loop.</summary>
+		/// <summary>The loaded tilt, for the Selected Site readout ("0.5 deg"). Empty with no loop.</summary>
 		public string SelectedTiltLabel =>
 			_radarTiltIndex >= 0 && _radarTiltIndex < RadarTiltOptions.Count
 				? RadarTiltOptions[_radarTiltIndex].Label
@@ -2373,14 +2373,14 @@ namespace Anvil.ViewModels
 
 		/// <summary>
 		/// Why the tilt picker snapped back to the base tilt, or empty when it didn't. A volume can carry
-		/// FEWER cuts than its VCP designs — AVSET terminates the scan early once there is nothing aloft
-		/// worth scanning — so a tilt the picker legitimately offers can be absent from the actual data
-		/// (measured: KTLX VCP 212 designs 17 cuts to 19.5° and ships 12 topping at 6.4°).
-		/// <para>⚠️ This is a NORMAL, DELIBERATE radar behaviour, not an error, and saying so is the whole
-		/// point: the fallback already worked, but it was SILENT — the picker jumped back to 0.5° with no
+		/// FEWER cuts than its VCP designs - AVSET terminates the scan early once there is nothing aloft
+		/// worth scanning - so a tilt the picker legitimately offers can be absent from the actual data
+		/// (measured: KTLX VCP 212 designs 17 cuts to 19.5 deg and ships 12 topping at 6.4 deg).
+		/// <para>Important: This is a NORMAL, DELIBERATE radar behaviour, not an error, and saying so is the whole
+		/// point: the fallback already worked, but it was SILENT - the picker jumped back to 0.5 deg with no
 		/// reason given, which reads as the app ignoring the click. Silent wrongness is the worst outcome
 		/// this codebase has, so the fallback now names its cause.</para>
-		/// <para>⚠️ Surfaced as the tilt combo's TOOLTIP, not as label text: the readouts around it carry
+		/// <para>Important: Surfaced as the tilt combo's TOOLTIP, not as label text: the readouts around it carry
 		/// reserved fixed widths, and a variable-length suffix would resize the notch. Same reasoning as
 		/// the Location key carrying <c>LocateStatusText</c> in its tooltip because the bar has no status
 		/// area.</para>
@@ -2407,7 +2407,7 @@ namespace Anvil.ViewModels
 		// Rebuilds the tilt list from a freshly-loaded volume's VCP elevation table, preserving the
 		// current selection BY ANGLE (a VCP change reorders/renumbers tilts, so an index would silently
 		// jump to a different elevation). Falls back to the base tilt when the loaded angle is gone from
-		// the new VCP — e.g. the radar dropped from precip to clear-air, which scans fewer tilts. No-op
+		// the new VCP - e.g. the radar dropped from precip to clear-air, which scans fewer tilts. No-op
 		// when the list is unchanged, so this can be called per frame.
 		//
 		// Pass null to rebuild from the last-known VCP (used when the temporal mode flips, which changes
@@ -2429,9 +2429,9 @@ namespace Anvil.ViewModels
 			var next = new List<RadarTiltOption>();
 			if (angles is { Count: > 0 })
 			{
-				// The lowest angle IS the base tilt, so it takes a NULL angle rather than its own value —
+				// The lowest angle IS the base tilt, so it takes a NULL angle rather than its own value -
 				// that null is what routes it to the cheap prefix fetch and the live frame. Labels are the
-				// designed angles rounded for display (0.88° reads "0.9°"), but the ANGLE carried is the
+				// designed angles rounded for display (0.88 deg reads "0.9 deg"), but the ANGLE carried is the
 				// unrounded table value, which is what the extractor matches against.
 				next.Add(new RadarTiltOption($"{angles[0]:0.0}°", null));
 				for (var i = 1; i < angles.Count; i++)
@@ -2442,7 +2442,7 @@ namespace Anvil.ViewModels
 			else
 			{
 				// No VCP table (a legacy/raw volume): we're showing the lowest tilt but can't know what
-				// else exists, so offer only that. CanSelectTilt is then false and the combo is disabled —
+				// else exists, so offer only that. CanSelectTilt is then false and the combo is disabled -
 				// no guessing at tilts we can't fetch.
 				next.Add(new RadarTiltOption("0.5°", null));
 			}
@@ -2472,8 +2472,8 @@ namespace Anvil.ViewModels
 			OnPropertyChanged(nameof(CanPickTilt));
 		}
 
-		// ===== SITE MARKERS — three toggles, one per network (MapControlsStrip, left of the site picker) =====
-		// ⚠️ MAP MARKERS ONLY (2026-09-26). They used to be Settings checkboxes that switched TDWR / research off
+		// ===== SITE MARKERS - three toggles, one per network (MapControlsStrip, left of the site picker) =====
+		// Important: MAP MARKERS ONLY (2026-09-26). They used to be Settings checkboxes that switched TDWR / research off
 		// APP-WIDE (Atlas list + site picker too); now every list shows every network and these hide keys on the
 		// map, nothing else. All three off = no markers (the old "hide all sites" eye is gone). Each is
 		// independent, PERSISTED, pushed at map-ready, and never touches a loaded loop.
@@ -2508,16 +2508,16 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ===== SITE ERA — retired radar ids (moved / renamed: KLIX → KHDC, TPBI → TDJT) =====
+		// ===== SITE ERA - retired radar ids (moved / renamed: KLIX -> KHDC, TPBI -> TDJT) =====
 		// A retired id has archive data only up to RadarSite.RetiredOn. It is useless live (it would sit red
-		// forever beside its replacement), but it's the only way to replay the old radar — so it's hidden
+		// forever beside its replacement), but it's the only way to replay the old radar - so it's hidden
 		// live and shown in PastCast while the replay window starts on or before that day. The window is
 		// the LOADED one once there is one, else the pickers (so dialling 2021 reveals KLIX before Load).
-		// ⚠️ Lists AND markers follow it: lists through IsInEra (+ SiteEraKey to re-filter), markers
+		// Important: Lists AND markers follow it: lists through IsInEra (+ SiteEraKey to re-filter), markers
 		// through setRadarSitesOutOfEra. RefreshSiteEra runs wherever the mode or window can change.
 
 		/// <summary>Whether <paramref name="site"/> existed in the era being viewed. Always true for a working site.
-		/// ⚠️ THE rule every site LIST follows (Atlas, site picker) — networks no longer hide from lists, only
+		/// Important: THE rule every site LIST follows (Atlas, site picker) - networks no longer hide from lists, only
 		/// from the map (the three marker toggles). Lists re-filter on <see cref="SiteEraKey"/>.</summary>
 		public bool IsInEra(RadarSite site) =>
 			site.RetiredOn is null // skip the window maths for the ~200 working sites
@@ -2525,7 +2525,7 @@ namespace Anvil.ViewModels
 
 		private string _siteEraKey = "\0"; // never a real key, so the ctor's first refresh always lands
 
-		/// <summary>The out-of-era site ids, joined — changes exactly when the set does. Lists listen for it
+		/// <summary>The out-of-era site ids, joined - changes exactly when the set does. Lists listen for it
 		/// the way they listen for the network toggles.</summary>
 		public string SiteEraKey
 		{
@@ -2571,7 +2571,7 @@ namespace Anvil.ViewModels
 		/// <summary>
 		/// While a site is loaded, hide every other radar-site key; clicking the loaded site unloads it
 		/// (<see cref="OnRadarSiteClicked"/>) and the rest come back. PERSISTED via
-		/// <see cref="AppSettings.HideOtherSitesWhileLoaded"/>, default on; Settings → Radar.
+		/// <see cref="AppSettings.HideOtherSitesWhileLoaded"/>, default on; Settings -> Radar.
 		/// </summary>
 		public bool HideOtherSitesWhileLoaded
 		{
@@ -2585,10 +2585,10 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ── SITE-REVEAL (experimental bolt-on; grep SITE-REVEAL to excise) ──
+		// -- SITE-REVEAL (experimental bolt-on; grep SITE-REVEAL to excise) --
 		/// <summary>
-		/// Show only the radar sites inside a ring round the cursor (plus the loaded site) — a less busy map.
-		/// Layered ON the network toggles. PERSISTED via <see cref="AppSettings.RevealSitesNearCursor"/>; Settings → Radar.
+		/// Show only the radar sites inside a ring round the cursor (plus the loaded site) - a less busy map.
+		/// Layered ON the network toggles. PERSISTED via <see cref="AppSettings.RevealSitesNearCursor"/>; Settings -> Radar.
 		/// </summary>
 		public bool RevealSitesNearCursor
 		{
@@ -2611,8 +2611,8 @@ namespace Anvil.ViewModels
 		/// window's Closed.
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ Cancels BOTH tokens, and they have different owners: <c>_shutdown</c> stops the two loops
-		/// started by <see cref="OnMapsReadyAsync"/>, while <c>_loopCts</c> is the ENGINE's — cancelling it is
+		/// Important: Cancels BOTH tokens, and they have different owners: <c>_shutdown</c> stops the two loops
+		/// started by <see cref="OnMapsReadyAsync"/>, while <c>_loopCts</c> is the ENGINE's - cancelling it is
 		/// exactly what a site switch already does, so the engine's playback / refresh / live-poll / debug-tick
 		/// loops stop through the path they already have. Nothing in RadarLoopEngine changes for this.
 		/// </remarks>
@@ -2677,7 +2677,7 @@ namespace Anvil.ViewModels
 			// first site click doesn't pay their cold start on the first-paint critical path.
 			await _mapService.PrewarmRadarAsync();
 
-			// (The site checks start LATER — StartSiteChecks, after the session's modes are restored.)
+			// (The site checks start LATER - StartSiteChecks, after the session's modes are restored.)
 
 			// Drive the next-update progress bar (radar live frame).
 			_ = RunProgressTickAsync();
@@ -2686,7 +2686,7 @@ namespace Anvil.ViewModels
 		/// <summary>
 		/// Flag sites with no recent data ("offline") and keep that refreshed. MapViewModel calls this at map-ready AFTER
 		/// RestoreTemporalSession: started from OnMapsReadyAsync, a launch that restores PastCast ran (and announced,
-		/// "Checking radar sites 1 / …") a live pass for the moment before PastCast came back and cut it off (2026-10-04).
+		/// "Checking radar sites 1 / ...") a live pass for the moment before PastCast came back and cut it off (2026-10-04).
 		/// Started after, a restored PastCast's first pass simply doesn't run (PastCast checks only the sites you load).
 		/// </summary>
 		internal void StartSiteChecks() => _ = RunSiteStatusLoopAsync();
@@ -2707,25 +2707,25 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ===== SITE AVAILABILITY — the ONE writer of RadarSiteRow.Availability + the marker status push =====
+		// ===== SITE AVAILABILITY - the ONE writer of RadarSiteRow.Availability + the marker status push =====
 		// Everything that shows whether a site is up reads what this block writes: the on-map key's square, the
 		// Atlas's dot / status pill / "Online only" filter, the site picker's dot, the dev sweep's skip list.
 		// Evidence from three places lands here and is graded by ONE rule (RadarSiteStatus.IsFresh): the 10-min
 		// archive pass, a scan time the Atlas fetched, and a loaded loop's newest frame.
-		// ⚠️ Don't write a row's availability anywhere else — two writers is how a list and the map disagree.
+		// Important: Don't write a row's availability anywhere else - two writers is how a list and the map disagree.
 
 		/// <summary>Raised after availability changes (a pass, a reset, or one site's evidence), so filtered
 		/// lists can re-filter.</summary>
 		public event EventHandler? SiteAvailabilityChanged;
 
 		/// <summary>A loop's FIRST frame (of a site pick / reload) is decoded and on the map. MapViewModel holds the launch's
-		/// restored temporal windows until the home radar's is (their first layout froze the UI ~1-2 s — see LAUNCH WINDOWS).</summary>
+		/// restored temporal windows until the home radar's is (their first layout froze the UI ~1-2 s - see LAUNCH WINDOWS).</summary>
 		public event EventHandler? FirstFrameShown;
 
 		internal void RaiseFirstFrameShown() => FirstFrameShown?.Invoke(this, EventArgs.Empty);
 
-		// The running pass. ⚠️ _sitePassId drops a result from a pass that has been superseded (a PastCast exit
-		// starts a new one mid-loop; entering PastCast ends it) — and Progress<T> POSTS, so a report can land after its
+		// The running pass. Important: _sitePassId drops a result from a pass that has been superseded (a PastCast exit
+		// starts a new one mid-loop; entering PastCast ends it) - and Progress<T> POSTS, so a report can land after its
 		// pass returned.
 		private int _sitePassId;
 		private bool _isSiteCheckRunning;
@@ -2751,7 +2751,7 @@ namespace Anvil.ViewModels
 		private bool _isSiteCheckAnnounced;
 
 		/// <summary>Whether the running pass is worth ANNOUNCING (the map's site-check toast): it began with sites
-		/// still unchecked — the launch pass, or the one after leaving PastCast. The 10-min refreshes run silently.</summary>
+		/// still unchecked - the launch pass, or the one after leaving PastCast. The 10-min refreshes run silently.</summary>
 		public bool IsSiteCheckAnnounced
 		{
 			get => _isSiteCheckAnnounced;
@@ -2759,7 +2759,7 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>Sites currently known up / down (for the "site check complete" summary).</summary>
-		/// <remarks>Out-of-era (retired) sites aren't counted — live, KLIX would be a permanent "offline".</remarks>
+		/// <remarks>Out-of-era (retired) sites aren't counted - live, KLIX would be a permanent "offline".</remarks>
 		public int SitesOnline => RadarSiteRows.Count(r => IsInEra(r.Site) && r.Availability == SiteAvailability.Online);
 		public int SitesOffline => RadarSiteRows.Count(r => IsInEra(r.Site) && r.Availability == SiteAvailability.Offline);
 
@@ -2768,8 +2768,8 @@ namespace Anvil.ViewModels
 		public event EventHandler<bool>? SiteCheckFinished;
 
 		// One live pass. Skipped in PastCast, which checks only the sites you load (see PASTCAST availability below).
-		// Each site lands the moment its probe does (OnSiteChecked → one marker), then the whole set reconciles.
-		// ⚠️ A failed pass keeps what we already knew — the service throws on a total listing failure rather
+		// Each site lands the moment its probe does (OnSiteChecked -> one marker), then the whole set reconciles.
+		// Important: A failed pass keeps what we already knew - the service throws on a total listing failure rather
 		// than returning "nothing is live" and turning every site red.
 		private async Task RefreshLiveSiteStatusAsync()
 		{
@@ -2790,7 +2790,7 @@ namespace Anvil.ViewModels
 				var progress = new Progress<SiteCheckResult>(result => OnSiteChecked(pass, result));
 				var live = await _radarService.GetLiveSiteIdsAsync(progress);
 				// A launch that restores PastCast flips the mode mid-pass: EnterPastCastSiteStatus supersedes the pass
-				// (bumps _sitePassId), so its result is dropped and the sites stay "Not checked" — PastCast's state,
+				// (bumps _sitePassId), so its result is dropped and the sites stay "Not checked" - PastCast's state,
 				// not a bug (this used to keep the live result on purpose; the user's call 2026-10-04 reversed that).
 				if (pass == _sitePassId)
 				{
@@ -2819,7 +2819,7 @@ namespace Anvil.ViewModels
 		}
 
 		// One site's result, mid-pass: its row and its ONE marker, so the map cascades. Rows and marker change
-		// together here exactly as they do in ApplySiteAvailabilityAsync — the one-writer rule still holds.
+		// together here exactly as they do in ApplySiteAvailabilityAsync - the one-writer rule still holds.
 		private void OnSiteChecked(int pass, SiteCheckResult result)
 		{
 			if (pass != _sitePassId || !_isSiteCheckRunning)
@@ -2842,7 +2842,7 @@ namespace Anvil.ViewModels
 		}
 
 		// PastCast is about to own the rows: drop any live pass still in flight (its results and its end), and end its
-		// "running" state here since its own finally no longer will — the bar's "checking sites" goes with it.
+		// "running" state here since its own finally no longer will - the bar's "checking sites" goes with it.
 		private void SupersedeLivePass()
 		{
 			_sitePassId++;
@@ -2853,7 +2853,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// Leaving PastCast: grey every site ("Checking…") until the live pass lands.
+		// Leaving PastCast: grey every site ("Checking...") until the live pass lands.
 		private async Task ResetThenRefreshLiveSiteStatusAsync()
 		{
 			foreach (var row in RadarSiteRows)
@@ -2878,7 +2878,7 @@ namespace Anvil.ViewModels
 			await PushSiteStatusAsync();
 			SiteAvailabilityChanged?.Invoke(this, EventArgs.Empty);
 
-			// ⚠️ Always NAME the ids (capped): the old "only when ≤ 20" gate left a 22-site outage unreadable.
+			// Important: Always NAME the ids (capped): the old "only when <= 20" gate left a 22-site outage unreadable.
 			var offline = RadarSiteRows.Where(r => r.IsOffline).Select(r => r.Id).ToList();
 			Services.RadarDiagnostics.Log("vm", "site.status",
 				("scope", replayDay ? "replay-day" : "live"), ("offline", offline.Count),
@@ -2887,7 +2887,7 @@ namespace Anvil.ViewModels
 
 		/// <summary>
 		/// One piece of evidence for one site: its newest scan time, graded by <see cref="RadarSiteStatus.IsFresh"/>
-		/// — the same rule as the pass. Live mode only (a replay-day status isn't about the live feed).
+		/// - the same rule as the pass. Live mode only (a replay-day status isn't about the live feed).
 		/// <paramref name="canMarkOffline"/> is false for evidence that can be transiently old (a loop mid-load).
 		/// </summary>
 		internal void ReportSiteScan(RadarSite site, DateTimeOffset newestScanUtc, bool canMarkOffline)
@@ -2920,7 +2920,7 @@ namespace Anvil.ViewModels
 			SiteAvailabilityChanged?.Invoke(this, EventArgs.Empty);
 		}
 
-		// The markers get the SAME state the rows hold — offline, not-yet-checked, and which question it answers.
+		// The markers get the SAME state the rows hold - offline, not-yet-checked, and which question it answers.
 		private Task PushSiteStatusAsync()
 		{
 			if (!_isMapReady)
@@ -2936,14 +2936,14 @@ namespace Anvil.ViewModels
 			return _mapService.SetRadarSitesStatusAsync(System.Text.Json.JsonSerializer.Serialize(payload));
 		}
 
-		// ── PASTCAST availability (the user's call, 2026-10-04) ─────────────────────────────────────────────────
+		// -- PASTCAST availability (the user's call, 2026-10-04) -------------------------------------------------
 		// PastCast runs NO site check: the live feed says nothing about a past window, and a day-wide listing answered
 		// "any data that UTC day", not "data in THIS window". So every site is "Not checked" (Unknown, replay scope) and
-		// a site gets a status only when it's LOADED for the window — from the load's own listing of its scans (no
+		// a site gets a status only when it's LOADED for the window - from the load's own listing of its scans (no
 		// extra request). The dots describe one window: a load for a different window greys them all first.
 		private (DateTimeOffset Start, DateTimeOffset End)? _replayStatusWindow;
 
-		// Entering PastCast (or a launch that restores it): drop any live pass in flight — its announcement included —
+		// Entering PastCast (or a launch that restores it): drop any live pass in flight - its announcement included -
 		// and grey every site.
 		private void EnterPastCastSiteStatus()
 		{

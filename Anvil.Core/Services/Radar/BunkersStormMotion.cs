@@ -6,39 +6,39 @@ using Anvil.Models;
 namespace Anvil.Services
 {
 	/// <summary>
-	/// Supercell motion by the Internal Dynamics method of Bunkers et al. (2000): the 0–6 km mean wind, plus
-	/// a fixed 7.5 m/s deviation perpendicular to the 0–6 km shear — right for a right-mover, left for a
+	/// Supercell motion by the Internal Dynamics method of Bunkers et al. (2000): the 0-6 km mean wind, plus
+	/// a fixed 7.5 m/s deviation perpendicular to the 0-6 km shear - right for a right-mover, left for a
 	/// left-mover. Pure function: no I/O, no logging, no clock.
 	/// </summary>
 	/// <remarks>
 	/// Contract and constants: <c>docs/radar/03-bunkers-storm-motion-spec.md</c>. Golden values:
 	/// <c>docs/radar/04-test-vectors.md</c> BUNK-01..06, pinned by <c>Anvil.Tests/BunkersStormMotionTests.cs</c>.
 	///
-	/// <para>⚠️ NEVER EXTRAPOLATE. If the profile does not actually reach 5500–6000 m there is no shear head
-	/// and there is no Bunkers motion — return the named failure. Substituting the highest sampled level
+	/// <para>Important: NEVER EXTRAPOLATE. If the profile does not actually reach 5500-6000 m there is no shear head
+	/// and there is no Bunkers motion - return the named failure. Substituting the highest sampled level
 	/// manufactures a confident vector that is not grounded in observation, which is the worst failure mode
 	/// in this domain because it renders as a clean arrow on a map.</para>
 	///
-	/// <para>⚠️ THE LAYER MEAN IS HEIGHT-WEIGHTED (trapezoidal), not a plain average of levels. Profile levels
+	/// <para>Important: THE LAYER MEAN IS HEIGHT-WEIGHTED (trapezoidal), not a plain average of levels. Profile levels
 	/// are irregularly spaced by construction, so an unweighted mean silently over-weights whichever part of
 	/// the layer is densely sampled. BUNK-01 passes either way; BUNK-02 is the case that tells them apart.</para>
 	///
-	/// <para>⚠️ There is a SECOND implementation of this math in <c>Assets/Map/js/radar-decode.js</c>
+	/// <para>Important: There is a SECOND implementation of this math in <c>Assets/Map/js/radar-decode.js</c>
 	/// (<c>bunkersFromProfile</c>), used by the Level II VAD path in the WebView, and a Python mirror in
-	/// <c>tools/storm_motion_check.py</c>. Three copies of one algorithm is a drift hazard — the intended
+	/// <c>tools/storm_motion_check.py</c>. Three copies of one algorithm is a drift hazard - the intended
 	/// convergence is for the JS path to hand its profile to this function instead. Until then, a change here
 	/// must be mirrored there.</para>
 	/// </remarks>
-	// Verified 2026-09-03 on both paths: NVW live (matched the NWS's own VAD to 2°/5 kt on the same volume)
+	// Verified 2026-09-03 on both paths: NVW live (matched the NWS's own VAD to 2 deg/5 kt on the same volume)
 	// and the local VAD via PastCast Moore 2013.
-	// ⚠️ A SPEC-FAITHFUL CHANGE MADE DURING THAT SESSION COST ~4× THE RING POINTS and was caught only by
-	// running real data against an independent reference — no test, build or review caught it.
-	// Read docs/radar/storm-motion.md (esp. §2.4 and §5) BEFORE changing anything here, and re-verify on
+	// Important: A SPEC-FAITHFUL CHANGE MADE DURING THAT SESSION COST ~4x THE RING POINTS and was caught only by
+	// running real data against an independent reference - no test, build or review caught it.
+	// Read docs/radar/storm-motion.md (esp. section 2.4 and section 5) BEFORE changing anything here, and re-verify on
 	// both paths after.
 	public static class BunkersStormMotion
 	{
-		/// <summary>Deviation magnitude, m/s, right of the 0–6 km shear. Bunkers et al. (2000).
-		/// ⚠️ Do not tune per storm — it was chosen to minimise bulk error across a development dataset.</summary>
+		/// <summary>Deviation magnitude, m/s, right of the 0-6 km shear. Bunkers et al. (2000).
+		/// Important: Do not tune per storm - it was chosen to minimise bulk error across a development dataset.</summary>
 		public const double DeviationMs = 7.5;
 
 		public const double MeanWindTopM = 6000.0;
@@ -46,13 +46,13 @@ namespace Anvil.Services
 		public const double ShearHeadBottomM = 5500.0;
 		public const double ShearHeadTopM = 6000.0;
 
-		/// <summary>Below this the direction orthogonal to the shear is undefined (doc 03 §3 step 7).</summary>
+		/// <summary>Below this the direction orthogonal to the shear is undefined (doc 03 section 3 step 7).</summary>
 		public const double MinShearMs = 1.0;
 
-		/// <summary>Max allowed gap between consecutive levels inside 0–6 km (doc 01 §5).</summary>
+		/// <summary>Max allowed gap between consecutive levels inside 0-6 km (doc 01 section 5).</summary>
 		public const double MaxGapM = 1500.0;
 
-		/// <summary>Minimum levels inside 0–6 km for the mean to be representative (doc 01 §5).</summary>
+		/// <summary>Minimum levels inside 0-6 km for the mean to be representative (doc 01 section 5).</summary>
 		public const int MinLevels = 4;
 
 		/// <summary>Computes right- and left-mover motions, or a named failure. Never throws.</summary>
@@ -61,8 +61,8 @@ namespace Anvil.Services
 			var when = profile?.ValidTimeUtc ?? default;
 			var source = profile?.Source;
 
-			// ⚠️ NoProfile is for a MISSING profile only. A profile that exists but carries no levels is
-			// TooFewLevels — the distinction matters because they mean different things to a provider chain:
+			// Important: NoProfile is for a MISSING profile only. A profile that exists but carries no levels is
+			// TooFewLevels - the distinction matters because they mean different things to a provider chain:
 			// "this source returned nothing" vs "this source answered, and the answer is unusable".
 			if (profile is null || profile.Levels is null)
 			{
@@ -71,7 +71,7 @@ namespace Anvil.Services
 
 			var levels = profile.Levels.OrderBy(static l => l.HeightAglM).ToList();
 
-			// --- coverage validation (doc 03 §5). Order matters: it decides WHICH failure is reported. ---
+			// --- coverage validation (doc 03 section 5). Order matters: it decides WHICH failure is reported. ---
 			var inLayer = levels.Where(l => l.HeightAglM >= 0 && l.HeightAglM <= MeanWindTopM).ToList();
 			if (inLayer.Count < MinLevels)
 			{
@@ -96,7 +96,7 @@ namespace Anvil.Services
 				}
 			}
 
-			// --- the method itself (doc 03 §3) ---
+			// --- the method itself (doc 03 section 3) ---
 			var mean = MeanLayer(levels, 0, MeanWindTopM);
 			var tail = MeanLayer(levels, 0, ShearTailTopM);
 			var head = MeanLayer(levels, ShearHeadBottomM, ShearHeadTopM);
@@ -113,8 +113,8 @@ namespace Anvil.Services
 					StormMotionFailure.DegenerateShear, when, source, mean, shear);
 			}
 
-			// (shear.V, -shear.U)/|shear| is the unit vector 90° CLOCKWISE from the shear — "to the right of"
-			// it in a u-east/v-north frame. ⚠️ Getting this sign wrong swaps the movers, and looks almost
+			// (shear.V, -shear.U)/|shear| is the unit vector 90 deg CLOCKWISE from the shear - "to the right of"
+			// it in a u-east/v-north frame. Important: Getting this sign wrong swaps the movers, and looks almost
 			// right on a southwesterly hodograph while being completely wrong on a northwesterly one.
 			var rx = DeviationMs * (shear.V / shearMag);
 			var ry = DeviationMs * (-shear.U / shearMag);

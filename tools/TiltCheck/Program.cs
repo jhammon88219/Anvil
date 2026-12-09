@@ -1,4 +1,4 @@
-// TiltCheck — a throwaway harness that exercises the REAL Level2Format tilt extraction against a real
+// TiltCheck - a throwaway harness that exercises the REAL Level2Format tilt extraction against a real
 // NEXRAD volume from the same AWS bucket the app uses.
 //
 // Why: TryExtractTiltByAngle is a byte-format change, and a byte-mapped format can't be eyeballed for
@@ -14,9 +14,9 @@ using System.Text;
 using System.Xml.Linq;
 using Anvil.Services;
 
-// --gzprefix KEY [KEY…]: how much of a LEGACY .gz archive volume the base tilt actually needs. Downloads each key
+// --gzprefix KEY [KEY...]: how much of a LEGACY .gz archive volume the base tilt actually needs. Downloads each key
 // whole, then finds the smallest COMPRESSED prefix whose gunzipped bytes already hold a COMPLETE lowest tilt (the
-// same TryExtractLowestTilt / …Uncompressed the app runs), and checks that tilt is byte-identical to the one cut
+// same TryExtractLowestTilt / ...Uncompressed the app runs), and checks that tilt is byte-identical to the one cut
 // from the whole file. The measurement behind "stream the .gz and stop early" (2026-10-02 load-time seeding).
 if (args.Length > 0 && args[0] == "--gzprefix")
 {
@@ -80,8 +80,8 @@ if (args.Length > 0 && args[0] == "--gzprefix")
     }
 }
 
-// --uptime SITE [SITE…]: the data-uptime report (RadarUptimeService) against the LIVE archive, into a temp
-// cache — listing only, no downloads. The real-data check for UptimeCalculator's gap/down rules.
+// --uptime SITE [SITE...]: the data-uptime report (RadarUptimeService) against the LIVE archive, into a temp
+// cache - listing only, no downloads. The real-data check for UptimeCalculator's gap/down rules.
 if (args.Length > 0 && args[0] == "--uptime")
 {
     var cache = Path.Combine(Path.GetTempPath(), "anvil-uptimecheck");
@@ -101,7 +101,7 @@ if (args.Length > 0 && args[0] == "--uptime")
     return 0;
 }
 
-// --regime SITE [VOLUMES]: regime-aware polling, step 1 — the planned scan (Message 5) vs the real radial times and
+// --regime SITE [VOLUMES]: regime-aware polling, step 1 - the planned scan (Message 5) vs the real radial times and
 // the chunks' arrival, over the last few complete live volumes. See RegimeCheck.cs.
 if (args.Length > 0 && args[0] == "--regime")
 {
@@ -110,7 +110,7 @@ if (args.Length > 0 && args[0] == "--regime")
     return 0;
 }
 
-// --sails SITE yyyy/MM/dd HH:mm [VOLUMES]: every 0.5° sweep pair (SAILS rescans included) in whole archive volumes —
+// --sails SITE yyyy/MM/dd HH:mm [VOLUMES]: every 0.5 deg sweep pair (SAILS rescans included) in whole archive volumes -
 // where each sits in the file, whether it pairs, and whether SelectLatestSweep can cut it out. See SailsCheck.cs.
 // --sitecheck: how long the live site check (~200 S3 listings) keeps the UI thread busy. See SiteCheckTiming.cs.
 if (args.Length > 0 && args[0] == "--sitecheck")
@@ -125,7 +125,7 @@ if (args.Length > 0 && args[0] == "--sails")
         args.Length > 4 && int.TryParse(args[4], out var sailsVolumes) ? sailsVolumes : 3);
 }
 
-// --passes SITE yyyy/MM/dd HH:mm [VOLUMES]: the 0.5° passes the app plans vs cuts per volume (NEXRAD or TDWR).
+// --passes SITE yyyy/MM/dd HH:mm [VOLUMES]: the 0.5 deg passes the app plans vs cuts per volume (NEXRAD or TDWR).
 if (args.Length > 0 && args[0] == "--passes")
 {
     if (args.Length < 4) { Console.WriteLine("usage: --passes SITE yyyy/MM/dd HH:mm [VOLUMES]"); return 1; }
@@ -133,7 +133,7 @@ if (args.Length > 0 && args[0] == "--passes")
         args.Length > 4 && int.TryParse(args[4], out var passVolumes) ? passVolumes : 3);
 }
 
-// --sailsload SITE yyyy-MM-ddTHH:mmZ MINUTES [FOCUS]: a PastCast load of every 0.5° pass through the app's own service.
+// --sailsload SITE yyyy-MM-ddTHH:mmZ MINUTES [FOCUS]: a PastCast load of every 0.5 deg pass through the app's own service.
 if (args.Length > 0 && args[0] == "--sailsload")
 {
     var inv = System.Globalization.CultureInfo.InvariantCulture;
@@ -141,7 +141,7 @@ if (args.Length > 0 && args[0] == "--sailsload")
         args.Length > 4 ? DateTimeOffset.Parse(args[4], inv) : null);
 }
 
-// --vcp SITE: the hourly scan-pattern sample (RadarScanPatternService) against the live archive — ~720
+// --vcp SITE: the hourly scan-pattern sample (RadarScanPatternService) against the live archive - ~720
 // 8 KB range reads the first time; the real-data check for ReadVcpAsync's prefix parse.
 if (args.Length > 0 && args[0] == "--vcp")
 {
@@ -155,8 +155,8 @@ if (args.Length > 0 && args[0] == "--vcp")
     return 0;
 }
 
-// --messages SITE [SITE…]: the IEM FTM history (RadarMessageHistoryService) for every bundled site, printed
-// for the named ones — the real-data check for the month-scoped dates and the 3-letter site resolution.
+// --messages SITE [SITE...]: the IEM FTM history (RadarMessageHistoryService) for every bundled site, printed
+// for the named ones - the real-data check for the month-scoped dates and the 3-letter site resolution.
 if (args.Length > 0 && args[0] == "--messages")
 {
     var assets = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Anvil.App", "Assets", "Radar");
@@ -188,7 +188,7 @@ if (args.Length > 0 && args[0] == "--messages")
 }
 
 // --tropical [yyyy-MM-ddTHH:mmZ hours]: the tropical watches/warnings (TropicalService) LIVE, then a PAST window
-// (default: Helene's Florida landfall, 2024-09-26 18Z + 12 h) — zones per product, per storm, and the file size.
+// (default: Helene's Florida landfall, 2024-09-26 18Z + 12 h) - zones per product, per storm, and the file size.
 // The real-data check for the WWA rewrite, the IEM build and the ATCF storm names.
 if (args.Length > 0 && args[0] == "--tropical")
 {
@@ -213,14 +213,14 @@ if (args.Length > 0 && args[0] == "--tropical")
     return 0;
 }
 
-// --hrrr [yyyyMMddHH] [--png DIR]: the HRRR data path (HrrrService + Grib2Decoder) against the live bucket — see HrrrCheck.
+// --hrrr [yyyyMMddHH] [--png DIR]: the HRRR data path (HrrrService + Grib2Decoder) against the live bucket - see HrrrCheck.
 if (args.Length > 0 && args[0] == "--hrrr") return await HrrrCheck.RunAsync(args);
 
-// --basemap-sizes: each offline-map area's real cost + the overlaps on the newest Protomaps build — see BasemapSizeCheck.
+// --basemap-sizes: each offline-map area's real cost + the overlaps on the newest Protomaps build - see BasemapSizeCheck.
 if (args.Length > 0 && args[0] == "--basemap-sizes") return await BasemapSizeCheck.RunAsync();
 
 // --spec SITE yyyy/MM/dd [FULL]: the decode audit's open items (A7, B7-B10 in docs/RadarEngineSpecs/digests/decode.md)
-// measured on real data — every volume's Message 5, FULL whole volumes' radial statuses (default 4), the chunk kinds.
+// measured on real data - every volume's Message 5, FULL whole volumes' radial statuses (default 4), the chunk kinds.
 if (args.Length > 0 && args[0] == "--spec")
 {
     if (args.Length < 3) { Console.WriteLine("usage: --spec SITE yyyy/MM/dd [FULL]"); return 1; }
@@ -228,8 +228,8 @@ if (args.Length > 0 && args[0] == "--spec")
         args.Length > 3 && int.TryParse(args[3], out var specFull) ? specFull : 4);
 }
 
-// --supp SITE yyyy/MM/dd [SITE yyyy/MM/dd …]: every volume of each site-day, metadata record ONLY (8 KB range read,
-// raw keys — .gz has no readable prefix), tallied by what Message 5 says about SAILS / MRLE / MPDA / base tilt and
+// --supp SITE yyyy/MM/dd [SITE yyyy/MM/dd ...]: every volume of each site-day, metadata record ONLY (8 KB range read,
+// raw keys - .gz has no readable prefix), tallied by what Message 5 says about SAILS / MRLE / MPDA / base tilt and
 // by which tilts its table actually repeats. The research behind the "Extra sweeps" row (2026-10-07): does the
 // supplemental word match the table, and what does an MRLE volume look like?
 if (args.Length > 0 && args[0] == "--supp")
@@ -325,7 +325,7 @@ var site = positional.Length > 0 ? positional[0].ToUpperInvariant() : "KTLX";
 var day = positional.Length > 1 ? positional[1] : DateTime.UtcNow.ToString("yyyy/MM/dd");
 var atTime = positional.Length > 2 ? positional[2] : null;
 // --out <path>: write the extracted base tilt to disk. This is how a volume is MINTED FOR THE CORPUS
-// (Anvil.App/Assets/RadarCorpus/) — the corpus holds our own single-tilt extractions, not raw archive
+// (Anvil.App/Assets/RadarCorpus/) - the corpus holds our own single-tilt extractions, not raw archive
 // volumes, so it has to come out of this exact code path or it would not be the bytes the app decodes.
 var outPath = Array.FindIndex(args, a => a == "--out") is var oi && oi >= 0 && oi + 1 < args.Length
     ? args[oi + 1]
@@ -440,12 +440,12 @@ if (Level2Format.TryReadElevationTable(
         string.Join(", ", rawCuts.Select(c => $"{c.angle:0.00}/w{c.waveform}")));
 }
 
-// The Scan/Tilt readout rows split DescribeMode's string at the "0.5°" sweep token: everything before
+// The Scan/Tilt readout rows split DescribeMode's string at the "0.5 deg" sweep token: everything before
 // it is the VOLUME's scan strategy (Scan row), and the Tilt row shows the rendered elevation instead.
-// SAILS must land on the LEFT of that split — it counts re-scans of the BASE tilt, so it's true
-// whichever tilt is on screen. It used to sit right of the token, which meant selecting 0.9° silently
+// SAILS must land on the LEFT of that split - it counts re-scans of the BASE tilt, so it's true
+// whichever tilt is on screen. It used to sit right of the token, which meant selecting 0.9 deg silently
 // dropped it from the UI. Mirrors RadarControls.xaml.cs's SweepIndex.
-// Checked for this volume's real sweep count AND a synthetic SAILS ×3, since whether a given volume
+// Checked for this volume's real sweep count AND a synthetic SAILS x3, since whether a given volume
 // happens to be running SAILS is luck of the draw and the SAILS branch is the one that regressed.
 foreach (var sw in new[] { sweepsNum > 0 ? sweepsNum : 1, 3 })
 {
@@ -499,8 +499,8 @@ for (var i = 0; i < angles.Count; i++)
     if (buf is null)
     {
         // NOT necessarily a bug: a VCP's designed table can promise tilts its volumes don't contain
-        // (KTLX VCP 212 designs 17 cuts to 19.5° but ships 12, topping at 6.4°). Cross-check against the
-        // "actual cuts" dump above — if no cut sits near this angle, null is the CORRECT answer and the
+        // (KTLX VCP 212 designs 17 cuts to 19.5 deg but ships 12, topping at 6.4 deg). Cross-check against the
+        // "actual cuts" dump above - if no cut sits near this angle, null is the CORRECT answer and the
         // app falls back to the base tilt. It's only a failure if a cut IS there and we missed it.
         var exists = actualCuts.Any(c => Math.Abs(c.median - target) <= 0.25);
         Console.WriteLine($"{target,5:0.0}° {"-",6} {"-",8} {"-",16} {"-",8} {"-",5} {"-",4} {"-",4}  " +
@@ -534,7 +534,7 @@ for (var i = 0; i < angles.Count; i++)
 // The live frame comes from the chunks bucket, where a volume ARRIVES INCREMENTALLY and we decide per
 // poll which tilts are servable. We can model that exactly: SelectLatestSweep works on decompressed
 // blocks, so truncating a finished archive volume to the first N% of its records is what the radar had
-// produced N% of the way through the scan. That makes the freshness claim testable — a radar scans
+// produced N% of the way through the scan. That makes the freshness claim testable - a radar scans
 // bottom-up, so the bottom tilts should become servable early and the top ones only at the end.
 Console.WriteLine();
 Console.WriteLine("live-path simulation — which tilts SelectLatestSweep can serve from a partial volume:");
@@ -562,7 +562,7 @@ foreach (var pct in new[] { 20, 40, 60, 80, 100 })
     Console.WriteLine();
 }
 
-// The base tilt must behave identically whether asked for by angle or by the null default — that's the
+// The base tilt must behave identically whether asked for by angle or by the null default - that's the
 // contract that keeps the existing live path unchanged.
 var byNull = Level2Format.SelectLatestSweep(liveHeader, liveBlocks, liveIcao, null);
 var byAngle = Level2Format.SelectLatestSweep(liveHeader, liveBlocks, liveIcao, angles[0]);
@@ -593,7 +593,7 @@ return failures == 0 ? 0 : 1;
 // ---- helpers ---------------------------------------------------------------------------------
 
 // Independently re-derives the radials in an extracted buffer by hunting Message-31 header
-// signatures — deliberately NOT reusing the extractor's bookkeeping, so this can catch it lying.
+// signatures - deliberately NOT reusing the extractor's bookkeeping, so this can catch it lying.
 // Same signature test as Level2Format.TryDetectIcao: 4 alphanumeric ICAO bytes followed by a valid
 // ms-of-day, azimuth, elevation number and elevation angle.
 static List<(float az, float angle, int elev)> ScanRadials(byte[] buf, string siteId)
@@ -603,7 +603,7 @@ static List<(float az, float angle, int elev)> ScanRadials(byte[] buf, string si
 
     // Anchor on the buffer's ACTUAL ICAO (a few radars write a different callsign than their bucket
     // key, e.g. KCRI -> NOK5). Accepting any 4 alphanumeric bytes instead let moment data masquerade
-    // as a radial header, which showed up as phantom 0.0° radials in every tilt.
+    // as a radial header, which showed up as phantom 0.0 deg radials in every tilt.
     var icao = Encoding.ASCII.GetBytes(siteId);
     if (Level2Format.IndexOf(buf, icao) < 0 && Level2Format.TryDetectIcao(buf, out var real)) icao = real;
 
@@ -630,8 +630,8 @@ static List<(float az, float angle, int elev)> ScanRadials(byte[] buf, string si
     return hits;
 }
 
-// Azimuth coverage of a sweep: total degrees spanned and how many >5° holes it has. A complete
-// sweep is ~360° with no holes; a still-scanning Doppler shows up as a narrow span (the wedge bug).
+// Azimuth coverage of a sweep: total degrees spanned and how many >5 deg holes it has. A complete
+// sweep is ~360 deg with no holes; a still-scanning Doppler shows up as a narrow span (the wedge bug).
 static (double span, int gaps) AzimuthCoverage(List<float> azimuths)
 {
     if (azimuths.Count == 0) return (0, 0);
@@ -650,7 +650,7 @@ static (double span, int gaps) AzimuthCoverage(List<float> azimuths)
 }
 
 // Walks the raw volume's bzip2 LDM records and reports every cut (grouped by elevation number) with
-// the min/median/max of its radials' reported angles — the ground truth the extractor must match
+// the min/median/max of its radials' reported angles - the ground truth the extractor must match
 // designed angles against.
 static List<(int num, int count, double min, double median, double max, bool hasRef, bool hasVel)> ScanCuts(byte[] raw, string siteId)
 {
@@ -731,8 +731,8 @@ static List<(int num, int count, double min, double median, double max, bool has
     return result;
 }
 
-// Decompresses every LDM record into the (block, elev) shape SelectLatestSweep consumes — the same
-// shape BuildLiveFrameAsync assembles from chunks — plus the 24-byte AR2V header and the resolved
+// Decompresses every LDM record into the (block, elev) shape SelectLatestSweep consumes - the same
+// shape BuildLiveFrameAsync assembles from chunks - plus the 24-byte AR2V header and the resolved
 // per-radial ICAO. Metadata records are kept (tagged elev 0); SelectLatestSweep needs them for its
 // Message 5 / VCP reads and copies them into the output buffer.
 static (byte[] header, List<(byte[] block, int elev)> blocks, byte[] icao) DecompressAll(byte[] raw, string siteId)

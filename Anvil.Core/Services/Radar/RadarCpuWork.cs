@@ -10,21 +10,20 @@ namespace Anvil.Services
 	/// a FIXED set of <see cref="Threads"/> BELOW-NORMAL priority threads instead of the thread pool.
 	/// </summary>
 	/// <remarks>
-	/// <code>
-	///   EnsureCachedAsync ×12 ─┐   urgent lane ─┐  (first-paint frame, cache-hit parse, live select)
-	///   EnsureVwpTilts…    ────┼─▶ normal lane ─┴─▶ [ T0 ][ T1 ][ T2 ]  BelowNormal threads
-	///                          └─ queued here, never more than 3 running (one per core while Wide: a held load)
-	/// </code>
+	/// Two lanes feed the same fixed threads (T0, T1, T2 at BelowNormal):
+	/// - the URGENT lane: the first-paint frame, a cache-hit parse, the live select;
+	/// - the NORMAL lane: everything else, e.g. EnsureCachedAsync (up to 12 callers) and EnsureVwpTilts...
+	/// Work is queued here, never more than 3 running (one per core while Wide: a held load); urgent work goes first.
 	/// WHY (measured 2026-10-01, perf.ui): a cold replay ran up to 12 extractions at once on the pool at NORMAL
-	/// priority, beside the page's 4 decode workers, on 8 logical cores. The machine sat at 93–100%, the WinUI
+	/// priority, beside the page's 4 decode workers, on 8 logical cores. The machine sat at 93-100%, the WinUI
 	/// UI thread waited for CPU (up to 5 s late), and because WinUI's WebView2 receives mouse input THROUGH that
 	/// thread, pan/zoom lagged while the map's own frame rate stayed perfect. BelowNormal means Windows always
 	/// runs the UI thread first; the cap keeps a core free even for normal-priority work. Idle machine = the
-	/// threads still run flat out, so an untouched load is not meant to get slower — check `timing` rows.
-	/// ⚠️ Downloads stay as wide as before (12 replay / 6 live) — only the DECOMPRESS is queued here.
-	/// ⚠️ Urgent = work something is visibly waiting on. Don't put backfill there or the lanes mean nothing.
-	/// ⚠️ Work here must not block on other tasks scheduled here (3 threads → deadlock). HideScheduler keeps
-	/// any Task.Factory call inside the work off these threads.
+	/// threads still run flat out, so an untouched load is not meant to get slower: check `timing` rows.
+	/// Important: Downloads stay as wide as before (12 replay / 6 live); only the DECOMPRESS is queued here.
+	/// Important: Urgent = work something is visibly waiting on. Don't put backfill there or the lanes mean nothing.
+	/// Important: Work here must not block on other tasks scheduled here (3 threads, so a deadlock). HideScheduler
+	/// keeps any Task.Factory call inside the work off these threads.
 	/// </remarks>
 	public static class RadarCpuWork
 	{
@@ -124,7 +123,7 @@ namespace Anvil.Services
 				Signal.Release();
 			}
 
-			// Never inline onto a caller's thread — that would run the work at the caller's priority, possibly
+			// Never inline onto a caller's thread - that would run the work at the caller's priority, possibly
 			// on the UI thread.
 			protected override bool TryExecuteTaskInline(Task task, bool taskWasPreviouslyQueued) => false;
 

@@ -197,7 +197,7 @@ def main():
         print("  wrote %s_vel.png" % stamp)
 
     # --- Spectrum width (lowest velocity/Doppler sweep) ---
-    # A DIRECT moment read in the app (the Doppler cut, same sweep as velocity) — a gate-for-gate decode
+    # A DIRECT moment read in the app (the Doppler cut, same sweep as velocity) - a gate-for-gate decode
     # check for the app's `spectrum` moment.
     if "spectrum_width" in radar.fields and vs is not None:
         SW_CMAP = cmap_name("pyart_NWS_SPW", "NWS_SPW", "pyart_HomeyerRainbow", "viridis")

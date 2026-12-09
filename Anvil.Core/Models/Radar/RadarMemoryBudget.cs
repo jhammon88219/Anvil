@@ -5,24 +5,24 @@ using System.Linq;
 namespace Anvil.Models
 {
 	/// <summary>
-	/// The "Radar memory" budget (Settings → Radar → Radar memory): how much RAM a PastCast loop's decoded geometry may
-	/// hold, turned into the loop's frame cap. Pure math — the setting lives in <c>AppSettings.RadarMemoryGb</c> and the
+	/// The "Radar memory" budget (Settings -> Radar -> Radar memory): how much RAM a PastCast loop's decoded geometry may
+	/// hold, turned into the loop's frame cap. Pure math - the setting lives in <c>AppSettings.RadarMemoryGb</c> and the
 	/// cap is applied by <c>RadarLoopEngine</c> through <c>ReplayFramePlan.Choose</c>.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ WHY A BUDGET AND NOT THE OLD FIXED 40: the 40 was sized against the renderer's "~4,192 MB JS heap"
-	/// (performance.memory.jsHeapSizeLimit). That limit does NOT hold typed-array geometry — a 60-frame 4-pane Enid loop
+	/// Important: WHY A BUDGET AND NOT THE OLD FIXED 40: the 40 was sized against the renderer's "~4,192 MB JS heap"
+	/// (performance.memory.jsHeapSizeLimit). That limit does NOT hold typed-array geometry - a 60-frame 4-pane Enid loop
 	/// (2026-10-08) held 4,235 MB with heapMb above the limit and nothing failed. The real ceiling is the machine's RAM,
 	/// which only the user can share out, so they pick it; WebView2 enforces nothing,
 	/// Anvil enforces it by SIZING the loop.
-	/// <para>COST = products per frame × <see cref="PerProductFrameMb"/>. Reflectivity, velocity and SRV (the trio) are
+	/// <para>COST = products per frame x <see cref="PerProductFrameMb"/>. Reflectivity, velocity and SRV (the trio) are
 	/// built on EVERY frame whatever the panes show (radar.js velPrefetch, Rule 3); each visible dual-pol product (CC, KDP,
-	/// ZDR, SW) adds one. So one pane costs 3 products at least, not 1. Loops of ≤ 12 frames also prefetch the four dual-pol
-	/// products (FULL_PREFETCH_MAX_FRAMES) — always under any budget's floor, so ignored here.</para>
+	/// ZDR, SW) adds one. So one pane costs 3 products at least, not 1. Loops of <= 12 frames also prefetch the four dual-pol
+	/// products (FULL_PREFETCH_MAX_FRAMES) - always under any budget's floor, so ignored here.</para>
 	/// </remarks>
 	public static class RadarMemoryBudget
 	{
-		/// <summary>Measured MB of decoded geometry per product per frame (Enid 2026, KVNX, 4,235 MB ÷ 60 frames ÷ 4
+		/// <summary>Measured MB of decoded geometry per product per frame (Enid 2026, KVNX, 4,235 MB / 60 frames / 4
 		/// products, Inspect off). Re-measure with the Dev frame-cap override, never by taste.</summary>
 		public const double PerProductFrameMb = 17.6;
 
@@ -51,7 +51,7 @@ namespace Anvil.Models
 		public static double MaxGb(double ramGb) => Math.Max(MinGb, Math.Floor(ramGb * 0.75 / StepGb) * StepGb);
 
 		/// <summary>The effective budget: the saved value clamped to this PC, or the recommended default when unset
-		/// (null — so a RAM upgrade moves the default).</summary>
+		/// (null - so a RAM upgrade moves the default).</summary>
 		public static double Effective(double? savedGb, double ramGb) =>
 			savedGb is { } gb && !double.IsNaN(gb) ? Clamp(Snap(gb), ramGb) : RecommendedGb(ramGb);
 
@@ -63,7 +63,7 @@ namespace Anvil.Models
 		public static int ProductsFor(IEnumerable<string> visibleProducts) =>
 			TrioProducts + visibleProducts.Where(p => !Trio.Contains(p)).Distinct(StringComparer.Ordinal).Count();
 
-		/// <summary>The WORST case for a layout of <paramref name="panes"/> panes — every pane a different dual-pol
+		/// <summary>The WORST case for a layout of <paramref name="panes"/> panes - every pane a different dual-pol
 		/// product (the Settings readout's "at least" figure).</summary>
 		public static int WorstProductsFor(int panes) => TrioProducts + Math.Clamp(panes, 0, 4);
 
@@ -87,7 +87,7 @@ namespace Anvil.Models
 	{
 		/// <summary>Within the sensible range.</summary>
 		Fine,
-		/// <summary>Over half the PC's RAM — the PC may slow down or the map may go black.</summary>
+		/// <summary>Over half the PC's RAM - the PC may slow down or the map may go black.</summary>
 		High,
 		/// <summary>So small that 4-pane loops sit on the frame floor.</summary>
 		Low,

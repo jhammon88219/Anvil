@@ -6,16 +6,16 @@ namespace Anvil.Services
 {
 	/// <summary>
 	/// The VCP's PLANNED scan, read from the volume's own Message 5: every cut in order with its antenna speed and its
-	/// rescan flags — the input to REGIME-AWARE POLLING (predicting when the next sweep of a tilt finishes, instead of
+	/// rescan flags - the input to REGIME-AWARE POLLING (predicting when the next sweep of a tilt finishes, instead of
 	/// polling on a fixed interval). Step 1 of that work (2026-10-07) is MEASUREMENT: <c>TiltCheck -- --regime KTLX</c>
 	/// prints this plan's predicted cut ends beside the real radial times and the chunks' arrival in the bucket.
 	/// </summary>
 	/// <remarks>
-	/// Cut block (46 bytes, offsets from its start — the same layout as the vendored nexrad-level-2-data parser):
-	/// +0 elevation angle (int16, value/8 × 0.043945°) · +3 waveform · +8 AZIMUTH RATE · +28 supplemental flags.
-	/// ⚠️ Azimuth rate is the vendored decoder's "me": bits 14..3 are deg/s with bit 14 = 22.5 (so one step =
+	/// Cut block (46 bytes, offsets from its start - the same layout as the vendored nexrad-level-2-data parser):
+	/// +0 elevation angle (int16, value/8 x 0.043945 deg), +3 waveform, +8 AZIMUTH RATE, +28 supplemental flags.
+	/// Important: Azimuth rate is the vendored decoder's "me": bits 14..3 are deg/s with bit 14 = 22.5 (so one step =
 	/// 22.5/2048), bit 15 the sign. Supplemental ("be"): bit 0 = SAILS cut, bits 1-3 = its SAILS sequence, bit 4 = MRLE cut.
-	/// A sweep lasts ≈ 360° ÷ rate; the gaps between cuts (antenna moves, settles) are what the measurement finds.
+	/// A sweep lasts ~ 360 deg / rate; the gaps between cuts (antenna moves, settles) are what the measurement finds.
 	/// </remarks>
 	internal static class ScanPlan
 	{

@@ -36,7 +36,7 @@ BUCKET = "https://unidata-nexrad-level2.s3.amazonaws.com/"
 S3NS = "{http://s3.amazonaws.com/doc/2006-03-01/}"
 
 # Temporal first-guess seed (mirror of radar-decode.js): integer global fold shifts searched when anchoring
-# to the expected radial velocity, ordered so S=0 wins ties (conservative — prefer no shift).
+# to the expected radial velocity, ordered so S=0 wins ties (conservative - prefer no shift).
 SEED_SHIFT_ORDER = [0, -1, 1, -2, 2, -3, 3]
 
 
@@ -141,7 +141,7 @@ def _edges_of(label, raw, nyq2):
     return adj
 
 
-# Step 3 solve constants — mirror radar-decode.js DEALIAS_WMIN / DEALIAS_UNC / DEALIAS_CG_TOL / DEALIAS_CG_MAXIT.
+# Step 3 solve constants - mirror radar-decode.js DEALIAS_WMIN / DEALIAS_UNC / DEALIAS_CG_TOL / DEALIAS_CG_MAXIT.
 DEALIAS_WMIN = 0.1
 DEALIAS_UNC = 0.25
 DEALIAS_CG_TOL = 1e-6
@@ -240,7 +240,7 @@ def dealias_v2(raw, nyq, splits=3, seed_vr=None):
 
     total = sum(cnt)
     if seed_vr is not None:
-        # SEEDED anchor — mirror of the JS seeded branch: pick the integer global fold shift S that minimizes
+        # SEEDED anchor - mirror of the JS seeded branch: pick the integer global fold shift S that minimizes
         # the L1 mismatch between the unfolded field and the expected radial velocity.
         lbl = np.where(label >= 0, label, 0)
         d0 = raw + unwrap[lbl] * nyq2 - seed_vr
@@ -294,7 +294,7 @@ def selftest():
     outA_seed, _ = dealias_v2(rawA, nyq, seed_vr=truthA)
     err_noseed = np.nanmax(np.abs(outA_noseed - truthA))
     err_seed = np.nanmax(np.abs(outA_seed - truthA))
-    ok_A = (err_seed < 1e-6) and (err_noseed > nyq)   # seed exact; default provably off by ≥1 fold
+    ok_A = (err_seed < 1e-6) and (err_noseed > nyq)   # seed exact; default provably off by >=1 fold
     print("A mean-wind bias: regions=%d  default max-err=%.1f  seeded max-err=%.3f  ->  %s"
           % (nregA, err_noseed, err_seed, "PASS" if ok_A else "FAIL"))
     fails += not ok_A
@@ -314,7 +314,7 @@ def selftest():
     fails += not ok_B
 
     # --- (C) noisy seed robustness: seed = truth + N(0, 4 m/s) still picks the right global fold (it only
-    #         has to resolve an INTEGER shift, so a smooth ±few-m/s error can't flip it). ---
+    #         has to resolve an INTEGER shift, so a smooth +/-few-m/s error can't flip it). ---
     rs = np.random.RandomState(1234)
     seedC = truthA + rs.normal(0.0, 4.0, truthA.shape)
     outC_seed, _ = dealias_v2(rawA, nyq, seed_vr=seedC)

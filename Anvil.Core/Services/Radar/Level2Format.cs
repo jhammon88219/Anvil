@@ -10,7 +10,7 @@ namespace Anvil.Services
 {
 	/// <summary>
 	/// NEXRAD Level II byte-format reader: the pure, stateless knowledge of how to read a
-	/// DECOMPRESSED AR2V volume — Message-31 radial primitives (elevation, moments, VCP, collection
+	/// DECOMPRESSED AR2V volume - Message-31 radial primitives (elevation, moments, VCP, collection
 	/// time), the latest-sweep selection for the live chunks, and the lowest-tilt archive extraction.
 	/// Extracted from Level2RadarService, which is left with fetch / cache / list / orchestrate. All
 	/// members are static; diagnostics go to the static RadarDiagnostics (same namespace).
@@ -18,12 +18,12 @@ namespace Anvil.Services
 	internal static class Level2Format
 	{
 		// From the decoded records, picks the LATEST complete lowest-tilt SURVEILLANCE (reflectivity)
-		// sweep — the freshest base scan available. In SAILS precip VCPs the 0.5° tilt is re-scanned
+		// sweep - the freshest base scan available. In SAILS precip VCPs the 0.5 deg tilt is re-scanned
 		// mid-volume under its own, HIGHER elevation NUMBER but at the same elevation ANGLE, so we
 		// must key on angle, not number (keying on elevation-number 1 only ever found the volume-start
-		// scan and missed the SAILS re-scans — the "stuck several minutes behind during an outbreak"
+		// scan and missed the SAILS re-scans - the "stuck several minutes behind during an outbreak"
 		// bug, verified against live KILX/KSHV volumes). We also require the cut to be a SURVEILLANCE
-		// cut (reflectivity present, NO velocity): split-cut precip VCPs scan 0.5° twice — a long-PRT
+		// cut (reflectivity present, NO velocity): split-cut precip VCPs scan 0.5 deg twice - a long-PRT
 		// surveillance cut (the reflectivity we render) and a short-PRT Doppler cut (velocity + range-
 		// folded reflectivity we don't want), at the same angle but different elevation numbers; the
 		// Doppler one carries a velocity moment, the surveillance one doesn't. Clear-air VCPs have a
@@ -38,7 +38,7 @@ namespace Anvil.Services
 		// the first ~2 min and can be served ~2-3 min old, while the top tilts aren't scanned until ~4+
 		// min in, by which point their best-case age has converged on the archive's latency and there's
 		// nothing left to win. Callers therefore only ask for low tilts here (see RadarViewModel's
-		// LiveTiltCount). Everything below is angle-agnostic — only the reference angle changes — so the
+		// LiveTiltCount). Everything below is angle-agnostic - only the reference angle changes - so the
 		// SAILS-aware "latest complete sweep" selection and the Doppler-companion pairing apply to any
 		// tilt. Returns null data when the requested tilt hasn't been scanned yet in this volume, which
 		// is normal early in a volume and simply leaves the caller on its previous frame.
@@ -58,7 +58,7 @@ namespace Anvil.Services
 
 			// Authoritative VCP from the leading metadata record's Message 5. Fall back to the
 			// best-effort Message-31 VOL-block read only if Message 5 didn't yield a real VCP. (Message 5
-			// may return an UNLISTED number — it passed IsPlausibleUnlisted — and that stands; the radial
+			// may return an UNLISTED number - it passed IsPlausibleUnlisted - and that stands; the radial
 			// fallback stays known-only, since it has no table to vouch for an unfamiliar number.)
 			var vcp = ReadVcpFromMetadata(blocks);
 			if (vcp == 0)
@@ -72,8 +72,8 @@ namespace Anvil.Services
 
 			var cuts = GroupCuts(blocks, icao, firstRadial);
 
-			// Lowest tilt = the minimum angle among reflectivity cuts (the 0.5° base; a SAILS
-			// re-scan shares that exact angle). A cut at that tilt is the same physical 0.5° scan.
+			// Lowest tilt = the minimum angle among reflectivity cuts (the 0.5 deg base; a SAILS
+			// re-scan shares that exact angle). A cut at that tilt is the same physical 0.5 deg scan.
 			const float tiltTol = SailsTiltTol;
 			var refCuts = cuts.Where(c => c.hasRef && !float.IsNaN(c.angle)).ToList();
 			if (refCuts.Count == 0)
@@ -89,7 +89,7 @@ namespace Anvil.Services
 
 			// refAngle = the tilt we actually serve. For a target, take the NEAREST reflectivity cut
 			// rather than a tolerance window on the designed value, because designed and observed angles
-			// differ systematically (KTLX's designed 0.88° scans at 0.75° — see docs/radar-tilts.md).
+			// differ systematically (KTLX's designed 0.88 deg scans at 0.75 deg - see docs/radar-tilts.md).
 			// Too far from any cut means the antenna hasn't reached that tilt yet in this volume.
 			var refAngle = baseAngle;
 			if (targetAngle is { } target)
@@ -109,17 +109,17 @@ namespace Anvil.Services
 				=> c.hasRef && !float.IsNaN(c.angle) && Math.Abs(c.angle - refAngle) <= tiltTol;
 
 			// Prefer surveillance cuts (reflectivity, no velocity); clear-air has one combined cut. TDWR serves its Doppler
-			// cuts alone and never its low-PRF surveillance cut (IsTdwrVcp) — the 1-minute surface scans become live frames.
+			// cuts alone and never its low-PRF surveillance cut (IsTdwrVcp) - the 1-minute surface scans become live frames.
 			var tdwr = IsTdwrVcp(vcp);
 			var surveillance = cuts.Where(c => !tdwr && LowTilt(c) && !c.hasVel).ToList();
 			var pool = surveillance.Count > 0 ? surveillance : cuts.Where(c => LowTilt(c) && (!tdwr || c.hasVel)).ToList();
 
-			// Designed 0.5° base-scan count from the VCP's elevation table (Message 5) — the PLANNED
+			// Designed 0.5 deg base-scan count from the VCP's elevation table (Message 5) - the PLANNED
 			// SAILS count, which the observed completed-cut count under-reports mid-volume because the
 			// re-scans haven't run yet when we poll a still-scanning live volume. Validated against
 			// BASE angle (its lowest tilt must match the actually-observed one) so a bad parse can't
 			// override with a plausible-but-wrong number. Prefer it when sane; clamp to a plausible
-			// range (SAILS tops out at ×3 = 4 base scans); else fall back to observed.
+			// range (SAILS tops out at x3 = 4 base scans); else fall back to observed.
 			//
 			// Anchored on baseAngle, NOT refAngle: SAILS re-scans only ever repeat the BASE tilt, so this
 			// count describes the volume regardless of which tilt we're serving. Passing a higher refAngle
@@ -132,10 +132,10 @@ namespace Anvil.Services
 				: Math.Max(basePool.Count, 1);
 
 			// FINISHED = the radar marked the cut's last radial END OF ELEVATION / END OF VOLUME (EndsItsCut), or a later
-			// cut follows it (the antenna moved on — the fallback for anything without the status). The trailing
+			// cut follows it (the antenna moved on - the fallback for anything without the status). The trailing
 			// in-progress cut of a live volume is still excluded, so we never serve a half-scanned sweep.
-			// ⚠️ The status check is the ~12-15 s win (2026-10-08): waiting for a LATER cut held every live frame until
-			// the next cut's first chunk landed — in clear air a 72 s sweep's first chunk, ~12-15 s after the frame
+			// Important: The status check is the ~12-15 s win (2026-10-08): waiting for a LATER cut held every live frame until
+			// the next cut's first chunk landed - in clear air a 72 s sweep's first chunk, ~12-15 s after the frame
 			// was really there (the live-poll timing log, tools/live_poll_report.py, measured it at a median 15.5 s).
 			bool Finished(int end) =>
 				end < blocks.Count || (end > 0 && EndsItsCut(blocks[end - 1].block, icao, blocks[end - 1].elev));
@@ -147,7 +147,7 @@ namespace Anvil.Services
 			}
 
 			// Pick the cut to render and emit its PAIRED Doppler (velocity) cut so the decoded volume
-			// carries both moments. In a split-cut precip VCP the 0.5° tilt is the surveillance cut
+			// carries both moments. In a split-cut precip VCP the 0.5 deg tilt is the surveillance cut
 			// (reflectivity, no velocity) immediately followed by its Doppler companion (velocity), at
 			// the same angle but the next elevation NUMBER. Writing the companion right AFTER the
 			// surveillance keeps the surveillance the LOWER number, so the JS `Math.min(elevations)`
@@ -158,8 +158,8 @@ namespace Anvil.Services
 			// We prefer the LATEST surveillance whose Doppler companion is a COMPLETE, full-circle
 			// sweep. Chasing the freshest SAILS re-scan instead serves whatever fraction of its Doppler
 			// has scanned so far, and because the chunk cap freezes the in-progress volume and a
-			// same-timestamp refresh is skipped, that partial wedge (e.g. a ~90° quarter circle) never
-			// fills in — the broken frame in the log/screenshot (`vel 240rad span120`). Stepping back
+			// same-timestamp refresh is skipped, that partial wedge (e.g. a ~90 deg quarter circle) never
+			// fills in - the broken frame in the log/screenshot (`vel 240rad span120`). Stepping back
 			// at most one sub-scan (~1-3 min) to a complete pair keeps FULL velocity AND full
 			// reflectivity. Only if NO surveillance yet has a complete companion do we fall back to the
 			// freshest partial one, so the newest frame still shows velocity rather than going blank.
@@ -170,13 +170,13 @@ namespace Anvil.Services
 			(int start, int end)? velCut2 = null; // a dual-PRF pass's second Doppler cut (FindSecondDoppler)
 			bool PairPlanned(int surveillanceStart) => PlannedDopplerCuts(blocks, blocks[surveillanceStart].elev) >= 2;
 
-			// The Doppler companion of a surveillance cut, if any — identified by VELOCITY at the SAME
+			// The Doppler companion of a surveillance cut, if any - identified by VELOCITY at the SAME
 			// angle (NOT reflectivity: a short-PRT Doppler's range-folded reflectivity can fail the
 			// HasMoment gate-count check). Normally the immediately-following cut, but a stray 1-block
-			// "orphan" cut (elevation number 0 / unparseable angle — a transition radial) can wedge
+			// "orphan" cut (elevation number 0 / unparseable angle - a transition radial) can wedge
 			// between the surveillance and its Doppler on SAILS/MRLE supplemental base scans (measured
 			// KDVN: `#7@0.44[38..44]R #0@?[44..45] #8@0.44[45..51]RV`). Walk PAST those NaN-angle orphans
-			// so those scans still pair — otherwise only the volume's FIRST base scan (the one with no
+			// so those scans still pair - otherwise only the volume's FIRST base scan (the one with no
 			// orphan) ever paired, freezing the displayed frame on the oldest scan for the whole volume.
 			// Stop at the first cut with a REAL angle: if it's the same-angle velocity cut it's the
 			// companion; otherwise the antenna has moved to another tilt and there's no companion.
@@ -216,7 +216,7 @@ namespace Anvil.Services
 			var data = BuildSingleTilt(header, blocks, firstRadial, (selected.start, selected.end), velCut, velCut2);
 
 			// Velocity is "complete" when its full sweep is present: a split-cut's paired Doppler is a
-			// FINISHED (not still-scanning) cut — its end status, or a later cut — OR, for clear-air, the selected
+			// FINISHED (not still-scanning) cut - its end status, or a later cut - OR, for clear-air, the selected
 			// combined cut itself carries velocity. A partial Doppler (a still-scanning wedge, e.g. 120 of 720 radials) is
 			// NOT complete; the live builder uses this to fall back to the previous (finished) volume
 			// rather than serve a mostly-empty velocity frame.
@@ -239,12 +239,12 @@ namespace Anvil.Services
 			return (data, true, velComplete, dataTime, sweeps, vcp);
 		}
 
-		// A SAILS / MRLE re-scan reads the base angle within antenna jitter — the tolerance that makes a cut "the same
-		// physical 0.5° tilt" (SelectLatestSweep, ListBasePasses).
+		// A SAILS / MRLE re-scan reads the base angle within antenna jitter - the tolerance that makes a cut "the same
+		// physical 0.5 deg tilt" (SelectLatestSweep, ListBasePasses).
 		internal const float SailsTiltTol = 0.12f;
 
 		// Group consecutive same-elevation-NUMBER records into cuts, capturing each cut's elevation ANGLE (median over
-		// its records — ignores the few settling radials at a cut's start) and which moments it carries.
+		// its records - ignores the few settling radials at a cut's start) and which moments it carries.
 		internal static List<(int start, int end, float angle, bool hasRef, bool hasVel)> GroupCuts(
 			List<(byte[] block, int elev)> blocks, byte[] icao, int firstRadial)
 		{
@@ -276,7 +276,7 @@ namespace Anvil.Services
 		}
 
 		// The Doppler companion of a surveillance cut (see SelectLatestSweep's DopplerCompanion note): the next REAL-angle
-		// cut, walking past NaN-angle orphans, if it carries velocity at the same angle — and, when `requireComplete`, is
+		// cut, walking past NaN-angle orphans, if it carries velocity at the same angle - and, when `requireComplete`, is
 		// finished. A different tilt first means there is no companion.
 		internal static (int start, int end)? FindDopplerCompanion(
 			List<(int start, int end, float angle, bool hasRef, bool hasVel)> cuts, int surveillanceStart, float refAngle,
@@ -289,7 +289,7 @@ namespace Anvil.Services
 				var next = cuts[ni];
 				if (float.IsNaN(next.angle))
 				{
-					continue; // orphan filler (stray transition radial) — skip to the real next cut
+					continue; // orphan filler (stray transition radial) - skip to the real next cut
 				}
 				var sameAngle = Math.Abs(next.angle - refAngle) <= SailsTiltTol;
 				if (!(sameAngle && next.hasVel) || (requireComplete && !finished(next.end)))
@@ -301,11 +301,11 @@ namespace Anvil.Services
 			return null;
 		}
 
-		// ── THE SECOND DOPPLER CUT (dual-PRF passes, VCP 112) ──────────────────────────────────────────────────────────
+		// -- THE SECOND DOPPLER CUT (dual-PRF passes, VCP 112) ----------------------------------------------------------
 		// A dual-PRF pattern scans each low tilt as a surveillance cut + TWO Doppler cuts at different PRFs. One cut alone
 		// either folds strong winds (low Nyquist) or blanks a ring of range-folded gates (short unambiguous range); the
 		// decoder combines the two gate by gate, so a pass's frame carries both. The second cut is the next REAL-angle cut
-		// after the companion, at the same angle, carrying velocity — the same test as the companion, one step further.
+		// after the companion, at the same angle, carrying velocity - the same test as the companion, one step further.
 		internal static (int start, int end)? FindSecondDoppler(
 			List<(int start, int end, float angle, bool hasRef, bool hasVel)> cuts, (int start, int end) companion, float refAngle,
 			Func<int, bool> finished, bool requireComplete)
@@ -323,7 +323,7 @@ namespace Anvil.Services
 			return null;
 		}
 
-		/// <summary>Whether a cached frame's leading metadata (the bytes after its 24-byte header) plans a dual-PRF base pass —
+		/// <summary>Whether a cached frame's leading metadata (the bytes after its 24-byte header) plans a dual-PRF base pass -
 		/// two Doppler cuts after the first base surveillance cut. Frames cut before those were kept hold only the first.</summary>
 		internal static bool PlansDualPrfBasePass(byte[] cachedFramePrefix)
 		{
@@ -335,7 +335,7 @@ namespace Anvil.Services
 
 		/// <summary>The plan's Doppler cut count after the pass whose surveillance cut has elevation number
 		/// <paramref name="passNumber"/>: the consecutive same-angle waveform-2 cuts that follow it (2 = a dual-PRF pair,
-		/// VCP 112). 0 when the plan doesn't read or the number isn't in it — the caller then takes what the volume scanned.</summary>
+		/// VCP 112). 0 when the plan doesn't read or the number isn't in it - the caller then takes what the volume scanned.</summary>
 		internal static int PlannedDopplerCuts(List<(byte[] block, int elev)> blocks, int passNumber)
 		{
 			if (!ScanPlan.TryRead(blocks, out _, out var plan) || plan.Count == 0) return 0;
@@ -347,7 +347,7 @@ namespace Anvil.Services
 		}
 
 		// The single-tilt buffer every frame is: 24-byte header + the leading metadata the decoder needs + the
-		// surveillance cut + its Doppler companion, written AFTER (higher elevation number → the JS reflectivity pick,
+		// surveillance cut + its Doppler companion, written AFTER (higher elevation number -> the JS reflectivity pick,
 		// Math.min, stays on the surveillance while the Doppler supplies velocity).
 		// A dual-PRF pass's SECOND Doppler cut follows the first (higher elevation number again), so findVelocityElevation's
 		// "first cut with velocity" still lands on the companion and a decoder that knows nothing of pairs is unaffected.
@@ -356,7 +356,7 @@ namespace Anvil.Services
 		{
 			using var output = new MemoryStream(8 * 1024 * 1024);
 			output.Write(header, 0, header.Length);
-			for (var m = 0; m < firstRadial; m++) // leading metadata (Msg 5/13/15/18/…) the decoder needs
+			for (var m = 0; m < firstRadial; m++) // leading metadata (Msg 5/13/15/18/...) the decoder needs
 			{
 				output.Write(blocks[m].block, 0, blocks[m].block.Length);
 			}
@@ -381,29 +381,29 @@ namespace Anvil.Services
 			return output.ToArray();
 		}
 
-		// ── EVERY 0.5° PASS OF A VOLUME (SAILS / MRLE rescans) ────────────────────────────────────────────────────────
+		// -- EVERY 0.5 deg PASS OF A VOLUME (SAILS / MRLE rescans) --------------------------------------------------------
 		// A SAILS / MESO-SAILS / MRLE volume scans the base tilt 2-4 times: the volume-start pass, then 1-3 RESCANS at
 		// the same angle under higher elevation numbers. The loop used to show only the first (TryExtractLowestTilt keeps
-		// the volume-start pair), so under MESO-SAILS ×3 three of every four low-level scans never became frames —
+		// the volume-start pair), so under MESO-SAILS x3 three of every four low-level scans never became frames -
 		// measured 2026-10-08 (TiltCheck -- --sails): Enid 2026 / Sulphur 2024 hold 4 complete pairs ~99 s apart per
 		// volume, Enderlin 2025 (MRLE) 2, clear air 1. Each pass is a frame of its own now (RadarFrameKey).
 
-		/// <summary>One 0.5° pass: its surveillance cut, its Doppler companion (null for a clear-air combined cut, or a
-		/// surveillance pass whose companion is missing), its real collection time (the first VALID radial header — not
+		/// <summary>One 0.5 deg pass: its surveillance cut, its Doppler companion (null for a clear-air combined cut, or a
+		/// surveillance pass whose companion is missing), its real collection time (the first VALID radial header - not
 		/// ReadCollectionTime, which reads the metadata block's stray ICAO on a volume's first cut and gets null), and WHICH
-		/// pass it is (1-based, the frame key's <c>#N</c>): its place in the volume's PLAN — so a pass the volume lacks
+		/// pass it is (1-based, the frame key's <c>#N</c>): its place in the volume's PLAN - so a pass the volume lacks
 		/// leaves its own number empty instead of sliding every later pass down one.</summary>
 		internal sealed record BasePass((int Start, int End) Surveillance, (int Start, int End)? Doppler, DateTimeOffset? Time, int Pass,
 			(int Start, int End)? Doppler2 = null);
 
-		/// <summary>Every FINISHED base-tilt pass in <paramref name="blocks"/>, in scan order — SelectLatestSweep's cut
+		/// <summary>Every FINISHED base-tilt pass in <paramref name="blocks"/>, in scan order - SelectLatestSweep's cut
 		/// grouping and companion pairing (requireComplete), so a pass here is a frame the live selector would serve.</summary>
-		/// <remarks>⚠️ WHICH cuts are base passes comes from the PLAN's elevation NUMBERS (Message 5, the same rule as
-		/// <see cref="PlannedBasePasses"/>) whenever it reads — never from measured angles alone. Measured angles jitter
-		/// ~0.1°: KTLH 2026-10-10 05:38:38 read its volume-start pass at 0.57° and SAILS 1 at 0.44°, so "within SailsTiltTol
+		/// <remarks>Important: WHICH cuts are base passes comes from the PLAN's elevation NUMBERS (Message 5, the same rule as
+		/// <see cref="PlannedBasePasses"/>) whenever it reads - never from measured angles alone. Measured angles jitter
+		/// ~0.1 deg: KTLH 2026-10-10 05:38:38 read its volume-start pass at 0.57 deg and SAILS 1 at 0.44 deg, so "within SailsTiltTol
 		/// of the lowest measured angle" dropped pass 1, every later pass took the number before it (#2 showed SAILS 2's
 		/// scan), the planned #4 came back empty and its scrubber cell never filled. The window can't simply widen: KEVX's
-		/// VCP 112 plans a separate 0.44° tilt only 0.13° above its 0.31° base. The angle rule stays the fallback for a
+		/// VCP 112 plans a separate 0.44 deg tilt only 0.13 deg above its 0.31 deg base. The angle rule stays the fallback for a
 		/// volume with no readable plan, numbering its passes in scan order as before.</remarks>
 		internal static List<BasePass> ListBasePasses(List<(byte[] block, int elev)> blocks, byte[] icao)
 		{
@@ -443,7 +443,7 @@ namespace Anvil.Services
 				var doppler = standsAlone ? null : FindDopplerCompanion(cuts, s.start, pairAngle, Finished, requireComplete: true);
 				// A dual-PRF pass is FINISHED only with its second Doppler cut while that cut is still COMING (begun, or nothing
 				// after the companion yet): a frame served before it would draw without the pair (a blank range-folded ring, more
-				// folds) and never be re-cut. A volume that simply lacks it keeps the pass on one cut — never loses the frame.
+				// folds) and never be re-cut. A volume that simply lacks it keeps the pass on one cut - never loses the frame.
 				(int start, int end)? doppler2 = null;
 				if (doppler is { } d1)
 				{
@@ -463,7 +463,7 @@ namespace Anvil.Services
 		}
 
 		/// <summary>The collection time of the first radial in records [start, end) whose header validates (ms-of-day,
-		/// date, azimuth, angle, and the cut's own elevation number) — skips the metadata block a volume's first cut can
+		/// date, azimuth, angle, and the cut's own elevation number) - skips the metadata block a volume's first cut can
 		/// begin on.</summary>
 		internal static DateTimeOffset? FirstRadialTime(List<(byte[] block, int elev)> blocks, int start, int end, byte[] icao)
 		{
@@ -485,11 +485,11 @@ namespace Anvil.Services
 			return null;
 		}
 
-		/// <summary>Every 0.5° pass of a WHOLE modern (bzip2 LDM) archive volume as its own single-tilt buffer, in scan
-		/// order — pass 1 is the volume start (what TryExtractLowestTilt also cuts), 2.. the rescans. Empty when the volume
+		/// <summary>Every 0.5 deg pass of a WHOLE modern (bzip2 LDM) archive volume as its own single-tilt buffer, in scan
+		/// order - pass 1 is the volume start (what TryExtractLowestTilt also cuts), 2.. the rescans. Empty when the volume
 		/// isn't LDM (a legacy .gz volume gunzips to an uncompressed AR2V: it stays one frame per volume).</summary>
 		/// <remarks>Each entry carries its <c>Pass</c> number (see <see cref="BasePass"/>): write and look it up by THAT, never
-		/// by its position in this list — a pass the volume lacks leaves a gap in the numbers, not a shift.</remarks>
+		/// by its position in this list - a pass the volume lacks leaves a gap in the numbers, not a shift.</remarks>
 		/// <param name="onlyPass">Cut just this pass (1-based; the first-paint frame of a SAILS volume): the others are
 		/// left for a later call. Null = every pass.</param>
 		/// <param name="allowTargeted">False = always unpack the whole volume (the tests' reference cut).</param>
@@ -525,13 +525,13 @@ namespace Anvil.Services
 			return result;
 		}
 
-		// ── TARGETED PASS UNPACK (2026-12-06) ─────────────────────────────────────────────────────────────────────────────
+		// -- TARGETED PASS UNPACK (2026-12-06) -----------------------------------------------------------------------------
 		// A SAILS volume's passes are a small part of it: KGSP's 4 passes are 48 of its 118 records, and the first-paint
 		// frame (the last pass) is 12. Unpacking all of them took 1.3-2.2 s of a site click's 2.2-4.9 s first paint, and
 		// 2.3-3.9 s per backfill volume. Every archive volume measured that day (KTLX VCP 35, KCAE + KGSP VCP 212) packs
 		// exactly 120 radials per record, so a sweep is 6 records (super-res, 720 radials) or 3 (360), one cut after
 		// another in plan order, after the leading metadata. So the plan says which records hold each pass.
-		// ⚠️ The plan is only a prediction. EVERY record unpacked is checked against it: each has the cut number predicted
+		// Important: The plan is only a prediction. EVERY record unpacked is checked against it: each has the cut number predicted
 		// for its place, the record just before a pass belongs to an earlier cut, the one just after to a later cut. Any
 		// miss (a dropped radial, a restarted or shortened volume, TDWR, a cut missing) returns null and the caller
 		// unpacks the whole volume, exactly as before. The records kept, and the neighbours that proved the edges, go to
@@ -633,7 +633,7 @@ namespace Anvil.Services
 				if (groups.Count == 0) return null;
 
 				// 4. Unpack those records (the first radial one and the small ones are already in hand), several at once.
-				// ⚠️ Only when wanted: a stray record of pass 1 would read to ListBasePasses as a pass of its own.
+				// Important: Only when wanted: a stray record of pass 1 would read to ListBasePasses as a pass of its own.
 				var unpacked = new Dictionary<int, byte[]>();
 				if (wanted.Remove(firstRadial)) unpacked[firstRadial] = head[firstRadial].block;
 				foreach (var (r, block) in early) if (wanted.Remove(r)) unpacked[r] = block;
@@ -673,7 +673,7 @@ namespace Anvil.Services
 			}
 		}
 
-		/// <summary>A whole LDM volume's records, each decompressed, with its elevation number — TryExtractLowestTilt's
+		/// <summary>A whole LDM volume's records, each decompressed, with its elevation number - TryExtractLowestTilt's
 		/// walk (same data-ICAO detection) without stopping at the base tilt. Stops at a malformed record.</summary>
 		internal static List<(byte[] block, int elev)> DecompressRecords(byte[] raw, string siteId, out byte[] icao)
 		{
@@ -820,8 +820,8 @@ namespace Anvil.Services
 			}
 		}
 
-		/// <summary>How many 0.5° passes the volume's Message 5 PLANS: its non-Doppler cuts at the lowest planned angle
-		/// (a split cut's CD half is waveform 2). 1 when the table can't be read — the volume is then one frame, as before.
+		/// <summary>How many 0.5 deg passes the volume's Message 5 PLANS: its non-Doppler cuts at the lowest planned angle
+		/// (a split cut's CD half is waveform 2). 1 when the table can't be read - the volume is then one frame, as before.
 		/// Read from the leading metadata record alone, so an 8 KB range read (or any cached tilt) answers it.</summary>
 		internal static int PlannedBasePasses(List<(byte[] block, int elev)> metadataBlocks)
 		{
@@ -829,38 +829,38 @@ namespace Anvil.Services
 			return numbers.Count == 0 ? 1 : Math.Clamp(numbers.Count, 1, MaxBasePasses);
 		}
 
-		/// <summary>The elevation NUMBERS of the 0.5° passes Message 5 plans, in scan order (pass 1 first) — the ONE rule both
+		/// <summary>The elevation NUMBERS of the 0.5 deg passes Message 5 plans, in scan order (pass 1 first) - the ONE rule both
 		/// <see cref="PlannedBasePasses"/> (the frame count) and <see cref="ListBasePasses"/> (which cuts those frames are)
 		/// read, so a frame's <c>#N</c> and the cut extracted for it can't disagree. Empty when the table can't be read or
 		/// plans more than <see cref="MaxBasePasses"/> (a misparse).</summary>
 		internal static List<int> PlannedBasePassNumbers(List<(byte[] block, int elev)> blocks)
 		{
 			if (!ScanPlan.TryRead(blocks, out var vcp, out var plan) || plan.Count == 0) return new List<int>();
-			// ⚠️ The extractor's own tolerance (SailsTiltTol), never a looser one: KEVX's VCP 112 (2026-10-08) plans a 0.44°
-			// tilt beside its 0.31° base, and a 0.25° window counted it as a third pass the volume never scanned — four
+			// Important: The extractor's own tolerance (SailsTiltTol), never a looser one: KEVX's VCP 112 (2026-10-08) plans a 0.44 deg
+			// tilt beside its 0.31 deg base, and a 0.25 deg window counted it as a third pass the volume never scanned - four
 			// phantom frames that never arrived, so the loop never filled and scrubbing never unlocked. PLANNED angles are
 			// exact (no antenna jitter), so this window is safe here in a way it is not on measured angles.
 			var lowest = plan.Min(c => c.Angle);
 			// A pass is a base-angle cut that is not the other half of a pair: NEXRAD's split cut drops its Doppler half
-			// (waveform 2); TDWR drops its low-PRF surveillance cut (waveform 1) instead — see IsTdwrVcp.
+			// (waveform 2); TDWR drops its low-PRF surveillance cut (waveform 1) instead - see IsTdwrVcp.
 			var tdwr = IsTdwrVcp(vcp);
 			var numbers = plan.Where(c => (tdwr ? c.Waveform != 1 : c.Waveform != 2) && Math.Abs(c.Angle - lowest) <= SailsTiltTol)
 				.Select(c => c.Number).ToList();
 			return numbers.Count <= MaxBasePasses ? numbers : new List<int>();
 		}
 
-		// SAILS ×3 = 4 passes; TDWR's hazardous mode (VCP 80) = 6 surface scans. A larger count is a misparse.
+		// SAILS x3 = 4 passes; TDWR's hazardous mode (VCP 80) = 6 surface scans. A larger count is a misparse.
 		internal const int MaxBasePasses = 6;
 
-		// ⚠️ TDWR'S BASE TILT IS A DIFFERENT SHAPE FROM NEXRAD'S. It opens with a low-PRF surveillance cut (waveform 1,
+		// Important: TDWR'S BASE TILT IS A DIFFERENT SHAPE FROM NEXRAD'S. It opens with a low-PRF surveillance cut (waveform 1,
 		// reflectivity only, 300 m gates to ~417 km), then scans the same angle as a Doppler cut (waveform 3, reflectivity +
-		// velocity, 150 m gates to ~89 km) — once per volume in monitor mode (VCP 90), and every ~60 s in hazardous mode
+		// velocity, 150 m gates to ~89 km) - once per volume in monitor mode (VCP 90), and every ~60 s in hazardous mode
 		// (VCP 80, cuts 2/6/10/14/18/22). Measured TOKC 2026-04-24 (TiltCheck -- --passes). The NEXRAD rule (surveillance cut
 		// + its Doppler companion = one pass) made VCP 80 one frame per 6 minutes and VCP 90 plan a second frame it never
 		// cut. So for TDWR every base-angle Doppler cut is a pass on its own and the low-PRF cut is not used: every frame
 		// reaches the same 89 km, so the loop and its range ring don't change size each minute, and velocity only exists
 		// out there anyway. That is also how the product set splits TDWR reflectivity: 0-48 nmi at fine resolution from the
-		// surface scans, 0-225 nmi as a separate long-range product (icd/2620070C §1.2.2) — never blended in one loop.
+		// surface scans, 0-225 nmi as a separate long-range product (icd/2620070C section 1.2.2) - never blended in one loop.
 		internal static bool IsTdwrVcp(int vcp) => VcpCatalog.Find(vcp)?.Network == VcpNetwork.Tdwr;
 
 		// THE RADAR'S OWN "THIS CUT IS FINISHED": the Message 31 radial STATUS byte (ICAO+21) on a cut's LAST radial is
@@ -900,14 +900,14 @@ namespace Anvil.Services
 		// volume's leading metadata record. That record holds only non-Message-31 messages, so
 		// they sit at exact 2432-byte strides; the radial data (Message 31) is variable-length and
 		// always comes AFTER the metadata. So walk blocks in order at 2432 strides, stop the moment
-		// a Message-31 (radial) frame appears — Message 5 can't be past it, and the stride no longer
-		// holds in radial data — and otherwise return the first type-5 (or its reserved twin type-7)
+		// a Message-31 (radial) frame appears - Message 5 can't be past it, and the stride no longer
+		// holds in radial data - and otherwise return the first type-5 (or its reserved twin type-7)
 		// message's pattern_number: the 3rd halfword of the body (message_size, pattern_type,
-		// pattern_number, …), at frame offset 28+4 = 32. Returns 0 if no recognizable VCP is found.
+		// pattern_number, ...), at frame offset 28+4 = 32. Returns 0 if no recognizable VCP is found.
 		//
 		// NOTE: this deliberately does NOT key off `firstRadial` / block elevations. The metadata
 		// record contains the ICAO string at offsets whose byte-22 can read as a bogus elevation,
-		// so ElevationOf flags a metadata block as a radial and `firstRadial` collapses to 0 — which
+		// so ElevationOf flags a metadata block as a radial and `firstRadial` collapses to 0 - which
 		// is exactly what made an earlier firstRadial-gated version silently scan nothing.
 		internal static int ReadVcpFromMetadata(List<(byte[] block, int elev)> blocks)
 		{
@@ -938,7 +938,7 @@ namespace Anvil.Services
 		// Highest pattern number the RDA accepts (ICD command-message range 1..767).
 		internal const int MaxVcpNumber = 767;
 
-		// One Message 5 body's designed cut table, as (angle°, waveform) in table order. Null when
+		// One Message 5 body's designed cut table, as (angledeg, waveform) in table order. Null when
 		// num_elevations is out of range; Complete=false when the block ends before the last cut (the
 		// known-VCP path tolerates that, an unlisted number does not).
 		private static (List<(double angle, int waveform)> cuts, bool complete)? ReadCuts(byte[] block, int body)
@@ -967,12 +967,12 @@ namespace Anvil.Services
 			return (cuts, true);
 		}
 
-		// ⚠️ THE GATE FOR A NUMBER VcpCatalog DOESN'T LIST. A known number is trusted on sight; an unlisted
-		// one only when the WHOLE table it arrived in is well-formed — in the ICD range, every cut present,
+		// Important: THE GATE FOR A NUMBER VcpCatalog DOESN'T LIST. A known number is trusted on sight; an unlisted
+		// one only when the WHOLE table it arrived in is well-formed - in the ICD range, every cut present,
 		// every angle a real elevation, every waveform a real code (1-5), and a base tilt low enough to be
-		// one. That's what separates "KCRI is testing a new pattern" (show it: "VCP 301 · unlisted", tilts
+		// one. That's what separates "KCRI is testing a new pattern" (show it: "VCP 301, unlisted", tilts
 		// intact) from a misaligned read (still "VCP ?"). Before this, ANY unlisted number emptied the tilt
-		// picker — the failure that shipped for TDWR 80 and again for 34.
+		// picker - the failure that shipped for TDWR 80 and again for 34.
 		internal static bool IsPlausibleUnlisted(int vcp, (List<(double angle, int waveform)> cuts, bool complete)? table) =>
 			vcp is > 0 and <= MaxVcpNumber
 			&& !IsKnownVcp(vcp)
@@ -980,15 +980,15 @@ namespace Anvil.Services
 			&& cuts.TrueForAll(c => c.angle is >= -1 and <= 45 && c.waveform is >= 1 and <= 5)
 			&& cuts.Min(c => c.angle) < 1.6;
 
-		// Number of DESIGNED 0.5° base scans (the SAILS count) from the VCP's elevation table
-		// (TryReadElevationTable), which lists every planned cut up front — so it reports SAILS×N even
+		// Number of DESIGNED 0.5 deg base scans (the SAILS count) from the VCP's elevation table
+		// (TryReadElevationTable), which lists every planned cut up front - so it reports SAILSxN even
 		// when polling a still-scanning volume whose re-scans haven't run yet (where counting completed
-		// radial cuts reads ×1). A split-cut precip VCP lists the 0.5° tilt as paired CS+CD cuts at the
+		// radial cuts reads x1). A split-cut precip VCP lists the 0.5 deg tilt as paired CS+CD cuts at the
 		// same angle; counting the SURVEILLANCE (waveform 1) cuts at the lowest angle matches the
 		// "surveillance sweeps" we render. Clear-air VCPs list one cut per elevation (no CS pairing), so
 		// fall back to counting all lowest-angle cuts there. Returns 0 if not parseable, or if the
 		// table's lowest angle doesn't match <paramref name="observedRefAngle"/> (the actual observed
-		// 0.5° tilt) — that mismatch means the byte offsets didn't line up, so the caller keeps the
+		// 0.5 deg tilt) - that mismatch means the byte offsets didn't line up, so the caller keeps the
 		// trustworthy observed count rather than a plausible-but-wrong override.
 		internal static int ReadSailsSweepsFromMetadata(List<(byte[] block, int elev)> blocks, float observedRefAngle)
 		{
@@ -997,10 +997,10 @@ namespace Anvil.Services
 				return 0;
 			}
 
-			const double tol = SailsTiltTol; // the extractor's window (was 0.25 — counted KEVX's 0.44° tilt as a SAILS pass)
+			const double tol = SailsTiltTol; // the extractor's window (was 0.25 - counted KEVX's 0.44 deg tilt as a SAILS pass)
 			var minAngle = angles.Min(a => a.angle);
 			// Reality check: the designed lowest tilt must match the observed one, or the parse
-			// is misaligned — bail so the caller keeps the observed count.
+			// is misaligned - bail so the caller keeps the observed count.
 			if (!float.IsNaN(observedRefAngle) && Math.Abs(minAngle - observedRefAngle) > 0.3)
 			{
 				return 0;
@@ -1009,7 +1009,7 @@ namespace Anvil.Services
 			return cs >= 1 ? cs : angles.Count(a => Math.Abs(a.angle - minAngle) < tol);
 		}
 
-		// The VCP's DESIGNED elevation table from Message 5 — every planned cut as (angle°, waveform),
+		// The VCP's DESIGNED elevation table from Message 5 - every planned cut as (angledeg, waveform),
 		// in table order. The shared parse behind ReadSailsSweepsFromMetadata (which counts the lowest
 		// tilt's cuts) and ReadElevationAngles (which reduces it to the distinct tilt angles). Same
 		// metadata walk as ReadVcpFromMetadata: 2432-byte strides, stopping at the first radial
@@ -1017,7 +1017,7 @@ namespace Anvil.Services
 		//
 		// Message 5 body (after the 12-byte CTM + 16-byte message headers): pattern_number at +4,
 		// num_elevations (int16) at +6, then a 22-byte VCP header; each elevation cut is a fixed 46-byte
-		// block starting at +22, whose elevation_angle is the leading int16 (coded as value/8*0.043945°)
+		// block starting at +22, whose elevation_angle is the leading int16 (coded as value/8*0.043945 deg)
 		// and whose waveform_type is the byte at cut+3 (1 = CS surveillance). Offsets/encoding verified
 		// against the vendored nexrad-level-2-data Message 5 parser. False if nothing parseable is found.
 		internal static bool TryReadElevationTable(List<(byte[] block, int elev)> blocks, out List<(double angle, int waveform)> cuts)
@@ -1042,7 +1042,7 @@ namespace Anvil.Services
 					var table = ReadCuts(block, body);
 					if (IsKnownVcp(vcp))
 					{
-						// Known pattern: unchanged behaviour — a bad count ends the search, a truncated table
+						// Known pattern: unchanged behaviour - a bad count ends the search, a truncated table
 						// keeps the cuts it has.
 						if (table is not { } known)
 						{
@@ -1063,25 +1063,25 @@ namespace Anvil.Services
 		}
 
 		// Two designed cuts are the same physical tilt when their angles agree this closely. A split-cut
-		// VCP lists 0.5° twice (CS surveillance + CD Doppler) at the same angle; SAILS re-lists it again.
-		// Must stay below the tightest real tilt SPACING (0.48°->0.88° = 0.40° in VCP 12/35) or two
+		// VCP lists 0.5 deg twice (CS surveillance + CD Doppler) at the same angle; SAILS re-lists it again.
+		// Must stay below the tightest real tilt SPACING (0.48 deg->0.88 deg = 0.40 deg in VCP 12/35) or two
 		// genuinely different tilts would collapse into one entry.
 		internal const double TiltAngleTol = 0.25;
 
 		// How far a cut's OBSERVED angle may sit from the DESIGNED angle in Message 5 and still be that
 		// tilt. These genuinely differ: the antenna reports slightly below its designed elevation, by up
-		// to ~0.13° in measured volumes (KTLX VCP 212: designed 0.88° scans at 0.75°; designed 1.32° at
-		// 1.19°), while other radars track their table almost exactly (KLOT VCP 35 scans 0.88° at 0.88°).
-		// So this must exceed that drift yet stay under HALF the tightest tilt spacing (0.40°/2 = 0.20°),
-		// or a request for 0.88° would also match the 0.48° cut. That upper bound is why the observed
-		// drift being ~0.13° matters: the margin is real but thin, and tools/TiltCheck re-measures it.
+		// to ~0.13 deg in measured volumes (KTLX VCP 212: designed 0.88 deg scans at 0.75 deg; designed 1.32 deg at
+		// 1.19 deg), while other radars track their table almost exactly (KLOT VCP 35 scans 0.88 deg at 0.88 deg).
+		// So this must exceed that drift yet stay under HALF the tightest tilt spacing (0.40 deg/2 = 0.20 deg),
+		// or a request for 0.88 deg would also match the 0.48 deg cut. That upper bound is why the observed
+		// drift being ~0.13 deg matters: the margin is real but thin, and tools/TiltCheck re-measures it.
 		internal const double TiltMatchTol = 0.20;
 
-		// The DISTINCT tilt angles a volume scans, ascending — i.e. the tilt list the UI offers. Derived
+		// The DISTINCT tilt angles a volume scans, ascending - i.e. the tilt list the UI offers. Derived
 		// from the VCP's designed elevation table (Message 5), so it reports every planned tilt even
 		// when read from a single-tilt extraction that physically contains only one of them. Split-cut
 		// pairs (CS+CD at one angle) and SAILS re-scans collapse to a single entry, since they're all the
-		// same physical tilt. Empty when Message 5 doesn't parse — the caller then offers no tilt choice
+		// same physical tilt. Empty when Message 5 doesn't parse - the caller then offers no tilt choice
 		// rather than a wrong one (matching how a bad VCP read shows "VCP ?").
 		internal static IReadOnlyList<float> ReadElevationAngles(List<(byte[] block, int elev)> blocks)
 		{
@@ -1093,7 +1093,7 @@ namespace Anvil.Services
 			var distinct = new List<float>();
 			foreach (var angle in cuts.Select(c => c.angle).OrderBy(a => a))
 			{
-				// Plausibility gate: a WSR-88D scans ~0.2°-20°. Anything outside that is a misparse.
+				// Plausibility gate: a WSR-88D scans ~0.2 deg-20 deg. Anything outside that is a misparse.
 				if (angle is < -1 or > 45)
 				{
 					continue;
@@ -1108,7 +1108,7 @@ namespace Anvil.Services
 
 		// The distinct tilt angles, read from an ALREADY-EXTRACTED single-tilt buffer (a cached .V06:
 		// 24-byte AR2V header + decompressed records). The extraction copies the volume's leading
-		// metadata into every tilt file, so Message 5 — and thus the WHOLE VCP elevation table — is
+		// metadata into every tilt file, so Message 5 - and thus the WHOLE VCP elevation table - is
 		// present even in a file that physically holds one tilt. That's what lets the tilt list populate
 		// from the frame already on screen, with no extra fetch. Empty for a raw/unparseable buffer.
 		internal static IReadOnlyList<float> ReadElevationAnglesFromExtractedTilt(byte[] tilt)
@@ -1158,7 +1158,7 @@ namespace Anvil.Services
 			return new DateTimeOffset(1970, 1, 1, 0, 0, 0, TimeSpan.Zero).AddDays(julian - 1).AddMilliseconds(ms);
 		}
 
-		// In VcpCatalog. Add patterns THERE — an unlisted number only survives the parse via
+		// In VcpCatalog. Add patterns THERE - an unlisted number only survives the parse via
 		// IsPlausibleUnlisted (a whole well-formed table behind it).
 		internal static bool IsKnownVcp(int vcp) => VcpCatalog.IsKnown(vcp);
 
@@ -1166,30 +1166,30 @@ namespace Anvil.Services
 		// only ever hand back validated numbers, so the range check is all that's left to do here.
 		internal static bool IsUsableVcp(int vcp) => vcp is > 0 and <= MaxVcpNumber;
 
-		// The regime word. ⚠️ "unlisted" is also the Atlas tile's label and the glossary's cue — grep it.
+		// The regime word. Important: "unlisted" is also the Atlas tile's label and the glossary's cue - grep it.
 		internal const string UnlistedLabel = "unlisted";
 		private static string RegimeLabel(int vcp) => VcpCatalog.Find(vcp)?.RegimeLabel ?? UnlistedLabel;
 
 		// Maps the VCP number to a human label. Clear-air VCPs scan ~every 10 min, precip VCPs
-		// (12/212/215/…) ~4-6 min; either may add RESCANS (below — VCP 35 runs SAILS ×1 too, seen at
+		// (12/212/215/...) ~4-6 min; either may add RESCANS (below - VCP 35 runs SAILS x1 too, seen at
 		// KTLX/KDVN/KHGX); TDWR VCPs (80/90) are the terminal network's monitor/hazardous modes. A plausible
-		// number the catalog doesn't list reads "VCP 301 · unlisted"; 0 means the parse failed -> "VCP ?".
+		// number the catalog doesn't list reads "VCP 301, unlisted"; 0 means the parse failed -> "VCP ?".
 		//
-		// Field ORDER matters: the readout splits this string at the "0.5°" sweep token, putting
-		// everything BEFORE it on the Scan row (the volume's scan strategy) — so the rescan part comes
+		// Field ORDER matters: the readout splits this string at the "0.5 deg" sweep token, putting
+		// everything BEFORE it on the Scan row (the volume's scan strategy) - so the rescan part comes
 		// first, ahead of the sweep token. Rescans are a property of the volume and stay true whichever
 		// tilt is being rendered; SAILS used to trail the sweep token and so landed on the Tilt row, where
-		// it vanished the moment you selected 0.9°.
+		// it vanished the moment you selected 0.9 deg.
 		//
-		// THE RESCAN PART — the ROC's own names (VCP Info Sheet; ICD 2620002Y Table XI), SAILS and MRLE never both:
-		//   "SAILS ×1"             one extra sweep of the lowest tilt   (sweeps = 2)
-		//   "MESO-SAILS ×2" / "×3" two / three extra sweeps of it      (sweeps = 3 / 4)
-		//   "MRLE ×2" … "×4"       the lowest N TILTS rescanned ONCE mid-volume (<paramref name="mrleTilts"/>, from
-		//                          Message 5's supplemental word — an MRLE volume also repeats the lowest tilt, so
-		//                          the sweep count alone would misread it as SAILS ×1)
+		// THE RESCAN PART - the ROC's own names (VCP Info Sheet; ICD 2620002Y Table XI), SAILS and MRLE never both:
+		//   "SAILS x1"             one extra sweep of the lowest tilt   (sweeps = 2)
+		//   "MESO-SAILS x2" / "x3" two / three extra sweeps of it      (sweeps = 3 / 4)
+		//   "MRLE x2" ... "x4"       the lowest N TILTS rescanned ONCE mid-volume (<paramref name="mrleTilts"/>, from
+		//                          Message 5's supplemental word - an MRLE volume also repeats the lowest tilt, so
+		//                          the sweep count alone would misread it as SAILS x1)
 		// No rescans says WHY when it can (<paramref name="sailsExisted"/>, from SailsExisted): "pre-SAILS" = the
 		// radar's software predates SAILS; "rescans off" = it had them and the office ran without. Null = unknown,
-		// no part (the bar reads "none"). ⚠️ RadarControls.ScanValue and RadarGlossary read these words.
+		// no part (the bar reads "none"). Important: RadarControls.ScanValue and RadarGlossary read these words.
 		internal static string DescribeMode(int vcp, int sweeps, bool? sailsExisted = null, int mrleTilts = 0)
 		{
 			if (!IsUsableVcp(vcp))
@@ -1215,7 +1215,7 @@ namespace Anvil.Services
 		// MRLE's tilt count from Message 5's VCP SUPPLEMENTAL word (header halfword 10, ICD 2620002Y Table XI): bit 4
 		// = MRLE VCP, bits 5-7 = its cut count (max 4), bit 0 = SAILS (never with MRLE). 0 = not MRLE, or a build
 		// that leaves the word empty (16-17 do, even running SAILS; MRLE arrived in 18 so nothing is lost). Big-
-		// endian in archive volumes despite the ICD's byte-swap note — checked against the repeated tilts of
+		// endian in archive volumes despite the ICD's byte-swap note - checked against the repeated tilts of
 		// ~5,000 volumes / 25 site-days (TiltCheck --supp, 2026-10-07). Same walk + VCP gate as ReadVcpFromMetadata.
 		internal static int ReadMrleTiltsFromMetadata(List<(byte[] block, int elev)> blocks)
 		{
@@ -1255,7 +1255,7 @@ namespace Anvil.Services
 				: ReadMrleTiltsFromMetadata(new List<(byte[] block, int elev)> { (tilt[headerSize..], 0) });
 		}
 
-		// SAILS shipped in RDA Build 14 (fielded site by site through 2014 — KTLX was still on 13.3 in March 2014,
+		// SAILS shipped in RDA Build 14 (fielded site by site through 2014 - KTLX was still on 13.3 in March 2014,
 		// on 14 by June; TiltCheck 2026-10-07). The volume's own build decides; with no readable build, only a
 		// volume from before 2014 is certain (nothing had it yet), anything later is unknown (null).
 		internal const double SailsFirstBuild = 14;
@@ -1266,9 +1266,9 @@ namespace Anvil.Services
 			: volumeTime < SailsFirstYear ? false
 			: null;
 
-		// VCP + regime only (no sweep count) — the archive/replay mode line, where per-frame we read
+		// VCP + regime only (no sweep count) - the archive/replay mode line, where per-frame we read
 		// the VCP from the cached tilt's metadata but not (yet) the sweep count. Empty when the VCP
-		// didn't parse, so the caller shows "—" rather than a bogus "VCP ?".
+		// didn't parse, so the caller shows "-" rather than a bogus "VCP ?".
 		internal static string DescribeVcp(int vcp)
 		{
 			if (!IsUsableVcp(vcp))
@@ -1279,11 +1279,11 @@ namespace Anvil.Services
 		}
 
 		// Reads the scan mode from an ALREADY-EXTRACTED single-tilt buffer (a cached .V06: 24-byte
-		// AR2V header + decompressed records) — used for archive/replay frames, whose EnsureCachedAsync
+		// AR2V header + decompressed records) - used for archive/replay frames, whose EnsureCachedAsync
 		// path never runs the live SelectLatestSweep. Treats the whole buffer (minus the 24-byte header)
 		// as one metadata "block": the leading metadata record's Message 5 sits at a 2432-byte stride
 		// from that offset, and both readers stop at the first radial (Message 31), so the real Message 5
-		// is found before any radial data. Returns (0,0) — rendered as "—" — for a raw/unparseable
+		// is found before any radial data. Returns (0,0) - rendered as "-" - for a raw/unparseable
 		// fallback buffer. `sweeps` is parsed too (designed SAILS count from Message 5) for the mode's
 		// second tier; refAngle is passed NaN here (no observed base angle handy on this path), which
 		// skips ReadSailsSweepsFromMetadata's reality-check and trusts the table.
@@ -1300,9 +1300,9 @@ namespace Anvil.Services
 			return (vcp, sweeps);
 		}
 
-		// The RDA software BUILD the radar was running, from Message 2 (RDA status) in the leading metadata —
-		// the 10th halfword of the body (rda_build_number, signed). Old builds encode it ×10 (130 = 13.0), newer
-		// ones ×100 (1400 = 14.0); the vendored decoder's rule tells them apart (value/100 > 2 → ×100). 0 when
+		// The RDA software BUILD the radar was running, from Message 2 (RDA status) in the leading metadata -
+		// the 10th halfword of the body (rda_build_number, signed). Old builds encode it x10 (130 = 13.0), newer
+		// ones x100 (1400 = 14.0); the vendored decoder's rule tells them apart (value/100 > 2 -> x100). 0 when
 		// no Message 2 precedes the radials or the value isn't a plausible build. Same metadata walk as
 		// ReadVcpFromMetadata. Tells "SAILS didn't exist yet" (< 14) from "the office didn't run it".
 		internal static double ReadRdaBuildFromMetadata(List<(byte[] block, int elev)> blocks)
@@ -1348,7 +1348,7 @@ namespace Anvil.Services
 		internal static byte[]? TryExtractLowestTilt(byte[] raw, string siteId) =>
 			TryExtractLowestTilt(raw, siteId, out _);
 
-		// As above, but also reports whether the lowest tilt is definitely COMPLETE — i.e. we
+		// As above, but also reports whether the lowest tilt is definitely COMPLETE - i.e. we
 		// reached a radial of the next (higher-angle) tilt, proving tilt 1 was fully scanned.
 		// The archive path always sees a full volume, so the flag is true there.
 		internal static byte[]? TryExtractLowestTilt(byte[] raw, string siteId, out bool completedTilt)
@@ -1366,19 +1366,19 @@ namespace Anvil.Services
 			output.Write(raw, 0, headerSize);
 
 			// Keep the whole lowest tilt by ANGLE, not by elevation NUMBER. A split-cut precip VCP
-			// scans 0.5° as TWO cuts at the SAME angle — a surveillance cut (elevation number 1,
+			// scans 0.5 deg as TWO cuts at the SAME angle - a surveillance cut (elevation number 1,
 			// reflectivity) immediately followed by its Doppler companion (number 2, velocity).
 			// Stopping at number >= 2 (as this used to) dropped the velocity cut, so every archive
 			// loop frame was blank in Velocity mode. Instead we anchor the base angle on the first
 			// real radial and keep every radial at that angle (both halves of the split cut), stopping
 			// only at a radial that belongs to a genuinely higher tilt. Clear-air VCPs have one
-			// combined 0.5° cut that itself carries velocity and a higher-angle next tilt, so the same
+			// combined 0.5 deg cut that itself carries velocity and a higher-angle next tilt, so the same
 			// rule keeps exactly that one cut. The companion is written AFTER the surveillance, so its
 			// higher elevation number leaves the JS `Math.min(elevations)` picking the surveillance for
 			// reflectivity while the Doppler cut supplies velocity.
 			const float tiltTol = 0.20f; // the Doppler companion shares the base angle within jitter
 			var records = 0;
-			var inTilt1 = false;       // have we reached the first real 0.5° radial yet?
+			var inTilt1 = false;       // have we reached the first real 0.5 deg radial yet?
 			var baseAngle = float.NaN; // settled angle of the base tilt (the MAX over its radials)
 			var baseTiltNum = 0;       // the base tilt's elevation NUMBER (its split-cut pair shares it)
 			var baseElev = 0;          // the highest elevation NUMBER accepted as still the base tilt
@@ -1391,7 +1391,7 @@ namespace Anvil.Services
 			foreach (var block in DecompressedRecords(raw, headerSize))
 			{
 				// On the first radial block, if the site id isn't present in it, the radar writes its
-				// radials under a different internal callsign (e.g. the ROC test bed KCRI → "NOK5") — detect
+				// radials under a different internal callsign (e.g. the ROC test bed KCRI -> "NOK5") - detect
 				// the real ICAO from the data and use it for the rest of the walk. Normal sites contain the
 				// site id, so detection never runs (no cost / no behavior change).
 				if (!icaoResolved && HasMoment(block, Dref))
@@ -1425,10 +1425,10 @@ namespace Anvil.Services
 						continue;
 					}
 
-					// Leading metadata (Msg 5/13/15/…) the decoder needs, plus any settling radials,
+					// Leading metadata (Msg 5/13/15/...) the decoder needs, plus any settling radials,
 					// up to the first real reflectivity radial. We anchor on a block that actually
-					// carries a DREF moment (metadata never does), so a false ICAO match in metadata —
-					// whose bytes can read as a plausible elevation/angle — can't anchor us early.
+					// carries a DREF moment (metadata never does), so a false ICAO match in metadata -
+					// whose bytes can read as a plausible elevation/angle - can't anchor us early.
 					if (!float.IsNaN(angle) && elev >= 1 && HasMoment(block, Dref))
 					{
 						inTilt1 = true;
@@ -1443,8 +1443,8 @@ namespace Anvil.Services
 
 				// Track the base tilt's SETTLED angle as the max over its own radials. The first
 				// radial of a cut is a settling radial that can read well below the true angle (a real
-				// 0.5° base read as 0.27°); anchoring on it alone made the threshold too tight and
-				// dropped the Doppler cut — the intermittent "vel none" archive frames in the log.
+				// 0.5 deg base read as 0.27 deg); anchoring on it alone made the threshold too tight and
+				// dropped the Doppler cut - the intermittent "vel none" archive frames in the log.
 				if (elev == baseTiltNum && !float.IsNaN(angle) && angle > baseAngle)
 				{
 					baseAngle = angle;
@@ -1452,11 +1452,11 @@ namespace Anvil.Services
 
 				// Only evaluate the tilt boundary at an elevation-NUMBER increase. A stray angle
 				// misread on a block WITHIN the cut (a bad ICAO+24 float read) must not abort the
-				// sweep — doing so truncated reflectivity to ~one block and dropped the Doppler cut,
+				// sweep - doing so truncated reflectivity to ~one block and dropped the Doppler cut,
 				// the intermittent ~120-radial blank-frame bug. A genuinely higher tilt always carries
 				// a higher elevation number, so gate on that first, then confirm by angle. Over-keeping
-				// (a higher tilt slipping through) is harmless — the JS picks reflectivity from the min
-				// elevation and velocity from the first velocity cut — but dropping the Doppler is not.
+				// (a higher tilt slipping through) is harmless - the JS picks reflectivity from the min
+				// elevation and velocity from the first velocity cut - but dropping the Doppler is not.
 				if (elev > baseElev)
 				{
 					if (!float.IsNaN(angle) && angle > baseAngle + tiltTol)
@@ -1466,12 +1466,12 @@ namespace Anvil.Services
 					}
 					// A real split cut is only TWO cuts: the surveillance and its Doppler companion. Once we've
 						// kept the companion, ANOTHER elevation-number increase we can't confirm as the same
-						// angle (the angle byte at ICAO+24 reads NaN on some sites' blocks) is the next tilt —
+						// angle (the angle byte at ICAO+24 reads NaN on some sites' blocks) is the next tilt -
 						// stop rather than keep piling on. Without this bound, a bad angle read ran the "base
 						// tilt" up to elev 4-5 and bloated the cache to 20-27 MB (slow to fetch + extract +
 						// JS-decode, and too big for the range prefix, forcing a full re-download). The lowest
 						// tilt is already complete here (both halves captured).
-						// ONE exception, bounded: a dual-PRF pass's SECOND Doppler cut (FindSecondDoppler) — kept only when its
+						// ONE exception, bounded: a dual-PRF pass's SECOND Doppler cut (FindSecondDoppler) - kept only when its
 						// angle READS (never on NaN, the bloat case above) at the base angle and it carries velocity.
 						if (keptDoppler)
 						{
@@ -1505,7 +1505,7 @@ namespace Anvil.Services
 
 		// Whether the 4 bytes at `at` read as a radar callsign (A-Z / 0-9). In an UNCOMPRESSED walk the
 		// ICAO sits at a KNOWN offset (Message 31 body + 0) rather than being searched for, so this is not
-		// identification — it is an ALIGNMENT CHECK. If the walk has desynced, the odds of landing on four
+		// identification - it is an ALIGNMENT CHECK. If the walk has desynced, the odds of landing on four
 		// callsign-shaped bytes are small, so this is the cheap tripwire that turns a silent mis-parse into
 		// a clean bail-out. (Digits are legal: the ROC test bed KCRI writes radials under "NOK5".)
 		private static bool LooksLikeCallsign(byte[] raw, int at)
@@ -1526,19 +1526,19 @@ namespace Anvil.Services
 		}
 
 		/// <summary>
-		/// Extracts the lowest tilt from an <b>UNCOMPRESSED</b> AR2V volume — the legacy sibling of
+		/// Extracts the lowest tilt from an <b>UNCOMPRESSED</b> AR2V volume - the legacy sibling of
 		/// <see cref="TryExtractLowestTilt"/>, producing the same KIND of buffer (24-byte header + leading
 		/// metadata + the base surveillance cut + its Doppler companion).
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ <b>WHY THIS EXISTS.</b> Pre-2016 archive keys are <c>.gz</c>, and they gunzip to a fully
-		/// uncompressed AR2V — no 4-byte control words, no bzip2 LDM blocks. <see cref="TryExtractLowestTilt"/>
+		/// Important: <b>WHY THIS EXISTS.</b> Pre-2016 archive keys are <c>.gz</c>, and they gunzip to a fully
+		/// uncompressed AR2V - no 4-byte control words, no bzip2 LDM blocks. <see cref="TryExtractLowestTilt"/>
 		/// walks exactly that structure, so on a legacy volume it finds nothing, returns null, and the caller
 		/// caches the WHOLE ~43 MB volume. The tilt was never unreachable; the walker was looking for a
 		/// structure that is not there. Consequence, measured: PastCast shipped ~43 MB to the WebView to
 		/// render one tilt (~7 MB for a live single-tilt frame), and decodeMs ran ~1900 ms against live's
-		/// ~357 ms — on every frame of every replay.
-		/// <para>⚠️ <b>THE DECISION LOGIC IS DELIBERATELY IDENTICAL to TryExtractLowestTilt</b> — anchor on
+		/// ~357 ms - on every frame of every replay.
+		/// <para>Important: <b>THE DECISION LOGIC IS DELIBERATELY IDENTICAL to TryExtractLowestTilt</b> - anchor on
 		/// the first real radial, track the cut's settled angle as the MAX over its own radials, close at an
 		/// elevation-NUMBER increase confirmed by angle, and keep at most ONE same-angle Doppler companion (plus, bounded, a dual-PRF pass's second).
 		/// Only the WALKER differs. Do not "improve" one path's rules without the other: the split-cut and
@@ -1546,16 +1546,16 @@ namespace Anvil.Services
 		/// extractors that disagree about what the base tilt is would be worse than one that is simply wrong.
 		/// The ONE rule not mirrored here is TDWR's skipped low-PRF cut (<see cref="IsTdwrVcp"/>): TDWR archives are bzip2
 		/// LDM (<c>_V08</c>) only, so no TDWR volume ever reaches this walker.</para>
-		/// <para>⚠️ Record layout, validated by walking 105 cached legacy volumes to exactly 100% of their
+		/// <para>Important: Record layout, validated by walking 105 cached legacy volumes to exactly 100% of their
 		/// length (<c>tools/legacy_volume_scan.py</c>): 12-byte legacy CTM header, 16-byte message header,
 		/// body. Size is a big-endian u16 at messageHeader+0 in HALFWORDS covering header+body; type is at
 		/// messageHeader+3. Message 31 (digital radial) is VARIABLE length, so its record is
 		/// <c>12 + size*2</c>; everything else sits in a fixed <see cref="RadarDataSize"/> frame.</para>
-		/// <para>⚠️ Fields come from KNOWN offsets here (ICAO at body+0, elevation number at body+22, angle at
+		/// <para>Important: Fields come from KNOWN offsets here (ICAO at body+0, elevation number at body+22, angle at
 		/// body+24) rather than an <see cref="IndexOf"/> scan for the callsign, so this path inherits none of
 		/// that scan's false-match risk and needs no <c>TryDetectIcao</c>. The +22/+24 offsets are the same
 		/// ones <see cref="ElevationOf"/> / <see cref="ElevationAngleOf"/> use.</para>
-		/// <para>⚠️ EVERY anomaly bails, because the caller's existing fallback — cache the whole volume — is
+		/// <para>Important: EVERY anomaly bails, because the caller's existing fallback - cache the whole volume - is
 		/// always correct, just slow. A mis-parse that produced a plausible-looking buffer would be far worse
 		/// than no extraction at all. That is also how pre-2008 Message-1 volumes degrade safely: they carry
 		/// no type-31 records, so nothing is kept and the caller falls back.</para>
@@ -1600,12 +1600,12 @@ namespace Anvil.Services
 				var rec = msgType == 31 ? CtmHeaderSize + sizeHalfwords * 2 : RadarDataSize;
 				if (rec <= CtmHeaderSize + MessageHeaderSize || pos + rec > raw.Length)
 				{
-					break; // truncated or desynced — serve what we have (the return re-checks it)
+					break; // truncated or desynced - serve what we have (the return re-checks it)
 				}
 
 				if (msgType != 31)
 				{
-					// Leading metadata (Msg 5/13/15/…) the decoder needs — Message 5 in particular carries the
+					// Leading metadata (Msg 5/13/15/...) the decoder needs - Message 5 in particular carries the
 					// VCP table that ReadElevationAngles later reads back out of the extracted tilt. Only what
 					// precedes the first radial is kept; trailing end-of-volume messages are not needed.
 					if (!inTilt1)
@@ -1644,8 +1644,8 @@ namespace Anvil.Services
 				}
 
 				// The cut's SETTLED angle is the max over its own radials: the first radial of a cut is a
-				// settling radial that reads low (a real 0.5° base reads 0.26°). Anchoring on that alone puts
-				// the 0.48° Doppler companion 0.22° away — outside tiltTol — so the companion is dropped and
+				// settling radial that reads low (a real 0.5 deg base reads 0.26 deg). Anchoring on that alone puts
+				// the 0.48 deg Doppler companion 0.22 deg away - outside tiltTol - so the companion is dropped and
 				// the extract has NO VELOCITY AT ALL. Same trap as docs/radar-tilts.md; it produced a wrong
 				// answer while this very function was being scoped.
 				if (elev == baseTiltNum && !float.IsNaN(angle) && angle > baseAngle)
@@ -1692,41 +1692,41 @@ namespace Anvil.Services
 				("bytes", records > 0 ? output.Length : 0), ("srcBytes", raw.Length),
 				("msg", $"baseAngle={(float.IsNaN(baseAngle) ? "?" : baseAngle.ToString("0.00"))}°"));
 
-			// ⚠️ No companion means the walk ran but the PAIRING failed, and a base cut without its Doppler
-			// companion is a tilt with no velocity — worse than not extracting, because the caller would
+			// Important: No companion means the walk ran but the PAIRING failed, and a base cut without its Doppler
+			// companion is a tilt with no velocity - worse than not extracting, because the caller would
 			// cache it and every frame of the replay would silently lose Velocity/SRV. Fall back instead.
 			return records > 0 && radials > 0 && keptDoppler ? output.ToArray() : null;
 		}
 
 		// Builds a minimal uncompressed volume containing only the tilt at <paramref name="targetAngle"/>
-		// — the higher-tilt sibling of TryExtractLowestTilt, producing a byte-identical KIND of buffer
+		// - the higher-tilt sibling of TryExtractLowestTilt, producing a byte-identical KIND of buffer
 		// (24-byte header + leading metadata + one surveillance cut + its Doppler companion). Because the
 		// result holds exactly ONE tilt, the JS decoder's `Math.min(listElevations())` picks that tilt's
-		// surveillance for reflectivity and findVelocityElevation picks its companion for velocity — the
+		// surveillance for reflectivity and findVelocityElevation picks its companion for velocity - the
 		// same as for the base tilt. So nothing downstream of this function knows tilts exist.
 		//
 		// This does NOT replace TryExtractLowestTilt, and the two aren't redundant: the base path anchors
 		// on the FIRST radial (whatever its angle), so it works on a volume whose Message 5 won't parse,
 		// or a legacy file with no elevation table at all. Targeting a specific tilt inherently requires
 		// knowing the VCP's designed angles (ReadElevationAngles) up front, so this path is only reachable
-		// once that table has been read — and it's only used for tilts above the base.
+		// once that table has been read - and it's only used for tilts above the base.
 		//
 		// Groups records by elevation NUMBER and decides per COMPLETED group, rather than per radial as
 		// the base path does. That's deliberate: a cut's first radial is a settling radial that can read
-		// well below the true angle (a real 0.5° reading 0.27°), and a stray ICAO+24 float misread mid-cut
-		// reads NaN — both of which a per-radial angle test mishandles (they're the origin of the base
+		// well below the true angle (a real 0.5 deg reading 0.27 deg), and a stray ICAO+24 float misread mid-cut
+		// reads NaN - both of which a per-radial angle test mishandles (they're the origin of the base
 		// path's tiltTol / keptDoppler / max-over-radials heuristics).
 		//
-		// A group's angle is the MEDIAN of its radials — NOT the max, which is what SelectLatestSweep
+		// A group's angle is the MEDIAN of its radials - NOT the max, which is what SelectLatestSweep
 		// settled on for the same reason. The max is pulled upward by jitter toward the NEXT tilt and
-		// collides with it: measured on KTLX VCP 212, the 0.48° cut's radials run to 0.68°, so a max-based
-		// angle matched a request for the 0.88° tilt and silently served the 0.5° sweep instead (caught by
-		// tools/TiltCheck, which showed the 0.9° extraction returning byte-identical output to the base
+		// collides with it: measured on KTLX VCP 212, the 0.48 deg cut's radials run to 0.68 deg, so a max-based
+		// angle matched a request for the 0.88 deg tilt and silently served the 0.5 deg sweep instead (caught by
+		// tools/TiltCheck, which showed the 0.9 deg extraction returning byte-identical output to the base
 		// tilt). The median ignores both the low settling radial and the high jitter tail.
 		//
 		// Stops as soon as the target tilt is complete, so a low target never decompresses the whole
 		// volume, and memory stays bounded to ~2 cuts rather than the whole ~86 MB decompressed volume.
-		// completedTilt reports that a LATER group was reached, proving the tilt was fully scanned — a
+		// completedTilt reports that a LATER group was reached, proving the tilt was fully scanned - a
 		// truncated (range-prefix) buffer ends mid-cut and reports false, so the caller re-fetches in full.
 		// Returns null if the volume carries no cut at that angle.
 		internal static byte[]? TryExtractTiltByAngle(byte[] raw, string siteId, float targetAngle, out bool completedTilt)
@@ -1741,7 +1741,7 @@ namespace Anvil.Services
 			var icao = System.Text.Encoding.ASCII.GetBytes(siteId);
 			var icaoResolved = false;
 
-			var metadata = new List<byte[]>();  // leading metadata (Msg 5/13/15/…) the decoder needs
+			var metadata = new List<byte[]>();  // leading metadata (Msg 5/13/15/...) the decoder needs
 			var seenRadial = false;
 
 			// The elevation-NUMBER group currently being accumulated.
@@ -1792,7 +1792,7 @@ namespace Anvil.Services
 				}
 
 				// We have the surveillance cut. The very next group is its Doppler companion when it
-				// carries VELOCITY at the SAME angle (not reflectivity — a short-PRT Doppler's
+				// carries VELOCITY at the SAME angle (not reflectivity - a short-PRT Doppler's
 				// range-folded reflectivity can fail HasMoment's gate-count check). Anything else is
 				// the next tilt, which proves ours finished. A clear-air VCP's single combined cut
 				// carries velocity itself, so it simply takes this exit with no companion. Compared
@@ -1882,7 +1882,7 @@ namespace Anvil.Services
 				}
 			}
 
-			// EOF while still inside a group: flush it, but don't claim the tilt is complete — we never
+			// EOF while still inside a group: flush it, but don't claim the tilt is complete - we never
 			// saw a following cut, so a truncated prefix is indistinguishable from a short volume.
 			if (!done)
 			{
@@ -1917,7 +1917,7 @@ namespace Anvil.Services
 
 		// Per-target hunt state for TryExtractTiltsByAngles: the requested angle (the result key), the cut's
 		// kept blocks (surveillance, then optionally its Doppler companion), and the flags that drive the same
-		// surveillance→companion→done sequence TryExtractTiltByAngle's FlushGroup walks — but for every target
+		// surveillance->companion->done sequence TryExtractTiltByAngle's FlushGroup walks - but for every target
 		// at once. JustGotSurveillance = the surveillance cut was the IMMEDIATELY-previous group, so THIS
 		// group is its companion candidate (the companion is always the very next group).
 		private sealed class MultiTiltTarget
@@ -1930,10 +1930,10 @@ namespace Anvil.Services
 			public bool CompanionResolved;
 		}
 
-		// Extracts SEVERAL tilts in ONE decompression pass over the raw volume — the storm-motion (VWP) path
+		// Extracts SEVERAL tilts in ONE decompression pass over the raw volume - the storm-motion (VWP) path
 		// needs the bottom ~8 velocity cuts, and pulling them one at a time (TryExtractTiltByAngle per angle)
 		// re-read the ~86 MB raw and re-bzip2-decompressed the records from the file START for EACH cut: cut 1
-		// decompressed N times, cut 2 N-1 times, … — O(N²) redundant decompression over the same bytes
+		// decompressed N times, cut 2 N-1 times, ... - O(N^2) redundant decompression over the same bytes
 		// (measured ~11 s for 8 tilts, SRV's long pole). This walks the volume ONCE, decompressing every record
 		// a single time, groups by elevation NUMBER, and slices out every requested cut (+ its Doppler
 		// companion) as it passes, stopping once it's above the highest requested angle. Returns a map from each
@@ -1941,8 +1941,8 @@ namespace Anvil.Services
 		// produces for that angle (same header + metadata + kept-block layout), so the display tilt-switch path
 		// happily reuses these cache files. A requested angle the volume doesn't carry is simply absent.
 		//
-		// ⚠️ VWP-ONLY. The DISPLAY tilt-switch path stays on TryExtractTiltByAngle (battle-hardened +
-		// TiltCheck-validated) — this shares its cut-selection rules verbatim (median angle, surveillance +
+		// Important: VWP-ONLY. The DISPLAY tilt-switch path stays on TryExtractTiltByAngle (battle-hardened +
+		// TiltCheck-validated) - this shares its cut-selection rules verbatim (median angle, surveillance +
 		// Doppler companion, TiltMatchTol vs TiltAngleTol) but is a separate method, so a defect here can only
 		// affect the auto storm-motion, never the radar on screen.
 		internal static Dictionary<float, byte[]> TryExtractTiltsByAngles(byte[] raw, string siteId, IReadOnlyList<float> targetAngles)
@@ -1969,7 +1969,7 @@ namespace Anvil.Services
 
 			var icao = System.Text.Encoding.ASCII.GetBytes(siteId);
 			var icaoResolved = false;
-			var metadata = new List<byte[]>();  // leading metadata (Msg 5/13/15/…), shared by every output buffer
+			var metadata = new List<byte[]>();  // leading metadata (Msg 5/13/15/...), shared by every output buffer
 			var seenRadial = false;
 
 			var groupNum = 0;
@@ -1989,7 +1989,7 @@ namespace Anvil.Services
 			// companion (a target whose surveillance was the immediately-previous group), then match this group
 			// as a new surveillance cut for any target still hunting. Mirrors FlushGroup's two roles, for all
 			// targets at once. Returns whether any target is still awaiting its companion (its surveillance was
-			// THIS group) — so the caller keeps decompressing one more group before an early exit.
+			// THIS group) - so the caller keeps decompressing one more group before an early exit.
 			bool ProcessGroup()
 			{
 				if (groupBlocks.Count == 0) return false;
@@ -2003,7 +2003,7 @@ namespace Anvil.Services
 						{
 							t.Kept.AddRange(groupBlocks); // Doppler companion at the same angle
 						}
-						t.CompanionResolved = true;       // resolved either way (companion kept, or none → surveillance only)
+						t.CompanionResolved = true;       // resolved either way (companion kept, or none -> surveillance only)
 						t.JustGotSurveillance = false;
 					}
 				}
@@ -2066,7 +2066,7 @@ namespace Anvil.Services
 					var pendingCompanion = ProcessGroup();
 					var g = GroupAngle();
 					groupBlocks.Clear(); groupAngles.Clear(); groupHasRef = false; groupHasVel = false;
-					// Past the highest requested cut (with tolerance) and nothing awaiting a companion → every
+					// Past the highest requested cut (with tolerance) and nothing awaiting a companion -> every
 					// remaining cut is higher (bottom-up scan), so stop decompressing. Bounds the pass to ~the
 					// top target's cut even when a requested tilt is absent (it'd never resolve otherwise).
 					if (!float.IsNaN(g) && g > maxTarget + TiltMatchTol && !pendingCompanion)
@@ -2100,7 +2100,7 @@ namespace Anvil.Services
 		}
 
 		// Detects the ACTUAL internal ICAO from a Message-31 radial block. The AWS bucket key is the site
-		// id (e.g. "KCRI"), but a few radars — notably the ROC test bed KCRI — write their radials under a
+		// id (e.g. "KCRI"), but a few radars - notably the ROC test bed KCRI - write their radials under a
 		// DIFFERENT callsign (KCRI's is "NOK5"). When the site id isn't present, ElevationOf/
 		// ElevationAngleOf (which locate the radial header via IndexOf(icao)) return 0/NaN for every radial,
 		// so the tilt walk never anchors and the whole ~54 MB volume gets cached (a blob the JS can't
@@ -2171,11 +2171,11 @@ namespace Anvil.Services
 			return elev is >= 1 and <= 32 ? elev : 0;
 		}
 
-		/// <summary>The first RADIAL record in a decompressed volume — a plausible elevation number AND a reflectivity or
+		/// <summary>The first RADIAL record in a decompressed volume - a plausible elevation number AND a reflectivity or
 		/// velocity moment, the prefix extractor's own test. Everything before it is the leading metadata the cut copies.</summary>
-		/// <remarks>⚠️ NEVER <c>elev &gt;= 1</c> alone: the metadata record holds the ICAO where byte +22 can read as a
-		/// plausible elevation (ReadVcpFromMetadata's NOTE), so the index collapsed to 0 and every whole-volume cut — every
-		/// rescan frame, every pass 1 cut from a whole volume — shipped WITHOUT its metadata: no VCP / mode / rescans for the
+		/// <remarks>Important: NEVER <c>elev &gt;= 1</c> alone: the metadata record holds the ICAO where byte +22 can read as a
+		/// plausible elevation (ReadVcpFromMetadata's NOTE), so the index collapsed to 0 and every whole-volume cut - every
+		/// rescan frame, every pass 1 cut from a whole volume - shipped WITHOUT its metadata: no VCP / mode / rescans for the
 		/// scan readout (bugs.md S25).</remarks>
 		internal static int FirstRadialIndex(List<(byte[] block, int elev)> blocks) =>
 			blocks.FindIndex(b => b.elev >= 1 && (HasMoment(b.block, Dref) || HasMoment(b.block, Dvel)));
@@ -2196,7 +2196,7 @@ namespace Anvil.Services
 
 		// Elevation ANGLE (degrees) from the first Message 31 radial header in a block: a 4-byte
 		// big-endian float at ICAO+24. Unlike the elevation NUMBER, this is the same for the base
-		// 0.5° cut and its SAILS re-scan, which is how we recognize the re-scan. NaN if not found.
+		// 0.5 deg cut and its SAILS re-scan, which is how we recognize the re-scan. NaN if not found.
 		internal static float ElevationAngleOf(byte[] block, byte[] icao)
 		{
 			var i = IndexOf(block, icao);
@@ -2208,13 +2208,13 @@ namespace Anvil.Services
 		}
 
 		// Whether a generic data-moment block (e.g. "DREF" reflectivity, "DVEL" velocity) is present
-		// with a plausible gate count (1..2000) — the count is a u16 eight bytes after the name. The
+		// with a plausible gate count (1..2000) - the count is a u16 eight bytes after the name. The
 		// gate-count check rejects coincidental ASCII matches in non-moment data.
 		internal static bool HasMoment(byte[] block, byte[] name)
 		{
-			// ⚠️ KEEPS SEARCHING PAST A FAILED GATE CHECK — it used to test only the FIRST match and give up,
+			// Important: KEEPS SEARCHING PAST A FAILED GATE CHECK - it used to test only the FIRST match and give up,
 			// which is a false NEGATIVE whenever a coincidental copy of the name sits before a real block.
-			// Measured 2026-09-08 on KINX_20130531_234913: its extract holds 721 "DVEL" byte sequences — 720
+			// Measured 2026-09-08 on KINX_20130531_234913: its extract holds 721 "DVEL" byte sequences - 720
 			// real ones plus one landing inside elev 1's payload at offset 4.3 M with a nonsense gate count of
 			// 17990. Reading only that one, this reported "no velocity" for a volume that plainly has it.
 			// The gate-count test was always the thing that separates a real block from a coincidence; all
@@ -2233,7 +2233,7 @@ namespace Anvil.Services
 				{
 					return true;
 				}
-				from = p + 1; // coincidental ASCII match — keep looking for a real one
+				from = p + 1; // coincidental ASCII match - keep looking for a real one
 			}
 		}
 

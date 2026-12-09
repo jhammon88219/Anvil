@@ -6,7 +6,7 @@ namespace Anvil.Services
 {
 	/// <summary>
 	/// The storm motion SRV removes by default: the VECTOR MEAN of every tracked storm cell's motion over a
-	/// span (the radar's own cell tracking, as IEM serves it). Pure — no I/O, no clock.
+	/// span (the radar's own cell tracking, as IEM serves it). Pure - no I/O, no clock.
 	/// </summary>
 	/// <remarks>
 	/// Why this comes before the wind-profile chain: it describes how the storms on the screen actually MOVED,
@@ -14,7 +14,7 @@ namespace Anvil.Services
 	/// built-in event (31 radar legs; truth = each rotating cell's own fitted track): mean of tracked cells
 	/// 11.4 kt median error, Bunkers 20.2 kt, and Bunkers produced nothing at all on 5 legs where the local
 	/// VAD profile was too shallow. The profile chain stays as the fallback for spans with too few cells.
-	/// <para>⚠️ Every sighting counts once (a cell seen on 6 scans weighs 6×) — the same average the
+	/// <para>Important: Every sighting counts once (a cell seen on 6 scans weighs 6x) - the same average the
 	/// measurement scored. A cell with no motion yet (speed 0: first detection) is skipped.</para>
 	/// </remarks>
 	public static class TrackedCellMotion

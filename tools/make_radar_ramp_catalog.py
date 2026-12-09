@@ -49,7 +49,7 @@ OUT = REPO / "Anvil.App" / "Assets" / "Radar" / "radar-ramp-tables.js"
 AWIPS = ("https://raw.githubusercontent.com/Unidata/awips2/unidata_18.2.1/edexOsgi/"
          "com.raytheon.uf.common.dataplugin.radar/utility/common_static/base/colormaps/Radar/")
 
-# ⚠️⚠️ AWIPS SAYS WHICH TABLE GOES WITH WHICH PRODUCT -- WE DO NOT CHOOSE. This file pairs every radar
+# Important:Important: AWIPS SAYS WHICH TABLE GOES WITH WHICH PRODUCT -- WE DO NOT CHOOSE. This file pairs every radar
 # product code with the colormap AWIPS draws it in. Harvesting it is what turns "which table looks right?"
 # into a lookup, and it is not academic: velocity's 8-bit table was picked BY HAND as
 # `OSF/256 Level Velocity` because it sat beside the reflectivity one -- and that table is an ORPHAN no
@@ -88,7 +88,7 @@ SPEC = OrderedDict([
                     "thresholds": [v * KT for v in VEL16_KT],
                     "measured": "thresholds read from a real N0S threshold block (same 16-level "
                                 "velocity family; N0V is not carried in the bucket to confirm directly)"},
-        # ⚠️ Product 301 is super-res velocity (N0G) -- the exact product the mapping was fitted from.
+        # Important: Product 301 is super-res velocity (N0G) -- the exact product the mapping was fitted from.
         "levels256": {"product": 301, "scale": 2.0, "offset": 129.0,
                       "measured": "fitted from N0G raw-vs-decoded, max|resid| 7.6e-12"},
     }),
@@ -97,7 +97,7 @@ SPEC = OrderedDict([
         "bands16": {"product": 56,
                     "thresholds": [v * KT for v in VEL16_KT],
                     "measured": "thresholds read from a real N0S (SRM) threshold block"},
-        # ⚠️ There is NO 8-bit SRM product, so none of AWIPS's rules name a 256-level SRM table. SRM is
+        # Important: There is NO 8-bit SRM product, so none of AWIPS's rules name a 256-level SRM table. SRM is
         # the same quantity in a shifted frame, so it borrows VELOCITY's product-301 pairing.
         "levels256": {"product": 301, "scale": 2.0, "offset": 129.0,
                       "measured": "velocity's own table and mapping -- there is no 8-bit SRM product, "
@@ -120,7 +120,7 @@ SPEC = OrderedDict([
     }),
     ("sw", {
         "label": "Spectrum Width", "unit": "m/s", "min": 0, "max": 14,
-        # ⚠️ UNVERIFIED. NSW is not carried in the Level III bucket, so neither variant's mapping can
+        # Important: UNVERIFIED. NSW is not carried in the Level III bucket, so neither variant's mapping can
         # be measured. Emitted for completeness, selected by nothing.
         "bands16": {"product": 30, "levels": 8, "thresholds": None, "measured": None},
         "levels256": {"product": 155, "scale": None, "offset": None, "measured": None},
@@ -257,9 +257,9 @@ def harvest():
 def render(doc, folded):
     """Emit the generated ES module. Data only -- radar-ramps.js owns the behaviour."""
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    # ⚠️ Level 1 is the RANGE-FOLDED entry only on the DOPPLER products. On reflectivity it is a grey
+    # Important: Level 1 is the RANGE-FOLDED entry only on the DOPPLER products. On reflectivity it is a grey
     # low-return colour (#BFBFBF) and on the dual-pol products it is simply the bottom of their own
-    # ramp — harvesting "level 1" blindly across all seven yields five different colours and none of
+    # ramp - harvesting "level 1" blindly across all seven yields five different colours and none of
     # them a statement about range folding. Range folding is a short-PRT Doppler phenomenon, which is
     # exactly the rule radar-ramps.js already applies, so velocity is the authority.
     vals = {folded["velocity"]}
@@ -351,7 +351,7 @@ def check(doc):
             step = 1.0 / scale
             vals = [lo - 50, lo, hi, hi + 50]
             vals += [lo + (hi - lo) * random.random() for _ in range(40000)]
-            # every band edge, and a tenth of a band either side of it — the places the two paths
+            # every band edge, and a tenth of a band either side of it - the places the two paths
             # could disagree if the arithmetic were wrong.
             for s in stops:
                 vals += [s[0], s[0] - step / 10, s[0] + step / 10]

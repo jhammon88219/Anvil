@@ -1,4 +1,4 @@
-// --sitecheck: how long the app's LIVE SITE CHECK (Level2RadarService.GetLiveSiteIdsAsync — ~200 S3 day listings, one per
+// --sitecheck: how long the app's LIVE SITE CHECK (Level2RadarService.GetLiveSiteIdsAsync - ~200 S3 day listings, one per
 // site) keeps the UI THREAD busy. The app starts it from the UI thread (RadarViewModel.RefreshLiveSiteStatusAsync), so
 // every continuation that doesn't ConfigureAwait(false) runs THERE. Measured 2026-10-10 because the map froze for
 // 1-1.7 s at a time right after launch, while that pass ran (radar-diag perf.ui: no ticks, ~one core busy, no WebView

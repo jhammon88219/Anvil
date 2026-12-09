@@ -9,7 +9,7 @@ using Anvil.Models;
 namespace Anvil.Services
 {
 	/// <summary>
-	/// Decoder for NEXRAD Level III product 48 (mnemonic NVW, "VAD Wind Profile") — the NWS's own VAD wind
+	/// Decoder for NEXRAD Level III product 48 (mnemonic NVW, "VAD Wind Profile") - the NWS's own VAD wind
 	/// profile, computed by the ORPG from dealiased velocity. Pure: no I/O, no clock, no logging.
 	/// </summary>
 	/// <remarks>
@@ -17,20 +17,20 @@ namespace Anvil.Services
 	/// below was verified against a real product (<c>TLX_NVW_2020_03_31_00_02_54</c>) and is pinned by
 	/// <c>Anvil.Tests/Level3NvwParserTests.cs</c>.
 	///
-	/// <para>⚠️ THE WINDS ARE IN THE TABULAR BLOCK, NOT THE SYMBOLOGY BLOCK. Product 48 is not a "stand-alone
-	/// tabular" product (that ICD term means a product with NO symbology block — 62/75/77/82), but it does
+	/// <para>Important: THE WINDS ARE IN THE TABULAR BLOCK, NOT THE SYMBOLOGY BLOCK. Product 48 is not a "stand-alone
+	/// tabular" product (that ICD term means a product with NO symbology block - 62/75/77/82), but it does
 	/// carry a Tabular Alphanumeric block as Block ID 3. Conflating those two concepts leads you to parse the
 	/// wind BARBS in the symbology block instead, which carry no numeric altitude and only a 5-level colour
 	/// tier in place of RMS. The tabular block has explicit ALT and RMS columns, which is what QC needs.</para>
 	///
-	/// <para>⚠️ ALT IS MSL, IN HUNDREDS OF FEET. Bunkers layers are AGL, so the radar height (PDB halfword 15,
+	/// <para>Important: ALT IS MSL, IN HUNDREDS OF FEET. Bunkers layers are AGL, so the radar height (PDB halfword 15,
 	/// feet MSL) must be subtracted. At a 5,000 ft site, skipping that shifts the whole profile up ~1.5 km and
 	/// corrupts both the mean wind and the shear. Verified empirically: for 26 of 27 levels in the reference
-	/// product, ALT×100 − (beam height from SRNG/ELEV) equals the radar height to within a few hundred feet.</para>
+	/// product, ALTx100 - (beam height from SRNG/ELEV) equals the radar height to within a few hundred feet.</para>
 	///
-	/// <para>⚠️ A ROW'S SRNG/ELEV CAN BE INTERNALLY INCONSISTENT. The reference product has one level whose
+	/// <para>Important: A ROW'S SRNG/ELEV CAN BE INTERNALLY INCONSISTENT. The reference product has one level whose
 	/// stated slant range and elevation imply 33,000 ft against a reported 15,200 ft. Never derive a level's
-	/// height from SRNG/ELEV — read ALT. They are kept only for diagnostics.</para>
+	/// height from SRNG/ELEV - read ALT. They are kept only for diagnostics.</para>
 	/// </remarks>
 	public static class Level3NvwParser
 	{
@@ -42,7 +42,7 @@ namespace Anvil.Services
 		private const int MessageHeaderBytes = 18;
 		private const int ProductDescriptionBytes = 102;
 
-		/// <summary>Parses a raw NVW product file. Returns null when the bytes are not a usable product —
+		/// <summary>Parses a raw NVW product file. Returns null when the bytes are not a usable product -
 		/// never throws for malformed input, since "no profile" is an ordinary outcome (clear air aloft
 		/// legitimately yields a product whose table has no rows).</summary>
 		/// <param name="file">The complete product file, exactly as fetched.</param>
@@ -110,9 +110,9 @@ namespace Anvil.Services
 		/// <summary>
 		/// Strips transport framing and returns the Level III message. Framing is SOURCE-dependent, so this
 		/// is deliberately tolerant: a text (WMO/AWIPS) header may precede the body, the body may be zlib
-		/// (in CONCATENATED FRAMES — the reference product has three), and a second text header may sit
+		/// (in CONCATENATED FRAMES - the reference product has three), and a second text header may sit
 		/// inside the inflated data.
-		/// <para>⚠️ The zlib here is LDM/NOAAPORT transport framing, NOT the ICD's own product compression
+		/// <para>Important: The zlib here is LDM/NOAAPORT transport framing, NOT the ICD's own product compression
 		/// (PDB halfword 51), which is bzip2 and is set to 0 for a product this small. Different layers.</para>
 		/// </summary>
 		private static byte[] Unwrap(byte[] file)
@@ -140,10 +140,10 @@ namespace Anvil.Services
 					continue;
 				}
 
-				// ⚠️ Inflate into a SEPARATE buffer and commit only on success. A candidate offset that is NOT
+				// Important: Inflate into a SEPARATE buffer and commit only on success. A candidate offset that is NOT
 				// a real frame boundary can emit bytes BEFORE it fails, and appending those corrupts the
 				// message. (Python's decompressobj raises without yielding partial output, so a mirror of this
-				// written in Python will NOT reproduce the bug — it cost a debugging round.)
+				// written in Python will NOT reproduce the bug - it cost a debugging round.)
 				var frame = new MemoryStream();
 				try
 				{
@@ -196,7 +196,7 @@ namespace Anvil.Services
 
 		/// <summary>
 		/// Reads the tabular block's pages and returns the levels from the "VAD Algorithm Output" page.
-		/// <para>⚠️ Pages are selected BY HEADER TEXT, never by index: the ICD requires RPG site adaptable
+		/// <para>Important: Pages are selected BY HEADER TEXT, never by index: the ICD requires RPG site adaptable
 		/// parameters to be appended as the last page(s), so a product carries a mix of page kinds. The
 		/// reference product has two VAD pages, one adaptable-parameters page and one blank.</para>
 		/// </summary>
@@ -280,8 +280,8 @@ namespace Anvil.Services
 			return true;
 		}
 
-		/// <summary>Modified Julian date (day 1 = 1 Jan 1970) + seconds after 00Z. ⚠️ The epoch is 31 Dec 1969,
-		/// not 1 Jan 1970 — an off-by-one here is silent.</summary>
+		/// <summary>Modified Julian date (day 1 = 1 Jan 1970) + seconds after 00Z. Important: The epoch is 31 Dec 1969,
+		/// not 1 Jan 1970 - an off-by-one here is silent.</summary>
 		private static DateTime ToUtc(int modifiedJulianDay, int secondsAfterMidnight)
 			=> new DateTime(1969, 12, 31, 0, 0, 0, DateTimeKind.Utc)
 				.AddDays(modifiedJulianDay)

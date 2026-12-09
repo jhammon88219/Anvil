@@ -5,18 +5,18 @@ namespace Anvil.ViewModels
 {
 	/// <summary>
 	/// NowCast's archive fold-in, the HELD-FRAME rule: which of the scans the chunks bucket already gave us (held live
-	/// frames, and a live slot the fold-in retires) ARE which newly-arrived archive frames — so those frames reuse the
+	/// frames, and a live slot the fold-in retires) ARE which newly-arrived archive frames - so those frames reuse the
 	/// picture already built instead of downloading and decoding the same scan again (the SAILS "cells rebuild between
 	/// polls" bug, 2026-10-09). Matched by REAL scan time: both sides time a scan by its first radial, so the same scan
-	/// agrees to the second, while 0.5° passes are ≥ ~76 s apart. A frame with no time, or no candidate in reach,
+	/// agrees to the second, while 0.5 deg passes are >= ~76 s apart. A frame with no time, or no candidate in reach,
 	/// matches nothing and decodes as before.
 	/// </summary>
 	internal static class HeldFrameMatch
 	{
-		/// <summary>Whether a chunks scan (the live slot, a held frame) is BEYOND what the archive now holds — carried after
-		/// it — rather than covered by it. Against the archive newest's real time when known (<paramref name="isNewer"/> =
-		/// the engine's LiveIsNewer). ⚠️ When it is UNKNOWN (a rescan whose fetch failed, or a planned pass the volume lacks)
-		/// it could be any time up to the next volume's start, and its volume-start stamp is NOT its time — using that
+		/// <summary>Whether a chunks scan (the live slot, a held frame) is BEYOND what the archive now holds - carried after
+		/// it - rather than covered by it. Against the archive newest's real time when known (<paramref name="isNewer"/> =
+		/// the engine's LiveIsNewer). Important: When it is UNKNOWN (a rescan whose fetch failed, or a planned pass the volume lacks)
+		/// it could be any time up to the next volume's start, and its volume-start stamp is NOT its time - using that
 		/// carried scans the archive also had: the same scan twice, time running backwards (KTLH 2026-10-10 00:50). Then
 		/// only a scan from a LATER volume (<paramref name="liveVolumeStarts"/>, the live schedule's) counts as beyond.</summary>
 		public static Func<DateTimeOffset, bool> BeyondArchive(DateTimeOffset? newestKnown, DateTimeOffset? newestVolumeStart,

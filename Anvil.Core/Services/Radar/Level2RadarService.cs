@@ -19,18 +19,18 @@ namespace Anvil.Services
 	/// II volumes from the public AWS archive bucket <c>unidata-nexrad-level2</c>, extracting
 	/// only the lowest-elevation reflectivity records (native bzip2, off the UI thread) so the
 	/// WebView gets a small single-tilt buffer. Caches one file per volume timestamp so a loop
-	/// only fetches volumes it doesn't already have. No WebView2 here — MainWindow maps the
+	/// only fetches volumes it doesn't already have. No WebView2 here - MainWindow maps the
 	/// cache folder to the "radarlevel2" virtual host.
 	/// </summary>
 	public sealed class Level2RadarService : ILevel2RadarService
 	{
 		public const string CacheHostName = "radarlevel2";
 
-		/// <summary>The first UTC day the archive holds a loadable volume, for ANY site — KTLX 1991-06-05
+		/// <summary>The first UTC day the archive holds a loadable volume, for ANY site - KTLX 1991-06-05
 		/// 16:21:26Z, found by <c>tools/check_archive_start.py</c> (re-run it if this is questioned). The ONE
 		/// floor for the PastCast calendar and saved-event legs. It's the whole NETWORK's first day: most sites
 		/// start 1994-1998, and a date before a site's first day simply lists nothing.
-		/// ⚠️ The bucket also has a <c>1970/01/01</c> folder: TDWR volumes with an unset clock, not a real day.</summary>
+		/// Important: The bucket also has a <c>1970/01/01</c> folder: TDWR volumes with an unset clock, not a real day.</summary>
 		public static readonly DateOnly ArchiveFirstDay = new(1991, 6, 5);
 
 		internal const string BucketBase = "https://unidata-nexrad-level2.s3.amazonaws.com/";
@@ -39,12 +39,12 @@ namespace Anvil.Services
 		private const string ChunksBase = "https://unidata-nexrad-level2-chunks.s3.amazonaws.com/";
 		internal static readonly XNamespace S3 = "http://s3.amazonaws.com/doc/2006-03-01/";
 
-		// ── Cache retention knobs (startup sweep) — THE spot to tune disk usage ────────────────────
+		// -- Cache retention knobs (startup sweep) - THE spot to tune disk usage --------------------
 		// The per-site PruneCache (below) only trims the ONE site you're actively loading, so cached
 		// volumes for every OTHER site you've ever clicked accumulate forever. SweepCacheOnStartup runs
 		// ONCE at launch across the WHOLE folder to bound it, independent of what's loaded. Startup runs
 		// before any loop loads so the sweep can never delete a volume an active loop still needs.
-		// NOTE: ALL FOUR limits are user settings now (Settings → Storage, user OK'd the engine edit 2026-11-15), read LIVE
+		// NOTE: ALL FOUR limits are user settings now (Settings -> Storage, user OK'd the engine edit 2026-11-15), read LIVE
 		// through the properties below: volumes RadarCacheMaxGb + RadarCacheKeepDays, diagnostics RadarDiagnosticsMaxGb +
 		// RadarDiagnosticsKeepDays. The Default* consts are only the fallbacks for an unset/nonsensical value. A change
 		// re-runs the matching sweep at once (OnSettingChanged), not only at the next launch.
@@ -58,13 +58,13 @@ namespace Anvil.Services
 		private long DiagnosticsMaxBytes => Positive(_settings.Settings.RadarDiagnosticsMaxGb, DefaultDiagnosticsMaxGb) * 1024L * 1024 * 1024;
 		private static int Positive(int value, int fallback) => value > 0 ? value : fallback;
 
-		// ── FOLDERS (2026-11-15, the user's call): RadarLevel2\Volumes = the volume cache (= CacheDirectory, which MainWindow
-		// maps to the radarlevel2 host — so page URLs are unchanged) beside RadarLevel2\Diagnostics. Volumes used to sit
-		// loose in RadarLevel2 itself; MoveLooseVolumes carries them in once at launch. ──
-		/// <summary><c>%LocalAppData%\Anvil\RadarLevel2</c> — holds <c>Volumes\</c> and <c>Diagnostics\</c>.</summary>
+		// FOLDERS (2026-11-15, the user's call): RadarLevel2\Volumes = the volume cache (= CacheDirectory, which MainWindow
+		// maps to the radarlevel2 host, so page URLs are unchanged) beside RadarLevel2\Diagnostics. Volumes used to sit
+		// loose in RadarLevel2 itself; MoveLooseVolumes carries them in once at launch.
+		/// <summary><c>%LocalAppData%\Anvil\RadarLevel2</c>: holds <c>Volumes\</c> and <c>Diagnostics\</c>.</summary>
 		public static string RootDirectory { get; } = Path.Combine(
 			Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Anvil", "RadarLevel2");
-		/// <summary>Where <see cref="RadarDiagnostics"/> writes (MainWindow inits it here; Settings → Storage reads it).</summary>
+		/// <summary>Where <see cref="RadarDiagnostics"/> writes (MainWindow inits it here; Settings -> Storage reads it).</summary>
 		public static string DiagnosticsDirectory { get; } = Path.Combine(RootDirectory, "Diagnostics");
 
 		// The active size cap in bytes = the persisted setting, or the fallback when it's unset/nonsensical.
@@ -98,7 +98,7 @@ namespace Anvil.Services
 			_settings.Settings.PropertyChanged += OnSettingChanged;
 		}
 
-		// Settings → Storage changed a limit: apply it now (off the UI thread), not at the next launch. The volume sweep
+		// Settings -> Storage changed a limit: apply it now (off the UI thread), not at the next launch. The volume sweep
 		// keeps the mid-session protection, so a loop on screen is never trimmed under you.
 		private void OnSettingChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
 		{
@@ -145,7 +145,7 @@ namespace Anvil.Services
 
 		public async Task<RadarScanInfo?> GetLatestScanAsync(RadarSite site, CancellationToken cancellationToken = default)
 		{
-			// Newest ARCHIVE volume for the site (listing only), then ensure its lowest tilt is cached —
+			// Newest ARCHIVE volume for the site (listing only), then ensure its lowest tilt is cached -
 			// EnsureCachedAsync fills VolumeTime + ModeText (the VCP, parsed from the tilt's metadata).
 			// Use the window listing (last few hours) rather than GetRecentKeysAsync so we DON'T prune the
 			// site's cache: browsing a detail must never disturb a loop running on the same site.
@@ -163,7 +163,7 @@ namespace Anvil.Services
 			}
 
 			// The archive runs ~5-10 min behind, but the loop's LIVE frame comes from the near-real-time
-			// chunks bucket (~1-2 min) — so reporting the archive alone made this read minutes staler than
+			// chunks bucket (~1-2 min) - so reporting the archive alone made this read minutes staler than
 			// the loop showing the same site. Take the newest chunks volume's start when it's fresher. This
 			// is a LISTING only (no chunk downloads, no _liveVolKey/_liveBlocks mutation), so it can't
 			// disturb the live-frame cache of a loop polling a different site.
@@ -191,7 +191,7 @@ namespace Anvil.Services
 
 			// List every UTC day the window touches (the bucket paths are <y>/<m>/<d>/<SITE>/), then
 			// keep only the volumes whose scan time lands inside the window. Unlike the live path we do
-			// NOT prune the cache here — past frames the user loaded shouldn't be deleted by a later
+			// NOT prune the cache here - past frames the user loaded shouldn't be deleted by a later
 			// live loop's prune (and vice-versa); the cache simply accumulates.
 			var all = new List<string>();
 			for (var day = startUtc.UtcDateTime.Date; day <= endUtc.UtcDateTime.Date; day = day.AddDays(1))
@@ -209,7 +209,7 @@ namespace Anvil.Services
 		}
 
 		// Size of the leading range-request used to grab just the lowest tilt of a raw (modern) volume.
-		// The 0.5° cut sits at the FILE START (metadata + surveillance + its Doppler companion + the
+		// The 0.5 deg cut sits at the FILE START (metadata + surveillance + its Doppler companion + the
 		// first radial of the next tilt, which proves the tilt is complete), so a few MB usually holds
 		// it. 5 MB clears the biggest super-res split-cut tilts while being a fraction of a full
 		// ~10-30 MB volume; if a tilt somehow doesn't fit, EnsureCachedAsync falls back to a full GET.
@@ -221,12 +221,12 @@ namespace Anvil.Services
 		private const int RawPrefetchConcurrency = 3;
 
 		// Scan-mode line for an archive/replay frame, parsed from its cached single-tilt buffer's leading
-		// metadata — the live SelectLatestSweep path doesn't run for archive frames, so this is how a
-		// past-event loop gets its scan readout. Emits the SAME format as live ("VCP 212 · precip ·
-		// MESO-SAILS ×2 · 0.5°×3"), including the designed sweep count from the Message 5 elevation table and
-		// MRLE from its supplemental word; falls back to VCP + regime alone if that count didn't parse. Null (rendered as "—") when
+		// metadata - the live SelectLatestSweep path doesn't run for archive frames, so this is how a
+		// past-event loop gets its scan readout. Emits the SAME format as live ("VCP 212, precip,
+		// MESO-SAILS x2, 0.5 degx3"), including the designed sweep count from the Message 5 elevation table and
+		// MRLE from its supplemental word; falls back to VCP + regime alone if that count didn't parse. Null (rendered as "-") when
 		// the VCP itself can't be read (a raw-fallback or legacy volume). (A 2011-era VCP 12 correctly
-		// reads 0.5°×1 — no SAILS existed pre-2014 — and the RDA build in Message 2 says so: "pre-SAILS".)
+		// reads 0.5 degx1 - no SAILS existed pre-2014 - and the RDA build in Message 2 says so: "pre-SAILS".)
 		private static (string? mode, int vcp) ModeTextFromTilt(byte[] tilt, DateTimeOffset volumeTime)
 		{
 			var (vcp, sweeps) = ReadModeFromExtractedTilt(tilt);
@@ -234,8 +234,8 @@ namespace Anvil.Services
 			{
 				return (null, 0);
 			}
-			// Clamp mirrors the live path (SAILS tops out at ×3 = 4 base scans); an out-of-range count
-			// means a misparse, so drop to VCP + regime rather than show a bogus "0.5°×9".
+			// Clamp mirrors the live path (SAILS tops out at x3 = 4 base scans); an out-of-range count
+			// means a misparse, so drop to VCP + regime rather than show a bogus "0.5 degx9".
 			return (sweeps is >= 1 and <= 6
 				? DescribeMode(vcp, sweeps, SailsExisted(ReadRdaBuildFromExtractedTilt(tilt), volumeTime),
 					ReadMrleTiltsFromExtractedTilt(tilt))
@@ -243,7 +243,7 @@ namespace Anvil.Services
 		}
 
 		// Every frame leaving this service passes here: a pattern VcpCatalog doesn't list is written to the
-		// non-standard log (a no-op for a catalogued one). All three return paths — cached, fetched, live.
+		// non-standard log (a no-op for a catalogued one). All three return paths - cached, fetched, live.
 		private RadarVolume Noted(RadarVolume volume, int vcp)
 		{
 			if (IsUsableVcp(vcp) && !IsKnownVcp(vcp))
@@ -255,15 +255,15 @@ namespace Anvil.Services
 
 		// Extracts ONE tilt from a decompressed AR2V volume: the base (lowest) tilt when tiltAngle is
 		// null, else the cut at that angle. Two paths rather than one because they answer different
-		// questions — the base path anchors on the first radial and needs no VCP table (so it works on a
+		// questions - the base path anchors on the first radial and needs no VCP table (so it works on a
 		// legacy volume whose Message 5 won't parse), while targeting a specific tilt inherently requires
 		// that table. Both yield the same KIND of buffer, so nothing downstream knows which ran.
-		// ⚠️ TWO WALKERS, TRIED IN ORDER — the LDM one first, ALWAYS, so the battle-hardened modern path is
+		// Important: TWO WALKERS, TRIED IN ORDER - the LDM one first, ALWAYS, so the battle-hardened modern path is
 		// bit-for-bit unchanged and cannot regress. It returns null on a legacy volume (its control-word walk
 		// finds no bzip2 blocks in an uncompressed AR2V and bails with records=0), and only THEN does the
 		// uncompressed walker get a turn. Additive by construction: nothing modern reaches the second call.
 		//
-		// ⚠️ Higher tilts still return null on a legacy volume, exactly as before — the caller then falls back
+		// Important: Higher tilts still return null on a legacy volume, exactly as before - the caller then falls back
 		// to the base tilt honestly (see LoadLoopCoreAsync). Legacy tilt SELECTION is reachable from the same
 		// walker and is deliberately not wired up in this change; do that as its own step, with its own
 		// TiltCheck run, rather than smuggling it in behind a perf fix.
@@ -279,20 +279,20 @@ namespace Anvil.Services
 			return TryExtractLowestTiltUncompressed(data, siteId, out _);
 		}
 
-		// ── EVERY download body comes through here (the load-time log's bytes; the Dev speed cap) ──────────────────
+		// -- EVERY download body comes through here (the load-time log's bytes; the Dev speed cap) ------------------
 		// The current frame's meter rides an AsyncLocal BOX set by EnsureCachedAsync: the parallel sub-range tasks it
 		// starts inherit the same box and add to it, so a frame's bytes are counted whichever path fetched them.
 		// Expected = the sizes of every body this frame's fetch has started (a response's Content-Length is added when its
-		// read begins), so Bytes / Expected is how far through what it has asked for so far — the loading screen's
-		// per-download fill. A fallback (prefix → whole file) asks for more, so the fill can step back: that is true.
+		// read begins), so Bytes / Expected is how far through what it has asked for so far - the loading screen's
+		// per-download fill. A fallback (prefix -> whole file) asks for more, so the fill can step back: that is true.
 		private sealed class FetchMeter { public long Bytes; public long Expected; }
 		private static readonly AsyncLocal<FetchMeter?> Meter = new();
 		private static long _totalBytesDownloaded;
 
-		// The frames being fetched right now, by archive key — read by the loading screen (TryGetDownloadProgress).
+		// The frames being fetched right now, by archive key - read by the loading screen (TryGetDownloadProgress).
 		private readonly ConcurrentDictionary<string, FetchMeter> _inFlight = new();
 
-		/// <summary>Every Level II byte this process has downloaded — frames, the background raw prefetch, live chunks.
+		/// <summary>Every Level II byte this process has downloaded - frames, the background raw prefetch, live chunks.
 		/// The load-time log takes the difference across a load (it catches the prefetch, which no frame owns).</summary>
 		public static long TotalBytesDownloaded => Interlocked.Read(ref _totalBytesDownloaded);
 
@@ -314,11 +314,11 @@ namespace Anvil.Services
 			if (Meter.Value is { } meter && length is > 0 and { } n) Interlocked.Add(ref meter.Expected, n);
 		}
 
-		// ⚠️ STREAMED in chunks, each charged as it lands — not ReadAsByteArrayAsync, which charged the whole body at the
+		// Important: STREAMED in chunks, each charged as it lands - not ReadAsByteArrayAsync, which charged the whole body at the
 		// end: the loading screen's per-download fill would only ever jump from empty to full (2026-10-04).
-		// ⚠️ ConfigureAwait(false) on EVERY await in the download helpers (this one, the sub-range / prefix / whole-object
+		// Important: ConfigureAwait(false) on EVERY await in the download helpers (this one, the sub-range / prefix / whole-object
 		// readers below, StreamGzBaseTiltAsync): the loop engine calls in from the UI thread, and without it each 64 KB
-		// chunk resumed there — ~9,300 UI-thread wakeups per cold Derecho seeding pass (perf.ui svcHops, 2026-10-12).
+		// chunk resumed there - ~9,300 UI-thread wakeups per cold Derecho seeding pass (perf.ui svcHops, 2026-10-12).
 		// Safe: they touch only locals, the AsyncLocal Meter (flows across threads), Interlocked counters and the locked
 		// Dev cap. Their CALLERS still await without it, so anything touching VM state resumes on the UI thread as before.
 		internal static async Task<byte[]> ReadBodyAsync(HttpContent content, CancellationToken ct)
@@ -357,7 +357,7 @@ namespace Anvil.Services
 
 		public int ForgetCachedRange(string siteId, DateTimeOffset startUtc, DateTimeOffset endUtc)
 		{
-			// ± 15 min: a window's listing can reach a volume just outside it, and deleting a neighbour only costs a refetch.
+			// +/- 15 min: a window's listing can reach a volume just outside it, and deleting a neighbour only costs a refetch.
 			var from = startUtc.AddMinutes(-15);
 			var to = endUtc.AddMinutes(15);
 			var removed = 0;
@@ -365,14 +365,14 @@ namespace Anvil.Services
 			{
 				if (!IsCachedInRange(Path.GetFileName(file), siteId, from, to)) continue;
 				try { File.Delete(file); removed++; }
-				catch (IOException) { } // in use by a decode right now — the run's cold pass reports the count
+				catch (IOException) { } // in use by a decode right now - the run's cold pass reports the count
 				catch (UnauthorizedAccessException) { }
 			}
 			return removed;
 		}
 
-		// "KTLX_19990503_233012_e024.V06" / ".raw" / "_vwp.V06" → its volume time is inside [from, to]. Another site's file
-		// ("KTLXX_…" can't happen — ids are 4 letters — but the "_" after the id is checked anyway) or no stamp → false.
+		// "KTLX_19990503_233012_e024.V06" / ".raw" / "_vwp.V06" -> its volume time is inside [from, to]. Another site's file
+		// ("KTLXX_..." can't happen - ids are 4 letters - but the "_" after the id is checked anyway) or no stamp -> false.
 		internal static bool IsCachedInRange(string fileName, string siteId, DateTimeOffset from, DateTimeOffset to)
 		{
 			if (fileName.Length < siteId.Length + 16 || !fileName.StartsWith(siteId + "_", StringComparison.OrdinalIgnoreCase))
@@ -404,7 +404,7 @@ namespace Anvil.Services
 
 		private async Task<RadarVolume?> EnsureCachedCoreAsync(RadarSite site, string key, float? tiltAngle, bool prioritized, CancellationToken cancellationToken)
 		{
-			// A SAILS / MRLE RESCAN frame (RadarFrameKey pass ≥ 2) has its own path; everything below is pass 1 — the
+			// A SAILS / MRLE RESCAN frame (RadarFrameKey pass >= 2) has its own path; everything below is pass 1 - the
 			// volume start, exactly as before. Rescans are a BASE-tilt thing (a higher tilt has one cut per volume), so a
 			// tilt request reads the volume key alone.
 			if (RadarFrameKey.Pass(key) is > 1 and var pass && tiltAngle is null)
@@ -413,9 +413,9 @@ namespace Anvil.Services
 			}
 			key = RadarFrameKey.VolumeKey(key);
 			// Pass 1 of a volume whose rescans are LOOP FRAMES joins that volume's one whole download (its rescans need it
-			// anyway — the 5 MB prefix would be a second fetch of the same bytes: 216 → ~165 MB cold on the Enid window). Not
+			// anyway - the 5 MB prefix would be a second fetch of the same bytes: 216 -> ~165 MB cold on the Enid window). Not
 			// the first-paint frame (prioritized): it keeps the fast prefix, since nothing is on screen until it lands.
-			// ⚠️ PLANNING rescans is not enough (2026-12-06): an overview window shows one frame per volume, and joining the
+			// Important: PLANNING rescans is not enough (2026-12-06): an overview window shows one frame per volume, and joining the
 			// whole download there cost a 3 h KTLX load 449 MB and every volume decompressed whole, 40 s, for frames the
 			// prefix gives in about 1 s each. NoteLoopFrames says which volumes' rescans the loop shows.
 			if (tiltAngle is null && !prioritized && _rescanFrameVolumes.ContainsKey(key)
@@ -449,7 +449,7 @@ namespace Anvil.Services
 					}
 				}
 				catch (OperationCanceledException) { throw; }
-				catch { /* both are best-effort; a bad read shows "—" and offers no tilt choice */ }
+				catch { /* both are best-effort; a bad read shows "-" and offers no tilt choice */ }
 				// A pre-S25 cut without its metadata: drop it and cut again below (from the kept raw when there is one).
 				if (!recut || tiltAngle is not null || !DropMetadatalessCut(site, time))
 				{
@@ -490,7 +490,7 @@ namespace Anvil.Services
 			}
 		}
 
-		// One attempt at fetching an uncached volume, extracting its tilt and caching it. Throws on any failure —
+		// One attempt at fetching an uncached volume, extracting its tilt and caching it. Throws on any failure -
 		// EnsureCachedCoreAsync retries the transient ones and turns the rest into a logged null.
 		private async Task<RadarVolume?> FetchAndCacheAsync(RadarSite site, string key, float? tiltAngle, bool prioritized,
 			DateTimeOffset time, string cacheFile, string localUrl, CancellationToken cancellationToken)
@@ -503,14 +503,14 @@ namespace Anvil.Services
 			byte[]? toWrite = null;
 			byte[]? fullVolume = null; // set only when we downloaded the whole thing (-> retain as .raw)
 			var fromLocalRaw = false;  // the tilt came out of a prefetched raw on disk (the load-time log's source)
-			// FIRST-PAINT TIMING (read-only) → fetch.tilt: which path produced the tilt, and its network vs CPU split
+			// FIRST-PAINT TIMING (read-only) -> fetch.tilt: which path produced the tilt, and its network vs CPU split
 			// (cpu INCLUDES the wait for a RadarCpuWork slot). The pass-1 twin of fetch.passes.
 			var clock = System.Diagnostics.Stopwatch.StartNew();
 			var path = "";
 			long netMs = 0, cpuMs = 0, netBytes = 0;
 
 			// PREFETCHED RAW: one volume download holds EVERY tilt, so if the background prefetch has
-			// already pulled this volume, any tilt is a local decompress — no network at all. This is
+			// already pulled this volume, any tilt is a local decompress - no network at all. This is
 			// what makes switching tilts feel like switching products (see PrefetchRawVolumesAsync).
 			var rawFile = RawCacheFileFor(site.Id, time);
 			if (File.Exists(rawFile))
@@ -525,7 +525,7 @@ namespace Anvil.Services
 					fromLocalRaw = toWrite is not null;
 
 					// The raw IS the whole volume (and it's written atomically, so a file on disk is
-					// complete). If the tilt isn't in it, the tilt does not exist — re-downloading the
+					// complete). If the tilt isn't in it, the tilt does not exist - re-downloading the
 					// same bytes to rediscover that would be pure waste. Say so now.
 					if (toWrite is null && tiltAngle is not null)
 					{
@@ -539,17 +539,17 @@ namespace Anvil.Services
 			}
 
 			// FAST PATH (base tilt, raw/modern volumes): the lowest tilt lives at the START of the
-			// file, so range-GET just a leading prefix and extract from that — a few MB instead of the
+			// file, so range-GET just a leading prefix and extract from that - a few MB instead of the
 			// whole ~10-30 MB volume, cutting download time for both first paint and every backfill
 			// frame. Only when that prefix doesn't already hold a COMPLETE tilt (completedTilt) do we
 			// fall back to the full download below. (.gz historical/legacy files aren't range-friendly
-			// — a partial gzip stream can't be relied on — so they always take the full path.)
+			// - a partial gzip stream can't be relied on - so they always take the full path.)
 			//
 			// A HIGHER tilt can't use this: it isn't at the file start, so the prefix wouldn't contain
 			// it. Higher tilts go straight to the full download (or, above, the prefetched raw).
 			if (toWrite is null && tiltAngle is null && !isGz)
 			{
-				// The newest frame (prioritized) parallelizes the prefix download — a single S3 stream is
+				// The newest frame (prioritized) parallelizes the prefix download - a single S3 stream is
 				// throughput-limited/variable, so the newest-alone fetch (the first-paint gate) was hitting
 				// ~3.7 s for 5 MB; parallel sub-ranges make it a reliable ~0.8 s. Backfill stays single (it
 				// already runs many frames concurrently = multi-stream across frames).
@@ -580,12 +580,12 @@ namespace Anvil.Services
 				}
 			}
 
-			// STREAMED .gz (base tilt): a gzip stream DOES decode front to back — only its trailing CRC needs the
-			// whole file — and the base tilt sits at the start. So stream it, gunzip what has arrived every few
+			// STREAMED .gz (base tilt): a gzip stream DOES decode front to back - only its trailing CRC needs the
+			// whole file - and the base tilt sits at the start. So stream it, gunzip what has arrived every few
 			// hundred KB, and stop the download the moment a COMPLETE base tilt comes out. Measured 2026-10-02
 			// (TiltCheck --gzprefix, real 2011/2013 KTLX/KHTX/KSGF volumes): 18-25% of the download, the tilt
 			// byte-identical to the whole file's. No complete tilt by end of file (pre-2008 volumes cut no tilt)
-			// → the bytes already downloaded go to the FULL DOWNLOAD path below, unchanged: nothing fetches twice.
+			// -> the bytes already downloaded go to the FULL DOWNLOAD path below, unchanged: nothing fetches twice.
 			byte[]? streamedGz = null;
 			if (toWrite is null && tiltAngle is null && isGz)
 			{
@@ -602,26 +602,26 @@ namespace Anvil.Services
 			// FULL DOWNLOAD: a higher tilt with no prefetched raw, a .gz file, a prefix too short to
 			// hold the whole tilt, or a failed range request. Extract on a worker thread.
 			//
-			// On extraction failure the BASE tilt falls back to caching the whole volume — the JS
+			// On extraction failure the BASE tilt falls back to caching the whole volume - the JS
 			// decoder reads that fine and its Math.min(elevations) still lands on the base tilt, so the
 			// result is correct, just slower. That fallback is WRONG for a higher tilt and must not be
-			// taken: the whole volume would decode to Math.min = the BASE tilt, silently painting 0.5°
-			// while the combo reads 2.4°. Returning null instead lets the caller fall back to the base
-			// tilt honestly (see LoadLoopCoreAsync). This is the path legacy .gz volumes take — they
+			// taken: the whole volume would decode to Math.min = the BASE tilt, silently painting 0.5 deg
+			// while the combo reads 2.4 deg. Returning null instead lets the caller fall back to the base
+			// tilt honestly (see LoadLoopCoreAsync). This is the path legacy .gz volumes take - they
 			// gunzip to a fully-uncompressed AR2V with no bzip2 LDM records, which no tilt extraction
 			// can walk, so they have no tilt selection at all.
 			if (toWrite is null)
 			{
-				// ⚠️ The first-paint frame splits this whole-object download across parallel sub-ranges;
+				// Important: The first-paint frame splits this whole-object download across parallel sub-ranges;
 				// the backfill deliberately does NOT. Same rule as the prefix path above: a replay backfill
 				// runs up to 12 frames at once, so splitting each into 4 would open ~48 S3 connections and
 				// over-subscribe the link without adding bandwidth. Only the frame nothing else is waiting
 				// behind gets its own streams.
-				// ⚠️ A LEGACY .gz reaches this only when the STREAMED path above found no complete base tilt in
+				// Important: A LEGACY .gz reaches this only when the STREAMED path above found no complete base tilt in
 				// the whole file (streamedGz = those bytes, reused) or wants a higher tilt. (This comment used to
-				// say a partial gzip stream isn't decompressible — it is, front to back; it can't be RANGE-read
+				// say a partial gzip stream isn't decompressible - it is, front to back; it can't be RANGE-read
 				// from the middle, which is a different thing.) Measured 2026-09-08: a cold site sat 13 s before
-				// its first extract event, the whole of a 16 s first paint — fetch dominates a replay.
+				// its first extract event, the whole of a 16 s first paint - fetch dominates a replay.
 				path = path.Length == 0 ? "full" : path + "+full"; // "prefix+full" = the prefix didn't hold a whole tilt
 				var netAt = clock.ElapsedMilliseconds;
 				byte[]? raw = streamedGz ?? (prioritized
@@ -665,7 +665,7 @@ namespace Anvil.Services
 
 			await WriteCacheFileAsync(cacheFile, toWrite, cancellationToken);
 			var syncAt = RadarPerfCounters.BeginSync(); // perf.ui: the tail below runs on the caller's context
-			MaybeSweepAfterWrite(); // the folder just grew — see the note over MaybeSweepAfterWrite
+			MaybeSweepAfterWrite(); // the folder just grew - see the note over MaybeSweepAfterWrite
 
 			// Having paid for the whole volume, keep it: every OTHER tilt is now a local extract. This
 			// is the same bytes the prefetch would fetch, so retaining costs disk we'd have spent
@@ -688,8 +688,8 @@ namespace Anvil.Services
 				fromLocalRaw ? RadarVolumeSource.LocalRaw : RadarVolumeSource.Network), vcp);
 		}
 
-		// ── SAILS / MRLE RESCANS: every 0.5° pass of a volume is a frame ─────────────────────────────────────────────
-		// A rescan sits deep in the file (measured: the last of 4 pairs ends ~94% in), so it costs the WHOLE volume —
+		// -- SAILS / MRLE RESCANS: every 0.5 deg pass of a volume is a frame ---------------------------------------------
+		// A rescan sits deep in the file (measured: the last of 4 pairs ends ~94% in), so it costs the WHOLE volume -
 		// fetched once per volume however many of its passes ask (_passWork), every pass extracted and cached in one go,
 		// the raw retained (any tilt is then a local extract, as after any full download). Pass 1 keeps its own prefix
 		// fast path above; the files share the volume stamp, so PruneCache keeps or drops a volume's passes together.
@@ -731,7 +731,7 @@ namespace Anvil.Services
 				catch (OperationCanceledException) { throw; }
 				catch (Exception ex)
 				{
-					// One frame per volume for this one — the loop still loads, it just doesn't gain this volume's rescans.
+					// One frame per volume for this one - the loop still loads, it just doesn't gain this volume's rescans.
 					RadarDiagnostics.Log("svc", "passes.probe", ("site", site.Id), ("lvl", "warn"), ("key", key), ("msg", ex.Message));
 				}
 				finally
@@ -742,7 +742,7 @@ namespace Anvil.Services
 			return volumeKeys.ToDictionary(k => k, k => _passCounts.TryGetValue(k, out var n) ? n : 1, StringComparer.Ordinal);
 		}
 
-		// A volume's PLANNED 0.5° passes (Level2Format.PlannedBasePasses): from its cached base tilt when there is one (every
+		// A volume's PLANNED 0.5 deg passes (Level2Format.PlannedBasePasses): from its cached base tilt when there is one (every
 		// tilt carries the leading metadata), else an 8 KB range read of the metadata record (ArchiveVolumeLister.ReadVcpAsync's
 		// read). A legacy .gz can't be range-read and stays one frame per volume.
 		private async Task<int> ReadPlannedPassesAsync(RadarSite site, string key, CancellationToken ct)
@@ -766,7 +766,7 @@ namespace Anvil.Services
 			return metadata is null ? 1 : PlannedBasePasses(new List<(byte[] block, int elev)> { (metadata, 0) });
 		}
 
-		private const int PassProbeBytes = 8 * 1024;   // the metadata record is 2.3–3.9 KB compressed (ArchiveVolumeLister)
+		private const int PassProbeBytes = 8 * 1024;   // the metadata record is 2.3-3.9 KB compressed (ArchiveVolumeLister)
 		private const int PassProbeConcurrency = 12;   // tiny reads; the replay backfill's parallelism
 
 		private async Task<RadarVolume?> EnsurePassCachedAsync(RadarSite site, string volumeKey, int pass, bool prioritized, CancellationToken ct)
@@ -838,8 +838,8 @@ namespace Anvil.Services
 				ct);
 
 		// A cached cut the pre-S25 whole-volume extractor wrote WITHOUT its leading metadata (no VCP / mode / rescans for the
-		// scan readout — bugs.md S25). Drops that VOLUME's base cut + every pass cut together, so ONE whole-volume cut (from
-		// the kept raw) rewrites them all — one at a time, each rescan frame re-decompressed the volume. Higher-tilt files
+		// scan readout - bugs.md S25). Drops that VOLUME's base cut + every pass cut together, so ONE whole-volume cut (from
+		// the kept raw) rewrites them all - one at a time, each rescan frame re-decompressed the volume. Higher-tilt files
 		// (_eNNN) are left alone. False if the base file couldn't go (it's then served as is).
 		private bool DropMetadatalessCut(RadarSite site, DateTimeOffset volumeTime)
 		{
@@ -862,7 +862,7 @@ namespace Anvil.Services
 			}
 		}
 
-		// The first bytes of a cached cut — enough for LacksLeadingMetadata (header + the first record's first radial).
+		// The first bytes of a cached cut - enough for LacksLeadingMetadata (header + the first record's first radial).
 		private static async Task<byte[]> ReadHeadAsync(string path, CancellationToken ct)
 		{
 			await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete,
@@ -872,14 +872,14 @@ namespace Anvil.Services
 			return head;
 		}
 
-		// One whole volume → every pass's file (pass 1 under the base name, byte-identical to its prefix extraction), and
+		// One whole volume -> every pass's file (pass 1 under the base name, byte-identical to its prefix extraction), and
 		// the raw kept.
 		private async Task CachePassesAsync(RadarSite site, string volumeKey, DateTimeOffset volumeTime, bool prioritized,
 			int? onlyPass, CancellationToken ct)
 		{
-			// FIRST-PAINT TIMING (read-only): a SAILS newest frame waits on this whole method — KEVX 2026-10-09 sat 5.5 s
-			// here before its first decode — so split it: fetch (network or cached raw) · cpuWait (queued for a RadarCpuWork
-			// slot) · cpu (decompress + cut, split further in extract.passes) · write. Logged as fetch.passes.
+			// FIRST-PAINT TIMING (read-only): a SAILS newest frame waits on this whole method - KEVX 2026-10-09 sat 5.5 s
+			// here before its first decode - so split it: fetch (network or cached raw), cpuWait (queued for a RadarCpuWork
+			// slot), cpu (decompress + cut, split further in extract.passes), write. Logged as fetch.passes.
 			var clock = System.Diagnostics.Stopwatch.StartNew();
 			var rawFile = RawCacheFileFor(site.Id, volumeTime);
 			var haveRaw = File.Exists(rawFile);
@@ -919,7 +919,7 @@ namespace Anvil.Services
 			}, ct, urgent: prioritized, wide: prioritized); // the SAILS first-paint decompress: every core (RadarCpuWork)
 			var cpuWaitMs = clock.ElapsedMilliseconds - queuedAt - cpuMs;
 			var writeAt = clock.ElapsedMilliseconds;
-			// ⚠️ Written by the pass's OWN number (its place in the plan), not its position in the list: a pass the volume lacks
+			// Important: Written by the pass's OWN number (its place in the plan), not its position in the list: a pass the volume lacks
 			// must leave its number empty, not hand it to the next pass (KTLH 2026-10-10: #2 showed SAILS 2's scan).
 			foreach (var p in passes)
 			{
@@ -934,8 +934,8 @@ namespace Anvil.Services
 			RadarDiagnostics.Log("svc", "fetch.passes", ("site", site.Id), ("key", volumeKey), ("urgent", prioritized),
 				("how", how), ("mb", Math.Round(raw.Length / 1048576.0, 1)), ("fetchMs", fetchMs), ("cpuWaitMs", cpuWaitMs),
 				("cpuMs", cpuMs), ("writeMs", clock.ElapsedMilliseconds - writeAt), ("totalMs", clock.ElapsedMilliseconds));
-			// The volume's REAL pass count beats Message 5's plan (a plan the volume didn't scan — a VCP change, a restart, a
-			// counting miss — would otherwise keep phantom frames that never arrive): the next frame list (NowCast's archive
+			// The volume's REAL pass count beats Message 5's plan (a plan the volume didn't scan - a VCP change, a restart, a
+			// counting miss - would otherwise keep phantom frames that never arrive): the next frame list (NowCast's archive
 			// refresh, the next PastCast load) uses it.
 			// The highest pass it really has: frame keys run #1..#N, so a missing MIDDLE pass stays a (null) frame between the
 			// real ones rather than the last real pass falling off the end.
@@ -950,7 +950,7 @@ namespace Anvil.Services
 			Path.Combine(CacheDirectory, $"{siteId}_{volumeTime:yyyyMMdd_HHmmss}_p{pass}_{passTime.ToUniversalTime():HHmmss}.V06");
 
 		// Another file for this volume's pass N (a different scan time in the name) was cut by the pre-2026-10-10 extractor,
-		// which numbered passes by position — after a missed pass 1, "p2" held SAILS 2's scan. FindPassFile takes the first
+		// which numbered passes by position - after a missed pass 1, "p2" held SAILS 2's scan. FindPassFile takes the first
 		// match, so the stale one must go once the right one is written. Best effort.
 		private void RemoveStalePassFiles(string siteId, DateTimeOffset volumeTime, int pass, string keep)
 		{
@@ -988,7 +988,7 @@ namespace Anvil.Services
 			return (path, t < volumeTime ? t.AddDays(1) : t); // a volume that crosses midnight
 		}
 
-		// ── Transient fetch failures ──────────────────────────────────────────────────────────────────────────────
+		// -- Transient fetch failures ------------------------------------------------------------------------------
 		// A replay pulls dozens of volumes at once; on a long run one connection WILL drop now and then. Retrying is safe:
 		// every attempt starts from scratch and the cache write is atomic. A file that isn't there (404/403) is not retried.
 		internal const int FetchAttempts = 3;
@@ -1012,7 +1012,7 @@ namespace Anvil.Services
 
 		internal static bool IsTransientFetchFailure(Exception ex, CancellationToken ct)
 		{
-			if (ct.IsCancellationRequested) return false; // the load was cancelled — never fight it
+			if (ct.IsCancellationRequested) return false; // the load was cancelled - never fight it
 			return ex switch
 			{
 				HttpRequestException { StatusCode: null } => true, // reset, refused, TLS or DNS: no response at all
@@ -1026,13 +1026,13 @@ namespace Anvil.Services
 
 		// How many velocity tilts (base + higher) to feed the full-volume storm-motion VAD, and the angle
 		// ceiling.
-		// ⚠️ THE CUTS ARE CHOSEN BY TARGET HEIGHT, NOT BY TAKING THE LOWEST N (see SelectVwpTargets). The
+		// Important: THE CUTS ARE CHOSEN BY TARGET HEIGHT, NOT BY TAKING THE LOWEST N (see SelectVwpTargets). The
 		// WebView merges every cut's ring points into ONE profile spanning 0-6 km, so what matters is that
-		// the SET covers that column — not that the angles are small.
-		// ⚠️ The ceiling was 7.0° while selection took the lowest 8, which in VCP 212 topped out at 5.1°. A
-		// 5.1° beam reaches the 5.5-6 km Bunkers shear head only at r = 60 km EXACTLY — the outer edge of the
-		// VAD's legal fit window — so it yielded ~0 usable rings there and the profile reported 'noHead'.
-		// 6.4° puts that same layer at r = 48-52 km, mid-window, with several rings. Hence 12°.
+		// the SET covers that column - not that the angles are small.
+		// Important: The ceiling was 7.0 deg while selection took the lowest 8, which in VCP 212 topped out at 5.1 deg. A
+		// 5.1 deg beam reaches the 5.5-6 km Bunkers shear head only at r = 60 km EXACTLY - the outer edge of the
+		// VAD's legal fit window - so it yielded ~0 usable rings there and the profile reported 'noHead'.
+		// 6.4 deg puts that same layer at r = 48-52 km, mid-window, with several rings. Hence 12 deg.
 		private const int VwpMaxTilts = 8;
 		private const float VwpMaxTiltDeg = 12.0f;
 
@@ -1040,25 +1040,25 @@ namespace Anvil.Services
 		// 0-500 m shear tail, the 0-6 km mean, and the 5.5-6 km shear head.
 		private static readonly double[] VwpTargetHeightsM = { 250, 1250, 2250, 3250, 4250, 5750 };
 
-		// ⚠️ MUST MATCH radar-decode.js VAD_MIN_RANGE_M / VAD_MAX_RANGE_M — the window the VAD actually fits
-		// rings in (docs/radar/02-vad-spec.md §3.3). A cut is only useful for a target height if its beam
+		// Important: MUST MATCH radar-decode.js VAD_MIN_RANGE_M / VAD_MAX_RANGE_M - the window the VAD actually fits
+		// rings in (docs/radar/02-vad-spec.md section 3.3). A cut is only useful for a target height if its beam
 		// passes through that height INSIDE this window.
 		private const double VwpFitMinRangeM = 10000;
-		// ⚠️ DELIBERATELY UNREFERENCED — kept as the record of the JS constant it must match, and because
+		// Important: DELIBERATELY UNREFERENCED - kept as the record of the JS constant it must match, and because
 		// VwpSelectMaxRangeM below is defined by stopping short of it (the "exactly 60 km" in its comment
 		// is THIS number). Selection uses VwpSelectMaxRangeM; don't "clean up" this one.
 		private const double VwpFitMaxRangeM = 60000;
 
 		// Selection stops short of the fit window's outer edge so a chosen cut has real rings ABOVE the
-		// target, not one marginal ring at maximum range. This is the whole fix: 5.1° "reaches" 5500 m at
-		// exactly 60 km and is useless; requiring the target by 55 km picks 6.4° instead.
+		// target, not one marginal ring at maximum range. This is the whole fix: 5.1 deg "reaches" 5500 m at
+		// exactly 60 km and is useless; requiring the target by 55 km picks 6.4 deg instead.
 		private const double VwpSelectMaxRangeM = 55000;
 
 		private const double EarthEffectiveRadiusM = 8494667.0;
 
 		// How many of the VWP's higher-tilt extractions to run concurrently. Extracting each cut bzip2-decodes
 		// the raw volume, so doing all ~7 SEQUENTIALLY was the SRV long pole (~16 s measured; the download is
-		// only ~13 MB). These are CPU-bound, so keep it modest — it overlaps the JS dual-pol decode.
+		// only ~13 MB). These are CPU-bound, so keep it modest - it overlaps the JS dual-pol decode.
 		private const int VwpExtractConcurrency = 4;
 
 		/// <summary>Beam height (m above radar level) at slant range <paramref name="rangeM"/> and elevation
@@ -1072,19 +1072,19 @@ namespace Anvil.Services
 		/// 0-6 km column inside the VAD's legal fit window.
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ THIS REPLACED "take the lowest N cuts". Read before reverting. The WebView merges every cut's
-		/// ring points into ONE profile (a per-cut Bunkers estimate is impossible under the fit window — the
-		/// 0-500 m tail needs φ ≤ 2.83° and the 5.5-6 km head needs φ ≥ 5.06°), so the SET has to cover the
-		/// column. Taking the lowest 8 gave 0.5-5.1° in VCP 212: eight cuts crowded into the bottom 5 km,
+		/// Important: THIS REPLACED "take the lowest N cuts". Read before reverting. The WebView merges every cut's
+		/// ring points into ONE profile (a per-cut Bunkers estimate is impossible under the fit window - the
+		/// 0-500 m tail needs phi <= 2.83 deg and the 5.5-6 km head needs phi >= 5.06 deg), so the SET has to cover the
+		/// column. Taking the lowest 8 gave 0.5-5.1 deg in VCP 212: eight cuts crowded into the bottom 5 km,
 		/// none of which sampled the shear head anywhere useful, so the profile reported 'noHead' and storm
 		/// motion fell back to a plain mean wind. Measured at KBGM and KBUF.
 		///
 		/// <para>Greedy by ascending target height: for each target not already covered by a chosen cut, take
-		/// the LOWEST available angle whose beam passes through it inside the window — lowest because a
-		/// shallower beam needs a smaller 1/cos φ correction and its rings are larger, so azimuthal coverage
+		/// the LOWEST available angle whose beam passes through it inside the window - lowest because a
+		/// shallower beam needs a smaller 1/cos phi correction and its rings are larger, so azimuthal coverage
 		/// is better.</para>
 		///
-		/// <para>⚠️ A volume can lack tilts its VCP advertises (KTLX VCP 212 designs 17 cuts and has shipped
+		/// <para>Important: A volume can lack tilts its VCP advertises (KTLX VCP 212 designs 17 cuts and has shipped
 		/// 12). Selection is best-effort: an uncovered target is skipped, and the set is topped up with the
 		/// next unused low angles so an odd VCP degrades to roughly the old behaviour instead of returning a
 		/// near-empty set.</para>
@@ -1154,10 +1154,10 @@ namespace Anvil.Services
 		{
 			key = RadarFrameKey.VolumeKey(key); // the motion reference may be a rescan frame; the VAD wants its whole volume
 			// One raw download up front (idempotent; skips .gz + already-present) so each tilt then extracts
-			// LOCALLY — otherwise a higher tilt (not in the cheap base prefix) would force a full download each.
+			// LOCALLY - otherwise a higher tilt (not in the cheap base prefix) would force a full download each.
 			// This raw is SRV's long pole, so pull it over parallel sub-range streams (GetFullParallelAsync)
 			// instead of one throughput-limited S3 stream (docs/radar-loop-flow.md honest-gap #1). Identical
-			// bytes → the same full .raw the display tilt-switch path reads, so no correctness change; falls
+			// bytes -> the same full .raw the display tilt-switch path reads, so no correctness change; falls
 			// back to the single-stream prefetch if ranges aren't honored / a sub-range fails.
 			var isGz = key.EndsWith(".gz", StringComparison.Ordinal); // also read by the legacy branch below
 			var swDownload = System.Diagnostics.Stopwatch.StartNew();
@@ -1193,19 +1193,19 @@ namespace Anvil.Services
 
 			var urls = new List<string> { baseVol.LocalUrl };
 
-			// ⚠️⚠️ LEGACY .gz NEEDS ITS OWN WHOLE-VOLUME FILE FOR THE VAD, AND THIS IS A REGRESSION FIX.
+			// Important:Important: LEGACY .gz NEEDS ITS OWN WHOLE-VOLUME FILE FOR THE VAD, AND THIS IS A REGRESSION FIX.
 			// It used to be free: a legacy volume could not be tilt-extracted, so EnsureCachedAsync cached the
 			// WHOLE multi-elevation volume as the base .V06, and decodeVwp read all ~17 cuts straight out of
 			// that one buffer. Single-tilt extraction (TryExtractLowestTiltUncompressed, 2026-09-08) removed
-			// that side effect — the base is now ONE cut — and PastCast storm motion silently died with it:
+			// that side effect - the base is now ONE cut - and PastCast storm motion silently died with it:
 			// the merged profile topped out at ~700 m instead of 6 km, decodeVwp returned INSUFFICIENT, and per
 			// the churn-free rule SRV fell back to rendering base velocity. Symptom: Velocity and SRV look
-			// IDENTICAL in replay (measured: cuts=9 "63°@35kt Bunkers R" before, "INSUFFICIENT top=705" after).
-			// NowCast was unaffected — modern volumes still extract several cuts, and live usually hits NVW.
-			// ⚠️ So fetch the whole volume ONCE PER LOOP for this path only, gunzipped, under its own name.
-			// ⚠️ It returns ONLY that url, not the base as well: decodeVwp iterates every cut in every buffer,
+			// IDENTICAL in replay (measured: cuts=9 "63 deg@35kt Bunkers R" before, "INSUFFICIENT top=705" after).
+			// NowCast was unaffected - modern volumes still extract several cuts, and live usually hits NVW.
+			// Important: So fetch the whole volume ONCE PER LOOP for this path only, gunzipped, under its own name.
+			// Important: It returns ONLY that url, not the base as well: decodeVwp iterates every cut in every buffer,
 			// so passing both would feed the base cut twice.
-			// ⚠️ The higher-tilt extraction below still does not apply — TryExtractTiltsByAngles walks LDM
+			// Important: The higher-tilt extraction below still does not apply - TryExtractTiltsByAngles walks LDM
 			// blocks, which an uncompressed AR2V does not have. Teaching the uncompressed walker to cut several
 			// tilts (the deferred "legacy tilt selection") is what would let this drop back to ~8 MB a cut.
 			if (isGz)
@@ -1217,7 +1217,7 @@ namespace Anvil.Services
 			var tilts = baseVol.Tilts;
 			if (tilts is null || tilts.Count == 0)
 			{
-				return urls; // no elevation table → base only (the WebView reads whatever cuts the buffer holds)
+				return urls; // no elevation table -> base only (the WebView reads whatever cuts the buffer holds)
 			}
 
 			// The higher cuts to extract, chosen so the MERGED profile spans 0-6 km. See SelectVwpTargets.
@@ -1226,7 +1226,7 @@ namespace Anvil.Services
 
 			// Extract the higher cuts in ONE decompression pass over the raw (TryExtractTiltsByAngles) rather
 			// than a per-tilt EnsureCachedAsync that re-read + re-bzip2-decompressed the WHOLE volume for each
-			// (O(N²) over the same bytes — ~11 s for 8 tilts, SRV's long pole). The cut buffers are byte-
+			// (O(N^2) over the same bytes - ~11 s for 8 tilts, SRV's long pole). The cut buffers are byte-
 			// identical to the per-tilt path's, so the display tilt-switch reuses these cache files. Falls back
 			// to the per-tilt path if the raw isn't on disk (a .gz is returned above; a failed prefetch), so
 			// nothing regresses. URL order stays ascending-by-angle.
@@ -1274,7 +1274,7 @@ namespace Anvil.Services
 			return urls;
 		}
 
-		// The original per-tilt higher-cut extraction — each a bounded-concurrent EnsureCachedAsync — retained
+		// The original per-tilt higher-cut extraction - each a bounded-concurrent EnsureCachedAsync - retained
 		// as EnsureVwpTiltsAsync's fallback for when the single-pass raw input isn't on disk. Appends the
 		// extracted tilt URLs (ascending-by-angle) to <paramref name="urls"/>; a tilt the volume doesn't carry
 		// extracts to null and is skipped.
@@ -1326,7 +1326,7 @@ namespace Anvil.Services
 		/// </summary>
 		public async Task PrefetchRawVolumesAsync(RadarSite site, IReadOnlyList<string> keys, CancellationToken cancellationToken = default)
 		{
-			var pending = keys.Select(RadarFrameKey.VolumeKey).Distinct(StringComparer.Ordinal) // frame keys → one fetch per volume
+			var pending = keys.Select(RadarFrameKey.VolumeKey).Distinct(StringComparer.Ordinal) // frame keys -> one fetch per volume
 				.Where(k => !k.EndsWith(".gz", StringComparison.Ordinal)).ToList();
 			if (pending.Count == 0)
 			{
@@ -1382,7 +1382,7 @@ namespace Anvil.Services
 
 		// How many parallel sub-range streams to split the newest frame's prefix download into. A single S3
 		// stream is throughput-limited + highly variable (measured 0.4-3.7 s for 5 MB); 4 streams aggregate
-		// bandwidth and reliably finish ~0.8 s. Only the newest frame (fetched alone) uses this — the backfill
+		// bandwidth and reliably finish ~0.8 s. Only the newest frame (fetched alone) uses this - the backfill
 		// already has parallelism ACROSS its 6 concurrent frames, so per-frame splitting would over-subscribe.
 		private const int PrefixParallelism = 4;
 
@@ -1391,8 +1391,8 @@ namespace Anvil.Services
 
 		// Downloads the leading <paramref name="count"/> bytes as PrefixParallelism concurrent sub-range GETs
 		// and concatenates them, so first paint isn't hostage to one slow S3 stream. Falls back to the single
-		// TryGetRangeAsync if any sub-range doesn't return partial content — e.g. a small object whose tail
-		// sub-range starts past EOF (416), or a transient error — which handles small objects/partials cleanly.
+		// TryGetRangeAsync if any sub-range doesn't return partial content - e.g. a small object whose tail
+		// sub-range starts past EOF (416), or a transient error - which handles small objects/partials cleanly.
 		// (NEXRAD volumes are ~10-30 MB, so the 5 MB prefix's sub-ranges almost always all land inside.)
 		private async Task<byte[]?> TryGetRangePrefixParallelAsync(string key, int count, CancellationToken ct, int streams = PrefixParallelism)
 		{
@@ -1408,7 +1408,7 @@ namespace Anvil.Services
 				var bytes = await GetSubRangeAsync(key, from, to, ct).ConfigureAwait(false);
 				if (bytes is null) { ok = false; }
 				else { parts[i] = bytes; }
-			})).ConfigureAwait(false); // the 5 MB assembly below runs off the UI thread (see ReadBodyAsync's ⚠️)
+			})).ConfigureAwait(false); // the 5 MB assembly below runs off the UI thread (see ReadBodyAsync's Important:)
 
 			if (!ok)
 			{
@@ -1426,13 +1426,13 @@ namespace Anvil.Services
 		}
 
 		// How many parallel sub-range streams to split a WHOLE-OBJECT download into. TWO callers now: the VWP
-		// raw, and the first-paint frame of a LEGACY (.gz) volume — which cannot use the 5 MB prefix path at
+		// raw, and the first-paint frame of a LEGACY (.gz) volume - which cannot use the 5 MB prefix path at
 		// all, because a partial gzip stream is not decompressible, so it always pays for the whole ~43 MB.
 		// The VWP raw is the biggest single download in the pipeline and SRV's long pole (docs/radar-loop-flow.md honest-gap #1):
 		// the storm motion needs the whole volume's bottom tilts, and a single S3 stream is throughput-limited
 		// + bimodal (measured 0.4-3.7 s for just 5 MB), so an ~86 MB single stream is the slow tail SRV waits
 		// on. Splitting it aggregates bandwidth. Kept modest so it doesn't over-subscribe the link while it
-		// OVERLAPS the archive backfill (Rule 4: the motion computes in parallel with the backfill) — the trio
+		// OVERLAPS the archive backfill (Rule 4: the motion computes in parallel with the backfill) - the trio
 		// (Ref/Vel) latency the console measures is the guardrail if this needs tuning.
 		private const int FullDownloadStreams = 4;
 
@@ -1446,7 +1446,7 @@ namespace Anvil.Services
 		private const int SizeProbeBytes = 512 * 1024;
 
 		// Downloads a full S3 object over FullDownloadStreams concurrent sub-range streams and concatenates
-		// them — the multi-stream analogue of PrefetchRawVolumesAsync's single GET, for the one download big
+		// them - the multi-stream analogue of PrefetchRawVolumesAsync's single GET, for the one download big
 		// enough to matter (the VWP raw). Probes the first chunk to learn the total size from Content-Range,
 		// then fetches the remainder in parallel. Returns null (caller falls back to the single-stream path)
 		// if ranges aren't honored or any sub-range fails; returns the whole object if the server sent 200.
@@ -1454,7 +1454,7 @@ namespace Anvil.Services
 		{
 			// First chunk: the response teaches us the object's total length. It used to be 8 MB, "useful on its own
 			// for the VWP caller", but nothing reads it before the whole object is assembled, so it only delayed the
-			// parallel streams (2026-12-06). ⚠️ For a LEGACY .gz caller these bytes are just compressed stream, so the
+			// parallel streams (2026-12-06). Important: For a LEGACY .gz caller these bytes are just compressed stream, so the
 			// probe is purely a size query there too.
 			const int probeBytes = SizeProbeBytes;
 			long total;
@@ -1465,11 +1465,11 @@ namespace Anvil.Services
 				using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
 				if (resp.StatusCode == System.Net.HttpStatusCode.OK)
 				{
-					return await ReadBodyAsync(resp.Content, ct).ConfigureAwait(false); // range ignored → this IS the whole object
+					return await ReadBodyAsync(resp.Content, ct).ConfigureAwait(false); // range ignored -> this IS the whole object
 				}
 				if (resp.StatusCode != System.Net.HttpStatusCode.PartialContent)
 				{
-					return null; // ranges not honored → let the caller fall back
+					return null; // ranges not honored -> let the caller fall back
 				}
 				total = resp.Content.Headers.ContentRange?.Length ?? 0;
 				head = await ReadBodyAsync(resp.Content, ct).ConfigureAwait(false);
@@ -1491,10 +1491,10 @@ namespace Anvil.Services
 				if (from > to) { parts[i] = Array.Empty<byte>(); return; }
 				var bytes = await GetSubRangeAsync(key, from, to, ct).ConfigureAwait(false);
 				if (bytes is null) { ok = false; } else { parts[i] = bytes; }
-			})).ConfigureAwait(false); // the whole-object assembly below runs off the UI thread (see ReadBodyAsync's ⚠️)
+			})).ConfigureAwait(false); // the whole-object assembly below runs off the UI thread (see ReadBodyAsync's Important:)
 			if (!ok)
 			{
-				return null; // a sub-range failed → single-stream fallback in the caller
+				return null; // a sub-range failed -> single-stream fallback in the caller
 			}
 
 			var syncAt = RadarPerfCounters.BeginSync(); // perf.ui: the assembly copy, when it lands on the UI thread
@@ -1532,9 +1532,9 @@ namespace Anvil.Services
 		}
 
 		// GETs the first <paramref name="count"/> bytes of an S3 object via a Range request. Returns the
-		// bytes (FEWER than count if the object is smaller — S3 then returns the whole object), or null
+		// bytes (FEWER than count if the object is smaller - S3 then returns the whole object), or null
 		// if the range request failed (server didn't honor it, network error) so the caller can fall back
-		// to a full GET. 206 = partial (range honored); 200 = whole object (small file) — both usable.
+		// to a full GET. 206 = partial (range honored); 200 = whole object (small file) - both usable.
 		private async Task<byte[]?> TryGetRangeAsync(string key, int count, CancellationToken ct)
 		{
 			try
@@ -1560,20 +1560,20 @@ namespace Anvil.Services
 		}
 
 		// Safety cap on chunks decoded per live build. A plain volume is ~67 chunks, but a SAILS
-		// precip VCP (extra 0.5° re-scans mid-volume) runs well past 90 — capping at 90 froze the
+		// precip VCP (extra 0.5 deg re-scans mid-volume) runs well past 90 - capping at 90 froze the
 		// in-progress volume before its latest sweep's Doppler completed (the stuck partial-velocity
-		// wedge). 160 covers a SAILS-heavy VCP 12/212/215 volume; decode stays cheap (incremental —
+		// wedge). 160 covers a SAILS-heavy VCP 12/212/215 volume; decode stays cheap (incremental -
 		// only NEW chunks are pulled/decompressed each poll).
 		//
 		// This cap is SAFE for tilt selection, and not by accident: chunks are taken in SEQUENCE order,
-		// and the radar scans bottom-up, so the chunks this drops are always the END of the volume — the
+		// and the radar scans bottom-up, so the chunks this drops are always the END of the volume - the
 		// HIGH tilts. Those are the ones we never serve live anyway (their best-case age has already
 		// converged on the archive's). The low tilts a live loop offers are the earliest chunks and are
 		// always inside the cap. If it ever needs raising, it's for SAILS, not for tilts.
 		private const int LiveChunkCap = 160;
 
 		// Live-frame build was the slowest radar op (~8-12 s) because each chunk was downloaded AND
-		// bzip2-decoded serially — a fresh volume is dozens-to-hundreds of separate S3 GETs. They're
+		// bzip2-decoded serially - a fresh volume is dozens-to-hundreds of separate S3 GETs. They're
 		// independent (order-independent: blocks are keyed by sequence), so overlap the round-trips +
 		// the CPU-bound decode across this many workers, collapsing the build to network/decode-bound.
 		private const int LiveDownloadConcurrency = 8;
@@ -1583,14 +1583,14 @@ namespace Anvil.Services
 		// by site/volume; reset when the newest volume changes.
 		private string? _liveVolKey;
 		private byte[]? _liveHeader;
-		// The actual per-radial ICAO of the current live volume, once resolved — a few radars write their
+		// The actual per-radial ICAO of the current live volume, once resolved - a few radars write their
 		// radials under a different callsign than the AWS key (the ROC test bed KCRI uses "NOK5"). Reset
 		// with the volume; lets later polls tag chunk elevations with the right id from the start.
 		private byte[]? _liveIcao;
 		private readonly SortedDictionary<int, (byte[] block, int elev)> _liveBlocks = new();
-		// The live volume's PLAN (Message 5, read once per volume) — regime-aware polling (docs/regime-aware-polling.md).
+		// The live volume's PLAN (Message 5, read once per volume) - regime-aware polling (docs/regime-aware-polling.md).
 		private (int vcp, List<PlannedCut> cuts)? _livePlan;
-		// The previous volume's start (one folder listing, once per live volume) — the volume length from the first poll.
+		// The previous volume's start (one folder listing, once per live volume) - the volume length from the first poll.
 		private DateTimeOffset? _livePrevStart;
 		private bool _livePrevLooked;
 
@@ -1627,8 +1627,8 @@ namespace Anvil.Services
 					return frame;
 				}
 
-				// The newest volume has no usable single tilt yet — it's still mid-scan and hasn't
-				// finished its first 0.5° sweep. That can be a minute or two on slow clear-air VCPs
+				// The newest volume has no usable single tilt yet - it's still mid-scan and hasn't
+				// finished its first 0.5 deg sweep. That can be a minute or two on slow clear-air VCPs
 				// (a volume is ~10 min), during which we'd otherwise return nothing and the mode +
 				// live frame stay "awaiting". Fall back to the PREVIOUS volume, which IS finished:
 				// its sweep is a bit older but usually still fresher than (or equal to) the archive
@@ -1661,7 +1661,7 @@ namespace Anvil.Services
 				}
 				return null;
 			}
-			// Only the CALLER's cancel rethrows — HttpClient's Timeout is a TaskCanceledException too, and it is a failure.
+			// Only the CALLER's cancel rethrows - HttpClient's Timeout is a TaskCanceledException too, and it is a failure.
 			catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 			{
 				throw;
@@ -1675,10 +1675,10 @@ namespace Anvil.Services
 		}
 
 		// Builds a single-tilt live frame from one chunk volume's latest complete sweep at tiltAngle
-		// (null = the 0.5° base). When useCache, accumulates chunks across polls in the _liveVol* cache
+		// (null = the 0.5 deg base). When useCache, accumulates chunks across polls in the _liveVol* cache
 		// (for the growing newest volume); otherwise it's a one-shot download into locals (for the
 		// previous-volume fallback). Returns null if the volume has no S header chunk, or no complete
-		// sweep at that tilt yet — normal early in a volume for a tilt the antenna hasn't reached.
+		// sweep at that tilt yet - normal early in a volume for a tilt the antenna hasn't reached.
 		//
 		// A higher tilt costs no extra network: the chunks for the whole in-progress volume are already
 		// downloaded and decoded into _liveBlocks (that's the ~8-12 s build), so tilts 2-4 are extracted
@@ -1728,7 +1728,7 @@ namespace Anvil.Services
 			}
 
 			// Download + decompress only chunks we don't already have. Each chunk is one LDM
-			// record: S = [24-byte header][control word][BZh…], I/E = [control word][BZh…].
+			// record: S = [24-byte header][control word][BZh...], I/E = [control word][BZh...].
 			var siteIcao = System.Text.Encoding.ASCII.GetBytes(site.Id);
 			// Reuse the resolved data ICAO across polls of the same live volume (the newest-volume path);
 			// the fallback (previous finished volume) resolves fresh below. See _liveIcao.
@@ -1749,7 +1749,7 @@ namespace Anvil.Services
 			var results = new ConcurrentBag<(int seq, byte[] block, int elev)>();
 			byte[]? parsedHeader = null;
 			var headerVanished = false;
-			// Chunks done of this pass's chunks — the bar's activity slot draws it as the poll's download line.
+			// Chunks done of this pass's chunks - the bar's activity slot draws it as the poll's download line.
 			var fetched = 0;
 			progress?.Report((0, toFetch.Count));
 			await Parallel.ForEachAsync(toFetch,
@@ -1817,7 +1817,7 @@ namespace Anvil.Services
 						RadarDiagnostics.Log("svc", "live", ("site", site.Id), ("vol", vol),
 							("msg", $"data ICAO differs: using '{System.Text.Encoding.ASCII.GetString(real)}'"));
 					}
-					break; // probed one radial block — resolved (or the site id is genuinely present)
+					break; // probed one radial block - resolved (or the site id is genuinely present)
 				}
 			}
 
@@ -1826,11 +1826,11 @@ namespace Anvil.Services
 			{
 				// The newest volume's progress, for regime-aware polling: its plan (Message 5 rides the S chunk) + the
 				// highest cut its chunks reach + whether its end chunk is in. Published even when no sweep is complete
-				// yet — that's exactly when the poll needs to know how long to wait.
+				// yet - that's exactly when the poll needs to know how long to wait.
 				if (_livePlan is null && ScanPlan.TryRead(ordered, out var planVcp, out var planCuts)) _livePlan = (planVcp, planCuts);
 				if (!_livePrevLooked && int.TryParse(vol, out var volNum) && volNum > 1)
 				{
-					_livePrevLooked = true; // once per volume, success or not — best effort, never fails the build
+					_livePrevLooked = true; // once per volume, success or not - best effort, never fails the build
 					try
 					{
 						if (await NewestVolumeStartAsync(site.Id, volNum - 1, ct) is { } prev && prev < start) _livePrevStart = prev;
@@ -1840,7 +1840,7 @@ namespace Anvil.Services
 				}
 				if (_livePlan is { } p)
 				{
-					// When each cut's LAST chunk landed in the bucket (S3 LastModified, keyed by the cut's elevation number) —
+					// When each cut's LAST chunk landed in the bucket (S3 LastModified, keyed by the cut's elevation number) -
 					// the timing log's ground truth for "when was this frame really there to fetch".
 					var landed = new Dictionary<int, DateTimeOffset>();
 					foreach (var c in chunks)
@@ -1892,8 +1892,8 @@ namespace Anvil.Services
 
 		// Decompresses one chunk's single LDM record. S chunks carry the 24-byte volume header +
 		// a 4-byte control word before the bzip2 stream; I/E chunks just the control word.
-		// ⚠️ A volume FILE's first bytes have the S-chunk layout too, which is how ArchiveVolumeLister reads a
-		// VCP from an 8 KB range prefix — both callers must keep meaning the same bytes.
+		// Important: A volume FILE's first bytes have the S-chunk layout too, which is how ArchiveVolumeLister reads a
+		// VCP from an 8 KB range prefix - both callers must keep meaning the same bytes.
 		internal static byte[]? DecompressChunk(byte[] chunk, bool isS)
 		{
 			var offset = isS ? 28 : 4;
@@ -1915,12 +1915,12 @@ namespace Anvil.Services
 		// Finds the newest volume folder in the chunks bucket for a site, returning its number
 		// and start time. Volume numbers cycle 1..999 and wrap, AND stale orphans span the whole
 		// 1..999 range (each site sits at a different point in its cycle), so the number tells us
-		// nothing reliable about recency — the newest can be anywhere (e.g. KVNX=383, KFDR=240).
+		// nothing reliable about recency - the newest can be anywhere (e.g. KVNX=383, KFDR=240).
 		// A full key scan to read every timestamp costs ~40 list requests, so instead we exploit
 		// structure: present numbers form a few contiguous RUNS separated by gaps, and the newest
 		// volume always ends one run. We collect the ends of the substantial runs (plus the run
 		// holding the lowest number, to catch a freshly-wrapped run starting at 1) and peek just
-		// those few timestamps — typically 2-3 requests — taking the latest.
+		// those few timestamps - typically 2-3 requests - taking the latest.
 		private async Task<(string vol, DateTimeOffset start)?> FindNewestChunkVolumeAsync(string siteId, CancellationToken ct)
 		{
 			var folders = await ListChunkVolumeFoldersAsync(siteId, ct);
@@ -1992,7 +1992,7 @@ namespace Anvil.Services
 				}
 				else
 				{
-					// The run is contiguous in NUMBER but wraps in TIME — folders are reused, and
+					// The run is contiguous in NUMBER but wraps in TIME - folders are reused, and
 					// retention drops the oldest, so the current cycle's (newest) data sits at the
 					// LOW end and the previous cycle's leftovers at the high end. The newest is the
 					// peak: the largest number whose newest start is still >= the low end's. Binary
@@ -2069,7 +2069,7 @@ namespace Anvil.Services
 		}
 
 		// Lists all chunks in a volume folder as (key, seq, kind), e.g. (..., 2, 'I'). `modifiedByKey` (optional) also gets
-		// each chunk's S3 LastModified = when it LANDED in the bucket — the live-poll timing log's ground truth.
+		// each chunk's S3 LastModified = when it LANDED in the bucket - the live-poll timing log's ground truth.
 		private async Task<List<(string key, int seq, char kind)>> ListChunkObjectsAsync(string siteId, string vol, CancellationToken ct,
 			Dictionary<string, DateTimeOffset>? modifiedByKey = null)
 		{
@@ -2137,10 +2137,10 @@ namespace Anvil.Services
 			return (seq, parts[3][0]);
 		}
 
-		// Cache-name suffix identifying which TILT a buffer holds: "_e024" = 2.4°. The BASE tilt gets no
-		// suffix, so its filename/URL are byte-identical to what shipped before tilt selection existed —
+		// Cache-name suffix identifying which TILT a buffer holds: "_e024" = 2.4 deg. The BASE tilt gets no
+		// suffix, so its filename/URL are byte-identical to what shipped before tilt selection existed -
 		// existing caches stay valid and the default view's paths are untouched. Tenths of a degree is
-		// exact for the designed VCP angles (0.5, 0.9, 1.3, 1.8, 2.4, …) and distinguishes every tilt in
+		// exact for the designed VCP angles (0.5, 0.9, 1.3, 1.8, 2.4, ...) and distinguishes every tilt in
 		// every WSR-88D VCP.
 		private static string TiltSuffix(float? tiltAngle) =>
 			tiltAngle is null ? string.Empty : $"_e{(int)Math.Round(tiltAngle.Value * 10):000}";
@@ -2152,7 +2152,7 @@ namespace Anvil.Services
 			$"https://{CacheHostName}/{siteId}_{time:yyyyMMdd_HHmmss}{TiltSuffix(tiltAngle)}.V06";
 
 		// The prefetched RAW (still-compressed, all-tilts) volume. Its ".raw" extension keeps it out of
-		// the "*.V06" globs that enumerate renderable tilts — the WebView must never fetch one (it holds
+		// the "*.V06" globs that enumerate renderable tilts - the WebView must never fetch one (it holds
 		// every tilt and isn't what the decoder expects), and the tilt prune must not treat it as a tilt.
 		// It exists so that extracting a NEW tilt is a local decompress instead of a re-download: one
 		// volume download contains every tilt, so this is the whole prefetch (see PrefetchRawVolumesAsync).
@@ -2160,11 +2160,11 @@ namespace Anvil.Services
 			Path.Combine(CacheDirectory, $"{siteId}_{time:yyyyMMdd_HHmmss}.raw");
 
 		// The whole, GUNZIPPED legacy volume kept for the VAD alone (see EnsureVwpTiltsAsync's .gz branch).
-		// ⚠️ It cannot be the ".raw" above — that one is defined as still-COMPRESSED and is deliberately kept
+		// Important: It cannot be the ".raw" above - that one is defined as still-COMPRESSED and is deliberately kept
 		// out of anything the WebView fetches. This file is the opposite: it is exactly what the decoder
 		// expects (an uncompressed AR2V, all cuts), which is what the legacy base .V06 used to be, so it is
 		// named ".V06" and served over the same host.
-		// ⚠️ The "_vwp" suffix keeps it out of the one glob that enumerates cache files by shape
+		// Important: The "_vwp" suffix keeps it out of the one glob that enumerates cache files by shape
 		// (`{site}_live_*.V06`), and StampOf still parses its timestamp, so PruneCache groups it with the rest
 		// of that volume and the startup/periodic sweeps count and reclaim it like any other volume file.
 		private string VwpWholeCacheFileFor(string siteId, DateTimeOffset time) =>
@@ -2175,11 +2175,11 @@ namespace Anvil.Services
 
 		/// <summary>
 		/// Ensures the whole, gunzipped legacy volume is cached for the VAD, and returns its URL (null if it
-		/// could not be produced — the caller then falls back to the single-tilt base, i.e. today's broken
+		/// could not be produced - the caller then falls back to the single-tilt base, i.e. today's broken
 		/// behaviour rather than a crash).
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ ONCE PER LOOP, not per frame: only the storm-motion REFERENCE volume comes through here
+		/// Important: ONCE PER LOOP, not per frame: only the storm-motion REFERENCE volume comes through here
 		/// (RadarViewModel keys it off <c>_loadedKeys[^1]</c>), so a replay pays one ~43 MB file, not 26.
         /// That is the whole reason this is a separate method rather than something EnsureCachedAsync does.
 		/// </remarks>
@@ -2201,7 +2201,7 @@ namespace Anvil.Services
 			try
 			{
 				// Parallel sub-ranges first (this is a ~43 MB object and the VAD is SRV's long pole), single
-				// stream if ranges aren't honoured — the same two-step every other whole-object fetch uses.
+				// stream if ranges aren't honoured - the same two-step every other whole-object fetch uses.
 				var raw = await GetFullParallelAsync(key, ct);
 				if (raw is null)
 				{
@@ -2253,8 +2253,8 @@ namespace Anvil.Services
 		// doesn't grow without bound. Live frames are pruned separately (PruneLiveCache) and excluded.
 		//
 		// The keep-set is per-VOLUME (by the timestamp embedded in the key), NOT per-file: one volume now
-		// owns several files — the base tilt, any extracted higher tilts ("_e024"), and the prefetched
-		// ".raw" — which all live or die together. Matching whole filenames (as this did before tilts)
+		// owns several files - the base tilt, any extracted higher tilts ("_e024"), and the prefetched
+		// ".raw" - which all live or die together. Matching whole filenames (as this did before tilts)
 		// would have kept only the base tilt and deleted every extracted tilt on the very next refresh.
 		private void PruneCache(string siteId, IReadOnlyList<string> keepKeys)
 		{
@@ -2287,7 +2287,7 @@ namespace Anvil.Services
 			}
 		}
 
-		// How many live files a site keeps. ⚠️ Not just the newest: NowCast HOLDS earlier live scans as frames (RadarLoopEngine
+		// How many live files a site keeps. Important: Not just the newest: NowCast HOLDS earlier live scans as frames (RadarLoopEngine
 		// TryHoldLiveSlot, at most 8) until the archive fold-in re-points them at archive files, and a held frame's page
 		// re-reads its file for any later build (dual-pol, a product switch). Newest + 8 held + slack.
 		internal const int LiveFilesKept = 12;
@@ -2315,17 +2315,17 @@ namespace Anvil.Services
 			}
 		}
 
-		// Bounds the ENTIRE cache folder at startup, independent of which site is loaded — the counterpart
+		// Bounds the ENTIRE cache folder at startup, independent of which site is loaded - the counterpart
 		// to the per-site PruneCache, which only trims the active site (so idle sites' volumes otherwise
 		// accumulate forever). Best-effort + off the ctor thread: a failure here must never affect startup
 		// or radar loading. Tune via CacheMaxAge / DiagnosticsMaxAge / DiagnosticsMaxBytes (top of class) + the user-facing size
 		// cap AppSettings.RadarCacheMaxGb (read through SizeCapBytes).
-		// ⚠️ THE SIZE CAP USED TO BE ENFORCED ONLY AT LAUNCH, so a long session blew straight past the user's
+		// Important: THE SIZE CAP USED TO BE ENFORCED ONLY AT LAUNCH, so a long session blew straight past the user's
 		// RadarCacheMaxGb and stayed there until the next restart (measured 2026-09-08: 6.3 GB against a 5 GB
 		// setting). PruneCache only ever trims the ONE site being loaded, so every other site you visit
 		// accumulates. This re-runs the whole-folder sweep during the session, driven by cache WRITES rather
 		// than a timer: the folder only grows when we write to it, so an idle app does nothing at all.
-		// ⚠️ Mid-session sweeps PROTECT recently-written volumes (see SweepVolumeCache's parameter) — the
+		// Important: Mid-session sweeps PROTECT recently-written volumes (see SweepVolumeCache's parameter) - the
 		// startup one does not need to, because nothing is loaded yet.
 		private const int SweepIntervalMinutes = 10;
 		private static readonly TimeSpan SweepProtectWindow = TimeSpan.FromMinutes(30);
@@ -2356,7 +2356,7 @@ namespace Anvil.Services
 			var launched = DateTime.UtcNow;
 			_ = Task.Run(() =>
 			{
-				// FIRST: the one-time move into Volumes\ — it carries the dual-PRF marker too, so the migration below
+				// FIRST: the one-time move into Volumes\ - it carries the dual-PRF marker too, so the migration below
 				// must not run before it (it would re-scan, and the marker is what says it already ran).
 				try { MoveLooseVolumes(); }
 				catch (Exception ex) { _logger.LogWarning(ex, "Moving cached volumes into Volumes\\ failed"); }
@@ -2429,12 +2429,12 @@ namespace Anvil.Services
 		}
 
 		// Two caps over the cached volume files (.V06 archive + live, and .raw prefetches), applied in order:
-		//   1) AGE  — delete anything older than CacheMaxAge.
-		//   2) SIZE — if what survives still exceeds sizeCapBytes, delete oldest-first until under.
+		//   1) AGE  - delete anything older than CacheMaxAge.
+		//   2) SIZE - if what survives still exceeds sizeCapBytes, delete oldest-first until under.
 		// Age uses LastWriteTimeUtc so it covers every file type uniformly (archive/live/raw). The Diagnostics
 		// subfolder is a separate concern (TrimDiagnostics) and is excluded by the extension filter.
 		/// <param name="protectNewerThan">
-		/// Files written more recently than this are exempt from the SIZE cap. ⚠️ Load-bearing once the sweep
+		/// Files written more recently than this are exempt from the SIZE cap. Important: Load-bearing once the sweep
 		/// runs mid-session rather than only at startup: the size pass deletes oldest-first, and the volumes an
 		/// ACTIVE loop is holding are simply the most recently written ones. Deleting those is not fatal (a
 		/// re-decode re-downloads) but it silently turns a product or tilt switch into a network round trip.
@@ -2443,7 +2443,7 @@ namespace Anvil.Services
 		private void SweepVolumeCache(long sizeCapBytes, TimeSpan? protectNewerThan = null)
 		{
 			// Orphaned temps: a download that died between its temp write and the move. Unique names, so one over an
-			// hour old can't belong to a live write. (They used to be missed entirely — IsVolumeFile excludes them.)
+			// hour old can't belong to a live write. (They used to be missed entirely - IsVolumeFile excludes them.)
 			foreach (var temp in Directory.EnumerateFiles(CacheDirectory, "*.tmp").ToList())
 			{
 				try { if (DateTime.UtcNow - File.GetLastWriteTimeUtc(temp) > TimeSpan.FromHours(1)) File.Delete(temp); }
@@ -2469,7 +2469,7 @@ namespace Anvil.Services
 			int sizedOut = 0; long sizedBytes = 0;
 			if (total > sizeCapBytes)
 			{
-				// ⚠️ The protected set still counts toward `total` — it is real disk. We simply decline to
+				// Important: The protected set still counts toward `total` - it is real disk. We simply decline to
 				// reclaim it, so a session whose ACTIVE loops alone exceed the cap stays over rather than
 				// evicting what is on screen. The next sweep gets it once those files age past the window.
 				var cutoff = protectNewerThan is { } w ? now - w : (DateTimeOffset?)null;
@@ -2511,7 +2511,7 @@ namespace Anvil.Services
 				}
 			}
 			catch (OperationCanceledException) { throw; }
-			catch { /* folder gone / unreadable → report what we have */ }
+			catch { /* folder gone / unreadable -> report what we have */ }
 			return total;
 		}, cancellationToken);
 
@@ -2534,9 +2534,9 @@ namespace Anvil.Services
 
 		// Keeps the diagnostics folder to DiagnosticsMaxAge, and under DiagnosticsMaxBytes, oldest first. Items are the
 		// radar-diag-*.jsonl files (one per run, plus one per extra day a run stays up), radar-report-*.md and the
-		// _suspect/<stamp>/ folders (quarantined .V06 copies — the bulk of the bytes). Age = last write, so a run's
+		// _suspect/<stamp>/ folders (quarantined .V06 copies - the bulk of the bytes). Age = last write, so a run's
 		// files age out together. A count limit used to live here (newest 15 runs): a development day launches more
-		// than that, so it kept about one day — too little to read months of engine behaviour from.
+		// than that, so it kept about one day - too little to read months of engine behaviour from.
 		// Never touched: the JSONL being written now, this run's report and its _suspect folder.
 		private void TrimDiagnostics()
 		{
@@ -2601,7 +2601,7 @@ namespace Anvil.Services
 		}
 
 		// A real Level II volume is several MB (even a small clear-air one is ~1 MB+). A "_V06" far below this
-		// is a degenerate/aborted scan — headers only, no radials — that the archive occasionally holds (a
+		// is a degenerate/aborted scan - headers only, no radials - that the archive occasionally holds (a
 		// radar restart, a cut that never completed). Extracting one yields NO elevations, i.e. a black frame
 		// that flickers mid-loop (measured: KAMA 2026-08-01 00:20:57Z was 3,962 bytes). We filter these out
 		// during listing, using the <Size> the S3 response already carries. 100 KB is nowhere near any real
@@ -2627,7 +2627,7 @@ namespace Anvil.Services
 				var doc = XDocument.Parse(xml);
 
 				// Iterate <Contents> (not bare <Key>) so we can read each object's <Size> and drop degenerate
-				// volumes — see MinVolumeBytes. This is what keeps a 4 KB aborted "_V06" from becoming a black
+				// volumes - see MinVolumeBytes. This is what keeps a 4 KB aborted "_V06" from becoming a black
 				// frame in the loop.
 				foreach (var contents in doc.Descendants(S3 + "Contents"))
 				{
@@ -2654,10 +2654,10 @@ namespace Anvil.Services
 			return keys;
 		}
 
-		// The staleness threshold (and why it is 30 min) lives in RadarSiteStatus — the ONE freshness rule,
+		// The staleness threshold (and why it is 30 min) lives in RadarSiteStatus - the ONE freshness rule,
 		// shared with the Atlas's scan fetch and the loaded loop so they can't grade a site differently.
-		// ⚠️ ConfigureAwait(false) through this whole chain (KeysForDayAsync / AddSitesForDayAsync / the probes): the caller
-		// starts it on the UI THREAD, and without it ~200 S3 listings (60-95 KB of XML each) were parsed THERE — 0.7 s of UI
+		// Important: ConfigureAwait(false) through this whole chain (KeysForDayAsync / AddSitesForDayAsync / the probes): the caller
+		// starts it on the UI THREAD, and without it ~200 S3 listings (60-95 KB of XML each) were parsed THERE - 0.7 s of UI
 		// work per pass (TiltCheck -- --sitecheck, 2026-10-10). The progress reports still land on the UI thread: a
 		// Progress<T> posts to the context it was BUILT on. Shared state here is the local `live` set (locked).
 		public async Task<IReadOnlyCollection<string>> GetLiveSiteIdsAsync(IProgress<SiteCheckResult>? progress = null, CancellationToken cancellationToken = default)
@@ -2667,7 +2667,7 @@ namespace Anvil.Services
 
 			// A site counts as "live" only if its NEWEST volume is recent (within LiveSiteStaleness).
 			// The old existence-only check (any data today OR yesterday) couldn't catch a site that
-			// produced data earlier in the UTC day and then went down — its folder still exists, so it
+			// produced data earlier in the UTC day and then went down - its folder still exists, so it
 			// stayed green for up to ~2 days (the KTLX-shows-green bug). So we (1) discover the candidate
 			// sites cheaply via the delimited day listing, then (2) probe each candidate's newest volume
 			// time and keep only the fresh ones.
@@ -2679,8 +2679,8 @@ namespace Anvil.Services
 				{
 					await AddSitesForDayAsync(day, candidates, cancellationToken).ConfigureAwait(false);
 				}
-				// ⚠️ Only OUR cancel rethrows: HttpClient's 60 s Timeout is a TaskCanceledException too, and one stalled
-				// request used to fail the whole pass ("Couldn't check radar sites" — bugs.md U11, the S1 rule).
+				// Important: Only OUR cancel rethrows: HttpClient's 60 s Timeout is a TaskCanceledException too, and one stalled
+				// request used to fail the whole pass ("Couldn't check radar sites" - bugs.md U11, the S1 rule).
 				catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 				{
 					throw;
@@ -2694,8 +2694,8 @@ namespace Anvil.Services
 				}
 			}
 
-			// ⚠️ BOTH listings failed = we learned NOTHING, and an empty candidate set would return "no site is
-			// live" — every marker red on a network blip, the opposite of the err-toward-available rule below.
+			// Important: BOTH listings failed = we learned NOTHING, and an empty candidate set would return "no site is
+			// live" - every marker red on a network blip, the opposite of the err-toward-available rule below.
 			// Throw so the caller keeps what it already knew instead.
 			if (failedDays == 2)
 			{
@@ -2741,15 +2741,15 @@ namespace Anvil.Services
 					}
 				}
 
-				// Report THIS site now, not when the slowest probe finishes — the map cascades grey → colour.
+				// Report THIS site now, not when the slowest probe finishes - the map cascades grey -> colour.
 				progress?.Report(new SiteCheckResult(id, fresh));
 			});
 			await Task.WhenAll(probes).ConfigureAwait(false);
 			return live;
 		}
 
-		// Newest archive volume time for a site: the last (chronologically) volume key today, or —
-		// only when today has nothing yet (just after UTC midnight, or a site down since before it) —
+		// Newest archive volume time for a site: the last (chronologically) volume key today, or -
+		// only when today has nothing yet (just after UTC midnight, or a site down since before it) -
 		// yesterday's newest. Volume keys sort lexically == chronologically (the timestamp is embedded
 		// in the name), so the max parsed time wins. One listing per site in the common case.
 		private async Task<DateTimeOffset?> NewestArchiveVolumeTimeAsync(string siteId, DateTimeOffset now, CancellationToken ct)
@@ -2811,11 +2811,11 @@ namespace Anvil.Services
 
 
 		// True for a Level II VOLUME file. Two on-disk eras both qualify:
-		//   • Modern super-res (2008+): the key (after an optional ".gz") ends with the archive-format
-		//     version suffix "_V<NN>" — "_V06" (super-res + dual-pol, 2013+, all moments incl. CC) and
-		//     "_V03".."_V05" (~2008-2012: refl/vel/spectrum-width, NO dual-pol → empty CC). Message 31.
-		//   • Legacy (pre-~2008): NO version suffix, "<ICAO><yyyyMMdd>_<HHmmss>" (AR2V0001 / Message 1).
-		//     gzip-wrapped → fully-uncompressed AR2V (no per-record bzip2). The vendored decoder's
+		//   - Modern super-res (2008+): the key (after an optional ".gz") ends with the archive-format
+		//     version suffix "_V<NN>" - "_V06" (super-res + dual-pol, 2013+, all moments incl. CC) and
+		//     "_V03".."_V05" (~2008-2012: refl/vel/spectrum-width, NO dual-pol -> empty CC). Message 31.
+		//   - Legacy (pre-~2008): NO version suffix, "<ICAO><yyyyMMdd>_<HHmmss>" (AR2V0001 / Message 1).
+		//     gzip-wrapped -> fully-uncompressed AR2V (no per-record bzip2). The vendored decoder's
 		//     Message-1 path reads these; C# can't single-tilt extract them (no Message-31 moment
 		//     markers / no LDM bzip2 records), so EnsureCachedAsync's fallback caches the whole
 		//     gunzipped volume and the WebView decodes the lowest tilt.
@@ -2837,7 +2837,7 @@ namespace Anvil.Services
 				return true;
 			}
 
-			// Legacy: "<ICAO><yyyyMMdd>_<HHmmss>" — 4-char ICAO, 8-digit date, '_', 6-digit time.
+			// Legacy: "<ICAO><yyyyMMdd>_<HHmmss>" - 4-char ICAO, 8-digit date, '_', 6-digit time.
 			return name.Length == 19
 				&& char.IsLetter(name[0])
 				&& name[12] == '_'
@@ -2858,12 +2858,12 @@ namespace Anvil.Services
 		}
 
 		/// <summary>
-		/// Writes a cache file atomically: a UNIQUE temp beside it, then a rename over it. ⚠️ Two fetches of the SAME file
-		/// at once are normal — a replay's newest volume is both a loop frame and the storm motion's reference — and a
-		/// shared "{file}.tmp" let one rename the other's temp away ("Could not find file …tmp") or hit the finished file
+		/// Writes a cache file atomically: a UNIQUE temp beside it, then a rename over it. Important: Two fetches of the SAME file
+		/// at once are normal - a replay's newest volume is both a loop frame and the storm motion's reference - and a
+		/// shared "{file}.tmp" let one rename the other's temp away ("Could not find file ...tmp") or hit the finished file
 		/// in use ("being used by another process"); that fetch then failed silently and the frame was dropped (seen on
 		/// 2011 + 1999 seeding loads, 2026-10-02). If the rename loses to a file the other writer just landed, theirs is
-		/// kept — same volume, same bytes. The temp is always cleaned up. (CachingHttpService.AtomicWriteAsync, same rule.)
+		/// kept - same volume, same bytes. The temp is always cleaned up. (CachingHttpService.AtomicWriteAsync, same rule.)
 		/// </summary>
 		internal static async Task WriteCacheFileAsync(string path, byte[] data, CancellationToken ct)
 		{
@@ -2877,7 +2877,7 @@ namespace Anvil.Services
 				}
 				catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && File.Exists(path))
 				{
-					// Another writer landed this file first and it's open (the page reading it) — keep theirs.
+					// Another writer landed this file first and it's open (the page reading it) - keep theirs.
 				}
 			}
 			finally
@@ -2892,16 +2892,16 @@ namespace Anvil.Services
 
 		/// <summary>
 		/// Reads a gzip-wrapped archive volume from <paramref name="body"/> and returns its base tilt as soon as the
-		/// bytes so far gunzip to a COMPLETE one — the caller then drops the rest of the download. At end of stream
+		/// bytes so far gunzip to a COMPLETE one - the caller then drops the rest of the download. At end of stream
 		/// with no complete tilt it returns the whole compressed file instead, for the unchanged full-download path.
 		/// Each chunk goes through <paramref name="charge"/> (the byte meter and the Dev speed cap).
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ ONE INFLATER PER VOLUME, fed as the bytes arrive (<see cref="GzFeed"/> → <see cref="InflateAsync"/>): each
-		/// check only WALKS what is already unzipped. It used to re-gunzip the whole prefix from byte 0 at every check — ~2.3×
-		/// the needed inflate, and the download stood still 0.4–0.7 s per volume waiting on it (perf audit issue 7, measured
+		/// Important: ONE INFLATER PER VOLUME, fed as the bytes arrive (<see cref="GzFeed"/> -> <see cref="InflateAsync"/>): each
+		/// check only WALKS what is already unzipped. It used to re-gunzip the whole prefix from byte 0 at every check - ~2.3x
+		/// the needed inflate, and the download stood still 0.4-0.7 s per volume waiting on it (perf audit issue 7, measured
 		/// 2026-10-13). A check first waits for the inflater to drain what was fed (<see cref="GzFeed.WhenStarvedAsync"/>), so
-		/// it sees exactly the bytes so far — the same prefix the old re-gunzip saw.
+		/// it sees exactly the bytes so far - the same prefix the old re-gunzip saw.
 		/// </remarks>
 		internal static async Task<(byte[]? Tilt, byte[]? WholeGz)> StreamGzBaseTiltAsync(Stream body, string siteId,
 			Func<int, CancellationToken, Task> charge, bool urgent, CancellationToken ct)
@@ -2917,7 +2917,7 @@ namespace Anvil.Services
 			_ = InflateAsync(feed, unzipped, unzippedGate); // never faults (see InflateAsync); Complete() below always ends it
 			try
 			{
-				// ConfigureAwait(false) throughout — see ReadBodyAsync's ⚠️ (the copy below then runs off the UI thread too).
+				// ConfigureAwait(false) throughout - see ReadBodyAsync's Important: (the copy below then runs off the UI thread too).
 				while ((n = await body.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
 				{
 					RadarPerfCounters.NoteHop(); // perf.ui: a chunk that woke the UI thread
@@ -2950,8 +2950,8 @@ namespace Anvil.Services
 			}
 		}
 
-		// Unzips the feed as it arrives into `output` (held under `outputGate` while written). A cut-off or bad gzip simply ends it — the bytes
-		// before stand (as the old whole-prefix re-gunzip's did). ⚠️ Never faults: it is fire-and-forget, and an unobserved fault would reach the
+		// Unzips the feed as it arrives into `output` (held under `outputGate` while written). A cut-off or bad gzip simply ends it - the bytes
+		// before stand (as the old whole-prefix re-gunzip's did). Important: Never faults: it is fire-and-forget, and an unobserved fault would reach the
 		// app's crash hooks. Its CPU (~60 ms a volume, in small steps as chunks land) runs on pool threads, not RadarCpuWork.
 		private static async Task InflateAsync(GzFeed feed, MemoryStream output, NoPumpLock outputGate)
 		{
@@ -2984,7 +2984,7 @@ namespace Anvil.Services
 		/// <summary>
 		/// The compressed bytes of ONE streamed .gz volume, handed from the download loop to its inflater as they arrive. A
 		/// read-only stream for <see cref="System.IO.Compression.GZipStream"/>: <c>ReadAsync</c> returns what is buffered,
-		/// waits (asynchronously — no blocked thread) when nothing is, and returns 0 once <see cref="Complete"/> was called.
+		/// waits (asynchronously - no blocked thread) when nothing is, and returns 0 once <see cref="Complete"/> was called.
 		/// </summary>
 		private sealed class GzFeed : Stream
 		{
@@ -2994,7 +2994,7 @@ namespace Anvil.Services
 			private int _offset;
 			private bool _complete, _readerDone;
 			private TaskCompletionSource? _dataReady;
-			// Completed while the reader sits waiting with nothing buffered — i.e. it has unzipped everything fed so far.
+			// Completed while the reader sits waiting with nothing buffered - i.e. it has unzipped everything fed so far.
 			private TaskCompletionSource _starved = new(TaskCreationOptions.RunContinuationsAsynchronously);
 			private long _waitTicks;
 
@@ -3070,7 +3070,7 @@ namespace Anvil.Services
 			public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
 				ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
 
-			// Synchronous reads would block a thread on the download — GZipStream.ReadAsync never makes them.
+			// Synchronous reads would block a thread on the download - GZipStream.ReadAsync never makes them.
 			public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
 			public override bool CanRead => true;
 			public override bool CanSeek => false;
@@ -3084,7 +3084,7 @@ namespace Anvil.Services
 		}
 
 		// The base tilt from a (possibly truncated) unzipped prefix, only when it is COMPLETE. The LDM walker first,
-		// ALWAYS, then the uncompressed one — ExtractTilt's order (see its ⚠️ TWO WALKERS note).
+		// ALWAYS, then the uncompressed one - ExtractTilt's order (see its Important: TWO WALKERS note).
 		private static byte[]? CompleteBaseTilt(byte[] data, string siteId)
 		{
 			var ldm = TryExtractLowestTilt(data, siteId, out var ldmComplete);

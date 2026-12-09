@@ -1,11 +1,11 @@
-// --regime SITE [VOLUMES]: REGIME-AWARE POLLING, step 1 — MEASURE before building the scheduler.
+// --regime SITE [VOLUMES]: REGIME-AWARE POLLING, step 1 - MEASURE before building the scheduler.
 //
 // For the last VOLUMES complete volumes in the live CHUNKS bucket (default 3), prints per planned cut:
-//   the PLAN (Message 5 via ScanPlan: angle, SAILS/MRLE flags, azimuth rate → sweep seconds),
+//   the PLAN (Message 5 via ScanPlan: angle, SAILS/MRLE flags, azimuth rate -> sweep seconds),
 //   the REALITY (first + last radial collection time of that elevation number, from every chunk, decompressed),
-//   the GAP before it (antenna move/settle — what the plan's sweep times leave out), and
-//   the ARRIVAL (S3 LastModified of the chunk holding the cut's last radial − that radial's time) = upload latency.
-// Then a model check: predicted end = volume start + Σ planned sweeps + (cuts so far × the volume's mean gap).
+//   the GAP before it (antenna move/settle - what the plan's sweep times leave out), and
+//   the ARRIVAL (S3 LastModified of the chunk holding the cut's last radial - that radial's time) = upload latency.
+// Then a model check: predicted end = volume start + Sigma planned sweeps + (cuts so far x the volume's mean gap).
 // No live waiting: the bucket keeps recent complete volumes, so this runs in seconds against real data.
 
 using System.Buffers.Binary;
@@ -60,7 +60,7 @@ static class RegimeCheck
         Console.WriteLine($"\n-- folder {folder}: volume {vol[0].Start:yyyy-MM-dd HH:mm:ss}Z, {vol.Count} chunks " +
                           $"({vol.Count(o => o.Kind == 'E')} E)");
         var blocks = new (Obj obj, byte[]? block)[vol.Count];
-        byte[]? sHeader = null; // the S chunk's 24-byte volume header — SelectLatestSweep writes it first
+        byte[]? sHeader = null; // the S chunk's 24-byte volume header - SelectLatestSweep writes it first
         await Parallel.ForEachAsync(Enumerable.Range(0, vol.Count), new ParallelOptions { MaxDegreeOfParallelism = 8 },
             async (i, ct) =>
             {
@@ -117,8 +117,8 @@ static class RegimeCheck
             prevEnd = endR.Time;
         }
 
-        // OVERHEAD = what a cut costs beyond its planned sweep: (its end − the previous cut's end) − its plan.
-        // (The "gap" column alone over-counts: first→last radial already falls one radial short of the plan.)
+        // OVERHEAD = what a cut costs beyond its planned sweep: (its end - the previous cut's end) - its plan.
+        // (The "gap" column alone over-counts: first->last radial already falls one radial short of the plan.)
         var overheads = new List<double>();
         for (var i = 1; i < rows.Count; i++)
         {
@@ -151,15 +151,15 @@ static class RegimeCheck
                               $"landed +{(landed - vol[0].Start).TotalSeconds:0} s → {(lead >= 0 ? $"{lead:0.0} s after" : $"{-lead:0.0} s EARLY")}");
         }
 
-        // THE LIVE BUILD, REPLAYED (Level2Format.SelectLatestSweep — the app's own live selection): feed the volume's
+        // THE LIVE BUILD, REPLAYED (Level2Format.SelectLatestSweep - the app's own live selection): feed the volume's
         // chunks one at a time in sequence order, as successive polls see them, and report each chunk at which a NEW
-        // base frame (reflectivity + complete velocity) becomes servable — vs the old rule, which waited for the NEXT
+        // base frame (reflectivity + complete velocity) becomes servable - vs the old rule, which waited for the NEXT
         // cut's first chunk ("a later cut follows it") before calling the cut finished.
         if (sHeader is not null)
         {
             var ordered = blocks.Where(b => b.block is not null).OrderBy(b => b.obj.Seq)
                 .Select(b => (b.obj, block: b.block!, elev: Level2Format.ElevationOf(b.block!, icao))).ToList();
-            long? served = null; // the served frame: its scan time, or (no readable time — KTLX reads "t=?") its size
+            long? served = null; // the served frame: its scan time, or (no readable time - KTLX reads "t=?") its size
             for (var n = 1; n <= ordered.Count; n++)
             {
                 var sel = Level2Format.SelectLatestSweep(sHeader, ordered.Take(n).Select(x => (x.block, x.elev)).ToList(), icao);

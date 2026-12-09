@@ -13,7 +13,7 @@ namespace Anvil.ViewModels
 		// The radar loop ENGINE, extracted from the VM into its own collaborator class: site load, the
 		// live-frame poll, playback, the ~5-min archive refresh, the incremental reload, and past-event
 		// replay. It owns the loop lifecycle; the VM owns the bindable frame-state + presentation. Nested
-		// so it can reach the VM's private frame-state fields through `_vm` without widening them — an
+		// so it can reach the VM's private frame-state fields through `_vm` without widening them - an
 		// explicit seam (every VM touch is a `_vm.` call), not yet a fully decoupled service.
 		private sealed class RadarLoopEngine
 		{
@@ -54,7 +54,7 @@ namespace Anvil.ViewModels
 				_vm.RaisePropertyChangedFor(nameof(RadarViewModel.MaxFrameIndex));
 				_vm.RaisePropertyChangedFor(nameof(RadarViewModel.CurrentFrameTimeText));
 				_vm.RaiseRadarReadout();
-				_vm.IsInspecting = false; // no loop to inspect — drop the crosshair + marker
+				_vm.IsInspecting = false; // no loop to inspect - drop the crosshair + marker
 				if (_vm._isMapReady)
 				{
 					await _vm._mapService.ClearRadarAsync();
@@ -70,14 +70,14 @@ namespace Anvil.ViewModels
 			_vm._loadInProgress = true;
 			// Until THIS loop has actually begun (BeginRadarLoopAsync below, which bumps the JS
 			// loop token), any frame-ready is a leftover from the previous selection still draining
-			// through the worker — the JS token only drops stale frames AFTER the bump, so the gap
+			// through the worker - the JS token only drops stale frames AFTER the bump, so the gap
 			// during the keys fetch leaks them. Ignore them so they don't pollute first-frame timing
 			// or the ready count of the new session.
 			_vm._loopRenderBegun = false;
 			_vm._liveModeText = null; // forget the previous site's mode; the new site's poll re-sets it
 			_vm.ForgetLiveSchedule(); // regime-aware polling learns each site's volume period afresh
 
-			// Note: no flyTo — load the radar at the user's current view; they pan/zoom freely.
+			// Note: no flyTo - load the radar at the user's current view; they pan/zoom freely.
 			var cts = new CancellationTokenSource();
 			_vm._loopCts = cts;
 
@@ -124,7 +124,7 @@ namespace Anvil.ViewModels
 
 		/// <summary>
 		/// Hard reset of the current loop: cancels the in-flight load/playback/refresh, dumps every
-		/// frame, and reloads from scratch (re-list keys, re-decode, re-render — recovers a glitched
+		/// frame, and reloads from scratch (re-list keys, re-decode, re-render - recovers a glitched
 		/// loop without waiting for the ~5-min auto-refresh). No-op when no site is selected. Reuses
 		/// the on-disk volume cache, so it's fast; it re-renders rather than re-downloading bytes.
 		/// </summary>
@@ -140,16 +140,16 @@ namespace Anvil.ViewModels
 		}
 
 		// Speculatively downloads the loop's volumes IN FULL in the background so that switching tilts
-		// later costs no network — the tilt analogue of velocity prefetch, armed at the same moment (the
+		// later costs no network - the tilt analogue of velocity prefetch, armed at the same moment (the
 		// base loop has finished rendering, so nothing the user is watching competes with it).
 		//
 		// It prefetches whole VOLUMES rather than tilts because one download already contains every tilt;
 		// fetching per tilt would re-pull the same bytes ~9 times over. The bargain is the same one
-		// velocity prefetch makes — real cost paid speculatively — except the currency is bandwidth
+		// velocity prefetch makes - real cost paid speculatively - except the currency is bandwidth
 		// (~10-30 MB per frame beyond the ~5 MB prefix the base tilt needed), not CPU. That's why it's
 		// LIVE-LOOPS ONLY: a past-event replay can be far longer than the ~10-frame live loop, so the
 		// same policy there could pull a gigabyte for a window the user may never re-cut. Replay still
-		// supports every tilt — it just downloads on demand, and since a full download is retained as raw,
+		// supports every tilt - it just downloads on demand, and since a full download is retained as raw,
 		// only the FIRST tilt switch on a replay frame pays.
 		internal void StartTiltPrefetch()
 		{
@@ -181,15 +181,15 @@ namespace Anvil.ViewModels
 		// Applies a newly-selected elevation to the loop (see the Tilt region in RadarViewModel.cs). A tilt
 		// switch can't be served from the WebView's decoded frames the way a PRODUCT switch is: each cached
 		// .V06 holds exactly one tilt, so the new elevation is genuinely different bytes and has to come
-		// through the fetch path. That's cheap once PrefetchRawVolumesAsync has the raw volumes on disk —
-		// each frame is then a local extract with no download — and _selectedTiltAngle is already set, so
+		// through the fetch path. That's cheap once PrefetchRawVolumesAsync has the raw volumes on disk -
+		// each frame is then a local extract with no download - and _selectedTiltAngle is already set, so
 		// the fetch path just picks it up. A LOADED loop is re-cut in place (RetileLoopAsync) rather than
 		// reloaded; only a loop that isn't up yet takes the full load path.
 		internal void ReloadForTiltChange()
 		{
 			var site = _vm._selectedRadarOption?.Site;
 
-			// A loop is already up: RE-CUT IT IN PLACE (Rule 7 — never tear down a working loop). Same site,
+			// A loop is already up: RE-CUT IT IN PLACE (Rule 7 - never tear down a working loop). Same site,
 			// same volumes, same frame times and count; only the elevation bytes differ, so there is nothing
 			// to re-list and no reason to blank the map. RetileLoopAsync re-decodes each slot behind the image
 			// that's already on screen. Both modes: a replay tilt switch used to re-run the whole Load.
@@ -211,11 +211,11 @@ namespace Anvil.ViewModels
 			_ = StartRadarLoopAsync(site);
 		}
 
-		// ⚠️ RESCANS CHANGE THE FRAME LIST, so they can't be re-cut in place: SAILS / MRLE rescans exist only at the BASE
+		// Important: RESCANS CHANGE THE FRAME LIST, so they can't be re-cut in place: SAILS / MRLE rescans exist only at the BASE
 		// tilt, so leaving it drops every rescan frame (a higher tilt has one cut per volume) and returning to it adds them
-		// back. Either way the loop RELOADS (PastCast: the same window; NowCast: the site) — a re-cut would paint one
+		// back. Either way the loop RELOADS (PastCast: the same window; NowCast: the site) - a re-cut would paint one
 		// volume's higher cut under each of its rescan times. A loop with no rescans on either side re-cuts as before.
-		// ⚠️ HELD live frames (TryHoldLiveSlot) name no archive object yet, so they can't be re-cut either — the loop reloads.
+		// Important: HELD live frames (TryHoldLiveSlot) name no archive object yet, so they can't be re-cut either - the loop reloads.
 		private async Task RetileOrReloadAsync(RadarSite site, int gen)
 		{
 			var hasHeld = _vm._loadedKeys.Any(RadarFrameKey.IsHeld);
@@ -289,10 +289,10 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// The actual re-cut (run under _loopGate). Every frame has to come back through the fetch path — each
+		// The actual re-cut (run under _loopGate). Every frame has to come back through the fetch path - each
 		// cached .V06 holds exactly ONE tilt, so a different elevation is genuinely different bytes and can't
 		// be served from the WebView's decoded frames the way a PRODUCT switch is. What this avoids is the
-		// TEARDOWN: the JS keeps the frames it has (marked stale — they still render, so the map never blanks)
+		// TEARDOWN: the JS keeps the frames it has (marked stale - they still render, so the map never blanks)
 		// while each slot is re-decoded underneath, and the host keeps the keys, frame times, count and
 		// playhead it already has. It's cheap on the network once PrefetchRawVolumesAsync has the raw volumes
 		// on disk (each frame is then a local extract), and free of a bucket listing either way.
@@ -318,7 +318,7 @@ namespace Anvil.ViewModels
 			var current = Math.Clamp(_vm._currentFrameIndex, 0, count - 1);
 			_vm._firstPaintIndex = current;
 
-			// A deferred live append/update belongs to the OLD tilt — its decode is dropped by the JS token
+			// A deferred live append/update belongs to the OLD tilt - its decode is dropped by the JS token
 			// bump below, so its completion callback would never fire. Drop it; the next poll re-fetches.
 			_vm._pendingLiveAppend = null;
 			_vm._pendingLiveUpdate = null;
@@ -337,29 +337,29 @@ namespace Anvil.ViewModels
 			_vm.RaisePropertyChangedFor(nameof(RadarViewModel.RadarLoadingText));
 
 			// Mark the JS frames stale + bump the loop token (dropping any in-flight old-tilt decode). The
-			// layer and the on-screen image STAY UP — this is the whole point of the path.
+			// layer and the on-screen image STAY UP - this is the whole point of the path.
 			if (_vm._isMapReady)
 			{
 				await _vm._mapService.RetileRadarLoopAsync(count);
 			}
 
-			// The live (chunks) slot, if any, is re-cut from its own bucket — start that fetch NOW so it
+			// The live (chunks) slot, if any, is re-cut from its own bucket - start that fetch NOW so it
 			// overlaps whatever runs below.
 			var liveRefetch = _vm._hasLiveFrame ? FetchLiveFrameAsync(site, ct) : null;
 
-			// ⚠️ ON A LIVE LOOP THE PLAYHEAD IS NORMALLY ON THE LIVE SLOT (index _archiveCount) — it's the
+			// Important: ON A LIVE LOOP THE PLAYHEAD IS NORMALLY ON THE LIVE SLOT (index _archiveCount) - it's the
 			// newest frame, where a fresh load leaves you. So Rule 1 for a re-cut usually means the LIVE
 			// frame, not an archive one: re-cut it FIRST, before the archive backfill. Measured on the first
 			// build of this path (KNQA, 2026-08-17), where the live slot was applied after the whole backfill
 			// instead: the frame the user was looking at didn't repaint until 11.4 s after the click, while
-			// the ten frames they couldn't see were all re-cut ahead of it — the whole point of the re-cut,
+			// the ten frames they couldn't see were all re-cut ahead of it - the whole point of the re-cut,
 			// inverted. The archive backfill follows and fills the scrubber behind it.
 			if (current >= archiveCount && liveRefetch is not null)
 			{
 				await ApplyRetiledLiveFrameAsync(liveRefetch, ct);
 				liveRefetch = null;
 			}
-			// Otherwise the playhead is on an archive frame: that one first (prioritized — its prefix
+			// Otherwise the playhead is on an archive frame: that one first (prioritized - its prefix
 			// downloads over parallel S3 streams), and the live slot is applied after the backfill.
 			else if (current < archiveCount)
 			{
@@ -367,7 +367,7 @@ namespace Anvil.ViewModels
 
 				// Same trap as LoadLoopCoreAsync: a VCP's designed elevation table can promise tilts the
 				// volumes don't actually carry, so the chosen tilt may extract to null. Fall back to the base
-				// tilt (always present) rather than leave a loop that can't re-cut. One level deep — the base
+				// tilt (always present) rather than leave a loop that can't re-cut. One level deep - the base
 				// tilt can't fail this way.
 				if (!painted && _vm._selectedTiltAngle is { } missing && !ct.IsCancellationRequested
 					&& gen == _retileGen && ReferenceEquals(_vm._selectedRadarOption?.Site, site))
@@ -376,7 +376,7 @@ namespace Anvil.ViewModels
 					Services.RadarDiagnostics.Log("vm", "tilt.absent", ("lvl", "warn"),
 						("angle", missing), ("site", site.Id));
 					SetTiltToBase(missing);
-					// Observe the live fetch we started for the tilt that turned out not to exist — the retry
+					// Observe the live fetch we started for the tilt that turned out not to exist - the retry
 					// below starts its own. Leaving it unawaited would surface as an unobserved task exception.
 					if (liveRefetch is not null)
 					{
@@ -404,7 +404,7 @@ namespace Anvil.ViewModels
 
 			// The live-first branch above had no archive frame to probe with, so the "VCP promises a tilt no
 			// volume carries" case (see LoadLoopCoreAsync) can only show up here: NOTHING extracted. Fall back
-			// to the base tilt, same as the archive branch does from its single probe. ⚠️ The live slot has
+			// to the base tilt, same as the archive branch does from its single probe. Important: The live slot has
 			// usually been dropped by then (that tilt won't be in the chunks volume either), so the loop comes
 			// back archive-only until the next poll re-appends it.
 			if (loadedArchive == 0 && archiveCount > 0 && current >= archiveCount
@@ -431,7 +431,7 @@ namespace Anvil.ViewModels
 
 		// Re-cuts the trailing live slot at the new tilt. This deliberately BYPASSES ApplyLiveFrameAsync's
 		// newer-than gate: that gate exists to stop a stale chunks volume overriding fresh data, but here we
-		// are re-rendering a slot we already own at a new elevation, and the volume is usually the SAME one —
+		// are re-rendering a slot we already own at a new elevation, and the volume is usually the SAME one -
 		// so "not newer" is the expected case, not a reason to skip.
 		private async Task ApplyRetiledLiveFrameAsync(Task<Models.RadarVolume?> fetch, CancellationToken ct)
 		{
@@ -445,7 +445,7 @@ namespace Anvil.ViewModels
 			{
 				// The antenna hasn't reached this tilt in the in-progress volume (the documented
 				// GetLiveFrameAsync null), so there IS no live frame at this elevation yet. Drop back to the
-				// archive frames — the same state a fresh load at this tilt would have produced — and let the
+				// archive frames - the same state a fresh load at this tilt would have produced - and let the
 				// next poll append it when the cut exists. The stale JS slot beyond the new count is inert
 				// (nothing shows or measures it) and the append re-decodes over it.
 				Services.RadarDiagnostics.Log("vm", "live.apply", ("action", "retile-drop"),
@@ -461,7 +461,7 @@ namespace Anvil.ViewModels
 				_vm.RefreshSegmentReadiness();
 				_vm.RaisePropertyChangedFor(nameof(RadarViewModel.MaxFrameIndex));
 				// Re-assign through the public setter so a playhead that was ON the dropped frame clamps to the
-				// new newest AND the map is told to show it — otherwise the loop would still be displaying the
+				// new newest AND the map is told to show it - otherwise the loop would still be displaying the
 				// stale slot we just stopped counting.
 				_vm.CurrentFrameIndex = _vm._currentFrameIndex;
 				_vm.RaisePropertyChangedFor(nameof(RadarViewModel.CurrentFrameTimeText));
@@ -494,7 +494,7 @@ namespace Anvil.ViewModels
 		}
 
 		// Past mode: a site pick clears any loaded replay and highlights the new site's marker, but
-		// starts NOTHING — the user sets a window and hits Load. (Mirrors StartRadarLoopAsync's clear
+		// starts NOTHING - the user sets a window and hits Load. (Mirrors StartRadarLoopAsync's clear
 		// path but keeps the marker on the chosen site so it reads as "armed" and runs no live loop.)
 		internal async Task SelectPastSiteAsync(RadarSite? site)
 		{
@@ -519,7 +519,7 @@ namespace Anvil.ViewModels
 		/// <summary>
 		/// Loads the historical loop for the selected site over the chosen window (the Load button).
 		/// Lists the archive volumes in the window, builds the loop with the same machinery as the
-		/// live path, then starts playback — but with NO live poll and NO auto-refresh.
+		/// live path, then starts playback - but with NO live poll and NO auto-refresh.
 		/// </summary>
 		public async Task<bool> LoadSelectedPastEventAsync()
 		{
@@ -571,7 +571,7 @@ namespace Anvil.ViewModels
 			}
 
 			_vm.SetReplayReadout(caption: "Loading…", status: "Loading…");
-			// LOOP HOLDING GATE up from the first moment (it reads "Finding volumes…" until the keys are listed).
+			// LOOP HOLDING GATE up from the first moment (it reads "Finding volumes..." until the keys are listed).
 			_vm.LoopGate.Begin(site.Id, $"{site.Id} · {UnitFormat.DateFull(startUtc)} · {UnitFormat.Clock(startUtc)}–{UnitFormat.Clock(endUtc)}",
 				startUtc, (int)Math.Round((endUtc - startUtc).TotalMinutes));
 			_vm._loopCts?.Cancel();
@@ -597,15 +597,15 @@ namespace Anvil.ViewModels
 			{
 				return false;
 			}
-			_vm.MarkReplaySite(site, hasData: keys.Count > 0); // the site check IS this listing — no extra request
+			_vm.MarkReplaySite(site, hasData: keys.Count > 0); // the site check IS this listing - no extra request
 			if (keys.Count == 0)
 			{
 				_vm.SetReplayReadout(error: $"No {site.Id} data for timeframe",
 					status: $"No {site.Id} data found for {UnitFormat.DateShort(startUtc)},{UnitFormat.Clock(startUtc)}.");
 				return false;
 			}
-			// EVERY 0.5° PASS IS A FRAME: a SAILS / MRLE volume's rescans join its volume-start scan (ReplayFramePlan has
-			// the rule — every pass, trimmed around the event when over the cap; overview windows one per volume). Rescans
+			// EVERY 0.5 deg PASS IS A FRAME: a SAILS / MRLE volume's rescans join its volume-start scan (ReplayFramePlan has
+			// the rule - every pass, trimmed around the event when over the cap; overview windows one per volume). Rescans
 			// are base-tilt only, so a higher tilt keeps one frame per volume. The pass counts are an 8 KB read per volume.
 			var windowMinutes = RadarViewModel.PastEventMinutesByIndex[_vm._pastEventDurationIndex];
 			IReadOnlyDictionary<string, int> passes = new Dictionary<string, int>();
@@ -667,7 +667,7 @@ namespace Anvil.ViewModels
 			return true;
 		}
 
-		// Builds the replay loop from the given keys — the live-free counterpart of LoadLoopCoreAsync.
+		// Builds the replay loop from the given keys - the live-free counterpart of LoadLoopCoreAsync.
 		private async Task LoadPastLoopAsync(RadarSite site, IReadOnlyList<string> keys, DateTimeOffset startUtc, CancellationToken ct)
 		{
 			try
@@ -708,12 +708,12 @@ namespace Anvil.ViewModels
 				_vm._loadedNewestKey = keys[^1];
 				_vm.IsLoopReady = false;
 				_vm._currentFrameIndex = 0; // start at the beginning of the event so play moves forward
-				_vm._firstPaintIndex = 0;   // Rule 1: PastCast paints the oldest first — the fill is naturally left→right
+				_vm._firstPaintIndex = 0;   // Rule 1: PastCast paints the oldest first - the fill is naturally left->right
 				_vm.RaisePropertyChangedFor(nameof(RadarViewModel.MaxFrameIndex));
 				_vm.RaisePropertyChangedFor(nameof(RadarViewModel.CurrentFrameIndex));
 				_vm.RaisePropertyChangedFor(nameof(RadarViewModel.CurrentFrameTimeText));
 				_vm.RaisePropertyChangedFor(nameof(RadarViewModel.RadarLoadingText));
-				// The frame arrays are now THIS load's — the holding gate's counts are truthful from here.
+				// The frame arrays are now THIS load's - the holding gate's counts are truthful from here.
 				_vm.LoopGate.Arm();
 				_vm.UpdateLoopGate();
 				if (_vm._isMapReady) _ = _vm.RunLoopGateCellsAsync(ct); // the download cells fill between arrivals
@@ -724,26 +724,26 @@ namespace Anvil.ViewModels
 				}
 				_vm._loopRenderBegun = true;
 
-				// Oldest frame first (it's adopted + shown immediately) — prioritized so its prefix downloads
+				// Oldest frame first (it's adopted + shown immediately) - prioritized so its prefix downloads
 				// over parallel S3 streams (first paint), then the rest in parallel. A replay has NO live
-				// frame competing for bandwidth and can be a LOT of frames (a 3 h window ≈ 36), so its backfill
-				// runs at the higher MaxParallelReplayBackfill — measured ~2× the aggregate throughput of the
+				// frame competing for bandwidth and can be a LOT of frames (a 3 h window ~ 36), so its backfill
+				// runs at the higher MaxParallelReplayBackfill - measured ~2x the aggregate throughput of the
 				// live backfill's 6 on this link (12 was the sweet spot; 18 regressed).
 				await EnsureAndAddFrameAsync(site, keys, 0, ct, prioritized: true);
 
 				// First paint is up. Same law as the live path: arm velocity+SRV building (Rule 3) and compute
 				// the loop's one storm motion (Rules 4/5), both in parallel with the backfill. No live frame here.
-				// ⚠️ THE MOTION REFERENCE IS THE NEWEST VOLUME, NOT THE FIRST-PAINTED ONE. Replay paints
-				// OLDEST-first, and this used to be keys[0] to match — but that tracked a RENDERING concern.
+				// Important: THE MOTION REFERENCE IS THE NEWEST VOLUME, NOT THE FIRST-PAINTED ONE. Replay paints
+				// OLDEST-first, and this used to be keys[0] to match - but that tracked a RENDERING concern.
 				// The loop has exactly ONE storm motion (Rule 5), so that single volume decides SRV for the
 				// whole window, and a user framing an event naturally starts BEFORE it. Picking the oldest
 				// therefore chose the volume LEAST likely to contain storms: measured on Moore 2013, a
-				// 2 PM–5 PM window computed from the 2 PM clear-air volume returned "profile too shallow
+				// 2 PM-5 PM window computed from the 2 PM clear-air volume returned "profile too shallow
 				// (top 2.5 km)" and SRV stayed at base velocity for all three hours, including the 4 PM
-				// supercell. The same window started at 3 PM resolved 63°@34kt Bunkers R.
-				// ⚠️ Known residual: a window that ENDS after the storms depart now picks clear air, where the
+				// supercell. The same window started at 3 PM resolved 63 deg@34kt Bunkers R.
+				// Important: Known residual: a window that ENDS after the storms depart now picks clear air, where the
 				// oldest would have worked. The real fix is to retry other volumes when the motion comes back
-				// insufficient — see docs/radar/storm-motion.md §4. Newest is the better DEFAULT, not a cure.
+				// insufficient - see docs/radar/storm-motion.md section 4. Newest is the better DEFAULT, not a cure.
 				_vm._motionRefKey = RadarFrameKey.VolumeKey(keys[^1]);
 				_vm._lastVwpKey = null;
 				if (_vm._isMapReady)
@@ -764,15 +764,15 @@ namespace Anvil.ViewModels
 
 		/// <summary>
 		/// The LOOP HOLDING GATE's Cancel load: stop the replay load and KEEP the contiguous run of frames already
-		/// lit from the left (option (a), the user's call 2026-10-01) — exactly the cells the scrubber shows, so
+		/// lit from the left (option (a), the user's call 2026-10-01) - exactly the cells the scrubber shows, so
 		/// the popup's count matches what you see. The window stays marked part-loaded so Load lights up to resume.
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ ORDER: cancel the load's token FIRST, then take <c>_loopGate</c> — the load holds it until its
+		/// Important: ORDER: cancel the load's token FIRST, then take <c>_loopGate</c> - the load holds it until its
 		/// backfill unwinds, so the truncation can't race a frame still being added. Frames the page is still
 		/// decoding beyond the kept run are dropped by the remap (it bumps the page's loop token).
-		/// ⚠️ A cancel before the new loop began (still listing volumes) touches no frames: whatever was on the
-		/// map stays. The storm motion is not this load's token's — it still lands (Rule 5's one motion).
+		/// Important: A cancel before the new loop began (still listing volumes) touches no frames: whatever was on the
+		/// map stays. The storm motion is not this load's token's - it still lands (Rule 5's one motion).
 		/// </remarks>
 		internal async Task CancelPastLoadAsync()
 		{
@@ -866,8 +866,8 @@ namespace Anvil.ViewModels
 				_vm.SetReplayReadout(count: kept.ToString(System.Globalization.CultureInfo.CurrentCulture),
 					caption: "frames kept", site: site.Id,
 					status: $"Load cancelled · kept {kept} of {total} frames");
-				_vm.MarkReplayWindowLoaded();  // the overlays follow the window on the map…
-				_vm.MarkReplayIncomplete();    // …but only part of it: Load stays lit to resume
+				_vm.MarkReplayWindowLoaded();  // the overlays follow the window on the map...
+				_vm.MarkReplayIncomplete();    // ...but only part of it: Load stays lit to resume
 				_vm.LoopGate.ShowCancelled(kept, total);
 			}
 			finally
@@ -967,7 +967,7 @@ namespace Anvil.ViewModels
 
 			try
 			{
-				keys = await LiveFrameKeysAsync(site, keys, ct); // every 0.5° pass a frame; the loop length counts FRAMES
+				keys = await LiveFrameKeysAsync(site, keys, ct); // every 0.5 deg pass a frame; the loop length counts FRAMES
 			}
 			catch (OperationCanceledException)
 			{
@@ -992,7 +992,7 @@ namespace Anvil.ViewModels
 			_vm._loadedKeys = keys.ToArray();               // baseline for the next incremental refresh
 			_vm.IsLoopReady = false;
 			_vm._currentFrameIndex = _vm._frameCount - 1; // newest archive frame
-			_vm._firstPaintIndex = _vm._archiveCount - 1; // Rule 1: NowCast paints the newest first, then fills left→right
+			_vm._firstPaintIndex = _vm._archiveCount - 1; // Rule 1: NowCast paints the newest first, then fills left->right
 			_vm.RaisePropertyChangedFor(nameof(RadarViewModel.MaxFrameIndex));
 			_vm.RaisePropertyChangedFor(nameof(RadarViewModel.CurrentFrameIndex));
 			_vm.RaisePropertyChangedFor(nameof(RadarViewModel.CurrentFrameTimeText));
@@ -1003,11 +1003,11 @@ namespace Anvil.ViewModels
 				await _vm._mapService.BeginRadarLoopAsync(site, keys.Count);
 			}
 
-			// The loop (and its JS token) is now (re)started — frame-ready events from here on
+			// The loop (and its JS token) is now (re)started - frame-ready events from here on
 			// belong to this selection, so first-frame timing can trust them.
 			_vm._loopRenderBegun = true;
 
-			// Newest archive frame first (immediate display) — prioritized: its prefix downloads over several
+			// Newest archive frame first (immediate display) - prioritized: its prefix downloads over several
 			// parallel S3 streams, since it's fetched ALONE and gates first paint (a single stream is slow +
 			// variable). The backfill below stays single-stream-per-frame (it already overlaps 6 frames).
 			// The head start above already began it: let it land first, so the prefix isn't fetched twice. A failed
@@ -1030,9 +1030,9 @@ namespace Anvil.ViewModels
 
 			// A VCP's designed elevation table can promise tilts the volumes don't actually contain, so a
 			// tilt offered in the combo may have nothing behind it. Measured with tools/TiltCheck: KTLX in
-			// VCP 212 designs 17 cuts up to 19.5°, but its volumes ship 12, topping out at 6.4° — every
+			// VCP 212 designs 17 cuts up to 19.5 deg, but its volumes ship 12, topping out at 6.4 deg - every
 			// tilt above that extracts to null. (KLOT in VCP 35 designs 12 and ships all 12, so this isn't
-			// universal — we can't tell which case we're in without the whole volume, which the base tilt's
+			// universal - we can't tell which case we're in without the whole volume, which the base tilt's
 			// cheap prefix fetch never downloads.) Rather than leave the user staring at a blank loop,
 			// fall back to the base tilt, which is always present. Recursion is one level deep: the base
 			// tilt can't fail THIS way, so the retry can't re-trigger it.
@@ -1049,8 +1049,8 @@ namespace Anvil.ViewModels
 
 			// First paint is up (reflectivity). Per docs/radar-loop-flow.md, arm the loop to build COMPLETE
 			// frames and compute the motion NOW, both in PARALLEL with the backfill below:
-			//   Rule 3 — velocity+SRV build on every backfill decode (one pass per frame), not a second sweep.
-			//   Rules 4/5 — the loop's ONE storm motion, from this newest first-paint volume; SRV rides the
+			//   Rule 3 - velocity+SRV build on every backfill decode (one pass per frame), not a second sweep.
+			//   Rules 4/5 - the loop's ONE storm motion, from this newest first-paint volume; SRV rides the
 			//   same pass once it lands (velocity stand-in until then).
 			_vm._motionRefKey = RadarFrameKey.VolumeKey(keys[^1]);
 			_vm._lastVwpKey = null;
@@ -1061,15 +1061,15 @@ namespace Anvil.ViewModels
 			}
 
 			// START the live (chunks) fetch NOW so its slow ~2-3 s chunk build OVERLAPS the archive backfill
-			// below (both are independent network work — the backfill hits the archive bucket, the live path
+			// below (both are independent network work - the backfill hits the archive bucket, the live path
 			// the chunks bucket). Previously the live poll ran strictly AFTER the backfill, so the freshest
-			// frame didn't even START fetching until ~6 s in and landed ~3 s late. We only start it here — the
+			// frame didn't even START fetching until ~6 s in and landed ~3 s late. We only start it here - the
 			// state APPLY (ApplyLivePollAsync) still runs after the backfill, serially, so there's no
 			// frame-state race. The selected tilt is passed through; a tilt the antenna hasn't reached yet in
 			// the in-progress volume returns null and leaves the archive newest showing, same as always.
 			var liveFetch = FetchLiveFrameAsync(site, ct);
 
-			// Backfill the older archive frames IN PARALLEL (bounded) — each frame's cost is a full-volume AWS
+			// Backfill the older archive frames IN PARALLEL (bounded) - each frame's cost is a full-volume AWS
 			// download + bzip2 tilt extraction, so running them concurrently is the main lever for "load all
 			// back frames faster".
 			await BackfillFramesAsync(site, keys, 0, _vm._archiveCount - 1, ct);
@@ -1079,11 +1079,11 @@ namespace Anvil.ViewModels
 			await ApplyLivePollAsync(site, liveFetch, ct);
 		}
 
-		// Fetches the live (chunks) frame and, when it's newer than what's shown, applies it —
+		// Fetches the live (chunks) frame and, when it's newer than what's shown, applies it -
 		// appending a new trailing frame or updating the existing live slot in place. Records the
 		// outcome for the debug card. Best-effort: a null result just leaves the archive newest.
-		// ⚠️ The bar's activity slot shows EVERY one of these polls (Checking → Unchanged/Failed, or → Found …); the
-		// initial load's own live fetch is not one of them — it is part of "loading the loop".
+		// Important: The bar's activity slot shows EVERY one of these polls (Checking -> Unchanged/Failed, or -> Found ...); the
+		// initial load's own live fetch is not one of them - it is part of "loading the loop".
 		private async Task RefreshLiveFrameAsync(RadarSite site, CancellationToken ct)
 		{
 			_vm.BeginLiveCheck(site.Id);
@@ -1154,7 +1154,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// Starts the live (chunks) frame fetch — the slow part (~2-3 s of chunk list + downloads + bzip2).
+		// Starts the live (chunks) frame fetch - the slow part (~2-3 s of chunk list + downloads + bzip2).
 		// Split out from the apply so the INITIAL load can OVERLAP it with the archive backfill (both are
 		// independent network work) rather than running it strictly afterwards. Best-effort: records the
 		// error and returns null so the archive newest simply stays shown.
@@ -1166,7 +1166,7 @@ namespace Anvil.ViewModels
 				_vm._lastLiveError = null;
 				return await _vm._radarService.GetLiveFrameAsync(site, _vm._selectedTiltAngle, ct, progress);
 			}
-			// ⚠️ ONLY OUR token's cancel is a cancel. HttpClient's own Timeout throws TaskCanceledException too — let through,
+			// Important: ONLY OUR token's cancel is a cancel. HttpClient's own Timeout throws TaskCanceledException too - let through,
 			// it read as "site changed" and ENDED the poll loop for good (overnight run 2026-10-13: one stalled chunk list
 			// at 22:07, no live poll for 10 h). A timeout is a failed poll; the next one tries again.
 			catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -1180,9 +1180,9 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// Awaits a started live fetch and applies it (record + append/update the trailing live slot). ⚠️ The
+		// Awaits a started live fetch and applies it (record + append/update the trailing live slot). Important: The
 		// APPLY mutates frame-state (arrays, _frameCount, _currentFrameIndex, Segments), so it must run
-		// SERIALLY with the archive load — never concurrently. The initial load starts the fetch early but
+		// SERIALLY with the archive load - never concurrently. The initial load starts the fetch early but
 		// calls this only AFTER the backfill; the periodic poll runs both back-to-back.
 		private async Task ApplyLivePollAsync(RadarSite site, Task<Models.RadarVolume?> fetch, CancellationToken ct)
 		{
@@ -1196,7 +1196,7 @@ namespace Anvil.ViewModels
 		}
 
 		// Applies a live frame: updates the existing trailing live slot in place, or appends a new
-		// one — but only when strictly newer than the current live / archive newest, so a stale
+		// one - but only when strictly newer than the current live / archive newest, so a stale
 		// chunks volume can never override fresh data (the bug behind KVNX/KFDR old frames).
 		private async Task ApplyLiveFrameAsync(Models.RadarVolume live)
 		{
@@ -1209,7 +1209,7 @@ namespace Anvil.ViewModels
 					return;
 				}
 
-				// A NEWER scan: keep the one on the slot as its own frame and APPEND the new one (below) — the loop keeps
+				// A NEWER scan: keep the one on the slot as its own frame and APPEND the new one (below) - the loop keeps
 				// every scan, and the fold-in reuses held scans instead of re-fetching them. Falls through to the in-place
 				// update only when the slot can't be held (see TryHoldLiveSlot).
 				if (TryHoldLiveSlot(live))
@@ -1219,7 +1219,7 @@ namespace Anvil.ViewModels
 				}
 
 				// DEFERRED update: _liveFrame is set eagerly so a poll during the decode window still skips
-				// (dedup gate above), but the VISIBLE swap — frame time/mode and the readout — is held until the
+				// (dedup gate above), but the VISIBLE swap - frame time/mode and the readout - is held until the
 				// geometry actually lands (CompleteLiveUpdate, from OnRadarFrameReady). Swapping here flipped the
 				// timestamp ~3-6 s BEFORE the new returns decoded (the worker fetches the ~7 MB .V06 then
 				// decodes), so the time led the picture. All the readout fields read _frameTimes/_frameModes (not
@@ -1236,7 +1236,7 @@ namespace Anvil.ViewModels
 				}
 				else
 				{
-					CompleteLiveUpdate(live); // no WebView → no frame-ready will fire; swap immediately
+					CompleteLiveUpdate(live); // no WebView -> no frame-ready will fire; swap immediately
 				}
 				return;
 			}
@@ -1247,7 +1247,7 @@ namespace Anvil.ViewModels
 		// No live slot (or the old one was just HELD): append the scan as the new live slot, deferred to its decode.
 		private async Task AppendLiveFrameAsync(Models.RadarVolume live)
 		{
-			// Only append if the chunks volume is newer than the archive newest (a held scan counts — it is the newest).
+			// Only append if the chunks volume is newer than the archive newest (a held scan counts - it is the newest).
 			var archiveNewest = _vm._archiveCount > 0 && _vm._archiveCount - 1 < _vm._frameTimes.Length
 				? _vm._frameTimes[_vm._archiveCount - 1]
 				: null;
@@ -1257,7 +1257,7 @@ namespace Anvil.ViewModels
 					("reason", $"not newer than archive ({live.VolumeTime:HH:mm:ss}Z <= {an:HH:mm:ss}Z)"));
 				return;
 			}
-			// A poll during the append's decode window found the same scan again — it's already on its way.
+			// A poll during the append's decode window found the same scan again - it's already on its way.
 			if (_vm._pendingLiveAppend is { } pending && live.VolumeTime <= pending.VolumeTime)
 			{
 				Services.RadarDiagnostics.Log("vm", "live.apply", ("action", "skip"),
@@ -1266,7 +1266,7 @@ namespace Anvil.ViewModels
 			}
 
 			// DEFERRED append: kick off the decode NOW but hold the VISIBLE grow (new scrubber cell + playhead
-			// promotion + display swap) until the frame has actually decoded — CompleteLiveAppend runs from
+			// promotion + display swap) until the frame has actually decoded - CompleteLiveAppend runs from
 			// OnRadarFrameReady. Doing it up front showed an EMPTY last cell (and jumped the playhead) for the
 			// frame's ~0.5-0.8 s decode window, since the freshest frame appends AFTER the archive loop is
 			// already full. Registering the frame source + starting the decode is all that happens now; the
@@ -1280,23 +1280,23 @@ namespace Anvil.ViewModels
 			}
 			else
 			{
-				CompleteLiveAppend(live); // no WebView → no frame-ready will fire; append immediately
+				CompleteLiveAppend(live); // no WebView -> no frame-ready will fire; append immediately
 			}
 		}
 
 		// A live sweep within this of an archive volume's key stamp IS that volume's base scan (the key is the
-		// volume start, the live time the cut's first radial — equal on every volume logged, slack for safety).
+		// volume start, the live time the cut's first radial - equal on every volume logged, slack for safety).
 		// A SAILS re-scan lands minutes later, so it still counts as newer.
 		private static readonly TimeSpan SameScanSlack = TimeSpan.FromSeconds(30);
 
-		// The ONE "does the live frame earn its own slot" rule — the append guard and the archive fold-in both ask it.
+		// The ONE "does the live frame earn its own slot" rule - the append guard and the archive fold-in both ask it.
 		private static bool LiveIsNewer(DateTimeOffset live, DateTimeOffset archiveNewest) => live > archiveNewest + SameScanSlack;
 
 		// HELD LIVE FRAMES (2026-10-09). The live slot used to be overwritten by each newer scan, so the in-progress
-		// volume's earlier scans left the loop and came back ~5-10 min later as NEW archive frames — downloaded + built
+		// volume's earlier scans left the loop and came back ~5-10 min later as NEW archive frames - downloaded + built
 		// again (the SAILS cells rebuilding between polls, and a hole in the newest minutes of the loop). Instead the
 		// slot's scan is HELD: it joins the archive range (index _archiveCount, key RadarFrameKey.Held) and the new scan
-		// appends after it, so "the live slot is index _archiveCount" stays true everywhere. Its JS frame is untouched —
+		// appends after it, so "the live slot is index _archiveCount" stays true everywhere. Its JS frame is untouched -
 		// same index, same geometry. The fold-in (ReloadLoopIncrementalAsync) swaps each held frame for its archive twin
 		// WITHOUT a decode. Bounded: past MaxHeldLiveFrames (an archive outage) the slot updates in place, as before.
 		private const int MaxHeldLiveFrames = 8;
@@ -1330,7 +1330,7 @@ namespace Anvil.ViewModels
 		}
 
 		// Completes a deferred live append (see ApplyLiveFrameAsync): grows the loop by the freshest frame and
-		// promotes the display to it, in one motion — called from OnRadarFrameReady once that frame's geometry
+		// promotes the display to it, in one motion - called from OnRadarFrameReady once that frame's geometry
 		// has decoded, so the new scrubber cell appears already-filled instead of blinking through an empty
 		// state. Also used directly when there's no WebView to decode/report.
 		private void CompleteLiveAppend(Models.RadarVolume live)
@@ -1346,7 +1346,7 @@ namespace Anvil.ViewModels
 			grownModes[_vm._archiveCount] = live.ModeText;
 			_vm._frameModes = grownModes;
 			// Grow the scrubber to include the live frame's cell (keeps Segments.Count == _frameCount, so the
-			// playhead — which divides the track by Segments.Count — stays aligned). The caller
+			// playhead - which divides the track by Segments.Count - stays aligned). The caller
 			// (OnRadarFrameReady) marks this cell decoded right after, so it appears filled.
 			if (_vm.Segments.Count == _vm._archiveCount)
 			{
@@ -1355,7 +1355,7 @@ namespace Anvil.ViewModels
 			_vm._liveFrame = live;
 			_vm._hasLiveFrame = true;
 			// Follow the newest only if you were ON the newest (the frame now held, or the archive newest on a first
-			// load) — an append after a HOLD must not yank a playhead you scrubbed back, as the in-place update never did.
+			// load) - an append after a HOLD must not yank a playhead you scrubbed back, as the in-place update never did.
 			var follow = _vm._currentFrameIndex >= _vm._archiveCount - 1;
 			_vm._frameCount = _vm._archiveCount + 1;
 			if (follow) _vm._currentFrameIndex = _vm._frameCount - 1; // show the live frame as the new newest
@@ -1379,8 +1379,8 @@ namespace Anvil.ViewModels
 		}
 
 		// Completes a DEFERRED in-place live UPDATE (see ApplyLiveFrameAsync): the freshest live volume we
-		// re-decoded into the existing live slot has now landed, so publish the visible state — frame
-		// time/mode and the readout — atomically WITH the geometry, never during the ~3 s the worker spends
+		// re-decoded into the existing live slot has now landed, so publish the visible state - frame
+		// time/mode and the readout - atomically WITH the geometry, never during the ~3 s the worker spends
 		// fetching + decoding the volume. The display is already on this slot (it's the newest), so unlike
 		// CompleteLiveAppend there's no grow/promote. Also called directly when there's no WebView to decode.
 		private void CompleteLiveUpdate(Models.RadarVolume live)
@@ -1413,7 +1413,7 @@ namespace Anvil.ViewModels
 					? "null (no fresh tilt; using archive)"
 					: $"ok · {live.VolumeTime.ToUniversalTime():HH:mm:ss}Z";
 			// The decoded volume carries the scan mode regardless of whether it's fresh enough to
-			// append as a new frame — capture it so the mode shows even for a stale/offline site.
+			// append as a new frame - capture it so the mode shows even for a stale/offline site.
 			if (live?.ModeText is { } mode)
 			{
 				_vm._liveModeText = mode;
@@ -1423,7 +1423,7 @@ namespace Anvil.ViewModels
 		}
 
 		// Loads one archive frame at the current tilt and hands it to the map. Returns whether the frame
-		// actually landed — the caller uses that to detect a tilt the volume doesn't contain (see
+		// actually landed - the caller uses that to detect a tilt the volume doesn't contain (see
 		// LoadLoopCoreAsync); a false is otherwise just a skipped frame, as before.
 		private async Task<bool> EnsureAndAddFrameAsync(RadarSite site, IReadOnlyList<string> keys, int index, CancellationToken ct, bool prioritized = false)
 		{
@@ -1452,7 +1452,7 @@ namespace Anvil.ViewModels
 				}
 
 				// Every cached tilt carries the VCP's full elevation table, so the tilt choices come free
-				// with the frame we were fetching anyway — no extra request. Re-checked per frame because
+				// with the frame we were fetching anyway - no extra request. Re-checked per frame because
 				// a radar can change VCP mid-loop (precip <-> clear-air scan different tilts).
 				_vm.UpdateTiltOptions(volume.Tilts);
 
@@ -1461,7 +1461,7 @@ namespace Anvil.ViewModels
 				if (index < _vm._frameModes.Length) _vm._frameModes[index] = volume.ModeText;
 				_vm.LoopGate.NoteFrame(index, volume); // the load-time log: source, bytes, fetch time
 				_vm.UpdateLoopGate(); // the gate's "downloaded" bar counts these slots
-				_vm.RefreshSegmentFill(); // …and the dot-matrix scrubber's dots fill their download half
+				_vm.RefreshSegmentFill(); // ...and the dot-matrix scrubber's dots fill their download half
 				Services.RadarDiagnostics.RegisterFrameSource(index, "archive", FrameCacheFile(volume), volume.VolumeTime);
 				if (_vm._isMapReady)
 				{
@@ -1482,7 +1482,7 @@ namespace Anvil.ViewModels
 		}
 
 		// Drops back to the base tilt without triggering a reload (the caller is already loading).
-		// ⚠️ `absent` is the tilt that turned out not to be in the volume — it is recorded so the UI can
+		// Important: `absent` is the tilt that turned out not to be in the volume - it is recorded so the UI can
 		// SAY SO (RadarViewModel.TiltUnavailableNotice). This is the ONE seam all three fallback sites
 		// converge on, which is why the notice lives here rather than being set three times.
 		private void SetTiltToBase(float? absent = null)
@@ -1496,12 +1496,12 @@ namespace Anvil.ViewModels
 
 		// How many archive volumes to download + extract concurrently during backfill. The per-frame cost is
 		// network + bzip2 extraction. 6 for the LIVE loop: it's ~10 frames AND its backfill now overlaps the
-		// ~8-stream live-chunk fetch, so 6+8≈14 streams already fills the link (18+ measured as a regression).
+		// ~8-stream live-chunk fetch, so 6+8~14 streams already fills the link (18+ measured as a regression).
 		private const int MaxParallelBackfill = 6;
 		// Higher cap for a REPLAY backfill: no live fetch competes, and a long window is many frames (a 3 h
-		// event ≈ 36), so more parallel S3 streams cut the bulk download. 12 measured ~2× the aggregate
+		// event ~ 36), so more parallel S3 streams cut the bulk download. 12 measured ~2x the aggregate
 		// throughput of 6 on a home link; beyond ~12-14 it plateaus/regresses (single-stream S3 tail + the
-		// bzip2 extract is only ~0.3 s/frame, so download — not CPU — is what parallelism helps here).
+		// bzip2 extract is only ~0.3 s/frame, so download - not CPU - is what parallelism helps here).
 		private const int MaxParallelReplayBackfill = 12;
 
 		// Loads a run of frames [startInclusive, endExclusive) with BOUNDED PARALLELISM. The per-frame
@@ -1511,9 +1511,9 @@ namespace Anvil.ViewModels
 		// resume on the UI thread (WebView2 is UI-affine), which serializes them naturally. Runs under
 		// the caller's _loopGate, so no live poll can interleave.
 		// `skipIndex` omits one already-loaded frame from the run (the tilt re-cut paints the frame under the
-		// playhead first, then backfills the rest around it) — re-issuing it would decode it twice and
+		// playhead first, then backfills the rest around it) - re-issuing it would decode it twice and
 		// double-count it toward _readyCount.
-		// Returns how many frames actually loaded — the tilt re-cut uses it to detect a tilt the VCP promised
+		// Returns how many frames actually loaded - the tilt re-cut uses it to detect a tilt the VCP promised
 		// but no volume carries (every frame extracts to null) when it had no single-frame probe to learn it
 		// from. Existing callers ignore it.
 		private async Task<int> BackfillFramesAsync(RadarSite site, IReadOnlyList<string> keys, int startInclusive, int endExclusive, CancellationToken ct, int maxParallel = MaxParallelBackfill, int skipIndex = -1)
@@ -1580,7 +1580,7 @@ namespace Anvil.ViewModels
 		/// <summary>Called by the view when the WebView reports a loop frame finished decoding.</summary>
 		public void OnRadarFrameReady(int index, bool hasData)
 		{
-			// Drop frame-ready events that arrive before this selection's loop has begun — they're
+			// Drop frame-ready events that arrive before this selection's loop has begun - they're
 			// stale leftovers from the previous site draining through the worker (see _loopRenderBegun).
 			if (!_vm._loopRenderBegun)
 			{
@@ -1589,7 +1589,7 @@ namespace Anvil.ViewModels
 
 			// Complete a DEFERRED live append: the freshest frame we kicked off has now decoded, so grow the
 			// loop + promote the display in ONE motion (this must run BEFORE the Segments[index] access below
-			// so the new cell exists to be marked decoded → it appears filled immediately). See
+			// so the new cell exists to be marked decoded -> it appears filled immediately). See
 			// ApplyLiveFrameAsync / CompleteLiveAppend.
 			if (_vm._pendingLiveAppend is { } pendingLive && !_vm._hasLiveFrame && index == _vm._archiveCount)
 			{
@@ -1613,7 +1613,7 @@ namespace Anvil.ViewModels
 				// dealiased geometry (so a decoded cell may stay "loading" until the build reaches it), AND
 				// Rule 2's left-to-right reveal gate depends on the whole run, not just this index.
 				_vm.Segments[index].IsDecoded = true;
-				_vm.Segments[index].HasNoData = !hasData; // never fills — the holding gate counts it settled
+				_vm.Segments[index].HasNoData = !hasData; // never fills - the holding gate counts it settled
 				_vm.RefreshSegmentReadiness();
 			}
 			Services.RadarDiagnostics.FrameReady(index, hasData, _vm._readyCount, _vm._frameCount);
@@ -1712,8 +1712,8 @@ namespace Anvil.ViewModels
 						return;
 					}
 
-					// ⚠️ Same rule as the live poll: an HttpClient timeout is a TaskCanceledException, and a tick that fails
-					// any way must not end the loop — only our own token's cancel does. The next tick tries again.
+					// Important: Same rule as the live poll: an HttpClient timeout is a TaskCanceledException, and a tick that fails
+					// any way must not end the loop - only our own token's cancel does. The next tick tries again.
 					try
 					{
 						var keys = await _vm._radarService.GetRecentKeysAsync(site, _vm.LoopLength, ct);
@@ -1721,14 +1721,14 @@ namespace Anvil.ViewModels
 						{
 							Services.RadarDiagnostics.Log("vm", "refresh.archive", ("newKey", keys[^1]), ("oldKey", _vm._loadedNewestKey));
 							// Predictive prefetch: pull the new volume's .V06 to disk FIRST, OFF the loop's
-							// critical path (no _loopGate, no loop-state changes) — so the download (the slow
+							// critical path (no _loopGate, no loop-state changes) - so the download (the slow
 							// part) happens while the loop stays fully live, and the incremental fold-in below
 							// is decode-only (its EnsureCachedAsync becomes an instant disk hit). Without this,
 							// the fold ran the download while HOLDING _loopGate, stalling the live-frame poll.
 							var frames = await LiveFrameKeysAsync(site, keys, ct); // the new volume's rescans are frames too
 							var fetched = await PrefetchArchiveFramesAsync(site, frames, ct);
 							// Incrementally fold in the new volume (reuse the unchanged decoded frames, no
-							// layer teardown) instead of a full rebuild — that rebuild blanked the radar for
+							// layer teardown) instead of a full rebuild - that rebuild blanked the radar for
 							// ~1.5-6 s and flashed a stale archive frame every 5 min.
 							await ReloadLoopIncrementalAsync(site, frames, ct, fetched);
 						}
@@ -1793,17 +1793,17 @@ namespace Anvil.ViewModels
 
 				var newArchiveCount = newKeys.Count;
 
-				// The live slot survives the fold-in only while it's still STRICTLY newer than the archive newest —
+				// The live slot survives the fold-in only while it's still STRICTLY newer than the archive newest -
 				// ApplyLiveFrameAsync's append rule. The volume that lands here is usually the very one the live
 				// frame was cut from (the chunks volume finished, then reached the archive), so carrying it blindly
 				// left the last two cells the SAME scan until the next volume's first sweep completed (~2 min on a
 				// clear-air VCP, 2026-10-07). A SAILS re-scan is later than its volume's start, so it stays.
 				var oldLiveTime = _vm._liveFrame?.VolumeTime
 					?? (hadLive && oldArchiveCount < oldFrameTimes.Length ? oldFrameTimes[oldArchiveCount] : null);
-				// Is a chunks scan (the live slot, a held frame) BEYOND what the archive now holds — carried after it — or
+				// Is a chunks scan (the live slot, a held frame) BEYOND what the archive now holds - carried after it - or
 				// covered by it (HeldFrameMatch.BeyondArchive has the rule and the KTLH duplicate it prevents)? The archive
 				// newest's REAL time: the prefetch's, the reused frame's, or a pass-1 key's own stamp (which IS its scan);
-				// a rescan with none is unknown — then the live schedule's volume starts decide.
+				// a rescan with none is unknown - then the live schedule's volume starts decide.
 				var newestKnown = fetched.TryGetValue(newKeys[^1], out var newestVolume) ? newestVolume.VolumeTime
 					: oldIndexByKey.TryGetValue(newKeys[^1], out var newestOld) && newestOld < oldFrameTimes.Length ? oldFrameTimes[newestOld]
 					: RadarFrameKey.Pass(newKeys[^1]) == 1 ? Services.Level2RadarService.ParseVolumeTime(newKeys[^1])
@@ -1833,7 +1833,7 @@ namespace Anvil.ViewModels
 				var newReady = new bool[newFrameCount];           // lit scrubber cells, reused in lockstep
 				var mapping = new List<int[]>(newFrameCount);     // [fromIndex, toIndex] reuses
 				var newIndices = new List<int>();                  // new archive slots needing decode
-				var rebind = new Dictionary<int, Models.RadarVolume>(); // new index → the archive volume a reused chunks scan IS
+				var rebind = new Dictionary<int, Models.RadarVolume>(); // new index -> the archive volume a reused chunks scan IS
 
 				void Reuse(int from, int to)
 				{
@@ -1855,8 +1855,8 @@ namespace Anvil.ViewModels
 					}
 				}
 
-				// The new archive frames that ARE scans already on screen — the held frames, and a live slot this fold-in
-				// retires — take that picture with NO download and NO decode (matched by real scan time; only decoded
+				// The new archive frames that ARE scans already on screen - the held frames, and a live slot this fold-in
+				// retires - take that picture with NO download and NO decode (matched by real scan time; only decoded
 				// pictures qualify). The page re-points each at its archive file (rebind), so a later upgrade (dual-pol,
 				// a product switch) reads a file that stays, not the pruned live one. Unmatched frames decode as before.
 				var candidates = held.Where(h => !carriedHeld.Contains(h) && h.Index < oldReady.Length && oldReady[h.Index]).ToList();
@@ -1883,7 +1883,7 @@ namespace Anvil.ViewModels
 					Reuse(carriedHeld[k].Index, newArchiveCount + k);
 				}
 
-				// The live (chunks) frame persists across an archive reload — carry it to the new top.
+				// The live (chunks) frame persists across an archive reload - carry it to the new top.
 				if (carryLive && oldArchiveCount < oldFrameTimes.Length)
 				{
 					Reuse(oldArchiveCount, archiveTotal);
@@ -1910,12 +1910,12 @@ namespace Anvil.ViewModels
 				// loop stays "ready" (scrubber/playback uninterrupted). _readyCount = reused count;
 				// the new frames bring it back up to newFrameCount as they decode.
 				_vm._loadedKeys = newKeys.Concat(carriedHeld.Select(h => oldKeys[h.Index])).ToArray();
-				_vm._loadedNewestKey = RadarFrameKey.VolumeKey(newKeys[^1]); // the archive's newest — never a held key
+				_vm._loadedNewestKey = RadarFrameKey.VolumeKey(newKeys[^1]); // the archive's newest - never a held key
 				_vm._archiveCount = archiveTotal;
 				_vm._frameCount = newFrameCount;
 				if (_vm._pendingLiveAppend is not null)
 				{
-					// The remap below bumps the page's loop token, which DROPS that append's decode — its frame-ready will
+					// The remap below bumps the page's loop token, which DROPS that append's decode - its frame-ready will
 					// never come. Forget it so the next poll re-appends the scan (AppendLiveFrameAsync skips a pending one).
 					_vm._pendingLiveAppend = null;
 					_vm.AnnounceLiveDropped();
@@ -1942,7 +1942,7 @@ namespace Anvil.ViewModels
 					("frames", newFrameCount), ("newest", newKeys[^1]), ("liveRetired", hadLive && !carryLive),
 					("held", held.Count), ("heldReused", matched.Count), ("heldCarried", carriedHeld.Count));
 				// Reused frames were reindexed in place (no re-decode), so RegisterFrameSource never fired
-				// for them — re-map the diagnostics records in lockstep so the report's per-frame table and
+				// for them - re-map the diagnostics records in lockstep so the report's per-frame table and
 				// whole-loop-age stat track the slid window instead of showing the load-time frames forever.
 				Services.RadarDiagnostics.Reindex(mapping);
 				foreach (var (index, volume) in rebind)
@@ -1959,9 +1959,9 @@ namespace Anvil.ViewModels
 					// Target the desired frame: if undecoded (a just-arrived newest), JS records it as
 					// pending and keeps the current frame on screen until it decodes (no blank).
 					await _vm._mapService.ShowRadarFrameAsync(_vm._currentFrameIndex);
-					// Live loop advanced → track the motion to the new newest (Rule 5: still ONE per loop,
+					// Live loop advanced -> track the motion to the new newest (Rule 5: still ONE per loop,
 					// just following "now"). gateToDoppler: on the periodic reload, only RECOMPUTE while SRV/
-					// velocity is actually in view — browsing reflectivity keeps the pre-warmed motion and skips
+					// velocity is actually in view - browsing reflectivity keeps the pre-warmed motion and skips
 					// the per-reload whole-loop SRV re-warm (the churn). First paint already computed it eagerly.
 					_vm._motionRefKey = RadarFrameKey.VolumeKey(newKeys[^1]);
 					_vm.RequestAutoStormMotion(gateToDoppler: true);
@@ -1985,7 +1985,7 @@ namespace Anvil.ViewModels
 		}
 
 		// Predictive prefetch: warm the on-disk .V06 cache for the volumes a reload is about to fold in,
-		// WITHOUT _loopGate and WITHOUT touching loop state — so the download happens with the loop fully
+		// WITHOUT _loopGate and WITHOUT touching loop state - so the download happens with the loop fully
 		// live, and the subsequent ReloadLoopIncrementalAsync only decodes (EnsureCachedAsync then returns
 		// the already-cached file instantly). Bounded parallelism like the backfill; already-cached keys
 		// are a cheap File.Exists no-op inside EnsureCachedAsync, and every failure is per-frame + non-fatal
@@ -2037,8 +2037,8 @@ namespace Anvil.ViewModels
 			return times;
 		}
 
-		// NowCast's frame list: every 0.5° pass of the recent volumes (SAILS / MRLE rescans are frames), and the loop length
-		// is a FRAME count — the newest N scans, the span shrinking as the radar scans faster (AWIPS's frame count). A
+		// NowCast's frame list: every 0.5 deg pass of the recent volumes (SAILS / MRLE rescans are frames), and the loop length
+		// is a FRAME count - the newest N scans, the span shrinking as the radar scans faster (AWIPS's frame count). A
 		// higher tilt has one cut per volume, so it keeps the volume keys. The counts are an 8 KB read per new volume.
 		private async Task<IReadOnlyList<string>> LiveFrameKeysAsync(RadarSite site, IReadOnlyList<string> volumeKeys, CancellationToken ct)
 		{
@@ -2056,7 +2056,7 @@ namespace Anvil.ViewModels
 		}
 
 		// Pulls the freshest chunks-bucket frame and (when newer) updates the trailing live slot
-		// in place — or appends one if the loop didn't have a live frame yet — keeping the newest
+		// in place - or appends one if the loop didn't have a live frame yet - keeping the newest
 		// frame ~1-2 min old between the slower (~5 min) archive reloads. Polls fast until the
 		// first live frame lands (LiveFrameRetrySeconds), then settles to LiveFrameRefreshSeconds.
 		private async Task RunLiveFrameRefreshAsync(RadarSite site, CancellationToken ct)
@@ -2069,8 +2069,8 @@ namespace Anvil.ViewModels
 					// REGIME-AWARE (AppSettings.RegimeAwarePolling, docs/regime-aware-polling.md): wait until the next
 					// frame of the watched tilt should be in the bucket, per the live volume's own plan. It re-plans from
 					// NOW after every poll, so its wait is already relative to the last poll.
-					// ⚠️ NOT gated on _hasLiveFrame: an archive reload that catches up to the live frame RETIRES the slot
-					// (liveRetired), and gating here dropped the next frame onto the blind 20 s retry — ~10 s late on about
+					// Important: NOT gated on _hasLiveFrame: an archive reload that catches up to the live frame RETIRES the slot
+					// (liveRetired), and gating here dropped the next frame onto the blind 20 s retry - ~10 s late on about
 					// one frame in five (live-poll-timing.jsonl, 2026-10-08). The plan is still valid without a live slot.
 					if (_vm.PlanNextLiveCheck(site.Id, DateTimeOffset.UtcNow) is { } planned)
 					{
@@ -2079,8 +2079,8 @@ namespace Anvil.ViewModels
 					else
 					{
 						var interval = _vm._hasLiveFrame || _vm._pendingLiveAppend is not null ? _vm.RefreshIntervalSeconds : RadarViewModel.LiveFrameRetrySeconds;
-						// Schedule relative to the LAST poll, whoever ran it — an archive reload runs its
-						// own inline live poll (LoadLoopCoreAsync → RefreshLiveFrameAsync), so anchoring on
+						// Schedule relative to the LAST poll, whoever ran it - an archive reload runs its
+						// own inline live poll (LoadLoopCoreAsync -> RefreshLiveFrameAsync), so anchoring on
 						// _lastLivePollAt pushes this timer out instead of double-fetching ~3s later.
 						var sinceLast = _vm._lastLivePollAt is { } last ? (DateTimeOffset.Now - last).TotalSeconds : interval;
 						wait = Math.Max(1.0, interval - sinceLast);
@@ -2097,7 +2097,7 @@ namespace Anvil.ViewModels
 					}
 
 					// If a poll snuck in during our wait (e.g. a reload's inline poll), don't double
-					// up — loop to recompute the next deadline from that poll instead.
+					// up - loop to recompute the next deadline from that poll instead.
 					if (_vm._lastLivePollAt != pollBeforeWait)
 					{
 						continue;
@@ -2112,7 +2112,7 @@ namespace Anvil.ViewModels
 							await RefreshLiveFrameAsync(site, ct);
 						}
 					}
-					// ⚠️ A poll that FAILS must never end the loop — nothing restarts it (the bar sat on "Next check in 0:00"
+					// Important: A poll that FAILS must never end the loop - nothing restarts it (the bar sat on "Next check in 0:00"
 					// all night). Only our own token's cancel leaves; anything else is logged and the next poll runs.
 					catch (Exception ex) when (!ct.IsCancellationRequested)
 					{

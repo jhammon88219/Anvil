@@ -9,13 +9,13 @@ namespace Anvil.Services
 	/// One source of a vertical wind profile for the Bunkers storm-motion calculation.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ CONTRACT: <see cref="TryGetAsync"/> returns null for "no data" and NEVER throws for it. A provider
-	/// that cannot answer is an ordinary outcome — the chain moves on. Only genuinely exceptional conditions
+	/// Important: CONTRACT: <see cref="TryGetAsync"/> returns null for "no data" and NEVER throws for it. A provider
+	/// that cannot answer is an ordinary outcome - the chain moves on. Only genuinely exceptional conditions
 	/// (cancellation) may propagate.
 	///
 	/// <para>The wind profile is an ENVIRONMENTAL field. It does not have to come from the same pipe as the
 	/// reflectivity being rendered, which is why a Level II app can legitimately take its hodograph from a
-	/// Level III product or a model sounding (doc 01 §5).</para>
+	/// Level III product or a model sounding (doc 01 section 5).</para>
 	/// </remarks>
 	public interface IWindProfileProvider
 	{

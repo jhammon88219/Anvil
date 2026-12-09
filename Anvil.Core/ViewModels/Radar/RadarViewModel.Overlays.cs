@@ -5,15 +5,15 @@ using System.Threading.Tasks;
 namespace Anvil.ViewModels
 {
 	// RadarViewModel (partial): the inspector (read the value under the cursor).
-	// ⚠️ The color-scale LEGEND is not here and is not on this VM at all — it is per PANE now
-	// (RadarPaneViewModel.Ramp → Primitives/ProductColorRamp in the notch), fed by the ONE whole-table
+	// Important: The color-scale LEGEND is not here and is not on this VM at all - it is per PANE now
+	// (RadarPaneViewModel.Ramp -> Primitives/ProductColorRamp in the notch), fed by the ONE whole-table
 	// `radarRamps` push. A global CurrentRamp/RampTitle/RampMin|Mid|MaxText set used to live here for the
 	// deleted Color Scale tool window, fed by a SECOND per-product `radarRamp` push; both are gone.
 	public sealed partial class RadarViewModel
 	{
-		// ── Inspector ("read the value under the cursor", RadarScope-style) ────────────────────────────
+		// -- Inspector ("read the value under the cursor", RadarScope-style) ----------------------------
 		// Inspect is a GLOBAL instrument: one armed cursor mode over the whole map, not a per-pane toggle.
-		// The VALUE, though, is per pane — at one lat/lon each pane reads its OWN product's grid, so four
+		// The VALUE, though, is per pane - at one lat/lon each pane reads its OWN product's grid, so four
 		// panes give four readings of the same point, each ticking on its own notch ramp. That is the whole
 		// point of it in multi-pane: four numbers for one gate, read across the four notches.
 		// The value tooltip itself is drawn in the WebView next to the cursor (instant, no host round-trip
@@ -44,11 +44,11 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ── Range ruler ("how far is that, and how much coverage is left past it") ────────────────────
+		// -- Range ruler ("how far is that, and how much coverage is left past it") --------------------
 		// The second armed instrument over the same map, and deliberately shaped like the first: ONE global
 		// mode, no per-pane copy, not persisted. What it measures is geographic, so every pane draws the
 		// spoke; only the handles you grab are on the primary.
-		// ⚠️ NOT PERSISTED, and not replayed in OnMapsReadyAsync — like Inspect, and unlike ShowTdwrs. It is
+		// Important: NOT PERSISTED, and not replayed in OnMapsReadyAsync - like Inspect, and unlike ShowTdwrs. It is
 		// a gesture you make while reading a loop, so launching into an armed ruler with no radar up would
 		// read as the app having left something switched on.
 		private bool _isRangeRulerOn;
@@ -71,8 +71,8 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ── Range ruler ANCHOR (site, or the user's location) ──────────────────────────────────────────
-		// The anchor is a PREFERENCE (persisted, Settings → Radar), unlike the armed mode above. The location
+		// -- Range ruler ANCHOR (site, or the user's location) ------------------------------------------
+		// The anchor is a PREFERENCE (persisted, Settings -> Radar), unlike the armed mode above. The location
 		// itself belongs to MarkersViewModel; MapViewModel forwards every change of it to SetRulerLocation, so
 		// this VM holds only a copy of the point and never reaches into Markers.
 
@@ -98,8 +98,8 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ── SCRUBBER STYLE (Settings → Radar Console) ──────────────────────────────────────────────────────
-		// Which scrubber the bar's console draws: classic cells, the dot matrix or the hatch. A preference only — both read the
+		// -- SCRUBBER STYLE (Settings -> Radar Console) ------------------------------------------------------
+		// Which scrubber the bar's console draws: classic cells, the dot matrix or the hatch. A preference only - both read the
 		// same Segments; nothing about the loop changes.
 
 		/// <summary>The scrubber picker's labels, in <see cref="Models.ScrubberStyles.All"/> order.</summary>
@@ -130,12 +130,12 @@ namespace Anvil.ViewModels
 		/// <summary>The console draws the dot-matrix scrubber.</summary>
 		public bool IsDotMatrixScrubber => ScrubberStyleIndex == 1;
 
-		/// <summary>The console draws the hatch scrubber (Primitives/HatchScrubber — the edge hatch's language).</summary>
+		/// <summary>The console draws the hatch scrubber (Primitives/HatchScrubber - the edge hatch's language).</summary>
 		public bool IsHatchScrubber => ScrubberStyleIndex == 2;
 
 		private HatchScrubberLookViewModel? _hatchLook;
 
-		/// <summary>The hatch scrubber's own colour / spacing / weight / opacity (Settings → Radar Console), apart from the edge's.</summary>
+		/// <summary>The hatch scrubber's own colour / spacing / weight / opacity (Settings -> Radar Console), apart from the edge's.</summary>
 		public HatchScrubberLookViewModel HatchLook => _hatchLook ??= new HatchScrubberLookViewModel(_settings.Settings);
 
 		/// <summary>Called by the coordinator whenever the user-location marker is placed, dragged, re-located
@@ -147,7 +147,7 @@ namespace Anvil.ViewModels
 			_ = PushRulerAnchorAsync();
 		}
 
-		// ⚠️ Pushed even when the anchor is Site: it costs one call and keeps the page's copy of the point
+		// Important: Pushed even when the anchor is Site: it costs one call and keeps the page's copy of the point
 		// current, so flipping the picker to My location later draws from the RIGHT place at once.
 		private Task PushRulerAnchorAsync()
 		{
@@ -160,8 +160,8 @@ namespace Anvil.ViewModels
 			return _mapService.SetRangeRulerAnchorAsync(wantLocation, has, _rulerLon ?? 0, _rulerLat ?? 0);
 		}
 
-		// ── Range rings: which, how they look, the outline/ruler colour ────────────────────────────────
-		// All of it lives on the RangeRings sub-VM (Settings → Radar Range Ring); this VM only constructs it and
+		// -- Range rings: which, how they look, the outline/ruler colour --------------------------------
+		// All of it lives on the RangeRings sub-VM (Settings -> Radar Range Ring); this VM only constructs it and
 		// replays it at map-ready below.
 
 		/// <summary>Replays the PERSISTED ruler/scope preferences into a freshly loaded page (the page defaults

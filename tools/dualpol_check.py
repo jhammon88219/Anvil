@@ -35,7 +35,7 @@ import numpy as np
 BUCKET = "https://unidata-nexrad-level2.s3.amazonaws.com/"
 S3NS = "{http://s3.amazonaws.com/doc/2006-03-01/}"
 MIN_DBZ = 10            # radar.js MIN_DBZ
-KDP_RHO_MIN = 0.90      # radar-decode.js kdpFromPhi constants — keep in sync
+KDP_RHO_MIN = 0.90      # radar-decode.js kdpFromPhi constants - keep in sync
 KDP_WINDOW_KM = 3.0         # LONG (light-rain) half-window ~= operational 25-gate branch
 KDP_WINDOW_SHORT_KM = 1.0   # SHORT (convective) half-window ~= operational 9-gate branch
 KDP_SHORT_DBZ = 40.0        # reflectivity at/above which the SHORT window is used

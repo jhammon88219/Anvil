@@ -11,11 +11,11 @@ namespace Anvil.ViewModels
 	// RadarViewModel (partial): the radar card presentation + next-update progress bar.
 	public sealed partial class RadarViewModel
 	{
-		// ── Polished radar card (the user-facing presentation). The monospace RadarDebugText
-		//    above feeds the collapsible "Diagnostics" expander; these are the headline values.
-		//    All recomputed together via RaiseRadarReadout (frame changes + the 1s tick). ──
+		// Polished radar card (the user-facing presentation). The monospace RadarDebugText
+		// above feeds the collapsible "Diagnostics" expander; these are the headline values.
+		// All recomputed together via RaiseRadarReadout (frame changes + the 1s tick).
 
-		/// <summary>Card header, e.g. "KVNX · Vance AFB".</summary>
+		/// <summary>Card header, e.g. "KVNX, Vance AFB".</summary>
 		public string RadarCardTitle
 		{
 			get
@@ -51,7 +51,7 @@ namespace Anvil.ViewModels
 				// Show the displayed frame's time as soon as IT is available (the newest frame
 				// loads first, ~sub-second) rather than waiting for the whole loop to decode.
 				var t = (_currentFrameIndex >= 0 && _currentFrameIndex < _frameTimes.Length) ? _frameTimes[_currentFrameIndex] : null;
-				// Replay frames need the date — "5:00 PM" is ambiguous on a historical event; a live
+				// Replay frames need the date - "5:00 PM" is ambiguous on a historical event; a live
 				// loop is obviously today, so it stays time-only.
 				if (t is { } x)
 					return IsPastEventMode
@@ -61,7 +61,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>"frame 10/10 · live" under the headline time.</summary>
+		/// <summary>"frame 10/10, live" under the headline time.</summary>
 		public string RadarFrameDetail
 		{
 			get
@@ -76,7 +76,7 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>Backfill progress while older loop frames are still decoding in the background,
-		/// e.g. "4/10 frames…" — the newest frame paints almost immediately, but the rest can
+		/// e.g. "4/10 frames..." - the newest frame paints almost immediately, but the rest can
 		/// take a few seconds, and without this the user has no sign more frames are still coming.
 		/// The "Loading" label is the row header (see RadarControls.xaml), so it's not repeated here.
 		/// Empty once the whole loop has decoded (<see cref="IsLoopReady"/>).</summary>
@@ -91,10 +91,10 @@ namespace Anvil.ViewModels
 				if (_selectedRadarOption?.Site is null) return string.Empty;
 				// Replay has no live poll to fill _liveModeText, so read the DISPLAYED frame's own mode
 				// (VCP + regime parsed from its cached tilt). Live loops normally keep the single poll
-				// value, which carries the fuller "0.5°×N · SAILS" detail across all frames — but a site
+				// value, which carries the fuller "0.5 degxN, SAILS" detail across all frames - but a site
 				// that's offline/stale (e.g. the intermittent test radar KCRI) or whose live poll hasn't
 				// landed yet never fills _liveModeText, so fall back to the displayed archive frame's own
-				// mode (the same source replay uses) before giving up to "—".
+				// mode (the same source replay uses) before giving up to "-".
 				if (IsPastEventMode)
 				{
 					return DisplayedFrameMode() ?? (_isLoopReady ? "—" : "loading…");
@@ -104,12 +104,12 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>
-		/// The VOLUME's scan strategy out of a mode string: everything before the "0.5°" sweep token —
-		/// "VCP 212 · precip · SAILS ×1 · 0.5°×2" → "VCP 212 · precip · SAILS ×1". The token is
+		/// The VOLUME's scan strategy out of a mode string: everything before the "0.5 deg" sweep token -
+		/// "VCP 212, precip, SAILS x1, 0.5 degx2" -> "VCP 212, precip, SAILS x1". The token is
 		/// dropped because it restates the SAILS count (2 sweeps = the base + 1 extra) and read as a
-		/// contradiction ("×1" vs "×2") beside it. ⚠️ The ONE cut rule: the bar's Scan readout and the Radar
-		/// Atlas's Scan mode both call it, so they can't disagree. No token (archive "VCP 212 · precip", "—",
-		/// "loading…") → the string unchanged.
+		/// contradiction ("x1" vs "x2") beside it. Important: The ONE cut rule: the bar's Scan readout and the Radar
+		/// Atlas's Scan mode both call it, so they can't disagree. No token (archive "VCP 212, precip", "-",
+		/// "loading...") -> the string unchanged.
 		/// </summary>
 		public static string ScanStrategyText(string? mode)
 		{
@@ -125,10 +125,10 @@ namespace Anvil.ViewModels
 				? _frameModes[_currentFrameIndex] : null;
 
 		// ACTIVE-ready, pushed from radar.js (radarBuildProgress activeReady[]): frame i has every visible pane's
-		// product built (SRV read as velocity while its motion is pending — what's on screen). Gates PLAYBACK's
+		// product built (SRV read as velocity while its motion is pending - what's on screen). Gates PLAYBACK's
 		// built-frontier hold (IsFrameDisplayReady), so playback never advances onto a frame a pane can't draw.
 		private bool[] _activeReady = Array.Empty<bool>();
-		// FILL-BUILT, pushed alongside (fillBuilt[]): reflectivity + velocity (+ any visible dual-pol) built — the
+		// FILL-BUILT, pushed alongside (fillBuilt[]): reflectivity + velocity (+ any visible dual-pol) built - the
 		// scrubber-fill gate (docs/radar-loop-flow.md Rule 2), independent of the active product, so browsing
 		// reflectivity never stalls on velocity you're not watching. SRV is NOT included: it rides the loop's one
 		// storm motion (loop-wide, lands last) and trails per Rule 4, so it doesn't hold the per-frame fill.
@@ -144,15 +144,15 @@ namespace Anvil.ViewModels
 			_fillBuilt = fillBuilt ?? Array.Empty<bool>();
 			_decoding = decoding ?? Array.Empty<bool>();
 			AnnounceLiveDecoding();
-			RefreshSegmentReadiness(); // → UpdateLoopGate → the loading screen's cells
+			RefreshSegmentReadiness(); // -> UpdateLoopGate -> the loading screen's cells
 		}
 
-		// Frames a page worker is decoding right now (radar.js workerJob) — only the loading screen's build cells read it.
+		// Frames a page worker is decoding right now (radar.js workerJob) - only the loading screen's build cells read it.
 		private bool[] _decoding = Array.Empty<bool>();
 
 		// Whether frame idx is fill-built (reflectivity + velocity built, per the page). A frame the array hasn't
 		// reported yet reads as NOT built: radar.js posts radarBuildProgress right after every successful decode
-		// (the pair at applyFrameResult), so the cell lights the moment its velocity is built — never
+		// (the pair at applyFrameResult), so the cell lights the moment its velocity is built - never
 		// fills-then-empties by falling back to a looser signal, and never counts a live-appended frame the array
 		// doesn't cover yet.
 		private bool IsFrameFillBuilt(int idx)
@@ -165,21 +165,21 @@ namespace Anvil.ViewModels
 		// demand (the decode builds only what's on screen), so any of them can be not-yet-built for a frame;
 		// reflectivity is always built. Missing/out-of-range progress info returns true so playback never
 		// stalls on absent data.
-		// ⚠️ MULTI-PANE: radar.js computes that array against EVERY visible pane's product, so advancing
+		// Important: MULTI-PANE: radar.js computes that array against EVERY visible pane's product, so advancing
 		// onto a frame that is blank in any pane is already excluded. The only shortcut left is the
-		// all-reflectivity case, where nothing can be unbuilt — checked across the visible panes, not just
+		// all-reflectivity case, where nothing can be unbuilt - checked across the visible panes, not just
 		// pane 1, or a quad of Ref/Vel/SRV/CC would play straight through frames three panes can't draw.
 		private bool IsFrameDisplayReady(int idx)
 		{
 			if (AllVisiblePanesAreReflectivity()) return true; // reflectivity is always built
-			if (_activeReady.Length == 0) return true;        // no progress pushed yet — don't stall
+			if (_activeReady.Length == 0) return true;        // no progress pushed yet - don't stall
 			if (idx < 0 || idx >= _activeReady.Length) return true;
 			return _activeReady[idx];
 		}
 
-		/// <summary>How old the frame ON SCREEN is — its scan START to now, e.g. "45 s ago", "1 min 40 s ago", "12 min ago",
+		/// <summary>How old the frame ON SCREEN is - its scan START to now, e.g. "45 s ago", "1 min 40 s ago", "12 min ago",
 		/// "13 yr 2 mo ago" (a replay). The user's calls (2026-10-08): SECONDS while they matter (under 10 min); counted from
-		/// the scan's START (the oldest part of the picture — never reads fresher than the data); and the frame being SHOWN,
+		/// the scan's START (the oldest part of the picture - never reads fresher than the data); and the frame being SHOWN,
 		/// so it always matches the time above it (scrubbed back to 1:30, it says how old 1:30 is). Re-raised every second
 		/// by the readout tick.</summary>
 		public string RadarAgeText => AgeReferenceTime is { } t ? $"{AgeWords(DateTimeOffset.Now - t)} ago" : "—";
@@ -204,7 +204,7 @@ namespace Anvil.ViewModels
 		}
 
 		// Renders a TimeSpan as its two largest non-zero units (yr/mo/day/hr/min). Month/year
-		// lengths are averaged (30.44 / 365.25 days) — fine for a fuzzy "ago" readout.
+		// lengths are averaged (30.44 / 365.25 days) - fine for a fuzzy "ago" readout.
 		private static string FormatAge(TimeSpan span)
 		{
 			double totalDays = span.TotalDays;
@@ -223,7 +223,7 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>
-		/// Collection time of the freshest LOADED frame — the exact instant the Selected Site readout
+		/// Collection time of the freshest LOADED frame - the exact instant the Selected Site readout
 		/// shows (null when no loop). Exposed so the Radar Atlas can report the SAME number for the
 		/// site the loop is showing, instead of a second (staler) estimate fetched from the buckets: the
 		/// live frame's real sweep time is only knowable by building the frame, which is far too expensive
@@ -232,12 +232,12 @@ namespace Anvil.ViewModels
 		public DateTimeOffset? NewestLoadedFrameTime => NewestFrameTime();
 
 		/// <summary>Raw age, in minutes, of the SAME frame <see cref="RadarAgeText"/> describes (the one on screen; null when
-		/// no frame yet). Drives the smooth fresh→stale color ramp applied to the age readout — see RadarControls.AgeBrush —
+		/// no frame yet). Drives the smooth fresh->stale color ramp applied to the age readout - see RadarControls.AgeBrush -
 		/// so the colour always agrees with the words under it.</summary>
 		public double? RadarAgeMinutes =>
 			AgeReferenceTime is { } t ? (DateTimeOffset.Now - t).TotalMinutes : null;
 
-		/// <summary>Loop coverage, e.g. "12:36 – 1:12 PM · 10 frames".</summary>
+		/// <summary>Loop coverage, e.g. "12:36 - 1:12 PM, 10 frames".</summary>
 		public string RadarLoopSpanText
 		{
 			get
@@ -245,7 +245,7 @@ namespace Anvil.ViewModels
 				if (_selectedRadarOption?.Site is null || _archiveCount == 0) return string.Empty;
 				var oldest = _frameTimes.Length > 0 ? _frameTimes[0] : null;
 				var newest = (_archiveCount - 1 < _frameTimes.Length) ? _frameTimes[_archiveCount - 1] : null;
-				static string L(DateTimeOffset? x) => x is { } v ? UnitFormat.Clock(v) : "—"; // Settings → Units
+				static string L(DateTimeOffset? x) => x is { } v ? UnitFormat.Clock(v) : "—"; // Settings -> Units
 				// Suffix the event date in replay so the time-only span isn't ambiguous on a past event.
 				var date = IsPastEventMode && newest is { } n ? $" · {UnitFormat.DateFull(n)}" : string.Empty;
 				return $"{L(oldest)} – {L(newest)} · {_frameCount} frames{date}";
@@ -257,7 +257,7 @@ namespace Anvil.ViewModels
 		{
 			get
 			{
-				// Based on the newest frame's age — available once that frame loads, no need to
+				// Based on the newest frame's age - available once that frame loads, no need to
 				// wait for the full loop. None (gray) until then.
 				if (NewestFrameTime() is not { } t) return RadarFreshness.None;
 				var mins = (DateTimeOffset.Now - t).TotalMinutes;
@@ -276,8 +276,8 @@ namespace Anvil.ViewModels
 			return live ?? arch;
 		}
 
-		// ── Next-update progress indicators (radar live frame). A 1s UI tick (RunProgressTickAsync)
-		//    re-raises these so the bars fill smoothly. Math is shared in NextUpdate. ──
+		// Next-update progress indicators (radar live frame). A 1s UI tick (RunProgressTickAsync)
+		// re-raises these so the bars fill smoothly. Math is shared in NextUpdate.
 
 		/// <summary>Progress (0-100) toward the next live-frame poll, for the Selected Site bar.</summary>
 		public double RadarNextFrameProgress => NextUpdate.ProgressOf(_livePollCycleStart, _nextLivePollAt);
@@ -288,12 +288,12 @@ namespace Anvil.ViewModels
 		// Refreshes the card properties + the diagnostics text together (frame changes, the 1 s tick, selection
 		// changes, live polls). One call so notifications can't drift out of sync.
 		//
-		// ⚠️ RAISES ONLY WHAT CHANGED. It runs every second AND on every frame step, and re-raising all fifteen made every
-		// binding re-run and the Atlas re-raise ~22 properties twice — ~1.7 ms of UI thread per call (perf.ui readoutMs,
+		// Important: RAISES ONLY WHAT CHANGED. It runs every second AND on every frame step, and re-raising all fifteen made every
+		// binding re-run and the Atlas re-raise ~22 properties twice - ~1.7 ms of UI thread per call (perf.ui readoutMs,
 		// 2026-10-12) for values that mostly hadn't moved. It still compares EVERY property every pass, so it keeps its
 		// other job: state that changes without a raise of its own (a frame's time arriving) shows within a second.
-		// ⚠️ A raise of one of these from ANYWHERE ELSE forgets its last value (OnPropertyChanged below), so the next pass
-		// re-raises it — another path can never leave a binding showing a value this cache thinks it already sent.
+		// Important: A raise of one of these from ANYWHERE ELSE forgets its last value (OnPropertyChanged below), so the next pass
+		// re-raises it - another path can never leave a binding showing a value this cache thinks it already sent.
 		// Listeners that move with the CLOCK rather than with a value (the Atlas's age tiles, the usage checkpoint) use
 		// ReadoutTicked, raised after every pass.
 		internal void RaiseRadarReadout() // internal for RadarReadoutTests
@@ -334,8 +334,8 @@ namespace Anvil.ViewModels
 		private readonly Dictionary<string, object?> _readoutRaised = new(StringComparer.Ordinal); // last value raised
 		private string? _raisingReadout; // the readout property being raised right now (not "from elsewhere")
 
-		/// <summary>After EVERY readout pass — each second while a loop is up, each frame step, each selection or live
-		/// poll — whether or not a value changed. For listeners that move with the clock: an age that should tick on.</summary>
+		/// <summary>After EVERY readout pass - each second while a loop is up, each frame step, each selection or live
+		/// poll - whether or not a value changed. For listeners that move with the clock: an age that should tick on.</summary>
 		public event EventHandler? ReadoutTicked;
 
 		// Any raise of a readout property that isn't the readout's own forgets the value it last sent (see above).
@@ -346,8 +346,8 @@ namespace Anvil.ViewModels
 			base.OnPropertyChanged(e);
 		}
 
-		/// <summary>Whether the loop is currently playing. ⚠️ The play/stop button's glyph is picked by the
-		/// view (RadarControls' <c>PlayStopGlyph</c> x:Bind function) off this bool — the VM does not carry
+		/// <summary>Whether the loop is currently playing. Important: The play/stop button's glyph is picked by the
+		/// view (RadarControls' <c>PlayStopGlyph</c> x:Bind function) off this bool - the VM does not carry
 		/// a glyph property.</summary>
 		public bool IsPlaying
 		{

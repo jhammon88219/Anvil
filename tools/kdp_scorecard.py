@@ -288,7 +288,7 @@ def main():
             print(f"{name:<26} SKIP (no co-valid gates)")
             continue
 
-        # ⚠️ A coreMAE over a handful of gates is noise, not a verdict - say so rather than printing it.
+        # Important: A coreMAE over a handful of gates is noise, not a verdict - say so rather than printing it.
         core = (f"{s['core_mae']:>8.3f}" if np.isfinite(s['core_mae']) and s['core_n'] >= MIN_CORE_GATES
                 else (f"{'n=' + str(s['core_n']):>8}" if s['core_n'] else f"{'no core':>8}"))
         line = (f"{name:<26} {s['n']:>7,} {s['bias']:>+7.3f} {s['mae']:>6.3f} "

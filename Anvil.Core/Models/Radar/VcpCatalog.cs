@@ -7,7 +7,7 @@ namespace Anvil.Models
 	public enum VcpNetwork { Wsr88d, Tdwr }
 
 	/// <summary>
-	/// The scan regime a pattern runs in — what the readout's regime word ("clear-air", "precip",
+	/// The scan regime a pattern runs in - what the readout's regime word ("clear-air", "precip",
 	/// "TDWR monitor", "TDWR hazardous") says.
 	/// </summary>
 	public enum VcpRegime { ClearAir, Precip, TdwrMonitor, TdwrHazardous }
@@ -16,15 +16,15 @@ namespace Anvil.Models
 	/// One volume coverage pattern: the number a volume reports, plus everything the app says about it.
 	/// </summary>
 	/// <param name="Number">The pattern number as Message 5 / the VOL block carries it.</param>
-	/// <param name="Retired">No longer run by any site — kept because PastCast replays the archive back to
+	/// <param name="Retired">No longer run by any site - kept because PastCast replays the archive back to
 	/// 1991, where a retired pattern is a legitimate read.</param>
 	/// <param name="Name">Short technical name ("SZ-2 severe convective").</param>
 	/// <param name="Tilts">Distinct elevation angles designed into the pattern (the tilt-picker count before
 	/// AVSET trims it). 0 = site-specific (TDWR).</param>
 	/// <param name="VolumeMinutes">Nominal full-volume time, in words ("~4.5"). A sanity band, never a
-	/// schedule — AVSET shortens precip volumes and rescans (SAILS / MRLE) lengthen them.</param>
+	/// schedule - AVSET shortens precip volumes and rescans (SAILS / MRLE) lengthen them.</param>
 	/// <param name="SailsMax">Most supplemental low-tilt scans an operator can add (0 = none).</param>
-	/// <param name="Summary">Plain-language explanation — no jargon, for the glossary's Now line.</param>
+	/// <param name="Summary">Plain-language explanation - no jargon, for the glossary's Now line.</param>
 	public sealed record VcpInfo(
 		int Number,
 		VcpNetwork Network,
@@ -36,8 +36,8 @@ namespace Anvil.Models
 		int SailsMax,
 		string Summary)
 	{
-		/// <summary>The readout's regime word. ⚠️ The Atlas tile and the glossary parse these words back out
-		/// of the mode line — rename one and grep for it.</summary>
+		/// <summary>The readout's regime word. Important: The Atlas tile and the glossary parse these words back out
+		/// of the mode line - rename one and grep for it.</summary>
 		public string RegimeLabel => Regime switch
 		{
 			VcpRegime.ClearAir => "clear-air",
@@ -48,26 +48,26 @@ namespace Anvil.Models
 	}
 
 	/// <summary>
-	/// THE list of volume coverage patterns — the one source of truth for which VCP numbers are real and what
+	/// THE list of volume coverage patterns - the one source of truth for which VCP numbers are real and what
 	/// each one means. <c>Level2Format.IsKnownVcp</c>, the mode readout's regime word, and the glossary's
 	/// scan-pattern card all read from here.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ THIS IS AN ALLOW-LIST WITH TEETH: a number missing here fails <c>IsKnownVcp</c>, which EMPTIES the
+	/// Important: THIS IS AN ALLOW-LIST WITH TEETH: a number missing here fails <c>IsKnownVcp</c>, which EMPTIES the
 	/// tilt picker and reads "VCP ?" on every site running it. That shipped twice (TDWR 80, then clear-air 34)
 	/// while the list was three scattered HashSets. <c>VcpCatalogTests.EveryDeployedVcpIsRecognised</c> guards
 	/// it. Add a new pattern HERE and nowhere else.
-	/// Sources: ROC "New VCP Paradigm" (2015), RAC 2025 VCP sheet, NCEI TDWR notes — distilled in
+	/// Sources: ROC "New VCP Paradigm" (2015), RAC 2025 VCP sheet, NCEI TDWR notes - distilled in
 	/// <c>docs/radar/NEXRAD WSR-88D VCP &amp; Scan Strategy technical reference.md</c>.
 	/// TDWR 80/90 are NOT WSR-88D patterns: the FAA's terminal radar is translated by the Supplemental
-	/// Product Generator into these two pseudo-VCPs, and only T-prefixed sites (TOKC, TDAL…) ever carry them.
+	/// Product Generator into these two pseudo-VCPs, and only T-prefixed sites (TOKC, TDAL...) ever carry them.
 	/// Their tilt angles are site-specific, hence <c>Tilts = 0</c>.
 	/// </remarks>
 	public static class VcpCatalog
 	{
 		public static IReadOnlyList<VcpInfo> All { get; } = new VcpInfo[]
 		{
-			// ── WSR-88D precipitation (operational) ─────────────────────────────────────────────────
+			// -- WSR-88D precipitation (operational) -------------------------------------------------
 			new(12, VcpNetwork.Wsr88d, VcpRegime.Precip, false, "Severe convective", 14, "~4.5", 3,
 				"Built for fast-changing severe storms: tilts packed low to the ground and the quickest full " +
 				"volume the radar can do."),
@@ -81,7 +81,7 @@ namespace Anvil.Models
 				"The everyday rain pattern: more tilts spread high into the sky, trading a little speed for a " +
 				"fuller picture of the whole storm."),
 
-			// ── WSR-88D clear air (operational) ─────────────────────────────────────────────────────
+			// -- WSR-88D clear air (operational) -----------------------------------------------------
 			new(35, VcpNetwork.Wsr88d, VcpRegime.ClearAir, false, "SZ-2 clear air", 9, "~7", 1,
 				"The modern quiet-weather pattern: nine low tilts, sensitive enough for light rain and snow, " +
 				"fast enough to catch showers forming."),
@@ -91,7 +91,7 @@ namespace Anvil.Models
 			new(34, VcpNetwork.Wsr88d, VcpRegime.ClearAir, false, "SZ-2 clear air, long pulse", 7, "~10", 1,
 				"A slow, sensitive quiet-weather pattern with better handling of distant echoes than 31."),
 
-			// ── TDWR (Terminal Doppler Weather Radar) ───────────────────────────────────────────────
+			// -- TDWR (Terminal Doppler Weather Radar) -----------------------------------------------
 			new(90, VcpNetwork.Tdwr, VcpRegime.TdwrMonitor, false, "TDWR monitor", 0, "~6", 0,
 				"An airport radar's quiet mode: one long-range sweep, then short-range tilts over the terminal " +
 				"area. It runs when no hazardous weather is near the airport."),
@@ -99,7 +99,7 @@ namespace Anvil.Models
 				"An airport radar's storm mode, switched on when rain or wind shear is near the airport. It " +
 				"re-scans its lowest tilt about once a minute to watch for microbursts."),
 
-			// ── WSR-88D retired (archive only) ──────────────────────────────────────────────────────
+			// -- WSR-88D retired (archive only) ------------------------------------------------------
 			new(11, VcpNetwork.Wsr88d, VcpRegime.Precip, true, "Severe convective (original)", 14, "~5", 0,
 				"The original severe-storm pattern, retired in the 2015 overhaul in favour of 12 and 212."),
 			new(21, VcpNetwork.Wsr88d, VcpRegime.Precip, true, "Stratiform (original)", 9, "~6", 0,
@@ -122,7 +122,7 @@ namespace Anvil.Models
 
 		public static bool IsKnown(int number) => ByNumber.ContainsKey(number);
 
-		/// <summary>Operational patterns of a regime, in catalog order — for "which ones exist" sentences.</summary>
+		/// <summary>Operational patterns of a regime, in catalog order - for "which ones exist" sentences.</summary>
 		public static IEnumerable<int> Operational(VcpRegime regime) =>
 			All.Where(v => !v.Retired && v.Regime == regime).Select(v => v.Number);
 	}

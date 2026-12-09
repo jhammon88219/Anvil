@@ -7,13 +7,13 @@ namespace Anvil.Services
 {
 	/// <summary>
 	/// REGIME-AWARE POLLING (docs/regime-aware-polling.md): when the next live frame of the watched tilt should be in the
-	/// chunks bucket, and so how long the NowCast poll waits. Pure — the live volume's own plan (<see cref="LiveScanSchedule"/>)
+	/// chunks bucket, and so how long the NowCast poll waits. Pure - the live volume's own plan (<see cref="LiveScanSchedule"/>)
 	/// in, a time out.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ The constants are MEASURED (TiltCheck -- --regime, 2026-10-07, VCP 212/215/35 at KTBW/KTLH/KBYX/KAMX/KTLX):
-	/// a cut ends at volume start + Σ planned sweeps + ~0.3 s per cut (±2 s); its chunk lands a median ~1.7 s later, the
-	/// worst seen ~9 s; the next volume starts ~9 s after the last cut. MESO-SAILS and MRLE were NOT live then — the
+	/// Important: The constants are MEASURED (TiltCheck -- --regime, 2026-10-07, VCP 212/215/35 at KTBW/KTLH/KBYX/KAMX/KTLX):
+	/// a cut ends at volume start + Sigma planned sweeps + ~0.3 s per cut (+/-2 s); its chunk lands a median ~1.7 s later, the
+	/// worst seen ~9 s; the next volume starts ~9 s after the last cut. MESO-SAILS and MRLE were NOT live then - the
 	/// retry window is what absorbs a plan that's off. Re-measure before retuning.
 	/// </remarks>
 	public static class LivePollPlanner
@@ -24,13 +24,13 @@ namespace Anvil.Services
 		public const double UploadSlack = 3;
 		/// <summary>Measured: the next volume's first radial, after the previous volume's last cut.</summary>
 		public const double VolumeGap = 9;
-		/// <summary>A frame that hasn't landed by its time: check again this often…</summary>
+		/// <summary>A frame that hasn't landed by its time: check again this often...</summary>
 		public const double RetrySeconds = 5;
-		/// <summary>…for this long past its time (worst upload seen ~9 s); beyond it the plan is off — steady checks.</summary>
+		/// <summary>...for this long past its time (worst upload seen ~9 s); beyond it the plan is off - steady checks.</summary>
 		public const double LateCap = 45;
 		/// <summary>Steady checks when there's no prediction (between volumes before a period is learned, or a plan that's off).</summary>
 		public const double TailSeconds = 15;
-		/// <summary>Never wait longer than this — a missed regime change costs at most one of these.</summary>
+		/// <summary>Never wait longer than this - a missed regime change costs at most one of these.</summary>
 		public const double MaxWait = 120;
 		public const double MinWait = 2;
 
@@ -55,13 +55,13 @@ namespace Anvil.Services
 		}
 
 		// A frame whose scan began within this of the newest scan already held IS that scan (the held time is its
-		// first radial; the plan's start is ±2 s).
+		// first radial; the plan's start is +/-2 s).
 		private const double HeldSlack = 20;
 
 		/// <summary>When the next frame of <paramref name="tilt"/> should be in the bucket (UTC), or null when it can't be
 		/// said (no plan; or the volume has no frames left and no volume <paramref name="period"/> has been learned).</summary>
-		/// <param name="period">This site's last volume start → next volume start, if seen (AVSET makes it shorter than the plan).</param>
-		/// <param name="heldScan">The newest live scan already built (its first radial) — that frame is never "next".</param>
+		/// <param name="period">This site's last volume start -> next volume start, if seen (AVSET makes it shorter than the plan).</param>
+		/// <param name="heldScan">The newest live scan already built (its first radial) - that frame is never "next".</param>
 		public static DateTimeOffset? ExpectedNext(LiveScanSchedule s, double? tilt, TimeSpan? period, DateTimeOffset? heldScan = null)
 		{
 			var frames = FrameEnds(s.Plan, tilt);
@@ -86,7 +86,7 @@ namespace Anvil.Services
 				}
 				return s.VolumeStart.AddSeconds(end + UploadSlack);
 			}
-			// This volume has nothing left for the tilt — the next volume's first frame.
+			// This volume has nothing left for the tilt - the next volume's first frame.
 			return period is { } p ? s.VolumeStart + p + TimeSpan.FromSeconds(frames[0].EndSeconds + UploadSlack) : null;
 		}
 
@@ -100,7 +100,7 @@ namespace Anvil.Services
 			return -until < LateCap ? RetrySeconds : TailSeconds;
 		}
 
-		/// <summary>A volume start → the next one, accepted only when plausible (a NEXRAD volume runs ~3.5-11 min).</summary>
+		/// <summary>A volume start -> the next one, accepted only when plausible (a NEXRAD volume runs ~3.5-11 min).</summary>
 		public static TimeSpan? Period(DateTimeOffset previousStart, DateTimeOffset nextStart)
 		{
 			var p = nextStart - previousStart;
