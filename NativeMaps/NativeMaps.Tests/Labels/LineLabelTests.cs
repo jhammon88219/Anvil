@@ -32,7 +32,7 @@ namespace NativeMaps.Tests.Labels
 			return camera;
 		}
 
-		private static readonly VisibleTile Tile = new(new TileCoord(3, 4, 4), 0);
+		private static readonly VisibleTile Tile = new(new TileCoord(3, 4, 4));
 
 		// A tile with roads given by screen points; the tile layer's extent is 512, so one tile unit is one pixel here.
 		private static TileMesh Roads(params (string Name, (int X, int Y)[] Points)[] roads)

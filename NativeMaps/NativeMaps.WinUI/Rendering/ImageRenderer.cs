@@ -15,8 +15,8 @@ namespace NativeMaps.WinUI.Rendering
 	/// drawn and kept while it is still drawn, so an animation uploads only each new frame's codes.
 	/// </summary>
 	/// <remarks>
-	/// The mesh is in world coordinates, so it is drawn with the world tile's matrix (tile 0/0/0, 1 unit across), once
-	/// for each copy of the world the view can show. GPU objects not drawn in a frame are released after it
+	/// The mesh is in world coordinates, so it is drawn with the world tile's matrix (tile 0/0/0, 1 unit across), once:
+	/// the map has one world. GPU objects not drawn in a frame are released after it
 	/// (<see cref="ReleaseUnused"/>), so a stopped animation frees its frames.
 	/// </remarks>
 	internal sealed class ImageRenderer : IDisposable
@@ -65,14 +65,14 @@ namespace NativeMaps.WinUI.Rendering
 			context.PSSetShaderResource(0, codes.View);
 			context.PSSetShaderResource(1, palette.View);
 
-			// The main copy of the world, and the copies either side when the view reaches past the antimeridian.
-			var drawConstants = new DrawConstants { Color = new Vector4(1, 1, 1, opacity) };
-			foreach (var copy in new[] { 0, -1, 1 })
+			// The image is placed in world units, so the whole world's zoom-0 tile is its frame. One world: drawn once.
+			var drawConstants = new DrawConstants
 			{
-				drawConstants.TileToClip = camera.GetTileToClip(new VisibleTile(new TileCoord(0, 0, 0), copy), 1);
-				context.UpdateSubresource(drawConstants, constants);
-				context.DrawIndexed((uint)mesh.Count, 0, 0);
-			}
+				Color = new Vector4(1, 1, 1, opacity),
+				TileToClip = camera.GetTileToClip(new VisibleTile(new TileCoord(0, 0, 0)), 1),
+			};
+			context.UpdateSubresource(drawConstants, constants);
+			context.DrawIndexed((uint)mesh.Count, 0, 0);
 			context.PSSetShaderResource(0, null!);
 			context.PSSetShaderResource(1, null!);
 		}

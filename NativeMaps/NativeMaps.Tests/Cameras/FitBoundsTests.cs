@@ -18,8 +18,7 @@ namespace NativeMaps.Tests.Cameras
 		private static (double X, double Y)[] Corners(MapCamera camera, ViewPadding padding = default, double maxZoom = double.PositiveInfinity)
 		{
 			var (center, zoom) = camera.FitBounds(SouthWest, NorthEast, padding, maxZoom);
-			camera.CenterWorld = center;
-			camera.Zoom = zoom;
+			camera.SetCenterAndZoom(center, zoom);
 			return new[] { SouthWest, NorthEast, new GeoPoint(-10, 10), new GeoPoint(10, -10) }
 				.Select(p => camera.WorldToScreen(WebMercator.ToWorld(p))).ToArray();
 		}

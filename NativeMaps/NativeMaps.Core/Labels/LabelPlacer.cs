@@ -343,7 +343,7 @@ namespace NativeMaps.Core.Labels
 		{
 			var tilesPerSide = (double)(1L << visible.Tile.Z);
 			return new WorldPoint(
-				(visible.Tile.X + visible.WorldCopy * tilesPerSide + position.X / TileMesh.Extent) / tilesPerSide,
+				(visible.Tile.X + position.X / TileMesh.Extent) / tilesPerSide,
 				(visible.Tile.Y + position.Y / TileMesh.Extent) / tilesPerSide);
 		}
 

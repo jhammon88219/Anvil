@@ -80,7 +80,7 @@ namespace NativeMaps.Tests.Labels
 			return camera;
 		}
 
-		private static readonly VisibleTile Tile = new(new TileCoord(3, 4, 4), 0);
+		private static readonly VisibleTile Tile = new(new TileCoord(3, 4, 4));
 
 		// Tile units for a screen point, given the camera above: the tile's top-left is at screen (256, 256).
 		private static Vector2 At(double screenX, double screenY) => new((float)((screenX - 256) * 8), (float)((screenY - 256) * 8));

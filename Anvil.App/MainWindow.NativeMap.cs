@@ -59,6 +59,13 @@ namespace Anvil
 		private int _nativeSourceVersion;
 		private MapCameraState? _nativeCamera;
 
+		// The one-world map's knobs (NativeMaps MapCamera), set on each load. NativeWorldFill: how much of the map's shorter
+		// side the whole world fills when zoomed all the way out (0.8 = 80 percent, a margin of backdrop round it; 0 = no
+		// limit). NativeKeepsWorldInView: the edge rule (the world can be moved round the backdrop but never hidden, and no
+		// backdrop shows past an edge once zoomed in); false turns it off, to check whether it is behind a problem.
+		private const double NativeWorldFill = 0.8;
+		private const bool NativeKeepsWorldInView = true;
+
 		// See-through water (a backdrop is on): one style per palette at the current Water tint (Settings → Appearance).
 		// A new tint empties the cache, so a slider drag builds only the palette on screen.
 		private readonly System.Collections.Generic.Dictionary<ProtomapsPalette, NativeMapStyle> _seeThroughWaterStyles = new();
@@ -107,6 +114,8 @@ namespace Anvil
 				view.MapStyle = ComposeNativeStyle();
 				view.TileFailed += OnNativeTileFailed;
 				view.Rendered += OnNativeMapDrawn;
+				view.Camera.WorldFill = NativeWorldFill;
+				view.Camera.KeepsWorldInView = NativeKeepsWorldInView;
 
 					// First load: start on the main region (CONUS). A later load (the view rebuilt) keeps the camera it had.
 				if (_nativeCamera is null)

@@ -706,7 +706,7 @@ namespace NativeMaps.WinUI.Rendering
 		private static Vector2 PatternOrigin(MapCamera camera, VisibleTile visible, float repeat)
 		{
 			var tilesPerSide = (double)(1L << visible.Tile.Z);
-			var (x, y) = HatchZoom.Phase(visible.Tile.X / tilesPerSide + visible.WorldCopy, visible.Tile.Y / tilesPerSide,
+			var (x, y) = HatchZoom.Phase(visible.Tile.X / tilesPerSide, visible.Tile.Y / tilesPerSide,
 				camera.Zoom, camera.WorldSize, repeat);
 			return new Vector2((float)x, (float)y);
 		}

@@ -451,23 +451,24 @@ namespace NativeMaps.WinUI
 			GlideTo(center, zoom, duration ?? TimeSpan.FromMilliseconds(700));
 		}
 
-		/// <summary>Glides the camera to a center and zoom over <paramref name="duration"/> (zero jumps).</summary>
+		/// <summary>
+		/// Glides the camera to a center and zoom over <paramref name="duration"/> (zero jumps). The camera's limits apply,
+		/// so a place near the world's edge ends up as near the middle of the view as the edge rule allows.
+		/// </summary>
 		public void GlideTo(WorldPoint center, double zoom, TimeSpan duration)
 		{
 			_smoothZoom.Stop();
+			// Aim at where the camera can actually settle, so the glide lands on its last frame instead of being pulled
+			// short by the limits partway through.
+			(center, zoom) = Camera.Settle(center, zoom);
 			if (duration <= TimeSpan.Zero)
 			{
 				_glide = null;
-				Camera.CenterWorld = center;
-				Camera.Zoom = zoom;
+				Camera.SetCenterAndZoom(center, zoom);
 				Invalidate();
 				return;
 			}
-			// The shorter way around the world: the camera's X wraps.
-			var from = Camera.CenterWorld;
-			var dx = center.X - from.X;
-			dx -= Math.Round(dx);
-			_glide = new Glide(from, Camera.Zoom, new WorldPoint(from.X + dx, center.Y), zoom, _clock.Elapsed, duration);
+			_glide = new Glide(Camera.CenterWorld, Camera.Zoom, center, zoom, _clock.Elapsed, duration);
 			Invalidate();
 		}
 
@@ -483,10 +484,9 @@ namespace NativeMaps.WinUI
 				return;
 			var t = Math.Clamp((now - glide.Start) / glide.Duration, 0, 1);
 			var eased = 1 - Math.Pow(1 - t, 3);
-			Camera.CenterWorld = new WorldPoint(
-				glide.From.X + (glide.To.X - glide.From.X) * eased,
-				glide.From.Y + (glide.To.Y - glide.From.Y) * eased);
-			Camera.Zoom = glide.FromZoom + (glide.ToZoom - glide.FromZoom) * eased;
+			Camera.SetCenterAndZoom(
+				new WorldPoint(glide.From.X + (glide.To.X - glide.From.X) * eased, glide.From.Y + (glide.To.Y - glide.From.Y) * eased),
+				glide.FromZoom + (glide.ToZoom - glide.FromZoom) * eased);
 			if (t < 1)
 				Invalidate();
 			else
@@ -514,12 +514,12 @@ namespace NativeMaps.WinUI
 			var pane = PaneAt(position);
 			var hidden = _hiddenLayers.GetValueOrDefault(pane);
 			position = InPane(position, pane);
-			if (!Camera.TryScreenToWorld(position.X, position.Y, out var world))
+			// The backdrop round the world has nothing on it.
+			if (!Camera.TryScreenToWorld(position.X, position.Y, out var world) || !MapCamera.IsOnWorld(world))
 				return [];
 			var style = MapStyle;
 			var zoom = Camera.Zoom;
-			// The world repeats east and west: find the point on the main copy.
-			var x = world.X - Math.Floor(world.X);
+			var x = world.X;
 			var hits = new List<FeatureHit>();
 			foreach (var (name, source) in _sources.ToList())
 			{
@@ -549,7 +549,7 @@ namespace NativeMaps.WinUI
 
 		/// <summary>
 		/// Where <paramref name="location"/> is drawn on the view, in device-independent pixels, in the primary pane (the
-		/// whole view when it is not split), on the copy of the world nearest the view's centre: for placing XAML (a popup,
+		/// whole view when it is not split): for placing XAML (a popup,
 		/// a marker) over the map. False when the location is behind the camera, as ground far below the bottom edge of a
 		/// tilted view can be. The point may lie outside the pane.
 		/// </summary>
@@ -574,9 +574,7 @@ namespace NativeMaps.WinUI
 		// The same, measured from the pane's own top-left corner (as the overlay, which covers the primary pane, is).
 		internal bool TryLocationToPanePoint(GeoPoint location, out Windows.Foundation.Point position)
 		{
-			var world = WebMercator.ToWorld(location);
-			var x = world.X + Math.Round(Camera.CenterWorld.X - world.X);
-			if (Camera.TryWorldToScreen(new WorldPoint(x, world.Y), out var screenX, out var screenY))
+			if (Camera.TryWorldToScreen(WebMercator.ToWorld(location), out var screenX, out var screenY))
 			{
 				position = new Windows.Foundation.Point(screenX, screenY);
 				return true;
@@ -587,8 +585,8 @@ namespace NativeMaps.WinUI
 
 		/// <summary>
 		/// The map location under <paramref name="position"/> (device-independent pixels on the view, read in the pane it
-		/// falls in), for dropping something where the user pointed or dragged. False when the point looks above the
-		/// horizon of a tilted view.
+		/// falls in), for dropping something where the user pointed or dragged. False when the point is on the backdrop
+		/// beside the world, or looks above the horizon of a tilted view.
 		/// </summary>
 		public bool TryPointToLocation(Windows.Foundation.Point position, out GeoPoint location) =>
 			TryPointToLocation(position, PaneAt(position), out location);
@@ -600,12 +598,12 @@ namespace NativeMaps.WinUI
 		public bool TryPointToLocation(Windows.Foundation.Point position, int pane, out GeoPoint location)
 		{
 			position = InPane(position, pane);
-			if (!Camera.TryScreenToWorld(position.X, position.Y, out var world))
+			if (!Camera.TryScreenToWorld(position.X, position.Y, out var world) || !MapCamera.IsOnWorld(world))
 			{
 				location = default;
 				return false;
 			}
-			location = WebMercator.ToGeo(new WorldPoint(world.X - Math.Floor(world.X), world.Y));
+			location = WebMercator.ToGeo(world);
 			return true;
 		}
 
@@ -667,7 +665,13 @@ namespace NativeMaps.WinUI
 					var pane = PaneAt(at);
 					var inPane = InPane(at, pane);
 					if (Camera.TryScreenToWorld(inPane.X, inPane.Y, out var over))
-						MapPointerMoved(this, new MapPointerEventArgs(at, WebMercator.ToGeo(over), pane));
+					{
+						// Onto the backdrop counts as leaving the map, so a hover highlight goes.
+						if (MapCamera.IsOnWorld(over))
+							MapPointerMoved(this, new MapPointerEventArgs(at, WebMercator.ToGeo(over), pane));
+						else
+							MapPointerExited?.Invoke(this, EventArgs.Empty);
+					}
 				}
 				return;
 			}
@@ -702,7 +706,8 @@ namespace NativeMaps.WinUI
 				_clickFrom = null;
 				var position = e.GetCurrentPoint(MapSurfaceGrid).Position;
 				var inPane = InPane(position, _dragPane);
-				if (Camera.TryScreenToWorld(inPane.X, inPane.Y, out var world))
+				// A click on the backdrop beside the world is not a click on the map.
+				if (Camera.TryScreenToWorld(inPane.X, inPane.Y, out var world) && MapCamera.IsOnWorld(world))
 					MapClicked?.Invoke(this, new MapPointerEventArgs(position, WebMercator.ToGeo(world), _dragPane));
 			}
 		}

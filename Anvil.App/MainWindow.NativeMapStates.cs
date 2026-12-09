@@ -361,26 +361,20 @@ namespace Anvil
 				NativeFitPadding, maxZoom: 16, duration: instant ? TimeSpan.Zero : null);
 		}
 
-		// The rings' box, measured the narrower way round the world, so Alaska (172E to 130W) is about 59 degrees wide
-		// and not 360: states.js's bboxOfRings, including its guard that only a span over 180 degrees can be wrapped.
+		// The rings' box, plain west-to-east. The map is one world that does not wrap, so a state across the date line
+		// (Alaska: its western Aleutians are at the world's far east edge) gets a box nearly the world's width, and framing
+		// it shows the whole state, both ends, the way the full map would (DevJohn, 2026-12-08).
 		private static (double West, double South, double East, double North) NativeRingsBox(List<double[][]> rings)
 		{
-			double minY = double.MaxValue, maxY = double.MinValue;
-			double minRaw = double.MaxValue, maxRaw = double.MinValue, minWrap = double.MaxValue, maxWrap = double.MinValue;
+			double minX = double.MaxValue, maxX = double.MinValue, minY = double.MaxValue, maxY = double.MinValue;
 			foreach (var point in rings.SelectMany(r => r))
 			{
-				var (x, y) = (point[0], point[1]);
-				minRaw = Math.Min(minRaw, x);
-				maxRaw = Math.Max(maxRaw, x);
-				var wrapped = x < 0 ? x + 360 : x;
-				minWrap = Math.Min(minWrap, wrapped);
-				maxWrap = Math.Max(maxWrap, wrapped);
-				minY = Math.Min(minY, y);
-				maxY = Math.Max(maxY, y);
+				minX = Math.Min(minX, point[0]);
+				maxX = Math.Max(maxX, point[0]);
+				minY = Math.Min(minY, point[1]);
+				maxY = Math.Max(maxY, point[1]);
 			}
-			return maxRaw - minRaw > 180 && maxWrap - minWrap < maxRaw - minRaw
-				? (minWrap, minY, maxWrap, maxY)
-				: (minRaw, minY, maxRaw, maxY);
+			return (minX, minY, maxX, maxY);
 		}
 	}
 }

@@ -126,8 +126,8 @@ namespace NativeMaps.WinUI
 			if (view._syncingCameraProperties)
 				return;
 			view._smoothZoom.Stop();
-			view.Camera.Center = new GeoPoint(view.CenterLongitude, view.CenterLatitude);
-			view.Camera.Zoom = view.Zoom;
+			// Center and zoom together, so the edge rule judges the new center at the new zoom.
+			view.Camera.SetCenterAndZoom(WebMercator.ToWorld(new GeoPoint(view.CenterLongitude, view.CenterLatitude)), view.Zoom);
 			view.Camera.Bearing = view.Bearing;
 			view.Camera.Pitch = view.Pitch;
 			view.Invalidate();

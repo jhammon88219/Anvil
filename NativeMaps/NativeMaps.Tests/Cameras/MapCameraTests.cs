@@ -170,16 +170,180 @@ namespace NativeMaps.Tests.Cameras
 			Assert.Equal(30, camera.Pitch);
 		}
 
-		[Fact]
-		public void TheCenterWrapsEastWestAndStopsAtThePoles()
+		private static readonly WorldPoint[] WorldCorners = [new(0, 0), new(1, 0), new(1, 1), new(0, 1)];
+
+		// The box round the world's four corners on screen (all of them in front of the camera).
+		private static (double MinX, double MaxX, double MinY, double MaxY) WorldOnScreen(MapCamera camera)
 		{
-			var camera = Camera(0);
+			var corners = WorldCorners.Select(camera.WorldToScreen).ToArray();
+			return (corners.Min(c => c.X), corners.Max(c => c.X), corners.Min(c => c.Y), corners.Max(c => c.Y));
+		}
+
+		private static void AssertNear(WorldPoint expected, WorldPoint actual)
+		{
+			Assert.Equal(expected.X, actual.X, 9);
+			Assert.Equal(expected.Y, actual.Y, 9);
+		}
+
+		[Fact]
+		public void ZoomingOutStopsWhereTheWorldFillsItsShareOfTheView()
+		{
+			var camera = Camera(4, 1600, 900);
+
+			camera.Zoom = -10;
+
+			// 80 percent of the shorter side (900) is 720 pixels of world.
+			Assert.Equal(720, camera.WorldSize, 6);
+			Assert.Equal(Math.Log2(720.0 / 512), camera.LowestZoom, 9);
+		}
+
+		[Fact]
+		public void TheZoomOutLimitFollowsTheViewSize()
+		{
+			var camera = Camera(4, 1600, 900);
+			camera.Zoom = -10;
+
+			camera.SetViewport(2000, 1200);
+
+			// A bigger view raises the limit, and the zoom with it.
+			Assert.Equal(0.8 * 1200, camera.WorldSize, 6);
+		}
+
+		[Fact]
+		public void WorldFillZeroLeavesOnlyMinZoom()
+		{
+			var camera = Camera(4, 1600, 900);
+			camera.WorldFill = 0;
+			camera.MinZoom = -1;
+
+			camera.Zoom = -10;
+
+			Assert.Equal(-1, camera.Zoom);
+		}
+
+		[Fact]
+		public void AWorldSmallerThanTheViewStaysWhollyInsideIt()
+		{
+			// Zoomed all the way out: 720 pixels of world in a 1600 x 900 view.
+			var camera = Camera(-10, 1600, 900);
+
+			camera.Pan(800, 450, -5000, 6000);
+
+			var (minX, maxX, minY, maxY) = WorldOnScreen(camera);
+			Assert.Equal(0, minX, 6);
+			Assert.Equal(720, maxX, 6);
+			Assert.Equal(900, maxY, 6);
+			Assert.Equal(900 - 720, minY, 6);
+		}
+
+		[Fact]
+		public void AWorldBiggerThanTheViewAlwaysCoversIt()
+		{
+			var camera = Camera(4, 800, 600);
+
+			camera.CenterWorld = new WorldPoint(-3, 5);
+
+			var (minX, _, _, maxY) = WorldOnScreen(camera);
+			Assert.Equal(0, minX, 6);
+			Assert.Equal(600, maxY, 6);
+			AssertNear(new WorldPoint(400.0 / 8192, 1 - 300.0 / 8192), camera.CenterWorld);
+		}
+
+		[Fact]
+		public void EachAxisFollowsItsOwnRule()
+		{
+			// 1200 pixels of world: narrower than the view (1600) but taller than it (900).
+			var camera = Camera(Math.Log2(1200.0 / 512), 1600, 900);
+
+			// Looking far to the north-east of the world: it is pushed into the view's left side, and down until its top
+			// edge meets the view's top.
+			camera.CenterWorld = new WorldPoint(5, -5);
+
+			var (minX, _, minY, _) = WorldOnScreen(camera);
+			Assert.Equal(0, minX, 6); // across: pushed back inside, against the left edge
+			Assert.Equal(0, minY, 6); // down: still covers the view, its top edge at the view's top
+		}
+
+		[Fact]
+		public void ZoomingOutNearAnEdgeKeepsTheWorldInView()
+		{
+			var camera = Camera(6, 1600, 900, new GeoPoint(-179, 80));
+
+			camera.ZoomAround(0, 0, -20);
+
+			var (minX, maxX, minY, maxY) = WorldOnScreen(camera);
+			Assert.Equal(camera.LowestZoom, camera.Zoom, 9);
+			Assert.InRange(minX, -1e-6, 1600);
+			Assert.InRange(maxX, 0, 1600 + 1e-6);
+			Assert.InRange(minY, -1e-6, 900);
+			Assert.InRange(maxY, 0, 900 + 1e-6);
+		}
+
+		[Theory]
+		[MemberData(nameof(Orientations))]
+		public void TheEdgeRuleHoldsTurnedAndTilted(double bearing, double pitch)
+		{
+			foreach (var zoom in new[] { 0.0, 1.2, 3.0 })
+			{
+				var camera = Camera(zoom, 1200, 800, bearing: bearing, pitch: pitch);
+				foreach (var center in new[] { new WorldPoint(-4, -4), new WorldPoint(5, 0.5), new WorldPoint(0.5, 9) })
+				{
+					camera.CenterWorld = center;
+					// A world corner behind a tilted camera has no place on screen: the rule treats that side as endless.
+					if (WorldCorners.Any(c => !camera.TryWorldToScreen(c, out _, out _)))
+						continue;
+					var (minX, maxX, minY, maxY) = WorldOnScreen(camera);
+					AssertAxis(minX, maxX, 1200);
+					AssertAxis(minY, maxY, 800);
+				}
+			}
+
+			static void AssertAxis(double min, double max, double size)
+			{
+				const double slack = 0.5;
+				if (max - min <= size)
+				{
+					Assert.InRange(min, -slack, size);
+					Assert.InRange(max, 0, size + slack);
+				}
+				else
+				{
+					Assert.True(min <= slack, $"gap of {min} px before the world");
+					Assert.True(max >= size - slack, $"gap of {size - max} px after the world");
+				}
+			}
+		}
+
+		[Fact]
+		public void TurningTheEdgeRuleOffOnlyKeepsTheCenterOnTheWorld()
+		{
+			var camera = Camera(0, 1600, 900);
+			camera.KeepsWorldInView = false;
 
 			camera.CenterWorld = new WorldPoint(1.25, -3);
-			Assert.Equal(new WorldPoint(0.25, 0), camera.CenterWorld);
 
-			camera.CenterWorld = new WorldPoint(-0.25, 7);
-			Assert.Equal(new WorldPoint(0.75, 1), camera.CenterWorld);
+			Assert.Equal(new WorldPoint(1, 0), camera.CenterWorld);
+		}
+
+		[Fact]
+		public void SettleSaysWhereTheCameraWouldEndWithoutMovingIt()
+		{
+			var camera = Camera(4, 800, 600, OklahomaCity);
+			var before = camera.CenterWorld;
+
+			var (center, zoom) = camera.Settle(new WorldPoint(-3, 5), 4);
+
+			Assert.Equal(before, camera.CenterWorld);
+			Assert.Equal(4, zoom);
+			AssertNear(new WorldPoint(400.0 / 8192, 1 - 300.0 / 8192), center);
+		}
+
+		[Fact]
+		public void OnlyTheWorldItselfIsOnTheWorld()
+		{
+			Assert.True(MapCamera.IsOnWorld(new WorldPoint(0.3, 0.9)));
+			Assert.False(MapCamera.IsOnWorld(new WorldPoint(-0.01, 0.5)));
+			Assert.False(MapCamera.IsOnWorld(new WorldPoint(0.5, 1.2)));
 		}
 
 		[Theory]
@@ -203,7 +367,6 @@ namespace NativeMaps.Tests.Cameras
 			var tiles = camera.GetVisibleTiles(0, 15);
 
 			Assert.Equal(4, tiles.Count);
-			Assert.All(tiles, t => Assert.Equal(0, t.WorldCopy));
 			Assert.All(tiles, t => Assert.Equal(3, t.Tile.Z));
 			Assert.Equal(new[] { 3, 4 }, tiles.Select(t => t.Tile.X).Distinct().Order());
 			Assert.Equal(new[] { 3, 4 }, tiles.Select(t => t.Tile.Y).Distinct().Order());
@@ -221,25 +384,24 @@ namespace NativeMaps.Tests.Cameras
 		}
 
 		[Fact]
-		public void AcrossTheAntimeridianTilesComeFromTheNeighbouringWorldCopy()
+		public void AtTheWorldsEastEdgeNoTilesComeFromBeyondIt()
 		{
 			var camera = Camera(2, 800, 400, new GeoPoint(179.9, 0));
 
 			var tiles = camera.GetVisibleTiles(0, 15);
 
-			Assert.Contains(tiles, t => t.WorldCopy == 0 && t.Tile.X == 3);
-			Assert.Contains(tiles, t => t.WorldCopy == 1 && t.Tile.X == 0);
+			Assert.Contains(tiles, t => t.Tile.X == 3);
+			Assert.DoesNotContain(tiles, t => t.Tile.X == 0);
 		}
 
 		[Fact]
-		public void ZoomedFarOutTheWorldRepeats()
+		public void ZoomedAllTheWayOutTheWorldIsDrawnOnce()
 		{
-			var camera = Camera(0, 2000, 400);
+			var camera = Camera(-5, 2000, 400);
 
 			var tiles = camera.GetVisibleTiles(0, 15);
 
-			Assert.All(tiles, t => Assert.Equal(new TileCoord(0, 0, 0), t.Tile));
-			Assert.Equal(new[] { -2, -1, 0, 1, 2 }, tiles.Select(t => t.WorldCopy).Order());
+			Assert.Equal(new[] { new VisibleTile(new TileCoord(0, 0, 0)) }, tiles);
 		}
 
 		[Fact]
@@ -266,7 +428,7 @@ namespace NativeMaps.Tests.Cameras
 			{
 				foreach (var b in tiles)
 				{
-					if (a.Equals(b) || a.WorldCopy != b.WorldCopy || a.Tile.Z >= b.Tile.Z)
+					if (a.Equals(b) || a.Tile.Z >= b.Tile.Z)
 						continue;
 					var shift = b.Tile.Z - a.Tile.Z;
 					Assert.False(b.Tile.X >> shift == a.Tile.X && b.Tile.Y >> shift == a.Tile.Y, $"{b} lies inside {a}");
@@ -282,7 +444,7 @@ namespace NativeMaps.Tests.Cameras
 					Assert.Contains(tiles, t =>
 					{
 						var n = (double)(1L << t.Tile.Z);
-						var minX = (t.Tile.X + t.WorldCopy * n) / n;
+						var minX = t.Tile.X / n;
 						var minY = t.Tile.Y / n;
 						return world.X >= minX - 1e-9 && world.X <= minX + 1 / n + 1e-9 && world.Y >= minY - 1e-9 && world.Y <= minY + 1 / n + 1e-9;
 					});
@@ -310,7 +472,7 @@ namespace NativeMaps.Tests.Cameras
 				var screenY = (1 - clip.Y / clip.W) / 2 * height;
 				Assert.InRange(clip.Z / clip.W, 0, 1);
 
-				var world = new WorldPoint((tile.Tile.X + u / 4096.0 + tile.WorldCopy * n) / n, (tile.Tile.Y + v / 4096.0) / n);
+				var world = new WorldPoint((tile.Tile.X + u / 4096.0) / n, (tile.Tile.Y + v / 4096.0) / n);
 				var (x, y) = camera.WorldToScreen(world);
 				Assert.Equal(x, screenX, 1);
 				Assert.Equal(y, screenY, 1);
@@ -323,9 +485,9 @@ namespace NativeMaps.Tests.Cameras
 			var camera = Camera(10);
 
 			// At its own zoom a tile is 512 pixels across, so one pixel is 4096 / 512 = 8 tile units.
-			Assert.Equal(8, camera.GetTileUnitsPerPixel(new VisibleTile(new TileCoord(10, 0, 0), 0), 4096), 9);
+			Assert.Equal(8, camera.GetTileUnitsPerPixel(new VisibleTile(new TileCoord(10, 0, 0)), 4096), 9);
 			// A parent tile drawn in its place is twice as big, so a pixel spans half as many of its units.
-			Assert.Equal(4, camera.GetTileUnitsPerPixel(new VisibleTile(new TileCoord(9, 0, 0), 0), 4096), 9);
+			Assert.Equal(4, camera.GetTileUnitsPerPixel(new VisibleTile(new TileCoord(9, 0, 0)), 4096), 9);
 		}
 
 		[Fact]

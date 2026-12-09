@@ -39,7 +39,8 @@ namespace NativeMaps.Core.Cameras
 		{
 			ArgumentNullException.ThrowIfNull(camera);
 			var start = _target ?? camera.Zoom;
-			_target = Math.Clamp(start + zoomDelta, camera.MinZoom, camera.MaxZoom);
+			// LowestZoom, not MinZoom: a target past the zoom-out limit could never be reached, and the glide would not end.
+			_target = Math.Clamp(start + zoomDelta, camera.LowestZoom, camera.MaxZoom);
 			_anchorX = anchorX;
 			_anchorY = anchorY;
 		}

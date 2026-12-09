@@ -20,6 +20,12 @@ namespace NativeMaps.Core.Cameras
 	/// </para>
 	/// Pixels are device-independent (DIPs); the view scales them for high-DPI screens. All maths is double precision,
 	/// relative to the view center, so it stays exact at deep zooms.
+	/// <para>
+	/// There is one world, never repeated east or west. Two rules keep it in sight (see <see cref="WorldFill"/> and
+	/// <see cref="KeepsWorldInView"/>): zoomed all the way out the world fills a set share of the view, with backdrop round
+	/// it; and on each screen axis a world smaller than the view stays wholly inside it, while a world bigger than the view
+	/// always covers it. Every change to the camera (center, zoom, rotation, tilt, view size) passes through those rules.
+	/// </para>
 	/// </remarks>
 	public sealed class MapCamera
 	{
@@ -36,11 +42,20 @@ namespace NativeMaps.Core.Cameras
 		private double _bearing;
 		private double _pitch;
 		private double _maxPitch = 60;
+		private double _worldFill = DefaultWorldFill;
+		private bool _keepsWorldInView = true;
+
+		/// <summary>The default for <see cref="WorldFill"/>: zoomed all the way out, the world fills 80 percent of the view's shorter side.</summary>
+		public const double DefaultWorldFill = 0.8;
 
 		public double ViewportWidth { get; private set; } = 1;
 
 		public double ViewportHeight { get; private set; } = 1;
 
+		/// <summary>
+		/// A floor for the zoom set by the app. The zoom-out limit actually in force is <see cref="LowestZoom"/>, which also
+		/// counts <see cref="WorldFill"/>.
+		/// </summary>
 		public double MinZoom
 		{
 			get => _minZoom;
@@ -61,11 +76,65 @@ namespace NativeMaps.Core.Cameras
 			}
 		}
 
-		/// <summary>The zoom level, kept between <see cref="MinZoom"/> and <see cref="MaxZoom"/>.</summary>
+		/// <summary>
+		/// How much of the view's shorter side the whole world fills when zoomed all the way out: 0.8 leaves a margin of
+		/// backdrop round it, 1 fits it exactly. The world is square, so the shorter side is the one that decides. 0 turns this
+		/// limit off, leaving only <see cref="MinZoom"/>. Worked out again whenever the view changes size.
+		/// </summary>
+		public double WorldFill
+		{
+			get => _worldFill;
+			set
+			{
+				_worldFill = Math.Clamp(value, 0, 1);
+				Zoom = _zoom;
+			}
+		}
+
+		/// <summary>
+		/// Whether the edge rule is on (it is by default). On each screen axis, a world smaller than the view stays wholly
+		/// inside it and a world bigger than the view always covers it, so the map can be moved round the backdrop but never
+		/// hidden, and no backdrop shows past an edge once zoomed in. Off, the view's center merely stays on the world. This is
+		/// the switch to turn the rule off when checking whether it is behind a problem.
+		/// </summary>
+		/// <remarks>
+		/// Rotated or tilted, the rule works on the box round the world's outline on screen, so a turned world can leave a
+		/// little backdrop showing in the view's corners when zoomed in.
+		/// </remarks>
+		public bool KeepsWorldInView
+		{
+			get => _keepsWorldInView;
+			set
+			{
+				_keepsWorldInView = value;
+				KeepWorldInView();
+			}
+		}
+
+		/// <summary>
+		/// The furthest out the camera zooms right now: <see cref="MinZoom"/>, or the zoom where the world fills
+		/// <see cref="WorldFill"/> of the view, whichever is higher (never above <see cref="MaxZoom"/>).
+		/// </summary>
+		public double LowestZoom
+		{
+			get
+			{
+				var lowest = _worldFill > 0
+					? Math.Max(_minZoom, Math.Log2(_worldFill * Math.Min(ViewportWidth, ViewportHeight) / TileSize))
+					: _minZoom;
+				return Math.Min(lowest, _maxZoom);
+			}
+		}
+
+		/// <summary>The zoom level, kept between <see cref="LowestZoom"/> and <see cref="MaxZoom"/>.</summary>
 		public double Zoom
 		{
 			get => _zoom;
-			set => _zoom = Math.Clamp(value, _minZoom, _maxZoom);
+			set
+			{
+				_zoom = Math.Clamp(value, LowestZoom, _maxZoom);
+				KeepWorldInView();
+			}
 		}
 
 		/// <summary>The compass direction at the top of the view, in degrees clockwise from north (0 to 360).</summary>
@@ -76,6 +145,7 @@ namespace NativeMaps.Core.Cameras
 			{
 				var wrapped = value % 360.0;
 				_bearing = wrapped < 0 ? wrapped + 360.0 : wrapped;
+				KeepWorldInView();
 			}
 		}
 
@@ -83,7 +153,11 @@ namespace NativeMaps.Core.Cameras
 		public double Pitch
 		{
 			get => _pitch;
-			set => _pitch = Math.Clamp(value, 0, _maxPitch);
+			set
+			{
+				_pitch = Math.Clamp(value, 0, _maxPitch);
+				KeepWorldInView();
+			}
 		}
 
 		/// <summary>
@@ -100,11 +174,43 @@ namespace NativeMaps.Core.Cameras
 			}
 		}
 
-		/// <summary>The world position at the middle of the view. X wraps around the world; Y stops at the top and bottom edges.</summary>
+		/// <summary>
+		/// The world position at the middle of the view, after the edge rule (<see cref="KeepsWorldInView"/>). Zoomed far
+		/// out it can lie off the world, on the backdrop beside it (X below 0 or above 1, Y likewise): the world is smaller than
+		/// the view and sits wherever it was moved to.
+		/// </summary>
 		public WorldPoint CenterWorld
 		{
 			get => _center;
-			set => _center = new WorldPoint(Wrap(value.X), Math.Clamp(value.Y, 0.0, 1.0));
+			set
+			{
+				_center = value;
+				KeepWorldInView();
+			}
+		}
+
+		/// <summary>
+		/// Sets the center and the zoom together and applies the limits once, to the pair. Setting them one after the other
+		/// would apply the edge rule to the new center at the old zoom, which can pull a glide's frames off course.
+		/// </summary>
+		public void SetCenterAndZoom(WorldPoint center, double zoom)
+		{
+			_center = center;
+			_zoom = Math.Clamp(zoom, LowestZoom, _maxZoom);
+			KeepWorldInView();
+		}
+
+		/// <summary>
+		/// Where the camera would end up if asked for this center and zoom: the same pair after the zoom limits and the edge
+		/// rule. The camera is not moved. For aiming a glide at a place it can actually reach.
+		/// </summary>
+		public (WorldPoint Center, double Zoom) Settle(WorldPoint center, double zoom)
+		{
+			var (oldCenter, oldZoom) = (_center, _zoom);
+			SetCenterAndZoom(center, zoom);
+			var settled = (_center, _zoom);
+			(_center, _zoom) = (oldCenter, oldZoom);
+			return settled;
 		}
 
 		/// <summary>The place at the middle of the view.</summary>
@@ -126,10 +232,7 @@ namespace NativeMaps.Core.Cameras
 		/// set <see cref="CenterWorld"/> and <see cref="Zoom"/> from the result, or glide there.
 		/// </summary>
 		/// <param name="southWest">The box's south-west corner.</param>
-		/// <param name="northEast">
-		/// The box's north-east corner. Its longitude may go past 180 for a box that crosses the antimeridian (Alaska's
-		/// is about 172 to 231).
-		/// </param>
+		/// <param name="northEast">The box's north-east corner.</param>
 		/// <param name="maxZoom">A cap, so a tiny box does not zoom to street level.</param>
 		/// <remarks>Tilt is not taken into account: the box is framed as if looking straight down.</remarks>
 		public (WorldPoint Center, double Zoom) FitBounds(GeoPoint southWest, GeoPoint northEast, ViewPadding padding = default,
@@ -137,7 +240,6 @@ namespace NativeMaps.Core.Cameras
 		{
 			var a = WebMercator.ToWorld(southWest);
 			var b = WebMercator.ToWorld(new GeoPoint(northEast.Longitude, northEast.Latitude));
-			// ToWorld does not wrap longitude, so a box past 180 keeps its true width.
 			var width = Math.Abs(b.X - a.X);
 			var height = Math.Abs(a.Y - b.Y);
 			var center = new WorldPoint((a.X + b.X) / 2, (a.Y + b.Y) / 2);
@@ -152,7 +254,7 @@ namespace NativeMaps.Core.Cameras
 			var worldSize = Math.Min(across > 0 ? roomAcross / across : double.PositiveInfinity,
 				down > 0 ? roomDown / down : double.PositiveInfinity);
 			var zoom = double.IsInfinity(worldSize) ? _maxZoom : Math.Log2(worldSize / TileSize);
-			zoom = Math.Clamp(Math.Min(zoom, maxZoom), _minZoom, _maxZoom);
+			zoom = Math.Clamp(Math.Min(zoom, maxZoom), LowestZoom, _maxZoom);
 
 			// The padded area's middle is off the view's middle by half the difference in padding; shift the center the
 			// other way, turned into world units by the bearing (screen up is the bearing's direction on the map).
@@ -170,11 +272,13 @@ namespace NativeMaps.Core.Cameras
 				throw new ArgumentOutOfRangeException(nameof(width), "The view must have a positive width and height.");
 			ViewportWidth = width;
 			ViewportHeight = height;
+			// A new size moves the zoom-out limit (WorldFill) and the edges, so both are applied again.
+			Zoom = _zoom;
 		}
 
 		/// <summary>
-		/// The ground position under a screen point, or false if the point looks above the horizon. X is not wrapped, so
-		/// a point past the antimeridian gives X below 0 or above 1.
+		/// The ground position under a screen point, or false if the point looks above the horizon. A point on the backdrop
+		/// beside the world gives X or Y below 0 or above 1; <see cref="IsOnWorld"/> tells.
 		/// </summary>
 		public bool TryScreenToWorld(double screenX, double screenY, out WorldPoint world)
 		{
@@ -224,7 +328,10 @@ namespace NativeMaps.Core.Cameras
 			return true;
 		}
 
-		/// <summary>Where a world position lands on screen. X is not wrapped: pass X + 1 to place the next world copy east.</summary>
+		/// <summary>Whether a world position is on the world (0 to 1 both ways) rather than on the backdrop round it.</summary>
+		public static bool IsOnWorld(WorldPoint point) => point.X >= 0 && point.X <= 1 && point.Y >= 0 && point.Y <= 1;
+
+		/// <summary>Where a world position lands on screen.</summary>
 		public (double X, double Y) WorldToScreen(WorldPoint point)
 		{
 			var worldSize = WorldSize;
@@ -285,15 +392,9 @@ namespace NativeMaps.Core.Cameras
 				return Array.Empty<VisibleTile>();
 			}
 
+			// One world: the walk starts from its single zoom-0 tile, so ground beside the world (backdrop) has no tiles.
 			var search = new TileSearch(this, footprint.ToArray(), minZoom, tileZoom);
-			double minX = double.MaxValue, maxX = double.MinValue;
-			foreach (var corner in footprint)
-			{
-				minX = Math.Min(minX, corner.X);
-				maxX = Math.Max(maxX, corner.X);
-			}
-			for (var copy = (int)Math.Floor(minX); copy <= (int)Math.Floor(maxX); copy++)
-				search.Visit(new TileCoord(0, 0, 0), copy);
+			search.Visit(new TileCoord(0, 0, 0));
 
 			search.Tiles.Sort((a, b) => a.Distance.CompareTo(b.Distance));
 			var tiles = new VisibleTile[search.Tiles.Count];
@@ -314,7 +415,7 @@ namespace NativeMaps.Core.Cameras
 			var tilesPerSide = (double)(1L << tile.Tile.Z);
 			var worldSize = WorldSize;
 			var unit = worldSize / tilesPerSide / extent;
-			var originX = ((tile.Tile.X + tile.WorldCopy * tilesPerSide) / tilesPerSide - _center.X) * worldSize;
+			var originX = (tile.Tile.X / tilesPerSide - _center.X) * worldSize;
 			var originY = (tile.Tile.Y / tilesPerSide - _center.Y) * worldSize;
 
 			var origin = ToClip(originX, originY);
@@ -368,10 +469,98 @@ namespace NativeMaps.Core.Cameras
 				depth);
 		}
 
-		private static double Wrap(double x)
+		// The world's four corners, for the edge rule.
+		private static readonly WorldPoint[] WorldCorners = [new(0, 0), new(1, 0), new(1, 1), new(0, 1)];
+
+		// Most passes of the edge rule. A flat or merely rotated view is put right by the first; tilted, moving the world
+		// also changes its size on screen (perspective), so a few more passes settle it.
+		private const int EdgePasses = 8;
+
+		// The edge rule (KeepsWorldInView): moves the center, never the zoom, so the world obeys it on both screen axes.
+		private void KeepWorldInView()
 		{
-			var wrapped = x - Math.Floor(x);
-			return wrapped >= 1.0 ? 0.0 : wrapped;
+			if (!_keepsWorldInView)
+			{
+				_center = new WorldPoint(Math.Clamp(_center.X, 0, 1), Math.Clamp(_center.Y, 0, 1));
+				return;
+			}
+			for (var pass = 0; pass < EdgePasses; pass++)
+			{
+				var moved = false;
+				foreach (var across in new[] { true, false })
+				{
+					// Pan so the corner that breaks the rule lands exactly on the view's edge, as a drag of that corner
+					// would. Its target is on the same screen row or on the view's top or bottom edge, so always on the ground.
+					if (!TryEdgeFix(across, out var corner, out var toX, out var toY) || !TryScreenToWorld(toX, toY, out var to))
+						continue;
+					_center = new WorldPoint(_center.X + corner.X - to.X, _center.Y + corner.Y - to.Y);
+					moved = true;
+				}
+				if (!moved)
+					return;
+			}
+		}
+
+		// One screen axis of the edge rule (across or down), from the box round the world's corners on screen. True when a
+		// corner breaks it: that corner, and the screen point it must move to.
+		private bool TryEdgeFix(bool across, out WorldPoint corner, out double toX, out double toY)
+		{
+			var size = across ? ViewportWidth : ViewportHeight;
+			double min = double.PositiveInfinity, max = double.NegativeInfinity;
+			(WorldPoint Corner, double X, double Y) atMin = default, atMax = default;
+			var behind = false;
+			foreach (var c in WorldCorners)
+			{
+				if (!TryWorldToScreen(c, out var x, out var y))
+				{
+					behind = true;
+					continue;
+				}
+				var v = across ? x : y;
+				if (v < min)
+				{
+					min = v;
+					atMin = (c, x, y);
+				}
+				if (v > max)
+				{
+					max = v;
+					atMax = (c, x, y);
+				}
+			}
+			corner = default;
+			toX = toY = 0;
+			if (double.IsPositiveInfinity(min))
+				return false;
+			if (behind)
+			{
+				// A corner behind a tilted camera: the world runs off the bottom of the view and out both sides, without end.
+				if (across)
+					min = double.NegativeInfinity;
+				max = double.PositiveInfinity;
+			}
+
+			// Smaller than the view, the world must sit wholly inside it; bigger, it must reach both of the view's edges.
+			double target;
+			bool minSide;
+			if (max - min <= size)
+			{
+				if (min < 0) (minSide, target) = (true, 0);
+				else if (max > size) (minSide, target) = (false, size);
+				else return false;
+			}
+			else
+			{
+				if (min > 0) (minSide, target) = (true, 0);
+				else if (max < size) (minSide, target) = (false, size);
+				else return false;
+			}
+			var at = minSide ? atMin : atMax;
+			if (Math.Abs((across ? at.X : at.Y) - target) < 1e-6)
+				return false;
+			corner = at.Corner;
+			(toX, toY) = across ? (target, at.Y) : (at.X, target);
+			return true;
 		}
 
 		private readonly record struct Vector4D(double X, double Y, double Z, double W)
@@ -413,12 +602,12 @@ namespace NativeMaps.Core.Cameras
 
 			public List<(VisibleTile Tile, double Distance)> Tiles { get; } = new();
 
-			public void Visit(TileCoord tile, int copy)
+			public void Visit(TileCoord tile)
 			{
 				if (Tiles.Count >= MaxTiles)
 					return;
 				var tilesPerSide = (double)(1L << tile.Z);
-				var minX = (tile.X + copy * tilesPerSide) / tilesPerSide;
+				var minX = tile.X / tilesPerSide;
 				var minY = tile.Y / tilesPerSide;
 				var size = 1 / tilesPerSide;
 				if (!Overlaps(minX, minY, minX + size, minY + size))
@@ -428,10 +617,10 @@ namespace NativeMaps.Core.Cameras
 				if (tile.Z < TargetZoom(distance) && tile.Z < TileCoord.MaxZoom)
 				{
 					for (var child = 0; child < 4; child++)
-						Visit(new TileCoord(tile.Z + 1, tile.X * 2 + (child & 1), tile.Y * 2 + (child >> 1)), copy);
+						Visit(new TileCoord(tile.Z + 1, tile.X * 2 + (child & 1), tile.Y * 2 + (child >> 1)));
 					return;
 				}
-				Tiles.Add((new VisibleTile(tile, copy), distance));
+				Tiles.Add((new VisibleTile(tile), distance));
 			}
 
 			// The finest zoom a tile at this distance needs: one less per doubling of distance beyond the center's.
