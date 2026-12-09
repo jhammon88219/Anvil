@@ -20,23 +20,21 @@ namespace Anvil.ViewModels
 	/// <c>Controls/Composites/LoopHoldingGate</c> over the map band.
 	/// </summary>
 	/// <remarks>
-	/// <code>
-	///   Load ─▶ Begin ─▶ Holding ──(every frame settled)──▶ Ready ──"View event"──▶ Hidden
-	///                     │                      (or Hidden at once if the screen never faded in)
-	///                     └──"Cancel load"──▶ Cancelling ──(loop cut to its lit run)──▶ Cancelled ──"Got it"──▶ Hidden
-	/// </code>
+	/// States: Load starts Begin, then Holding. When every frame has settled it goes to Ready, and "View event" hides it
+	/// (or it hides at once if the screen never faded in). "Cancel load" in Holding goes to Cancelling; once the loop is
+	/// cut to its lit run it is Cancelled, and "Got it" hides it.
 	/// WHY (2026-10-01): a PastCast load keeps a 4-core machine near 100% CPU, and WinUI 3 hands mouse input to the
-	/// WebView2 THROUGH the UI thread, so the map lags until the loop is built — measured, chased, and parked
+	/// WebView2 THROUGH the UI thread, so the map lags until the loop is built: measured, chased, and parked
 	/// (docs/performance-measurement.md). The gate turns that into an honest wait: real counts and a Cancel.
 	/// The user's call: EVERY PastCast load is held, even light ones.
-	/// ⚠️ TRUTH ONLY: the counts are the engine's (frames whose volume arrived; scrubber cells lit), never a
+	/// Important: TRUTH ONLY: the counts are the engine's (frames whose volume arrived; scrubber cells lit), never a
 	/// timer or an estimate. The engine pushes them through <see cref="Report"/>. The one exception is
 	/// <see cref="TimeLeftText"/> (loading screen option B, the user's call 2026-12-07): it is worked out from rates
 	/// measured during THIS load, says "About", and stays "Measuring" until there is enough to go on.
-	/// ⚠️ NO WAY PAST THE GATE BUT CANCEL (the user's call, 2026-10-10): the "Use the map" escape + its confirm, the
-	/// bar's "Loading the loop" readout that carried an escaped load ("Hold the map again"), the "Don't hold future
+	/// Important: NO WAY PAST THE GATE BUT CANCEL (the user's call, 2026-10-10): the "Use the map" escape + its confirm,
+	/// the bar's "Loading the loop" readout that carried an escaped load ("Hold the map again"), the "Don't hold future
 	/// loads" box and AppSettings.HoldPastCastLoads were all REMOVED. Don't re-add any of them.
-	/// ⚠️ READY WAITS FOR THE PRESS (the user's call, 2026-10-02): someone reading the screen isn't yanked
+	/// Important: READY WAITS FOR THE PRESS (the user's call, 2026-10-02): someone reading the screen isn't yanked
 	/// onto the map. But only a screen that was SEEN waits: a load finishing inside <see cref="FadeInDelayMs"/> (a
 	/// cached replay) never showed the gate, so it just releases.
 	/// </remarks>
@@ -55,17 +53,17 @@ namespace Anvil.ViewModels
 		private long _heldSinceMs;
 		private string? _eventName;
 
-		// THE LOAD'S CLOCK (the user's call, 2026-10-02): Begin → the last frame built, on NowMs. The milestones feed the
-		// load-time log (LoopLoadRecorder → LoopLoadLog) so a "ready in about X" line can be built from real loads.
+		// THE LOAD'S CLOCK (the user's call, 2026-10-02): Begin -> the last frame built, on NowMs. The milestones feed the
+		// load-time log (LoopLoadRecorder -> LoopLoadLog) so a "ready in about X" line can be built from real loads.
 		private long _beganMs;
 		private long? _firstBuiltMs, _allDownloadedMs, _allBuiltMs;
 		private string _elapsedText = string.Empty;
-		// Where each landed frame's bytes came from, by loop index (a frame re-landing — a tilt re-cut — overwrites).
+		// Where each landed frame's bytes came from, by loop index (a frame re-landing - a tilt re-cut - overwrites).
 		private readonly System.Collections.Generic.Dictionary<int, FrameNote> _sources = new();
 
 		private readonly Func<Task> _cancelLoad;
 		private LoopGateState _state;
-		private bool _armed;     // the loop has actually begun — counts before this are a previous loop's
+		private bool _armed;     // the loop has actually begun - counts before this are a previous loop's
 		private bool _loading;   // a load is in flight, whether or not the gate is up
 		private string _siteId = string.Empty;
 		private string _eventLine = string.Empty;
@@ -103,7 +101,7 @@ namespace Anvil.ViewModels
 
 		/// <summary>The gate is up (dimming the map and swallowing its input).</summary>
 		public bool IsShown => _state != LoopGateState.Hidden;
-		/// <summary>Why line, title, event line and bars — every screen but the cancelled popup.</summary>
+		/// <summary>Why line, title, event line and bars - every screen but the cancelled popup.</summary>
 		public bool IsProgressShown => _state is LoopGateState.Holding or LoopGateState.Cancelling or LoopGateState.Ready;
 		public bool IsActionsShown => _state is LoopGateState.Holding or LoopGateState.Cancelling;
 		public bool IsCancelledShown => _state == LoopGateState.Cancelled;
@@ -127,7 +125,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>"Loading May 3, 1999 Bridge Creek-Moore, OK" / "Loading the loop"; once built, "Ready: …" / "Loop ready".</summary>
+		/// <summary>"Loading May 3, 1999 Bridge Creek-Moore, OK" / "Loading the loop"; once built, "Ready: ..." / "Loop ready".</summary>
 		public string Title => (_state == LoopGateState.Ready, _eventName) switch
 		{
 			(true, null) => "Loop ready",
@@ -143,14 +141,14 @@ namespace Anvil.ViewModels
 		public string? EventId { get; set; }
 
 		private SavedEventKind _eventKind;
-		/// <summary>The chosen event's type, pushed with <see cref="EventName"/> — the picture above the why line (option A,
+		/// <summary>The chosen event's type, pushed with <see cref="EventName"/> - the picture above the why line (option A,
 		/// the user's call 2026-10-04). Other = your own timeframe or an untyped event: the radar-rings picture.</summary>
 		public SavedEventKind EventKind { get => _eventKind; set => SetProperty(ref _eventKind, value); }
 
-		/// <summary>"That took 2 minutes and 14 seconds to load." — set when the load completes; shown on Ready.</summary>
+		/// <summary>"That took 2 minutes and 14 seconds to load." - set when the load completes; shown on Ready.</summary>
 		public string ElapsedText { get => _elapsedText; private set => SetProperty(ref _elapsedText, value); }
 
-		/// <summary>A load ended — finished, cancelled or abandoned — with its timings. The load-time log listens.</summary>
+		/// <summary>A load ended - finished, cancelled or abandoned - with its timings. The load-time log listens.</summary>
 		public event EventHandler<LoopLoadTiming>? LoadMeasured;
 
 		/// <summary>"2 minutes and 14 seconds", "1 minute", "45 seconds", "0 seconds" (whole seconds, rounded).</summary>
@@ -167,7 +165,7 @@ namespace Anvil.ViewModels
 			};
 		}
 
-		// ⚠️ ONE record per load, and _loading is what guarantees it: every path that measures ends the load (Complete
+		// Important: ONE record per load, and _loading is what guarantees it: every path that measures ends the load (Complete
 		// and the Abandoned paths only while _loading; a Cancel clears _loading before the load unwinds into Abandon).
 		private void Measure(LoopLoadOutcome outcome, int kept = 0)
 		{
@@ -192,8 +190,8 @@ namespace Anvil.ViewModels
 			});
 		}
 
-		// The window THIS load asked for. ⚠️ The loaded-window readouts (RadarViewModel.LoadedReplay*) are set only after
-		// the load returns, and a load whose last frame settles as its backfill ends measures BEFORE that — it logged the
+		// The window THIS load asked for. Important: The loaded-window readouts (RadarViewModel.LoadedReplay*) are set only after
+		// the load returns, and a load whose last frame settles as its backfill ends measures BEFORE that - it logged the
 		// previous load's window (Rainsville 3 h seeding load logged as 2 h, 2026-10-02).
 		private DateTimeOffset? _windowStartUtc;
 		private int _windowMinutes;
@@ -205,14 +203,14 @@ namespace Anvil.ViewModels
 		// One landed frame, for the log: where its bytes came from, how many, how long the fetch took, when it landed.
 		private readonly record struct FrameNote(RadarVolumeSource Source, long Bytes, long FetchMs, long LandedMs);
 
-		// The PROGRESS CURVE: [ms since Begin, downloaded, built, bytes since Begin] at every count change — enough to
+		// The PROGRESS CURVE: [ms since Begin, downloaded, built, bytes since Begin] at every count change - enough to
 		// replay "what would a live estimate have said at second N" against the real finish.
 		private readonly System.Collections.Generic.List<long[]> _progress = new();
 
-		/// <summary>"KTBW · Sep 28, 2022 · 1:00 PM–4:00 PM" (local time, like the rest of PastCast).</summary>
+		/// <summary>"KTBW, Sep 28, 2022, 1:00 PM-4:00 PM" (local time, like the rest of PastCast).</summary>
 		public string EventLine { get => _eventLine; private set => SetProperty(ref _eventLine, value); }
 
-		/// <summary>"KMVX · Jun 20, 25": the site and the window's local start day, nothing else. The PastCast activity
+		/// <summary>"KMVX, Jun 20, 25": the site and the window's local start day, nothing else. The PastCast activity
 		/// table's title (2026-12-08: the full line didn't fit the narrower pane). Just the site when no window was given.</summary>
 		public string EventDay { get => _eventDay; private set => SetProperty(ref _eventDay, value); }
 
@@ -224,12 +222,12 @@ namespace Anvil.ViewModels
 		public int Downloaded => _downloaded;
 		public int Built => _built;
 
-		/// <summary>0–1 of frames downloaded (the screen draws cells; these are the plain fractions).</summary>
+		/// <summary>0-1 of frames downloaded (the screen draws cells; these are the plain fractions).</summary>
 		public double DownloadedFraction => _total > 0 ? Math.Clamp((double)_downloaded / _total, 0, 1) : 0;
-		/// <summary>0–1 of frames built.</summary>
+		/// <summary>0-1 of frames built.</summary>
 		public double BuiltFraction => _total > 0 ? Math.Clamp((double)_built / _total, 0, 1) : 0;
 
-		/// <summary>"22 of 28", or "Finding volumes…" before the list is in.</summary>
+		/// <summary>"22 of 28", or "Finding volumes..." before the list is in.</summary>
 		public string DownloadedText => _total == 0 ? "Finding volumes…" : $"{_downloaded} of {_total}";
 
 		public string BuiltText => _total == 0 ? string.Empty : $"{_built} of {_total}";
@@ -237,18 +235,18 @@ namespace Anvil.ViewModels
 		/// <summary>The cancelled popup's sentence.</summary>
 		public string KeptText { get => _keptText; private set => SetProperty(ref _keptText, value); }
 
-		// ── Engine seams ──────────────────────────────────────────────────────────────────────────────
+		// -- Engine seams ------------------------------------------------------------------------------
 
-		// ── The LOAD ──────────────────────────────────────────────────────────────────────────────────
+		// -- The LOAD ----------------------------------------------------------------------------------
 		// Tracking is the LOAD's, not the screen's: the load-time log measures it from Begin to its end.
 
-		/// <summary>A PastCast load is in flight (Begin → Complete / Abandon / Dismiss / Cancel).</summary>
+		/// <summary>A PastCast load is in flight (Begin -> Complete / Abandon / Dismiss / Cancel).</summary>
 		public bool IsLoading { get => _loading; private set => SetProperty(ref _loading, value); }
 
 		/// <summary>The loading site's id ("KTLX").</summary>
 		public string SiteId { get => _siteId; private set => SetProperty(ref _siteId, value); }
 
-		// ── Engine seams ──────────────────────────────────────────────────────────────────────────────
+		// -- Engine seams ------------------------------------------------------------------------------
 
 		/// <summary>A PastCast load with a site is starting. The gate stays hidden when holding is turned off, but
 		/// the load is tracked either way.</summary>
@@ -270,7 +268,7 @@ namespace Anvil.ViewModels
 			EventDay = EventDayOf(siteId, windowStartUtc);
 			EventLine = eventLine;
 			IsLoading = true;
-			State = LoopGateState.Holding; // EVERY load is held — there is no opt-out (removed 2026-10-10, the user's call)
+			State = LoopGateState.Holding; // EVERY load is held - there is no opt-out (removed 2026-10-10, the user's call)
 		}
 
 		/// <summary>The new loop has begun (its frame arrays are this load's), so counts are now truthful.</summary>
@@ -295,13 +293,13 @@ namespace Anvil.ViewModels
 			SetCounts(total, downloaded, built);
 		}
 
-		// ── The CELLS (LoopLoadProgressBar, layout C+E — the user's call 2026-10-04) ───────────────────────────────
+		// -- The CELLS (LoopLoadProgressBar, layout C+E - the user's call 2026-10-04) -------------------------------
 		// One cell per frame on each bar, filled by RadarViewModel.RefreshLoopGateCells from what is TRUE right now;
-		// under each bar the oldest frame still in progress ("6:35 PM scan · 2.1 of 4.3 MB") and how many run at once.
+		// under each bar the oldest frame still in progress ("6:35 PM scan, 2.1 of 4.3 MB") and how many run at once.
 
-		/// <summary>Per frame, 0–1: arrived = 1, being fetched = its bytes so far, not started = 0.</summary>
+		/// <summary>Per frame, 0-1: arrived = 1, being fetched = its bytes so far, not started = 0.</summary>
 		public IReadOnlyList<double> DownloadCells { get; private set; } = Array.Empty<double>();
-		/// <summary>Per frame, 0–1, in real steps: decoding ⅓, reflectivity built ⅔, built 1.</summary>
+		/// <summary>Per frame, 0-1, in real steps: decoding 13, reflectivity built 23, built 1.</summary>
 		public IReadOnlyList<double> BuildCells { get; private set; } = Array.Empty<double>();
 		public string DownloadCaption { get; private set; } = string.Empty;
 		public string DownloadDetail { get; private set; } = string.Empty;
@@ -335,12 +333,12 @@ namespace Anvil.ViewModels
 			UpdateReasons(decoding);
 		}
 
-		// ── WHAT'S TAKING THE TIME (loading screen option B, the user's call 2026-12-07) ─────────────────────────
+		// -- WHAT'S TAKING THE TIME (loading screen option B, the user's call 2026-12-07) -------------------------
 		// Three rows, live: the download (bytes so far and the measured speed), the scan size (the average network
 		// frame of THIS load, and how many came from the cache) and the building (frames at a time, and whether it keeps
 		// up with the downloads). The slower of downloading and building wears the "Slowest step" pill.
 
-		/// <summary>"About 20 s left" / "About 3 min left", or "Measuring…" until both rates are known.</summary>
+		/// <summary>"About 20 s left" / "About 3 min left", or "Measuring..." until both rates are known.</summary>
 		public string TimeLeftText { get; private set; } = string.Empty;
 		/// <summary>"212 MB so far, at your 10.6 MB/s" / "All 362 MB in, at your 10.6 MB/s" / "Nothing to download: every scan was cached".</summary>
 		public string DownloadReason { get; private set; } = string.Empty;
@@ -480,7 +478,7 @@ namespace Anvil.ViewModels
 			OnPropertyChanged(nameof(BuildDetail));
 		}
 
-		/// <summary>Every frame of the loop has settled — release.</summary>
+		/// <summary>Every frame of the loop has settled - release.</summary>
 		internal void Complete()
 		{
 			if (!IsTracking) return;
@@ -513,7 +511,7 @@ namespace Anvil.ViewModels
 			if (_state == LoopGateState.Holding) State = LoopGateState.Hidden;
 		}
 
-		/// <summary>Site change, Clear, leaving PastCast, a NowCast load — whatever the gate was showing is moot.</summary>
+		/// <summary>Site change, Clear, leaving PastCast, a NowCast load - whatever the gate was showing is moot.</summary>
 		internal void Dismiss()
 		{
 			if (_loading) Measure(LoopLoadOutcome.Abandoned); // left mid-load (site change, Clear, mode off)
@@ -534,12 +532,12 @@ namespace Anvil.ViewModels
 			State = LoopGateState.Cancelled;
 		}
 
-		// ── The screen's actions ──────────────────────────────────────────────────────────────────────
+		// -- The screen's actions ----------------------------------------------------------------------
 
 		public async Task CancelLoadAsync()
 		{
 			if (_state != LoopGateState.Holding) return;
-			IsLoading = false; // the cancel owns what happens next — a late Complete must not announce "ready"
+			IsLoading = false; // the cancel owns what happens next - a late Complete must not announce "ready"
 			State = LoopGateState.Cancelling;
 			await _cancelLoad();
 		}
@@ -553,7 +551,7 @@ namespace Anvil.ViewModels
 		{
 			if (total == _total && downloaded == _downloaded && built == _built) return;
 			_total = total; _downloaded = downloaded; _built = built;
-			// The log's milestones — the first time each line is crossed (a Begin's zeroing never crosses one).
+			// The log's milestones - the first time each line is crossed (a Begin's zeroing never crosses one).
 			if (total > 0)
 			{
 				if (built > 0) _firstBuiltMs ??= NowMs();

@@ -20,15 +20,15 @@ namespace Anvil.Services
 	/// 100+ MB file costs one ~200 KB range read for composite reflectivity.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ A forecast hour has LANDED when its <c>.idx</c> exists — NCEP writes the index after the GRIB file, so an
+	/// Important: A forecast hour has LANDED when its <c>.idx</c> exists - NCEP writes the index after the GRIB file, so an
 	/// index never points into a half-written file. The bucket listing (prefix <c>hrrr.tHHz.wrfs</c>, ~200 keys) is
 	/// how a run's progress is read: one request, no per-hour probing.
-	/// ⚠️ Cached by RUN folder (<c>Forecast\hrrr\{yyyyMMddHH}\</c>): the GRIB message (<c>{field}-{lead}.grib2</c>) and
+	/// Important: Cached by RUN folder (<c>Forecast\hrrr\{yyyyMMddHH}\</c>): the GRIB message (<c>{field}-{lead}.grib2</c>) and
 	/// the page's frame built from it (<c>{field}[-run]-{lead}.bin</c>, <see cref="ModelFieldFrames"/>). A landed message
 	/// never changes, so nothing cached is ever re-fetched or rebuilt. Run folders older than <see cref="KeepRuns"/>
 	/// are swept at construction (the base class's sweep only looks at top-level files). The <c>Forecast</c> folder is
 	/// the page's <c>forecast</c> virtual host (<see cref="CacheHostName"/>), shared by every future model.
-	/// ⚠️ <c>ConfigureAwait(false)</c> throughout — the decode is ~2 M points and must stay off the UI thread.
+	/// Important: <c>ConfigureAwait(false)</c> throughout - the decode is ~2 M points and must stay off the UI thread.
 	/// Real-data check: <c>TiltCheck -- --hrrr</c>.
 	/// </remarks>
 	public sealed class HrrrService : CachingHttpService, IHrrrService
@@ -81,7 +81,7 @@ namespace Anvil.Services
 				var xml = XDocument.Parse(await Http.GetStringAsync(url, cancellationToken).ConfigureAwait(false));
 				foreach (var key in xml.Descendants(S3 + "Key").Select(k => k.Value))
 				{
-					// …/hrrr.t15z.wrfsfcf01.grib2.idx
+					// .../hrrr.t15z.wrfsfcf01.grib2.idx
 					if (!key.EndsWith(".grib2.idx", StringComparison.Ordinal)) continue;
 					var name = key[(key.LastIndexOf('/') + 1)..];
 					if (TryHour(name, HrrrFields.HourlyFile, out var h)) hourly.Add(h);
@@ -153,7 +153,7 @@ namespace Anvil.Services
 				$"https://{CacheHostName}/{ModelFolder}/{MeshFileName}", grid, field);
 		}
 
-		// The running max behind "run so far": the swath through hour N is the swath through N−1 max'd with hour N. Kept
+		// The running max behind "run so far": the swath through hour N is the swath through N-1 max'd with hour N. Kept
 		// for ONE (run, field), so frames asked in order (the console's whole-run download) cost one decode each instead
 		// of N; asked out of order, it restarts from f01. Only touched under _frameGate.
 		private (DateTimeOffset Run, string FieldId, int UpToHour, LambertConformalGrid Grid, float[] Max)? _runMax;
@@ -168,7 +168,7 @@ namespace Anvil.Services
 				if (m.UpToHour == hours) return (m.Grid, m.Max);
 				start = m.UpToHour + 1;
 				grid = m.Grid;
-				max = (float[])m.Max.Clone(); // the kept one may already be encoded into an earlier frame — never mutate it
+				max = (float[])m.Max.Clone(); // the kept one may already be encoded into an earlier frame - never mutate it
 			}
 			for (var h = start; h <= hours; h++)
 			{
@@ -180,7 +180,7 @@ namespace Anvil.Services
 			return (grid!, max!);
 		}
 
-		// The mesh belongs to the GRID, which every HRRR run shares — written once, rewritten only if the grid changes.
+		// The mesh belongs to the GRID, which every HRRR run shares - written once, rewritten only if the grid changes.
 		private async Task EnsureMeshAsync(LambertConformalGrid grid, CancellationToken ct)
 		{
 			if (Equals(_meshWrittenFor, grid)) return;
@@ -223,7 +223,7 @@ namespace Anvil.Services
 		private static string FileUrl(DateTimeOffset runUtc, string kind, int hour) =>
 			$"{Bucket}/{DayFolder(runUtc)}/hrrr.t{runUtc:HH}z.{kind}f{hour:D2}.grib2";
 
-		// "hrrr.t15z.wrfsfcf01.grib2.idx" → 1 for kind "wrfsfc" (and not for "wrfsubh").
+		// "hrrr.t15z.wrfsfcf01.grib2.idx" -> 1 for kind "wrfsfc" (and not for "wrfsubh").
 		private static bool TryHour(string name, string kind, out int hour)
 		{
 			hour = 0;

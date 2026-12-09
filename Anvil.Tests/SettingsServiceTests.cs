@@ -9,7 +9,7 @@ namespace Anvil.Tests
 {
 	/// <summary>
 	/// The JSON-backed <see cref="SettingsService"/> ported from AppBase: defaults on a missing/corrupt
-	/// file, a save→reload round-trip (via the debounced auto-save), and reset. Each test points the
+	/// file, a save->reload round-trip (via the debounced auto-save), and reset. Each test points the
 	/// service at a throwaway temp folder (the ctor's test-only directory override) so runs stay isolated
 	/// and never touch the real <c>%LocalAppData%\Anvil\Settings</c>.
 	/// </summary>
@@ -47,7 +47,7 @@ namespace Anvil.Tests
 			Assert.True(svc.MapDataFilePresent());
 			Assert.Equal(@"C:\Old\Folder", svc.LegacyMapDataFolder);
 
-			File.Delete(file); // gone → the older usa_full rule again, never a dead path
+			File.Delete(file); // gone -> the older usa_full rule again, never a dead path
 			Assert.Equal(@"C:\Old\Folder", svc.MapDataFolder);
 			Assert.Equal("usa_full.pmtiles", svc.MapDataFileName);
 		}
@@ -89,7 +89,7 @@ namespace Anvil.Tests
 		public void MapDataFolder_ResolvesEffectiveDefault_WhenUnset()
 		{
 			var svc = New(TempDir());
-			// Empty persisted value → the effective folder resolves to a non-empty runtime path.
+			// Empty persisted value -> the effective folder resolves to a non-empty runtime path.
 			Assert.False(string.IsNullOrEmpty(svc.MapDataFolder));
 		}
 	}

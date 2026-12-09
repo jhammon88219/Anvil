@@ -26,14 +26,14 @@ namespace Anvil.Controls.Primitives
 		public SectionedComboBox()
 		{
 			InitializeComponent();
-			// WinUI has no public Cursor property — ProtectedCursor is set from inside the control itself.
+			// WinUI has no public Cursor property - ProtectedCursor is set from inside the control itself.
 			ProtectedCursor = InputSystemCursor.Create(InputSystemCursorShape.Hand);
-			// GoToState before the tree is up can be a no-op — re-apply the face once it is.
+			// GoToState before the tree is up can be a no-op - re-apply the face once it is.
 			Loaded += (_, _) => ApplyFaceStates();
 		}
 
 		/// <summary>Draw the closed face as a flat MENU TITLE (the fixed <see cref="PlaceholderText"/>, no box, no chevron)
-		/// instead of the boxed selection — the top menu bar's Isolation item.</summary>
+		/// instead of the boxed selection - the top menu bar's Isolation item.</summary>
 		public bool IsMenuTitle
 		{
 			get => (bool)GetValue(IsMenuTitleProperty);
@@ -84,7 +84,7 @@ namespace Anvil.Controls.Primitives
 		/// The selected row, from either section.
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ Keep it a TWO-WAY binding that accepts pushes from below: a host's selection can change without
+		/// Important: Keep it a TWO-WAY binding that accepts pushes from below: a host's selection can change without
 		/// this control being touched (the isolation picker's map click is the everyday case), and the face +
 		/// the next open both follow it.
 		/// </remarks>
@@ -154,7 +154,7 @@ namespace Anvil.Controls.Primitives
 			DependencyProperty.Register(nameof(FooterContent), typeof(object),
 				typeof(SectionedComboBox), new PropertyMetadata(null));
 
-		/// <summary>A row was clicked — raised on EVERY click, including one on the row already selected
+		/// <summary>A row was clicked - raised on EVERY click, including one on the row already selected
 		/// (which changes no property, so no binding hears it). Raised after <see cref="SelectedItem"/> is set.</summary>
 		public event EventHandler<object>? ItemPicked;
 
@@ -170,10 +170,10 @@ namespace Anvil.Controls.Primitives
 			DependencyProperty.Register(nameof(DropDownPlacement), typeof(FlyoutPlacementMode),
 				typeof(SectionedComboBox), new PropertyMetadata(FlyoutPlacementMode.Top));
 
-		// ── Closed-state face ────────────────────────────────────────────────────────────────────
+		// -- Closed-state face --------------------------------------------------------------------
 		public string LabelOf(object? item) => item?.ToString() ?? string.Empty;
 
-		// ⚠️ WHICH TEXT SHOWS is decided HERE, for the menu title too — never by a FaceStates setter (docs/bugs.md): these
+		// Important: WHICH TEXT SHOWS is decided HERE, for the menu title too - never by a FaceStates setter (docs/bugs.md): these
 		// OneWay binds re-run whenever SelectedItem changes, and a setter-written Visibility was overwritten by them, so a
 		// menu title whose pick landed AFTER load (the Radar menu's home site, ~1 s in) showed the item's ToString()
 		// ("Anvil.ViewModels.RadarSiteRow") until a hover re-applied the state. A MENU TITLE always shows its PlaceholderText.
@@ -186,7 +186,7 @@ namespace Anvil.Controls.Primitives
 		public Visibility NoSelection(object? item, bool menuTitle) =>
 			menuTitle || item is null ? Visibility.Visible : Visibility.Collapsed;
 
-		// ── Dropdown ─────────────────────────────────────────────────────────────────────────────
+		// -- Dropdown -----------------------------------------------------------------------------
 		private void OnTapped(object sender, TappedRoutedEventArgs e) => OpenDropDown();
 
 		// Keyboard parity with a combo box: Space/Enter opens it. Inside, arrows move FOCUS only and
@@ -244,7 +244,7 @@ namespace Anvil.Controls.Primitives
 			}
 		}
 
-		// ⚠️ THE ONE WRITER OF SelectedItem (see the header). A pointer click or Enter/Space on a row.
+		// Important: THE ONE WRITER OF SelectedItem (see the header). A pointer click or Enter/Space on a row.
 		private void OnItemClick(object sender, ItemClickEventArgs e)
 		{
 			SelectedItem = e.ClickedItem;
@@ -252,13 +252,13 @@ namespace Anvil.Controls.Primitives
 			ItemPicked?.Invoke(this, e.ClickedItem);
 		}
 
-		/// <summary>FULL-SCREEN (bolt-on): whether the dropdown is open now — the auto-hidden top bar stays down while it is.</summary>
+		/// <summary>FULL-SCREEN (bolt-on): whether the dropdown is open now - the auto-hidden top bar stays down while it is.</summary>
 		public bool IsDropDownOpen => DropDown.IsOpen;
 
-		/// <summary>Close the dropdown — for a <see cref="FooterContent"/> action.</summary>
+		/// <summary>Close the dropdown - for a <see cref="FooterContent"/> action.</summary>
 		public void CloseDropDown() => DropDown.Hide();
 
-		// ── Keyboard across the rule ─────────────────────────────────────────────────────────────
+		// -- Keyboard across the rule -------------------------------------------------------------
 		// Two lists don't hand focus to each other on their own: Down off the last pinned row enters the
 		// main list, Up off its first row returns.
 		private void OnPinnedListPreviewKeyDown(object sender, KeyRoutedEventArgs e)
@@ -296,7 +296,7 @@ namespace Anvil.Controls.Primitives
 		private static bool Contains(IEnumerable? source, object? item) =>
 			item is not null && source is not null && source.Cast<object>().Contains(item);
 
-		// ── Visual states ────────────────────────────────────────────────────────────────────────
+		// -- Visual states ------------------------------------------------------------------------
 		private void OnIsEnabledChanged(object sender, DependencyPropertyChangedEventArgs e)
 		{
 			if (!IsEnabled) { DropDown.Hide(); }
@@ -331,7 +331,7 @@ namespace Anvil.Controls.Primitives
 			ApplyFaceStates();
 		}
 
-		// ONE place the face lands: the dropdown face (ProductComboBox's rest / hover / pressed — POINTER only, as
+		// ONE place the face lands: the dropdown face (ProductComboBox's rest / hover / pressed - POINTER only, as
 		// Product), or a menu title that lights under the pointer / while its dropdown is open.
 		private void ApplyFaceStates()
 		{

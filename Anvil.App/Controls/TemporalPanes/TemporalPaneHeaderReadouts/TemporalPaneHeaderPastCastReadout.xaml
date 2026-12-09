@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TemporalPaneHeaderPastCastReadout — the PastCast header's MODE, nothing else. It fills the words area of the
-     header's BAND (TemporalPaneHeader SubtitleContent; the user's design, 2026-12-08):
-
-      ▓▓ RADAR + REPORTS ▓▓▓▓▓▓▓▓▓▓▓▓▓▓ ‹ ▓▓   ← the band; the mode is flat text on it, the whole words area clickable
-      ▓▓ REPORTS ONLY ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ ‹ ▓▓      (the chevron is the header's own, not this control's)
+<!-- TemporalPaneHeaderPastCastReadout - the PastCast header's MODE, nothing else. It fills the words area of the
+     header's BAND (TemporalPaneHeader SubtitleContent; the user's design, 2026-12-08): "RADAR + REPORTS" or
+     "REPORTS ONLY" as flat text on the band, the whole words area clickable (the chevron is the header's own, not
+     this control's).
 
      A click opens Timeframe with Show already on the OTHER mode; nothing changes until Load there. Both modes
      look the same (the band's colour is the header's status colour; the user's call, 2026-12-08): only the

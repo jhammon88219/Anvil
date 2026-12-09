@@ -9,9 +9,9 @@ using Anvil.Models;
 namespace Anvil.Services
 {
 	/// <summary>
-	/// The three checks on a map file the user brings (the setup window's "Use a map file you already have", Settings →
-	/// Basemap's Add a map file…), each as a line in plain words: can Anvil read it · which radars it covers · its
-	/// detail, size and date. Only an unreadable file — or one in another map style — is refused.
+	/// The three checks on a map file the user brings (the setup window's "Use a map file you already have", Settings ->
+	/// Basemap's Add a map file...), each as a line in plain words: can Anvil read it, which radars it covers, its
+	/// detail, size and date. Only an unreadable file - or one in another map style - is refused.
 	/// </summary>
 	public sealed record BasemapFileCheck(bool CanUse, string ReadLine, string CoverLine, string DetailLine)
 	{
@@ -47,7 +47,7 @@ namespace Anvil.Services
 				return new BasemapFileCheck(false, "This map is drawn a different way than Anvil's maps, so Anvil can't use it.", "", "");
 			}
 
-			// A map Anvil downloaded names its areas (BasemapFileNames) — its header's bounds are the WORLD (the overview it
+			// A map Anvil downloaded names its areas (BasemapFileNames) - its header's bounds are the WORLD (the overview it
 			// carries), so they'd claim every radar. Any other file: its header's bounds.
 			double w = header.MinLonE7 / 1e7, s = header.MinLatE7 / 1e7, e = header.MaxLonE7 / 1e7, n2 = header.MaxLatE7 / 1e7;
 			var named = BasemapFileNames.TryParse(path);
@@ -69,7 +69,7 @@ namespace Anvil.Services
 			return new BasemapFileCheck(true, "A map Anvil can read.", cover, line);
 		}
 
-		// Anvil's styles read Protomaps' layers (earth, water, roads, places…) — a map without them would draw blank.
+		// Anvil's styles read Protomaps' layers (earth, water, roads, places...) - a map without them would draw blank.
 		private static bool IsProtomapsMap(byte[] metadata)
 		{
 			try

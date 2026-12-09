@@ -36,14 +36,14 @@ namespace Anvil.Services
 
 		/// <summary>
 		/// The root + leaf directories for <paramref name="entries"/> (sorted by tile id), gzip'd. All in the root if it fits;
-		/// else leaves of 4096 entries, doubling until the root of leaf pointers fits — go-pmtiles' own layout rule.
+		/// else leaves of 4096 entries, doubling until the root of leaf pointers fits - go-pmtiles' own layout rule.
 		/// </summary>
 		public static (byte[] Root, byte[] Leaves) BuildDirectories(IReadOnlyList<PmtilesEntry> entries)
 		{
 			var all = Gzip(SerializeDirectory(entries));
 			if (all.Length <= MaxRootLength) return (all, Array.Empty<byte>());
 
-			// Slices of one array, not Skip/Take — a Full-detail map has millions of entries.
+			// Slices of one array, not Skip/Take - a Full-detail map has millions of entries.
 			var array = entries as PmtilesEntry[] ?? entries.ToArray();
 			for (var leafSize = 4096; ; leafSize *= 2)
 			{

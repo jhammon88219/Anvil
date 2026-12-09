@@ -3,7 +3,7 @@ using System;
 namespace Anvil.Models
 {
 	/// <summary>
-	/// The freshest scan known for a site — the Radar Atlas's detail read-out.
+	/// The freshest scan known for a site - the Radar Atlas's detail read-out.
 	///
 	/// <see cref="ScanTime"/> is taken from whichever feed is FRESHER: the near-real-time chunks bucket
 	/// (~1-2 min, what the loop's live frame uses) or the archive bucket (~5-10 min behind, the loop's

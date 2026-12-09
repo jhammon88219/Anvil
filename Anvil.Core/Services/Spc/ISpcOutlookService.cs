@@ -25,7 +25,7 @@ namespace Anvil.Services
 		/// <summary>Distinct outlook days that have at least one product (ascending).</summary>
 		IReadOnlyList<int> AvailableDays { get; }
 
-		/// <summary>Products valid for the given outlook day — drives the dependent
+		/// <summary>Products valid for the given outlook day - drives the dependent
 		/// Day+Product selectors the UI will add later.</summary>
 		IReadOnlyList<SpcOutlookProduct> GetProductsForDay(int day);
 
@@ -41,8 +41,8 @@ namespace Anvil.Services
 		SpcOutlookTimes? GetTimesForProduct(SpcOutlookProduct product);
 
 		/// <summary>
-		/// The FULL legend for the product's family — every SPC-defined risk / probability level and
-		/// Conditional Intensity Group, in NOAA's own published colors, ordered least-severe first — shown
+		/// The FULL legend for the product's family - every SPC-defined risk / probability level and
+		/// Conditional Intensity Group, in NOAA's own published colors, ordered least-severe first - shown
 		/// whether or not today's issuance contains each level. Read from the offline
 		/// <see cref="SpcRiskCatalog"/>, not from the cached file, so the legend is complete on a quiet day
 		/// and available with no network at all.
@@ -50,8 +50,8 @@ namespace Anvil.Services
 		IReadOnlyList<SpcRiskLevel> GetLegendForProduct(SpcOutlookProduct product);
 
 		/// <summary>
-		/// The Conditional Intensity Group codes (<c>"CIG1"</c>…) the product's CACHED GeoJSON actually
-		/// contains — what the legend marks "In Outlook". Legacy <c>SIGN</c> counts as CIG1, matching the
+		/// The Conditional Intensity Group codes (<c>"CIG1"</c>...) the product's CACHED GeoJSON actually
+		/// contains - what the legend marks "In Outlook". Legacy <c>SIGN</c> counts as CIG1, matching the
 		/// map. Empty when the file is missing, malformed, or has no hatched areas.
 		/// </summary>
 		IReadOnlySet<string> GetHatchGroupsInOutlook(SpcOutlookProduct product);
@@ -70,7 +70,7 @@ namespace Anvil.Services
 
 		/// <summary>
 		/// <see cref="RefreshAllAsync"/> for only the endpoint <paramref name="ids"/> a live product announced
-		/// (<see cref="SpcOutlookCatalog.IdsForProduct"/>), each asked PAST spc.noaa.gov's CDN (a cache-busting query — its
+		/// (<see cref="SpcOutlookCatalog.IdsForProduct"/>), each asked PAST spc.noaa.gov's CDN (a cache-busting query - its
 		/// CloudFront copy is up to 2 min old, measured 2026-10-19). Still conditional, so an unchanged file is a 304.
 		/// </summary>
 		Task<IReadOnlyList<SpcOutlookFetchResult>> RefreshEndpointsAsync(IReadOnlyCollection<string> ids, CancellationToken cancellationToken = default);
@@ -103,7 +103,7 @@ namespace Anvil.Services
 		/// </summary>
 		Task<string?> GetPastNarrativeAsync(DateOnly validDay, int day, int cycle, CancellationToken cancellationToken = default);
 
-		/// <summary>The SPC web page a LIVE product's discussion is read from — the Outlook Discussion window's
+		/// <summary>The SPC web page a LIVE product's discussion is read from - the Outlook Discussion window's
 		/// SOURCE link. Null when there is none. (Default null keeps test fakes compiling.)</summary>
 		string? NarrativePageUrl(SpcOutlookProduct product) => null;
 

@@ -10,15 +10,15 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Anvil.ViewModels
 {
 	/// <summary>
-	/// Settings → Live Data (<c>Composites/LiveDataSettingsTab</c>) AND the NowCast activity expander's SOURCE LINE — both
+	/// Settings -> Live Data (<c>Composites/LiveDataSettingsTab</c>) AND the NowCast activity expander's SOURCE LINE - both
 	/// read the one <see cref="LiveFeedHub"/>. Source pick, the NOAA Weather Wire account, each feed's polling interval,
 	/// and how the connection stands.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ The password never lands on this VM's properties or in settings: the tab hands it over
+	/// Important: The password never lands on this VM's properties or in settings: the tab hands it over
 	/// (<see cref="SetPendingPassword"/>) and Save puts it straight into Windows Credential Manager.
-	/// ⚠️ The hub reports on any thread; every refresh here is posted to the UI thread.
-	/// ⚠️ CLOCK TIMES ONLY, like the rest of the activity expander — nothing here ticks.
+	/// Important: The hub reports on any thread; every refresh here is posted to the UI thread.
+	/// Important: CLOCK TIMES ONLY, like the rest of the activity expander - nothing here ticks.
 	/// </remarks>
 	public sealed class LiveDataViewModel : ObservableObject
 	{
@@ -45,12 +45,12 @@ namespace Anvil.ViewModels
 			Refresh();
 		}
 
-		/// <summary>DEV → Live source timing: IEM and Weather Wire side by side (does nothing until started).</summary>
+		/// <summary>DEV -> Live source timing: IEM and Weather Wire side by side (does nothing until started).</summary>
 		public LiveSourceTimingViewModel Timing { get; }
 
-		// ── Where live updates come from ──
+		// -- Where live updates come from --
 
-		/// <summary>The picked source as an index into <see cref="LiveSources.All"/> (IEM · NOAA Weather Wire · Polling only).</summary>
+		/// <summary>The picked source as an index into <see cref="LiveSources.All"/> (IEM, NOAA Weather Wire, Polling only).</summary>
 		public int SourceIndex
 		{
 			get => Math.Max(0, LiveSources.All.ToList().IndexOf(LiveSources.Normalize(_settings.LiveSource)));
@@ -72,13 +72,13 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>Settings → Live Data → Source: the picker's segment names, in <see cref="LiveSources.All"/> order.</summary>
+		/// <summary>Settings -> Live Data -> Source: the picker's segment names, in <see cref="LiveSources.All"/> order.</summary>
 		public System.Collections.Generic.IReadOnlyList<string> SourceLabels { get; } = new[] { "IEM live feed", "NOAA Weather Wire", "Polling only" };
 
-		/// <summary>The source's one-line hint — what the pick gives you.</summary>
+		/// <summary>The source's one-line hint - what the pick gives you.</summary>
 		public string SourceHint => Services.SettingsText.ChoiceOf("live.source", SourceIndex is 1 or 2 ? SourceIndex : 0);
 
-		/// <summary>The Updates from row's About text — what the PICKED source is, gives and costs (follows the pick).</summary>
+		/// <summary>The Updates from row's About text - what the PICKED source is, gives and costs (follows the pick).</summary>
 		public string SourceAbout => Services.SettingsText.ChoiceAboutOf("live.source", SourceIndex is 1 or 2 ? SourceIndex : 0);
 
 		/// <summary>The Source card's DEFAULT column.</summary>
@@ -93,20 +93,20 @@ namespace Anvil.ViewModels
 			foreach (var row in Polling) { row.Reset(); }
 		}
 
-		// The three radio buttons (two-way; only a TRUE lands — a radio unticking itself is ignored).
+		// The three radio buttons (two-way; only a TRUE lands - a radio unticking itself is ignored).
 		public bool IsIem { get => SourceIndex == 0; set { if (value) { SourceIndex = 0; } } }
 		public bool IsNwws { get => SourceIndex == 1; set { if (value) { SourceIndex = 1; } } }
 		public bool IsPollOnly { get => SourceIndex == 2; set { if (value) { SourceIndex = 2; } } }
 
-		// ── The NOAA Weather Wire account ──
+		// -- The NOAA Weather Wire account --
 
 		// A SAVED account shows LOCKED: both boxes grey, each with an Edit key that unlocks it (and turns into Cancel).
-		// The user name box is a DRAFT — nothing reaches settings until Sign in (SaveAccount); it lights only when something changed.
+		// The user name box is a DRAFT - nothing reaches settings until Sign in (SaveAccount); it lights only when something changed.
 
 		/// <summary>The NWS page to ask for an account (an email request; the NWS says up to 10 days or more).</summary>
 		public const string RequestAccountUrl = "https://www.weather.gov/nwws/nwws_oi_request";
 
-		/// <summary>The user name box (two-way) — a draft until Save.</summary>
+		/// <summary>The user name box (two-way) - a draft until Save.</summary>
 		public string NwwsUsername
 		{
 			get => _draftUsername;
@@ -143,7 +143,7 @@ namespace Anvil.ViewModels
 		/// <summary>The password box's placeholder: dots for a saved one, a prompt while editing.</summary>
 		public string PasswordPlaceholder => !_hasSavedAccount ? "Password" : _isEditingPassword ? "Type the new password" : "●●●●●●●●●●";
 
-		/// <summary>The password box's text (from the tab's code-behind) — held only until Save, Test or Cancel.</summary>
+		/// <summary>The password box's text (from the tab's code-behind) - held only until Save, Test or Cancel.</summary>
 		public void SetPendingPassword(string password)
 		{
 			var was = _pendingPassword.Length > 0;
@@ -158,7 +158,7 @@ namespace Anvil.ViewModels
 
 		public bool CanSave => HasChanges && _draftUsername.Trim().Length > 0;
 
-		/// <summary>"Saved." · "Signed in. The account works." · what went wrong — the last action's words.</summary>
+		/// <summary>"Saved.", "Signed in. The account works.", what went wrong - the last action's words.</summary>
 		public string AccountMessage
 		{
 			get => _accountMessage;
@@ -195,14 +195,14 @@ namespace Anvil.ViewModels
 			IsEditingUser = !_isEditingUser;
 		}
 
-		/// <summary>The password's Edit / Cancel. On Cancel the tab clears its box (→ <see cref="SetPendingPassword"/>).</summary>
+		/// <summary>The password's Edit / Cancel. On Cancel the tab clears its box (-> <see cref="SetPendingPassword"/>).</summary>
 		public void ToggleEditPassword()
 		{
 			AccountMessage = string.Empty;
 			IsEditingPassword = !_isEditingPassword;
 		}
 
-		/// <summary>Saves the account (password → Credential Manager) and reconnects if NOAA Weather Wire is the source.
+		/// <summary>Saves the account (password -> Credential Manager) and reconnects if NOAA Weather Wire is the source.
 		/// A rename alone keeps the saved password.</summary>
 		/// <returns>True when it was saved (the tab then clears its password box; both boxes lock again).</returns>
 		public bool SaveAccount()
@@ -215,7 +215,7 @@ namespace Anvil.ViewModels
 				return false;
 			}
 			var saved = _hub.SaveNwwsAccount(_draftUsername, password);
-			// Saved → no message, so the hint follows the connection ("Signing in as …" → "Signed in as …").
+			// Saved -> no message, so the hint follows the connection ("Signing in as ..." -> "Signed in as ...").
 			AccountMessage = saved ? string.Empty : "Windows wouldn't save the password";
 			if (saved)
 			{
@@ -245,7 +245,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ── Account details (facts only — the password is NEVER shown in Anvil) ──
+		// -- Account details (facts only - the password is NEVER shown in Anvil) --
 
 		public bool IsDetailsOpen
 		{
@@ -299,7 +299,7 @@ namespace Anvil.ViewModels
 			OnPropertyChanged(nameof(AccountHint));
 		}
 
-		// ── Polling ──
+		// -- Polling --
 
 		/// <summary>One row per feed (Settings order): its interval, floor, and what it does while connected.</summary>
 		public ReadOnlyCollection<LivePollRow> Polling { get; }
@@ -311,18 +311,18 @@ namespace Anvil.ViewModels
 			IsIem = true;
 		}
 
-		// ── How the connection stands (Settings → Connection, and the expander's source line) ──
+		// -- How the connection stands (Settings -> Connection, and the expander's source line) --
 
 		public LiveLinkState LinkState { get => _linkState; private set => SetProperty(ref _linkState, value); }
 
-		/// <summary>The activity expander's last line: "Live via IEM" · "IEM lost at 12:08:31 PM ·
-		/// polling until it's back" · "Polling only · Settings → Live Data" …</summary>
+		/// <summary>The activity expander's last line: "Live via IEM", "IEM lost at 12:08:31 PM,
+		/// polling until it's back", "Polling only, Settings -> Live Data" ...</summary>
 		public string SourceLine { get => _sourceLine; private set => SetProperty(ref _sourceLine, value); }
 
-		/// <summary>Settings' Status row: "IEM · connected since 11:02:14 AM".</summary>
+		/// <summary>Settings' Status row: "IEM, connected since 11:02:14 AM".</summary>
 		public string StatusText { get => _statusText; private set => SetProperty(ref _statusText, value); }
 
-		/// <summary>Settings' Last product row: "12:04:31 PM · Severe thunderstorm warning, OUN" or "None yet".</summary>
+		/// <summary>Settings' Last product row: "12:04:31 PM, Severe thunderstorm warning, OUN" or "None yet".</summary>
 		public string LastProductText { get => _lastProductText; private set => SetProperty(ref _lastProductText, value); }
 
 		/// <summary>Settings' Missed products row.</summary>
@@ -348,7 +348,7 @@ namespace Anvil.ViewModels
 			MissedText = s.Source != LiveSources.Nwws
 				? "Not tracked (only NOAA Weather Wire numbers its products)"
 				: s.Missed == 0 ? "None this session" : $"{s.Missed} this session · each one caught up";
-			OnPropertyChanged(nameof(AccountHint));     // "Signed in as …" follows the link
+			OnPropertyChanged(nameof(AccountHint));     // "Signed in as ..." follows the link
 			OnPropertyChanged(nameof(DetailsConnection));
 			foreach (var row in Polling) { row.SetLink(s.State, name); } // the Polling rows' tags follow the link
 		}
@@ -366,14 +366,14 @@ namespace Anvil.ViewModels
 			_ => "Polling only · Settings → Live Data",
 		};
 
-		// "KOUN" → ", OUN" (the NWS office id people know); blank → nothing.
+		// "KOUN" -> ", OUN" (the NWS office id people know); blank -> nothing.
 		private static string OfficeOf(string office) =>
 			string.IsNullOrWhiteSpace(office) ? string.Empty : ", " + (office.Length == 4 && office[0] == 'K' ? office[1..] : office);
 
 		private static string Clock(DateTimeOffset? t) => t is { } v ? FeedStatus.Clock(v) : "—";
 	}
 
-	/// <summary>One feed's row in Settings → Live Data → Polling.</summary>
+	/// <summary>One feed's row in Settings -> Live Data -> Polling.</summary>
 	public sealed class LivePollRow : ObservableObject
 	{
 		private readonly AppSettings _settings;
@@ -414,9 +414,9 @@ namespace Anvil.ViewModels
 		/// <summary>The MINIMUM column: "15 s" / "2 min".</summary>
 		public string MinimumText => FeedStatus.EveryWords(LiveFeedKinds.MinimumPoll(Kind));
 
-		// ── What the row is doing NOW (the tag follows the link — LiveDataViewModel.Refresh → SetLink) ──
-		// Connected → a pushed feed waits for the live source (LIVE tag); any other state of a live source → it polls in
-		// the feed's place (FALLBACK, amber); Polling only, and storm cells / HRRR always → plain POLLING.
+		// -- What the row is doing NOW (the tag follows the link - LiveDataViewModel.Refresh -> SetLink) --
+		// Connected -> a pushed feed waits for the live source (LIVE tag); any other state of a live source -> it polls in
+		// the feed's place (FALLBACK, amber); Polling only, and storm cells / HRRR always -> plain POLLING.
 
 		private LiveLinkState _link = LiveLinkState.Off;
 		private string _sourceName = string.Empty;
@@ -424,13 +424,13 @@ namespace Anvil.ViewModels
 		/// <summary>True = a live source carries it while connected; false = always polled (storm cells, HRRR).</summary>
 		public bool IsLive => LiveFeedKinds.IsPushed(Kind);
 
-		/// <summary>The live source is connected and carries this feed — it waits for products, no schedule.</summary>
+		/// <summary>The live source is connected and carries this feed - it waits for products, no schedule.</summary>
 		public bool IsTagLive => IsLive && _link == LiveLinkState.Connected;
 
-		/// <summary>A live source is picked but not connected — this feed polls in its place until it's back.</summary>
+		/// <summary>A live source is picked but not connected - this feed polls in its place until it's back.</summary>
 		public bool IsTagFallback => IsLive && _link is LiveLinkState.Connecting or LiveLinkState.Down or LiveLinkState.NeedsAccount;
 
-		/// <summary>Plain polling — its normal state (Polling only, or a feed no live source carries).</summary>
+		/// <summary>Plain polling - its normal state (Polling only, or a feed no live source carries).</summary>
 		public bool IsTagPolling => !IsTagLive && !IsTagFallback;
 
 		/// <summary>The tag's word.</summary>
@@ -450,8 +450,8 @@ namespace Anvil.ViewModels
 			: IsLive ? $"Every {Every}"
 			: $"Every {Every} · no live feed carries it";
 
-		/// <summary>Beside the number box: "seconds · min 15 s" — or, while the live feed carries this one,
-		/// "seconds when IEM is down · min 15 s" (the number is the OUTAGE interval then).</summary>
+		/// <summary>Beside the number box: "seconds, min 15 s" - or, while the live feed carries this one,
+		/// "seconds when IEM is down, min 15 s" (the number is the OUTAGE interval then).</summary>
 		public string UnitText => IsTagLive ? $"seconds when {_sourceName} is down · min {MinimumText}" : "seconds · min " + MinimumText;
 
 		/// <summary>The hub's state, pushed by <see cref="LiveDataViewModel"/> on every change.</summary>

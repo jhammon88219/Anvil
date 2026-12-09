@@ -19,7 +19,7 @@ namespace Anvil.Controls.Composites
 			InitializeComponent();
 		}
 
-		/// <summary>The playback view model; bound from the host (MainWindow → ViewModel.ShortRange.Playback).</summary>
+		/// <summary>The playback view model; bound from the host (MainWindow -> ViewModel.ShortRange.Playback).</summary>
 		public ModelPlaybackViewModel ViewModel
 		{
 			get => (ModelPlaybackViewModel)GetValue(ViewModelProperty);
@@ -29,7 +29,7 @@ namespace Anvil.Controls.Composites
 		public static readonly DependencyProperty ViewModelProperty =
 			DependencyProperty.Register(nameof(ViewModel), typeof(ModelPlaybackViewModel), typeof(ModelConsole), new PropertyMetadata(null));
 
-		/// <summary>Radar's scrubber look (Settings → Radar Console), so the two consoles never differ.</summary>
+		/// <summary>Radar's scrubber look (Settings -> Radar Console), so the two consoles never differ.</summary>
 		public bool UseDotMatrix
 		{
 			get => (bool)GetValue(UseDotMatrixProperty);
@@ -39,7 +39,7 @@ namespace Anvil.Controls.Composites
 		public static readonly DependencyProperty UseDotMatrixProperty =
 			DependencyProperty.Register(nameof(UseDotMatrix), typeof(bool), typeof(ModelConsole), new PropertyMetadata(false));
 
-		/// <summary>Radar's hatch scrubber is picked (Settings → Radar Console) — the third look.</summary>
+		/// <summary>Radar's hatch scrubber is picked (Settings -> Radar Console) - the third look.</summary>
 		public bool UseHatch
 		{
 			get => (bool)GetValue(UseHatchProperty);
@@ -49,7 +49,7 @@ namespace Anvil.Controls.Composites
 		public static readonly DependencyProperty UseHatchProperty =
 			DependencyProperty.Register(nameof(UseHatch), typeof(bool), typeof(ModelConsole), new PropertyMetadata(false));
 
-		/// <summary>Radar's hatch scrubber look (Settings → Radar Console, RadarViewModel.HatchLook), so the two consoles match.</summary>
+		/// <summary>Radar's hatch scrubber look (Settings -> Radar Console, RadarViewModel.HatchLook), so the two consoles match.</summary>
 		public HatchScrubberLookViewModel? HatchLook
 		{
 			get => (HatchScrubberLookViewModel?)GetValue(HatchLookProperty);
@@ -73,7 +73,7 @@ namespace Anvil.Controls.Composites
 		private void OnNextClick(object sender, RoutedEventArgs e) => ViewModel?.StepFrame(+1);
 		private void OnCheckNowClick(object sender, RoutedEventArgs e) => ViewModel?.CheckNow();
 
-		// ---- Scrubber: a COPY of RadarControls' mapping (equal slots / DotMatrixScrubber.IndexAt) — change both. ----
+		// ---- Scrubber: a COPY of RadarControls' mapping (equal slots / DotMatrixScrubber.IndexAt) - change both. ----
 		private bool _scrubbing;
 		private double _dragOriginX; // the scrubber's left edge at PRESS (RadarControls' note on why)
 
@@ -119,7 +119,7 @@ namespace Anvil.Controls.Composites
 		public double FrameCountWidth => RadarControls.FrameCountWidthPx;
 		public double ScanLineWidth => RadarControls.ScanLineWidthPx;
 
-		/// <summary>The strip's ends from the window's edges — RadarControls.SideInsets, set by the same host.</summary>
+		/// <summary>The strip's ends from the window's edges - RadarControls.SideInsets, set by the same host.</summary>
 		public Thickness SideInsets
 		{
 			get => (Thickness)GetValue(SideInsetsProperty);

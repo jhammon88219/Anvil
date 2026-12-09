@@ -10,10 +10,10 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// PastCast warnings + watches: the shapefile reader, the row → page-feature build and the "in effect at
+	/// PastCast warnings + watches: the shapefile reader, the row -> page-feature build and the "in effect at
 	/// this frame" count. Both fixtures are REAL IEM watchwarn.py shapefile exports (fetched 2026-09-26):
-	/// TSA's warnings for 2024-05-06/07 (Barnsdall — TO.W.47 upgraded to CATASTROPHIC in a follow-up) and
-	/// OUN's watch counties for 2013-05-20 (Moore — tornado watch 191).
+	/// TSA's warnings for 2024-05-06/07 (Barnsdall - TO.W.47 upgraded to CATASTROPHIC in a follow-up) and
+	/// OUN's watch counties for 2013-05-20 (Moore - tornado watch 191).
 	/// </summary>
 	public class PastAlertTests
 	{
@@ -34,7 +34,7 @@ namespace Anvil.Tests
 			var (_, alerts) = Warnings();
 			var tor47 = alerts.Where(a => a.Key == "TSA.TO.W.47.2024").OrderBy(a => a.Start).ToList();
 
-			// NEW (considerable) → CON (catastrophic: the Barnsdall emergency) ×2 → CON (considerable again).
+			// NEW (considerable) -> CON (catastrophic: the Barnsdall emergency) x2 -> CON (considerable again).
 			Assert.Equal(new[] { 1, 2, 2, 1 }, tor47.Select(a => a.Tier));
 			Assert.Equal(Z(2024, 5, 7, 2, 35), tor47[0].Start);
 			Assert.Equal(Z(2024, 5, 7, 3, 15), tor47[^1].End);
@@ -61,7 +61,7 @@ namespace Anvil.Tests
 
 			Assert.All(alerts, a => Assert.True(a.End > BarnsdallStart && a.Start < BarnsdallEnd));
 			Assert.All(alerts, a => Assert.Contains(a.Phenom, new[] { "TO", "SV", "FF" }));
-			// TO.W.44 ended (EXP) at 02:00 — its closing statement is not an area in effect.
+			// TO.W.44 ended (EXP) at 02:00 - its closing statement is not an area in effect.
 			Assert.DoesNotContain(alerts, a => a.Key == "TSA.TO.W.44.2024" && a.Start >= Z(2024, 5, 7, 2, 0));
 
 			var doc = JsonDocument.Parse(json).RootElement.GetProperty("features");
@@ -93,8 +93,8 @@ namespace Anvil.Tests
 		[Fact]
 		public void ACancellationStatement_IsNeverAnAreaInEffect()
 		{
-			// ⚠️ In IEM's rows an EXP/CAN statement usually has POLY_END before POLY_BEG, so the span check
-			// alone drops it — but not always. The STATUS rule must hold on its own.
+			// Important: In IEM's rows an EXP/CAN statement usually has POLY_END before POLY_BEG, so the span check
+			// alone drops it - but not always. The STATUS rule must hold on its own.
 			static IemShapefile.Record Row(string status) => new(
 				new System.Collections.Generic.Dictionary<string, string>
 				{

@@ -9,7 +9,7 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// Settings → Appearance (2026-11-16): the Basemap pick is PERSISTED ("" = follow the theme), a new theme brings its
+	/// Settings -> Appearance (2026-11-16): the Basemap pick is PERSISTED ("" = follow the theme), a new theme brings its
 	/// own basemap, and the retired Edges page opens Appearance.
 	/// </summary>
 	[Collection(UnitFormatCollection.Name)] // the Units default-column test resets the GLOBAL units
@@ -83,8 +83,8 @@ namespace Anvil.Tests
 			Assert.Same(Black, New(settings).SelectedStyle);
 		}
 
-		// ── The basemap against the theme (2026-12-04): the look itself is ThemeService's (ThemeServiceTests); this VM
-		// only keeps the basemap in step with the DRAWN theme ──
+		// -- The basemap against the theme (2026-12-04): the look itself is ThemeService's (ThemeServiceTests); this VM
+		// only keeps the basemap in step with the DRAWN theme --
 
 		[Fact]
 		public void A_Windows_flip_on_System_moves_the_basemap_to_the_new_theme()
@@ -214,7 +214,7 @@ namespace Anvil.Tests
 			Assert.Equal(vm.DefaultScrubberStyleText, vm.Radar.ScrubberStyleLabels[vm.Radar.ScrubberStyleIndex]);
 		}
 
-		// ── Settings → Rings & Ruler (2026-11-16): every card's Restore defaults = a first run, and says so in its DEFAULT column ──
+		// -- Settings -> Rings & Ruler (2026-11-16): every card's Restore defaults = a first run, and says so in its DEFAULT column --
 
 		[Fact]
 		public void A_ring_card_restores_its_own_defaults_and_the_theme_colour()

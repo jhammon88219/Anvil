@@ -8,7 +8,7 @@ namespace Anvil.Controls.Primitives
 {
 	/// <summary>
 	/// The dot grid between tool groups on the tools tier (see MapControlsStripSeparator.xaml): <see cref="Columns"/>
-	/// × <see cref="Rows"/> dots, or — with <see cref="FillWidth"/> — as many columns as its (host-set) Width holds.
+	/// x <see cref="Rows"/> dots, or - with <see cref="FillWidth"/> - as many columns as its (host-set) Width holds.
 	/// Dot size, spacing and fill are DPs; <see cref="Brush"/> null keeps the faint theme default.
 	/// </summary>
 	public sealed partial class MapControlsStripSeparator : UserControl
@@ -46,7 +46,7 @@ namespace Anvil.Controls.Primitives
 
 		/// <summary>
 		/// Fill the control's WIDTH with as many columns as fit at the dot pitch (DotSize + DotGap), centred. The host
-		/// sets Width — the tools tier's picker separator stretches to whatever gap the site picker leaves.
+		/// sets Width - the tools tier's picker separator stretches to whatever gap the site picker leaves.
 		/// </summary>
 		public bool FillWidth
 		{
@@ -91,12 +91,12 @@ namespace Anvil.Controls.Primitives
 			DependencyProperty.Register(nameof(Brush), typeof(Brush), typeof(MapControlsStripSeparator),
 				new PropertyMetadata(null, OnShapeChanged));
 
-		/// <summary>The width <paramref name="columns"/> dots take at the default size and gap — what a host needs
+		/// <summary>The width <paramref name="columns"/> dots take at the default size and gap - what a host needs
 		/// to keep a FillWidth separator from dropping below a given count.</summary>
 		public double WidthFor(int columns) => columns * DotSize + Math.Max(0, columns - 1) * DotGap;
 
 		/// <summary>A host's measured fit: set Width to <paramref name="width"/>, never below
-		/// <paramref name="minColumns"/> dots, and not at all for a sub-pixel change — so a host calling it from
+		/// <paramref name="minColumns"/> dots, and not at all for a sub-pixel change - so a host calling it from
 		/// layout settles at once.</summary>
 		public void SetFillWidth(double width, int minColumns)
 		{
@@ -110,7 +110,7 @@ namespace Anvil.Controls.Primitives
 		private static void OnShapeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
 			((MapControlsStripSeparator)d).ApplyShape();
 
-		// Columns in force: the DP, or — filling — what the laid-out width holds (at least 1).
+		// Columns in force: the DP, or - filling - what the laid-out width holds (at least 1).
 		private int EffectiveColumns()
 		{
 			if (!FillWidth)
@@ -146,7 +146,7 @@ namespace Anvil.Controls.Primitives
 			}
 		}
 
-		// columns × rows circles at the pitch, from (0,0) — the path's own size is the grid's.
+		// columns x rows circles at the pitch, from (0,0) - the path's own size is the grid's.
 		private static GeometryGroup DotGeometry(int columns, int rows, double size, double gap)
 		{
 			var group = new GeometryGroup();

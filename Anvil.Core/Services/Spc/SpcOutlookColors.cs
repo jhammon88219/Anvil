@@ -8,30 +8,30 @@ namespace Anvil.Services
 	/// <summary>
 	/// Colours the two SPC feeds that publish NO symbology of their own, turning each into the schema
 	/// <c>outlook.js</c> expects: per-feature <c>fill</c>/<c>stroke</c> hex + a <c>LABEL</c> (a CIG code
-	/// ⇒ hatched, anything else ⇒ solid fill) + <c>ISSUE_ISO</c>/<c>EXPIRE_ISO</c> for the times readout.
+	/// => hatched, anything else => solid fill) + <c>ISSUE_ISO</c>/<c>EXPIRE_ISO</c> for the times readout.
 	/// That is what lets both reuse the live render path with zero JS change.
 	///
 	/// <para>The two, and how each is keyed:</para>
 	/// <list type="bullet">
-	/// <item><see cref="TryBuildProduct"/> — the IEM past-outlook archive, which carries a bare
+	/// <item><see cref="TryBuildProduct"/> - the IEM past-outlook archive, which carries a bare
 	/// <c>category</c>/<c>threshold</c> string ("MRGL", "0.15", "SIGN").</item>
-	/// <item><see cref="TryColorizeByDn"/> — the live NOAA ArcGIS fire-weather feed, which carries only a
+	/// <item><see cref="TryColorizeByDn"/> - the live NOAA ArcGIS fire-weather feed, which carries only a
 	/// numeric <c>dn</c> ordinal and no label at all.</item>
 	/// </list>
 	///
 	/// <para>
-	/// ⚠️ Every colour comes from <see cref="SpcRiskCatalog"/> — NOAA's published symbology, harvested by
+	/// Important: Every colour comes from <see cref="SpcRiskCatalog"/> - NOAA's published symbology, harvested by
 	/// <c>tools/make_spc_catalog.py</c>. This file used to hold THREE hand-typed tables (categorical,
 	/// fire, and one shared probability ramp) and all three had drifted: the probability ramp was SPC's
 	/// stroke colours shifted a level, so a 15% wind risk drew RED where SPC draws it yellow; the fire
-	/// table was keyed on strings the live feed never emits. Don't reintroduce a local table — add to the
+	/// table was keyed on strings the live feed never emits. Don't reintroduce a local table - add to the
 	/// catalog and regenerate.
 	/// </para>
 	/// </summary>
 	public static class SpcOutlookColors
 	{
 		// Last-resort neutral, matching outlook.js's own coalesce. Reached only by a level the catalog
-		// has never seen — which, after a service change, is the signal to re-run the generator.
+		// has never seen - which, after a service change, is the signal to re-run the generator.
 		private const string UnknownFill = "#888888";
 		private const string UnknownStroke = "#555555";
 
@@ -53,7 +53,7 @@ namespace Anvil.Services
 				return false;
 			}
 
-			var wantCategory = CategoryFor(type); // null ⇒ fire (take every feature)
+			var wantCategory = CategoryFor(type); // null => fire (take every feature)
 			var buffer = new System.Buffers.ArrayBufferWriter<byte>();
 			using var writer = new Utf8JsonWriter(buffer);
 			var written = 0;
@@ -114,35 +114,35 @@ namespace Anvil.Services
 			}
 
 			geoJson = System.Text.Encoding.UTF8.GetString(buffer.WrittenSpan);
-			// Issued = the product-issuance time if present (else the valid start); valid window = issue→expire.
+			// Issued = the product-issuance time if present (else the valid start); valid window = issue->expire.
 			times = new SpcOutlookTimes(product ?? issue, issue, expire);
 			return true;
 		}
 
 		/// <summary>
 		/// Adds <c>fill</c>/<c>stroke</c>/<c>LABEL</c> to every feature of a GeoJSON collection whose
-		/// only styling key is a numeric <c>dn</c> ordinal — NOAA's ArcGIS fire-weather layers. Existing
+		/// only styling key is a numeric <c>dn</c> ordinal - NOAA's ArcGIS fire-weather layers. Existing
 		/// properties are preserved (the times readout reads <c>valid</c>/<c>expire</c> from them).
 		/// <para>
-		/// ⚠️ This is why fire weather used to draw FLAT GREY at every risk level: the ArcGIS GeoJSON
+		/// Important: This is why fire weather used to draw FLAT GREY at every risk level: the ArcGIS GeoJSON
 		/// query returns attributes only, never symbology, so <c>outlook.js</c>'s
-		/// <c>['coalesce', ['get','fill'], '#888888']</c> was the whole colour story — Elevated,
+		/// <c>['coalesce', ['get','fill'], '#888888']</c> was the whole colour story - Elevated,
 		/// Critical and Extreme were indistinguishable on the map.
 		/// </para>
 		/// <para>
-		/// ⚠️ Feature property names here are LOWERCASE (<c>dn</c>), unlike the SPC convective feed's
+		/// Important: Feature property names here are LOWERCASE (<c>dn</c>), unlike the SPC convective feed's
 		/// uppercase <c>DN</c>. Both spellings are accepted so one helper serves either shape.
 		/// </para>
 		/// </summary>
 		/// <para>
-		/// ⚠️ A feature that ALREADY carries a <c>fill</c> is left exactly as it is — the precedence rule
+		/// Important: A feature that ALREADY carries a <c>fill</c> is left exactly as it is - the precedence rule
 		/// on <see cref="SpcRiskCatalog"/>, applied per feature. It is not hypothetical: the days 3-8
 		/// fire outlook ships <c>fill</c>/<c>stroke</c> in its own feed while its published symbology is
 		/// outline-only, so overwriting from the catalog would replace the colours SPC actually draws.
 		/// Skipping styled features is also what makes this safe to run on EVERY refresh, which is how a
 		/// cache written before this existed gets repaired.
 		/// </para>
-		/// <returns>False when the document is not a feature collection, or nothing needed colouring —
+		/// <returns>False when the document is not a feature collection, or nothing needed colouring -
 		/// in which case the caller should leave the cached file untouched.</returns>
 		public static bool TryColorizeByDn(string geoJson, SpcOutlookType type, out string colorized)
 		{
@@ -234,7 +234,7 @@ namespace Anvil.Services
 
 				if (coloured == 0)
 				{
-					return false; // nothing needed us — leave the cache byte-for-byte as fetched
+					return false; // nothing needed us - leave the cache byte-for-byte as fetched
 				}
 
 				colorized = System.Text.Encoding.UTF8.GetString(buffer.WrittenSpan);
@@ -288,10 +288,10 @@ namespace Anvil.Services
 		/// <summary>
 		/// Resolves one IEM feature's fill/stroke/LABEL from its threshold code.
 		/// <para>
-		/// ⚠️ The emitted <c>LABEL</c> is the catalog's own code, and that is what drives the hatching:
+		/// Important: The emitted <c>LABEL</c> is the catalog's own code, and that is what drives the hatching:
 		/// <c>outlook.js</c> routes a feature to a hatch layer when its LABEL is a CIG code. Archived
 		/// outlooks predating NWS service change 26-11 carry the legacy <c>"SIGN"</c>, which the catalog
-		/// aliases to CIG1 — so a 2011 replay still hatches, under the group SPC would draw today.
+		/// aliases to CIG1 - so a 2011 replay still hatches, under the group SPC would draw today.
 		/// </para>
 		/// </summary>
 		private static (string Fill, string Stroke, string Label) Style(SpcOutlookType type, string threshold)

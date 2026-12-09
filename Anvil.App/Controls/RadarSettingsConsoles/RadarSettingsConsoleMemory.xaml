@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- RadarSettingsConsoleMemory — Settings → Radar's "Memory" section (was "Radar memory"), on a Primitives/SettingsConsolePlate.
-     The RAM a PastCast loop may hold (Radar.Memory = RadarMemoryViewModel ← Models/RadarMemoryBudget).
+<!-- RadarSettingsConsoleMemory - Settings -> Radar's "Memory" section (was "Radar memory"), on a Primitives/SettingsConsolePlate.
+     The RAM a PastCast loop may hold (Radar.Memory = RadarMemoryViewModel <- Models/RadarMemoryBudget).
 
-       Memory  [Restore defaults]  ← greyed at the recommended value (was "Use recommended")                DEFAULT
-       This PC        16 GB of RAM
-       Radar may use  ─────●──────────────────────  4 GB    1 pane: 58+  2 panes: 46+  4 panes: 33+    4 GB (¼ of RAM)
-                                                            High — over half your RAM …  ← CAUTION, only High / Low
-       96             420 (slider * · value 56)             hint (one line)                         150, right
+     - Title row: Memory, Restore defaults (greyed at the recommended value; was "Use recommended"), DEFAULT.
+     - This PC: the RAM (e.g. 16 GB).
+     - Radar may use: a slider + its value (e.g. 4 GB); the hint is the frame counts per pane layout (1 pane: 58+,
+       2 panes: 46+, 4 panes: 33+); DEFAULT reads e.g. "4 GB (1/4 of RAM)". Under it, a CAUTION line only for High / Low
+       (e.g. "High - over half your RAM ...").
+     Columns: label 96, control 420 (slider star, value 56), hint (one line), DEFAULT 150 right-aligned.
 
-     ⚠️ Every row is a Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText by AboutKey); the frame
+     Important: Every row is a Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText by AboutKey); the frame
      counts are the budget row's HintContent (data, not wording). PERSISTED (AppSettings.RadarMemoryGb; null = a quarter of
      RAM); it sizes the PastCast frame cap at each Load, NowCast is untouched. The caution line is its own TextBlock in the
      caution brush (never a brush in C#), under the rows. The frame counts are WORST case: every pane a different product. -->

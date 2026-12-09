@@ -12,13 +12,13 @@ namespace Anvil.Services
 	/// (<c>cgi-bin/request/gis/nexrad_storm_attrs.py</c>), one CSV per site per window.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ WHY IEM AND NOT THE AWS LEVEL III BUCKET we already read NVW from: since 2023 that bucket carries
-	/// only NST (tracks) and NMD (mesocyclones) — NTV (TVS), NHI (hail) and NSS (cell structure) stopped in
+	/// Important: WHY IEM AND NOT THE AWS LEVEL III BUCKET we already read NVW from: since 2023 that bucket carries
+	/// only NST (tracks) and NMD (mesocyclones) - NTV (TVS), NHI (hail) and NSS (cell structure) stopped in
 	/// 2022 (checked 2026-09-26 across TLX/FWS/LOT/DMX), and it is real-time only. IEM ingests the full
 	/// NOAAPORT feed, joins all five products per cell, computes each cell's lat/lon, and keeps the archive
 	/// (2013-05-20 KTLX answers with the Moore TVS), so ONE source serves NowCast and PastCast alike.
-	/// Live it runs ~3 min behind the volume's end — see <c>StormCellThresholds.MaxFrameLag</c>.
-	/// <para>⚠️ IEM's archive endpoint caps a request at 1000 (radars × days); one site over one window is
+	/// Live it runs ~3 min behind the volume's end - see <c>StormCellThresholds.MaxFrameLag</c>.
+	/// <para>Important: IEM's archive endpoint caps a request at 1000 (radars x days); one site over one window is
 	/// nowhere near that.</para>
 	/// </remarks>
 	public sealed class StormCellService : CachingHttpService, IStormCellService
@@ -69,7 +69,7 @@ namespace Anvil.Services
 					return StormCellFetch.Failed($"IEM storm attributes unavailable ({ex.Message})");
 				}
 
-				// ⚠️ An unknown site or a bad query comes back as an HTML error page, not an HTTP error.
+				// Important: An unknown site or a bad query comes back as an HTML error page, not an HTTP error.
 				if (!csv.StartsWith("VALID", StringComparison.OrdinalIgnoreCase))
 				{
 					return StormCellFetch.Failed("IEM storm attributes unavailable for this site.");

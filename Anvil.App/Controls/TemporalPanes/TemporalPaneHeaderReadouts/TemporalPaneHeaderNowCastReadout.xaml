@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TemporalPaneHeaderNowCastReadout — the NowCast header's Readout: the CLOCK (the machine's time, no seconds).
+<!-- TemporalPaneHeaderNowCastReadout - the NowCast header's Readout: the CLOCK (the machine's time, no seconds).
 
-       3:42 PM          ← digits 40 SemiLight TABULAR on a 42 line · AM/PM 16 secondary on their bottom edge
-                          tooltip: "CDT · 20:42 UTC"
+     The digits are 40 SemiLight TABULAR on a 42 line, AM/PM 16 secondary on their bottom edge; the tooltip gives the
+     zone and UTC (e.g. "CDT, 20:42 UTC").
 
-     ⚠️ A COPY of the radar console's clock (Composites/RadarControls "THE CLOCK"). The AM/PM slot is as wide as
+     Important: A COPY of the radar console's clock (Composites/RadarControls "THE CLOCK"). The AM/PM slot is as wide as
      the WIDER designator (two invisible samples), so the clock's width changes only with the digit COUNT
-     (9:59 → 10:00). Retune both clocks together.
-     ⚠️ It keeps NO timer: TemporalPaneNowCastContent's clock tick pushes Time (once per shown second). -->
+     (9:59 -> 10:00). Retune both clocks together.
+     Important: It keeps NO timer: TemporalPaneNowCastContent's clock tick pushes Time (once per shown second). -->
 
 <UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPaneHeaderReadouts.TemporalPaneHeaderNowCastReadout"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"

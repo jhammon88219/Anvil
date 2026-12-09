@@ -10,11 +10,11 @@ namespace Anvil
 	/// <summary>
 	/// Shows the MAP SETUP window (<see cref="BasemapSetupWindow"/>) in its own OS window: before Anvil at launch
 	/// (<c>App.OnLaunched</c>, while <see cref="BasemapSetupViewModel.ShouldShowAtLaunch"/>), or as a Debug preview from
-	/// Settings → Dev. Not a <c>WindowManager</c> window — it exists before the main window it would be owned by.
+	/// Settings -> Dev. Not a <c>WindowManager</c> window - it exists before the main window it would be owned by.
 	/// </summary>
 	public static class BasemapSetupHost
 	{
-		// One fixed size (DIPs): the two cards side by side + the footer. Not resizable — nothing in it grows.
+		// One fixed size (DIPs): the two cards side by side + the footer. Not resizable - nothing in it grows.
 		private const int WidthDip = 800;
 		private const int HeightDip = 860;
 
@@ -23,13 +23,13 @@ namespace Anvil
 
 		/// <summary>
 		/// Open the window. <paramref name="onOpenAnvil"/> runs once, when the user asks for Anvil ("Continue without a
-		/// map" / Open Anvil) — the window closes first. Closing it with × runs nothing: at launch that quits Anvil, which
+		/// map" / Open Anvil) - the window closes first. Closing it with x runs nothing: at launch that quits Anvil, which
 		/// is what closing the only window means.
 		/// </summary>
 		public static Window Show(BasemapSetupViewModel viewModel, ElementTheme theme, Action? onOpenAnvil)
 		{
 			var content = new BasemapSetupWindow(viewModel) { RequestedTheme = theme };
-			// The hosting Window shell is built in code — a WinUI Window can't be declared as a XAML resource and shown;
+			// The hosting Window shell is built in code - a WinUI Window can't be declared as a XAML resource and shown;
 			// everything IN it is declared in BasemapSetupWindow.xaml.
 			var window = new Window { Title = "Anvil setup", Content = content };
 			// The content's themed surface runs up under the caption (the panels' fix, WindowManager): the native caption

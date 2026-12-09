@@ -1,24 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- MapFilesDialog — Settings → Storage → Which map to use → "Map files…" (or "Get a map…" while there's none): the offline maps on
-     this PC, and getting more (2026-11-19, canvas "Storage page — fewer plates" layout C — the files left the plate).
+<!-- MapFilesDialog - Settings, Storage, Which map to use, "Map files..." (or "Get a map..." while there's none): the
+     offline maps on this PC, and getting more (2026-11-19, canvas "Storage page - fewer plates" layout C: the files left
+     the plate).
 
-       LIST PAGE                                                   DOWNLOAD PAGE ("Download a map…" swaps the body)
-       ┌─ Map files ────────────────────────────────────────┐      ┌─ Download an offline map ─────────────────────┐
-       │ The offline maps on this PC. Pick one to draw it.   │      │ ‹ Back                                         │
-       │    MAP FILE            DETAIL    SIZE   SAVED       │      │ Basemaps/BasemapDownloadForm                   │
-       │ (•) Lower 48 + Alaska  [Standard] 5.0 GB … [📁][🗑] │      │   areas · detail · save to · file line         │
-       │ ⚠ Delete Older USA map · frees 28.8 GB [Keep][Del] │      │                                                │
-       │ ▓▓▓▓░░ Downloading … 1.9 of 4.6 GB       [Cancel]   │      │                       [ Download ] ( Close )   │
-       │ [Download a map…] [Add a map file…] 212 GB free     │      └────────────────────────────────────────────────┘
-       │ Added … · pick it to draw it                ( Close )│
-       └─────────────────────────────────────────────────────┘
+     - LIST PAGE ("Map files"): a line ("The offline maps on this PC. Pick one to draw it."), the table (MAP FILE,
+       DETAIL, SIZE, SAVED; each row a radio, a detail tag, open-folder and delete), a delete question on its own row
+       ("Delete <file>, frees <size>", Keep / Delete), a running download's bar with Cancel, then "Download a map...",
+       "Add a map file..." and the free space, a status line and Close.
+     - DOWNLOAD PAGE ("Download an offline map"; "Download a map..." swaps the body): Back, then
+       Basemaps/BasemapDownloadForm (areas, detail, save to, file line), then Download and Close.
 
-     ⚠️ ONE dialog, two pages — WinUI can't open a ContentDialog over another, so Download a map… swaps the body (IsDownloadPage)
-     instead of opening the old download dialog. The primary button exists only on the download page (PrimaryButtonText ""
-     hides it); Download starts the job, keeps the dialog OPEN (args.Cancel) and goes back to the list, where its row shows.
-     ⚠️ Picking a file = its RADIO (UseFile — also switches the plate to Offline map). Each radio sits in its own parent so they
-     never group-uncheck each other; IsChecked comes from the VM on every Refresh. Delete ASKS on its own row first.
-     ⚠️ Column widths are GridLength resources — never x:Double (docs/bugs.md S36). ViewModel is set BEFORE InitializeComponent. -->
+     Important: ONE dialog, two pages: WinUI can't open a ContentDialog over another, so Download a map... swaps the body
+     (IsDownloadPage) instead of opening the old download dialog. The primary button exists only on the download page
+     (PrimaryButtonText "" hides it); Download starts the job, keeps the dialog OPEN (args.Cancel) and goes back to the
+     list, where its row shows.
+     Important: picking a file = its RADIO (UseFile; also switches the plate to Offline map). Each radio sits in its own
+     parent so they never group-uncheck each other; IsChecked comes from the VM on every Refresh. Delete ASKS on its own
+     row first.
+     Important: column widths are GridLength resources, never x:Double (docs/bugs.md S36). ViewModel is set BEFORE
+     InitializeComponent. -->
 <ContentDialog x:Class="Anvil.Dialogs.MapFilesDialog"
                xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -35,7 +35,7 @@
 
     <ContentDialog.Resources>
         <x:Double x:Key="ContentDialogMaxWidth">720</x:Double>
-        <!-- The file list's columns: radio + name * · DETAIL 84 · SIZE 76 · SAVED 100 · buttons 72. Change all together. -->
+        <!-- The file list's columns: radio + name *, DETAIL 84, SIZE 76, SAVED 100, buttons 72. Change all together. -->
         <GridLength x:Key="MapFilesDetailWidth">84</GridLength>
         <GridLength x:Key="MapFilesSizeWidth">76</GridLength>
         <GridLength x:Key="MapFilesDateWidth">100</GridLength>
@@ -130,7 +130,7 @@
                        Visibility="{x:Bind ViewModel.HasNoFiles, Mode=OneWay}"
                        Text="No map files yet. Download one, or add one you have."/>
 
-            <!-- While a download runs (from here OR the setup window): bar · one readout line · Cancel. -->
+            <!-- While a download runs (from here OR the setup window): bar, one readout line, Cancel. -->
             <Grid x:Name="MapFilesDownloadProgress" ColumnSpacing="12" RowSpacing="4" Padding="0,8" BorderThickness="0,1,0,0"
                   BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}"
                   Visibility="{x:Bind ViewModel.IsDownloading, Mode=OneWay}">
@@ -164,7 +164,7 @@
                 <Button x:Name="MapFilesDownloadRetryButton" Grid.Column="2" Content="Retry" Click="{x:Bind ViewModel.RetryDownload}"/>
             </Grid>
 
-            <!-- Download · Add · free space, then what the last Add / Delete did. -->
+            <!-- Download, Add, free space, then what the last Add / Delete did. -->
             <StackPanel x:Name="MapFilesActions" Orientation="Horizontal" Spacing="10" Padding="0,12,0,0" BorderThickness="0,1,0,0"
                         BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}">
                 <Button x:Name="MapFilesDownloadButton" Content="Download a map…" Click="OnShowDownloadPageClick"

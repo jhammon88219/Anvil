@@ -11,7 +11,7 @@ using Anvil.ViewModels;
 namespace Anvil.Controls.StorageManagers
 {
 	/// <summary>
-	/// One row of Settings → Storage's table (see the XAML header): a <see cref="StorageItemViewModel"/> plus its
+	/// One row of Settings -> Storage's table (see the XAML header): a <see cref="StorageItemViewModel"/> plus its
 	/// kind colour. Code-behind only relays clicks and keeps the Size colour's VisualState on <see cref="StorageItemViewModel.Fill"/>.
 	/// </summary>
 	public sealed partial class StorageManagerSettingsConsoleDataTableRow : UserControl, ISettingsPickableRow
@@ -19,10 +19,10 @@ namespace Anvil.Controls.StorageManagers
 		public StorageManagerSettingsConsoleDataTableRow()
 		{
 			InitializeComponent();
-			// A click on the row's own button / dropdown is handled by it — listen to handled presses too, so it still picks.
+			// A click on the row's own button / dropdown is handled by it - listen to handled presses too, so it still picks.
 			AddHandler(PointerPressedEvent, new PointerEventHandler((_, _) => SettingsRowPicking.Pick(this)), handledEventsToo: true);
 			GotFocus += (_, _) => SettingsRowPicking.Pick(this);
-			// GoToState before the first layout can be lost — re-apply once loaded.
+			// GoToState before the first layout can be lost - re-apply once loaded.
 			Loaded += (_, _) =>
 			{
 				ApplyFill(false);
@@ -30,7 +30,7 @@ namespace Anvil.Controls.StorageManagers
 			};
 		}
 
-		// ── PICKING (the page's About box) ──
+		// -- PICKING (the page's About box) --
 
 		/// <summary>The kind's entry in <see cref="SettingsText"/> ("storage.&lt;kind&gt;").</summary>
 		public string? AboutKey

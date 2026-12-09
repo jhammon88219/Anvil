@@ -12,7 +12,7 @@ namespace Anvil.Tests
 {
 	/// <summary>
 	/// <see cref="OutlookDiscussionParser"/> against REAL SPC discussions (Fixtures/spc-disc-*.txt, fetched
-	/// 2026-10-02 — every Day 1 cycle, Days 2/3/4-8, quiet days to High Risks, 2004-2026). The corpus test is the
+	/// 2026-10-02 - every Day 1 cycle, Days 2/3/4-8, quiet days to High Risks, 2004-2026). The corpus test is the
 	/// one that matters: no line of SPC's text may vanish unless it is one of the parts the window drops on purpose.
 	/// </summary>
 	public class OutlookDiscussionParserTests
@@ -56,8 +56,8 @@ namespace Anvil.Tests
 			Assert.NotEmpty(d.Sections);
 			if (name.StartsWith("d48", StringComparison.Ordinal))
 			{
-				Assert.Empty(d.Headlines);   // Day 4-8 has no categorical headline…
-				Assert.Null(d.NextOutlook);  // …and no NOTE line
+				Assert.Empty(d.Headlines);   // Day 4-8 has no categorical headline...
+				Assert.Null(d.NextOutlook);  // ...and no NOTE line
 			}
 			else
 			{
@@ -91,8 +91,8 @@ namespace Anvil.Tests
 			Assert.Equal("by 01Z (8:00 PM CDT)", d.NextOutlook);
 		}
 
-		// An AMENDED issuance ("DAY 1 CONVECTIVE OUTLOOK AMEND 1"): the heading must still be the heading — this
-		// once dumped title/issued/valid into the body — and the amendment's own note is its section.
+		// An AMENDED issuance ("DAY 1 CONVECTIVE OUTLOOK AMEND 1"): the heading must still be the heading - this
+		// once dumped title/issued/valid into the body - and the amendment's own note is its section.
 		[Fact]
 		public void Amended_KeepsItsHeading_AndTheNoteIsTheAmendmentSection()
 		{
@@ -128,7 +128,7 @@ namespace Anvil.Tests
 			Assert.Equal("by 06Z (1:00 AM CDT)", d.NextOutlook);
 		}
 
-		// Winter: SPC's issued line says CST (UTC−6), and every conversion follows it.
+		// Winter: SPC's issued line says CST (UTC-6), and every conversion follows it.
 		[Fact]
 		public void Winter_ConvertsInCst()
 		{
@@ -191,7 +191,7 @@ namespace Anvil.Tests
 			Assert.StartsWith("OUTBREAK OF SEVERE THUNDERSTORMS INCLUDING STRONG TORNADOES...VERY LARGE HAIL", d.Alert);
 			Assert.Equal(4, d.Sections.Count);
 			Assert.All(d.Sections, s => Assert.Equal(OutlookSectionKind.Region, s.Kind));
-			// Station ids from the points paragraph ("25 NNW OMA 20 WNW MLI …") must not leak in anywhere.
+			// Station ids from the points paragraph ("25 NNW OMA 20 WNW MLI ...") must not leak in anywhere.
 			Assert.DoesNotContain(Everything(d), t => t.Contains("NNW OMA", StringComparison.Ordinal));
 			Assert.DoesNotContain(Everything(d), t => t.Contains("DECODING THE POINTS", StringComparison.Ordinal));
 			Assert.Equal("PETERS / GUYER", d.Forecaster);
@@ -282,7 +282,7 @@ namespace Anvil.Tests
 			Assert.Null(d.Issued);
 		}
 
-		// ── Helpers ──
+		// -- Helpers --
 
 		private static IEnumerable<string> Everything(OutlookDiscussion d)
 		{

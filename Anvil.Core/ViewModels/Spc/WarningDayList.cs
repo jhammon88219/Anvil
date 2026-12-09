@@ -6,16 +6,16 @@ using Anvil.Models;
 namespace Anvil.ViewModels
 {
 	/// <summary>One warning of the day: the place to fly to, whether it is still in effect, and when it ended.</summary>
-	/// <param name="Target">Sent = when the EVENT was first issued (IEM's, when known) — not the latest statement's.</param>
+	/// <param name="Target">Sent = when the EVENT was first issued (IEM's, when known) - not the latest statement's.</param>
 	/// <param name="EndedAt">Null while in effect, or for one that left the feed before its end time with no time known
 	/// (it was cancelled before this session saw it).</param>
 	public sealed record WarningDayEntry(WarningTarget Target, bool InEffect, DateTimeOffset? EndedAt);
 
 	/// <summary>
-	/// The NowCast Warnings section's DAY LIST: every TO/SV/FF warning of the convective day (12Z→now), in effect or
-	/// ended. ⚠️ TWO SOURCES, on purpose (a forecaster wants it CURRENT): IN EFFECT = CAP's active set, the same one the
+	/// The NowCast Warnings section's DAY LIST: every TO/SV/FF warning of the convective day (12Z->now), in effect or
+	/// ended. Important: TWO SOURCES, on purpose (a forecaster wants it CURRENT): IN EFFECT = CAP's active set, the same one the
 	/// map + counts draw, refreshed every live cycle; ENDED = IEM's day so far (<see cref="Services.IPastAlertService.FetchWarningDayAsync"/>,
-	/// minutes behind), plus every warning this session SAW in CAP and then lost — so a warning that ends moves to
+	/// minutes behind), plus every warning this session SAW in CAP and then lost - so a warning that ends moves to
 	/// "ended" at CAP speed, not at IEM's next check. Joined on <see cref="WarningTarget.Key"/>. Pure: the clock is passed in.
 	/// </summary>
 	public sealed class WarningDayList

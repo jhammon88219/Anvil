@@ -9,7 +9,7 @@ namespace Anvil.Tests
 	/// <summary>
 	/// The damage-survey window core (<see cref="DamageSurveyService.BuildWindow"/> and the raw-feature
 	/// parse). The DAT publishes no link between a damage polygon and its track (<c>path_guid</c> is null),
-	/// and a polygon's own time is the time of THAT contour — so a window catching only the later half of a
+	/// and a polygon's own time is the time of THAT contour - so a window catching only the later half of a
 	/// tornado must still keep the tornado's early outer contour, which only the time+place link can do.
 	/// HTTP-free, deterministic.
 	/// </summary>
@@ -60,7 +60,7 @@ namespace Anvil.Tests
 
 			var built = DamageSurveyService.BuildWindow(new[] { farAway }, new[] { track }, Array.Empty<DatFeature>(), Array.Empty<DatFeature>(), Ms(40), Ms(90));
 
-			// Unlinked, so it spans minute 5 → 35 (not the track's 0 → 60) and falls outside the window.
+			// Unlinked, so it spans minute 5 -> 35 (not the track's 0 -> 60) and falls outside the window.
 			Assert.DoesNotContain(built, f => f.Layer == DatLayer.Areas);
 		}
 
@@ -121,9 +121,9 @@ namespace Anvil.Tests
 			Assert.Equal(new[] { new DateOnly(2024, 5, 6) }, DamageSurveyService.DaysFor(evening, evening.AddHours(6)).ToList());
 		}
 
-		// ── NCEI Storm Events ─────────────────────────────────────────────────────────────────────────
-		// The real rows for the May 24 2011 El Reno–Piedmont EF5 (NCEI details file, c20260323), trimmed to
-		// the columns the parser reads. Times are CST — 20:50Z → 22:35Z.
+		// -- NCEI Storm Events -------------------------------------------------------------------------
+		// The real rows for the May 24 2011 El Reno-Piedmont EF5 (NCEI details file, c20260323), trimmed to
+		// the columns the parser reads. Times are CST - 20:50Z -> 22:35Z.
 
 		private const string SeHeader =
 			"BEGIN_YEARMONTH,BEGIN_DAY,BEGIN_TIME,END_YEARMONTH,END_DAY,END_TIME,EPISODE_ID,EVENT_ID,STATE,EVENT_TYPE,CZ_NAME,WFO,CZ_TIMEZONE," +
@@ -176,7 +176,7 @@ namespace Anvil.Tests
 				DatLayer.Areas)!;
 			var se = StormEvents.BuildTracks(ElReno());
 
-			// 5–7 PM CDT = 22:00–00:00Z.
+			// 5-7 PM CDT = 22:00-00:00Z.
 			var built = DamageSurveyService.BuildWindow(new[] { legacy }, Array.Empty<DatFeature>(), Array.Empty<DatFeature>(), se, Utc(22, 0), Utc(0, 0, 25));
 
 			var area = Assert.Single(built, f => f.Layer == DatLayer.Areas);
@@ -188,7 +188,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void Side_by_side_legacy_polygons_each_find_their_own_tornado()
 		{
-			// May 24 2011, real rows: Chickasha EF4 (Grady 16:06 CST) and Bridge Creek–Goldsby EF4 (Grady
+			// May 24 2011, real rows: Chickasha EF4 (Grady 16:06 CST) and Bridge Creek-Goldsby EF4 (Grady
 			// 16:26 CST) ran ~15 km apart. Their DAT polygons are stamped 16:06Z and 16:26Z (CST as UTC).
 			var se = StormEvents.BuildTracks(StormEvents.ParseTornadoRows(new System.IO.StringReader(SeHeader +
 				"201105,24,1606,201105,24,1638,52830,315858,OKLAHOMA,Tornado,GRADY,OUN,CST-6,0,0,0,0,EF4,21,880,35.008,-97.961,35.189,-97.67,\n" +
@@ -200,7 +200,7 @@ namespace Anvil.Tests
 				$"{{\"type\":\"Polygon\",\"coordinates\":[[[{lon - 0.02},{lat - 0.02}],[{lon + 0.02},{lat - 0.02}],[{lon + 0.02},{lat + 0.02}],[{lon - 0.02},{lat + 0.02}],[{lon - 0.02},{lat - 0.02}]]]}}",
 				$"{{\"efscale\":\"EF4\",\"stormdate\":{Utc(h, m)}}}"), DatLayer.Areas)!;
 			var chickasha = Poly(16, 6, -97.90, 35.05);   // on the Chickasha path
-			// On the Goldsby path, but INSIDE both tracks' boxes and (at 22:26Z) inside both tracks' times —
+			// On the Goldsby path, but INSIDE both tracks' boxes and (at 22:26Z) inside both tracks' times -
 			// raw nearest-in-time picks Chickasha (5h40 vs 6h); only shift + distance-to-line gets it right.
 			var goldsby = Poly(16, 26, -97.70, 35.00);
 
@@ -240,7 +240,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void Sloppy_county_line_points_still_chain_when_the_time_hands_off()
 		{
-			// 1999-05-03 Bridge Creek–Moore F5, the real rows: McClain ends at -97.55, Cleveland begins at -97.60.
+			// 1999-05-03 Bridge Creek-Moore F5, the real rows: McClain ends at -97.55, Cleveland begins at -97.60.
 			var rows = StormEvents.ParseTornadoRows(new System.IO.StringReader(SeHeader +
 				"199905,3,1726,199905,3,1800,2409595,5705284,OKLAHOMA,Tornado,GRADY,OUN,CST,0,0,0,0,F5,,,35.13,-97.85,35.23,-97.67,\n" +
 				"199905,3,1800,199905,3,1812,2409595,5705285,OKLAHOMA,Tornado,MCCLAIN,OUN,CST,0,0,0,0,F4,,,35.25,-97.67,35.28,-97.55,\n" +
@@ -255,7 +255,7 @@ namespace Anvil.Tests
 		public void The_exact_handoff_wins_over_an_earlier_nearby_row()
 		{
 			// May 24 2011, real rows: the Chickasha EF4's McClain row ends at the Cleveland row's start, same
-			// minute. An unrelated McClain EF0 ended 7 min earlier ~7 km away — and comes FIRST in the file.
+			// minute. An unrelated McClain EF0 ended 7 min earlier ~7 km away - and comes FIRST in the file.
 			var rows = StormEvents.ParseTornadoRows(new System.IO.StringReader(SeHeader +
 				"201105,24,1645,201105,24,1646,52830,315861,OKLAHOMA,Tornado,MCCLAIN,OUN,CST-6,0,0,0,0,EF0,0.7,50,35.242,-97.628,35.243,-97.619,\n" +
 				"201105,24,1638,201105,24,1653,52830,315859,OKLAHOMA,Tornado,MCCLAIN,OUN,CST-6,0,0,0,0,EF4,9.6,650,35.189,-97.67,35.305,-97.589,\n" +
@@ -268,7 +268,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void A_new_tornado_in_the_same_county_is_not_welded_on()
 		{
-			// Cyclic storm: the second tornado starts 3 km and 2 minutes after the first ropes out — same county.
+			// Cyclic storm: the second tornado starts 3 km and 2 minutes after the first ropes out - same county.
 			var rows = StormEvents.ParseTornadoRows(new System.IO.StringReader(SeHeader +
 				"201305,20,1400,201305,20,1410,7,1,OKLAHOMA,Tornado,GRADY,OUN,CST-6,0,0,0,0,EF1,,,35.00,-97.90,35.05,-97.80,\n" +
 				"201305,20,1412,201305,20,1420,7,2,OKLAHOMA,Tornado,GRADY,OUN,CST-6,0,0,0,0,EF2,,,35.07,-97.79,35.10,-97.70,\n"));

@@ -26,7 +26,7 @@ namespace Anvil.Controls.TemporalPanes
 		{
 			InitializeComponent();
 			_hide.Tick += (_, _) => { _hide.Stop(); OpacityFlyout.Hide(); };
-			// ⚠️ GoToState is a no-op before the template applies — re-applied on Loaded.
+			// Important: GoToState is a no-op before the template applies - re-applied on Loaded.
 			Loaded += (_, _) => ApplyItem();
 		}
 
@@ -45,7 +45,7 @@ namespace Anvil.Controls.TemporalPanes
 		{
 			if (old is not null) { old.PropertyChanged -= OnItemPropertyChanged; }
 			if (item is not null) { item.PropertyChanged += OnItemPropertyChanged; }
-			// The icon is the layer's DATA (a path string), set once per item — the Path itself is declared in the XAML.
+			// The icon is the layer's DATA (a path string), set once per item - the Path itself is declared in the XAML.
 			KeyIcon.Data = item is null ? null : (Geometry)XamlBindingHelper.ConvertValue(typeof(Geometry), item.IconData);
 			ApplyItem();
 		}
@@ -62,7 +62,7 @@ namespace Anvil.Controls.TemporalPanes
 			AutomationProperties.SetName(this, Item?.Name ?? "");
 		}
 
-		// ── Show / hide ─────────────────────────────────────────────────────────────────────────────────
+		// -- Show / hide ---------------------------------------------------------------------------------
 
 		private void OnTapped(object sender, TappedRoutedEventArgs e)
 		{
@@ -84,7 +84,7 @@ namespace Anvil.Controls.TemporalPanes
 		private void OnPointerPressed(object sender, PointerRoutedEventArgs e) => VisualStateManager.GoToState(this, "Pressed", false);
 		private void OnPointerReleased(object sender, PointerRoutedEventArgs e) => VisualStateManager.GoToState(this, "Over", false);
 
-		// ── Opacity row (right-click / Shift+F10 / Menu key) ────────────────────────────────────────────
+		// -- Opacity row (right-click / Shift+F10 / Menu key) --------------------------------------------
 
 		private void OnContextRequested(UIElement sender, ContextRequestedEventArgs e)
 		{

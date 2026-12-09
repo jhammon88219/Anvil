@@ -7,7 +7,7 @@ namespace Anvil.Tests
 	/// <summary>
 	/// The offline-map size estimate (BasemapAreas.EstimateMegabytes): the areas + the world overview, LESS what two
 	/// ticked areas share. Before the overlaps, Full detail of every area said "about 40 GB" for a file that came out
-	/// 31.5 GB — Canada's box covers the northern Lower 48, and that strip was counted twice.
+	/// 31.5 GB - Canada's box covers the northern Lower 48, and that strip was counted twice.
 	/// </summary>
 	public class BasemapAreaEstimateTests
 	{

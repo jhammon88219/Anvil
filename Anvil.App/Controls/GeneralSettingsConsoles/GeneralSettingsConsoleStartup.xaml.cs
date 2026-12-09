@@ -4,7 +4,7 @@ using Anvil.ViewModels;
 
 namespace Anvil.Controls.GeneralSettingsConsoles
 {
-	/// <summary>Settings → General's Startup section (see the XAML header): what Anvil opens on, and the home site.</summary>
+	/// <summary>Settings -> General's Startup section (see the XAML header): what Anvil opens on, and the home site.</summary>
 	public sealed partial class GeneralSettingsConsoleStartup : UserControl
 	{
 		public GeneralSettingsConsoleStartup()

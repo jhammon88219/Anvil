@@ -24,7 +24,7 @@ namespace Anvil.Controls.Primitives
 		public static readonly DependencyProperty TextProperty =
 			DependencyProperty.Register(nameof(Text), typeof(string), typeof(CautionResetButton), new PropertyMetadata(""));
 
-		/// <summary>Raised on a click — the host asks first (Dialogs/ConfirmResetDialog), then resets.</summary>
+		/// <summary>Raised on a click - the host asks first (Dialogs/ConfirmResetDialog), then resets.</summary>
 		public event RoutedEventHandler? Click;
 
 		private void OnKeyClick(object sender, RoutedEventArgs e) => Click?.Invoke(this, e);

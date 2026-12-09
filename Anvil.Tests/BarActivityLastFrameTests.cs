@@ -18,7 +18,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void Delta_is_measured_from_the_due_time_shown_not_the_predicted_end()
 		{
-			// KEVX 4:42 PM: end 21:42:41.8, due 21:42:44.8 (+3 s slack), painted 21:42:47.8 → 3.0 s after due.
+			// KEVX 4:42 PM: end 21:42:41.8, due 21:42:44.8 (+3 s slack), painted 21:42:47.8 -> 3.0 s after due.
 			Assert.Equal("Last frame: on screen 3.0 s after due", BarActivityViewModel.LastFrameWords(Frame(6.0)));
 		}
 

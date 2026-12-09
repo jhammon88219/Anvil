@@ -57,7 +57,7 @@ namespace Anvil.Controls.Primitives
 				new PropertyMetadata(true));
 
 		/// <summary>Whether the legend's fold is open. Default folded; the HOST persists it (set it on load, save
-		/// on <see cref="ExpandedChanged"/>) — a primitive never reaches settings itself.</summary>
+		/// on <see cref="ExpandedChanged"/>) - a primitive never reaches settings itself.</summary>
 		public bool IsExpanded
 		{
 			get => (bool)GetValue(IsExpandedProperty);
@@ -77,12 +77,12 @@ namespace Anvil.Controls.Primitives
 			ExpandedChanged?.Invoke(this, IsExpanded);
 		}
 
-		// x:Bind helpers for the fold — the same chevron rule as the warnings' ENDED fold.
+		// x:Bind helpers for the fold - the same chevron rule as the warnings' ENDED fold.
 		public double ChevronAngle(bool open) => open ? 90 : 0;
 		public string FoldName(bool open) => open ? "Hide the outlook legend" : "Show the outlook legend";
 		public Visibility Shown(bool open) => open ? Visibility.Visible : Visibility.Collapsed;
 
-		/// <summary>Opacity (0-1) of the hatch lines + their outline on the map (two-way) — the slider row.</summary>
+		/// <summary>Opacity (0-1) of the hatch lines + their outline on the map (two-way) - the slider row.</summary>
 		public double HatchOpacity
 		{
 			get => (double)GetValue(HatchOpacityProperty);
@@ -93,7 +93,7 @@ namespace Anvil.Controls.Primitives
 			DependencyProperty.Register(nameof(HatchOpacity), typeof(double), typeof(OutlookLegend),
 				new PropertyMetadata(1.0));
 
-		// x:Bind helper: the slider's readout — the bound (view model's) number, as DragMoveLayerExpander's.
+		// x:Bind helper: the slider's readout - the bound (view model's) number, as DragMoveLayerExpander's.
 		public string Percent(double opacity) =>
 			Math.Round(opacity * 100).ToString("0", CultureInfo.InvariantCulture) + "%";
 
@@ -104,15 +104,15 @@ namespace Anvil.Controls.Primitives
 		public Visibility HasHatch(IReadOnlyList<OutlookHatchLegendRow>? rows) =>
 			rows is { Count: > 0 } ? Visibility.Visible : Visibility.Collapsed;
 
-		// x:Bind helper: a hatch group absent from the outlook is dimmed as well as labelled. STATIC — called
+		// x:Bind helper: a hatch group absent from the outlook is dimmed as well as labelled. STATIC - called
 		// from a DataTemplate. An Opacity, not a brush, so no theme brush is resolved in C#.
 		public static double HatchRowOpacity(bool inOutlook) => inOutlook ? 1.0 : 0.45;
 
-		// x:Bind helpers for the swatch's hatching, one per drawn LINE and named by how it LOOKS — the same
+		// x:Bind helpers for the swatch's hatching, one per drawn LINE and named by how it LOOKS - the same
 		// split as outlook.js makeHatchImage's `slashDashed` / `slash` / `backslash`, so the swatch cannot
 		// drift out of step with the map's tiles: CIG1 = dashed '/', CIG2 = solid '\', CIG3 = solid both.
 		// STATIC because they are called from a DataTemplate.
-		// ⚠️ The direction is the data here — every CIG level is black — and ESRI's pattern names read
+		// Important: The direction is the data here - every CIG level is black - and ESRI's pattern names read
 		// backwards (BackwardDiagonal is '/'). See SpcHatchPattern.
 		public static Visibility HatchSlashDashed(SpcHatchPattern pattern) =>
 			pattern is SpcHatchPattern.BackwardDiagonal ? Visibility.Visible : Visibility.Collapsed;

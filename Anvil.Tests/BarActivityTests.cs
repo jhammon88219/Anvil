@@ -7,7 +7,7 @@ namespace Anvil.Tests
 {
 	/// <summary>
 	/// The bar's activity readout (<see cref="BarActivityViewModel"/>): one slot, the highest-ranked activity
-	/// shows and the rest wait as "+n"; a finish flash yields after its timer. (The PastCast loop's line is gone —
+	/// shows and the rest wait as "+n"; a finish flash yields after its timer. (The PastCast loop's line is gone -
 	/// a PastCast load shows only on its gate, which has no escape since 2026-10-10.)
 	/// </summary>
 	public class BarActivityTests
@@ -67,7 +67,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void There_is_no_loop_activity_any_more()
 		{
-			// The PastCast loop's bar line went with the gate's escape (2026-10-10) — don't bring it back.
+			// The PastCast loop's bar line went with the gate's escape (2026-10-10) - don't bring it back.
 			Assert.DoesNotContain("Loop", Enum.GetNames<BarActivityKind>());
 		}
 	}

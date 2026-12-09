@@ -12,17 +12,17 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Anvil.ViewModels
 {
 	/// <summary>
-	/// The radar's own storm-cell attributes on the map — cell tracks (past + 15/30/45/60-min forecast),
-	/// TVS, mesocyclones and hail — for the LOADED site, in both NowCast and PastCast. Fetch/cache/track
+	/// The radar's own storm-cell attributes on the map - cell tracks (past + 15/30/45/60-min forecast),
+	/// TVS, mesocyclones and hail - for the LOADED site, in both NowCast and PastCast. Fetch/cache/track
 	/// building is <see cref="IStormCellService"/> + <see cref="StormCellTracks"/>; the page draws one scan.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ THE CELLS FOLLOW THE SCRUBBER, NOT THE CLOCK. Every scan of the window is in the page file; this VM
+	/// Important: THE CELLS FOLLOW THE SCRUBBER, NOT THE CLOCK. Every scan of the window is in the page file; this VM
 	/// picks the one for <see cref="RadarViewModel.DisplayedFrameTimeUtc"/> (<see cref="StormCellTracks.SelectScan"/>)
 	/// and pushes only its TIME, so playback costs one tiny call per scan change and the counts on the rows
 	/// always describe the frame on screen.
-	/// <para>Same shape as <see cref="DamageSurveysViewModel"/> — card, per-layer rows with counts, select-all
-	/// header, opacity, mode gate, and the ⚠️ token/dedupe discipline — plus a live refresh loop.</para>
+	/// <para>Same shape as <see cref="DamageSurveysViewModel"/> - card, per-layer rows with counts, select-all
+	/// header, opacity, mode gate, and the Important: token/dedupe discipline - plus a live refresh loop.</para>
 	/// </remarks>
 	public sealed class StormCellsViewModel : ObservableObject
 	{
@@ -34,14 +34,14 @@ namespace Anvil.ViewModels
 
 		// Live: a rolling window this long, re-fetched on this cadence (IEM updates once per volume).
 		private static readonly TimeSpan LiveSpan = TimeSpan.FromHours(2);
-		// WHEN to refresh is the live-feed hub's (LiveFeedChannel; Settings → Live Data).
+		// WHEN to refresh is the live-feed hub's (LiveFeedChannel; Settings -> Live Data).
 		private readonly LiveFeedChannel _live;
 
 		private readonly CancellationTokenSource _shutdown = new();
 		private bool _isMapReady;
 		private int _applyToken;
 		private FetchKey? _loadedKey;     // what the page file describes
-		private FetchKey? _inFlightKey;   // ⚠️ in-flight guard, as in DamageSurveysViewModel
+		private FetchKey? _inFlightKey;   // Important: in-flight guard, as in DamageSurveysViewModel
 		private IReadOnlyList<StormCellScan> _scans = Array.Empty<StormCellScan>();
 		private int _scanIndex = -1;
 		private long? _pushedScanMs;
@@ -71,7 +71,7 @@ namespace Anvil.ViewModels
 			_radar.PropertyChanged += OnRadarChanged;
 		}
 
-		// ── Per-layer toggles (all ticked by default; a tick means "draw while the mode runs") ──
+		// -- Per-layer toggles (all ticked by default; a tick means "draw while the mode runs") --
 
 		private bool _showTracks = true, _showTvs = true, _showMeso = true, _showHail = true;
 
@@ -81,10 +81,10 @@ namespace Anvil.ViewModels
 		/// <summary>Tornado vortex signatures (TVS and elevated ETVS).</summary>
 		public bool ShowTvs { get => _showTvs; set { if (SetProperty(ref _showTvs, value)) { OnKindToggled(); } } }
 
-		/// <summary>Mesocyclones — MDA strength rank 5 and up.</summary>
+		/// <summary>Mesocyclones - MDA strength rank 5 and up.</summary>
 		public bool ShowMeso { get => _showMeso; set { if (SetProperty(ref _showMeso, value)) { OnKindToggled(); } } }
 
-		/// <summary>Hail cells — probability of severe hail 50% and up.</summary>
+		/// <summary>Hail cells - probability of severe hail 50% and up.</summary>
 		public bool ShowHail { get => _showHail; set { if (SetProperty(ref _showHail, value)) { OnKindToggled(); } } }
 
 		public bool AnyShown => _showTracks || _showTvs || _showMeso || _showHail;
@@ -96,7 +96,7 @@ namespace Anvil.ViewModels
 		public void ToggleAll()
 		{
 			var on = AllShown != true;
-			// Fields, then ONE OnKindToggled — four setters would push four filters.
+			// Fields, then ONE OnKindToggled - four setters would push four filters.
 			_showTracks = _showTvs = _showMeso = _showHail = on;
 			OnPropertyChanged(nameof(ShowTracks));
 			OnPropertyChanged(nameof(ShowTvs));
@@ -107,7 +107,7 @@ namespace Anvil.ViewModels
 
 		private bool _isModeActive;
 
-		/// <summary>Whether NowCast or PastCast is running — set by <c>MapViewModel</c>. Draws only while it is.</summary>
+		/// <summary>Whether NowCast or PastCast is running - set by <c>MapViewModel</c>. Draws only while it is.</summary>
 		public bool IsModeActive
 		{
 			get => _isModeActive;
@@ -119,7 +119,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ⚠️ THE ONE PLACE THE LAYER FILTER IS PUSHED, so the mode gate cannot be skipped by any path.
+		// Important: THE ONE PLACE THE LAYER FILTER IS PUSHED, so the mode gate cannot be skipped by any path.
 		private Task PushKindsAsync() => !_isMapReady ? Task.CompletedTask : _mapService.SetStormCellKindsAsync(
 			_showTracks && _isModeActive, _showTvs && _isModeActive, _showMeso && _isModeActive, _showHail && _isModeActive);
 
@@ -130,7 +130,7 @@ namespace Anvil.ViewModels
 			set { if (SetProperty(ref _opacity, value) && _isMapReady) { _ = _mapService.SetStormCellsOpacityAsync(value); } }
 		}
 
-		// ── Readouts: the DISPLAYED scan's counts ──
+		// -- Readouts: the DISPLAYED scan's counts --
 
 		private int _cellCount, _tvsCount, _mesoCount, _hailCount;
 		public int CellCount { get => _cellCount; private set => SetProperty(ref _cellCount, value); }
@@ -138,7 +138,7 @@ namespace Anvil.ViewModels
 		public int MesoCount { get => _mesoCount; private set => SetProperty(ref _mesoCount, value); }
 		public int HailCount { get => _hailCount; private set => SetProperty(ref _hailCount, value); }
 
-		// ── The card ──
+		// -- The card --
 
 		private string _cardHeadline = "No storm cells";
 		private string _cardContext = string.Empty;
@@ -148,7 +148,7 @@ namespace Anvil.ViewModels
 		public string CardContext { get => _cardContext; private set => SetProperty(ref _cardContext, value); }
 
 		/// <summary>A real message (loading, failure, no scan near this frame) wins; else what the ticks leave out.</summary>
-		// No tick-driven line ("None shown…") — a section's height must not change with what you tick
+		// No tick-driven line ("None shown...") - a section's height must not change with what you tick
 		// (PhenomOverlayViewModel.CardFooter).
 		public string CardFooter => _cardMessage;
 
@@ -159,7 +159,7 @@ namespace Anvil.ViewModels
 			OnPropertyChanged(nameof(CardFooter));
 		}
 
-		// ── Lifecycle ──
+		// -- Lifecycle --
 
 		public async Task OnMapsReadyAsync()
 		{
@@ -172,7 +172,7 @@ namespace Anvil.ViewModels
 		/// <summary>Starts the live refresh loop (called once at launch).</summary>
 		public void StartBackgroundRefresh() => _ = BackgroundRefresh.RunLiveAsync(_live, first =>
 		{
-			// The first cycle is the launch itself — Reconcile already runs on map-ready and on every change.
+			// The first cycle is the launch itself - Reconcile already runs on map-ready and on every change.
 			if (!first) { _dispatcher.Post(() => { if (DesiredKey() is { Live: true }) { _ = EnsureAsync(refresh: true); } }); }
 			return Task.FromResult(_live.Schedule(Status));
 		}, _shutdown.Token);
@@ -180,7 +180,7 @@ namespace Anvil.ViewModels
 		/// <summary>Stops the live refresh loop. Called from <see cref="MapViewModel.Shutdown"/>.</summary>
 		public void Shutdown() => _shutdown.Cancel();
 
-		// ── Reactions ──
+		// -- Reactions --
 
 		private void OnRadarChanged(object? sender, PropertyChangedEventArgs e)
 		{
@@ -193,7 +193,7 @@ namespace Anvil.ViewModels
 						ApplyScan();
 					}
 					break;
-				// ⚠️ A LOAD, not a picker move (same two names as the damage surveys), plus the site itself.
+				// Important: A LOAD, not a picker move (same two names as the damage surveys), plus the site itself.
 				case nameof(RadarViewModel.SelectedRadarOption):
 				case nameof(RadarViewModel.IsPastEventMode):
 				case nameof(RadarViewModel.HasLoadedReplayWindow):
@@ -210,7 +210,7 @@ namespace Anvil.ViewModels
 			_ = PushKindsAsync();
 		}
 
-		// ── Core ──
+		// -- Core --
 
 		// What SHOULD be on the map now, or null when nothing can be.
 		private FetchKey? DesiredKey()
@@ -250,7 +250,7 @@ namespace Anvil.ViewModels
 		{
 			if (!_isMapReady || DesiredKey() is not { } key) { return; }
 
-			// ⚠️⚠️ DEDUPE BEFORE TAKING A TOKEN, AND NEVER TOUCH _applyToken ON A CALL THAT BAILS.
+			// Important:Important: DEDUPE BEFORE TAKING A TOKEN, AND NEVER TOUCH _applyToken ON A CALL THAT BAILS.
 			if (Equals(_inFlightKey, key)) { return; }
 			if (!refresh && Equals(_loadedKey, key)) { return; }
 

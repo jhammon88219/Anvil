@@ -15,15 +15,15 @@ namespace Anvil.ViewModels
 {
 	/// <summary>
 	/// Getting Anvil a MAP: the map setup window shown before launch (<c>Controls/Basemaps/BasemapSetupWindow</c>) and
-	/// Settings → Basemap (<c>Controls/Basemaps/BasemapSettingsTab</c>) — one instance (an app DI singleton) behind both.
+	/// Settings -> Basemap (<c>Controls/Basemaps/BasemapSettingsTab</c>) - one instance (an app DI singleton) behind both.
 	/// Two routes: an ONLINE map (the user's free Protomaps key) or an OFFLINE map (a download Anvil extracts from
 	/// Protomaps' daily planet build: the ticked AREAS at Standard or Full detail, named by <see cref="BasemapFileNames"/>).
 	/// </summary>
 	/// <remarks>
 	/// Everything WORKS (2026-10-20): the download (<see cref="IBasemapDownloadService"/>), the online key (<see cref="IMapKeyChecker"/>,
 	/// saved inside <see cref="AppSettings.OnlineTilesUrl"/>), an existing file (<see cref="BasemapFileCheck"/>), the file list
-	/// (Use, Delete — a refused delete finishes next launch —, Add). Every in-use change is written to SETTINGS and drawn live
-	/// by whoever follows them (MapViewModel for online, MainWindow for the file) — this VM never touches the map. The pickers
+	/// (Use, Delete - a refused delete finishes next launch -, Add). Every in-use change is written to SETTINGS and drawn live
+	/// by whoever follows them (MapViewModel for online, MainWindow for the file) - this VM never touches the map. The pickers
 	/// and Explorer are the view's (they need its window).
 	/// </remarks>
 	public sealed class BasemapSetupViewModel : ObservableObject
@@ -59,7 +59,7 @@ namespace Anvil.ViewModels
 			Refresh();
 		}
 
-		// ── Launch ──────────────────────────────────────────────────────────────────────────────────────────
+		// -- Launch ------------------------------------------------------------------------------------------
 
 		/// <summary>Whether Anvil can draw a map now: an offline file in the folder, or a usable online source switched on.</summary>
 		public bool HasUsableMap =>
@@ -67,31 +67,31 @@ namespace Anvil.ViewModels
 			(_settings.Settings.UseOnlineTiles && OnlineTileUrls.IsUsable(_settings.Settings.OnlineTilesUrl));
 
 		/// <summary>App.OnLaunched's question: show the map setup window before Anvil? Every launch while there's no map,
-		/// until the user ticks "Stop showing this at launch" — or once, on purpose, for a dev "new user" launch.</summary>
+		/// until the user ticks "Stop showing this at launch" - or once, on purpose, for a dev "new user" launch.</summary>
 		public bool ShouldShowAtLaunch => (_settings.Settings.ShowBasemapSetupAtLaunch && !HasUsableMap) || _settings.Settings.DevPretendNoMap;
 
-		/// <summary>DEV (Settings → Dev → Map setup window): the next launch shows map setup as a new user would.</summary>
+		/// <summary>DEV (Settings -> Dev -> Map setup window): the next launch shows map setup as a new user would.</summary>
 		public bool DevPretendNoMap
 		{
 			get => _settings.Settings.DevPretendNoMap;
 			set => _settings.Settings.DevPretendNoMap = value;
 		}
 
-		/// <summary>Settings → Basemap → At launch. Persisted (<see cref="AppSettings.ShowBasemapSetupAtLaunch"/>).</summary>
+		/// <summary>Settings -> Basemap -> At launch. Persisted (<see cref="AppSettings.ShowBasemapSetupAtLaunch"/>).</summary>
 		public bool ShowAtLaunch
 		{
 			get => _settings.Settings.ShowBasemapSetupAtLaunch;
 			set => _settings.Settings.ShowBasemapSetupAtLaunch = value; // raised back through OnSettingsChanged
 		}
 
-		/// <summary>The setup window's "Stop showing this at launch" box — the same setting, inverted.</summary>
+		/// <summary>The setup window's "Stop showing this at launch" box - the same setting, inverted.</summary>
 		public bool StopShowingAtLaunch
 		{
 			get => !ShowAtLaunch;
 			set => ShowAtLaunch = !value;
 		}
 
-		// ── The window's step ───────────────────────────────────────────────────────────────────────────────
+		// -- The window's step -------------------------------------------------------------------------------
 
 		private BasemapSetupStep _step;
 		public BasemapSetupStep Step
@@ -120,10 +120,10 @@ namespace Anvil.ViewModels
 		public void ShowExistingFile() => Step = BasemapSetupStep.ExistingFile;
 		public void BackToChoice() => Step = BasemapSetupStep.Choose;
 
-		// ── The choice (two cards) ──────────────────────────────────────────────────────────────────────────
+		// -- The choice (two cards) --------------------------------------------------------------------------
 
 		private bool _isOnlineChosen = true;
-		/// <summary>Which card is picked. Online by default — it's the quickest way to a working map.</summary>
+		/// <summary>Which card is picked. Online by default - it's the quickest way to a working map.</summary>
 		public bool IsOnlineChosen
 		{
 			get => _isOnlineChosen;
@@ -165,13 +165,13 @@ namespace Anvil.ViewModels
 			_ = UseOnlineAsync(showReady: true);
 		}
 
-		// ── Online ──────────────────────────────────────────────────────────────────────────────────────────
+		// -- Online ------------------------------------------------------------------------------------------
 
 		/// <summary>Where a free key comes from (the card's "Open protomaps.com" button).</summary>
 		public const string KeySignupUrl = "https://protomaps.com/account";
 
 		private string _mapKey;
-		/// <summary>The pasted key (starts as the one in the saved online URL). Saved — inside the tile URL — only once it works.</summary>
+		/// <summary>The pasted key (starts as the one in the saved online URL). Saved - inside the tile URL - only once it works.</summary>
 		public string MapKey
 		{
 			get => _mapKey;
@@ -196,7 +196,7 @@ namespace Anvil.ViewModels
 		public bool CanTestKey => !_isCheckingKey;
 
 		private string _keyMessage = "Free for personal use.";
-		/// <summary>The line under the key box: the free-use note, then Test's answer. A failure names the next step —
+		/// <summary>The line under the key box: the free-use note, then Test's answer. A failure names the next step -
 		/// check the key, or try the offline map.</summary>
 		public string KeyMessage
 		{
@@ -207,10 +207,10 @@ namespace Anvil.ViewModels
 		/// <summary>Test: fetch one tile with the key and say what happened (a failure points at the offline map too).</summary>
 		public void TestKey() => _ = CheckKeyAsync();
 
-		/// <summary>Settings → Basemap's "Use online map": test the key; if it works, save it and draw the online map now.</summary>
+		/// <summary>Settings -> Basemap's "Use online map": test the key; if it works, save it and draw the online map now.</summary>
 		public void UseOnlineMap() => _ = UseOnlineAsync(showReady: false);
 
-		/// <summary>Settings → Storage's "Set up the online map" dialog: test the key; if it works, save it and draw the online
+		/// <summary>Settings -> Storage's "Set up the online map" dialog: test the key; if it works, save it and draw the online
 		/// map now. False = the key didn't work (the dialog stays open, KeyMessage says why).</summary>
 		public Task<bool> UseOnlineMapAsync() => UseOnlineAsync(showReady: false);
 
@@ -256,16 +256,16 @@ namespace Anvil.ViewModels
 			return true;
 		}
 
-		// ── Offline ─────────────────────────────────────────────────────────────────────────────────────────
+		// -- Offline -----------------------------------------------------------------------------------------
 
-		// ── Settings → Storage → Offline map: its Restore defaults + DEFAULT column (2026-11-16) ──
+		// -- Settings -> Storage -> Offline map: its Restore defaults + DEFAULT column (2026-11-16) --
 
 		public string DefaultAreaText => BasemapAreas.Lower48.Name;
 		public string DefaultDetailText => DetailLabels[0];
 		public string DefaultSaveFolderText => Path.GetFileName(DefaultSaveFolder);
 
 		/// <summary>The Offline map card's Restore defaults: Lower 48 only, Standard, the "Anvil Maps" folder. Nothing while a
-		/// download runs (it's writing with these choices — the card's button is greyed then too).</summary>
+		/// download runs (it's writing with these choices - the card's button is greyed then too).</summary>
 		public void RestoreOfflineDefaults()
 		{
 			if (IsDownloading) return;
@@ -296,15 +296,15 @@ namespace Anvil.ViewModels
 
 		private List<BasemapArea> CheckedAreas => Areas.Where(a => a.IsChecked).Select(a => a.Area).ToList();
 
-		/// <summary>At least one area ticked — Download is greyed, and "Tick at least one area." shows, without one.</summary>
+		/// <summary>At least one area ticked - Download is greyed, and "Tick at least one area." shows, without one.</summary>
 		public bool HasAnyArea => Areas.Any(a => a.IsChecked);
 
-		/// <summary>The download as one line, for the downloading / ready / failed screens: "Standard · Lower 48 states".</summary>
+		/// <summary>The download as one line, for the downloading / ready / failed screens: "Standard, Lower 48 states".</summary>
 		public string ChosenMapText => HasAnyArea
 			? new BasemapFileOptions(IsFullDetail, CheckedAreas, 1).Description
 			: DetailLabels[_detailIndex];
 
-		/// <summary>Under the detail picker: what it shows · which areas · about how big. Empty with nothing ticked.</summary>
+		/// <summary>Under the detail picker: what it shows, which areas, about how big. Empty with nothing ticked.</summary>
 		public string SizeSummaryText
 		{
 			get
@@ -318,7 +318,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>The file a download would make now (Settings → Basemap's File line); "—" with nothing ticked. An unfinished
+		/// <summary>The file a download would make now (Settings -> Basemap's File line); "-" with nothing ticked. An unfinished
 		/// download of the same options is RESUMED under its own name, so that name shows.</summary>
 		public string PlannedFileName => !HasAnyArea ? "—"
 			: UnfinishedFileName() ?? BasemapFileNames.NextFileName(IsFullDetail, CheckedAreas, BasemapDownloadService.TakenFileNames(_saveFolder));
@@ -357,8 +357,8 @@ namespace Anvil.ViewModels
 			: $"{Math.Round(megabytes / 1000).ToString("0", CultureInfo.CurrentCulture)} GB";
 
 		private string _saveFolder;
-		/// <summary>Where a download goes — persisted (<see cref="AppSettings.BasemapSaveFolder"/>); set by Browse… (the view
-		/// shows the folder picker — it needs the window). Ignored while a download runs (it's writing into the old one).</summary>
+		/// <summary>Where a download goes - persisted (<see cref="AppSettings.BasemapSaveFolder"/>); set by Browse... (the view
+		/// shows the folder picker - it needs the window). Ignored while a download runs (it's writing into the old one).</summary>
 		public string SaveFolder
 		{
 			get => _saveFolder;
@@ -407,9 +407,9 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ── The download ────────────────────────────────────────────────────────────────────────────────────
-		// ONE at a time, started from either place (the setup window's Download map, Settings → Basemap's Download). The
-		// window follows it through its steps (Downloading → Ready | Failed) with a ROW PER PHASE (DownloadSteps); the tab
+		// -- The download ------------------------------------------------------------------------------------
+		// ONE at a time, started from either place (the setup window's Download map, Settings -> Basemap's Download). The
+		// window follows it through its steps (Downloading -> Ready | Failed) with a ROW PER PHASE (DownloadSteps); the tab
 		// shows the same on one line + the download's own bar.
 
 		private CancellationTokenSource? _downloadCancel;
@@ -421,7 +421,7 @@ namespace Anvil.ViewModels
 		private DateTime _downloadStartUtc;
 		private const double SpeedWindowSeconds = 5;
 
-		/// <summary>The download's steps, in <see cref="BasemapDownloadPhase"/> order — one row each in the setup window.</summary>
+		/// <summary>The download's steps, in <see cref="BasemapDownloadPhase"/> order - one row each in the setup window.</summary>
 		public BasemapDownloadStep FindStep { get; } = new("Find the newest map", counts: false);
 		public BasemapDownloadStep IndexStep { get; } = new("Read the map's index", counts: true);
 		public BasemapDownloadStep PlanStep { get; } = new("Plan your file", counts: true);
@@ -445,13 +445,13 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>The last download stopped (the window's Failed step; Settings → Basemap shows it with Retry).</summary>
+		/// <summary>The last download stopped (the window's Failed step; Settings -> Basemap shows it with Retry).</summary>
 		public bool IsDownloadFailed => _step == BasemapSetupStep.Failed;
 
-		/// <summary>Settings → Basemap's Download button.</summary>
+		/// <summary>Settings -> Basemap's Download button.</summary>
 		public bool CanStartDownload => HasAnyArea && !IsDownloading && _downloads is not null;
 
-		/// <summary>Download the ticked areas at the picked detail — or carry on an unfinished one of the same options.</summary>
+		/// <summary>Download the ticked areas at the picked detail - or carry on an unfinished one of the same options.</summary>
 		public void StartDownload()
 		{
 			if (!CanStartDownload) return;
@@ -523,7 +523,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>One report → the step rows: every step before the report's phase is Done, its own is Running with its bar
+		/// <summary>One report -> the step rows: every step before the report's phase is Done, its own is Running with its bar
 		/// and words, the rest Waiting. Reports run strictly forward, so a finished step never comes back.</summary>
 		private void ShowProgress(BasemapDownloadProgress p)
 		{
@@ -629,16 +629,16 @@ namespace Anvil.ViewModels
 		/// <summary>Bytes as a reader sees them: "450 MB", "4.4 GB" (decimal, like the size estimates).</summary>
 		internal static string BytesWords(ulong bytes) => SizeWords(bytes / 1e6);
 
-		/// <summary>The map being downloaded, for the Downloading / Ready / Failed screens ("Standard · Lower 48 states").</summary>
+		/// <summary>The map being downloaded, for the Downloading / Ready / Failed screens ("Standard, Lower 48 states").</summary>
 		public string DownloadMapText { get; private set; } = "";
 
 		/// <summary>The finished file (the Ready screen).</summary>
 		public string DownloadedPath { get; private set; } = "";
 
-		/// <summary>The DOWNLOAD step's bar alone (Settings → Basemap's one bar: empty until tile data moves — the user's call).</summary>
+		/// <summary>The DOWNLOAD step's bar alone (Settings -> Basemap's one bar: empty until tile data moves - the user's call).</summary>
 		public double DownloadPercent { get; private set; }
 
-		/// <summary>Settings → Basemap's one-line readout while a download runs: "Step 3 of 5 · Plan your file · Building the index".</summary>
+		/// <summary>Settings -> Basemap's one-line readout while a download runs: "Step 3 of 5, Plan your file, Building the index".</summary>
 		public string DownloadLineText
 		{
 			get
@@ -658,10 +658,10 @@ namespace Anvil.ViewModels
 			private set => SetProperty(ref _failureText, value);
 		}
 
-		// ── An existing file ────────────────────────────────────────────────────────────────────────────────
+		// -- An existing file --------------------------------------------------------------------------------
 
 		private string _existingFilePath = "";
-		/// <summary>The file picked on the "Use a map file you already have" screen (the view's Browse… shows the picker).
+		/// <summary>The file picked on the "Use a map file you already have" screen (the view's Browse... shows the picker).
 		/// Setting it runs the three checks.</summary>
 		public string ExistingFilePath
 		{
@@ -673,7 +673,7 @@ namespace Anvil.ViewModels
 		}
 
 		private BasemapFileCheck? _existingCheck;
-		/// <summary>The checks' three lines (readable · radars covered · detail, size, date); "" until a file is picked.</summary>
+		/// <summary>The checks' three lines (readable, radars covered, detail, size, date); "" until a file is picked.</summary>
 		public string ExistingReadLine => _existingCheck?.ReadLine ?? "";
 		public string ExistingCoverLine => _existingCheck?.CoverLine ?? "";
 		public string ExistingDetailLine => _existingCheck?.DetailLine ?? "";
@@ -693,7 +693,7 @@ namespace Anvil.ViewModels
 			OnPropertyChanged(nameof(CanUseExistingFile));
 		}
 
-		/// <summary>Use this map: it becomes the map Anvil draws (where it sits — never copied), listed under Your map files.</summary>
+		/// <summary>Use this map: it becomes the map Anvil draws (where it sits - never copied), listed under Your map files.</summary>
 		public void UseExistingFile()
 		{
 			if (!CanUseExistingFile) return;
@@ -703,7 +703,7 @@ namespace Anvil.ViewModels
 			SetReady($"Offline map · {TitleOf(_existingFilePath)}", _existingFilePath);
 		}
 
-		// ── Ready ──
+		// -- Ready --
 
 		/// <summary>The Ready screen's two lines: which map, and where it comes from (the file, or "streams as you move").</summary>
 		public string ReadyMapText { get; private set; } = "";
@@ -718,7 +718,7 @@ namespace Anvil.ViewModels
 			Step = BasemapSetupStep.Ready;
 		}
 
-		// ── Settings → Basemap: what's in use, the files ─────────────────────────────────────────────────────
+		// -- Settings -> Basemap: what's in use, the files -----------------------------------------------------
 
 		private string _inUseText = "";
 		/// <summary>The tab's top line: which map Anvil draws now.</summary>
@@ -729,10 +729,10 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>The map files Anvil knows: <c>usa_full.pmtiles</c> where the older rule finds it, the in-use file, and
-		/// every downloaded map in the save folder — each once.</summary>
+		/// every downloaded map in the save folder - each once.</summary>
 		public ObservableCollection<BasemapFileRow> Files { get; } = new();
 
-		/// <summary>Empty list → the "No map files yet" line.</summary>
+		/// <summary>Empty list -> the "No map files yet" line.</summary>
 		public bool HasNoFiles => Files.Count == 0;
 
 		// The offline file Anvil draws now (settings' in-use rule), or null when online is on or there's none.
@@ -805,8 +805,8 @@ namespace Anvil.ViewModels
 
 		/// <summary>
 		/// Every map file Anvil knows, existing, once each: the legacy usa_full, the one in use, the downloaded maps in the save
-		/// folder, and every file the user added — minus deletes Windows refused. The Map card's rows AND Settings → Storage's
-		/// Maps size (StorageSettingsViewModel.AttachMaps) — one list, so the two can't disagree.
+		/// folder, and every file the user added - minus deletes Windows refused. The Map card's rows AND Settings -> Storage's
+		/// Maps size (StorageSettingsViewModel.AttachMaps) - one list, so the two can't disagree.
 		/// </summary>
 		public IReadOnlyList<string> MapFilePaths()
 		{
@@ -836,13 +836,13 @@ namespace Anvil.ViewModels
 		/// <summary>App calls this as Anvil opens: a dev "new user" launch ends here.</summary>
 		public void HandOverToAnvil() => _settings.Settings.DevPretendNoMap = false;
 
-		// ── Which map to use: TWO choices, Online map | Offline map, the files nested under Offline (2026-11-19, canvas
-		//    "Storage page — fewer plates" board A) ──
+		// -- Which map to use: TWO choices, Online map | Offline map, the files nested under Offline (2026-11-19, canvas
+		//    "Storage page - fewer plates" board A) --
 
 		/// <summary>The online map is what Anvil draws now (its radio is on).</summary>
 		public bool IsOnlineInUse => _settings.Settings.UseOnlineTiles && OnlineTileUrls.IsUsable(_settings.Settings.OnlineTilesUrl);
 
-		/// <summary>A working online map is saved, so picking it needs no setup (else picking it opens Set up…).</summary>
+		/// <summary>A working online map is saved, so picking it needs no setup (else picking it opens Set up...).</summary>
 		public bool CanUseSavedOnline => OnlineTileUrls.IsUsable(_settings.Settings.OnlineTilesUrl);
 
 		/// <summary>The online row's second line.</summary>
@@ -853,13 +853,13 @@ namespace Anvil.ViewModels
 		/// <summary>A map FILE is what Anvil draws now (the Offline radio is on; the file's dot says which).</summary>
 		public bool IsOfflineInUse => !IsOnlineInUse && InUsePath() is not null;
 
-		/// <summary>There's a file to draw — else the Offline radio greys and its line points at Download / Add.</summary>
+		/// <summary>There's a file to draw - else the Offline radio greys and its line points at Download / Add.</summary>
 		public bool CanUseOffline => Files.Count > 0;
 
 		/// <summary>The file the Offline row names: the one in use, else the one it would come back to (the first), else null.</summary>
 		private BasemapFileRow? OfflineFile => Files.FirstOrDefault(r => r.IsInUse) ?? Files.FirstOrDefault();
 
-		/// <summary>The offline row's second line — it NAMES the file (2026-11-19, layout C: the files live in the Map files dialog).</summary>
+		/// <summary>The offline row's second line - it NAMES the file (2026-11-19, layout C: the files live in the Map files dialog).</summary>
 		public string OfflineRowText => OfflineFile is { } f
 			? $"{f.Name} · {f.SizeText} on this PC · works with no internet"
 			: "No map file yet · download one or add one you have";
@@ -869,7 +869,7 @@ namespace Anvil.ViewModels
 
 		public bool HasOfflineDetail => OfflineDetail.Length > 0;
 
-		/// <summary>The offline row's button: "Map files…", or "Get a map…" while there's none.</summary>
+		/// <summary>The offline row's button: "Map files...", or "Get a map..." while there's none.</summary>
 		public string MapFilesButtonText => CanUseOffline ? "Map files…" : "Get a map…";
 
 		/// <summary>Nothing is drawn (neither radio on).</summary>
@@ -894,7 +894,7 @@ namespace Anvil.ViewModels
 			Refresh();
 		}
 
-		/// <summary>Use: make <paramref name="row"/> the map Anvil draws — now (MainWindow re-points the map). Turns the
+		/// <summary>Use: make <paramref name="row"/> the map Anvil draws - now (MainWindow re-points the map). Turns the
 		/// online map off: a file picked here is an offline choice.</summary>
 		public void UseFile(BasemapFileRow row)
 		{
@@ -948,7 +948,7 @@ namespace Anvil.ViewModels
 			if (left.Count != _settings.Settings.BasemapPendingDeletes.Count) _settings.Settings.BasemapPendingDeletes = left;
 		}
 
-		/// <summary>Add a map file… (the view's picker hands over the path): checked, then listed where it sits — never copied.
+		/// <summary>Add a map file... (the view's picker hands over the path): checked, then listed where it sits - never copied.
 		/// It isn't drawn until Use.</summary>
 		public async Task AddFileAsync(string path)
 		{
@@ -983,7 +983,7 @@ namespace Anvil.ViewModels
 			private set => SetProperty(ref _filesMessage, value);
 		}
 
-		// ── plumbing ────────────────────────────────────────────────────────────────────────────────────────
+		// -- plumbing ----------------------------------------------------------------------------------------
 
 		private void OnSettingsChanged(object? sender, PropertyChangedEventArgs e)
 		{

@@ -16,7 +16,7 @@ namespace Anvil.Controls.Primitives
 {
 	/// <summary>
 	/// The hatch loop scrubber (see HatchScrubber.xaml): the edge hatch laid along the loop, each frame's lines grown by its
-	/// fill, the frame on screen's lines bolder. Drawing only — the host maps the pointer.
+	/// fill, the frame on screen's lines bolder. Drawing only - the host maps the pointer.
 	/// </summary>
 	public sealed partial class HatchScrubber : UserControl
 	{
@@ -30,7 +30,7 @@ namespace Anvil.Controls.Primitives
 		{
 			InitializeComponent();
 			Loaded += (_, _) => { ApplyInk(); Attach(); };
-			Unloaded += (_, _) => Detach(); // the VM's collection outlives a Settings window — never leak into it
+			Unloaded += (_, _) => Detach(); // the VM's collection outlives a Settings window - never leak into it
 			ActualThemeChanged += (_, _) => ApplyInk();
 		}
 
@@ -56,7 +56,7 @@ namespace Anvil.Controls.Primitives
 			DependencyProperty.Register(nameof(CurrentIndex), typeof(double), typeof(HatchScrubber),
 				new PropertyMetadata(0.0, (d, _) => ((HatchScrubber)d).QueueDraw()));
 
-		/// <summary>The line spacing (Settings → Radar Console), px at the edge's 35 px — scaled to the strip.</summary>
+		/// <summary>The line spacing (Settings -> Radar Console), px at the edge's 35 px - scaled to the strip.</summary>
 		public double Spacing
 		{
 			get => (double)GetValue(SpacingProperty);
@@ -67,7 +67,7 @@ namespace Anvil.Controls.Primitives
 			DependencyProperty.Register(nameof(Spacing), typeof(double), typeof(HatchScrubber),
 				new PropertyMetadata(HatchScrubberLook.DefaultSpacing, (d, _) => ((HatchScrubber)d).QueueDraw()));
 
-		/// <summary>The line weight (Settings → Radar Console), px at the edge's 35 px — scaled to the strip.</summary>
+		/// <summary>The line weight (Settings -> Radar Console), px at the edge's 35 px - scaled to the strip.</summary>
 		public double Weight
 		{
 			get => (double)GetValue(WeightProperty);
@@ -77,7 +77,7 @@ namespace Anvil.Controls.Primitives
 		public static readonly DependencyProperty WeightProperty =
 			DependencyProperty.Register(nameof(Weight), typeof(double), typeof(HatchScrubber), new PropertyMetadata(HatchScrubberLook.DefaultWeight));
 
-		/// <summary>The line colour (Settings → Radar Console): <c>#RRGGBB</c>, or "" = the accent.</summary>
+		/// <summary>The line colour (Settings -> Radar Console): <c>#RRGGBB</c>, or "" = the accent.</summary>
 		public string Ink
 		{
 			get => (string)GetValue(InkProperty);
@@ -88,7 +88,7 @@ namespace Anvil.Controls.Primitives
 			DependencyProperty.Register(nameof(Ink), typeof(string), typeof(HatchScrubber),
 				new PropertyMetadata(HatchScrubberLook.Accent, (d, _) => ((HatchScrubber)d).ApplyInk()));
 
-		/// <summary>The line opacity, 0–1 (Settings → Radar Console); the current frame's lines are always full.</summary>
+		/// <summary>The line opacity, 0-1 (Settings -> Radar Console); the current frame's lines are always full.</summary>
 		public double LineOpacity
 		{
 			get => (double)GetValue(LineOpacityProperty);
@@ -111,7 +111,7 @@ namespace Anvil.Controls.Primitives
 			if (hex == HatchScrubberLook.Accent)
 			{
 				// The ACCENT, as DATA: the OS accent shade AccentFillColorDefaultBrush uses for this element's theme (Light2
-				// on dark, Dark1 on light), read from UISettings — a theme brush can't be resolved here, and the fade needs
+				// on dark, Dark1 on light), read from UISettings - a theme brush can't be resolved here, and the fade needs
 				// the colour's own clear twin, which a XAML resource can't derive.
 				var shade = ActualTheme == ElementTheme.Light ? UIColorType.AccentDark1 : UIColorType.AccentLight2;
 				ink = new UISettings().GetColorValue(shade);
@@ -121,7 +121,7 @@ namespace Anvil.Controls.Primitives
 				ink = Microsoft.UI.ColorHelper.FromArgb(0xFF, Hex(hex, 1), Hex(hex, 3), Hex(hex, 5));
 			}
 			// ABSOLUTE mapping: the fade spans the STRIP's depth, not each Path's bounds (a half-loaded strip's lines are
-			// shorter — they must stay as bright as the edge's at the same height). Edge at the bottom, clear at the top.
+			// shorter - they must stay as bright as the edge's at the same height). Edge at the bottom, clear at the top.
 			var brush = new LinearGradientBrush
 			{
 				MappingMode = BrushMappingMode.Absolute,
@@ -193,8 +193,8 @@ namespace Anvil.Controls.Primitives
 
 		private void OnCanvasSizeChanged(object sender, SizeChangedEventArgs e) => QueueDraw();
 
-		// ⚠️ ONE redraw per dispatcher turn: a loading loop moves many frames at once (RefreshSegmentFill walks them all,
-		// several times a second) and a Segments burst is N + 1 events — the DotMatrixScrubber lesson (2026-10-10/13).
+		// Important: ONE redraw per dispatcher turn: a loading loop moves many frames at once (RefreshSegmentFill walks them all,
+		// several times a second) and a Segments burst is N + 1 events - the DotMatrixScrubber lesson (2026-10-10/13).
 		private bool _drawQueued;
 
 		private void QueueDraw()
@@ -204,7 +204,7 @@ namespace Anvil.Controls.Primitives
 			if (DispatcherQueue?.TryEnqueue(Draw) != true) Draw(); // no queue (shutting down): draw now
 		}
 
-		// COMPUTED GEOMETRY (the allowed exception — the Paths themselves are declared in XAML): the whole strip, from
+		// COMPUTED GEOMETRY (the allowed exception - the Paths themselves are declared in XAML): the whole strip, from
 		// HatchScrubberStrip, edge at the bottom (band y flipped).
 		private void Draw()
 		{

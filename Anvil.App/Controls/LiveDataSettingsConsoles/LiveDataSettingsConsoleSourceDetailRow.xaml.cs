@@ -52,7 +52,7 @@ namespace Anvil.Controls.LiveDataSettingsConsoles
 		public static readonly DependencyProperty PollingProperty =
 			DependencyProperty.Register(nameof(Polling), typeof(string), typeof(LiveDataSettingsConsoleSourceDetailRow), new PropertyMetadata(""));
 
-		/// <summary>The picked source (0 IEM · 1 Weather Wire · 2 Polling only) — the other two columns grey back.</summary>
+		/// <summary>The picked source (0 IEM, 1 Weather Wire, 2 Polling only) - the other two columns grey back.</summary>
 		public int PickedIndex
 		{
 			get => (int)GetValue(PickedIndexProperty);

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace Anvil.Models
 {
 	/// <summary>
-	/// USPS state / territory code → full name, for readouts that group NWS alerts by state (the NowCast tiles'
+	/// USPS state / territory code -> full name, for readouts that group NWS alerts by state (the NowCast tiles'
 	/// state lines). CAP's <c>areaDesc</c> names counties as "Cleveland, OK", so the code is what we have.
 	/// </summary>
 	public static class UsStates
@@ -25,7 +25,7 @@ namespace Anvil.Models
 			["MP"] = "Northern Mariana Islands",
 		};
 
-		/// <summary>"OK" → "Oklahoma". An unknown code comes back as given; empty stays empty.</summary>
+		/// <summary>"OK" -> "Oklahoma". An unknown code comes back as given; empty stays empty.</summary>
 		public static string NameOf(string code) =>
 			Names.TryGetValue(code.Trim(), out var name) ? name : code.Trim();
 	}

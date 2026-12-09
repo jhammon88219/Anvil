@@ -1,141 +1,120 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- AtlasWindow — the ANVIL ATLAS: everything you can point the radar at. A PLACE (a radar site — this
-     file's Radar sites tab) or a MOMENT (a saved past event — Composites/PastEventsAtlasTab). Floats over the
+<!-- AtlasWindow - the ANVIL ATLAS: everything you can point the radar at. A PLACE (a radar site, this
+     file's Radar sites tab) or a MOMENT (a saved past event, Composites/PastEventsAtlasTab). Floats over the
      map (map stays live), opened from the top bar's Atlas MENU (one item per page). Bound to the
      coordinator MapViewModel (like SettingsWindow): ViewModel.RadarAtlas.* for sites, ViewModel.SavedEvents.*
      for events, ViewModel.AtlasTabIndex for the tab (PERSISTED), ViewModel.IsAtlasOpen for itself.
-     ⚠️ THE LINE THAT KEEPS IT AN ATLAS: things you can LOAD. Anything that CONFIGURES the radar (ramps, tilts,
+     Important: THE LINE THAT KEEPS IT AN ATLAS: things you can LOAD. Anything that CONFIGURES the radar (ramps, tilts,
      rings) belongs in Settings or the notches, never a page here. Agreed design: docs/anvil-atlas.md.
      (A third page, DOW mobile-radar frames, was REMOVED 2026-11-11.)
 
-       ┌──────────────────────────────────────────────────────────────────────────────────────┐
-       │ [logo] Anvil Atlas ←35→ RADAR SITES │ NEXRAD TDWR RES.             ░░ ─ □ ✕ ░░ │ ← THE BAND (raised), NO
-       │ (slot)                  204         │ 160    45   3                ░ res. 140 ░░ │   line: band + rail = ONE
-       │░░░░░░░░░░░░░░░░░░╭───────────────────────────────────────────────────────────────────┤   grey L; label OVER count,
-       │╭─────────────────╯                                                                   │   counts FOLLOW THE PAGE
-       ││ 📡 Radar sites    ← THE JOIN: the selected entry is cut from the page's ground         │   ← SETTINGS' FRAME (2026-11-19):
-       │╰─────────────────╮  (TabStrip JoinsBody + PlateOutline.SetJoin, UpdateRailJoin)      │     the only line = the BODY's
-       │   ⟲  Past events │  the page, inset 24,18,16,14                                      │     outline (PlateOutline
-       └──────────────────┴───────────────────────────────────────────────────────────────────┘     IsInsetCorner, 10 px curve)
-       ┌── list column (360, NO outline) ──┐←32→ detail (scrolls, FULL WIDTH, left-aligned — Settings' rule)
-       │ [ Search ICAO or name…          ] │   KTLX · Norman, OK  (● Online ⑦) (NEXRAD ⑦) [★] [⌂ Home site] [On map]
-       │ [⚙ Filters ▾] [☐ Favorites] [Clear all]  ← THE CONTROLS   WSR-88D · 35.333, -97.278 ⑦   ← SUBTITLE
-       │ [NEXRAD +1 ✕] [Online ✕]  118 of 204     ← THE FEEDBACK
-       │ HOME                              │   ┌ 4 min     ⑦┐ ┌ VCP 35    ⑦┐ ┌ 142 mi    ⑦┐ ┌──────┐
-       │██ KTLX ⌂ Norman · OK       ◗ ☆ │   │ LATEST SCAN │ │ SCAN MODE · │ │ FROM YOU   │ │[cam] │ ← PHOTO slot,
-       │ FAVORITES · 2                     │   │ · 12:06 PM  │ │ CLEAR-AIR   │ │            │ │photo │   a dummy (kept)
-       │██ TMCI Kansas City · MO    ✈ ★ │   └─────────────┘ └────────────┘ └────────────┘ └──────┘
-       │ ALL SITES · 201                   │   ← TILES: the old site card + stat strip, ONE row. Big = the
-       │██ KABR Aberdeen · SD       ◗ ☆ │     glance (an age, the VCP), label = the precision (clock time,
-       │ …                                 │     regime). Distance collapses without a location marker.
-       └───────────────────────────────────┘
-       ← a row is a KEY: status BAR (½ square) | name · state | network bar | ☆
-                                               ⭐ EVERY SECTION BELOW IS A PLATE (Primitives/SettingsConsolePlate — Settings'
-                                               casing, 2026-11-19): title 28 · its caption (HeaderContent) · a key at the right
-                                               edge (HeaderEndContent: Re-check, Clear…), 12 apart on the darker ground.
-                                               ┌ NWS status  checked 2 min ago          [Re-check in 3:04] ┐ ← ALL sites, 5-min
-                                               │ ─────────────────────────────────────────────────────── │   cooldown per attempt
-                                               │ Radar state  ● Operate · Maintenance action…             │ ← the radar's OWN report,
-                                               │ Alarms       Tower/utilities · Transmitter   (hairline    │   never the Online pill
-                                               │ Power        Utility power                    above each) │
-                                               │ NWS message  NWS RAH · Sep 23, 7:29 AM (27 hr ago)        │
-                                               │              ┌ THE KRAX WSR-88D RADAR WILL… ┐            │ ← NEWEST FTM only, mono
-                                               └──────────────────────────────────────────────────────────┘   (not NWS-listed: ONE line)
-                                               ┌ Data uptime  from gaps in the public archive ⑦ ◌ ┐  ← only while the Atlas is OPEN
-                                               ┌ 93.8%    ┐ ┌ 98.4%    ┐ ┌ 4          ┐
-                                               │ LAST 7 D │ │ LAST 30 D│ │ OUTAGES·30D│   (no archive data: ONE line, not 0%)
-                                               └──────────┘ └──────────┘ └────────────┘
-                                               ▐█▐█▐█▐▓▐█▐█ … ▐█▐░▐░   ← 30 local days, EqualCellsPanel; • above = NWS msg
-                                               Aug 28      each cell is one day · dot = NWS message      Today
-                                               Sep 25, 8:09 PM   ● Down 13 hr 27 min, ongoing        ✉ ← msg = tooltip
-                                               Sep 14, 3:10 AM   ● Gap 55 min                          (newest 6)
-                                               MESSAGE HISTORY  NWS outage messages · 30 days
-                                               NWS OUN · Sep 25, 8:08 PM                      ← header (+ "filed under TOKC")
-                                               ┌ DUE TO A MAPPING OFFSET IN KTLX RADAR DATA… ┐ ← verbatim, mono
-                                               ▾ 3 older messages                             ← 4 show, rest fold
-                                               SCAN PATTERNS  share of time · hourly sample · 30 days  ("sampling… 12 of 30")
-                                               ▐████████████████▐██████████▐█▐   ← star-column Grid, code-behind
-                                               ● 35 sz-2 clear air · 65%  ● 212 sz-2 severe convective · 31%  ● 215 …
-                                               ┌ NON-STANDARD VCPS  not in Anvil's list ┐  ← only when this site ran one
-                                               │ VCP 301   14 frames · 11 tilts, 0.5–19.5°   Sep 18 – Sep 19 │
-                                               └──────────────────────────────────────────┘
-                                               YOUR USE  since Mar 4, 2026  [⌫ Clear]   ← Clear → ClearSiteUsageDialog
-                                               ┌ 27       ┐ ┌ 6.4 hr  ⑦┐ ┌ Now      ┐ ┌ #1          ┐
-                                               │ LOADS ·  │ │ SITE LOAD│ │ LAST USED│ │ OF 14 SITES │ ← never used: ONE line
-                                               │ 22 NOW-  │ │ TIME ·   │ │          │ │ YOU USE     │   "You haven't loaded X yet."
-                                               └ CAST, 5… ┘ └ 5.2 HR N…┘ └──────────┘ └─────────────┘   (both splits: NowCast, PastCast)
+     THE FRAME (Settings' frame, 2026-11-19):
+     - THE BAND (raised): logo slot, "Anvil Atlas", then the counts (RADAR SITES, NEXRAD, TDWR, RESEARCH: label OVER
+       count; the counts FOLLOW THE PAGE), with the caption buttons' corner reserved (140) on the right.
+     - The rail (Radar sites, Past events). No line between band and rail: they read as ONE grey L. The only line is
+       the BODY's outline (PlateOutline IsInsetCorner, 10 px curve).
+     - THE JOIN: the selected entry is cut from the page's ground (TabStrip JoinsBody + PlateOutline.SetJoin,
+       UpdateRailJoin). The page is inset 24,18,16,14.
+
+     THE RADAR SITES PAGE: a list column (360, NO outline), a 32 gutter, then the detail (scrolls, FULL WIDTH,
+     left-aligned: Settings' rule).
+     - List column: THE CONTROLS row (search, Filters flyout, Favorites, Clear all); THE FEEDBACK row (chips + the count);
+       then sections HOME, FAVORITES (n), ALL SITES (n). A row is a KEY: status BAR (half a square) | name + state |
+       network bar | favorite star.
+     - Detail header: the site name, the status and network pills (each with a "?"), then favorite, Home site and
+       "On map". SUBTITLE: radar type + coordinates.
+     - TILES: the old site card + stat strip, ONE row: LATEST SCAN, SCAN MODE, FROM YOU, then the PHOTO slot (a dummy,
+       kept). Big = the glance (an age, the VCP), label = the precision (clock time, regime). Distance collapses without
+       a location marker.
+     - EVERY SECTION BELOW IS A PLATE (Primitives/SettingsConsolePlate, Settings' casing, 2026-11-19): title 28, its
+       caption (HeaderContent), a key at the right edge (HeaderEndContent: Re-check, Clear...), 12 apart on the darker
+       ground:
+       - NWS status ("checked 2 min ago", Re-check with a 5-min cooldown per attempt, ALL sites): Radar state (the
+         radar's OWN report, never the Online pill), Alarms, Power, NWS message (a hairline above each); then the NEWEST
+         FTM only, mono (not NWS-listed: ONE line).
+       - Data uptime (from gaps in the public archive; only while the Atlas is OPEN): tiles LAST 7 D, LAST 30 D,
+         OUTAGES 30D (no archive data: ONE line, not 0%); a 30-local-day strip (EqualCellsPanel; each cell is one day, a
+         dot above = an NWS message); then the newest 6 outages (time, Down / Gap, duration; the message is the
+         tooltip).
+       - MESSAGE HISTORY (NWS outage messages, 30 days): header (+ "filed under TOKC"), the text verbatim in mono; 4
+         show, the rest fold.
+       - SCAN PATTERNS (share of time, hourly sample, 30 days; "sampling... 12 of 30"): a star-column Grid built in
+         code-behind, then the legend (VCP, name, percent).
+       - NON-STANDARD VCPS (not in Anvil's list; only when this site ran one): VCP, frames, tilts, dates.
+       - YOUR USE (since <date>, Clear opens ClearSiteUsageDialog): tiles LOADS (split NowCast, PastCast), SITE LOAD TIME
+         (same split), LAST USED, rank OF n SITES YOU USE. Never used: ONE line, "You haven't loaded X yet."
 
      THE FILTER BLOCK IS TWO ROWS AND THE SPLIT IS THE WHOLE POINT: row 1 is where you CHANGE the
      filtering, row 2 is what filtering is currently IN EFFECT. Don't move a control between them.
-     ⚠️ It sits in the 360 column, not across the window — which is the constraint that shapes it. Row 1
+     Important: it sits in the 360 column, not across the window, which is the constraint that shapes it. Row 1
      is already ~334 of the 360, so a FOURTH control does not go there; anything new belongs in the flyout.
-     ⚠️ ROW 2 IS PERMANENT (reserved height) so the list doesn't jump as the first chip appears. It is
+     Important: ROW 2 IS PERMANENT (reserved height) so the list doesn't jump as the first chip appears. It is
      never empty: the count reads "204 sites" at rest and "118 of 204" once anything narrows the list.
 
      CHIPS (Primitives-free: an ItemsControl over RadarAtlas.Chips on a Layout/WrapPanel) are removable
      ACTIVE-FILTER feedback, and the fast way to undo ONE filter without reopening the flyout.
-     ⚠️ ONE CHIP PER GROUP, not per ticked box — three networks read "NEXRAD +2" — so the row can't grow
-     past five chips however much is ticked. The ✕ clears the whole group.
-     ⚠️ ONLY flyout-hidden filters get a chip. Favorites and the search box are VISIBLE and already show
+     Important: ONE CHIP PER GROUP, not per ticked box (three networks read "NEXRAD +2") so the row can't grow
+     past five chips however much is ticked. The chip's close button clears the whole group.
+     Important: ONLY flyout-hidden filters get a chip. Favorites and the search box are VISIBLE and already show
      their own state; a chip for either would be the same fact twice. Sort is the exception in the other
      direction: not a filter, but it gets a chip when it isn't the default, and "Clear all" leaves it alone.
      The words for all of it live in the VM (chip labels, the count, the status labels that change in
-     PastCast) — never assemble a label out of XAML strings.
+     PastCast); never assemble a label out of XAML strings.
 
      THE FLYOUT holds network (multi-tick), status (three independent ticks, NOT one "online only"),
-     region + state, then a rule and the sort. ⚠️ Region and state come from RadarSite.State, which
-     tools/make_site_states.py stamps into the bundled site files from the basemap's own state layer —
-     regenerate, never hand-edit. ⚠️ Every network is ALWAYS listed and tickable: the tools tier's three
-     marker toggles hide map keys only, never Atlas rows (2026-09-26 — they used to be Settings checkboxes
-     that removed TDWR/research app-wide). Sort's "Nearest" greys out without a location marker.
+     region + state, then a rule and the sort.
+     Important: region and state come from RadarSite.State, which tools/make_site_states.py stamps into the bundled site
+     files from the basemap's own state layer: regenerate, never hand-edit.
+     Important: every network is ALWAYS listed and tickable: the tools tier's three marker toggles hide map keys only,
+     never Atlas rows (2026-09-26; they used to be Settings checkboxes that removed TDWR/research app-wide). Sort's
+     "Nearest" greys out without a location marker.
 
-     ⑦ = GlossaryHint, the "?" that explains one readout (Primitives/GlossaryHint + Core's RadarGlossary).
-     ⚠️ HOVER TARGET IS THE "?" ONLY, never the tile — someone who knows what a VCP is shouldn't trip a
+     The "?" marks are GlossaryHint, the "?" that explains one readout (Primitives/GlossaryHint + Core's RadarGlossary).
+     Important: HOVER TARGET IS THE "?" ONLY, never the tile: someone who knows what a VCP is shouldn't trip a
      popover just crossing the pane. The words live in Core, NEVER in this XAML.
-     ⚠️ A TILE'S VALUE = GLANCEABLE (an age, the VCP alone), ITS LABEL = PRECISE (the clock time, the regime) —
+     Important: A TILE'S VALUE = GLANCEABLE (an age, the VCP alone), ITS LABEL = PRECISE (the clock time, the regime):
      the old site card's job, folded into the tiles. Both read the same properties, so they can't disagree;
-     the age tile's green→amber→red knees are the glossary's own.
+     the age tile's green/amber/red knees are the glossary's own.
 
-     SECTIONS (Home / Favorites · n / All sites · n) come from a grouped CollectionViewSource over
-     RadarAtlas.SiteGroups. ⚠️ Its Source is set in code when ViewModel lands (OnViewModelChanged) — a CVS
-     can't x:Bind — and it must land BEFORE the SelectedItem binding runs, which the DP callback order gives.
-     A row sits in ONE section. The row's ☆/★ toggles favorite without selecting the row; [★] and [⌂] in the
-     header act on the selected site (RadarSiteFavoritesViewModel). Home is one site: setting it moves it.
+     SECTIONS (Home / Favorites n / All sites n) come from a grouped CollectionViewSource over
+     RadarAtlas.SiteGroups. Important: its Source is set in code when ViewModel lands (OnViewModelChanged); a CVS
+     can't x:Bind, and it must land BEFORE the SelectedItem binding runs, which the DP callback order gives.
+     A row sits in ONE section. The row's star toggles favorite without selecting the row; the favorite and Home buttons
+     in the header act on the selected site (RadarSiteFavoritesViewModel). Home is one site: setting it moves it.
 
      ROWS ARE KEYS, in the map key's vocabulary without copying it: a card per row (transparent centre at rest,
-     lifted on hover), the STATUS block a tall bar
-     (width == half the row height) on the left, the NETWORK bar just left of the star (neutral ◗ NEXRAD / blue ✈ TDWR / violet ⚗ research,
-     the key's own glyphs as paths). Selected = elevated face + thin accent stroke — quiet on purpose; the map
-     key's bright inverted face stays on the MAP only.
+     lifted on hover), the STATUS block a tall bar (width == half the row height) on the left, the NETWORK bar just
+     left of the star (neutral NEXRAD / blue TDWR / violet research, the key's own glyphs as paths). Selected = elevated
+     face + thin accent stroke, quiet on purpose; the map key's bright inverted face stays on the MAP only.
 
-     ⚠️ NETWORK ≠ STATUS. The row's right-hand bar (NEXRAD / TDWR / Research, named in its tooltip) and the
-     network filter are the radar's NETWORK; the square + STATUS pill are whether data is flowing (green Online · red Offline · grey
-     "Checking…" before the first pass). The network read "Operational" once, which looked like a status
-     beside a red dot. In PastCast the status is the loaded TIMEFRAME's, and only for sites you've loaded there
-     ("Data for this timeframe" / "No data for this timeframe" / grey "Not checked" — PastCast runs no site check);
+     Important: NETWORK IS NOT STATUS. The row's right-hand bar (NEXRAD / TDWR / Research, named in its tooltip) and the
+     network filter are the radar's NETWORK; the square + STATUS pill are whether data is flowing (green Online, red
+     Offline, grey "Checking..." before the first pass). The network read "Operational" once, which looked like a
+     status beside a red dot. In PastCast the status is the loaded TIMEFRAME's, and only for sites you've loaded there
+     ("Data for this timeframe" / "No data for this timeframe" / grey "Not checked": PastCast runs no site check);
      the checkbox relabels to match. Status comes from RadarSiteRow.Availability, bound DIRECTLY (not through a VM
      snapshot), so a pass that lands while a site is selected updates the pill and dot in place.
 
      The header owns the action: the button reads "On map" (disabled) while the selected site IS the
-     map's site. It is the SAME header grammar as a past event's (name · badges · actions), on purpose — the
+     map's site. It is the SAME header grammar as a past event's (name, badges, actions), on purpose: the
      two tabs read as one Atlas. Chips are neutral pills; only the status dot carries colour. The DISTANCE
      tile collapses when there's no location marker, so it never leaves a hole.
-     ⚠️ The list-row container style and the field label styles live in Styles.xaml (AtlasRowItemStyle,
+     Important: the list-row container style and the field label styles live in Styles.xaml (AtlasRowItemStyle,
      AtlasFieldLabelStyle / AtlasFieldValueStyle) because the Past events tab uses them too.
 
      The row's network label sits flush RIGHT only because the item container stretches its content
-     (HorizontalContentAlignment=Stretch) — without it the row Grid shrinks and the label hugs the name.
+     (HorizontalContentAlignment=Stretch); without it the row Grid shrinks and the label hugs the name.
      The photo panel is a dummy: nothing feeds it yet (no bundled per-site photos exist).
 
-     The OS caption is the only chrome, and content extends into it — which is why the title BAND is drawn
+     The OS caption is the only chrome, and content extends into it, which is why the title BAND is drawn
      here, and why its right corner stays clear for the caption buttons.
 
-     The list selection FOLLOWS the map's radar site (marker click → that row selected, scrolled into
+     The list selection FOLLOWS the map's radar site (marker click: that row selected, scrolled into
      view, even while the window is closed), and "Load on map" greys out while the selected row IS the
      map's site. A search/filter that hides the loaded site keeps it in the detail pane.
 
-     ⚠️ The detail's live scan info has TWO sources, and the split is deliberate: the site the LOOP is
-     on reads its time straight off RadarViewModel (no fetch — re-fetching it would download the whole
+     Important: the detail's live scan info has TWO sources, and the split is deliberate: the site the LOOP is
+     on reads its time straight off RadarViewModel (no fetch: re-fetching it would download the whole
      chunks listing and clobber the shared live cache), every other site asks
      ILevel2RadarService.GetLatestScanAsync. -->
 
@@ -160,7 +139,7 @@
     </UserControl.Resources>
 
     <!-- Root Grid -->
-    <!-- ⚠️ This Background IS the page ground (Settings' rule): the body outline's JOIN binds to it, so the selected rail
+    <!-- Important: This Background IS the page ground (Settings' rule): the body outline's JOIN binds to it, so the selected rail
          entry always wears whatever the page sits on. -->
     <Grid x:Name="AtlasWindowRoot" Background="{ThemeResource OverlayBarSurfaceBrush}">
             <Grid>
@@ -174,16 +153,16 @@
                     <ColumnDefinition Width="*"/>   <!-- the page -->
                 </Grid.ColumnDefinitions>
 
-                <!-- THE BAND's SURFACE — raised, NO line of its own: with the rail it is ONE grey L, and the body's inset-corner
+                <!-- THE BAND's SURFACE - raised, NO line of its own: with the rail it is ONE grey L, and the body's inset-corner
                      outline below draws the only line (Settings' frame, 2026-11-19). -->
                 <Border x:Name="AtlasBand" Grid.Row="0" Grid.ColumnSpan="2" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}"/>
 
-                <!-- THE TITLE ROW — full width, over the tabs. Content extends into the title bar (the native
+                <!-- THE TITLE ROW - full width, over the tabs. Content extends into the title bar (the native
                      caption shows only its buttons), so the band IS the window's title.
-                     ⚠️ Its right 140 px are RESERVED: the caption buttons (─ □ ✕) sit over that corner, so the
+                     Important: Its right 140 px are RESERVED: the caption buttons (- square x) sit over that corner, so the
                      counts end before it.
-                     ⚠️ The counts FOLLOW THE TAB (networks on Radar sites, types on Past events) and describe the
-                     WHOLE Atlas, never the filtered list — the result count under the filters answers the search.
+                     Important: The counts FOLLOW THE TAB (networks on Radar sites, types on Past events) and describe the
+                     WHOLE Atlas, never the filtered list - the result count under the filters answers the search.
                      The TOTAL leads, then a rule, then its parts. Each is its LABEL over its number, both left-aligned
                      (the user's call, 2026-10-02). -->
                 <Grid Grid.Row="0" Grid.ColumnSpan="2" Padding="16,12,0,12" ColumnSpacing="14">
@@ -194,10 +173,10 @@
                         <ColumnDefinition Width="Auto"/> <!-- name -->
                         <ColumnDefinition Width="Auto"/> <!-- counts -->
                         <ColumnDefinition Width="*"/>    <!-- empty -->
-                        <ColumnDefinition Width="140"/>  <!-- caption corner (─ □ ✕) -->
+                        <ColumnDefinition Width="140"/>  <!-- caption corner (- square x) -->
                     </Grid.ColumnDefinitions>
 
-                    <!-- LOGO SLOT — a placeholder until the app has a logo. -->
+                    <!-- LOGO SLOT - a placeholder until the app has a logo. -->
                     <Grid Width="40" Height="40" VerticalAlignment="Center">
                         <Rectangle RadiusX="8" RadiusY="8" StrokeThickness="1" StrokeDashArray="3,3"
                                    Stroke="{ThemeResource TextFillColorTertiaryBrush}"/>
@@ -268,12 +247,12 @@
                     </StackPanel>
                 </Grid>
 
-                <!-- THE RAIL'S FACE — raised, NO line of its own. Its own element, UNDER the body outline, because the outline's
+                <!-- THE RAIL'S FACE - raised, NO line of its own. Its own element, UNDER the body outline, because the outline's
                      JOIN paints over the rail (the selected entry) and the entries must paint over the join (SettingsWindow's
-                     layer order: rail face → outline + join → rail entries). -->
+                     layer order: rail face -> outline + join -> rail entries). -->
                 <Border x:Name="AtlasRailFace" Grid.Row="1" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}"/>
 
-                <!-- THE BODY OUTLINE — Primitives/PlateOutline, inset-corner mode, exactly as Settings: the hairline up the body's
+                <!-- THE BODY OUTLINE - Primitives/PlateOutline, inset-corner mode, exactly as Settings: the hairline up the body's
                      left edge, round a 10 px curve, along its top; the JOIN reaches out over the rail round the SELECTED entry,
                      filled with the page's ground (JoinFill = the root's Background). Its box comes from code (UpdateRailJoin). -->
                 <ctl:PlateOutline x:Name="AtlasBodyOutline" Grid.Row="1" Grid.Column="1"
@@ -281,7 +260,7 @@
                                   JoinFill="{x:Bind AtlasWindowRoot.Background, Mode=OneWay}"
                                   SizeChanged="OnRailJoinMoved"/>
 
-                <!-- THE RAIL (Primitives/TabStrip — the Settings window's look): its entries, over the join. JoinsBody = the
+                <!-- THE RAIL (Primitives/TabStrip - the Settings window's look): its entries, over the join. JoinsBody = the
                      selected one draws no face or bar (the join is its face). The index is PERSISTED (MapViewModel.AtlasTabIndex);
                      the pages beside it switch on it and stay loaded. -->
                 <!-- Margin right 16 = the gap Settings' rows keep (its scroller's gutter); the join runs on over it to the body. -->
@@ -291,14 +270,14 @@
                               ItemsSource="{x:Bind Tabs}"
                               SelectedIndex="{x:Bind ViewModel.AtlasTabIndex, Mode=TwoWay}"/>
 
-                <!-- PAST EVENTS — its own Composite (list | detail), the same frame as the sites body below. -->
+                <!-- PAST EVENTS - its own Composite (list | detail), the same frame as the sites body below. -->
                 <comp:PastEventsAtlasTab Grid.Row="1" Grid.Column="1" Margin="24,18,16,14"
                                          ViewModel="{x:Bind ViewModel}"
                                          Visibility="{x:Bind TabVisibility(ViewModel.AtlasTabIndex, 1), Mode=OneWay}"/>
 
                 <!-- RADAR SITES body: list column (left) | detail (right). Inset 24,18,16,14 beside the rail, the
                      same on both pages (and Settings' body): change them together.
-                     ⚠️ THE 32 IS THE SEPARATION. There is no rule and no outline between the two regions —
+                     Important: THE 32 IS THE SEPARATION. There is no rule and no outline between the two regions -
                      the gutter alone divides them, which is why it can't be trimmed back toward the 14 it
                      used to be. Space between regions must beat the space inside one (the list's own rows
                      sit 6 apart) or the eye can't tell where the list ends. -->
@@ -312,7 +291,7 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <!-- LEFT: the list column — search, controls, feedback, list. See the header for why
+                    <!-- LEFT: the list column - search, controls, feedback, list. See the header for why
                          the last two are separate rows and why row 2 is permanent. -->
                     <Grid Grid.Column="0" RowSpacing="8">
                         <Grid.RowDefinitions>
@@ -326,7 +305,7 @@
                                  PlaceholderText="Search ICAO or name…"
                                  Text="{x:Bind ViewModel.RadarAtlas.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
-                        <!-- ROW 1 — THE CONTROLS. Three, and there is no room for a fourth. -->
+                        <!-- ROW 1 - THE CONTROLS. Three, and there is no room for a fourth. -->
                         <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
                             <Button>
                                 <StackPanel Orientation="Horizontal" Spacing="6">
@@ -337,7 +316,7 @@
                                 </StackPanel>
                                 <Button.Flyout>
                                     <!-- Everything that isn't worth a permanent control. Grouped, in the
-                                         order you'd narrow: which radars, are they up, where are they —
+                                         order you'd narrow: which radars, are they up, where are they -
                                          then a rule, because SORT ISN'T A FILTER. -->
                                     <Flyout Placement="Bottom">
                                         <StackPanel Width="260" Spacing="4">
@@ -376,7 +355,7 @@
                                                     Background="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
                                             <TextBlock Text="SORT" Margin="0,8,0,0"
                                                        Style="{StaticResource AtlasFieldLabelStyle}"/>
-                                            <!-- Orders the ALL SITES section only — Home and Favorites keep
+                                            <!-- Orders the ALL SITES section only - Home and Favorites keep
                                                  the order the user pinned them in. -->
                                             <RadioButtons SelectedIndex="{x:Bind ViewModel.RadarAtlas.SortIndex, Mode=TwoWay}">
                                                 <RadioButton Content="ICAO"/>
@@ -400,7 +379,7 @@
                                     IsEnabled="{x:Bind ViewModel.RadarAtlas.HasActiveFilters, Mode=OneWay}"/>
                         </StackPanel>
 
-                        <!-- ROW 2 — THE FEEDBACK. MinHeight reserves the line so the list below doesn't
+                        <!-- ROW 2 - THE FEEDBACK. MinHeight reserves the line so the list below doesn't
                              jump when the first chip appears. -->
                         <Grid Grid.Row="2" MinHeight="24" ColumnSpacing="8">
                             <Grid.ColumnDefinitions>
@@ -417,7 +396,7 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:AtlasFilterChip">
-                                        <!-- A chip is the detail pane's neutral pill with a ✕ — same
+                                        <!-- A chip is the detail pane's neutral pill with a x - same
                                              vocabulary, so the two regions read as one panel. -->
                                         <Border CornerRadius="11" Padding="9,2,4,2"
                                                 Background="{ThemeResource SubtleFillColorSecondaryBrush}">
@@ -443,9 +422,9 @@
                                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
                         </Grid>
 
-                        <!-- The filtered site list. NO outline — the gutter separates it from the detail,
+                        <!-- The filtered site list. NO outline - the gutter separates it from the detail,
                              and a box around rows that are already cards read as a frame inside a frame.
-                             Scrolled by Primitives/PanelScroller (it drives the list's OWN viewer). ⚠️ Margin right
+                             Scrolled by Primitives/PanelScroller (it drives the list's OWN viewer). Important: Margin right
                              -16 bleeds the whole gutter into the 32 column gap, so the rows keep the full 360 and
                              line up with the search box above; the thumb sits 4 px off the rows. -->
                         <Border Grid.Row="3" Margin="0,0,-16,0"
@@ -478,13 +457,13 @@
                                              2:1 tall bar. Keep the ratio if you retune either. -->
                                         <Grid MinHeight="50">
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="25"/>   <!-- status bar (½ MinHeight) -->
+                                                <ColumnDefinition Width="25"/>   <!-- status bar (1/2 MinHeight) -->
                                                 <ColumnDefinition Width="*"/>    <!-- ICAO + name -->
                                                 <ColumnDefinition Width="40"/>   <!-- network bar (22 px glyph) -->
                                                 <ColumnDefinition Width="Auto"/> <!-- favorite -->
                                             </Grid.ColumnDefinitions>
 
-                                            <!-- STATUS — the map key's left zone: a full-height half-width bar, the same literals. -->
+                                            <!-- STATUS - the map key's left zone: a full-height half-width bar, the same literals. -->
                                             <Border Grid.Column="0" CornerRadius="5,0,0,5"
                                                     Background="{x:Bind Availability, Converter={StaticResource AvailabilityToBrush}, Mode=OneWay}"/>
 
@@ -495,7 +474,7 @@
                                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                               Visibility="{x:Bind win:AtlasWindow.ShowIf(IsHome), Mode=OneWay}"/>
                                                 </StackPanel>
-                                                <!-- "Norman · OK" — the state is what makes a 200-row list
+                                                <!-- "Norman, OK" - the state is what makes a 200-row list
                                                      findable; the name alone assumes you already know where
                                                      Melbourne is. -->
                                                 <TextBlock Text="{x:Bind NameAndState}" FontSize="{StaticResource CaptionFontSize}"
@@ -514,7 +493,7 @@
                                                           Glyph="{x:Bind win:AtlasWindow.StarGlyph(IsFavorite), Mode=OneWay}"/>
                                             </Button>
 
-                                            <!-- NETWORK — left of the star: a themed neutral bar for NEXRAD, the data blue /
+                                            <!-- NETWORK - left of the star: a themed neutral bar for NEXRAD, the data blue /
                                                  violet for TDWR / research, each with the key's own glyph (the SVG paths from
                                                  radar-sites.js CLASS_GLYPH, redrawn as XAML). Mid-row, so square corners and no
                                                  divider hairline. -->
@@ -561,7 +540,7 @@
                         </Border>
                     </Grid>
 
-                    <!-- Right: detail pane for the selected site. Starts at the TOP of the body now — the
+                    <!-- Right: detail pane for the selected site. Starts at the TOP of the body now - the
                          filter block moved into the list column, so there's no full-width row above to
                          clear, and the pane gets those 14 px of height back. -->
                     <Grid Grid.Column="1">
@@ -574,7 +553,7 @@
 
                         <!-- Scrolled by Primitives/PanelScroller; Margin right -12 bleeds its gutter into the
                              window's 16 px body margin (the PanelScroller header's rule).
-                             FULL WIDTH, LEFT-ALIGNED — the plates stretch across the pane exactly like Settings' consoles
+                             FULL WIDTH, LEFT-ALIGNED - the plates stretch across the pane exactly like Settings' consoles
                              (2026-11-19, the user's call: the two windows must match when maximized; the old 760 px
                              centred cap, Layout/CenteredColumnPanel, is gone). -->
                         <ctl:PanelScroller Margin="0,0,-12,0"
@@ -586,7 +565,7 @@
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/> <!-- header: title | badges | actions -->
-                                <RowDefinition Height="Auto"/> <!-- subtitle: kind · coordinates -->
+                                <RowDefinition Height="Auto"/> <!-- subtitle: kind, coordinates -->
                                 <RowDefinition Height="Auto"/> <!-- tiles | photo -->
                                 <RowDefinition Height="Auto"/> <!-- NWS status -->
                                 <RowDefinition Height="Auto"/> <!-- data uptime -->
@@ -595,7 +574,7 @@
                                 <RowDefinition Height="Auto"/> <!-- your use -->
                             </Grid.RowDefinitions>
 
-                            <!-- HEADER — the SAME grammar as a past event's (Composites/PastEventsAtlasTab): the name,
+                            <!-- HEADER - the SAME grammar as a past event's (Composites/PastEventsAtlasTab): the name,
                                  small badges, then the actions on the right. "On map" is this tab's Play. -->
                             <Grid Grid.Row="0" ColumnSpacing="8">
                                 <Grid.ColumnDefinitions>
@@ -661,7 +640,7 @@
                                         IsEnabled="{x:Bind ViewModel.RadarAtlas.CanLoadOnMap, Mode=OneWay}"/>
                             </Grid>
 
-                            <!-- SUBTITLE — the radar's kind + coordinates (they moved here from the old site card). -->
+                            <!-- SUBTITLE - the radar's kind + coordinates (they moved here from the old site card). -->
                             <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6" Margin="0,-6,0,0">
                                 <TextBlock Text="{x:Bind ViewModel.RadarAtlas.DetailSubtitle, Mode=OneWay}"
                                            FontSize="{StaticResource BodyFontSize}" VerticalAlignment="Center"
@@ -670,15 +649,15 @@
                                                   Card="{x:Bind ViewModel.RadarAtlas.CoordsHint, Mode=OneWay}"/>
                             </StackPanel>
 
-                            <!-- TILES — the old site card and the stat strip, collapsed into ONE row. The tile says the
+                            <!-- TILES - the old site card and the stat strip, collapsed into ONE row. The tile says the
                                  GLANCEABLE form big (an age, the VCP alone) and keeps the card's PRECISE form in its
                                  label (the clock time, the regime), so nothing the card said is lost. Each carries its
                                  own "?" hint.
-                                 ⚠️ The age tile is the only one that carries colour, and its knees are the glossary's
-                                 (green → amber at RecentKnee → red past Staleness), so the colour and the hint agree.
-                                 ⚠️ The distance tile COLLAPSES with no location marker — an empty tile would read as
+                                 Important: The age tile is the only one that carries colour, and its knees are the glossary's
+                                 (green -> amber at RecentKnee -> red past Staleness), so the colour and the hint agree.
+                                 Important: The distance tile COLLAPSES with no location marker - an empty tile would read as
                                  missing data rather than as a feature you haven't used.
-                                 The PHOTO slot is kept (a dummy — nothing feeds it yet), beside the tiles. -->
+                                 The PHOTO slot is kept (a dummy - nothing feeds it yet), beside the tiles. -->
                             <Grid Grid.Row="2" ColumnSpacing="12">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
@@ -738,7 +717,7 @@
                                     </Grid>
                                 </Border>
 
-                                <!-- Site photo — DUMMY placeholder; nothing feeds it yet. 16:9. -->
+                                <!-- Site photo - DUMMY placeholder; nothing feeds it yet. 16:9. -->
                                 <Border Grid.Column="3" MinHeight="113" VerticalAlignment="Top"
                                         CornerRadius="8"
                                         Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}">
@@ -750,29 +729,29 @@
                                     </StackPanel>
                                 </Border>
                             </Grid>
-                            <!-- YOUR USE — how much YOU have used this site (SiteUsageTracker). Same tile vocabulary
-                                 as the strip above, one more column. Header = caption · "since …" · Clear.
-                                 ⚠️ Clear shows only with recorded history, and always CONFIRMS
-                                 (Dialogs/ClearSiteUsageDialog) — it says how much goes before anything does.
-                                 ⚠️ A never-used site swaps the four tiles for ONE line: a row of zeros and dashes
+                            <!-- YOUR USE - how much YOU have used this site (SiteUsageTracker). Same tile vocabulary
+                                 as the strip above, one more column. Header = caption, "since ...", Clear.
+                                 Important: Clear shows only with recorded history, and always CONFIRMS
+                                 (Dialogs/ClearSiteUsageDialog) - it says how much goes before anything does.
+                                 Important: A never-used site swaps the four tiles for ONE line: a row of zeros and dashes
                                  would read as missing data. Only Site load time has a "?" (RadarGlossary.SiteLoadTime);
                                  the others say what they are. Every word comes from the VM.
-                                 ⚠️ Loads and Site load time split the SAME way, by mode ("22 NOWCAST, 5 PASTCAST" /
-                                 "5.2 HR NOWCAST, 1.2 HR PASTCAST", "ALL NOWCAST" when one side is empty) — keep
+                                 Important: Loads and Site load time split the SAME way, by mode ("22 NOWCAST, 5 PASTCAST" /
+                                 "5.2 HR NOWCAST, 1.2 HR PASTCAST", "ALL NOWCAST" when one side is empty) - keep
                                  the two labels alike. Both labels wrap. -->
-                            <!-- NWS STATUS — the NWS's own account of this radar (RadarNwsStatusViewModel): what the RDA
+                            <!-- NWS STATUS - the NWS's own account of this radar (RadarNwsStatusViewModel): what the RDA
                                  reports about itself, and the newest outage notice (FTM) a WFO issued for it. Header =
-                                 caption · "checked 2 min ago" · Re-check (right). ⚠️ INFORMATION, NOT AVAILABILITY: the
+                                 caption, "checked 2 min ago", Re-check (right). Important: INFORMATION, NOT AVAILABILITY: the
                                  dot here is the RADAR's own report (green on-line / amber maintenance / red inoperable)
-                                 and never moves the Online/Offline pill above — a quarter of healthy sites say
-                                 "maintenance mandatory" on any day. ⚠️ Re-check covers EVERY site (two requests) and
+                                 and never moves the Online/Offline pill above - a quarter of healthy sites say
+                                 "maintenance mandatory" on any day. Important: Re-check covers EVERY site (two requests) and
                                  cools down 5 min from each attempt; the button counts it down ("Re-check in 3:04").
                                  The message text is NWS's verbatim (teletype caps, monospace); older ones fold under
                                  "n earlier messages". A site NWS doesn't list (research) swaps the card for ONE line.
                                  Every word comes from the VM (RadarNwsSiteDetail). -->
-                            <!-- A PLATE (Settings' casing, 2026-11-19): title · "checked …" on the title row, Re-check at its
+                            <!-- A PLATE (Settings' casing, 2026-11-19): title, "checked ..." on the title row, Re-check at its
                                  right edge (where a Settings plate keeps its key). Rows = a hairline ABOVE each, like a Settings
-                                 plate's rows — no card inside the card. -->
+                                 plate's rows - no card inside the card. -->
                             <ctl:SettingsConsolePlate x:Name="AtlasSiteNwsStatusPlate" Grid.Row="3" Title="NWS status">
                                 <ctl:SettingsConsolePlate.HeaderContent>
                                     <TextBlock Text="{x:Bind ViewModel.RadarAtlas.NwsStatus.CheckedText, Mode=OneWay}"
@@ -876,11 +855,11 @@
                             </StackPanel>
                             </ctl:SettingsConsolePlate>
 
-                            <!-- DATA UPTIME — RadarSiteHistoryViewModel over IRadarUptimeService: 30 local days reconstructed
-                                 from gaps in the public archive. ⚠️ INFORMATION, NOT AVAILABILITY (never moves the pill).
-                                 ⚠️ Fetches only while the Atlas is OPEN (History.IsActive). Four tiles, the 30-cell strip
+                            <!-- DATA UPTIME - RadarSiteHistoryViewModel over IRadarUptimeService: 30 local days reconstructed
+                                 from gaps in the public archive. Important: INFORMATION, NOT AVAILABILITY (never moves the pill).
+                                 Important: Fetches only while the Atlas is OPEN (History.IsActive). Four tiles, the 30-cell strip
                                  (EqualCellsPanel; a dot = an NWS message that day; grey = a day the archive couldn't be
-                                 listed — unknown, not down), then the newest six holes (red down / amber gap) with the
+                                 listed - unknown, not down), then the newest six holes (red down / amber gap) with the
                                  message that explains each as the icon's tooltip. A site with NO archive data at all
                                  (KCRI) swaps everything for ONE line rather than "0%". Every word comes from the VM. -->
                             <ctl:SettingsConsolePlate x:Name="AtlasSiteUptimePlate" Grid.Row="4" Title="Data uptime">
@@ -968,7 +947,7 @@
                                         </Grid>
                                     </StackPanel>
 
-                                    <!-- Holes, newest first. E8BD Message — ⚠️ unverified codepoint, check on first run. -->
+                                    <!-- Holes, newest first. E8BD Message - Important: unverified codepoint, check on first run. -->
                                     <TextBlock Text="{x:Bind ViewModel.RadarAtlas.History.NoHolesText, Mode=OneWay}"
                                                FontSize="{StaticResource BodyFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                Visibility="{x:Bind VisibleWhenText(ViewModel.RadarAtlas.History.NoHolesText), Mode=OneWay}"/>
@@ -1008,7 +987,7 @@
                             </StackPanel>
                             </ctl:SettingsConsolePlate>
 
-                            <!-- MESSAGE HISTORY — every NWS outage message about this site in 30 days (IEM archive), newest
+                            <!-- MESSAGE HISTORY - every NWS outage message about this site in 30 days (IEM archive), newest
                                  first, verbatim in the NWS STATUS card's mono style. Four show; the rest fold under a
                                  link. A message FILED under another site but naming this one says so in its header
                                  ("filed under TOKC"). NWS STATUS above keeps only the newest (the live 24-h feed). -->
@@ -1052,11 +1031,11 @@
                             </StackPanel>
                             </ctl:SettingsConsolePlate>
 
-                            <!-- SCAN PATTERNS — the site's VCP mix from an HOURLY sample (IRadarScanPatternService, ~8 KB
-                                 range reads; ~30 s the first time, cached after). ⚠️ Share of sampled HOURS — the caption
-                                 says "share of time", never "of volumes". The bar is DECLARED here — an ItemsControl over
-                                 ScanShares on Layout/WeightedCellsPanel, one segment per pattern sized by its Share — and
-                                 fills day by day while "sampling… n of 30 days" shows.
+                            <!-- SCAN PATTERNS - the site's VCP mix from an HOURLY sample (IRadarScanPatternService, ~8 KB
+                                 range reads; ~30 s the first time, cached after). Important: Share of sampled HOURS - the caption
+                                 says "share of time", never "of volumes". The bar is DECLARED here - an ItemsControl over
+                                 ScanShares on Layout/WeightedCellsPanel, one segment per pattern sized by its Share - and
+                                 fills day by day while "sampling... n of 30 days" shows.
                                  NON-STANDARD VCPS (NonStandardVcpLog) sits inside, and only appears when this site has
                                  run a pattern VcpCatalog doesn't list. -->
                             <ctl:SettingsConsolePlate x:Name="AtlasSiteScanPatternsPlate" Grid.Row="6" Title="Scan patterns">
@@ -1140,7 +1119,7 @@
                             </StackPanel>
                             </ctl:SettingsConsolePlate>
 
-                            <!-- YOUR USE plate — Clear… at the title row's right edge (it still ASKS first). -->
+                            <!-- YOUR USE plate - Clear... at the title row's right edge (it still ASKS first). -->
                             <ctl:SettingsConsolePlate x:Name="AtlasSiteYourUsePlate" Grid.Row="7" Title="Your use">
                                 <ctl:SettingsConsolePlate.HeaderContent>
                                     <TextBlock Text="{x:Bind ViewModel.RadarAtlas.UsageSinceText, Mode=OneWay}"

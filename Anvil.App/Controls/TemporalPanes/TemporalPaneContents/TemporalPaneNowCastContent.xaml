@@ -1,97 +1,79 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<!-- TemporalPaneNowCastContent — the CONTENT of the NowCast window: storm cells, storm reports, warnings, watches and the radar layer, one
-     LAYER SECTION each. One of three mode Contents (see Controls/TemporalPanes/TemporalPane, registered once per
-     mode); the window supplies the surface, the title and the pin, so this is content only.
-     Named as the tree reads (TemporalPane → TemporalPaneNowCastContent). Bound to the coordinator MapViewModel.
+<!-- TemporalPaneNowCastContent - the CONTENT of the NowCast window: storm cells, storm reports, warnings, watches and the
+     radar layer, one LAYER SECTION each. One of three mode Contents (see Controls/TemporalPanes/TemporalPane, registered
+     once per mode); the window supplies the surface, the title and the pin, so this is content only.
+     Named as the tree reads (TemporalPane, then TemporalPaneNowCastContent). Bound to the coordinator MapViewModel.
 
-       ┌──────────────────────────────────────────────────────────────┐
-       │  ┌──┐  NowCast                          │                   │  ← THE HEADER: FIXED, no section
-       │  │██│                                   │  5:42 PM          │    header, can't collapse. Clock =
-       │  └──┘  Monday Sep 28                    │  (console clock)  │    the MACHINE's time, no seconds
-       │         ↑ the window's ONLY "NowCast" (TemporalPane has no title row); date LEFT under it
-       │   ↑ STATUS square (22 × row height): worst warning in effect, TO red → SV yellow → FF green; blue = none
-       │  ┌▓▓▓▓▓▓▓▓▓▓▓▓▓┐ ┌▓▓▓▓▓▓▓▓▓▓▓▓▓┐ ┌▓▓▓▓▓▓▓▓▓▓▓▓▓┐           │  ← THE BAND (variant B, 2026-10-07): a DEEP
-       │  │▓Tornado  ‹ ›▓│ │▓Severe   ‹ ›▓│ │▓Flash fl ‹ ›▓│           │    shade of the warning colour, the name +
-       │  │ 5           │ │ 27          │ │ 8           │           │    ‹ › in the BRIGHT colour (risk-card style)
-       │  │ ─────────── │ │ ─────────── │ │ ─────────── │           │  ← every warning IN EFFECT, not what the
-       │  │▒Oklahoma▒▒3▒│ │ Texas     9 │ │ Mississip 6 │           │    Warnings rows show; a zero tile DIMS
-       │  │ Kansas    2 │ │ Oklahoma  7 │ │ Louisiana 2 │           │  ← STATE LINES (*Stepper.States), 13 px
-       │  │ 2 of 5 · Cle│ │ Kansas    5 │ │ 1 emergency │           │    whole-row buttons: most first; a
-       │  │             │ │ …every state│ │             │           │    warning counts ONCE, in its first
-       │  │             │ │ 4 destruct. │ │             │           │    county's state, so lines sum to the
-       │  └─────────────┘ └─────────────┘ └─────────────┘           │    count. NO CAP — tiles grow.
-       │   ↑ while its ‹ › have you on a warning the tag line reads   │  ‹ › = WarningStepper: › flies to the
-       │     "2 of 3 · place · PDS" in accent (NO outline — removed)   │    next (worst first, wraps); ‹ = back
-       │   ▒ = LIT line (accent wash + text): the state of that       │    stack, off until › used; the COUNT
-       │     warning, or a CLICKED line — which frames + flashes ALL  │    resets. Flash even if unticked.
-       │     its warnings ("All 3 in Oklahoma"); not on the ‹ stack,  │
-       │     doesn't narrow the arrows                                │
-       │ [x] Show ForeCast ghost rows                                 │  ← persisted, default off; doesn't scroll
-       │ ⠿ › [x] Storm cells     ─────────────────●   100%            │  ← TOP of the list = TOP of the map
-       │ ⠿ › [x] Storm reports   ─────────────────●   100%            │
-       │ ⠿ ⌄ [x] Warnings        ─────────────────●   100%            │
-       │   ┌──────────────────────────────────────────┐               │
-       │   │ 7 active warnings                        │               │
-       │   │ Updated 12:04 PM · checking every 15s    │               │
-       │   └──────────────────────────────────────────┘               │
-       │   [x] ■ Tornado                            0                 │
-       │   [x] ■ Severe thunderstorm                7                 │
-       │ ⠿ › [-] Watches         ─────────────────●   100%            │  [-] = some types ticked
-       │ ⠿ › [x] Tropical        ─────────────────●   100%            │  hurricane / TS / surge / extreme-wind ZONES, NWS colours (DragMoveLayerExpanderTropicalBody)
-       │ ⠿ › [x] Mesoscale discussions ───────────●   100%            │  MDs + MPDs: areas + what's in effect (reader = MD window)
-       │ ⠿   ░░ ░SPC outlook · ForeCast░░░░░░░░░░░░░░░░░░░░           │  ← GHOST (IsGhost): ForeCast's layer, 25%,
-       │                                                              │    drag-only; only while the box is on AND
-       │                                                              │    ForeCast runs. Now + Fore = ONE order
-       │ ⠿   [x] Radar           ──────────────●──     85%            │  ← no body: nothing to open
-       └──────────────────────────────────────────────────────────────┘
-         ↑ the sections sit in PanelScroller: a 16 px gutter on the right is ALWAYS claimed; its thumb
-           draws only once they overflow. The header above does not scroll.
+     Top to bottom:
+     - THE HEADER: FIXED, no section header, can't collapse. The STATUS square (22 x row height), then the window's ONLY
+       "NowCast" (TemporalPane has no title row) with the date under it on the left, then behind a hairline the clock
+       (the MACHINE's time, no seconds, styled as the console clock).
+     - THE BAND (variant B, 2026-10-07): three warning tiles (Tornado, Severe, Flash flood). Each tile: a DEEP shade of
+       the warning colour, the name + back/forward stepper arrows in the BRIGHT colour (risk-card style), the count, a
+       rule, then the STATE LINES.
+     - "Show ForeCast ghost rows": persisted, default off; doesn't scroll.
+     - The layer sections in a PanelScroller (a 16 px gutter on the right ALWAYS claimed; its thumb draws only once they
+       overflow; the header above does not scroll). TOP of the list = TOP of the map. Default order: Storm cells, Storm
+       reports, Warnings (its card + type rows), Watches, Tropical (hurricane / TS / surge / extreme-wind ZONES, NWS
+       colours, DragMoveLayerExpanderTropicalBody), Mesoscale discussions (MDs + MPDs: areas + what's in effect; reader
+       = MD window), the SPC outlook GHOST (IsGhost: ForeCast's layer, 25%, drag-only; only while the box is on AND
+       ForeCast runs; Now + Fore = ONE order), then Radar (no body: nothing to open). A partly-ticked box shows the
+       indeterminate state.
 
-     ⚠️ THE ORDER OF THIS LIST IS THE MAP'S Z-ORDER, and the user owns it: drag a section by its grip ⠿ (or
+     The tiles:
+     - Every warning IN EFFECT counts, not what the Warnings rows show; a zero tile DIMS.
+     - STATE LINES (*Stepper.States), 13 px whole-row buttons: most first; a warning counts ONCE, in its first county's
+       state, so lines sum to the count. NO CAP: tiles grow.
+     - The arrows = WarningStepper: forward flies to the next (worst first, wraps); back = a back stack, off until
+       forward is used; the COUNT resets. Flash even if unticked. While the arrows have you on a warning the tag line
+       reads "2 of 3, place, PDS" in accent (NO outline: removed).
+     - A LIT line (accent wash + text) = the state of that warning, or a CLICKED line, which frames + flashes ALL its
+       warnings ("All 3 in Oklahoma"); not on the back stack, doesn't narrow the arrows.
+
+     Important: THE ORDER OF THIS LIST IS THE MAP'S Z-ORDER, and the user owns it: drag a section by its grip (or
      Alt+Up/Down) and OnLayersReordered hands the new order to MapViewModel.SetLayerOrder, which saves it
-     (AppSettings.NowCastLayerOrder — separate from PastCast's) and restacks the map. The order below is the
+     (AppSettings.NowCastLayerOrder, separate from PastCast's) and restacks the map. The order below is the
      DEFAULT, matching layers.js DEFAULT_ORDER; a saved order is applied over it once, on first load.
-     ⚠️ Each LayerId is a Models/Map/LayerOrder id, mirrored in layers.js GROUPS — change all three.
+     Important: each LayerId is a Models/Map/LayerOrder id, mirrored in layers.js GROUPS: change all three.
 
-     ⚠️ THE HEADER CHECKBOX IS A SELECT-ALL for its section (VM ToggleAll / AllShown): all ticked → clears
-     them, otherwise ticks them all (a partial [-] goes to all on). IsChecked is ONE-WAY and the click calls
+     Important: THE HEADER CHECKBOX IS A SELECT-ALL for its section (VM ToggleAll / AllShown): all ticked clears
+     them, otherwise ticks them all (a partial goes to all on). IsChecked is ONE-WAY and the click calls
      the VM. Radar has no type rows, so its box is the layer show/hide (RadarViewModel.ShowRadarLayer).
-     ⚠️ EVERY BOX STARTS TICKED, and the map still launches clean: a tick means "draw while the mode runs"
+     Important: EVERY BOX STARTS TICKED, and the map still launches clean: a tick means "draw while the mode runs"
      (IsModeActive, set in MapViewModel.OnTemporalModesChanged). Turning NowCast on brings them all up.
 
-     ⚠️ OPACITY LIVES IN THE HEADER (DragMoveLayerExpander ShowOpacity), live while the section is closed, and
+     Important: OPACITY LIVES IN THE HEADER (DragMoveLayerExpander ShowOpacity), live while the section is closed, and
      disabled while the layer draws nothing (AnyShown / ShowRadarLayer).
-     ⚠️ THE RADAR VALUE IS GLOBAL — one radar layer, shared by live and replay. PastCast shows the same
+     Important: THE RADAR VALUE IS GLOBAL: one radar layer, shared by live and replay. PastCast shows the same
      slider; that is survivable only because Past and Now are mutually exclusive (their windows can't both
      be open).
 
      Warnings is the only section open on a FIRST run. Every section's open/closed state is then PERSISTED
-     (DragMoveLayerExpanderHost.PersistExpansion → AppSettings.SectionExpanded, keys "now/<LayerId>"), and so is every
+     (DragMoveLayerExpanderHost.PersistExpansion to AppSettings.SectionExpanded, keys "now/<LayerId>"), and so is every
      tick and opacity here (ViewModels/Map/TemporalPanePersistence).
-     ⚠️ The window opens at a FIXED full height (WindowManager's Left anchor), not sized to this body, so the
-     SECTIONS scroll inside Primitives/PanelScroller (the header stays put) — PastCast's arrangement.
+     Important: the window opens at a FIXED full height (WindowManager's Left anchor), not sized to this body, so the
+     SECTIONS scroll inside Primitives/PanelScroller (the header stays put), PastCast's arrangement.
 
-     Both alert sections are the SAME control (TemporalPanes/DragMoveLayerExpanders/DragMoveLayerExpanderAlertsBody) bound to a different view
-     model, exactly as watches.js and warnings.js are the same JS factory with a different config. Storm
-     reports stay their own control — the PastCast window shows that same block, so it is content of TWO
-     hosts.
+     Both alert sections are the SAME control (TemporalPanes/DragMoveLayerExpanders/DragMoveLayerExpanderAlertsBody) bound
+     to a different view model, exactly as watches.js and warnings.js are the same JS factory with a different config.
+     Storm reports stay their own control: the PastCast window shows that same block, so it is content of TWO hosts.
 
-     ⚠️ This tab does NOT arm or clear NowCast; that is the NowCast key in the bottom bar's centre cluster.
+     Important: this tab does NOT arm or clear NowCast; that is the NowCast key in the bottom bar's centre cluster.
      A tab body configures a mode, the key runs it.
 
      THE HEADER is NowCast's twin of PastCast's Timeframe block: fixed above the sections, same padding, same
-     height (Styles.xaml TemporalHeaderMinHeight, on both — the tiles row is STAR and takes the slack).
-       • Name row — the status bar, "NowCast" over the date (weekday spelled out), then behind a hairline the
-         clock, styled as a copy of the radar console's (the user's call, 2026-10-01). Zone + UTC + age moved
-         into TOOLTIPS (clock / bar).
-       • Clock — the machine's local time, ticked by a DispatcherTimer that runs only while this body is loaded
-         (code-behind). The zone label is built from Windows' zone NAME ("Central Daylight Time" → "CDT").
-       • STATUS SQUARE = the WORST warning in effect (user's call, 2026-10-19 — ForeCast's highest-risk theory):
-         Tornado red → Severe yellow → Flash flood green, the tiles' Ink colours, counting every active warning;
-         none = PastCast's blue. Feed freshness is the activity expander's job (it was this square's, until now).
-       • Tiles — TemporalPanes/TemporalPaneNowCastWarningTile ×3. Warnings.TornadoCount/SevereCount/FlashFloodCount count EVERY active warning in the
-         fetch, never the ticked rows (user's call). Tag lines = WarningThreatCounts, split per type. Stripe
-         colours are DATA (the same literals as DragMoveLayerExpanderAlertsBody's swatches) — never themed. -->
+     height (Styles.xaml TemporalHeaderMinHeight, on both; the tiles row is STAR and takes the slack).
+     - Name row: the status bar, "NowCast" over the date (weekday spelled out), then behind a hairline the
+       clock, styled as a copy of the radar console's (the user's call, 2026-10-01). Zone + UTC + age moved
+       into TOOLTIPS (clock / bar).
+     - Clock: the machine's local time, ticked by a DispatcherTimer that runs only while this body is loaded
+       (code-behind). The zone label is built from Windows' zone NAME ("Central Daylight Time" gives "CDT").
+     - STATUS SQUARE = the WORST warning in effect (user's call, 2026-10-19; ForeCast's highest-risk theory):
+       Tornado red, then Severe yellow, then Flash flood green, the tiles' Ink colours, counting every active warning;
+       none = PastCast's blue. Feed freshness is the activity expander's job (it was this square's, until now).
+     - Tiles: TemporalPanes/TemporalPaneNowCastWarningTile x3. Warnings.TornadoCount/SevereCount/FlashFloodCount count
+       EVERY active warning in the fetch, never the ticked rows (user's call). Tag lines = WarningThreatCounts, split per
+       type. Stripe colours are DATA (the same literals as DragMoveLayerExpanderAlertsBody's swatches), never themed. -->
 <UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPaneContents.TemporalPaneNowCastContent"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -122,12 +104,12 @@
         <!-- ===================== HEADER: clock, then the three warning tiles ===================== -->
         <!-- Bottom 12 + the ghost box's row = the gap before the first section header (it was a bare 24 before
              that row arrived).
-             ⚠️ LEFT 0 / RIGHT 4 = the section STACK's own edges (the user's call, 2026-10-02 — it was inset 12 to the
-             section bodies): PanelScroller.GutterWidth (16) − the scroller's 12 px bleed = 4 short of the right.
+             Important: LEFT 0 / RIGHT 4 = the section STACK's own edges (the user's call, 2026-10-02 - it was inset 12 to the
+             section bodies): PanelScroller.GutterWidth (16) - the scroller's 12 px bleed = 4 short of the right.
              PastCast's Timeframe rule exactly. Change them together. -->
         <Grid Grid.Row="0" Padding="0,12,4,12" MinHeight="{StaticResource TemporalHeaderMinHeight}">
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/> <!-- status bar · NowCast │ time over date -->
+                <RowDefinition Height="Auto"/> <!-- status bar, NowCast | time over date -->
                 <RowDefinition Height="*"/>    <!-- the tiles (take the slack) -->
             </Grid.RowDefinitions>
 
@@ -148,8 +130,8 @@
 
                 <!-- THE THREE TILES: TemporalPanes/TemporalPaneNowCastWarningTile, one control used three times
                      (x:Name = type name + hazard). Band colours are DATA literals (DragMoveLayerExpanderAlertsBody's swatches'
-                     hues), never themed: DEEP band + BRIGHT ink per hazard. ⚠️ The Inks are MIRRORED as
-                     WarningsViewModel.TornadoFill/SevereFill/FlashFloodFill (the header square) — change both. -->
+                     hues), never themed: DEEP band + BRIGHT ink per hazard. Important: The Inks are MIRRORED as
+                     WarningsViewModel.TornadoFill/SevereFill/FlashFloodFill (the header square) - change both. -->
                 <tp:TemporalPaneNowCastWarningTile x:Name="TemporalPaneNowCastWarningTileTornado" Grid.Column="0"
                                                        Label="Tornado" Hazard="tornado"
                                                        BandFill="#611010" Ink="#FF2A2A"
@@ -171,19 +153,19 @@
             </Grid>
         </Grid>
 
-    <!-- THE SECTIONS SCROLL; the header above them doesn't. Primitives/PanelScroller — present whether or not
+    <!-- THE SECTIONS SCROLL; the header above them doesn't. Primitives/PanelScroller - present whether or not
          the sections overflow yet (the user's call, 2026-09-30): its gutter is always claimed, the thumb only
-         draws on overflow. ⚠️ Margin right -12 BLEEDS the gutter into the window's 16 px body margin (see the
+         draws on overflow. Important: Margin right -12 BLEEDS the gutter into the window's 16 px body margin (see the
          PanelScroller header): the gutter ends 4 px from the window edge, as in PastCast. -->
     <!-- GHOST ROWS box: ForeCast's layers (the outlook) as dimmed, drag-only rows among these, so you can say
          where the outlook draws. Persisted, default off; the rows show only while ForeCast runs too
-         (MapViewModel's GHOST ROWS block). Above the sections — it isn't one of them, so it doesn't scroll. -->
+         (MapViewModel's GHOST ROWS block). Above the sections - it isn't one of them, so it doesn't scroll. -->
     <CheckBox x:Name="ShowForeCastGhostRowsCheckBox" Grid.Row="1" Margin="0,0,0,8" Content="Show ForeCast ghost rows"
               IsChecked="{x:Bind ViewModel.ShowForeCastGhostRows, Mode=TwoWay}"
               ToolTipService.ToolTip="List ForeCast's layers here, dimmed, so you can drag NowCast's around them (shown while ForeCast is on)"/>
 
     <prim:PanelScroller Grid.Row="2" Margin="0,0,-12,0">
-    <!-- ⚠️ TemporalPanes/DragMoveLayerExpanders/DragMoveLayerExpanderHost: its CHILD ORDER is the display order AND the map's z-order; it
+    <!-- Important: TemporalPanes/DragMoveLayerExpanders/DragMoveLayerExpanderHost: its CHILD ORDER is the display order AND the map's z-order; it
          owns the drag, the saved order and the open/closed state. It holds ONLY DragMoveLayerExpanders. -->
     <dragMoveLayerExpanders:DragMoveLayerExpanderHost x:Name="DragMoveLayerExpanderHost" VerticalAlignment="Top" Spacing="8" Margin="{StaticResource TemporalListEndClearance}" Reordered="OnLayersReordered">
 

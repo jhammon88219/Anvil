@@ -7,7 +7,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Anvil.ViewModels
 {
 	/// <summary>
-	/// ONE row of Settings → Storage (<c>StorageManagerSettingsConsoleDataTableRow</c>) and its usage-bar segment:
+	/// ONE row of Settings -> Storage (<c>StorageManagerSettingsConsoleDataTableRow</c>) and its usage-bar segment:
 	/// a kind's size, fill level, Max size / Keep for choices, its Clear action and folder. Built by
 	/// <see cref="StorageSettingsViewModel"/>, which owns the measuring and the file work.
 	/// </summary>
@@ -46,7 +46,7 @@ namespace Anvil.ViewModels
 		public string Hint { get; }
 
 		private string _folder;
-		/// <summary>The folder the row's folder button opens. (Maps: set when the map folder is known — AttachMaps.)</summary>
+		/// <summary>The folder the row's folder button opens. (Maps: set when the map folder is known - AttachMaps.)</summary>
 		public string Folder
 		{
 			get => _folder;
@@ -59,10 +59,10 @@ namespace Anvil.ViewModels
 		/// <summary>The Keep for cell when there is no dropdown: "Always kept" (usage), or "" = a hairline (Maps).</summary>
 		public string NoKeepText { get; }
 
-		// ── DEFAULT (the card's DEFAULT column + its Restore defaults) ──
+		// -- DEFAULT (the card's DEFAULT column + its Restore defaults) --
 		private readonly long? _defaultMax, _defaultKeep;
 
-		/// <summary>"5 GB · 5 days" — the limits a first run gets; "" when the kind has none.</summary>
+		/// <summary>"5 GB, 5 days" - the limits a first run gets; "" when the kind has none.</summary>
 		public string DefaultText
 		{
 			get
@@ -106,7 +106,7 @@ namespace Anvil.ViewModels
 		}
 
 		private string _shareText = "";
-		/// <summary>Share of everything Anvil keeps ("85%", "&lt;1%") — the bar's legend.</summary>
+		/// <summary>Share of everything Anvil keeps ("85%", "&lt;1%") - the bar's legend.</summary>
 		public string ShareText
 		{
 			get => _shareText;
@@ -114,7 +114,7 @@ namespace Anvil.ViewModels
 		}
 
 		private bool _isHovered, _isDimmed = true; // the bar RESTS dull (2026-11-19)
-		/// <summary>The pointer is over this row (set by the table row) — the parent lights this kind's bar segment.</summary>
+		/// <summary>The pointer is over this row (set by the table row) - the parent lights this kind's bar segment.</summary>
 		public bool IsHovered
 		{
 			get => _isHovered;
@@ -129,17 +129,17 @@ namespace Anvil.ViewModels
 		}
 
 		private StorageFill _fill;
-		/// <summary>White / yellow / red — the row's VisualState.</summary>
+		/// <summary>White / yellow / red - the row's VisualState.</summary>
 		public StorageFill Fill
 		{
 			get => _fill;
 			private set => SetProperty(ref _fill, value);
 		}
 
-		// ── Max size ──
+		// -- Max size --
 		public IReadOnlyList<StorageLimitChoice> MaxChoices { get; }
 		public bool HasMax => MaxChoices.Count > 0;
-		/// <summary>False = a limit shown greyed with its one fixed value (none today — every limit is a setting).</summary>
+		/// <summary>False = a limit shown greyed with its one fixed value (none today - every limit is a setting).</summary>
 		public bool IsMaxEditable => _setMax is not null;
 
 		private StorageLimitChoice? _max;
@@ -155,7 +155,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ── Keep for ──
+		// -- Keep for --
 		public IReadOnlyList<StorageLimitChoice> KeepChoices { get; }
 		public bool HasKeep => KeepChoices.Count > 0;
 		public bool IsKeepEditable => _setKeep is not null;
@@ -173,7 +173,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ── Clear ──
+		// -- Clear --
 		private bool _isClearing;
 		public bool CanClear => !_isClearing;
 

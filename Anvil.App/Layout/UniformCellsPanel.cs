@@ -7,7 +7,7 @@ namespace Anvil.Layout
 {
 	/// <summary>
 	/// Children in a grid of <see cref="Columns"/> equal columns and as many equal rows as they need, filling the
-	/// panel — what a Grid of star rows and columns does, for an ItemsControl whose cell count is data (a Grid's
+	/// panel - what a Grid of star rows and columns does, for an ItemsControl whose cell count is data (a Grid's
 	/// rows and columns can't be bound, and building them in code is UI defined at runtime). Layout only.
 	/// </summary>
 	/// <remarks>Used by DateButtonPicker's three pages: days (7 across), months (3), years (4). Domain-free, like

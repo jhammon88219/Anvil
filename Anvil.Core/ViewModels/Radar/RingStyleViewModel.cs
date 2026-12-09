@@ -7,14 +7,14 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Anvil.ViewModels
 {
 	/// <summary>
-	/// The Settings rows for ONE range ring's look — colour, opacity, thickness, line pattern — over whichever
+	/// The Settings rows for ONE range ring's look - colour, opacity, thickness, line pattern - over whichever
 	/// AppSettings properties hold that ring. One class for all three rings (RingsSettingsConsoles/RingsSettingsConsoleRingStyle
 	/// draws it three times), so the three sections can't drift apart.
 	/// </summary>
 	/// <remarks>
 	/// The ring's STROKE is one <see cref="RingStyle"/> record, replaced whole; its COLOUR comes through its own
 	/// accessor pair because the outline's colour is <c>AppSettings.ScopeColor</c> (shared with the ruler), not
-	/// a field of the record. <c>changed</c> is the owner's push — this class never talks to the page.
+	/// a field of the record. <c>changed</c> is the owner's push - this class never talks to the page.
 	/// </remarks>
 	public sealed class RingStyleViewModel : ObservableObject
 	{
@@ -35,7 +35,7 @@ namespace Anvil.ViewModels
 			Defaults = defaults;
 		}
 
-		/// <summary>This ring's first-run look — what its card's Restore defaults writes and its DEFAULT column says.</summary>
+		/// <summary>This ring's first-run look - what its card's Restore defaults writes and its DEFAULT column says.</summary>
 		public RingStyle Defaults { get; }
 
 		public string DefaultColorText => "Theme";
@@ -72,7 +72,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>The colour as <c>#RRGGBB</c> ("" = theme) — what the swatch row's CUSTOM chip reads and writes.</summary>
+		/// <summary>The colour as <c>#RRGGBB</c> ("" = theme) - what the swatch row's CUSTOM chip reads and writes.</summary>
 		public string ColorHex
 		{
 			get => ScopeColors.Normalize(_getColor());
@@ -118,7 +118,7 @@ namespace Anvil.ViewModels
 				return;
 			}
 			_setColor(hex); // persists (auto-save)
-			// Index and hex are two faces of one value — re-read both.
+			// Index and hex are two faces of one value - re-read both.
 			OnPropertyChanged(nameof(ColorIndex));
 			OnPropertyChanged(nameof(ColorHex));
 			_changed();

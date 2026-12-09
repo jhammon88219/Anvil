@@ -11,7 +11,7 @@ namespace Anvil.Services
 
 	/// <summary>
 	/// What a timing run has found so far. Leads are IEM arrival MINUS Weather Wire arrival (positive = Weather Wire first).
-	/// Lags are arrival minus the product's stamped issue time — only to the MINUTE (issue times are minute-stamped), so the
+	/// Lags are arrival minus the product's stamped issue time - only to the MINUTE (issue times are minute-stamped), so the
 	/// pair leads are the precise numbers and the lags a rough cross-check.
 	/// </summary>
 	public sealed record LiveSourceTimingSummary(
@@ -20,12 +20,12 @@ namespace Anvil.Services
 		double? MedianIemLagSeconds, double? MedianNwwsLagSeconds);
 
 	/// <summary>
-	/// Dev → Live source timing's matcher: the SAME product heard on both sources, paired, and how much sooner one had it.
-	/// Pure and thread-safe — the runner feeds it arrivals stamped the moment each source handed a product over.
+	/// Dev -> Live source timing's matcher: the SAME product heard on both sources, paired, and how much sooner one had it.
+	/// Pure and thread-safe - the runner feeds it arrivals stamped the moment each source handed a product over.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ THE MATCH KEY: the sources name a product differently (IEM's "yyyyMMddHHmm-CCCC-TTAAII-AWIPSID", Weather Wire's
-	/// "process.sequence"), so a product is matched by OFFICE · AWIPS id · issue MINUTE — and one minute either side, since
+	/// Important: THE MATCH KEY: the sources name a product differently (IEM's "yyyyMMddHHmm-CCCC-TTAAII-AWIPSID", Weather Wire's
+	/// "process.sequence"), so a product is matched by OFFICE, AWIPS id, issue MINUTE - and one minute either side, since
 	/// the two can stamp the same product a minute apart. The first arrival per source per key counts (corrections that
 	/// repeat a key are ignored). Unpaired arrivals older than <see cref="PairWindow"/> are dropped.
 	/// </remarks>

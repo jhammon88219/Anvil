@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- AboutSettingsConsoleLinkRow — one project on Settings → About → Built with (artboard 27, 2026-11-18).
+<!-- AboutSettingsConsoleLinkRow - one project on Settings -> About -> Built with (artboard 27, 2026-11-18).
 
-       MapLibre GL JS ↗                                              the map
-       └ the NAME is the link (accent text + E8A7)                   └ what it does, Caption grey, FAR RIGHT
+       MapLibre GL JS ->                                              the map
+       + the NAME is the link (accent text + E8A7)                   + what it does, Caption grey, FAR RIGHT
 
-     A click goes through AboutAnvil.OpenLink (asks first — Dialogs/LeaveAnvilDialog — unless "Don't ask again").
+     A click goes through AboutAnvil.OpenLink (asks first - Dialogs/LeaveAnvilDialog - unless "Don't ask again").
      No lifts: it's a link, not a setting. -->
 <UserControl x:Class="Anvil.Controls.AboutSettingsConsoles.AboutSettingsConsoleLinkRow"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"

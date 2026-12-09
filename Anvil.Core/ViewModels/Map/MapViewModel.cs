@@ -13,23 +13,23 @@ namespace Anvil.ViewModels
 {
 	/// <summary>Which temporal feature a toggle click refers to (PastCast / NowCast / ForeCast). Identifies
 	/// the mode for <see cref="MapViewModel.ToggleTemporalMode"/>, and addresses that mode's pane
-	/// (<see cref="MapViewModel.IsPaneShown"/>) — every mode has exactly one pane, so one enum names both.</summary>
+	/// (<see cref="MapViewModel.IsPaneShown"/>) - every mode has exactly one pane, so one enum names both.</summary>
 	public enum TemporalMode { Past, Now, Fore }
 
 	/// <summary>Which tab the Settings window shows. Identifies a tab for <see cref="MapViewModel.OpenSettings"/>
-	/// and nothing else — the window's own strip holds the display order and the labels. ⚠️ The ordinal IS the
-	/// persisted index, so REORDERING these silently moves a saved tab choice; only ever add — and add BEFORE
+	/// and nothing else - the window's own strip holds the display order and the labels. Important: The ordinal IS the
+	/// persisted index, so REORDERING these silently moves a saved tab choice; only ever add - and add BEFORE
 	/// <c>Dev</c>, which must stay LAST: it exists in every build but is only reachable in Debug (the strip
 	/// omits its entry, and the window never loads its body, in Release), so anything after it would leave
 	/// Release with a hole in its indices. Inserting before Dev only shifts Dev's own saved index, which a
 	/// Debug session shrugs off (it reopens on the tab before it, once).
-	/// ⚠️ ONE deliberate exception: <c>RangeRing</c> was inserted after <c>Radar</c> (2026-09-24) because the user
-	/// asked for it to sit there. The cost was a one-time shift — a Settings window last closed on Storage or
+	/// Important: ONE deliberate exception: <c>RangeRing</c> was inserted after <c>Radar</c> (2026-09-24) because the user
+	/// asked for it to sit there. The cost was a one-time shift - a Settings window last closed on Storage or
 	/// Window Mode reopened one tab to the left, once. Don't take that as licence to reorder.
-	/// ⚠️ A MERGED page keeps its member (its ordinal is still someone's saved index) and is HIDDEN in the rail
+	/// Important: A MERGED page keeps its member (its ordinal is still someone's saved index) and is HIDDEN in the rail
 	/// (<c>TabEntry.IsHidden</c>); <see cref="MapViewModel.SettingsTabIndex"/> sends it to the page that absorbed it.
 	/// <c>Map</c> is shown as "Appearance" (<c>Edges</c> retired into it); <c>Startup</c> is shown as "General" (<c>Units</c> and
-	/// <c>WindowMode</c> retired into it) — 2026-11-16. The rail's DISPLAY order is its own (<c>TabEntry.PageIndex</c>).</summary>
+	/// <c>WindowMode</c> retired into it) - 2026-11-16. The rail's DISPLAY order is its own (<c>TabEntry.PageIndex</c>).</summary>
 	public enum SettingsTab { Map, Radar, RangeRing, Storage, WindowMode, RadarConsole, Startup, LiveData, Basemap, Units, Edges, About, Dev }
 
 	/// <summary>
@@ -70,18 +70,18 @@ namespace Anvil.ViewModels
 			_placeSearchService = placeSearchService;
 
 			// Built before IsSettingsWindowOpen can fire (its setter refreshes the cache readout on open).
-			// Settings → Storage. Only the DI app sweeps weather data + logs at launch — a test passes no storage
+			// Settings -> Storage. Only the DI app sweeps weather data + logs at launch - a test passes no storage
 			// service, and must never trim the real %LocalAppData% folders.
 			Storage = new StorageSettingsViewModel(radarService, settingsService, storageService ?? new StorageService(radarService));
 			if (storageService is not null) Storage.SweepAtLaunch();
-			// Settings → Basemap. The app's DI singleton, so the map setup window shown before launch is the same
+			// Settings -> Basemap. The app's DI singleton, so the map setup window shown before launch is the same
 			// instance; tests get their own.
 			BasemapSetup = basemapSetup ?? new BasemapSetupViewModel(settingsService, radarSiteProvider);
-			// The basemap source is set from several places (this tab, Settings → Basemap, the map setup window) —
+			// The basemap source is set from several places (this tab, Settings -> Basemap, the map setup window) -
 			// follow the SETTINGS, so every one of them is drawn live.
 			_settingsService.Settings.PropertyChanged += OnBasemapSettingChanged;
 
-			// Restore the last Settings tab. Assigned through the PROPERTY so the clamp runs — a persisted
+			// Restore the last Settings tab. Assigned through the PROPERTY so the clamp runs - a persisted
 			// index can name a tab this build does not have (a Debug session quitting on the dev tab).
 			SettingsTabIndex = settingsService.Settings.SettingsTabIndex;
 
@@ -91,7 +91,7 @@ namespace Anvil.ViewModels
 			Activity = new BarActivityViewModel();
 			Activity.WatchSiteCheck(Radar);
 			Activity.WatchLiveFrame(Radar);
-			// ONE live-feed hub schedules every NowCast feed and ForeCast's outlooks (Settings → Live Data). Tests get one
+			// ONE live-feed hub schedules every NowCast feed and ForeCast's outlooks (Settings -> Live Data). Tests get one
 			// that never starts.
 			LiveFeed = liveFeed ?? new LiveFeedHub(settingsService, null, null, loggerFactory.CreateLogger<LiveFeedHub>());
 			LiveData = new LiveDataViewModel(LiveFeed, settingsService.Settings, dispatcher);
@@ -108,7 +108,7 @@ namespace Anvil.ViewModels
 			StormCells = new StormCellsViewModel(mapService, stormCellService, Radar, dispatcher, loggerFactory.CreateLogger<StormCellsViewModel>(), LiveFeed.Channel(LiveFeedKind.StormCells));
 			PastAlerts = new PastAlertsViewModel(mapService, pastAlertService, Radar, loggerFactory.CreateLogger<PastAlertsViewModel>(), span: PastCast);
 			Discussions = new MesoDiscussionsViewModel(mapService, discussionService, Radar, dispatcher, loggerFactory.CreateLogger<MesoDiscussionsViewModel>(), LiveFeed.Channel(LiveFeedKind.Discussions), span: PastCast);
-			// A map click, a section row or the section's button → the Mesoscale Discussions window.
+			// A map click, a section row or the section's button -> the Mesoscale Discussions window.
 			Discussions.ReaderRequested += (_, _) => IsMesoDiscussionOpen = true;
 			Tropical = new TropicalViewModel(mapService, tropicalService, Radar, dispatcher, loggerFactory.CreateLogger<TropicalViewModel>(), LiveFeed.Channel(LiveFeedKind.Tropical), span: PastCast);
 			// Future radar draws in RADAR'S reflectivity colours, so its legend is radar's ramp (the page pushes the table at load).
@@ -119,16 +119,16 @@ namespace Anvil.ViewModels
 			Markers = new MarkersViewModel(mapService, locationService);
 			PlaceSearch = new PlaceSearchViewModel(placeSearchService, Markers);
 			// SEARCH STATUS HIDDEN (2026-10-16, the user's call): activity now shows in the NowCast window's activity expander, and a
-			// search isn't NowCast work. The source stays (BarActivityViewModel.WatchPlaceSearch) — re-add this line to show it.
+			// search isn't NowCast work. The source stays (BarActivityViewModel.WatchPlaceSearch) - re-add this line to show it.
 			// Activity.WatchPlaceSearch(PlaceSearch);
-			// Each temporal pane's ACTIVITY EXPANDER — that mode's work only. NowCast: the radar's live poll + site check and
+			// Each temporal pane's ACTIVITY EXPANDER - that mode's work only. NowCast: the radar's live poll + site check and
 			// its six live feeds (in the window's layer order, re-sorted when it changes); ForeCast: the SPC outlooks; Past: none yet.
 			// Now + Fore both end on the live source line (LiveData).
 			var settings = settingsService.Settings;
 			NowCastActivity = new TemporalActivityViewModel(Activity,
 				new[] { Warnings.Status, Watches.Status, StormReports.Status, StormCells.Status, Tropical.Status, Discussions.Status },
 				() => settings.NowCastActivity, t => settings.NowCastActivity = t, LiveData);
-			// PastCast: what the LOADED EVENT downloaded — one LAYER · RESULT · SOURCE row per layer (each VM's PastStatus),
+			// PastCast: what the LOADED EVENT downloaded - one LAYER, RESULT, SOURCE row per layer (each VM's PastStatus),
 			// the radar's read off the loop holding gate (PastRadarLoadRow), in PastCast's own layer order.
 			var pastRadar = new PastLayerStatus(LayerOrder.Radar, "Radar", "NEXRAD (AWS)");
 			PastCastActivity = new TemporalActivityViewModel(null, Array.Empty<FeedStatus>(),
@@ -170,7 +170,7 @@ namespace Anvil.ViewModels
 			if (livePollTimingLog is not null)
 			{
 				LivePollTiming = new LivePollTimingRecorder(Radar, livePollTimingLog);
-				LivePollTiming.FrameTimed += (_, r) => Activity.NoteLastFrame(r); // the idle "Last frame: …" line
+				LivePollTiming.FrameTimed += (_, r) => Activity.NoteLastFrame(r); // the idle "Last frame: ..." line
 			}
 			RadarNws = new RadarNwsStatusViewModel(radarNwsStatusService,
 				() => Radar.RadarSiteRows.Select(r => (r.Id, r.Site.Class == RadarSiteClass.Tdwr)));
@@ -181,11 +181,11 @@ namespace Anvil.ViewModels
 			StateIso = new StateIsolationViewModel(mapService, settingsService);
 			Basemap = new BasemapViewModel(mapService, settingsService);
 
-			// Settings → Units: the formatter every readout goes through (UnitFormat) starts on the saved choices.
+			// Settings -> Units: the formatter every readout goes through (UnitFormat) starts on the saved choices.
 			UnitFormat.Apply(UnitsFromSettings());
 
 			// Every temporal-pane choice (ticks, opacities, outlook pickers) comes back from settings and is
-			// saved as it changes. Before map-ready on purpose — see the class remarks.
+			// saved as it changes. Before map-ready on purpose - see the class remarks.
 			TemporalPanePersistence.Attach(settingsService.Settings, Radar, Warnings, Watches, StormReports,
 				DamageSurveys, PastOutlook, Outlook, StormCells, PastAlerts, Discussions);
 			TemporalPanePersistence.AttachTropical(settingsService.Settings, Tropical);
@@ -215,14 +215,14 @@ namespace Anvil.ViewModels
 			// The temporal SESSION: modes + open panes restore at map-ready. See that region.
 			PropertyChanged += (_, e) => SaveTemporalSession(e.PropertyName);
 
-			// The loading screen hides the temporal panes while it's up — see "Loading screen" below.
+			// The loading screen hides the temporal panes while it's up - see "Loading screen" below.
 			Radar.PropertyChanged += (_, e) =>
 			{
 				if (e.PropertyName == nameof(RadarViewModel.AreControlsLocked)) OnLoadingScreenChanged(Radar.AreControlsLocked);
 			};
 
 			// The range ruler can measure FROM the user-location marker, which Markers owns and Radar does not
-			// know about — so the coordinator hands the point across. Placed, dragged, re-located or removed:
+			// know about - so the coordinator hands the point across. Placed, dragged, re-located or removed:
 			// all of them end here. (HasUserLocationMarker covers add/remove/relocate; UserLocationMarker a drag.)
 			Markers.PropertyChanged += (_, e) =>
 			{
@@ -237,36 +237,36 @@ namespace Anvil.ViewModels
 			// them honest: re-raise them whenever the radar mode/loop or the outlook overlay changes,
 			// including changes NOT driven by the toggles (e.g. clicking an on-map radar site marker starts a
 			// live loop, which should light NowCast).
-			// ⚠️ These paths all end at OnTemporalModesChanged, which HIDES the pane of a mode that has just
-			// stopped. A pane configures a RUNNING mode — it shows exactly while its mode runs.
+			// Important: These paths all end at OnTemporalModesChanged, which HIDES the pane of a mode that has just
+			// stopped. A pane configures a RUNNING mode - it shows exactly while its mode runs.
 			Radar.PropertyChanged += (_, e) =>
 			{
 				if (e.PropertyName == nameof(RadarViewModel.IsPastEventMode))
 				{
 					OnPropertyChanged(nameof(IsPastCast));
-					// Entering replay takes the radar layer — disarm the (mutually exclusive) live toggle.
+					// Entering replay takes the radar layer - disarm the (mutually exclusive) live toggle.
 					if (Radar.IsPastEventMode && _isNowCast) { _isNowCast = false; OnPropertyChanged(nameof(IsNowCast)); }
 					// NB: a replay used to FORCE ShowRadarLayer on, because only NowCast had the show/hide box.
-					// PastCast has its own now, and the choice is persisted — forcing it would overwrite it.
+					// PastCast has its own now, and the choice is persisted - forcing it would overwrite it.
 					// The map has ONE outlook layer: hand it to the historical (PastOutlook) overlay in past
 					// mode and back to the live outlook otherwise. Entering clears the live outlook (showing
 					// today's forecast over historical radar would be wrong); PastOutlook then drives it.
 					if (Radar.IsPastEventMode && Outlook.IsOutlookVisible) { Outlook.IsOutlookVisible = false; }
 					// The live "now" overlays (watch boxes + storm-based warnings) are CURRENT-conditions data,
 					// so they must not hang over a historical replay. Entering replay disarmed NowCast above,
-					// and OnTemporalModesChanged below gates them off — their ticks are left alone.
+					// and OnTemporalModesChanged below gates them off - their ticks are left alone.
 					PastOutlook.OnPastModeChanged(Radar.IsPastEventMode);
 					OnTemporalModesChanged();
 				}
 				else if (e.PropertyName == nameof(RadarViewModel.HasRadarLoop))
 				{
 					// A live loop starting (e.g. an on-map site-marker click) arms NowCast so it reflects reality.
-					// ⚠️ This path writes the FIELD (bypassing the setter's model-field rule below); the NowCast PANE still
-					// comes with the mode (OnTemporalModesChanged) — a pane always follows its mode (Temporal Panes spec).
+					// Important: This path writes the FIELD (bypassing the setter's model-field rule below); the NowCast PANE still
+					// comes with the mode (OnTemporalModesChanged) - a pane always follows its mode (Temporal Panes spec).
 					if (Radar.HasRadarLoop && !Radar.IsPastEventMode && !_isNowCast)
 					{
-						// Live radar wins over a drawing model field (NowCast ⇄ MODEL): untick it, and don't bring NowCast
-						// "back" afterwards — it is already here.
+						// Live radar wins over a drawing model field (NowCast <-> MODEL): untick it, and don't bring NowCast
+						// "back" afterwards - it is already here.
 						if (ShortRange.IsDrawing && !ShortRange.IsCompareActive) { _resumeNowCastAfterModel = false; ShortRange.IsShown = false; }
 						_isNowCast = true;
 						OnPropertyChanged(nameof(IsNowCast));
@@ -304,7 +304,7 @@ namespace Anvil.ViewModels
 			// Assign the backing field directly (not the setter) so the default selection does NOT trigger a
 			// map command during construction. The page loads this style via its URL, so there is nothing to
 			// re-apply.
-			// ⚠️ The basemap is the THEME's choice unless you picked another one (Settings → Appearance → Basemap) —
+			// Important: The basemap is the THEME's choice unless you picked another one (Settings -> Appearance -> Basemap) -
 			// that pick is PERSISTED (AppSettings.BasemapStyleId, the user's call 2026-11-16; it used to be session-only).
 			// "" or an id no bundled style has = follow the theme. Picking a theme resets it to that theme's basemap.
 			_selectedStyle = AvailableStyles.FirstOrDefault(s => s.Id == settingsService.Settings.BasemapStyleId)
@@ -312,7 +312,7 @@ namespace Anvil.ViewModels
 				?? AvailableStyles.FirstOrDefault();
 
 			// The Map flyout greys the rows the loaded basemap has nothing for. Every style change raises
-			// SelectedStyle (a theme switch included — its setter raises it by name), so one subscription covers both.
+			// SelectedStyle (a theme switch included - its setter raises it by name), so one subscription covers both.
 			Basemap.SetStyle(_selectedStyle);
 			PropertyChanged += (_, e) =>
 			{
@@ -328,24 +328,24 @@ namespace Anvil.ViewModels
 		/// color scale, inspector). The transport-bar section controls bind to this.</summary>
 		public RadarViewModel Radar { get; }
 
-		/// <summary>The radar's live work (the live poll, the site check) — NowCast's activity expander shows it, through
+		/// <summary>The radar's live work (the live poll, the site check) - NowCast's activity expander shows it, through
 		/// <see cref="NowCastActivity"/>. Fed by the subsystems; see <see cref="BarActivityViewModel"/>.</summary>
 		public BarActivityViewModel Activity { get; }
 
-		/// <summary>The live-update hub: the ONE source picked in Settings → Live Data, and every NowCast feed's schedule.
+		/// <summary>The live-update hub: the ONE source picked in Settings -> Live Data, and every NowCast feed's schedule.
 		/// <c>MainWindow</c> starts it before the feeds' loops.</summary>
 		public LiveFeedHub LiveFeed { get; }
 
-		/// <summary>Settings → Live Data, and the NowCast activity expander's source line.</summary>
+		/// <summary>Settings -> Live Data, and the NowCast activity expander's source line.</summary>
 		public LiveDataViewModel LiveData { get; }
 
-		/// <summary>EDGE-HATCH (experimental bolt-on): Settings → Edges, and the hatch bands at the chrome's map edges.</summary>
+		/// <summary>EDGE-HATCH (experimental bolt-on): Settings -> Edges, and the hatch bands at the chrome's map edges.</summary>
 		public EdgeHatchViewModel EdgeHatch { get; }
 
-		/// <summary>NATIVE-MAP (bolt-on, dev switch): MapLibre or NativeMaps draws the main map. Settings → Dev → Map engine.</summary>
+		/// <summary>NATIVE-MAP (bolt-on, dev switch): MapLibre or NativeMaps draws the main map. Settings -> Dev -> Map engine.</summary>
 		public MapEngineViewModel MapEngine { get; } = new();
 
-		/// <summary>Settings → Basemap, and the map setup window shown before launch (<see cref="BasemapSetupViewModel"/>).</summary>
+		/// <summary>Settings -> Basemap, and the map setup window shown before launch (<see cref="BasemapSetupViewModel"/>).</summary>
 		public BasemapSetupViewModel BasemapSetup { get; }
 
 		/// <summary>Each temporal pane's activity expander (<c>TemporalPanes/TemporalPaneActivityExpander</c>).</summary>
@@ -373,17 +373,17 @@ namespace Anvil.ViewModels
 		/// owns it in past mode (see the IsPastEventMode handler above).</summary>
 		public PastOutlookViewModel PastOutlook { get; }
 
-		/// <summary>The SPC watch-box subsystem view model (Tornado / Severe Thunderstorm Watches —
+		/// <summary>The SPC watch-box subsystem view model (Tornado / Severe Thunderstorm Watches -
 		/// current-conditions alerts surfaced under NowCast, with their own toggle + refresh loop).</summary>
 		public WatchesViewModel Watches { get; }
 
 		/// <summary>The storm-based warning subsystem view model (active Tornado / Severe Thunderstorm
-		/// Warnings — the modern forecaster-drawn polygons — surfaced under NowCast with their own toggle
+		/// Warnings - the modern forecaster-drawn polygons - surfaced under NowCast with their own toggle
 		/// + faster refresh loop; sits above the watch boxes on the map).</summary>
 		public WarningsViewModel Warnings { get; }
 
 		/// <summary>The SPC storm-reports verification overlay VM (Tornado / Wind / Hail dots for the active
-		/// convective day — the replay day in PastCast, today in NowCast — with per-type toggles). Its own
+		/// convective day - the replay day in PastCast, today in NowCast - with per-type toggles). Its own
 		/// map overlay (top of the stack); surfaced in both the Past and Now windows.</summary>
 		public StormReportsViewModel StormReports { get; }
 
@@ -396,7 +396,7 @@ namespace Anvil.ViewModels
 		public StormCellsViewModel StormCells { get; }
 
 		/// <summary>PastCast's warnings + watches, as in effect at the displayed frame of the loaded replay
-		/// (IEM VTEC archive). Its own layers — never the live ones.</summary>
+		/// (IEM VTEC archive). Its own layers - never the live ones.</summary>
 		public PastAlertsViewModel PastAlerts { get; }
 
 		/// <summary>SPC mesoscale + WPC precipitation discussions: areas on the map, a list and a reader. Now
@@ -408,7 +408,7 @@ namespace Anvil.ViewModels
 		public TropicalViewModel Tropical { get; }
 
 		/// <summary>ForeCast's Short Range section: the HRRR's future radar / updraft helicity tracks on the map. While it
-		/// draws, NowCast is off (the NowCast ⇄ MODEL rule below).</summary>
+		/// draws, NowCast is off (the NowCast <-> MODEL rule below).</summary>
 		public ShortRangeViewModel ShortRange { get; }
 
 		/// <summary>The map markers + user-location subsystem view model (locate action + marker editor).</summary>
@@ -439,7 +439,7 @@ namespace Anvil.ViewModels
 		/// sections, load-home-on-launch).</summary>
 		public RadarSiteFavoritesViewModel SiteFavorites { get; }
 
-		/// <summary>PastCast's saved events — the curated built-ins plus the user's own, each a set of radar
+		/// <summary>PastCast's saved events - the curated built-ins plus the user's own, each a set of radar
 		/// legs that fill the Timeframe pickers and select a site (see SavedEventsViewModel).</summary>
 		public SavedEventsViewModel SavedEvents { get; }
 
@@ -456,32 +456,32 @@ namespace Anvil.ViewModels
 		/// size cap). The settings service's first real consumer.</summary>
 		public StorageSettingsViewModel Storage { get; }
 
-		// (Every panel window used to carry a title-bar PIN and LOCK, each with an Is…OnTop / Is…Locked flag here.
-		// Both were removed 2026-11-19, the user's call: panels are ordinary windows now — always OWNED by the main
+		// (Every panel window used to carry a title-bar PIN and LOCK, each with an Is...OnTop / Is...Locked flag here.
+		// Both were removed 2026-11-19, the user's call: panels are ordinary windows now - always OWNED by the main
 		// window (above Anvil only), movable, resizable, maximizable. See WindowManager's header.)
 
 
-		// ===== Temporal toggles (Past / Now / Fore) — INDEPENDENT, deselectable ==========================
+		// ===== Temporal toggles (Past / Now / Fore) - INDEPENDENT, deselectable ==========================
 		// The three toggles are independent on/off switches, each a PROJECTION of its subsystem's real
-		// state (no duplicated flag that could desync): IsPastCast ↔ Radar replay mode, IsNowCast ↔ a live
-		// radar loop being shown, IsForeCast ↔ the SPC outlook overlay. Setting a toggle drives its
+		// state (no duplicated flag that could desync): IsPastCast <-> Radar replay mode, IsNowCast <-> a live
+		// radar loop being shown, IsForeCast <-> the SPC outlook overlay. Setting a toggle drives its
 		// subsystem; the Radar/Outlook PropertyChanged subscriptions (in the ctor) re-raise the toggles
 		// when that state changes from anywhere (e.g. clicking an on-map site marker lights NowCast).
 		// PAST is exclusive with EVERYTHING (a historical replay can't share the map with live radar OR the
 		// live forecast): entering Past clears Now + Fore, and turning Now or Fore on exits Past. NOW and FORE
 		// may be up TOGETHER (live radar under the live outlook). So: Past alone, or Now and/or Fore. Turning
-		// one on clears whatever it excludes — see the IsPastCast/IsNowCast/IsForeCast setters + the ctor
-		// Radar/Outlook subscriptions. With ALL THREE OFF the map is a blank basemap (the "cleared" state — click the active
-		// toggle to reach it). ALL THREE START OFF — nothing is armed at launch (a clean map).
+		// one on clears whatever it excludes - see the IsPastCast/IsNowCast/IsForeCast setters + the ctor
+		// Radar/Outlook subscriptions. With ALL THREE OFF the map is a blank basemap (the "cleared" state - click the active
+		// toggle to reach it). ALL THREE START OFF - nothing is armed at launch (a clean map).
 		//
-		// ⚠️ A TOGGLE ONLY TOGGLES ITS MODE (Temporal Panes spec, 2026-10-28): the bar keys are plain on/off keys, and a
-		// mode's PANE simply follows its mode — up while it runs, gone when it stops (see "The three temporal panes").
+		// Important: A TOGGLE ONLY TOGGLES ITS MODE (Temporal Panes spec, 2026-10-28): the bar keys are plain on/off keys, and a
+		// mode's PANE simply follows its mode - up while it runs, gone when it stops (see "The three temporal panes").
 		// Nothing opens or closes a pane on its own, so there is no second state to hide on a key. HISTORY, do not undo:
 		// the keys once meant "turn on" when unlit and "flip my window" when lit (state you could not see); then the
 		// panels were tabs of one window; then each key was SPLIT into a mode square + a window side car. The panes
-		// replaced all of that: a pane is open exactly while its mode is on (the user's call, 2026-10-30 — a collapse
+		// replaced all of that: a pane is open exactly while its mode is on (the user's call, 2026-10-30 - a collapse
 		// rail + docking were built and removed; more ideas to come from this starting point).
-		// ⚠️ 2026-11-01: a running mode's pane can now be HIDDEN from the top bar's View menu (the key shows a dot) —
+		// Important: 2026-11-01: a running mode's pane can now be HIDDEN from the top bar's View menu (the key shows a dot) -
 		// see "The three temporal panes". Turning a mode on still opens its pane; off still closes it.
 
 		/// <summary>PastCast (historical replay). Projection of <see cref="RadarViewModel.IsPastEventMode"/>:
@@ -499,10 +499,10 @@ namespace Anvil.ViewModels
 		}
 
 		// NowCast is an ARMED toggle (a stored flag), NOT a pure projection: "live radar mode is on." Unlike
-		// PastCast (Radar.IsPastEventMode) and ForeCast (Outlook.IsOutlookVisible) — both genuine persistent
-		// states — "live mode" has no subsystem flag (it's just "not replay", the default), so a projection
+		// PastCast (Radar.IsPastEventMode) and ForeCast (Outlook.IsOutlookVisible) - both genuine persistent
+		// states - "live mode" has no subsystem flag (it's just "not replay", the default), so a projection
 		// off loop-existence would snap back + DISABLE the cog whenever no site is loaded. Storing it lets
-		// the toggle/cog stay on with a blank-but-armed radar. Default OFF (nothing is armed at launch — a
+		// the toggle/cog stay on with a blank-but-armed radar. Default OFF (nothing is armed at launch - a
 		// clean map); clicking a site marker starts a live loop, which arms it via the Radar subscription
 		// (that path writes this FIELD directly, bypassing the setter; the Now pane still follows, via OnTemporalModesChanged).
 		// Entering replay disarms it. Set as a field initializer so construction issues no map command.
@@ -520,27 +520,27 @@ namespace Anvil.ViewModels
 				if (value)
 				{
 					if (Radar.IsPastEventMode) { Radar.IsPastEventMode = false; } // leave replay for live mode
-					// NowCast ⇄ MODEL: turning live radar on unticks a drawing model field (see that region) — unless the two
+					// NowCast <-> MODEL: turning live radar on unticks a drawing model field (see that region) - unless the two
 					// are being COMPARED, which is the one time they draw together.
 					if (ShortRange.IsDrawing && !ShortRange.IsCompareActive) { _resumeNowCastAfterModel = false; ShortRange.IsShown = false; }
 					ReleaseLaunchHold(TemporalMode.Now); // its pane follows the mode (OnTemporalModesChanged, below)
 				}
 				else if (!Radar.IsPastEventMode)
 				{
-					// Turning NowCast off ENDS a comparison (the user's call) — the model keeps drawing on its own.
-					// (Not at shutdown: modes switching off then are not a user choice — see Temporal SESSION.)
+					// Turning NowCast off ENDS a comparison (the user's call) - the model keeps drawing on its own.
+					// (Not at shutdown: modes switching off then are not a user choice - see Temporal SESSION.)
 					if (ShortRange.IsCompareActive && !_shuttingDown) { ShortRange.IsComparing = false; }
-					Radar.SelectedRadarOption = Radar.RadarOptions[0]; // "None" → clear the live loop to a blank basemap
+					Radar.SelectedRadarOption = Radar.RadarOptions[0]; // "None" -> clear the live loop to a blank basemap
 				}
 				// NowCast is the one mode with no subsystem flag behind it (see the field note above), so this
-				// setter is the only place its change surfaces — the other two are re-raised from their
+				// setter is the only place its change surfaces - the other two are re-raised from their
 				// subsystem subscriptions, which call this for us.
 				OnTemporalModesChanged();
 			}
 		}
 
 		/// <summary>ForeCast (SPC outlook overlay). Independent projection of
-		/// <see cref="OutlookViewModel.IsOutlookVisible"/> — stacks on live or replay radar. Re-raised via
+		/// <see cref="OutlookViewModel.IsOutlookVisible"/> - stacks on live or replay radar. Re-raised via
 		/// the Outlook subscription.</summary>
 		public bool IsForeCast
 		{
@@ -550,23 +550,23 @@ namespace Anvil.ViewModels
 				if (value == Outlook.IsOutlookVisible) { return; }
 				// Fore excludes Past (both directions): entering Past already clears Fore (Radar subscription);
 				// turning Fore on must likewise exit replay, so Past + Fore are never up together. (Now + Fore
-				// DO coexist — no exclusion between them.) Mirrors how arming NowCast leaves replay.
+				// DO coexist - no exclusion between them.) Mirrors how arming NowCast leaves replay.
 				if (value && Radar.IsPastEventMode) { Radar.IsPastEventMode = false; }
 				Outlook.IsOutlookVisible = value;
 				if (value) { ReleaseLaunchHold(TemporalMode.Fore); } // its pane follows the mode (OnTemporalModesChanged)
 			}
 		}
 
-		// ===== NowCast ⇄ MODEL (the user's rule, 2026-10-21) ===========================================
-		// A forecast-model field (ForeCast → Short Range) and live radar never draw together: the HRRR's future radar is
+		// ===== NowCast <-> MODEL (the user's rule, 2026-10-21) ===========================================
+		// A forecast-model field (ForeCast -> Short Range) and live radar never draw together: the HRRR's future radar is
 		// drawn in radar's own colours, and the two on one map would be read as one. So:
-		//   • the field starts drawing (box ticked while ForeCast runs) → NowCast turns OFF, remembering the site;
-		//   • it stops (box unticked, or ForeCast off) → NowCast comes BACK on that site — unless PastCast now runs;
-		//   • NowCast turned on while the field draws (the key, or a site marker click) → the box is unticked, and that
+		//   - the field starts drawing (box ticked while ForeCast runs) -> NowCast turns OFF, remembering the site;
+		//   - it stops (box unticked, or ForeCast off) -> NowCast comes BACK on that site - unless PastCast now runs;
+		//   - NowCast turned on while the field draws (the key, or a site marker click) -> the box is unticked, and that
 		//     is the end of it (nothing to bring back).
-		// ⚠️ The NowCast pane comes back with the mode, like any NowCast on.
-		// ⚠️ COMPARE WITH RADAR is the one exception (the user's call, 2026-10-21): while ShortRange.IsCompareActive the two
-		// DO draw together — radar in pane 0, the model in pane 1 (two across, the layout before it put back after), and
+		// Important: The NowCast pane comes back with the mode, like any NowCast on.
+		// Important: COMPARE WITH RADAR is the one exception (the user's call, 2026-10-21): while ShortRange.IsCompareActive the two
+		// DO draw together - radar in pane 0, the model in pane 1 (two across, the layout before it put back after), and
 		// radar's console sets the time. Turning compare on brings NowCast back (on the remembered site); turning it off
 		// while the field still draws applies the rule above again. Turning NowCast off, or picking another pane
 		// layout, ENDS the comparison.
@@ -605,7 +605,7 @@ namespace Anvil.ViewModels
 			if (site?.Site is not null) { Radar.SelectedRadarOption = site; }
 		}
 
-		// Comparing → two across (remembering the layout before); not comparing → that layout back.
+		// Comparing -> two across (remembering the layout before); not comparing -> that layout back.
 		private void ApplyCompareLayout()
 		{
 			_applyingCompareLayout = true;
@@ -633,11 +633,11 @@ namespace Anvil.ViewModels
 			ShortRange.IsComparing = false;
 		}
 
-		/// <summary>Handles a click on a temporal bar key: it TOGGLES THAT MODE, and nothing else. Unlit → on;
-		/// lit → off. The mode's pane follows on its own — see the ⚠️ note at the top of this region.</summary>
+		/// <summary>Handles a click on a temporal bar key: it TOGGLES THAT MODE, and nothing else. Unlit -> on;
+		/// lit -> off. The mode's pane follows on its own - see the Important: note at the top of this region.</summary>
 		/// <remarks>
 		/// The lit state is bound OneWay to the mode PROJECTION, and a ToggleButton has already flipped its own
-		/// IsChecked by the time this runs — so if a subsystem declines the change (nothing to project onto),
+		/// IsChecked by the time this runs - so if a subsystem declines the change (nothing to project onto),
 		/// the binding would not push back and the key would be left lying. The re-raise at the end re-asserts
 		/// it either way; it is cheap, and it is the same trap TabStrip and the pane-layout key documented.
 		/// </remarks>
@@ -661,26 +661,26 @@ namespace Anvil.ViewModels
 
 		// ===== The three temporal panes (one per mode) ===================================================
 		// A pane (TemporalPanes/TemporalPane, in MainWindow's map band) has THREE states (the user's call, 2026-11-01):
-		// OFF (mode off, pane closed) · ON + OPEN · ON + HIDDEN. A pane never shows while its mode is off:
-		//   • turning a mode ON opens its pane (clears HIDDEN — OnTemporalModesChanged, any path: key, site click, View);
-		//   • turning it OFF closes it; the top bar's View menu (TogglePane) HIDES / SHOWS a running mode's pane. HIDDEN is
+		// OFF (mode off, pane closed), ON + OPEN, ON + HIDDEN. A pane never shows while its mode is off:
+		//   - turning a mode ON opens its pane (clears HIDDEN - OnTemporalModesChanged, any path: key, site click, View);
+		//   - turning it OFF closes it; the top bar's View menu (TogglePane) HIDES / SHOWS a running mode's pane. HIDDEN is
 		//     persisted per mode.
-		//   • ONLY the Temporal Mode menu turns modes on/off (the user's call, 2026-11-03), with ONE looser case: while
+		//   - ONLY the Temporal Mode menu turns modes on/off (the user's call, 2026-11-03), with ONE looser case: while
 		//     NowCast OR ForeCast runs, View on the OTHER one's pane turns that mode on too (they coexist). View's PastCast
-		//     pane needs PastCast on; with nothing (or Past) running, Now/Fore's are disabled too — CanPick*Pane.
+		//     pane needs PastCast on; with nothing (or Past) running, Now/Fore's are disabled too - CanPick*Pane.
 		// Two things still hold an open pane back for a while:
-		//   • the LAUNCH order: restored modes' panes come up one at a time (LAUNCH WINDOWS below — the first pane build
+		//   - the LAUNCH order: restored modes' panes come up one at a time (LAUNCH WINDOWS below - the first pane build
 		//     froze the UI ~1-2 s at launch);
-		//   • the LOOP HOLDING GATE: every pane steps aside while a PastCast loop loads (Loading screen below).
-		// So IsXPaneShown = mode on AND not hidden AND not held — READ-ONLY, recomputed by RefreshPanes.
+		//   - the LOOP HOLDING GATE: every pane steps aside while a PastCast loop loads (Loading screen below).
+		// So IsXPaneShown = mode on AND not hidden AND not held - READ-ONLY, recomputed by RefreshPanes.
 
 		private bool _isPastPaneShown;
 		private bool _isNowPaneShown;
 		private bool _isForePaneShown;
 
-		// HIDDEN by the user (View menu) — meaningful only while the mode runs. Loaded at the session restore.
+		// HIDDEN by the user (View menu) - meaningful only while the mode runs. Loaded at the session restore.
 		private (bool Past, bool Now, bool Fore) _paneHidden;
-		// The modes OnTemporalModesChanged last saw, so it can tell a mode that just turned ON (→ its pane opens).
+		// The modes OnTemporalModesChanged last saw, so it can tell a mode that just turned ON (-> its pane opens).
 		private (bool Past, bool Now, bool Fore) _modesSeen;
 
 		private bool _isPastPaneOpen, _isNowPaneOpen, _isForePaneOpen;
@@ -691,7 +691,7 @@ namespace Anvil.ViewModels
 		public bool IsNowPaneOpen { get => _isNowPaneOpen; private set => SetProperty(ref _isNowPaneOpen, value); }
 		public bool IsForePaneOpen { get => _isForePaneOpen; private set => SetProperty(ref _isForePaneOpen, value); }
 
-		/// <summary>PastCast runs with its pane HIDDEN — the temporal key's dot.</summary>
+		/// <summary>PastCast runs with its pane HIDDEN - the temporal key's dot.</summary>
 		public bool IsPastPaneHidden { get => _isPastPaneHidden; private set => SetProperty(ref _isPastPaneHidden, value); }
 		public bool IsNowPaneHidden { get => _isNowPaneHidden; private set => SetProperty(ref _isNowPaneHidden, value); }
 		public bool IsForePaneHidden { get => _isForePaneHidden; private set => SetProperty(ref _isForePaneHidden, value); }
@@ -706,7 +706,7 @@ namespace Anvil.ViewModels
 		public bool CanPickForePane { get => _canPickForePane; private set => SetProperty(ref _canPickForePane, value); }
 
 		/// <summary>The View menu's pane item: a running mode's pane flips between open and hidden. While NowCast or ForeCast
-		/// runs, the other one's item turns that mode ON (its pane opens with it). Nothing else here changes a mode — a
+		/// runs, the other one's item turns that mode ON (its pane opens with it). Nothing else here changes a mode - a
 		/// disabled item (see CanPick*Pane) does nothing.</summary>
 		public void TogglePane(TemporalMode which)
 		{
@@ -775,7 +775,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>View → Pane selectors: the floating product / legend / tilt boxes over each map pane. Persisted.</summary>
+		/// <summary>View -> Pane selectors: the floating product / legend / tilt boxes over each map pane. Persisted.</summary>
 		public bool ArePaneSelectorsVisible
 		{
 			get => _settingsService.Settings.PaneSelectorsVisible;
@@ -787,7 +787,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>View → Radar console: the FLOATING radar console (the old bottom bar's only content) over the tools strip.
+		/// <summary>View -> Radar console: the FLOATING radar console (the old bottom bar's only content) over the tools strip.
 		/// Persisted.</summary>
 		public bool IsRadarConsoleVisible
 		{
@@ -801,8 +801,8 @@ namespace Anvil.ViewModels
 		}
 
 		// ===== MINIMIZED PANES (2026-11-21) =====
-		// A pane's header ‹ shrinks it to a KEY COLUMN (one icon key per layer: click = show/hide, right-click = opacity);
-		// its › brings the full pane back. Persisted per pane, read straight from settings — nothing else changes it, and it
+		// A pane's header < shrinks it to a KEY COLUMN (one icon key per layer: click = show/hide, right-click = opacity);
+		// its > brings the full pane back. Persisted per pane, read straight from settings - nothing else changes it, and it
 		// says nothing about whether the pane SHOWS (that is still Is*PaneShown).
 
 		/// <summary>The PastCast pane is minimized to its keys.</summary>
@@ -836,7 +836,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>The PastCast pane is up (PastCast runs, not held — see the region note).</summary>
+		/// <summary>The PastCast pane is up (PastCast runs, not held - see the region note).</summary>
 		public bool IsPastPaneShown { get => _isPastPaneShown; private set => SetProperty(ref _isPastPaneShown, value); }
 
 		/// <summary>The NowCast pane is up.</summary>
@@ -868,7 +868,7 @@ namespace Anvil.ViewModels
 			IsForePaneShown = IsForePaneOpen && !_panesHeldForLoad && !_launchHeld.Fore;
 		}
 
-		// A mode that just turned ON opens its pane (clears HIDDEN) — except while the session restores, which brings the
+		// A mode that just turned ON opens its pane (clears HIDDEN) - except while the session restores, which brings the
 		// saved HIDDEN back with the modes.
 		private void OpenPanesOfModesTurnedOn()
 		{
@@ -899,7 +899,7 @@ namespace Anvil.ViewModels
 			OnPropertyChanged(nameof(AreForeCastGhostsShown));
 			OnPropertyChanged(nameof(AreNowCastGhostsShown));
 
-			// ⚠️ THE OVERLAY TICKS MEAN "SHOW WHILE THE MODE RUNS", so the mode is the draw gate. Everything
+			// Important: THE OVERLAY TICKS MEAN "SHOW WHILE THE MODE RUNS", so the mode is the draw gate. Everything
 			// starts ticked and the map still launches clean, because no mode is on yet. Watches + warnings
 			// are NowCast's; storm reports appear in BOTH the Now and Past windows, so either mode draws them.
 			Watches.IsModeActive = IsNowCast;
@@ -910,21 +910,21 @@ namespace Anvil.ViewModels
 			PastAlerts.IsModeActive = IsPastCast;
 			Discussions.IsModeActive = IsNowCast || IsPastCast;
 			Tropical.IsModeActive = IsNowCast || IsPastCast;
-			ShortRange.IsModeActive = IsForeCast; // may turn NowCast off (NowCast ⇄ MODEL) — last, after the gates above
+			ShortRange.IsModeActive = IsForeCast; // may turn NowCast off (NowCast <-> MODEL) - last, after the gates above
 
 			PushOverlayOrder(); // Past and Now keep separate stacks, so a mode change can swap which one draws
 		}
 
 		// ===== Overlay ORDER (the temporal panes' draggable layer sections) ===========================
 		// The user drags a window's layer sections into any order and the map follows, top of the list on
-		// top. ⚠️ Each window keeps its OWN order (AppSettings.NowCastLayerOrder / PastCastLayerOrder), and
+		// top. Important: Each window keeps its OWN order (AppSettings.NowCastLayerOrder / PastCastLayerOrder), and
 		// the map draws the one for the mode that owns the overlays: PastCast while it runs, NowCast
-		// otherwise. ⚠️ ForeCast has NO list of its own: its outlook lives in NowCast's (one map), placed by
+		// otherwise. Important: ForeCast has NO list of its own: its outlook lives in NowCast's (one map), placed by
 		// either window through the GHOST ROWS below. No lock on radar, by the user's call: any layer may go anywhere.
 
 		/// <summary>A window's saved layer order, top first. Empty = that window's XAML default (Past).
-		/// ⚠️ NOW and FORE share ONE order (one map), and it comes back COMPLETED (<see cref="LayerOrder.Complete"/>):
-		/// a layer the save never named — the outlook, in a save from before ghost rows — appears where the map
+		/// Important: NOW and FORE share ONE order (one map), and it comes back COMPLETED (<see cref="LayerOrder.Complete"/>):
+		/// a layer the save never named - the outlook, in a save from before ghost rows - appears where the map
 		/// already draws it, not at the bottom of the window.</summary>
 		public IReadOnlyList<string> LayerOrderFor(TemporalMode mode) =>
 			mode == TemporalMode.Past
@@ -944,13 +944,13 @@ namespace Anvil.ViewModels
 			LayerOrderChanged?.Invoke(this, shared);
 		}
 
-		/// <summary>A saved order changed — <see cref="TemporalMode.Past"/>, or <see cref="TemporalMode.Now"/> for the
+		/// <summary>A saved order changed - <see cref="TemporalMode.Past"/>, or <see cref="TemporalMode.Now"/> for the
 		/// shared Now + Fore order. The NowCast and ForeCast bodies re-apply it, so a drag in one moves the other.</summary>
 		public event EventHandler<TemporalMode>? LayerOrderChanged;
 
-		// ===== GHOST ROWS (NowCast ⇄ ForeCast) ===========================================================
-		// Now and Fore coexist on ONE map, so their layers share one stack — but each window only listed its own,
-		// leaving the outlook's place among NowCast's layers unreachable. A window's "Show … ghost rows" box adds
+		// ===== GHOST ROWS (NowCast <-> ForeCast) ===========================================================
+		// Now and Fore coexist on ONE map, so their layers share one stack - but each window only listed its own,
+		// leaving the outlook's place among NowCast's layers unreachable. A window's "Show ... ghost rows" box adds
 		// the OTHER mode's layers as dimmed, drag-only rows. Shown only while that other mode RUNS (nothing of it
 		// is on the map otherwise); the boxes persist, default off. (The user's design, 2026-10-01.)
 
@@ -996,7 +996,7 @@ namespace Anvil.ViewModels
 		{
 			var current = _settingsService.Settings.SectionExpanded;
 			if (current.TryGetValue(key, out var was) && was == expanded) { return; }
-			// A NEW dictionary — auto-save only sees a replaced value (see AppSettings.SectionExpanded).
+			// A NEW dictionary - auto-save only sees a replaced value (see AppSettings.SectionExpanded).
 			_settingsService.Settings.SectionExpanded = new Dictionary<string, bool>(current) { [key] = expanded };
 		}
 
@@ -1008,7 +1008,7 @@ namespace Anvil.ViewModels
 		}
 
 		// The user turned a mode on (its setter): a pane still waiting its LAUNCH turn comes up now. Not while the session
-		// restores — that is the launch.
+		// restores - that is the launch.
 		private void ReleaseLaunchHold(TemporalMode which)
 		{
 			if (_restoringSession) { return; }
@@ -1017,21 +1017,21 @@ namespace Anvil.ViewModels
 			RefreshPanes();
 		}
 
-		// ===== Temporal SESSION (which modes were on) — persisted =====================================
-		// ⚠️ MODES + PANES restore at MAP-READY (RestoreTemporalSession): turning a mode on drives the map.
-		// Saving starts only after that restore, and stops at Shutdown — the app closing is not the user
+		// ===== Temporal SESSION (which modes were on) - persisted =====================================
+		// Important: MODES + PANES restore at MAP-READY (RestoreTemporalSession): turning a mode on drives the map.
+		// Saving starts only after that restore, and stops at Shutdown - the app closing is not the user
 		// switching things off.
-		// ⚠️ PastCast comes back ARMED, not loaded: the saved timeframe is in the pickers, Load is one click.
+		// Important: PastCast comes back ARMED, not loaded: the saved timeframe is in the pickers, Load is one click.
 		private bool _restoringSession;
 		private bool _sessionRestored;
 		private bool _shuttingDown;
 
 		// ===== LAUNCH WINDOWS (2026-10-10): the restored panes show AFTER the home radar's first frame, ONE AT A TIME =====
-		// Building + first-laying-out the Now and Fore panes froze the UI ~1-2 s at launch (Start-menu runs; ~2× under the
+		// Building + first-laying-out the Now and Fore panes froze the UI ~1-2 s at launch (Start-menu runs; ~2x under the
 		// debugger), while the home loop started and the map sat behind them. Map-ready now restores the MODES at once but
-		// holds their panes (deferPanes → _launchHeld) for ShowLaunchPanesAsync, which releases each and waits for it to
-		// draw (OnTemporalPaneShown ← TemporalPane.Shown; PaneShownTimeoutMs) before the next, so two layouts never stack.
-		// ⚠️ 2026-10-19 (user's call): the FIRST pane doesn't wait for the home radar's first frame — the radar's ~2-3 s of
+		// holds their panes (deferPanes -> _launchHeld) for ShowLaunchPanesAsync, which releases each and waits for it to
+		// draw (OnTemporalPaneShown <- TemporalPane.Shown; PaneShownTimeoutMs) before the next, so two layouts never stack.
+		// Important: 2026-10-19 (user's call): the FIRST pane doesn't wait for the home radar's first frame - the radar's ~2-3 s of
 		// download + decompress runs on pool threads, so the UI thread is idle enough to build one pane in that gap. Every
 		// LATER pane still waits for that first frame too (only when a live loop is starting; LaunchPaneFallbackMs if it
 		// never comes), so at most ONE pane build lands on the radar's startup. "Launch:" log lines measure both.
@@ -1039,7 +1039,7 @@ namespace Anvil.ViewModels
 		private (bool Past, bool Now, bool Fore) _launchHeld;
 		private TaskCompletionSource? _paneShown;
 
-		/// <summary>No first radar frame by then → the launch panes show anyway.</summary>
+		/// <summary>No first radar frame by then -> the launch panes show anyway.</summary>
 		internal int LaunchPaneFallbackMs { get; set; } = 5000;
 
 		/// <summary>A pane that never reports drawing doesn't hold the next past this.</summary>
@@ -1108,8 +1108,8 @@ namespace Anvil.ViewModels
 			if (_sessionRestored) { return; }
 			var s = _settingsService.Settings;
 
-			// WHAT TO START ON (Settings → Startup): the last session (default), or one fixed start. ⚠️ A fixed start
-			// is NOT saved over the last session — nothing set here is saved (_sessionRestored is still false), so
+			// WHAT TO START ON (Settings -> Startup): the last session (default), or one fixed start. Important: A fixed start
+			// is NOT saved over the last session - nothing set here is saved (_sessionRestored is still false), so
 			// switching back to "Pick up where I left off" resumes what you actually last did.
 			bool past, now, fore;
 			if (s.StartupResume)
@@ -1126,7 +1126,7 @@ namespace Anvil.ViewModels
 				fore = mode is StartupModes.Fore or StartupModes.NowFore;
 			}
 
-			// At launch the panes are HELD for ShowLaunchPanesAsync (LAUNCH WINDOWS above) — set BEFORE the modes come
+			// At launch the panes are HELD for ShowLaunchPanesAsync (LAUNCH WINDOWS above) - set BEFORE the modes come
 			// back, or each would show (and build) the moment its mode turns on. A HIDDEN pane isn't held: it isn't
 			// coming up, and the launch must not wait for it to draw.
 			if (deferPanes)
@@ -1167,7 +1167,7 @@ namespace Anvil.ViewModels
 		// While a PastCast loop loads the map is frosted behind the loading screen, and a pane sat UNBLURRED over it
 		// (the user's call, 2026-10-04: it looked odd). The screen's FROST clock decides (Radar.AreControlsLocked: on with
 		// the dim after FadeInDelayMs, so a cached load that never shows the screen never flickers a pane; off at once).
-		// Up → every pane steps aside; down — "View event", "Got it" after a cancel, a dismiss — → each running mode's
+		// Up -> every pane steps aside; down - "View event", "Got it" after a cancel, a dismiss - -> each running mode's
 		// pane is back (RefreshPanes). Nothing is saved either way: a pane follows its mode, and the mode didn't change.
 		private bool _panesHeldForLoad;
 
@@ -1180,10 +1180,10 @@ namespace Anvil.ViewModels
 
 		// ===== App-wide windows (Settings / Radar Atlas) ================================================
 		// Same model as the temporal panes above: one independent bool per window, opened by its key on the
-		// bar's right edge and closed by the window's caption Close. No one-at-a-time grouping — these are real
+		// bar's right edge and closed by the window's caption Close. No one-at-a-time grouping - these are real
 		// OS windows, so any combination may be open at once.
-		// ⚠️ There used to be FOUR keys here. Map Controls and the dev tools are no longer windows of their own
-		// — they are TABS of the Settings window (see SettingsTabIndex below), which is why the bar's right
+		// Important: There used to be FOUR keys here. Map Controls and the dev tools are no longer windows of their own
+		// - they are TABS of the Settings window (see SettingsTabIndex below), which is why the bar's right
 		// cluster is down to Panes / Atlas / Settings. A new group of settings is a tab, not a window.
 		private bool _isSettingsWindowOpen;
 		private bool _isAtlasOpen;
@@ -1203,15 +1203,15 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>
-		/// Whether the MapControlsStrip is showing — the notched strip of camera tools that straddles the
+		/// Whether the MapControlsStrip is showing - the notched strip of camera tools that straddles the
 		/// bottom bar's pull-tab. Toggled by the bar's "Map" key; PERSISTED, so it comes back the way you
 		/// left it.
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ UNLIKE ITS NEIGHBOURS IN THAT CLUSTER, this drives no window — Atlas and Settings latch a real
+		/// Important: UNLIKE ITS NEIGHBOURS IN THAT CLUSTER, this drives no window - Atlas and Settings latch a real
 		/// OS window, this one latches a strip drawn over the map. It sits with them because it is the same
 		/// gesture (a latch you leave set), not because it opens anything.
-		/// ⚠️ It is NOT the bar's own pull-tab. The tab collapses the bar and the strip rides DOWN with it,
+		/// Important: It is NOT the bar's own pull-tab. The tab collapses the bar and the strip rides DOWN with it,
 		/// still visible; clearing both is two gestures, this key first. See MapControlsStrip.
 		/// </remarks>
 		public bool IsMapControlsStripVisible
@@ -1246,8 +1246,8 @@ namespace Anvil.ViewModels
 		// SPC's forecast discussion for the outlook ON THE MAP, opened by the "Discussion." button on the Product
 		// row of BOTH outlook sections (ForeCast + PastCast). ONE window: Past excludes Fore, so at most one
 		// outlook mode runs, and the window reads that one. It replaced ForeCast's inline "Forecast discussion"
-		// section (2026-10-01); the text is still SPC's raw teletype — a readable layout is the next step.
-		// ⚠️ Closed by OnTemporalModesChanged when neither outlook mode runs (nothing left to read).
+		// section (2026-10-01); the text is still SPC's raw teletype - a readable layout is the next step.
+		// Important: Closed by OnTemporalModesChanged when neither outlook mode runs (nothing left to read).
 		private bool _isOutlookDiscussionOpen;
 
 		/// <summary>Whether the Outlook Discussion window is open.</summary>
@@ -1259,9 +1259,9 @@ namespace Anvil.ViewModels
 
 		// ===== The Mesoscale Discussions window =======================================================
 		// SPC MDs + WPC MPDs to READ, out of the Now/Past windows' section (which keeps only the card, the kinds
-		// and what's in effect — the reader there was cramped into a 480 px column, 2026-10-07). Opened by
+		// and what's in effect - the reader there was cramped into a 480 px column, 2026-10-07). Opened by
 		// Discussions.ReaderRequested: a click on an area on the map, or the section's button.
-		// ⚠️ Closed by OnTemporalModesChanged when neither Now nor Past runs (the list is cleared then).
+		// Important: Closed by OnTemporalModesChanged when neither Now nor Past runs (the list is cleared then).
 		private bool _isMesoDiscussionOpen;
 
 		/// <summary>Whether the Mesoscale Discussions window is open.</summary>
@@ -1271,13 +1271,13 @@ namespace Anvil.ViewModels
 			set => SetProperty(ref _isMesoDiscussionOpen, value);
 		}
 
-		/// <summary>Which outlook the window is reading — the card headline of the running outlook mode.</summary>
+		/// <summary>Which outlook the window is reading - the card headline of the running outlook mode.</summary>
 		public string OutlookDiscussionTitle => IsPastCast ? PastOutlook.CardHeadline : Outlook.CardHeadline;
 
 		/// <summary>The discussion text: the live outlook's, or in PastCast the drawn issuance's from SPC's archive.</summary>
 		public string OutlookDiscussionText => IsPastCast ? PastOutlook.NarrativeText : Outlook.OutlookNarrativeText;
 
-		/// <summary>The same text, PARSED into labelled parts — what the Outlook Discussion window draws.</summary>
+		/// <summary>The same text, PARSED into labelled parts - what the Outlook Discussion window draws.</summary>
 		public OutlookDiscussionViewModel OutlookDiscussion { get; } = new();
 
 		private void RaiseOutlookDiscussion()
@@ -1291,7 +1291,7 @@ namespace Anvil.ViewModels
 				distanceUnit: DistanceUnits);
 		}
 
-		// ⚠️ The LOCATION SERVICE (Windows), never the map's location marker — the user's call, 2026-10-02. Asked once
+		// Important: The LOCATION SERVICE (Windows), never the map's location marker - the user's call, 2026-10-02. Asked once
 		// at app open; a denied or unavailable fix says so in the window rather than falling back to an IP guess.
 		private async Task LocateForOutlookAsync()
 		{
@@ -1312,9 +1312,9 @@ namespace Anvil.ViewModels
 		// Everything you can point the radar at: a PLACE (a site) or a MOMENT (a saved event). The tab is
 		// PERSISTED like the Settings window's. Playing an event is the cross-subsystem act here, so it lives on
 		// the coordinator: PastCast on (Past excludes Now + Fore), load, close the Atlas. (A third tab, DOW
-		// mobile-radar frames, was REMOVED 2026-11-11 — the data is too hard to get and to redistribute.)
+		// mobile-radar frames, was REMOVED 2026-11-11 - the data is too hard to get and to redistribute.)
 
-		/// <summary>Tab count — the clamp for <see cref="AtlasTabIndex"/>.</summary>
+		/// <summary>Tab count - the clamp for <see cref="AtlasTabIndex"/>.</summary>
 		public const int AtlasTabCount = 2;
 
 		/// <summary>0 = Radar sites, 1 = Past events. PERSISTED, clamped on the way in.</summary>
@@ -1330,8 +1330,8 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>Open the Atlas on Radar sites, on one site (a map key's menu → "Open in Atlas"). ⚠️ It selects
-		/// the row WITHOUT loading it — the map's radar is left alone, which is the point for an offline site.</summary>
+		/// <summary>Open the Atlas on Radar sites, on one site (a map key's menu -> "Open in Atlas"). Important: It selects
+		/// the row WITHOUT loading it - the map's radar is left alone, which is the point for an offline site.</summary>
 		public void OpenAtlasOnSite(RadarSiteRow row)
 		{
 			RadarAtlas.SelectedSite = row;
@@ -1349,7 +1349,7 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>PastCast's Timeframe Clear: forget the loaded window (Radar.ClearReplay) AND take off the town pin
-		/// a saved-event pick dropped — only that pin; a place the user searched for stays. A CUSTOM window keeps its
+		/// a saved-event pick dropped - only that pin; a place the user searched for stays. A CUSTOM window keeps its
 		/// date + start in the pickers; a played saved event's go to now (RadarViewModel.ClearReplay).</summary>
 		public void ClearPastCastTimeframe()
 		{
@@ -1434,8 +1434,8 @@ namespace Anvil.ViewModels
 			for (var i = 0; i < 2 && all() != on; i++) { toggle(); }
 		}
 
-		/// <summary>Open the Atlas on Radar sites — the bar's Atlas key and the site picker's "Open Atlas".
-		/// ⚠️ THE DOOR PICKS THE TAB (the user's call, 2026-10-01): the persisted tab is only what an already-open
+		/// <summary>Open the Atlas on Radar sites - the bar's Atlas key and the site picker's "Open Atlas".
+		/// Important: THE DOOR PICKS THE TAB (the user's call, 2026-10-01): the persisted tab is only what an already-open
 		/// Atlas shows; every way IN says where it lands.</summary>
 		public void OpenAtlasOnSites()
 		{
@@ -1445,8 +1445,8 @@ namespace Anvil.ViewModels
 
 		/// <summary>
 		/// The Past events tab's Play in PastCast: turn PastCast on if needed, load the shown leg, close the
-		/// Atlas. ⚠️ ASKS FIRST (unless <paramref name="confirmed"/>) when PastCast already holds a DIFFERENT
-		/// replay — the question shows in place of the button (SavedEvents.ShowReplaceConfirm).
+		/// Atlas. Important: ASKS FIRST (unless <paramref name="confirmed"/>) when PastCast already holds a DIFFERENT
+		/// replay - the question shows in place of the button (SavedEvents.ShowReplaceConfirm).
 		/// </summary>
 		public void PlayAtlasEvent(bool confirmed)
 		{
@@ -1472,11 +1472,11 @@ namespace Anvil.ViewModels
 		// The DISTINCTION exists before the second mode does: every panel behaviour built so far (placement off
 		// the main window, pinned = owned by the main window, default-locked) is the SINGLE-monitor design, and
 		// WindowManager reads MonitorMode at each point where Multi would differ (grep "MONITOR MODE").
-		// ⚠️ MULTI IS NOT BUILT. It shows on the Window Mode tab, greyed; MonitorMode resolves to Single whatever
+		// Important: MULTI IS NOT BUILT. It shows on the Window Mode tab, greyed; MonitorMode resolves to Single whatever
 		// the settings file says, so a hand-edited "Multi" can't half-switch anything. Building Multi = flip
 		// IsMultiMonitorModeBuilt, then fill in every MONITOR MODE (multi: TODO) branch.
 
-		/// <summary>Whether the multi-monitor mode has been built. False — see the region note.</summary>
+		/// <summary>Whether the multi-monitor mode has been built. False - see the region note.</summary>
 		public static bool IsMultiMonitorModeBuilt => false;
 
 		/// <summary>The picker's labels, indexed by <see cref="Models.MonitorMode"/>'s ordinal.</summary>
@@ -1509,8 +1509,8 @@ namespace Anvil.ViewModels
 
 		// ===== Distance units =============================================================================
 		// The unit every GROUND-DISTANCE readout is shown in. It lives on the coordinator rather than on
-		// RadarViewModel because it is an app-wide display preference, not a radar one — the ruler is simply
-		// its first consumer. ⚠️ It is also pushed INTO the page (which formats the ruler's chip and tick
+		// RadarViewModel because it is an app-wide display preference, not a radar one - the ruler is simply
+		// its first consumer. Important: It is also pushed INTO the page (which formats the ruler's chip and tick
 		// labels itself), so the token crosses the seam verbatim and both sides share one meaning.
 
 		/// <summary>The picker's labels, in <see cref="Models.DistanceUnits.All"/> order.</summary>
@@ -1519,7 +1519,7 @@ namespace Anvil.ViewModels
 		/// <summary>The chosen unit as a <see cref="Models.DistanceUnits"/> token. PERSISTED.</summary>
 		public string DistanceUnits => Models.DistanceUnits.Normalize(_settingsService.Settings.DistanceUnits);
 
-		/// <summary>Two-way for Settings → Units → Distance. Writes the TOKEN, never the index.</summary>
+		/// <summary>Two-way for Settings -> Units -> Distance. Writes the TOKEN, never the index.</summary>
 		public int DistanceUnitIndex
 		{
 			get => Models.DistanceUnits.IndexOf(DistanceUnits);
@@ -1542,7 +1542,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ===== Settings → Units (the rest: clock, zone, speed, height, hail) ==============================
+		// ===== Settings -> Units (the rest: clock, zone, speed, height, hail) ==============================
 		// Each picker writes its TOKEN to AppSettings; the whole set then goes to UnitFormat (which every C# readout
 		// formats through, and whose Changed re-raises the shown texts) and to the page (js/units.js). Presets set
 		// several at once through the same setters.
@@ -1564,9 +1564,9 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>
-		/// Settings → General → Units → Unit set (US · Metric · Forecaster · Custom). PERSISTED as a token. A PRESET writes its
+		/// Settings -> General -> Units -> Unit set (US, Metric, Forecaster, Custom). PERSISTED as a token. A PRESET writes its
 		/// whole set through and LOCKS the pickers (<see cref="AreUnitsCustom"/>); Custom frees them and brings back the last
-		/// custom picks. ⚠️ Leaving Custom SAVES the custom picks first (AppSettings.Custom…) — that is the only time they are
+		/// custom picks. Important: Leaving Custom SAVES the custom picks first (AppSettings.Custom...) - that is the only time they are
 		/// written, because while Custom is chosen the live unit properties ARE the custom picks.
 		/// </summary>
 		public int UnitSetIndex
@@ -1666,7 +1666,7 @@ namespace Anvil.ViewModels
 			set => SetUnit(UnitChoices.Coords, value, s => s.CoordinateFormat, (s, t) => s.CoordinateFormat = t);
 		}
 
-		/// <summary>The hint beside each picker: what that unit LOOKS like with the current pick — the result only, no words
+		/// <summary>The hint beside each picker: what that unit LOOKS like with the current pick - the result only, no words
 		/// (the buttons carry the names).</summary>
 		public string ClockSample => UnitFormat.Clock(SampleTime);
 		public string TimeZoneSample => UnitFormat.Clock(SampleTime) + (UnitFormat.Current.IsUtc ? string.Empty : " " + LocalZoneAbbreviation());
@@ -1681,7 +1681,7 @@ namespace Anvil.ViewModels
 		private static DateTimeOffset SampleTime =>
 			new DateTimeOffset(DateTime.Today.AddHours(17).AddMinutes(4), TimeZoneInfo.Local.GetUtcOffset(DateTime.Today.AddHours(17)));
 
-		// "CST" from "Central Standard Time" (Windows has no abbreviations); a name that isn't words → its initials anyway.
+		// "CST" from "Central Standard Time" (Windows has no abbreviations); a name that isn't words -> its initials anyway.
 		private static string LocalZoneAbbreviation()
 		{
 			var zone = TimeZoneInfo.Local;
@@ -1743,7 +1743,7 @@ namespace Anvil.ViewModels
 
 		/// <summary>
 		/// Which tab the Settings window shows, as an index into its strip (see <see cref="SettingsTab"/>).
-		/// PERSISTED, and CLAMPED on the way in — the stored value can name a tab this build does not have
+		/// PERSISTED, and CLAMPED on the way in - the stored value can name a tab this build does not have
 		/// (quit Debug on the dev tab, run Release), and an out-of-range index would select nothing at all.
 		/// </summary>
 		public int SettingsTabIndex
@@ -1752,8 +1752,8 @@ namespace Anvil.ViewModels
 			set
 			{
 				// RETIRED PAGES keep their enum slot (the ordinal is the saved index) but are hidden in the rail; a saved or
-				// targeted one opens the page that absorbed it (all 2026-11-16): Edges → Appearance (= the Map slot);
-				// Units + Window Mode → General (= the Startup slot).
+				// targeted one opens the page that absorbed it (all 2026-11-16): Edges -> Appearance (= the Map slot);
+				// Units + Window Mode -> General (= the Startup slot).
 				if (value == (int)SettingsTab.Edges) value = (int)SettingsTab.Map;
 				if (value is (int)SettingsTab.Units or (int)SettingsTab.WindowMode) value = (int)SettingsTab.Startup;
 			if (value == (int)SettingsTab.RadarConsole) value = (int)SettingsTab.Radar; // merged into Radar (2026-11-16)
@@ -1775,12 +1775,12 @@ namespace Anvil.ViewModels
 			IsSettingsWindowOpen = true;
 		}
 
-		// (The Settings MAP PREVIEW — a second small map page beside the Map and Range Ring tabs — was REMOVED 2026-11-16,
+		// (The Settings MAP PREVIEW - a second small map page beside the Map and Range Ring tabs - was REMOVED 2026-11-16,
 		// the user's call: changes are shown on the main map instead. Its IMapService mirror went with it.)
 
-		// ----- Settings → Startup: what Anvil opens on (read once, by RestoreTemporalSession at map-ready) -----
+		// ----- Settings -> Startup: what Anvil opens on (read once, by RestoreTemporalSession at map-ready) -----
 
-		/// <summary>"Pick up where I left off" — the last session's modes + windows. PERSISTED, default on.</summary>
+		/// <summary>"Pick up where I left off" - the last session's modes + windows. PERSISTED, default on.</summary>
 		public bool StartupResume
 		{
 			get => _settingsService.Settings.StartupResume;
@@ -1793,7 +1793,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>"Start in…" — the inverse of <see cref="StartupResume"/>, for the second radio button.</summary>
+		/// <summary>"Start in..." - the inverse of <see cref="StartupResume"/>, for the second radio button.</summary>
 		public bool StartupFixed
 		{
 			get => !StartupResume;
@@ -1816,11 +1816,11 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ── Settings → General's DEFAULT column. Read from the SAME defaults a fresh AppSettings starts with (and that
-		//    ResetUnits writes), so the column can't drift from what a reset — or a first run — actually gives you. ──
+		// -- Settings -> General's DEFAULT column. Read from the SAME defaults a fresh AppSettings starts with (and that
+		//    ResetUnits writes), so the column can't drift from what a reset - or a first run - actually gives you. --
 		private static readonly AppSettings FreshSettings = new();
 
-		/// <summary>Open in full screen (Settings → General → Startup). PERSISTED, default off; read ONCE at launch by
+		/// <summary>Open in full screen (Settings -> General -> Startup). PERSISTED, default off; read ONCE at launch by
 		/// MainWindow (full screen itself is never saved).</summary>
 		public bool StartInFullScreen
 		{
@@ -1833,7 +1833,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>Startup's Restore defaults: a fresh install's start — and NO home site (the user's call: a reset clears it).</summary>
+		/// <summary>Startup's Restore defaults: a fresh install's start - and NO home site (the user's call: a reset clears it).</summary>
 		public void ResetStartup()
 		{
 			StartupResume = FreshSettings.StartupResume;
@@ -1847,7 +1847,7 @@ namespace Anvil.ViewModels
 		/// <summary>Startup's "Show map setup at launch" DEFAULT (moved from the Basemap page, 2026-11-16).</summary>
 		public string DefaultShowMapSetupText => FreshSettings.ShowBasemapSetupAtLaunch ? "On" : "Off";
 
-		/// <summary>Window's Restore defaults: single monitor (the only mode built, so today a no-op — the button is greyed).</summary>
+		/// <summary>Window's Restore defaults: single monitor (the only mode built, so today a no-op - the button is greyed).</summary>
 		public void ResetWindow() => MonitorModeIndex = (int)MonitorMode.Single;
 
 		/// <summary>"Reset all General settings": every section's Restore defaults at once (asked first, by the page).</summary>
@@ -1878,9 +1878,9 @@ namespace Anvil.ViewModels
 		public string DefaultHailText => UnitChoices.Hail.Labels[UnitChoices.Hail.IndexOf(UnitSet.Default.Hail)];
 		public string DefaultMonitorModeText => MonitorModeLabels[0];
 
-		// ── Settings → Radar (Radar + Radar Console merged, 2026-11-16): each section's Restore defaults + the DEFAULT column.
-		//    ⚠️ Lives HERE, not on RadarViewModel: the live-polling members there are the sealed engine's live-poll code, so
-		//    this only CALLS their public setters. Defaults = a fresh AppSettings (the same values a first run gets). ──
+		// -- Settings -> Radar (Radar + Radar Console merged, 2026-11-16): each section's Restore defaults + the DEFAULT column.
+		//    Important: Lives HERE, not on RadarViewModel: the live-polling members there are the sealed engine's live-poll code, so
+		//    this only CALLS their public setters. Defaults = a fresh AppSettings (the same values a first run gets). --
 
 		/// <summary>Live polling's Restore defaults: regime-aware, 30 s fixed interval.</summary>
 		public void ResetLivePolling()
@@ -1913,8 +1913,8 @@ namespace Anvil.ViewModels
 			Radar.HatchLook.RestoreDefaults();
 		}
 
-		// ── Settings → Rings & Ruler (was Radar Range Ring, 2026-11-16). The ring cards reset through RangeRings; the ruler's
-		//    anchor lives on RadarViewModel's overlays (not engine), so its card's reset is here. ──
+		// -- Settings -> Rings & Ruler (was Radar Range Ring, 2026-11-16). The ring cards reset through RangeRings; the ruler's
+		//    anchor lives on RadarViewModel's overlays (not engine), so its card's reset is here. --
 
 		/// <summary>Ruler card's Restore defaults: from the radar site, the shipped knob size.</summary>
 		public void ResetRuler()
@@ -1950,8 +1950,8 @@ namespace Anvil.ViewModels
 		public string DefaultHatchOpacityText => $"{HatchScrubberLook.DefaultOpacity:0}%";
 
 		/// <summary>Refresh whatever the current tab shows live. Called when the window opens AND when the tab
-		/// changes, because either one can be the moment a live readout first becomes visible. ⚠️ Keep this
-		/// cheap and tab-scoped — it runs on every tab click.</summary>
+		/// changes, because either one can be the moment a live readout first becomes visible. Important: Keep this
+		/// cheap and tab-scoped - it runs on every tab click.</summary>
 		private void RefreshForSettingsTab()
 		{
 			if (!_isSettingsWindowOpen) return;
@@ -1966,20 +1966,20 @@ namespace Anvil.ViewModels
 
 		/// <summary>
 		/// The app's look (Services/Theme): the theme CHOICE, the DRAWN theme, Windows' light or dark and the backdrop.
-		/// Settings → Appearance binds its Theme and Backdrop pickers here; the view feeds Windows' mode into it.
+		/// Settings -> Appearance binds its Theme and Backdrop pickers here; the view feeds Windows' mode into it.
 		/// </summary>
 		public IThemeService Theme { get; }
 
-		/// <summary>Settings → Appearance's DEFAULT column: a fresh install follows Windows.</summary>
+		/// <summary>Settings -> Appearance's DEFAULT column: a fresh install follows Windows.</summary>
 		public string DefaultThemeName => "System";
 
-		/// <summary>Settings → Appearance's DEFAULT column for Basemap: no fixed map — it follows the theme.</summary>
+		/// <summary>Settings -> Appearance's DEFAULT column for Basemap: no fixed map - it follows the theme.</summary>
 		public string DefaultBasemapText => "The theme's";
 
-		/// <summary>Settings → Appearance's DEFAULT column for Backdrop.</summary>
+		/// <summary>Settings -> Appearance's DEFAULT column for Backdrop.</summary>
 		public string DefaultBackdropName => BackdropChoice.None.DisplayName;
 
-		/// <summary>Settings → Appearance's DEFAULT column for Water tint.</summary>
+		/// <summary>Settings -> Appearance's DEFAULT column for Water tint.</summary>
 		public string DefaultWaterTintText => $"{ThemeService.DefaultWaterTint}%";
 
 		/// <summary>Theme's Restore defaults: System, the basemap back to following the theme, no backdrop and the default
@@ -1990,7 +1990,7 @@ namespace Anvil.ViewModels
 			Theme.RestoreDefaults();   // a NEW choice brings the drawn theme's own basemap (OnDrawnThemeChanged)
 			if (wasSystem)
 			{
-				// Already System, so no new choice: only a Basemap override can differ — put it back to the theme's own.
+				// Already System, so no new choice: only a Basemap override can differ - put it back to the theme's own.
 				SelectedStyle = AvailableStyles.FirstOrDefault(s => s.Id == SelectedTheme?.MapStyleId) ?? _selectedStyle;
 			}
 		}
@@ -2003,15 +2003,15 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>
-		/// The DRAWN visual identity — the chrome palette and the basemap under it (<see cref="IThemeService.DrawnTheme"/>).
+		/// The DRAWN visual identity - the chrome palette and the basemap under it (<see cref="IThemeService.DrawnTheme"/>).
 		/// The view watches this to set the WinUI palette everything else derives from (see MainWindow).
 		/// </summary>
 		/// <remarks>
 		/// Setting it means "choose this fixed theme" (<see cref="IThemeService.ChooseFixed"/>), which is what gets saved.
-		/// ⚠️ <see cref="OnDrawnThemeChanged"/> DELIBERATELY BYPASSES <see cref="SelectedStyle"/>'s SETTER. A theme owns its
+		/// Important: <see cref="OnDrawnThemeChanged"/> DELIBERATELY BYPASSES <see cref="SelectedStyle"/>'s SETTER. A theme owns its
 		/// basemap, so the field is assigned directly and the style is pushed as part of ONE
 		/// <c>ApplyThemeAsync</c> call rather than a second, independent style push.
-		/// ⚠️ Pre-ready changes are not pushed; <see cref="OnMapsReadyAsync"/> replays the current pair.
+		/// Important: Pre-ready changes are not pushed; <see cref="OnMapsReadyAsync"/> replays the current pair.
 		/// </remarks>
 		public AppTheme SelectedTheme
 		{
@@ -2038,7 +2038,7 @@ namespace Anvil.ViewModels
 			var styleChanged = !ReferenceEquals(_selectedStyle, style);
 			if (styleChanged)
 			{
-				_selectedStyle = style;         // ⚠️ field, not the property — see SelectedTheme's remarks
+				_selectedStyle = style;         // Important: field, not the property - see SelectedTheme's remarks
 				OnPropertyChanged(nameof(SelectedStyle));
 			}
 			if (themeChanged) { OnPropertyChanged(nameof(SelectedTheme)); }
@@ -2111,26 +2111,26 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ── Basemap TILE SOURCE (offline PMTiles vs online tiles) ──────────────────────────────────
+		// -- Basemap TILE SOURCE (offline PMTiles vs online tiles) ----------------------------------
 		// Orthogonal to SelectedStyle, and deliberately so: the bundled styles are Protomaps-SCHEMA
 		// styles whose only tie to the offline file is one source url, so every style renders identically
 		// against either source. That is why this is a source switch rather than a second set of styles.
 		// Offline is the DEFAULT and the fallback: an online config that can't work (no API key) is
 		// ignored rather than obeyed, so the map is never left blank.
 
-		// ── The OFFLINE half of the source pair: which folder holds the ~29 GB PMTiles archive. ──────
-		// ⚠️ Changing it needs a RESTART and that is not a papercut we can design away: the mapdata host is
+		// -- The OFFLINE half of the source pair: which folder holds the ~29 GB PMTiles archive. ------
+		// Important: Changing it needs a RESTART and that is not a papercut we can design away: the mapdata host is
 		// mapped once, in MainWindow's WebView bootstrap, before any page loads. So this pair is
 		// "folder + status + a line telling you to restart", not a live switch like the online URL beside it.
-		// ⚠️ This replaced Dialogs/SettingsDialog, a ContentDialog that did the same job and that NOTHING
-		// opened — its caller was lost in a UI rewrite, which left Desktop placement the only way to load a
+		// Important: This replaced Dialogs/SettingsDialog, a ContentDialog that did the same job and that NOTHING
+		// opened - its caller was lost in a UI rewrite, which left Desktop placement the only way to load a
 		// basemap and made a missing file look like a broken build. Keep the control HERE, in one place:
 		// the dialog was deleted rather than kept alongside, so the two can never drift.
 
 		/// <summary>The EFFECTIVE basemap folder (the persisted one, else the resolved Desktop default).</summary>
 		public string MapDataFolder => _settingsService.MapDataFolder;
 
-		/// <summary>Whether the basemap archive is actually in <see cref="MapDataFolder"/> — the difference
+		/// <summary>Whether the basemap archive is actually in <see cref="MapDataFolder"/> - the difference
 		/// between "configured" and "working". A missing file draws a dark map with no error, so this line
 		/// is the only place the app admits it.</summary>
 		public string MapDataStatus => _settingsService.MapDataFilePresent()
@@ -2142,8 +2142,8 @@ namespace Anvil.ViewModels
 		public bool IsMapDataFolderDefault =>
 			string.IsNullOrWhiteSpace(_settingsService.Settings.MapDataFolder);
 
-		/// <summary>Points the basemap at <paramref name="folder"/> (persisted immediately; drawn at once — MainWindow
-		/// re-points the map). Ignores a blank path — the picker returns null when the user cancels.</summary>
+		/// <summary>Points the basemap at <paramref name="folder"/> (persisted immediately; drawn at once - MainWindow
+		/// re-points the map). Ignores a blank path - the picker returns null when the user cancels.</summary>
 		public void SetMapDataFolder(string? folder)
 		{
 			if (string.IsNullOrWhiteSpace(folder) || _settingsService.Settings.MapDataFolder == folder)
@@ -2151,7 +2151,7 @@ namespace Anvil.ViewModels
 				return;
 			}
 
-			// Picking a folder here is the older usa_full.pmtiles route — it replaces a map setup choice, never fights it.
+			// Picking a folder here is the older usa_full.pmtiles route - it replaces a map setup choice, never fights it.
 			_settingsService.Settings.BasemapFilePath = "";
 			_settingsService.Settings.MapDataFolder = folder; // auto-persists; OnBasemapSettingChanged raises the rest
 		}
@@ -2191,7 +2191,7 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>
-		/// Where online tiles come from — a Protomaps-schema TileJSON endpoint, a <c>{z}/{x}/{y}</c>
+		/// Where online tiles come from - a Protomaps-schema TileJSON endpoint, a <c>{z}/{x}/{y}</c>
 		/// template, or a remote <c>pmtiles://</c> archive. Persisted; defaults to the Protomaps API URL,
 		/// which needs an API key appended before it can be used.
 		/// </summary>
@@ -2207,7 +2207,7 @@ namespace Anvil.ViewModels
 
 		/// <summary>
 		/// Whether <see cref="OnlineTilesUrl"/> is usable. The Protomaps default ships WITHOUT a key (we
-		/// can't supply one), and a keyless URL renders nothing — so a bare <c>key=</c> reads as
+		/// can't supply one), and a keyless URL renders nothing - so a bare <c>key=</c> reads as
 		/// not-yet-configured rather than being pushed to the map and blanking it.
 		/// </summary>
 		public bool CanUseOnlineTiles => OnlineTileUrls.IsUsable(OnlineTilesUrl);
@@ -2216,7 +2216,7 @@ namespace Anvil.ViewModels
 		/// view host to frame the launch page on the right source, and by <see cref="PushTileSource"/>.</summary>
 		public bool IsOnlineTilesActive => UseOnlineTiles && CanUseOnlineTiles;
 
-		/// <summary>One-line readout under the tile-source controls — which source is actually in use, and
+		/// <summary>One-line readout under the tile-source controls - which source is actually in use, and
 		/// why, when the selection and the effective source disagree.</summary>
 		public string TileSourceStatus =>
 			!UseOnlineTiles ? "Offline — the bundled PMTiles basemap. No network needed." :
@@ -2225,7 +2225,7 @@ namespace Anvil.ViewModels
 
 		// Push the effective source to the page. Pre-ready changes need no push: the page is launched with
 		// the source in its URL (MainWindow.BuildMapUrl), so it builds the first map on the right one
-		// instead of flipping — and re-applying here would cost a needless setStyle + overlay re-add.
+		// instead of flipping - and re-applying here would cost a needless setStyle + overlay re-add.
 		private void PushTileSource()
 		{
 			if (_isMapReady)
@@ -2246,14 +2246,14 @@ namespace Anvil.ViewModels
 
 			// The page loaded the selected THEME and style via its URL, so the first paint is already
 			// right; this replays a change made in the gap before the map was ready (idempotent when
-			// unchanged). ⚠️ One call, not a theme push AND a style push — ApplyThemeAsync carries both,
+			// unchanged). Important: One call, not a theme push AND a style push - ApplyThemeAsync carries both,
 			// in the order the page needs them. See SelectedTheme.
 			if (_selectedStyle is not null)
 			{
 				await _mapService.ApplyThemeAsync(SelectedTheme, _selectedStyle);
 			}
 
-			// The page formats its own distance readouts, and defaults to kilometres — push the persisted
+			// The page formats its own distance readouts, and defaults to kilometres - push the persisted
 			// unit before any subsystem can draw one, or a user who chose miles sees km until they touch it.
 			await _mapService.SetDistanceUnitsAsync(DistanceUnits);
 			await _mapService.SetDisplayUnitsAsync(UnitFormat.Current);
@@ -2266,8 +2266,8 @@ namespace Anvil.ViewModels
 
 			// Hand off subsystem startup: outlook (startup overlay + progress), watches (source + toggle),
 			// and radar (site markers, offline-status loop, radar progress bar). Markers has no startup
-			// work — just flip its readiness so user-driven locate/marker pushes are allowed.
-			// ⚠️ Every step is AWAITED IN ORDER, and the temporal panes + the home radar come only after the last — so a
+			// work - just flip its readiness so user-driven locate/marker pushes are allowed.
+			// Important: Every step is AWAITED IN ORDER, and the temporal panes + the home radar come only after the last - so a
 			// step must never wait on the NETWORK (fire its fetch detached). A storm-report fetch here held launches for up to
 			// 22.8 s (2026-10-10). Each step is TIMED, and the slow ones are named in the log ("Map-ready startup").
 			Markers.SetMapReady();
@@ -2294,12 +2294,12 @@ namespace Anvil.ViewModels
 			await Step("short range", ShortRange.OnMapsReadyAsync); // no network here: a frame waits for the run check
 			await Step("isolation", StateIso.OnMapsReadyAsync);
 			await Step("basemap", Basemap.OnMapsReadyAsync); // after isolation, so a hidden map repaints the mask blank
-			RadarNws.Start(); // the launch NWS status check — fire-and-forget, it touches no map
+			RadarNws.Start(); // the launch NWS status check - fire-and-forget, it touches no map
 			// The modes that were on last run. BEFORE the home-site launch: a restored PastCast means "replay", and
-			// SiteFavorites skips starting a live loop in that case. Their PANES are held — ShowLaunchPanesAsync, below
+			// SiteFavorites skips starting a live loop in that case. Their PANES are held - ShowLaunchPanesAsync, below
 			// (LAUNCH WINDOWS).
 			await Step("temporal session", () => { RestoreTemporalSession(deferPanes: true); return Task.CompletedTask; });
-			// ⚠️ AFTER the restore: a restored PastCast runs no site check, and started before it, the live pass showed in
+			// Important: AFTER the restore: a restored PastCast runs no site check, and started before it, the live pass showed in
 			// the bar for a moment before PastCast came back (RadarViewModel.StartSiteChecks).
 			Radar.StartSiteChecks();
 			_startupLog.LogInformation("Map-ready startup: {Ms} ms to the home site{Slow} (debugger {Debugger})", clock.ElapsedMilliseconds,
@@ -2316,28 +2316,28 @@ namespace Anvil.ViewModels
 
 		/// <summary>
 		/// Called by the view from the main window's Closed: stops every app-lifetime background loop the
-		/// subsystems own. The mirror of <see cref="OnMapsReadyAsync"/> — that one hands out startup, this
-		/// one takes it back — and the fan-out list is the same one, so a subsystem added to that method
+		/// subsystems own. The mirror of <see cref="OnMapsReadyAsync"/> - that one hands out startup, this
+		/// one takes it back - and the fan-out list is the same one, so a subsystem added to that method
 		/// should be added here too.
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ WHY THIS EXISTS. These loops (SPC refreshes, the two 1 s progress ticks, the 10-min site-status
+		/// Important: WHY THIS EXISTS. These loops (SPC refreshes, the two 1 s progress ticks, the 10-min site-status
 		/// sweep) were started and never stopped: they were awaited from the UI thread, so their
 		/// continuations resume on the window's DispatcherQueue, and every one of them ends in
 		/// OnPropertyChanged or a map push. After Closed that is a notification into a XAML tree being torn
 		/// down and a script call into a dead WebView. MainWindow already carries a scar from the same
-		/// family — see its _isClosed latch, which exists because a teardown layout pass reached the native
+		/// family - see its _isClosed latch, which exists because a teardown layout pass reached the native
 		/// window after it was gone.
-		/// ⚠️ HOUSEKEEPING, NOT A CRASH FIX — do not cite it as one. It was written while chasing the
+		/// Important: HOUSEKEEPING, NOT A CRASH FIX - do not cite it as one. It was written while chasing the
 		/// debugger-only shutdown dialog, which turned out to be Visual Studio's XAML tooling and nothing of
 		/// ours (see the gotcha in CLAUDE.md). The process exits seconds later either way, so what this buys
 		/// is a clean teardown, not a fixed symptom.
-		/// ⚠️ Cancellation lands at loop BOUNDARIES: a cycle already in flight finishes. It cannot start
+		/// Important: Cancellation lands at loop BOUNDARIES: a cycle already in flight finishes. It cannot start
 		/// another one.
 		/// </remarks>
 		public void Shutdown()
 		{
-			_shuttingDown = true; // from here on, nothing that switches off is a user choice — see Temporal SESSION
+			_shuttingDown = true; // from here on, nothing that switches off is a user choice - see Temporal SESSION
 
 			Radar.Shutdown();
 			Outlook.Shutdown();

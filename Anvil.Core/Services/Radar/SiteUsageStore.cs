@@ -10,14 +10,14 @@ namespace Anvil.Services
 {
 	/// <summary>
 	/// The per-site usage record (<see cref="SiteUsage"/>) behind the Radar Atlas's "Your use" strip, persisted
-	/// to <c>%LocalAppData%\Anvil\Usage\site-usage.json</c>. A plain store: it counts what it is told —
+	/// to <c>%LocalAppData%\Anvil\Usage\site-usage.json</c>. A plain store: it counts what it is told -
 	/// deciding WHEN a load or a stretch of site load time happened is <c>SiteUsageTracker</c>'s job.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ NOT in <c>AppSettings</c>: this is data that grows with every site you touch, not a preference, and
+	/// Important: NOT in <c>AppSettings</c>: this is data that grows with every site you touch, not a preference, and
 	/// "Reset settings" must not wipe it (nor Clear usage wipe your settings).
-	/// ⚠️ Writes are rare (a load, a selection change, a clear, shutdown) so each one saves immediately, via a
-	/// unique temp file + move — same reasoning as <c>SavedEventLibrary</c>: a crash mid-write must leave the
+	/// Important: Writes are rare (a load, a selection change, a clear, shutdown) so each one saves immediately, via a
+	/// unique temp file + move - same reasoning as <c>SavedEventLibrary</c>: a crash mid-write must leave the
 	/// previous file intact. UI-thread only, like its one caller.
 	/// </remarks>
 	public sealed class SiteUsageStore
@@ -29,7 +29,7 @@ namespace Anvil.Services
 		private readonly Dictionary<string, SiteUsage> _sites;
 
 		/// <param name="logger">Injected by the container (Serilog-backed).</param>
-		/// <param name="directory">TESTS ONLY — where the file lives. Null (the DI default) uses
+		/// <param name="directory">TESTS ONLY - where the file lives. Null (the DI default) uses
 		/// <c>%LocalAppData%\Anvil\Usage</c>.</param>
 		public SiteUsageStore(ILogger<SiteUsageStore> logger, string? directory = null)
 		{
@@ -41,12 +41,12 @@ namespace Anvil.Services
 			_sites = Load();
 			// What this launch found. Kept permanently: a launch once found NO file after a session that had
 			// saved, and nothing logged why. This line plus the "saved" lines show whether a session's writes
-			// reach the next launch — a handful of lines per session.
+			// reach the next launch - a handful of lines per session.
 			_logger.LogInformation("SiteUsageStore loaded {Count} site(s) from {Path} (exists={Exists})",
 				_sites.Count, _filePath, File.Exists(_filePath));
 		}
 
-		/// <summary>Raised after any change, with the site ICAO — or null when EVERY site changed (clear all).</summary>
+		/// <summary>Raised after any change, with the site ICAO - or null when EVERY site changed (clear all).</summary>
 		public event EventHandler<string?>? Changed;
 
 		/// <summary>This site's record, or null if it has never been loaded.</summary>
@@ -113,7 +113,7 @@ namespace Anvil.Services
 			Changed?.Invoke(this, siteId);
 		}
 
-		// ── persistence ──
+		// -- persistence --
 
 		private Dictionary<string, SiteUsage> Load()
 		{
@@ -124,8 +124,8 @@ namespace Anvil.Services
 				var loaded = JsonSerializer.Deserialize<Dictionary<string, SiteUsage>>(File.ReadAllText(_filePath));
 				if (loaded is null) return empty;
 
-				// The first build kept ONE unsplit total. Fold it into NowCast — PastCast couldn't be timed apart
-				// then — and drop it, so the next save writes only the split form.
+				// The first build kept ONE unsplit total. Fold it into NowCast - PastCast couldn't be timed apart
+				// then - and drop it, so the next save writes only the split form.
 				foreach (var u in loaded.Values)
 				{
 					if (u.SecondsLoaded is { } legacy)
@@ -138,7 +138,7 @@ namespace Anvil.Services
 			}
 			catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
 			{
-				// Usage stats are a nicety — a bad file costs the history, never a launch.
+				// Usage stats are a nicety - a bad file costs the history, never a launch.
 				_logger.LogWarning(ex, "Site usage file unreadable; starting empty.");
 				return empty;
 			}
@@ -154,7 +154,7 @@ namespace Anvil.Services
 				var temp = $"{_filePath}.{Environment.ProcessId}-{Guid.NewGuid():N}.tmp";
 				File.WriteAllText(temp, json);
 				File.Move(temp, _filePath, overwrite: true);
-				// Read the file straight back — if the move didn't land where the next launch will look, this says
+				// Read the file straight back - if the move didn't land where the next launch will look, this says
 				// so now instead of as missing stats later. Saves are rare (a load, a 5-min checkpoint, a clear,
 				// close), so the check and the line cost nothing that matters.
 				var onDisk = File.Exists(_filePath) ? new FileInfo(_filePath).Length : -1;
@@ -165,7 +165,7 @@ namespace Anvil.Services
 			{
 				// Catch-all ON PURPOSE: Save runs inside the SelectedRadarOption setter and the window's Closed
 				// handler, where anything that escaped would vanish without a trace. Usage stats are never worth
-				// breaking either — log and move on.
+				// breaking either - log and move on.
 				_logger.LogWarning(ex, "Failed to save site usage.");
 			}
 		}

@@ -33,8 +33,8 @@ namespace Anvil.Tests
 			Level2Format.ReadRdaBuildFromMetadata(new List<(byte[] block, int elev)> { (block, 0) });
 
 		[Theory]
-		[InlineData(132, 13.2)]   // old ×10 encoding
-		[InlineData(1320, 13.2)]  // newer ×100 encoding
+		[InlineData(132, 13.2)]   // old x10 encoding
+		[InlineData(1320, 13.2)]  // newer x100 encoding
 		[InlineData(140, 14.0)]
 		[InlineData(1400, 14.0)]
 		[InlineData(2210, 22.1)]
@@ -64,8 +64,8 @@ namespace Anvil.Tests
 		[InlineData(212, 2, true, 0, "VCP 212 · precip · SAILS ×1 · 0.5°×2")]
 		[InlineData(212, 3, true, 0, "VCP 212 · precip · MESO-SAILS ×2 · 0.5°×3")]
 		[InlineData(212, 4, true, 0, "VCP 212 · precip · MESO-SAILS ×3 · 0.5°×4")]
-		[InlineData(35, 2, true, 0, "VCP 35 · clear-air · SAILS ×1 · 0.5°×2")]      // clear-air runs SAILS ×1 too
-		[InlineData(212, 2, true, 3, "VCP 212 · precip · MRLE ×3 · 0.5°×2")]        // MRLE repeats 0.5° once — NOT SAILS ×1
+		[InlineData(35, 2, true, 0, "VCP 35 · clear-air · SAILS ×1 · 0.5°×2")]      // clear-air runs SAILS x1 too
+		[InlineData(212, 2, true, 3, "VCP 212 · precip · MRLE ×3 · 0.5°×2")]        // MRLE repeats 0.5 deg once - NOT SAILS x1
 		[InlineData(212, 2, true, 4, "VCP 212 · precip · MRLE ×4 · 0.5°×2")]
 		[InlineData(80, 1, false, 0, "VCP 80 · TDWR hazardous · 0.5°×1")]          // TDWR never gets rescan words
 		public void DescribeModeNamesTheRescanScheme(int vcp, int sweeps, bool? existed, int mrle, string expected) =>
@@ -96,7 +96,7 @@ namespace Anvil.Tests
 		[InlineData(0x5003, 0)]
 		[InlineData(0x0803, 0)]
 		[InlineData(0x0000, 0)]
-		[InlineData(0x0071, 0)] // MRLE + SAILS together can't happen — a misread, not a scheme
+		[InlineData(0x0071, 0)] // MRLE + SAILS together can't happen - a misread, not a scheme
 		[InlineData(0x0010, 0)] // MRLE with no tilt count
 		public void ReadsMrleTiltsFromTheSupplementalWord(int word, int expected) =>
 			Assert.Equal(expected, Level2Format.ReadMrleTiltsFromMetadata(

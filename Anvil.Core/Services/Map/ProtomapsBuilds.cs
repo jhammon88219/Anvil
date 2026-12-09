@@ -9,7 +9,7 @@ namespace Anvil.Services
 {
 	/// <summary>
 	/// Where Protomaps' daily planet builds are: the build list (<see cref="BuildListUrl"/>, a JSON array of
-	/// <c>{ "key": "yyyyMMdd.pmtiles", "size": … }</c>) and the files themselves under <see cref="BuildsBaseUrl"/>.
+	/// <c>{ "key": "yyyyMMdd.pmtiles", "size": ... }</c>) and the files themselves under <see cref="BuildsBaseUrl"/>.
 	/// An offline map is extracted from the NEWEST one.
 	/// </summary>
 	public static class ProtomapsBuilds

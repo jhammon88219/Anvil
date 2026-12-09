@@ -6,7 +6,7 @@ namespace Anvil.Services
 	/// <summary>
 	/// Every user-configurable, persisted app setting, as ONE observable POCO. This is the entire surface
 	/// you extend to add a setting: declare a typed property with its default inline (via
-	/// <c>SetProperty</c>) and <see cref="SettingsService"/> serializes + loads it automatically — auto-save
+	/// <c>SetProperty</c>) and <see cref="SettingsService"/> serializes + loads it automatically - auto-save
 	/// is wired to <see cref="ObservableObject.PropertyChanged"/>, so there are no keys, no per-setting
 	/// plumbing, and no explicit save calls. Keep every value JSON-serializable (primitives, strings, enums,
 	/// simple records/collections).
@@ -28,9 +28,9 @@ namespace Anvil.Services
 		/// <summary>
 		/// The online basemap source offered when <see cref="UseOnlineTiles"/> is on, and the default the
 		/// Map Controls window prefills. Protomaps' hosted API serves the SAME schema the bundled file does,
-		/// so the app's styles render identically against it — but it needs an API key appended (free for
+		/// so the app's styles render identically against it - but it needs an API key appended (free for
 		/// non-commercial use, soft cap 1M tile requests/month). A self-hosted PMTiles archive
-		/// (<c>pmtiles://https://…</c>) or any other Protomaps-schema TileJSON / <c>{z}/{x}/{y}</c> template
+		/// (<c>pmtiles://https://...</c>) or any other Protomaps-schema TileJSON / <c>{z}/{x}/{y}</c> template
 		/// works here too; the page tells the three forms apart (map.js <c>tileSourceFor</c>).
 		/// </summary>
 		public const string DefaultOnlineTilesUrl = "https://api.protomaps.com/tiles/v4.json?key=";
@@ -38,7 +38,7 @@ namespace Anvil.Services
 		private bool _useOnlineTiles;
 		/// <summary>
 		/// Stream the basemap's vector tiles from <see cref="OnlineTilesUrl"/> instead of the bundled
-		/// offline PMTiles file. Default OFF — offline is the point of the app, and this only changes where
+		/// offline PMTiles file. Default OFF - offline is the point of the app, and this only changes where
 		/// the tiles come from, never how they are styled.
 		/// </summary>
 		public bool UseOnlineTiles
@@ -61,10 +61,10 @@ namespace Anvil.Services
 
 		private string _basemapFilePath = "";
 		/// <summary>
-		/// The offline map Anvil draws, as a full path — set by map setup (a finished download, Use, an existing file).
+		/// The offline map Anvil draws, as a full path - set by map setup (a finished download, Use, an existing file).
 		/// Empty = the older rule: <c>usa_full.pmtiles</c> in <see cref="MapDataFolder"/> (or the Desktop guess). Read the
 		/// EFFECTIVE file off <see cref="ISettingsService.MapDataFolder"/> + <see cref="ISettingsService.MapDataFileName"/>.
-		/// Drawn at once — MainWindow re-points the map when it changes.
+		/// Drawn at once - MainWindow re-points the map when it changes.
 		/// </summary>
 		public string BasemapFilePath
 		{
@@ -73,7 +73,7 @@ namespace Anvil.Services
 		}
 
 		private string _basemapSaveFolder = "";
-		/// <summary>Where map setup saves downloads (its Browse…). Empty = <c>%USERPROFILE%\Anvil Maps</c>.</summary>
+		/// <summary>Where map setup saves downloads (its Browse...). Empty = <c>%USERPROFILE%\Anvil Maps</c>.</summary>
 		public string BasemapSaveFolder
 		{
 			get => _basemapSaveFolder;
@@ -81,8 +81,8 @@ namespace Anvil.Services
 		}
 
 		private List<string> _basemapAddedFiles = new();
-		/// <summary>Map files added from elsewhere (Settings → Basemap → Add a map file…, the setup window's existing file):
-		/// listed under Your map files where they sit — never copied.</summary>
+		/// <summary>Map files added from elsewhere (Settings -> Basemap -> Add a map file..., the setup window's existing file):
+		/// listed under Your map files where they sit - never copied.</summary>
 		public List<string> BasemapAddedFiles
 		{
 			get => _basemapAddedFiles;
@@ -100,7 +100,7 @@ namespace Anvil.Services
 
 		private bool _devPretendNoMap;
 		/// <summary>
-		/// DEV-ONLY (Settings → Dev → Map setup window): the next launch behaves like a new user's — map setup shows even
+		/// DEV-ONLY (Settings -> Dev -> Map setup window): the next launch behaves like a new user's - map setup shows even
 		/// though a map exists. Cleared when map setup hands over to Anvil.
 		/// </summary>
 		public bool DevPretendNoMap
@@ -112,8 +112,8 @@ namespace Anvil.Services
 		private bool _showBasemapSetupAtLaunch = true;
 		/// <summary>
 		/// Show the map setup window before Anvil opens while Anvil has no usable map (no offline file found, no keyed
-		/// online source). Default on; the window's "Stop showing this at launch" box turns it off, Settings → Basemap
-		/// → At launch turns it back on.
+		/// online source). Default on; the window's "Stop showing this at launch" box turns it off, Settings -> Basemap
+		/// -> At launch turns it back on.
 		/// </summary>
 		public bool ShowBasemapSetupAtLaunch
 		{
@@ -121,7 +121,7 @@ namespace Anvil.Services
 			set => SetProperty(ref _showBasemapSetupAtLaunch, value);
 		}
 
-		// The three SITE-MARKER toggles on the tools tier (MapControlsStrip), one per network. MAP MARKERS ONLY —
+		// The three SITE-MARKER toggles on the tools tier (MapControlsStrip), one per network. MAP MARKERS ONLY -
 		// the Atlas and the site picker list every network whatever these say.
 		private bool _showNexradSites = true;
 		/// <summary>Show the operational WSR-88D (NEXRAD) site markers. Default on.</summary>
@@ -149,7 +149,7 @@ namespace Anvil.Services
 
 		private string _basemapStyleId = "";
 		/// <summary>
-		/// Settings → Appearance → Basemap: the bundled style drawn under everything when it is NOT the theme's own.
+		/// Settings -> Appearance -> Basemap: the bundled style drawn under everything when it is NOT the theme's own.
 		/// "" (default) = follow the theme. Picking a theme clears it. (Was session-only; persisted since 2026-11-16.)
 		/// </summary>
 		public string BasemapStyleId
@@ -160,7 +160,7 @@ namespace Anvil.Services
 
 		private string _backdropId = "";
 		/// <summary>
-		/// Settings → Appearance → Backdrop: a <see cref="Anvil.Models.BackdropChoice"/> id ("mica", "micaAlt", "acrylic").
+		/// Settings -> Appearance -> Backdrop: a <see cref="Anvil.Models.BackdropChoice"/> id ("mica", "micaAlt", "acrylic").
 		/// "" (default) or an unknown id = None, the solid ground colour.
 		/// </summary>
 		public string BackdropId
@@ -171,7 +171,7 @@ namespace Anvil.Services
 
 		private int _backdropWaterTint = 40;
 		/// <summary>
-		/// Settings → Appearance → Water tint: with a backdrop on, how much of the theme's water color covers it in the
+		/// Settings -> Appearance -> Water tint: with a backdrop on, how much of the theme's water color covers it in the
 		/// ocean and lakes, 0 (clear, only the backdrop) to 100 (solid water). Default 40. Read through
 		/// <see cref="Anvil.Services.IThemeService.WaterTint"/>, which clamps it.
 		/// </summary>
@@ -185,7 +185,7 @@ namespace Anvil.Services
 		/// <summary>
 		/// Ceiling (GB) for the on-disk NEXRAD volume cache, enforced by <see cref="SettingsService"/>'s
 		/// consumer <c>Level2RadarService</c> at startup (oldest-first). User-adjustable in the App Settings
-		/// card's Storage section — the settings service's first real consumer.
+		/// card's Storage section - the settings service's first real consumer.
 		/// </summary>
 		public int RadarCacheMaxGb
 		{
@@ -193,8 +193,8 @@ namespace Anvil.Services
 			set => SetProperty(ref _radarCacheMaxGb, value);
 		}
 
-		// ── Settings → Storage: the radar engine's other three limits, read live by Level2RadarService (user OK'd the
-		//    engine edit 2026-11-15). Were the consts CacheMaxAge / DiagnosticsMaxBytes / DiagnosticsMaxAge. ──
+		// -- Settings -> Storage: the radar engine's other three limits, read live by Level2RadarService (user OK'd the
+		//    engine edit 2026-11-15). Were the consts CacheMaxAge / DiagnosticsMaxBytes / DiagnosticsMaxAge. --
 		private int _radarCacheKeepDays = 5;
 		/// <summary>Radar volumes' Keep for (days): older cached volumes are deleted at launch and by the in-session sweeps.</summary>
 		public int RadarCacheKeepDays
@@ -219,8 +219,8 @@ namespace Anvil.Services
 			set => SetProperty(ref _radarDiagnosticsKeepDays, value);
 		}
 
-		// ── Settings → Storage: weather data (every CachingHttpService folder) + logs, applied by StorageService
-		//    at launch and on change. Choices = Models/Map/StorageLimits. ──
+		// -- Settings -> Storage: weather data (every CachingHttpService folder) + logs, applied by StorageService
+		//    at launch and on change. Choices = Models/Map/StorageLimits. --
 		private int _weatherDataMaxMb = 500;
 		/// <summary>Weather data's Max size (MB): past it, the oldest files go first.</summary>
 		public int WeatherDataMaxMb
@@ -255,7 +255,7 @@ namespace Anvil.Services
 
 		private double? _radarMemoryGb;
 		/// <summary>
-		/// "Radar memory" (Settings → Radar): GB a PastCast loop's decoded geometry may hold, which sizes the loop's frame
+		/// "Radar memory" (Settings -> Radar): GB a PastCast loop's decoded geometry may hold, which sizes the loop's frame
 		/// cap (<see cref="Models.RadarMemoryBudget"/>). NULL = the recommended default (a quarter of RAM), so a RAM
 		/// upgrade moves it; clamped to this PC on read.
 		/// </summary>
@@ -267,9 +267,9 @@ namespace Anvil.Services
 
 		private int _settingsTabIndex;
 		/// <summary>
-		/// Which tab the Settings window reopens on. ⚠️ Persisted as a raw INDEX, so it can outlive the tab
+		/// Which tab the Settings window reopens on. Important: Persisted as a raw INDEX, so it can outlive the tab
 		/// that wrote it: a Debug session can quit on the dev tab (index 4) and a Release build then has no
-		/// such tab. <see cref="ViewModels.MapViewModel.SettingsTabIndex"/> clamps on load — never trust this
+		/// such tab. <see cref="ViewModels.MapViewModel.SettingsTabIndex"/> clamps on load - never trust this
 		/// value against a tab count without clamping first.
 		/// </summary>
 		public int SettingsTabIndex
@@ -291,7 +291,7 @@ namespace Anvil.Services
 		/// <summary>
 		/// The monitor mode (<c>"Single"</c> or <c>"Multi"</c>), from the Settings window's Window Mode tab. A STRING
 		/// rather than an enum so an unrecognized value from a hand-edited or future file parses back to the
-		/// default instead of failing the whole settings load. ⚠️ Multi is not built:
+		/// default instead of failing the whole settings load. Important: Multi is not built:
 		/// <see cref="ViewModels.MapViewModel.MonitorMode"/> resolves any value to Single until it is.
 		/// </summary>
 		public string MonitorMode
@@ -302,7 +302,7 @@ namespace Anvil.Services
 
 		private string _scrubberStyle = "Dots";
 		/// <summary>
-		/// The bar's loop scrubber (Settings → Radar Console): <c>"Classic"</c> (one solid cell per frame) or
+		/// The bar's loop scrubber (Settings -> Radar Console): <c>"Classic"</c> (one solid cell per frame) or
 		/// <c>"Dots"</c> (each frame a block of dots that fill as it loads). A STRING, read through
 		/// <see cref="Models.ScrubberStyles"/>, so an unknown value falls back instead of failing the load.
 		/// </summary>
@@ -312,20 +312,20 @@ namespace Anvil.Services
 			set => SetProperty(ref _scrubberStyle, value);
 		}
 
-		// ── PastCast timeframe (the replay window's pickers) ─────────────────────────────────────────
+		// -- PastCast timeframe (the replay window's pickers) -----------------------------------------
 		// The last timeframe the user chose, so reopening PastCast offers the event they were last
-		// watching instead of the built-in default. These three ARE the defaults now — RadarViewModel
+		// watching instead of the built-in default. These three ARE the defaults now - RadarViewModel
 		// restores from them on construction and writes them back on every picker change.
-		// ⚠️ Stored as VALUES, not as the picker INDICES the view model works in: the year index is
+		// Important: Stored as VALUES, not as the picker INDICES the view model works in: the year index is
 		// 1991-based and the duration index points into a fixed option list, so a persisted index would
 		// silently change meaning if either list ever moved. A calendar day + a local time-of-day + a
 		// window length can't.
 
 		private string _pastCastDate = "2011-05-24";
 		/// <summary>
-		/// The replay window's calendar day as <c>yyyy-MM-dd</c> (a LOCAL calendar date, not an instant —
+		/// The replay window's calendar day as <c>yyyy-MM-dd</c> (a LOCAL calendar date, not an instant -
 		/// see <c>RadarViewModel.LocalMidnight</c>). Default 2011-05-24, a frequently-revisited event.
-		/// ⚠️ A STRING for the same reason <see cref="MonitorMode"/> is one: an unparseable or
+		/// Important: A STRING for the same reason <see cref="MonitorMode"/> is one: an unparseable or
 		/// hand-edited value falls back to the default instead of failing the whole settings load.
 		/// </summary>
 		public string PastCastDate
@@ -337,7 +337,7 @@ namespace Anvil.Services
 		private int _pastCastStartMinutes = 17 * 60;
 		/// <summary>Start time-of-day of the replay window, as minutes past LOCAL midnight (default
 		/// 5:00 PM). Minutes rather than a <c>TimeSpan</c>/<c>DateTime</c> so nothing about a time ZONE or
-		/// a date is smuggled into the value — it is exactly what the TimePicker holds.</summary>
+		/// a date is smuggled into the value - it is exactly what the TimePicker holds.</summary>
 		public int PastCastStartMinutes
 		{
 			get => _pastCastStartMinutes;
@@ -345,7 +345,7 @@ namespace Anvil.Services
 		}
 
 		private int _pastCastDurationMinutes = 120;
-		/// <summary>How long a window the replay loads, in minutes (default 2 hours). ⚠️ The LENGTH, not
+		/// <summary>How long a window the replay loads, in minutes (default 2 hours). Important: The LENGTH, not
 		/// the segmented picker's index: the view model maps it back through its own minutes table, so a
 		/// value that table no longer offers falls back to the default rather than selecting a different
 		/// duration.</summary>
@@ -357,14 +357,14 @@ namespace Anvil.Services
 
 		private string _themeId = "";
 		/// <summary>
-		/// Settings → Appearance → Theme: the user's CHOICE, as a <see cref="Anvil.Models.ThemeChoice"/> id. That is
+		/// Settings -> Appearance -> Theme: the user's CHOICE, as a <see cref="Anvil.Models.ThemeChoice"/> id. That is
 		/// <see cref="Anvil.Models.ThemeChoice.SystemId"/> (follow Windows light or dark, live) or an <see cref="IThemeProvider"/>
 		/// theme id (always that theme). Empty = System, the default since 2026-12-04.
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ This is the CHOICE, never the drawn theme. With System chosen the drawn theme changes with Windows and is
+		/// Important: This is the CHOICE, never the drawn theme. With System chosen the drawn theme changes with Windows and is
 		/// not saved anywhere; saving it here would turn System into a fixed theme on the next launch.
-		/// ⚠️ A STRING, for the same reason <see cref="MonitorMode"/> is: an id this build doesn't have falls back
+		/// Important: A STRING, for the same reason <see cref="MonitorMode"/> is: an id this build doesn't have falls back
 		/// (to System) instead of failing the whole settings load.
 		/// </remarks>
 		public string ThemeId
@@ -377,17 +377,17 @@ namespace Anvil.Services
 		/// <summary>
 		/// What the map's isolation picker was resting on: <c>"None"</c>, <c>"Conus"</c>, or a state NAME
 		/// (matching <c>StateIsolationViewModel.States</c>). Empty or unrecognized = No Isolation, which is
-		/// also the first-run default — the app opens on the whole map and masking is something you ask for.
+		/// also the first-run default - the app opens on the whole map and masking is something you ask for.
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ ONE string holding the resolved PICK, not the view model's three flags
+		/// Important: ONE string holding the resolved PICK, not the view model's three flags
 		/// (<c>IsConusIsolated</c>/<c>IsArmed</c>/<c>SelectedState</c>). Those can't disagree this way: a pair
 		/// of settings could persist "a state is isolated" with no state named. The kinds and the state names
 		/// share one value space safely because no state is called "None" or "Conus".
-		/// ⚠️ "Select to Isolate" (armed, nothing picked) deliberately persists as <c>"None"</c> — arming is a
+		/// Important: "Select to Isolate" (armed, nothing picked) deliberately persists as <c>"None"</c> - arming is a
 		/// pending GESTURE ("now click a state"), and relaunching into hover-armed mode with no mask on screen
 		/// would read as the app having lost the pick rather than as a mode you left running.
-		/// ⚠️ A state NAME rather than an index, for the usual reason (see the PastCast block): the picker's
+		/// Important: A state NAME rather than an index, for the usual reason (see the PastCast block): the picker's
 		/// list is positional and an index would silently name a different place if it ever moved.
 		/// </remarks>
 		public string MapIsolation
@@ -397,11 +397,11 @@ namespace Anvil.Services
 		}
 
 		private bool _mapControlsStripVisible = true;
-		/// <summary>Whether the MapControlsStrip — the notched strip of camera tools straddling the bottom
-		/// bar's pull-tab — is showing. Toggled by the bar's "Map" key. Default ON, so the tools it exists to
+		/// <summary>Whether the MapControlsStrip - the notched strip of camera tools straddling the bottom
+		/// bar's pull-tab - is showing. Toggled by the bar's "Map" key. Default ON, so the tools it exists to
 		/// un-hide are visible on a first run.</summary>
 		/// <remarks>
-		/// ⚠️ It is NOT the same switch as the bar's own pull-tab. Hiding the bar carries the strip DOWN with
+		/// Important: It is NOT the same switch as the bar's own pull-tab. Hiding the bar carries the strip DOWN with
 		/// it and leaves it visible; hiding both is deliberately two gestures, this one first.
 		/// </remarks>
 		public bool MapControlsStripVisible
@@ -410,23 +410,23 @@ namespace Anvil.Services
 			set => SetProperty(ref _mapControlsStripVisible, value);
 		}
 
-		// ── Basemap layers (BasemapViewModel: the tools tier's Map key + its layer flyout) ─────────────────
-		// ⚠️ The Map key's HIDE is deliberately NOT here: launching into a blank map would read as broken, so it
+		// -- Basemap layers (BasemapViewModel: the tools tier's Map key + its layer flyout) -----------------
+		// Important: The Map key's HIDE is deliberately NOT here: launching into a blank map would read as broken, so it
 		// is session-only. The flyout's choices ARE persisted. (BasemapDim went with the dimmer, 2026-10-01; an old
 		// file's key is ignored on load.)
 
 		private List<string> _hiddenBasemapGroups = new();
 		/// <summary>The basemap groups the user unticked (<c>Models.BasemapGroups</c> ids); empty = all drawn.</summary>
-		/// <remarks>⚠️ The UNTICKED set, so a group added later defaults to shown. REPLACE the list, never
-		/// mutate it — see FavoriteSiteIds. A legacy "roads" entry is expanded by BasemapGroups.Normalize.</remarks>
+		/// <remarks>Important: The UNTICKED set, so a group added later defaults to shown. REPLACE the list, never
+		/// mutate it - see FavoriteSiteIds. A legacy "roads" entry is expanded by BasemapGroups.Normalize.</remarks>
 		public List<string> HiddenBasemapGroups
 		{
 			get => _hiddenBasemapGroups;
 			set => SetProperty(ref _hiddenBasemapGroups, value ?? new());
 		}
 
-		// ── Home + favorite radar sites (RadarSiteFavoritesViewModel) ─────────────────────────────────
-		// ⚠️ All stored as ICAO ids ("KTLX"), never list positions — the site list is regenerated and an index
+		// -- Home + favorite radar sites (RadarSiteFavoritesViewModel) ---------------------------------
+		// Important: All stored as ICAO ids ("KTLX"), never list positions - the site list is regenerated and an index
 		// would silently name a different radar.
 
 		private string _homeSiteId = "";
@@ -439,8 +439,8 @@ namespace Anvil.Services
 
 		private List<string> _favoriteSiteIds = new();
 		/// <summary>Favorite radar site ICAOs, in the order they were starred (the flyout's order).</summary>
-		/// <remarks>⚠️ REPLACE the list, never mutate it: auto-save listens to PropertyChanged, which only fires
-		/// when a NEW list is assigned — an Add on the existing one would never reach disk.</remarks>
+		/// <remarks>Important: REPLACE the list, never mutate it: auto-save listens to PropertyChanged, which only fires
+		/// when a NEW list is assigned - an Add on the existing one would never reach disk.</remarks>
 		public List<string> FavoriteSiteIds
 		{
 			get => _favoriteSiteIds;
@@ -448,7 +448,7 @@ namespace Anvil.Services
 		}
 
 		// Only home + favorites show on the map (radar-sites.js `favorites` rule). ONE setting behind TWO switches:
-		// Settings → Radar → Radar site keys and the site picker's footer. Default off.
+		// Settings -> Radar -> Radar site keys and the site picker's footer. Default off.
 		private bool _showOnlyFavoriteSites;
 		/// <summary>Show only the home and favorite radar-site keys on the map (the loaded site always shows).</summary>
 		public bool ShowOnlyFavoriteSites
@@ -457,13 +457,13 @@ namespace Anvil.Services
 			set => SetProperty(ref _showOnlyFavoriteSites, value);
 		}
 
-		// ── Overlay order (the temporal panes' draggable layer sections) ─────────────────────────────
-		// ⚠️ ONE LIST PER WINDOW, by the user's call: Past and Now never run together, so each keeps its own
+		// -- Overlay order (the temporal panes' draggable layer sections) -----------------------------
+		// Important: ONE LIST PER WINDOW, by the user's call: Past and Now never run together, so each keeps its own
 		// stack. Top-first Models.LayerOrder ids; EMPTY = the window's own default (its XAML order).
-		// ⚠️ REPLACE the list, never mutate it — see FavoriteSiteIds.
+		// Important: REPLACE the list, never mutate it - see FavoriteSiteIds.
 
 		private List<string> _nowCastLayerOrder = new();
-		/// <summary>The NowCast window's layer-section order, top first (= top of the map). ⚠️ SHARED with
+		/// <summary>The NowCast window's layer-section order, top first (= top of the map). Important: SHARED with
 		/// ForeCast: Now and Fore draw on one map, so ForeCast's ghost rows edit THIS list too (incl. "outlook").</summary>
 		public List<string> NowCastLayerOrder
 		{
@@ -479,7 +479,7 @@ namespace Anvil.Services
 			set => SetProperty(ref _pastCastLayerOrder, value ?? new());
 		}
 
-		// GHOST ROWS — each window's "show the other mode's layers" checkbox (MapViewModel's GHOST ROWS block).
+		// GHOST ROWS - each window's "show the other mode's layers" checkbox (MapViewModel's GHOST ROWS block).
 		// Default OFF (the user's call, 2026-10-01).
 		private bool _showForeCastGhostRows;
 		/// <summary>The NowCast window's "Show ForeCast ghost rows" box.</summary>
@@ -520,7 +520,7 @@ namespace Anvil.Services
 		}
 
 		// While a site is loaded, hide every other site key (radar-sites.js `focus` rule); click it again to unload.
-		// Settings → Radar → Radar site keys. Default ON.
+		// Settings -> Radar -> Radar site keys. Default ON.
 		private bool _hideOtherSitesWhileLoaded = true;
 		/// <summary>Hide the other radar-site keys while a site is loaded.</summary>
 		public bool HideOtherSitesWhileLoaded
@@ -530,7 +530,7 @@ namespace Anvil.Services
 		}
 
 		// SITE-REVEAL (experimental bolt-on): only the radar sites within a ring round the cursor show on the map.
-		// Settings → Radar → Site reveal. Default off.
+		// Settings -> Radar -> Site reveal. Default off.
 		private bool _revealSitesNearCursor;
 		/// <summary>Show only the radar sites near the cursor (site-reveal.js). Experimental, default off.</summary>
 		public bool RevealSitesNearCursor
@@ -539,11 +539,11 @@ namespace Anvil.Services
 			set => SetProperty(ref _revealSitesNearCursor, value);
 		}
 
-		// ── Temporal-pane choices (ViewModels/Map/TemporalPanePersistence restores + tracks these) ──────
-		// ⚠️ NULLABLE ON PURPOSE: null = "never changed", and the view model keeps ITS OWN default. The
+		// -- Temporal-pane choices (ViewModels/Map/TemporalPanePersistence restores + tracks these) ------
+		// Important: NULLABLE ON PURPOSE: null = "never changed", and the view model keeps ITS OWN default. The
 		// defaults therefore live in exactly one place (the VM field initialisers), and a settings file from
-		// before these existed loads as all-null — no behaviour change until the user touches something.
-		// ⚠️ Outlook products are SpcOutlookType NAMES ("Categorical"), "None" for the off option — never a
+		// before these existed loads as all-null - no behaviour change until the user touches something.
+		// Important: Outlook products are SpcOutlookType NAMES ("Categorical"), "None" for the off option - never a
 		// list index: the product lists cascade with the day, so a position names different products.
 
 		private double? _radarOpacity;
@@ -574,7 +574,7 @@ namespace Anvil.Services
 		private double? _watchesOpacity;
 		public double? WatchesOpacity { get => _watchesOpacity; set => SetProperty(ref _watchesOpacity, value); }
 
-		// ONE set for both windows — NowCast and PastCast share StormReportsViewModel.
+		// ONE set for both windows - NowCast and PastCast share StormReportsViewModel.
 		private bool? _stormReportsShowTornado;
 		public bool? StormReportsShowTornado { get => _stormReportsShowTornado; set => SetProperty(ref _stormReportsShowTornado, value); }
 		private bool? _stormReportsShowWind;
@@ -612,14 +612,14 @@ namespace Anvil.Services
 		public bool? PastWatchesShowSevere { get => _pastWatchesShowSevere; set => SetProperty(ref _pastWatchesShowSevere, value); }
 		private bool? _pastWatchesShowFlood;
 		public bool? PastWatchesShowFlood { get => _pastWatchesShowFlood; set => SetProperty(ref _pastWatchesShowFlood, value); }
-		// Mesoscale discussions (Now + Past share them). ⚠️ Kinds persist as the HIDDEN ids, so a kind added to
+		// Mesoscale discussions (Now + Past share them). Important: Kinds persist as the HIDDEN ids, so a kind added to
 		// DiscussionKinds later is shown by default and needs no new setting.
 		private List<string>? _discussionsHiddenKinds;
 		public List<string>? DiscussionsHiddenKinds { get => _discussionsHiddenKinds; set => SetProperty(ref _discussionsHiddenKinds, value); }
 		private double? _discussionsOpacity;
 		public double? DiscussionsOpacity { get => _discussionsOpacity; set => SetProperty(ref _discussionsOpacity, value); }
 
-		// Tropical (TropicalViewModel): the products UNTICKED (ids "HU.A"…; null = all shown) + the layer's opacity.
+		// Tropical (TropicalViewModel): the products UNTICKED (ids "HU.A"...; null = all shown) + the layer's opacity.
 		private List<string>? _tropicalHiddenKinds;
 		public List<string>? TropicalHiddenKinds { get => _tropicalHiddenKinds; set => SetProperty(ref _tropicalHiddenKinds, value); }
 		private double? _tropicalOpacity;
@@ -662,7 +662,7 @@ namespace Anvil.Services
 		private double? _pastOutlookOpacity;
 		public double? PastOutlookOpacity { get => _pastOutlookOpacity; set => SetProperty(ref _pastOutlookOpacity, value); }
 		private bool? _pastOutlookShown;
-		/// <summary>The section header's show/hide box — separate from the product pick (None = no product).</summary>
+		/// <summary>The section header's show/hide box - separate from the product pick (None = no product).</summary>
 		public bool? PastOutlookShown { get => _pastOutlookShown; set => SetProperty(ref _pastOutlookShown, value); }
 
 		// ForeCast's live outlook.
@@ -683,8 +683,8 @@ namespace Anvil.Services
 		private bool? _foreCastOutlookShown;
 		public bool? ForeCastOutlookShown { get => _foreCastOutlookShown; set => SetProperty(ref _foreCastOutlookShown, value); }
 
-		// ── Temporal SESSION: which modes were on (MapViewModel "Temporal session") ──
-		// ⚠️ Restored at MAP-READY (a mode drives the map), before the home-site launch. Modes default OFF
+		// -- Temporal SESSION: which modes were on (MapViewModel "Temporal session") --
+		// Important: Restored at MAP-READY (a mode drives the map), before the home-site launch. Modes default OFF
 		// (the app has always launched clean), so these are plain bools. A mode's pane always comes back with it.
 		private bool _pastCastOn;
 		public bool PastCastOn { get => _pastCastOn; set => SetProperty(ref _pastCastOn, value); }
@@ -693,7 +693,7 @@ namespace Anvil.Services
 		private bool _foreCastOn;
 		public bool ForeCastOn { get => _foreCastOn; set => SetProperty(ref _foreCastOn, value); }
 
-		// ── A running mode's pane HIDDEN from the top bar's View menu (MapViewModel "The three temporal panes") ──
+		// -- A running mode's pane HIDDEN from the top bar's View menu (MapViewModel "The three temporal panes") --
 		// Only means something while the mode runs: turning a mode ON opens its pane again (clears this).
 		private bool _pastCastPaneHidden;
 		public bool PastCastPaneHidden { get => _pastCastPaneHidden; set => SetProperty(ref _pastCastPaneHidden, value); }
@@ -702,7 +702,7 @@ namespace Anvil.Services
 		private bool _foreCastPaneHidden;
 		public bool ForeCastPaneHidden { get => _foreCastPaneHidden; set => SetProperty(ref _foreCastPaneHidden, value); }
 
-		// A temporal pane MINIMIZED to its key column (the ‹ in its header; 2026-11-21). Independent of the mode and of
+		// A temporal pane MINIMIZED to its key column (the < in its header; 2026-11-21). Independent of the mode and of
 		// hidden: a minimized pane that shows, shows as keys.
 		private bool _pastCastPaneMinimized;
 		public bool PastCastPaneMinimized { get => _pastCastPaneMinimized; set => SetProperty(ref _pastCastPaneMinimized, value); }
@@ -711,29 +711,29 @@ namespace Anvil.Services
 		private bool _foreCastPaneMinimized;
 		public bool ForeCastPaneMinimized { get => _foreCastPaneMinimized; set => SetProperty(ref _foreCastPaneMinimized, value); }
 
-		// ── The TOP BAR (MainWindow's menu bar) and the floating pane selectors (View → Pane selectors) ──
+		// -- The TOP BAR (MainWindow's menu bar) and the floating pane selectors (View -> Pane selectors) --
 		private bool _menuBarVisible = true;
 		public bool MenuBarVisible { get => _menuBarVisible; set => SetProperty(ref _menuBarVisible, value); }
 		private bool _paneSelectorsVisible = true;
 		public bool PaneSelectorsVisible { get => _paneSelectorsVisible; set => SetProperty(ref _paneSelectorsVisible, value); }
-		// View → Radar console: the floating radar console over the tools strip (2026-11-03).
+		// View -> Radar console: the floating radar console over the tools strip (2026-11-03).
 		private bool _radarConsoleVisible = true;
 		public bool RadarConsoleVisible { get => _radarConsoleVisible; set => SetProperty(ref _radarConsoleVisible, value); }
 
 		// (The per-window pin + lock settings are gone: the temporal panes are in-window overlays, 2026-10-29. An older
-		// file's PastWindowOnTop / …Locked keys are simply ignored on load.)
+		// file's PastWindowOnTop / ...Locked keys are simply ignored on load.)
 
 		private Dictionary<string, bool> _sectionExpanded = new();
 		/// <summary>Which temporal-pane sections the user opened or closed, keyed "window/section"
 		/// (e.g. "now/warnings"). A key that is absent = the section's XAML default.</summary>
-		/// <remarks>⚠️ REPLACE the dictionary, never mutate it — see FavoriteSiteIds.</remarks>
+		/// <remarks>Important: REPLACE the dictionary, never mutate it - see FavoriteSiteIds.</remarks>
 		public Dictionary<string, bool> SectionExpanded
 		{
 			get => _sectionExpanded;
 			set => SetProperty(ref _sectionExpanded, value ?? new());
 		}
 
-		// ── EDGE-HATCH (experimental bolt-on): the cross-hatch where the chrome meets the map (Settings → Edges) ──
+		// -- EDGE-HATCH (experimental bolt-on): the cross-hatch where the chrome meets the map (Settings -> Edges) --
 		// Tokens / ranges in Models/Map/EdgeHatch (EdgeHatchStyles, EdgeHatchColors, EdgeHatchSizes); defaults = the
 		// user's picks from the mock-up (2026-10-30).
 		private string _edgeHatchStyle = Models.EdgeHatchStyles.Both;
@@ -744,7 +744,7 @@ namespace Anvil.Services
 		public string EdgeHatchPattern { get => _edgeHatchPattern; set => SetProperty(ref _edgeHatchPattern, value); }
 
 		private string _edgeHatchColor = Models.EdgeHatchColors.Surface;
-		/// <summary>A <c>#RRGGBB</c>, or empty = the surface the band hangs on (old tokens migrate — EdgeHatchColors.Normalize).</summary>
+		/// <summary>A <c>#RRGGBB</c>, or empty = the surface the band hangs on (old tokens migrate - EdgeHatchColors.Normalize).</summary>
 		public string EdgeHatchColor { get => _edgeHatchColor; set => SetProperty(ref _edgeHatchColor, value); }
 
 		private double? _edgeHatchOpacity;
@@ -764,7 +764,7 @@ namespace Anvil.Services
 		/// <summary>Also hatch an open temporal pane's map-side edge.</summary>
 		public bool EdgeHatchOnPanes { get => _edgeHatchOnPanes; set => SetProperty(ref _edgeHatchOnPanes, value); }
 
-		// ── HATCH SCRUBBER look (Settings → Radar Console) — its OWN values, not the edge's. Models/Radar/HatchScrubberLook ──
+		// -- HATCH SCRUBBER look (Settings -> Radar Console) - its OWN values, not the edge's. Models/Radar/HatchScrubberLook --
 		private string _hatchScrubberColor = Models.HatchScrubberLook.Accent;
 		/// <summary>A <c>#RRGGBB</c>, or empty = the accent.</summary>
 		public string HatchScrubberColor { get => _hatchScrubberColor; set => SetProperty(ref _hatchScrubberColor, value); }
@@ -779,7 +779,7 @@ namespace Anvil.Services
 		/// <summary>The lines' opacity, percent (the frame on screen is always full).</summary>
 		public double HatchScrubberOpacity { get => _hatchScrubberOpacity; set => SetProperty(ref _hatchScrubberOpacity, value); }
 
-		// ── Temporal panes' ACTIVITY EXPANDER state (Models.ActivityExpanderStates tokens), one per window ──
+		// -- Temporal panes' ACTIVITY EXPANDER state (Models.ActivityExpanderStates tokens), one per window --
 		private string _nowCastActivity = Models.ActivityExpanderStates.Hidden;
 		/// <summary>The NowCast window's activity expander: hidden / min-up / full / min-down.</summary>
 		public string NowCastActivity
@@ -789,7 +789,7 @@ namespace Anvil.Services
 		}
 
 		private string _pastCastActivity = Models.ActivityExpanderStates.Hidden;
-		/// <summary>The PastCast window's activity expander (no activity yet — kept for when it has some).</summary>
+		/// <summary>The PastCast window's activity expander (no activity yet - kept for when it has some).</summary>
 		public string PastCastActivity
 		{
 			get => _pastCastActivity;
@@ -797,16 +797,16 @@ namespace Anvil.Services
 		}
 
 		private string _foreCastActivity = Models.ActivityExpanderStates.Hidden;
-		/// <summary>The ForeCast window's activity expander (no activity yet — kept for when it has some).</summary>
+		/// <summary>The ForeCast window's activity expander (no activity yet - kept for when it has some).</summary>
 		public string ForeCastActivity
 		{
 			get => _foreCastActivity;
 			set => SetProperty(ref _foreCastActivity, value);
 		}
 
-		// ── Live data (Settings → Live Data; Models.LiveSources, Models.LiveFeedKinds) ──
+		// -- Live data (Settings -> Live Data; Models.LiveSources, Models.LiveFeedKinds) --
 		private string _liveSource = Models.LiveSources.Iem;
-		/// <summary>Where live updates come from: a <c>Models.LiveSources</c> token ("iem" default · "nwws" · "poll").</summary>
+		/// <summary>Where live updates come from: a <c>Models.LiveSources</c> token ("iem" default, "nwws", "poll").</summary>
 		public string LiveSource
 		{
 			get => _liveSource;
@@ -814,7 +814,7 @@ namespace Anvil.Services
 		}
 
 		private string _nwwsUsername = "";
-		/// <summary>The NOAA Weather Wire account name. ⚠️ Its PASSWORD lives in Windows Credential Manager
+		/// <summary>The NOAA Weather Wire account name. Important: Its PASSWORD lives in Windows Credential Manager
 		/// (ICredentialStore), never here.</summary>
 		public string NwwsUsername
 		{
@@ -822,7 +822,7 @@ namespace Anvil.Services
 			set => SetProperty(ref _nwwsUsername, value ?? "");
 		}
 
-		// Each feed's POLLING interval in seconds; null = Models.LiveFeedKinds.DefaultPoll (clamped on read — PollOf).
+		// Each feed's POLLING interval in seconds; null = Models.LiveFeedKinds.DefaultPoll (clamped on read - PollOf).
 		private int? _pollWarningsSeconds;
 		public int? PollWarningsSeconds { get => _pollWarningsSeconds; set => SetProperty(ref _pollWarningsSeconds, value); }
 
@@ -876,9 +876,9 @@ namespace Anvil.Services
 			}
 		}
 
-		// ── Startup (Settings → Startup) ──
+		// -- Startup (Settings -> Startup) --
 		private bool _startupResume = true;
-		/// <summary>Open Anvil on the LAST session's modes (default) — else on <see cref="StartupMode"/>.</summary>
+		/// <summary>Open Anvil on the LAST session's modes (default) - else on <see cref="StartupMode"/>.</summary>
 		public bool StartupResume
 		{
 			get => _startupResume;
@@ -886,7 +886,7 @@ namespace Anvil.Services
 		}
 
 		private string _startupMode = Models.StartupModes.Now;
-		/// <summary>The fixed start ("Start in…"), a <c>Models.StartupModes</c> token. Kept while resume is chosen.</summary>
+		/// <summary>The fixed start ("Start in..."), a <c>Models.StartupModes</c> token. Kept while resume is chosen.</summary>
 		public string StartupMode
 		{
 			get => _startupMode;
@@ -894,7 +894,7 @@ namespace Anvil.Services
 		}
 
 		private bool _loadHomeOnLaunch;
-		/// <summary>Start the home site's live loop when the app opens (Settings → Startup). Default OFF — the
+		/// <summary>Start the home site's live loop when the app opens (Settings -> Startup). Default OFF - the
 		/// app has always launched with no radar, and that stays the first-run behaviour.</summary>
 		public bool LoadHomeOnLaunch
 		{
@@ -903,8 +903,8 @@ namespace Anvil.Services
 		}
 
 		private bool _startInFullScreen;
-		/// <summary>Open Anvil in full screen (Settings → General → Startup). Default OFF. Full screen itself is still never
-		/// saved — this is the one way to start in it (MainWindow.FullScreen.cs).</summary>
+		/// <summary>Open Anvil in full screen (Settings -> General -> Startup). Default OFF. Full screen itself is still never
+		/// saved - this is the one way to start in it (MainWindow.FullScreen.cs).</summary>
 		public bool StartInFullScreen
 		{
 			get => _startInFullScreen;
@@ -912,7 +912,7 @@ namespace Anvil.Services
 		}
 
 		private bool _askBeforeOpeningLinks = true;
-		/// <summary>Ask before a ↗ link opens the browser (Dialogs/LeaveAnvilDialog). Default ON; its "Don't ask again" box
+		/// <summary>Ask before a -> link opens the browser (Dialogs/LeaveAnvilDialog). Default ON; its "Don't ask again" box
 		/// turns it OFF for every link in Anvil.</summary>
 		public bool AskBeforeOpeningLinks
 		{
@@ -922,15 +922,15 @@ namespace Anvil.Services
 
 		private string _distanceUnits = Models.DistanceUnits.Kilometers;
 		/// <summary>
-		/// The unit every GROUND-DISTANCE readout is shown in — the range ruler's chip and the Inspector's
-		/// range — as a <see cref="Models.DistanceUnits"/> token (<c>"km"</c> / <c>"mi"</c> / <c>"nm"</c>).
+		/// The unit every GROUND-DISTANCE readout is shown in - the range ruler's chip and the Inspector's
+		/// range - as a <see cref="Models.DistanceUnits"/> token (<c>"km"</c> / <c>"mi"</c> / <c>"nm"</c>).
 		/// Set in Settings -> Units -> Distance.
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ A TOKEN STRING, not an enum, for the same reason as <see cref="MonitorMode"/>: an
+		/// Important: A TOKEN STRING, not an enum, for the same reason as <see cref="MonitorMode"/>: an
 		/// unrecognized value falls back to kilometres (<c>DistanceUnits.Normalize</c>) instead of failing the
 		/// whole settings load. It is also pushed into the map page verbatim, so the two sides format alike.
-		/// ⚠️ It does NOT reach heights or wind-profile layer bounds — see the remarks on
+		/// Important: It does NOT reach heights or wind-profile layer bounds - see the remarks on
 		/// <see cref="Models.DistanceUnits"/>.
 		/// </remarks>
 		public string DistanceUnits
@@ -939,14 +939,14 @@ namespace Anvil.Services
 			set => SetProperty(ref _distanceUnits, Models.DistanceUnits.Normalize(value));
 		}
 
-		// ── Settings → Units (Models/Map/UnitChoices tokens; Models/Map/UnitFormat formats with them) ──
+		// -- Settings -> Units (Models/Map/UnitChoices tokens; Models/Map/UnitFormat formats with them) --
 
 		private string _clockFormat = Models.UnitChoices.Clock.Default;
 		/// <summary>"12h" | "24h". Ignored while <see cref="TimeZoneChoice"/> is "utc" (always 24-hour Z).</summary>
 		public string ClockFormat { get => _clockFormat; set => SetProperty(ref _clockFormat, Models.UnitChoices.Clock.Normalize(value)); }
 
 		private string _timeZoneChoice = Models.UnitChoices.Zone.Default;
-		/// <summary>"local" | "utc" — the zone every clock time in the app is shown in.</summary>
+		/// <summary>"local" | "utc" - the zone every clock time in the app is shown in.</summary>
 		public string TimeZoneChoice { get => _timeZoneChoice; set => SetProperty(ref _timeZoneChoice, Models.UnitChoices.Zone.Normalize(value)); }
 
 		private string _speedUnits = Models.UnitChoices.Speed.Default;
@@ -962,22 +962,22 @@ namespace Anvil.Services
 		public string HailUnits { get => _hailUnits; set => SetProperty(ref _hailUnits, Models.UnitChoices.Hail.Normalize(value)); }
 
 		private string _dateFormat = Models.UnitChoices.Date.Default;
-		/// <summary>"written" | "monthfirst" | "dayfirst" | "iso" — how every calendar date reads.</summary>
+		/// <summary>"written" | "monthfirst" | "dayfirst" | "iso" - how every calendar date reads.</summary>
 		public string DateFormat { get => _dateFormat; set => SetProperty(ref _dateFormat, Models.UnitChoices.Date.Normalize(value)); }
 
 		private string _coordinateFormat = Models.UnitChoices.Coords.Default;
-		/// <summary>"decimal" | "dms" — how every latitude / longitude reads.</summary>
+		/// <summary>"decimal" | "dms" - how every latitude / longitude reads.</summary>
 		public string CoordinateFormat { get => _coordinateFormat; set => SetProperty(ref _coordinateFormat, Models.UnitChoices.Coords.Normalize(value)); }
 
 		private string _unitSet = Models.UnitChoices.Set.Default;
 		/// <summary>
-		/// "us" | "metric" | "forecaster" | "custom" (Settings → General → Units → Unit set). A preset FIXES the unit
-		/// properties above (written through); "custom" leaves them free. ⚠️ While a preset is chosen, the last CUSTOM picks
-		/// live in the <c>Custom…</c> properties below, so choosing Custom again brings them back.
+		/// "us" | "metric" | "forecaster" | "custom" (Settings -> General -> Units -> Unit set). A preset FIXES the unit
+		/// properties above (written through); "custom" leaves them free. Important: While a preset is chosen, the last CUSTOM picks
+		/// live in the <c>Custom...</c> properties below, so choosing Custom again brings them back.
 		/// </summary>
 		public string UnitSetChoice { get => _unitSet; set => SetProperty(ref _unitSet, Models.UnitChoices.Set.Normalize(value)); }
 
-		// The last CUSTOM unit picks, saved when a preset is chosen (MapViewModel.UnitSetIndex) — only READ on the way back
+		// The last CUSTOM unit picks, saved when a preset is chosen (MapViewModel.UnitSetIndex) - only READ on the way back
 		// to Custom. Defaults = the shipped defaults.
 		private string _customClockFormat = Models.UnitChoices.Clock.Default;
 		public string CustomClockFormat { get => _customClockFormat; set => SetProperty(ref _customClockFormat, Models.UnitChoices.Clock.Normalize(value)); }
@@ -1002,7 +1002,7 @@ namespace Anvil.Services
 		/// ring it ends on), as a <see cref="Models.ScopeColors"/> token: <c>#RRGGBB</c>, or empty for the
 		/// theme's own. Set in Settings -> Radar -> Range ring &amp; ruler.
 		/// </summary>
-		/// <remarks>⚠️ Written into the page as a CSS custom-property override, so it only ever holds what
+		/// <remarks>Important: Written into the page as a CSS custom-property override, so it only ever holds what
 		/// <c>ScopeColors.Normalize</c> lets through. It overrides BOTH themes.</remarks>
 		public string ScopeColor
 		{
@@ -1012,7 +1012,7 @@ namespace Anvil.Services
 
 		private string _rulerAnchor = Models.RulerAnchors.Site;
 		/// <summary>Where the range ruler starts: <c>"Site"</c> (default) or <c>"Location"</c> (the user-location
-		/// marker). A <see cref="Models.RulerAnchors"/> token. ⚠️ "Location" with no marker placed is kept as-is —
+		/// marker). A <see cref="Models.RulerAnchors"/> token. Important: "Location" with no marker placed is kept as-is -
 		/// the page falls back to the site and says so, rather than this forgetting the preference.</summary>
 		public string RulerAnchor
 		{
@@ -1020,10 +1020,10 @@ namespace Anvil.Services
 			set => SetProperty(ref _rulerAnchor, Models.RulerAnchors.Normalize(value));
 		}
 
-		// ── Range rings (Settings → Radar Range Ring) ─────────────────────────────────────────────────
+		// -- Range rings (Settings -> Radar Range Ring) -------------------------------------------------
 		// Three independent rings around the loaded site. The page sizes the first two from the DISPLAYED
 		// frame: where its reflectivity ends (the outline, default on) and where its velocity ends (default
-		// on). The third is fixed-spacing distance rings (default off). ⚠️ Hiding the reflectivity ring does
+		// on). The third is fixed-spacing distance rings (default off). Important: Hiding the reflectivity ring does
 		// NOT move the range ruler: it still ends at the reflectivity reach.
 
 		private bool _showReflectivityRing = true;
@@ -1035,7 +1035,7 @@ namespace Anvil.Services
 		}
 
 		private bool _showVelocityRing = true;
-		/// <summary>Where the displayed frame's velocity data ends — past it, no velocity or SRV.</summary>
+		/// <summary>Where the displayed frame's velocity data ends - past it, no velocity or SRV.</summary>
 		public bool ShowVelocityRing
 		{
 			get => _showVelocityRing;
@@ -1051,7 +1051,7 @@ namespace Anvil.Services
 		}
 
 		private int _distanceRingSpacing = Models.RangeRingSpacings.Auto;
-		/// <summary>The distance rings' step in the distance unit — a <see cref="Models.RangeRingSpacings"/> value
+		/// <summary>The distance rings' step in the distance unit - a <see cref="Models.RangeRingSpacings"/> value
 		/// (0 = Auto).</summary>
 		public int DistanceRingSpacing
 		{
@@ -1059,10 +1059,10 @@ namespace Anvil.Services
 			set => SetProperty(ref _distanceRingSpacing, Models.RangeRingSpacings.Normalize(value));
 		}
 
-		// ── Range ring LOOK (Settings → Radar Range Ring) ─────────────────────────────────────────────
-		// Each ring's stroke is ONE record (opacity/width/pattern), replaced whole — see Models.RingStyle. Colours
+		// -- Range ring LOOK (Settings -> Radar Range Ring) ---------------------------------------------
+		// Each ring's stroke is ONE record (opacity/width/pattern), replaced whole - see Models.RingStyle. Colours
 		// are separate ScopeColors tokens ("" = the theme's colour for that ring); the OUTLINE's colour is
-		// ScopeColor above, because the ruler wears it too. ⚠️ Every colour here reaches a MapLibre paint
+		// ScopeColor above, because the ruler wears it too. Important: Every colour here reaches a MapLibre paint
 		// property, so only a ScopeColors.Normalize'd #RRGGBB is stored.
 
 		private Models.RingStyle _outlineRingStyle = Models.RingStyle.OutlineDefault;
@@ -1147,7 +1147,7 @@ namespace Anvil.Services
 		}
 
 		private bool _showSiteRing = true;
-		/// <summary>The simple SITE RING — one plain ring at the data's edge around every loaded site. ⚠️ NOT under
+		/// <summary>The simple SITE RING - one plain ring at the data's edge around every loaded site. Important: NOT under
 		/// <see cref="RangeRingsVisible"/>: it is the ring that stays when the range-ring set is keyed off (it
 		/// yields to the styled reflectivity outline whenever that one draws).</summary>
 		public bool ShowSiteRing
@@ -1157,7 +1157,7 @@ namespace Anvil.Services
 		}
 
 		private bool _rangeRingsVisible = true;
-		/// <summary>The MASTER show/hide for every range ring, label and the handle — the tools tier's key beside
+		/// <summary>The MASTER show/hide for every range ring, label and the handle - the tools tier's key beside
 		/// the Ruler. Which rings (above) is kept underneath it.</summary>
 		public bool RangeRingsVisible
 		{

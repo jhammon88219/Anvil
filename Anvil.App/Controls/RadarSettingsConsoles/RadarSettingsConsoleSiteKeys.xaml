@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- RadarSettingsConsoleSiteKeys — Settings → Radar's "Site keys" section (was "Radar site keys"), on a
+<!-- RadarSettingsConsoleSiteKeys - Settings -> Radar's "Site keys" section (was "Radar site keys"), on a
      Primitives/SettingsConsolePlate. Set-once PREFERENCES about the radar site keys on the map.
 
-       Site keys  [Restore defaults]                                                               DEFAULT
-                  ☑ Hide the other sites while one is loaded   Click the loaded site again to unload it   On
-                  ☐ Show only my home and favorite sites       Star sites in the Atlas to add them       Off
-                  ☐ Show only the sites near the cursor        Experimental · a 230 km ring follows …    Off
-       96 (empty) 420 (the box)                                hint (one line)                  150, right
+     Title row: Site keys, Restore defaults, DEFAULT. Three checkboxes (default in brackets):
+     - Hide the other sites while one is loaded (On); hint "Click the loaded site again to unload it".
+     - Show only my home and favorite sites (Off); hint "Star sites in the Atlas to add them".
+     - Show only the sites near the cursor (Off); hint "Experimental, a 230 km ring follows ...".
+     Columns: label 96 (empty), control 420 (the box), hint (one line), DEFAULT 150 right-aligned.
 
-     ⚠️ Every row is a Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText by AboutKey); checkboxes
+     Important: Every row is a Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText by AboutKey); checkboxes
      sit in the Control column. Each box = ONE rule in radar-sites.js's VISIBILITY RULES table (`focus`, `favorites`,
      `reveal`); a new way to hide keys = a rule there + a row here. The network toggles (NEXRAD / TDWR / research) are
      gestures on the map-tools rail, not here.
-     ⚠️ "Show only my home and favorite sites" is the SAME property the site picker's footer binds — two switches, one value.
-     ⚠️ The cursor row is the SITE-REVEAL bolt-on (grep SITE-REVEAL to excise). -->
+     Important: "Show only my home and favorite sites" is the SAME property the site picker's footer binds - two switches, one value.
+     Important: The cursor row is the SITE-REVEAL bolt-on (grep SITE-REVEAL to excise). -->
 <UserControl x:Class="Anvil.Controls.RadarSettingsConsoles.RadarSettingsConsoleSiteKeys"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

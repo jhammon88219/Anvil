@@ -37,7 +37,7 @@ namespace Anvil.ViewModels
 		private bool _isAvailable = true;
 
 		/// <summary>False when the loaded basemap has no layers in this group (Counties, on four of the five
-		/// styles) — the row greys, keeping its tick for the style that has them.</summary>
+		/// styles) - the row greys, keeping its tick for the style that has them.</summary>
 		public bool IsAvailable
 		{
 			get => _isAvailable;

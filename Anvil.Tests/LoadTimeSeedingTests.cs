@@ -14,7 +14,7 @@ namespace Anvil.Tests
 	/// <summary>
 	/// The Dev load-time seeding pieces that can run without the app: which cached files a cold pass forgets
 	/// (<see cref="Level2RadarService.IsCachedInRange"/>), the simulated speed cap (<see cref="DevBandwidthLimit"/>), and
-	/// the run's plan (<see cref="LoadTimeSeedingViewModel"/>: built-ins only, by type, × windows × passes).
+	/// the run's plan (<see cref="LoadTimeSeedingViewModel"/>: built-ins only, by type, x windows x passes).
 	/// </summary>
 	public class LoadTimeSeedingTests
 	{

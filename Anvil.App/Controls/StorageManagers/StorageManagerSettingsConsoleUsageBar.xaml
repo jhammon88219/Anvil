@@ -1,23 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- StorageManagerSettingsConsoleUsageBar — the top of Settings → Storage: the total, then ONE bar split by kind.
+<!-- StorageManagerSettingsConsoleUsageBar - the top of Settings, Storage: the total, then ONE bar split by kind.
 
-       39.9 GB          (the total INCLUDES Maps — every map file Anvil knows, wherever it lives)
-       used by Anvil  ← total 28 SemiBold tabular (line 34) over the caption 12 (line 16) = 50 tall
-                        (no folder key here — removed 2026-11-17; each table row opens its own folder)
-       ████████████████████████████▌▌▌▏▏        │ DEFAULT │  ← 14 tall, a segment per kind in the TABLE's row order (Maps
-                                         ↑ ends 160 in        first), 2 px apart, rounded 3; ENDS at the KEEP FOR edge
-       the bar RESTS DULL (every segment 45%); hover a TABLE ROW → ITS segment lights to full (brushing:
-       StorageItemViewModel.IsHovered → IsDimmed; user's call 2026-11-19 — a full bar at rest read as "all highlighted")
-
-       hover the bar ↓
-       ┌──────────────────────────────────┐
-       │ ■ Maps              33.8 GB   85% │ ← the LEGEND: every kind, so the 3 px slivers (logs, usage)
-       │ ■ Radar volumes      1.8 GB    5% │
-       │ ■ Radar diagnostics  242 MB   11% │   are readable — hovering a sliver itself is too fine
-       │ ■ Weather data        68 MB    3% │
-       │ ■ Logs               4.7 MB  <1%  │
-       │ ■ Your usage history 2.6 MB  <1%  │
-       └──────────────────────────────────┘
+     - THE TOTAL (e.g. 39.9 GB): it INCLUDES Maps (every map file Anvil knows, wherever it lives). 28 SemiBold tabular
+       (line 34) over the caption "used by Anvil" 12 (line 16) = 50 tall. No folder key here (removed 2026-11-17; each
+       table row opens its own folder).
+     - THE BAR: 14 tall, a segment per kind in the TABLE's row order (Maps first), 2 px apart, rounded 3; it ENDS at the
+       KEEP FOR edge, 160 in from the right, clear of the DEFAULT column. The bar RESTS DULL (every segment 45%); hover
+       a TABLE ROW and ITS segment lights to full (brushing: StorageItemViewModel.IsHovered drives IsDimmed; user's call
+       2026-11-19: a full bar at rest read as "all highlighted").
+     - HOVER THE BAR and the LEGEND drops down: every kind with its swatch, size and share (Maps, Radar volumes, Radar
+       diagnostics, Weather data, Logs, Your usage history), so the 3 px slivers (logs, usage) are readable; hovering a
+       sliver itself is too fine.
 
      Segment widths = star columns weighted by each kind's bytes (Star(...)), MinWidth 3 so a tiny kind still shows.
      Colours = Styles.xaml Storage*Brush (DATA colours, same as the table's swatches). -->
@@ -30,7 +23,7 @@
 
     <StackPanel Spacing="10">
         <!-- The total over its caption (34 + 16 = 50 tall, exact line heights). (The "Open folder" key beside it was removed
-             2026-11-17, the user's call — each row keeps its own folder button.) -->
+             2026-11-17, the user's call - each row keeps its own folder button.) -->
         <StackPanel x:Name="UsageTotalBlock" HorizontalAlignment="Left">
             <TextBlock x:Name="UsageTotalText" FontSize="{StaticResource TitleFontSize}" FontWeight="SemiBold"
                        LineHeight="{StaticResource TitleLineHeight}" LineStackingStrategy="BlockLineHeight"
@@ -42,7 +35,7 @@
         </StackPanel>
 
         <!-- The bar. A transparent host so the whole band (not just the drawn segments) opens the legend.
-             ⚠️ Right margin 160 = the table's DEFAULT column (SettingsDefaultColumnWidth 150) + its ColumnSpacing 10: the bar
+             Important: Right margin 160 = the table's DEFAULT column (SettingsDefaultColumnWidth 150) + its ColumnSpacing 10: the bar
              ENDS flush with the KEEP FOR dropdowns and never runs under DEFAULT (2026-11-18). Change with the table. -->
         <Grid x:Name="UsageBarHost" Background="Transparent" Padding="0,4" Margin="0,0,160,0">
             <ToolTipService.ToolTip>
@@ -91,7 +84,7 @@
                 </ToolTip>
             </ToolTipService.ToolTip>
 
-            <!-- Height 14 = the table rows' swatch size (StorageManagerSettingsConsoleDataTableRow.KindSwatch) — change both. -->
+            <!-- Height 14 = the table rows' swatch size (StorageManagerSettingsConsoleDataTableRow.KindSwatch) - change both. -->
             <Grid x:Name="UsageBarSegments" Height="14" CornerRadius="3" ColumnSpacing="2">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition MinWidth="3" Width="{x:Bind Star(ViewModel.Maps.SizeBytes), Mode=OneWay}"/>
@@ -102,7 +95,7 @@
                     <ColumnDefinition MinWidth="3" Width="{x:Bind Star(ViewModel.UsageHistory.SizeBytes), Mode=OneWay}"/>
                 </Grid.ColumnDefinitions>
                 <!-- Dull at rest; hovering a TABLE ROW lights its segment (Item.IsDimmed false), easing over 120 ms. (OpacityTransition is a
-                     plain property, not a DP — a Style can't set it, so each segment declares its own.) -->
+                     plain property, not a DP - a Style can't set it, so each segment declares its own.) -->
                 <Rectangle Grid.Column="0" Fill="{StaticResource StorageMapsBrush}" Opacity="{x:Bind SegmentOpacity(ViewModel.Maps.IsDimmed), Mode=OneWay}">
                     <Rectangle.OpacityTransition><ScalarTransition Duration="0:0:0.12"/></Rectangle.OpacityTransition>
                 </Rectangle>

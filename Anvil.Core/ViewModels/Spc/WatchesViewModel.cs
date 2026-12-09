@@ -7,7 +7,7 @@ using Anvil.Services;
 namespace Anvil.ViewModels
 {
 	/// <summary>
-	/// View model for the watch subsystem — active Tornado / Severe Thunderstorm Watches plus NWS Flood
+	/// View model for the watch subsystem - active Tornado / Severe Thunderstorm Watches plus NWS Flood
 	/// Watches (the third, flood row; <see cref="WatchFlood"/>). These
 	/// are current-conditions alerts (not a forecast), so they live in their OWN subsystem VM (surfaced
 	/// under NowCast in the UI) rather than on <see cref="OutlookViewModel"/>. Visibility, opacity, the
@@ -64,7 +64,7 @@ namespace Anvil.ViewModels
 
 		// SPC watches change on roughly hourly scales but expire continuously (the service re-filters to in-effect
 		// watches each cycle). WHEN to fetch is the live-feed hub's (LiveFeedChannel): at once when a SEL/WOU/WCN/WWP/FFA
-		// is issued while a live source is connected, else the user's polling interval (Settings → Live Data).
+		// is issued while a live source is connected, else the user's polling interval (Settings -> Live Data).
 		private readonly LiveFeedChannel _live;
 
 		private Task RefreshWatchesInBackgroundAsync() => BackgroundRefresh.RunLiveAsync(_live, async first =>
@@ -76,7 +76,7 @@ namespace Anvil.ViewModels
 				_logger.LogInformation("Watches refresh: {Status} active={Active} {Message}", result.Status, result.ActiveCount, result.Message);
 				if (result.Status is SpcWatchFetchStatus.Updated) { Status.Succeeded(); } else { Status.Failed(); }
 
-				// Re-point the page at the cache so it reloads — on launch (first-run empty cache) and
+				// Re-point the page at the cache so it reloads - on launch (first-run empty cache) and
 				// whenever a cycle pulled fresh data. The counts ride along on the same UI-thread hop:
 				// they describe the file we just cached, so they must not land before it.
 				if (result.Status is SpcWatchFetchStatus.Updated)
@@ -89,7 +89,7 @@ namespace Anvil.ViewModels
 				}
 				else if (first)
 				{
-					// First cycle with no data yet — still point the page at the (empty) cache.
+					// First cycle with no data yet - still point the page at the (empty) cache.
 					_dispatcher.Post(() =>
 					{
 						ApplyRefreshFailed(result.Message);

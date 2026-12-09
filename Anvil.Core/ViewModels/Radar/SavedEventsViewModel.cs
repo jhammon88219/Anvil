@@ -13,24 +13,24 @@ namespace Anvil.ViewModels
 	/// <summary>
 	/// The saved-event library, shown TWICE: the PastCast window's Saved events section (search, the list,
 	/// picking an event or one of its radar legs, saving the current timeframe, deleting your own) and the
-	/// Anvil Atlas's Past events tab (search + a by-type filter — All / Tornado / Hurricane / Derecho / Custom —
+	/// Anvil Atlas's Past events tab (search + a by-type filter - All / Tornado / Hurricane / Derecho / Custom -
 	/// the counts in the title band, a browsing detail, Play in PastCast with its replace question, and
-	/// editing your own events' type + key times). One list, one search, one filter — the two views agree.
+	/// editing your own events' type + key times). One list, one search, one filter - the two views agree.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️⚠️ <b>PICKING AN EVENT LOADS IT.</b> It writes the leg's window into the Timeframe pickers, flies the
-	/// map to the leg's site (or pins + flies to the town the event is named for — see <c>Apply</c>), and loads through <see cref="RadarViewModel.LoadReplayAtSiteAsync"/> — the same
+	/// Important:Important: <b>PICKING AN EVENT LOADS IT.</b> It writes the leg's window into the Timeframe pickers, flies the
+	/// map to the leg's site (or pins + flies to the town the event is named for - see <c>Apply</c>), and loads through <see cref="RadarViewModel.LoadReplayAtSiteAsync"/> - the same
 	/// replay path Load uses, exactly once. There is no event mode in the engine. (It armed-only at first;
-	/// changed by request 2026-09-12 — a pick is a request to watch.)
-	/// <para>⚠️ <b>THE HIGHLIGHT CLEARS THE MOMENT THE PICKERS STOP MATCHING</b> — any date/start/window
+	/// changed by request 2026-09-12 - a pick is a request to watch.)
+	/// <para>Important: <b>THE HIGHLIGHT CLEARS THE MOMENT THE PICKERS STOP MATCHING</b> - any date/start/window
 	/// edit, a different site clicked on the map, or leaving PastCast. The list never points at an event
 	/// the Timeframe no longer describes. Our own writes are fenced by <c>_applying</c> so picking an event
 	/// doesn't immediately un-pick it.</para>
-	/// <para>⚠️ <b>One radar at a time.</b> A multi-leg event is several viewpoints on one storm, but the
+	/// <para>Important: <b>One radar at a time.</b> A multi-leg event is several viewpoints on one storm, but the
 	/// replay loop is one site (every pane shares it), so Previous/Next radar re-arm a leg by hand. An
-	/// automatic handoff mid-playback would be a multi-site loop — an engine change, and the engine is
+	/// automatic handoff mid-playback would be a multi-site loop - an engine change, and the engine is
 	/// parked.</para>
-	/// <para>⚠️ Saving does NOT load — the new event already describes what the pickers hold.</para>
+	/// <para>Important: Saving does NOT load - the new event already describes what the pickers hold.</para>
 	/// </remarks>
 	public sealed class SavedEventsViewModel : ObservableObject
 	{
@@ -45,8 +45,8 @@ namespace Anvil.ViewModels
 		private bool _applying;
 
 		// The picker properties whose change means the Timeframe no longer describes the picked event.
-		// ⚠️ NOT the site (the user's call, 2026-10-02): switching radars over a played event is still watching that
-		// event, so the "Casting …" line stays. Clear forgets it explicitly (ForgetPick); another event replaces it.
+		// Important: NOT the site (the user's call, 2026-10-02): switching radars over a played event is still watching that
+		// event, so the "Casting ..." line stays. Clear forgets it explicitly (ForgetPick); another event replaces it.
 		private static readonly HashSet<string> SelectionInvalidators = new()
 		{
 			nameof(RadarViewModel.PastEventYearIndex),
@@ -68,12 +68,12 @@ namespace Anvil.ViewModels
 			Rebuild();
 		}
 
-		// ── The list ────────────────────────────────────────────────────────────────────────────────
+		// -- The list --------------------------------------------------------------------------------
 
 		public ObservableCollection<SavedEventRow> Rows { get; } = new();
 
 		/// <summary>The SAME rows as <see cref="Rows"/>, sectioned by type for the Atlas's grouped list
-		/// ("Tornado · 10"). The PastCast list draws its headers inline instead (<see cref="SavedEventRow.ShowGroupHeader"/>).</summary>
+		/// ("Tornado, 10"). The PastCast list draws its headers inline instead (<see cref="SavedEventRow.ShowGroupHeader"/>).</summary>
 		public ObservableCollection<SavedEventGroup> Groups { get; } = new();
 
 		public bool HasRows => Rows.Count > 0;
@@ -96,8 +96,8 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>The filter segments, indexed by <see cref="FilterIndex"/>.</summary>
-		/// ⚠️ Indices 1-3 are one <see cref="SavedEventKind"/> each — built-in AND custom, since a custom event
-		/// has a type too — and 4 is every custom event; see <see cref="PassesFilter"/>.
+		/// Important: Indices 1-3 are one <see cref="SavedEventKind"/> each - built-in AND custom, since a custom event
+		/// has a type too - and 4 is every custom event; see <see cref="PassesFilter"/>.
 		public IReadOnlyList<string> FilterLabels { get; } = new[] { "All", "Tornado", "Hurricane", "Derecho", "Custom" };
 
 		private int _filterIndex;
@@ -121,7 +121,7 @@ namespace Anvil.ViewModels
 			private set => SetProperty(ref _status, value);
 		}
 
-		// ⚠️ Set while Rows is cleared and refilled: the Atlas ListView echoes a null selection when its item
+		// Important: Set while Rows is cleared and refilled: the Atlas ListView echoes a null selection when its item
 		// goes away, which must not read as the user deselecting (the id restores it on the new row).
 		private bool _rebuilding;
 
@@ -172,7 +172,7 @@ namespace Anvil.ViewModels
 			RaisePlaying();
 
 			// The detail keeps its event through a search that hides it (like the site tab keeps the loaded
-			// site) — on a FRESH row, so an edit made meanwhile shows. A deleted event clears it.
+			// site) - on a FRESH row, so an edit made meanwhile shows. A deleted event clears it.
 			if (atlas is null && _atlasId is not null && all.FirstOrDefault(e => e.Id == _atlasId) is { } hidden)
 			{
 				atlas = new SavedEventRow(hidden, SiteName) { DetailLegIndex = _atlasLeg };
@@ -189,7 +189,7 @@ namespace Anvil.ViewModels
 			OnPropertyChanged(nameof(EmptyText));
 		}
 
-		// "Norman · OK" for a leg's site, from the radar site list — the Atlas leg rows name the place.
+		// "Norman, OK" for a leg's site, from the radar site list - the Atlas leg rows name the place.
 		private string SiteName(string? siteId)
 		{
 			var site = siteId is null ? null : _radar.RadarOptions.FirstOrDefault(o =>
@@ -206,7 +206,7 @@ namespace Anvil.ViewModels
 			_ => true,
 		};
 
-		// ── The Atlas title band's counts (the WHOLE library, never the filtered list) ──────────────
+		// -- The Atlas title band's counts (the WHOLE library, never the filtered list) --------------
 		// A custom event counts in its kind's number too; "custom" is a tag, not a fourth kind.
 
 		private int _tornadoCount, _hurricaneCount, _derechoCount, _customCount, _totalCount;
@@ -225,7 +225,7 @@ namespace Anvil.ViewModels
 				|| Has(e.StartUtc.ToLocalTime().Year.ToString());
 		}
 
-		// ── Picking ─────────────────────────────────────────────────────────────────────────────────
+		// -- Picking ---------------------------------------------------------------------------------
 
 		// Framing for the town an event is named for: the storm's surroundings with the radar site in view,
 		// not the town's own close-up search zoom.
@@ -247,8 +247,8 @@ namespace Anvil.ViewModels
 			if (row.CanGoNext) Apply(row, row.CurrentLegIndex + 1, pinTown: false);
 		}
 
-		/// <remarks>⚠️ <b>THE TOWN PIN</b> (whole-event picks only): the event's name goes through
-		/// <see cref="PlaceSearchViewModel.ShowNamedPlaceAsync"/> — the search box's own pin, name in the box, so
+		/// <remarks>Important: <b>THE TOWN PIN</b> (whole-event picks only): the event's name goes through
+		/// <see cref="PlaceSearchViewModel.ShowNamedPlaceAsync"/> - the search box's own pin, name in the box, so
 		/// the box's X removes it. The map flies to the site first; a pin that lands re-flies to the TOWN. A name
 		/// that isn't a town (hurricanes, derechos, most of the user's own) pins nothing. A leg switch flies
 		/// to its site and leaves the pin where it is.</remarks>
@@ -271,9 +271,9 @@ namespace Anvil.ViewModels
 				Select(row.Id, legIndex);
 				Status = string.Empty;
 
-				// ⚠️ ORDER: window FIRST, then site + load. The load reads the pickers, so they must already
+				// Important: ORDER: window FIRST, then site + load. The load reads the pickers, so they must already
 				// hold this leg's window when it starts.
-				// The key (the tornado on the ground…) is what a trimmed rescan loop centres on.
+				// The key (the tornado on the ground...) is what a trimmed rescan loop centres on.
 				_radar.ApplyReplayWindow(leg.StartUtc, leg.DurationMinutes,
 					leg.Key is { } key ? key.StartUtc + ((key.EndUtc ?? key.StartUtc) - key.StartUtc) / 2 : null);
 
@@ -287,7 +287,7 @@ namespace Anvil.ViewModels
 					}
 				}
 
-				// ⚠️ Started INSIDE the fence: the site change it makes is raised synchronously, before the
+				// Important: Started INSIDE the fence: the site change it makes is raised synchronously, before the
 				// first await, and must not read as the user moving away from the event.
 				load = _radar.LoadReplayAtSiteAsync(option);
 			}
@@ -342,8 +342,8 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ── The Atlas: browsing (selecting does NOT load) ───────────────────────────────────────────
-		// ⚠️ The Atlas SELECTION is not the PastCast list's PICK. Selecting a row there only fills the detail;
+		// -- The Atlas: browsing (selecting does NOT load) -------------------------------------------
+		// Important: The Atlas SELECTION is not the PastCast list's PICK. Selecting a row there only fills the detail;
 		// Play in PastCast is the one thing that loads (through the same Apply as a pick).
 
 		private string? _atlasId;
@@ -351,7 +351,7 @@ namespace Anvil.ViewModels
 		private SavedEventRow? _atlasSelection;
 
 		/// <summary>The event the Atlas detail shows. Two-way with the Past events list.</summary>
-		/// <remarks>⚠️ A null write DURING a rebuild is the ListView echoing its cleared items, not the user —
+		/// <remarks>Important: A null write DURING a rebuild is the ListView echoing its cleared items, not the user -
 		/// ignored, and the id puts the selection back on the new row.</remarks>
 		public SavedEventRow? AtlasSelection
 		{
@@ -388,7 +388,7 @@ namespace Anvil.ViewModels
 
 		public bool HasAtlasSelection => _atlasSelection is not null;
 
-		/// <summary>Show one leg in the Atlas detail (its tiles). Browsing only — nothing loads.</summary>
+		/// <summary>Show one leg in the Atlas detail (its tiles). Browsing only - nothing loads.</summary>
 		public void ShowAtlasLeg(SavedEventLegRow leg)
 		{
 			if (!ReferenceEquals(leg.Owner, _atlasSelection))
@@ -421,19 +421,19 @@ namespace Anvil.ViewModels
 			Rebuild();
 		}
 
-		/// <summary>The picked event's id, if any — what "Open in Atlas" should land on.</summary>
+		/// <summary>The picked event's id, if any - what "Open in Atlas" should land on.</summary>
 		public string? PickedId => _selectedId;
 
-		// ── What PastCast is casting (the PastCast card's "Casting …" line, the user's call 2026-10-02) ──
-		// ⚠️ It follows the PICK (_selectedId), which already drops the moment the pickers or site move away from the
-		// event (SelectionInvalidators) — so Clear, or a hand-set timeframe, hides the line. Your own timeframe shows
+		// -- What PastCast is casting (the PastCast card's "Casting ..." line, the user's call 2026-10-02) --
+		// Important: It follows the PICK (_selectedId), which already drops the moment the pickers or site move away from the
+		// event (SelectionInvalidators) - so Clear, or a hand-set timeframe, hides the line. Your own timeframe shows
 		// no line (only a chosen event does). Raised from Select + Rebuild (a kind edit or a delete rebuilds).
 
 		private SavedEvent? Playing => _selectedId is null ? null : _library.GetEvents().FirstOrDefault(e => e.Id == _selectedId);
 
 		public bool HasPlaying => Playing is not null;
 
-		/// <summary>"May 3, 1999 Bridge Creek-Moore, OK" — the picked LEG's local date, then the event's name.</summary>
+		/// <summary>"May 3, 1999 Bridge Creek-Moore, OK" - the picked LEG's local date, then the event's name.</summary>
 		public string PlayingTitle => Playing is { } ev
 			? $"{UnitFormat.DateFull(ev.Legs[Math.Clamp(_selectedLeg, 0, ev.Legs.Count - 1)].StartUtc)} {ev.Name}"
 			: string.Empty;
@@ -450,7 +450,7 @@ namespace Anvil.ViewModels
 
 		private void RaisePlaying()
 		{
-			// The loading screen names the event too ("Loading May 3, 1999 …"). ⚠️ Apply SELECTS before it loads, so
+			// The loading screen names the event too ("Loading May 3, 1999 ..."). Important: Apply SELECTS before it loads, so
 			// the name is in place when the gate's Begin runs.
 			_radar.LoopGate.EventName = HasPlaying ? PlayingTitle : null;
 			_radar.LoopGate.EventId = HasPlaying ? _selectedId : null; // the load-time log's
@@ -463,9 +463,9 @@ namespace Anvil.ViewModels
 			OnPropertyChanged(nameof(IsPlayingCustom));
 		}
 
-		// ── The Atlas: Play in PastCast, and its replace question ───────────────────────────────────
-		// ⚠️ PLAY ASKS FIRST only when PastCast already holds a DIFFERENT replay (another window or site). The
-		// question replaces the Play button in place — no dialog over the Atlas's own window. The mode switch
+		// -- The Atlas: Play in PastCast, and its replace question -----------------------------------
+		// Important: PLAY ASKS FIRST only when PastCast already holds a DIFFERENT replay (another window or site). The
+		// question replaces the Play button in place - no dialog over the Atlas's own window. The mode switch
 		// + closing the Atlas belong to MapViewModel.PlayAtlasEvent, which owns both.
 
 		private bool _isConfirmingReplace;
@@ -484,7 +484,7 @@ namespace Anvil.ViewModels
 		}
 
 		private string _keepLabel = "Keep it";
-		/// <summary>"Keep Joplin, MO" — the question's decline button.</summary>
+		/// <summary>"Keep Joplin, MO" - the question's decline button.</summary>
 		public string KeepLabel
 		{
 			get => _keepLabel;
@@ -536,8 +536,8 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ── The Atlas: editing your own event (its type + the shown leg's key time) ─────────────────
-		// ⚠️ Times are LOCAL wall-clock (the Timeframe pickers' frame). A time of day is placed on the date that
+		// -- The Atlas: editing your own event (its type + the shown leg's key time) -----------------
+		// Important: Times are LOCAL wall-clock (the Timeframe pickers' frame). A time of day is placed on the date that
 		// puts it nearest the leg's window (a window can cross midnight); the end is the first such time after
 		// the start. The library then checks it overlaps the window (SavedEventLibrary.ValidateKey).
 
@@ -662,7 +662,7 @@ namespace Anvil.ViewModels
 			return new DateTimeOffset(local, TimeZoneInfo.Local.GetUtcOffset(local)).ToUniversalTime();
 		}
 
-		// ── Deleting ────────────────────────────────────────────────────────────────────────────────
+		// -- Deleting --------------------------------------------------------------------------------
 
 		/// <summary>Delete one of the user's own events. Built-ins are refused by the library.</summary>
 		public void Remove(SavedEventRow row)
@@ -678,7 +678,7 @@ namespace Anvil.ViewModels
 			Rebuild();
 		}
 
-		// ── Saving the current timeframe ────────────────────────────────────────────────────────────
+		// -- Saving the current timeframe ------------------------------------------------------------
 
 		private bool _isSaveFormOpen;
 		public bool IsSaveFormOpen
@@ -708,7 +708,7 @@ namespace Anvil.ViewModels
 		}
 
 		private int _newEventKindIndex;
-		/// <summary>The new event's type (into <see cref="KindLabels"/>) — every custom event is typed, so it
+		/// <summary>The new event's type (into <see cref="KindLabels"/>) - every custom event is typed, so it
 		/// lands in its type's group in the Atlas. Kept between saves (a storm chaser saves tornadoes).</summary>
 		public int NewEventKindIndex
 		{
@@ -724,7 +724,7 @@ namespace Anvil.ViewModels
 		}
 
 		private string _saveSummary = string.Empty;
-		/// <summary>What will be saved: "KTLX · Fri May 31, 2013 · 5:30 PM → 7:30 PM".</summary>
+		/// <summary>What will be saved: "KTLX, Fri May 31, 2013, 5:30 PM -> 7:30 PM".</summary>
 		public string SaveSummary
 		{
 			get => _saveSummary;
@@ -769,7 +769,7 @@ namespace Anvil.ViewModels
 
 			CancelSave();
 
-			// The new event describes exactly what the pickers hold, so it's highlighted as picked — without
+			// The new event describes exactly what the pickers hold, so it's highlighted as picked - without
 			// re-applying it. Clear search + filter first, or it could be saved into a view that hides it.
 			_selectedId = saved.Id;
 			_selectedLeg = 0;

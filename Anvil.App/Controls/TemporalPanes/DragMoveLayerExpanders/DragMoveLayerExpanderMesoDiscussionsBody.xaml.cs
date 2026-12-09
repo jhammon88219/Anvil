@@ -7,7 +7,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 	/// <summary>
 	/// Mesoscale discussions (see the XAML header): card, one row per kind, what's in effect, and the door to the
 	/// Mesoscale Discussions window. Bound to <see cref="MesoDiscussionsViewModel"/>; hosted by both the Now and
-	/// Past windows. Every decision is the VM's — both clicks go through <see cref="MesoDiscussionsViewModel.OpenReader"/>.
+	/// Past windows. Every decision is the VM's - both clicks go through <see cref="MesoDiscussionsViewModel.OpenReader"/>.
 	/// </summary>
 	public sealed partial class DragMoveLayerExpanderMesoDiscussionsBody : UserControl
 	{
@@ -28,7 +28,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 
 		public Visibility Shown(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
 
-		/// <summary>The view model; bound from the host (TemporalPaneNowCastContent / TemporalPanePastCastContent → ViewModel.Discussions).</summary>
+		/// <summary>The view model; bound from the host (TemporalPaneNowCastContent / TemporalPanePastCastContent -> ViewModel.Discussions).</summary>
 		public MesoDiscussionsViewModel ViewModel
 		{
 			get => (MesoDiscussionsViewModel)GetValue(ViewModelProperty);

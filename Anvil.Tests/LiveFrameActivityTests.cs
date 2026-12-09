@@ -13,8 +13,8 @@ namespace Anvil.Tests
 {
 	/// <summary>
 	/// NowCast's live polls in the bar's activity slot (replaced the map's sweep pulse, 2026-10-07). EVERY poll lights
-	/// it — "Checking … for a new scan" with the chunk download as the thin line — and ends on "No new scan", or on a
-	/// new frame's found → building → painting → "Complete", which waits until the page has DRAWN the frame. A loop's
+	/// it - "Checking ... for a new scan" with the chunk download as the thin line - and ends on "No new scan", or on a
+	/// new frame's found -> building -> painting -> "Complete", which waits until the page has DRAWN the frame. A loop's
 	/// FIRST load is not announced. A real NowCast loop over a fake archive + map; frame-ready, build-progress and
 	/// paint reports are fed by hand, as the page would.
 	/// </summary>
@@ -43,10 +43,10 @@ namespace Anvil.Tests
 			public readonly List<int> PaintWatches = new();
 			public int LiveSlotRequests; // AddRadarFrameAsync into a live slot (index 3, then 4 after a HOLD)
 			public RadarVolume Live = LiveAt(45);
-			// Set → the next live fetch reports its chunks through it and waits for the test to release it.
+			// Set -> the next live fetch reports its chunks through it and waits for the test to release it.
 			public TaskCompletionSource? HoldFetch;
 			public IProgress<(int Done, int Total)>? FetchProgress;
-			// Set → the next live fetch throws it (as the service would let it out).
+			// Set -> the next live fetch throws it (as the service would let it out).
 			public Exception? FetchThrows;
 		}
 
@@ -97,12 +97,12 @@ namespace Anvil.Tests
 
 			await WaitFor(() => rig.LiveSlotRequests == 1);             // the backfill is done, the live append is pending
 			for (var i = 0; i < Keys.Length; i++) rig.Radar.OnRadarFrameReady(i, true);
-			rig.Radar.OnRadarFrameReady(Keys.Length, true);             // live frame decoded → appended + shown
+			rig.Radar.OnRadarFrameReady(Keys.Length, true);             // live frame decoded -> appended + shown
 			Assert.Equal(Keys.Length, (int)rig.Radar.CurrentFrameIndex);
 			return rig;
 		}
 
-		// One poll (the bar's "check now" path — the same one the timer runs). Retried until the first load is done.
+		// One poll (the bar's "check now" path - the same one the timer runs). Retried until the first load is done.
 		private static async Task Poll(Rig rig, Func<bool> done)
 		{
 			await WaitFor(() =>
@@ -187,7 +187,7 @@ namespace Anvil.Tests
 			Assert.EndsWith("· building", rig.Bar.Detail);
 			Assert.Equal(1.0 / 3, rig.Bar.Progress, 3);
 
-			rig.Radar.OnRadarFrameReady(NewSlot, true);                 // decoded — NOT yet drawn
+			rig.Radar.OnRadarFrameReady(NewSlot, true);                 // decoded - NOT yet drawn
 			Assert.EndsWith("· painting", rig.Bar.Detail);
 			Assert.Equal(2.0 / 3, rig.Bar.Progress, 3);
 			Assert.NotEqual(BarActivityTone.Done, rig.Bar.Tone);
@@ -227,7 +227,7 @@ namespace Anvil.Tests
 			Assert.Equal("Ready", rig.Bar.Detail);                      // in the loop, but not drawn: not "Complete"
 		}
 
-		// ── HELD LIVE FRAMES: a newer scan no longer overwrites the live slot (the SAILS cells rebuilding between polls) ──
+		// -- HELD LIVE FRAMES: a newer scan no longer overwrites the live slot (the SAILS cells rebuilding between polls) --
 
 		[Fact]
 		public async Task A_newer_scan_keeps_the_previous_one_as_its_own_frame()
@@ -268,7 +268,7 @@ namespace Anvil.Tests
 				rig.Live = LiveAt(45 + 2 * k);
 				var requests = k + 1;
 				await Poll(rig, () => rig.LiveSlotRequests >= requests);
-				// Held → the new scan appends one past the old slot; at the cap it re-decodes INTO the slot.
+				// Held -> the new scan appends one past the old slot; at the cap it re-decodes INTO the slot.
 				var slot = Keys.Length + Math.Min(k, cap);
 				rig.Radar.OnRadarFrameReady(slot, true);
 				Assert.Equal(slot, rig.Radar.MaxFrameIndex);
@@ -297,7 +297,7 @@ namespace Anvil.Tests
 			Assert.EndsWith(" ago", rig.Radar.RadarAgeText);
 		}
 
-		// ── IDLE: the slot never disappears; NowCast idle = the next check + the expected scan (or the interval) ──
+		// -- IDLE: the slot never disappears; NowCast idle = the next check + the expected scan (or the interval) --
 
 		[Fact]
 		public async Task Idle_while_polling_shows_the_next_check_time_and_what_is_due_without_a_site_id()

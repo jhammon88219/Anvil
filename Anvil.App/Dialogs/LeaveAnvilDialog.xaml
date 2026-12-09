@@ -1,16 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- LeaveAnvilDialog — asked before a ↗ link opens the user's browser (canvas artboard 28, 2026-11-18).
+<!-- LeaveAnvilDialog - asked before an external link opens the user's browser (canvas artboard 28, 2026-11-18).
 
-       ┌─ Open this page in your browser? ───────────────────┐
-       │  You're leaving Anvil for a page on the web.        │
-       │  ┌ MapLibre GL JS                                 ┐ │  ← where: the link's name + its full address
-       │  │ https://github.com/maplibre/maplibre-gl-js     │ │
-       │  └────────────────────────────────────────────────┘ │
-       │  ☐ Don't ask again                                  │  ← ONE app-wide flag, AppSettings.AskBeforeOpeningLinks
-       │      [ Open in browser ]          ( Cancel )        │  Open = the accent key (nothing is lost), not caution amber
-       └─────────────────────────────────────────────────────┘
-     ⚠️ DefaultButton is Close (Cancel): Enter / Esc stay in Anvil. "Don't ask again" only counts when Open is pressed.
-     Callers never show it directly — AboutAnvil.OpenLinkAsync asks (or not) and opens. -->
+     Title "Open this page in your browser?", the line "You're leaving Anvil for a page on the web.", then a box with
+     where it goes (the link's name + its full address), "Don't ask again" (ONE app-wide flag,
+     AppSettings.AskBeforeOpeningLinks), and the buttons: Open in browser (the accent key: nothing is lost, so not
+     caution amber) and Cancel.
+     Important: DefaultButton is Close (Cancel): Enter / Esc stay in Anvil. "Don't ask again" only counts when Open is
+     pressed.
+     Callers never show it directly: AboutAnvil.OpenLinkAsync asks (or not) and opens. -->
 <ContentDialog x:Class="Anvil.Dialogs.LeaveAnvilDialog"
                xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

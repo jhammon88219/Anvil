@@ -10,14 +10,14 @@ namespace Anvil.Services
 {
 	/// <summary>
 	/// Reads SPC's CATEGORICAL risk-area table ("Day 1 Risk | Area (sq. mi.) | Area Pop. | Some Larger Population
-	/// Centers in Risk Area") out of an outlook page's HTML — the same page the discussion text is scraped from, live
+	/// Centers in Risk Area") out of an outlook page's HTML - the same page the discussion text is scraped from, live
 	/// or archive. Pure: HTML in, rows out; empty when the page has no such table (quiet days, older archive pages,
 	/// Day 4-8).
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ SPC writes the headers with &amp;nbsp; ("Area&amp;nbsp;Pop.") — decode before matching, or nothing matches.
+	/// Important: SPC writes the headers with &amp;nbsp; ("Area&amp;nbsp;Pop.") - decode before matching, or nothing matches.
 	/// The decoded U+00A0 is then folded to a plain space by the <c>\s+</c> collapse in <see cref="Cells"/>.
-	/// ⚠️ A page carries FOUR such tables (categorical, then tornado / wind / hail probabilities). Only the one whose
+	/// Important: A page carries FOUR such tables (categorical, then tornado / wind / hail probabilities). Only the one whose
 	/// first header is "Day N Risk" is categorical; the others start "Day N Tornado Risk" etc.
 	/// </remarks>
 	public static class SpcRiskTableParser

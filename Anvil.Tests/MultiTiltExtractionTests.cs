@@ -5,10 +5,10 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// Multi-tilt extraction — <c>Level2Format.TryExtractTiltsByAngles</c>, the single-decompression-pass
+	/// Multi-tilt extraction - <c>Level2Format.TryExtractTiltsByAngles</c>, the single-decompression-pass
 	/// extractor the storm-motion (VWP) path uses instead of calling <c>TryExtractTiltByAngle</c> once per
-	/// angle (which re-decompressed the whole volume O(N²) times). The one-pass output must be BYTE-IDENTICAL
-	/// to the per-angle reference for every angle — that equivalence is the guard: if the one-pass state
+	/// angle (which re-decompressed the whole volume O(N^2) times). The one-pass output must be BYTE-IDENTICAL
+	/// to the per-angle reference for every angle - that equivalence is the guard: if the one-pass state
 	/// machine diverges from the validated <c>TryExtractTiltByAngle</c>, the byte comparison fails.
 	/// </summary>
 	public class MultiTiltExtractionTests
@@ -21,18 +21,18 @@ namespace Anvil.Tests
 		private static byte[] MultiCutVolume() => SyntheticVolume.Volume(
 			SyntheticVolume.Metadata("mmmm"),
 			SyntheticVolume.Radial(1, 0.50f, "a0re", reflectivity: true, velocity: false),
-			SyntheticVolume.Radial(2, 0.50f, "a0ve", reflectivity: false, velocity: true),   // 0.5° Doppler companion
+			SyntheticVolume.Radial(2, 0.50f, "a0ve", reflectivity: false, velocity: true),   // 0.5 deg Doppler companion
 			SyntheticVolume.Radial(3, 1.50f, "b1re", reflectivity: true, velocity: false),
-			SyntheticVolume.Radial(4, 1.50f, "b1ve", reflectivity: false, velocity: true),   // 1.5° Doppler companion
-			SyntheticVolume.Radial(5, 2.40f, "c2re", reflectivity: true, velocity: false),   // 2.4° bare (no companion)
+			SyntheticVolume.Radial(4, 1.50f, "b1ve", reflectivity: false, velocity: true),   // 1.5 deg Doppler companion
+			SyntheticVolume.Radial(5, 2.40f, "c2re", reflectivity: true, velocity: false),   // 2.4 deg bare (no companion)
 			SyntheticVolume.Radial(6, 3.40f, "d3re", reflectivity: true, velocity: false),
-			SyntheticVolume.Radial(7, 3.40f, "d3ve", reflectivity: false, velocity: true),   // 3.4° Doppler companion
+			SyntheticVolume.Radial(7, 3.40f, "d3ve", reflectivity: false, velocity: true),   // 3.4 deg Doppler companion
 			SyntheticVolume.Radial(8, 5.00f, "e5re", reflectivity: true, velocity: false),   // above the requested set
 			SyntheticVolume.Radial(9, 6.00f, "f6re", reflectivity: true, velocity: false));  // triggers the early exit
 
 		/// <summary>
-		/// ⚠️ THE core guarantee. For every requested angle, the one-pass buffer is byte-for-byte equal to
-		/// what the per-angle <c>TryExtractTiltByAngle</c> produces — so the display tilt path can reuse these
+		/// Important: THE core guarantee. For every requested angle, the one-pass buffer is byte-for-byte equal to
+		/// what the per-angle <c>TryExtractTiltByAngle</c> produces - so the display tilt path can reuse these
 		/// cache files and a bug in the one-pass walk shows up here as a byte mismatch.
 		/// </summary>
 		[Fact]
@@ -60,13 +60,13 @@ namespace Anvil.Tests
 			var multi = Level2Format.TryExtractTiltsByAngles(volume, Site, new List<float> { 0.50f, 1.50f, 2.40f, 3.40f });
 
 			Assert.Equal(4, multi.Count);
-			// Spot-check the kept blocks: the 0.5° cut carries its refl + Doppler companion + shared metadata,
+			// Spot-check the kept blocks: the 0.5 deg cut carries its refl + Doppler companion + shared metadata,
 			// and none of another cut's markers.
 			Assert.Equal(1, SyntheticVolume.CountMarker(multi[0.50f], "a0re"));
 			Assert.Equal(1, SyntheticVolume.CountMarker(multi[0.50f], "a0ve"));
 			Assert.Equal(1, SyntheticVolume.CountMarker(multi[0.50f], "mmmm"));
 			Assert.Equal(0, SyntheticVolume.CountMarker(multi[0.50f], "b1re"));
-			// The 2.4° cut is bare (its next group is a different angle), so no velocity block.
+			// The 2.4 deg cut is bare (its next group is a different angle), so no velocity block.
 			Assert.Equal(1, SyntheticVolume.CountMarker(multi[2.40f], "c2re"));
 			Assert.Equal(0, SyntheticVolume.CountMarker(multi[2.40f], "d3ve"));
 		}
@@ -76,7 +76,7 @@ namespace Anvil.Tests
 		{
 			var volume = MultiCutVolume();
 
-			// 7.0° isn't in the volume; 1.5° is. Only the present one comes back.
+			// 7.0 deg isn't in the volume; 1.5 deg is. Only the present one comes back.
 			var multi = Level2Format.TryExtractTiltsByAngles(volume, Site, new List<float> { 1.50f, 7.00f });
 
 			Assert.True(multi.ContainsKey(1.50f));

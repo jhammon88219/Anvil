@@ -34,7 +34,7 @@ namespace Anvil.Controls.Composites
 		public string ChipFaint { get => _chipFaint; set => SetProperty(ref _chipFaint, value); }
 		public string ChipNote { get => _chipNote; set => SetProperty(ref _chipNote, value); }
 
-		/// <summary>Both knobs' size in pixels (Settings → Rings and Ruler → Knob size).</summary>
+		/// <summary>Both knobs' size in pixels (Settings -> Rings and Ruler -> Knob size).</summary>
 		public double KnobSize { get => _knobSize; set => SetProperty(ref _knobSize, value); }
 
 		/// <summary>The knob discs' and bead ring's ink ("#RRGGBB"), the casing under them, and the bead's accent.</summary>

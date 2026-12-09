@@ -17,9 +17,9 @@ namespace Anvil.Services
 
 	/// <summary>
 	/// The online map's KEY, in and out of the one tile URL setting (<see cref="AppSettings.OnlineTilesUrl"/>): map setup
-	/// shows the key alone, the map reads the whole TileJSON URL. Checked by fetching ONE tile, the world at zoom 0 —
+	/// shows the key alone, the map reads the whole TileJSON URL. Checked by fetching ONE tile, the world at zoom 0 -
 	/// a bad key answers 403 "Invalid API key" (measured 2026-10-20), so a wrong key reads differently from no internet.
-	/// ⚠️ A key limited to certain websites on protomaps.com can pass here (no website sent) yet fail in the map.
+	/// Important: A key limited to certain websites on protomaps.com can pass here (no website sent) yet fail in the map.
 	/// </summary>
 	public sealed class ProtomapsKeys : IMapKeyChecker
 	{

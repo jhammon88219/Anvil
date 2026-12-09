@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TemporalPaneHeaderForeCastReadout — the ForeCast header's Readout: the shown outlook's HIGHEST risk over
+<!-- TemporalPaneHeaderForeCastReadout - the ForeCast header's Readout: the shown outlook's HIGHEST risk over
      when the next update comes.
 
-       MDT 4/5          ← 30 SemiLight (the PastCast range's size); "No areas" / "No outlook" dims to 40%
-       next check 3:15 PM   ← 13 secondary: "live · when SPC issues" while a live source carries the outlooks
-                               (OutlookNextUpdateText — a clock time, never a countdown) -->
+     - The risk (e.g. "MDT 4/5"): 30 SemiLight (the PastCast range's size); "No areas" / "No outlook" dims to 40%.
+     - Under it, 13 secondary: "next check" + a clock time (OutlookNextUpdateText: a clock time, never a countdown), or
+       "live, when SPC issues" while a live source carries the outlooks. -->
 
 <UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPaneHeaderReadouts.TemporalPaneHeaderForeCastReadout"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"

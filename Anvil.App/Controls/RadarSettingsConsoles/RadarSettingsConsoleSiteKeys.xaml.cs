@@ -4,7 +4,7 @@ using Anvil.ViewModels;
 
 namespace Anvil.Controls.RadarSettingsConsoles
 {
-	/// <summary>Settings → Radar's Site keys section (see the XAML header).</summary>
+	/// <summary>Settings -> Radar's Site keys section (see the XAML header).</summary>
 	public sealed partial class RadarSettingsConsoleSiteKeys : UserControl
 	{
 		public RadarSettingsConsoleSiteKeys()

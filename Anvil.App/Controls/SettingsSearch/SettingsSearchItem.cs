@@ -6,7 +6,7 @@ namespace Anvil.Controls.SettingsSearch
 {
 	/// <summary>
 	/// One line of "Find a setting": a MATCH (a <see cref="SettingsSearchHit"/>) in the rail box's suggestions or on the results
-	/// page — or, in the suggestions only, the FOOTER line ("Enter — all 9 results"). One type so the AutoSuggestBox has one
+	/// page - or, in the suggestions only, the FOOTER line ("Enter - all 9 results"). One type so the AutoSuggestBox has one
 	/// template; the two halves show by <see cref="MatchVisibility"/> / <see cref="FooterVisibility"/>.
 	/// </summary>
 	public sealed class SettingsSearchItem

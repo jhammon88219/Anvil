@@ -4,7 +4,7 @@ namespace Anvil.ViewModels
 {
 	/// <summary>
 	/// The map's one status line: what NativeMaps is drawing (the basemap file or online tiles), or why it can't.
-	/// Set by MainWindow.NativeMap.cs; shown on Settings → Dev → Map.
+	/// Set by MainWindow.NativeMap.cs; shown on Settings -> Dev -> Map.
 	/// </summary>
 	/// <remarks>
 	/// This used to be the dev switch between MapLibre in a WebView and NativeMaps. The WebView page was archived with

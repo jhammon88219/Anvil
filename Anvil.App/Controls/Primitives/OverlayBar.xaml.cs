@@ -14,7 +14,7 @@ namespace Anvil.Controls.Primitives
 	}
 
 	/// <summary>
-	/// How the bar's outward edge meets whatever is beyond it. ⚠️ Which value an instance wants depends
+	/// How the bar's outward edge meets whatever is beyond it. Important: Which value an instance wants depends
 	/// on WHAT IS BEYOND THAT EDGE, which only the host knows - so this is never inferred here.
 	/// </summary>
 	public enum BarEdgeStyle
@@ -28,12 +28,12 @@ namespace Anvil.Controls.Primitives
 		CastShadow,
 		/// <summary>
 		/// ANOTHER TIER is directly beyond it: receive that tier's shadow as a band inside this one's
-		/// own edge. ⚠️ Not interchangeable with <see cref="CastShadow"/> - a cast band between two
+		/// own edge. Important: Not interchangeable with <see cref="CastShadow"/> - a cast band between two
 		/// glued tiers would hold them apart and let the map show through the gap.
 		/// </summary>
 		InsetShadow,
 		/// <summary>
-		/// NOTHING drawn at the edge — another element owns it. The top bar while the MAP FRAME (Composites/MapEdgeFrame,
+		/// NOTHING drawn at the edge - another element owns it. The top bar while the MAP FRAME (Composites/MapEdgeFrame,
 		/// 2026-11-20) traces the effect along its foot, so the two never stack. (ApplyChrome: no rule, no shadow.)
 		/// </summary>
 		None,
@@ -56,18 +56,18 @@ namespace Anvil.Controls.Primitives
 	/// facing edge only) or is a centred island that has to draw its own left/right edges and round its two
 	/// inner corners (true: the pane notch).</item>
 	/// <item><see cref="ShowTabLabel"/> - whether the tab carries a word beside its chevron, which also
-	/// decides whether the tab is the fixed shared size or content-sized. ⚠️ ON everywhere today, so every
+	/// decides whether the tab is the fixed shared size or content-sized. Important: ON everywhere today, so every
 	/// tab in the app is the same tab. It was off for the notches (four panes means four tabs, and four
 	/// copies of "Hide" across the top of the map is noise where four chevrons are not) - but a wordless tab
 	/// also came out a third the width and shorter, wearing the same corner radius at a smaller scale, so it
 	/// read as a different tab rather than a quieter one.</item>
 	/// <item><see cref="ShowTab"/> - whether this bar draws a tab at all. FALSE for both tiers of the bottom
-	/// chrome, where MainWindow's rail owns the tabs; see the ⚠️ in the XAML header for why the tab cannot
+	/// chrome, where MainWindow's rail owns the tabs; see the Important: in the XAML header for why the tab cannot
 	/// stay here once two of these are stacked.</item>
 	/// <item><see cref="IsRaised"/> - whether this bar is a tier RESTING ON another bar: it wears the raised
 	/// surface and a tighter padding, both saying the same thing about its rank.</item>
 	/// <item><see cref="EdgeStyle"/> - a rule, a shadow cast outward onto the map, or a shadow received
-	/// from the tier above. ⚠️ The host picks it, because which one is right depends on what is beyond
+	/// from the tier above. Important: The host picks it, because which one is right depends on what is beyond
 	/// the edge, and only the host knows that.</item>
 	/// </list>
 	/// </summary>
@@ -101,7 +101,7 @@ namespace Anvil.Controls.Primitives
 			set => SetValue(IsOverlayBarVisibleProperty, value);
 		}
 
-		// ⚠️ The callback is load-bearing: the shadows are cast BY the surface, so a collapsed bar must
+		// Important: The callback is load-bearing: the shadows are cast BY the surface, so a collapsed bar must
 		// stop casting. Without it a hidden tier left its band hanging over the map with no plate under it.
 		public static readonly DependencyProperty IsOverlayBarVisibleProperty =
 			DependencyProperty.Register(nameof(IsOverlayBarVisible), typeof(bool), typeof(OverlayBar),
@@ -190,7 +190,7 @@ namespace Anvil.Controls.Primitives
 				new PropertyMetadata(BarEdgeStyle.Hairline, OnChromeChanged));
 
 		/// <summary>
-		/// FLOATING: attached to no edge (the pane selectors, 2026-11-01) — every corner rounds and, without a
+		/// FLOATING: attached to no edge (the pane selectors, 2026-11-01) - every corner rounds and, without a
 		/// shadow, the hairline closes all four sides. Implies an island's three-sided cast; <see cref="Edge"/> still
 		/// picks which way the outward band falls.
 		/// </summary>
@@ -215,7 +215,7 @@ namespace Anvil.Controls.Primitives
 			DependencyProperty.Register(nameof(TabTarget), typeof(string), typeof(OverlayBar),
 				new PropertyMetadata(string.Empty, OnChromeChanged));
 
-		/// <summary>The surface's height without the tab — 0 while hidden. MainWindow lays the temporal panes and the
+		/// <summary>The surface's height without the tab - 0 while hidden. MainWindow lays the temporal panes and the
 		/// caption band off the top bar's.</summary>
 		public double SurfaceHeight => BarBorder.Visibility == Visibility.Visible ? BarBorder.ActualHeight : 0;
 
@@ -230,7 +230,7 @@ namespace Anvil.Controls.Primitives
 			bar.ApplyChrome();
 		}
 
-		// ⚠️ IsRaised drives BOTH halves - the face in ApplySurface, the tighter padding in ApplyChrome.
+		// Important: IsRaised drives BOTH halves - the face in ApplySurface, the tighter padding in ApplyChrome.
 		private static void OnSurfaceChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
 		{
 			var bar = (OverlayBar)d;
@@ -245,7 +245,7 @@ namespace Anvil.Controls.Primitives
 			VisualStateManager.GoToState(this, IsFloating ? "FloatingSurface"
 				: IsRaised ? "RaisedSurface" : "GroundSurface", false);
 
-		// Pick the chrome's states for the current edge and shape (the looks themselves are the XAML's — EdgeStates,
+		// Pick the chrome's states for the current edge and shape (the looks themselves are the XAML's - EdgeStates,
 		// CornerStates, RuleStates, PaddingStates, ShadowStates) and hand the tab its part. For a BOTTOM full-width
 		// hairline bar on the ground (the defaults) every state is the markup's own, so this is a no-op.
 		//
@@ -279,7 +279,7 @@ namespace Anvil.Controls.Primitives
 				: "NoShadow", false);
 
 			// The tab: this bar's own, or none at all when the host draws it (see ShowTab).
-			// ⚠️ A tab wears the plate it STANDS ON, so a bar that draws its own hands it its own face.
+			// Important: A tab wears the plate it STANDS ON, so a bar that draws its own hands it its own face.
 			// (MainWindow's rail owns the other case - there the tabs stand on whichever tier is showing,
 			// which is why their face moves at runtime and this one never does.)
 			Tab.Edge = Edge;

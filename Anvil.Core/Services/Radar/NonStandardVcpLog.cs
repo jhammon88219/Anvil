@@ -9,21 +9,21 @@ using Microsoft.Extensions.Logging;
 namespace Anvil.Services
 {
 	/// <summary>
-	/// Every scan pattern Anvil has seen that <see cref="VcpCatalog"/> doesn't list, per site — persisted to
+	/// Every scan pattern Anvil has seen that <see cref="VcpCatalog"/> doesn't list, per site - persisted to
 	/// <c>%LocalAppData%\Anvil\Network\nonstandard-vcps.json</c>. Fed by <c>Level2RadarService</c> each time a
 	/// frame's VCP parses as "unlisted" (<c>Level2Format.IsPlausibleUnlisted</c>).
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ THREAD-SAFE (a lock), unlike <c>SiteUsageStore</c>: frames are parsed on thread-pool threads — a
-	/// replay backfill runs 12 at once — so <see cref="Record"/> is called from anywhere. <see cref="Changed"/>
+	/// Important: THREAD-SAFE (a lock), unlike <c>SiteUsageStore</c>: frames are parsed on thread-pool threads - a
+	/// replay backfill runs 12 at once - so <see cref="Record"/> is called from anywhere. <see cref="Changed"/>
 	/// fires on the CALLER's thread; a VM must marshal to the UI thread.
-	/// ⚠️ Saves only when something NEW is learned (a new frame time or pattern), never on a repeat — a live
+	/// Important: Saves only when something NEW is learned (a new frame time or pattern), never on a repeat - a live
 	/// loop re-reads the same frame every poll. Unique temp + move, same as the other stores.
 	/// Not in AppSettings: it's observed data, not a preference.
 	/// </remarks>
 	public sealed class NonStandardVcpLog
 	{
-		/// <summary>Frame times kept per sighting — enough for weeks of a test pattern at 5-min volumes.</summary>
+		/// <summary>Frame times kept per sighting - enough for weeks of a test pattern at 5-min volumes.</summary>
 		internal const int MaxFrameTimes = 2000;
 
 		private static readonly JsonSerializerOptions SerializerOptions = new() { WriteIndented = true };
@@ -89,7 +89,7 @@ namespace Anvil.Services
 				}
 				else if (s.FrameTimes.Contains(stamp))
 				{
-					return; // a re-read of a frame we already have — nothing new, no save
+					return; // a re-read of a frame we already have - nothing new, no save
 				}
 
 				s.FrameTimes.Add(stamp);
@@ -123,7 +123,7 @@ namespace Anvil.Services
 		private static DateTimeOffset TruncateToMinute(DateTimeOffset t) =>
 			new(t.Year, t.Month, t.Day, t.Hour, t.Minute, 0, TimeSpan.Zero);
 
-		// ── persistence ──
+		// -- persistence --
 
 		private Dictionary<string, NonStandardVcpSighting> Load()
 		{
@@ -135,7 +135,7 @@ namespace Anvil.Services
 				if (list is null) return empty;
 				foreach (var s in list.Where(s => s.Vcp > 0 && !string.IsNullOrEmpty(s.SiteId)))
 				{
-					// A pattern added to the catalog since it was seen is no longer non-standard — drop it.
+					// A pattern added to the catalog since it was seen is no longer non-standard - drop it.
 					if (!VcpCatalog.IsKnown(s.Vcp)) empty[$"{s.SiteId}/{s.Vcp}"] = s;
 				}
 				return empty;
@@ -161,7 +161,7 @@ namespace Anvil.Services
 			}
 			catch (Exception ex)
 			{
-				// Catch-all ON PURPOSE: Record runs inside a frame fetch — a log must never fail a frame.
+				// Catch-all ON PURPOSE: Record runs inside a frame fetch - a log must never fail a frame.
 				_logger.LogWarning(ex, "Failed to save the non-standard VCP log.");
 			}
 		}

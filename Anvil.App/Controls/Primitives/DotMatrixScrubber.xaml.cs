@@ -16,34 +16,34 @@ namespace Anvil.Controls.Primitives
 	/// <summary>The order a block's dots light in as its frame loads.</summary>
 	public enum DotFillOrder
 	{
-		/// <summary>Column by column, each column from the bottom up — a block fills like the loop: left to right.</summary>
+		/// <summary>Column by column, each column from the bottom up - a block fills like the loop: left to right.</summary>
 		LeftToRight,
-		/// <summary>Row by row from the bottom, each row left to right — a block fills like a level meter.</summary>
+		/// <summary>Row by row from the bottom, each row left to right - a block fills like a level meter.</summary>
 		BottomToTop,
 	}
 
 	/// <summary>
 	/// The loop scrubber in the dot language (see DotMatrixScrubber.xaml): one block of dots per
 	/// <see cref="RadarFrameSegment"/>, filling with its <see cref="RadarFrameSegment.Fill"/>, the
-	/// <see cref="CurrentIndex"/> block lit whole. Drawing only — the host maps the pointer.
+	/// <see cref="CurrentIndex"/> block lit whole. Drawing only - the host maps the pointer.
 	/// </summary>
 	public sealed partial class DotMatrixScrubber : UserControl
 	{
-		// A field dot's state. The CURRENT frame is not one of them — it is the CurrentDots overlay (ShowLit).
+		// A field dot's state. The CURRENT frame is not one of them - it is the CurrentDots overlay (ShowLit).
 		private enum DotState : byte { Empty, Filling, Ready }
 
-		// THE FIELD: every dot's CIRCLE, flat (index = column × rows + row), and each dot's last-applied state. The dots
+		// THE FIELD: every dot's CIRCLE, flat (index = column x rows + row), and each dot's last-applied state. The dots
 		// are drawn by the THREE state PATHS declared in the XAML; a dot's circle lives in the geometry of the path
-		// for its state, and a state change MOVES it (only on change). ⚠️ Computed ONCE per shape (width, rows, dot size +
+		// for its state, and a state change MOVES it (only on change). Important: Computed ONCE per shape (width, rows, dot size +
 		// gap) and REUSED across loops: a new loop only re-deals which frame owns which columns. It used to be torn down
-		// and rebuilt (~525 Ellipses) on every re-lay, and a re-lay ran per collection event — measured 2026-10-10 as
+		// and rebuilt (~525 Ellipses) on every re-lay, and a re-lay ran per collection event - measured 2026-10-10 as
 		// 1-1.7 s UI-thread freezes on every site load.
 		private EllipseGeometry[] _dots = Array.Empty<EllipseGeometry>();
 		private DotState[] _dotStates = Array.Empty<DotState>();
 		// Per state, the circles its path draws (index = (int)DotState).
 		private readonly GeometryGroup[] _groups = new GeometryGroup[3];
 		private readonly bool[] _dirty = new bool[3]; // a group whose circles moved since its path last took it
-		// The XAML's three state paths, index = (int)DotState — set once after InitializeComponent. (CurrentDots is the
+		// The XAML's three state paths, index = (int)DotState - set once after InitializeComponent. (CurrentDots is the
 		// overlay, never one of these: Flush / Apply must never hand it a state group.)
 		private readonly Path[] _paths;
 		private (int Columns, int Rows, double Pitch, double Left, double Size) _fieldShape;
@@ -51,7 +51,7 @@ namespace Anvil.Controls.Primitives
 		private readonly List<int[]> _blocks = new();
 		private ObservableCollection<RadarFrameSegment>? _attached;
 		private readonly List<RadarFrameSegment> _watched = new();
-		// Each watched segment's index, so a segment's change finds its block without searching the loop (by reference —
+		// Each watched segment's index, so a segment's change finds its block without searching the loop (by reference -
 		// a segment is one frame's object, never compared by value). Rebuilt with the watch list on every re-lay.
 		private readonly Dictionary<RadarFrameSegment, int> _indexOf = new(ReferenceEqualityComparer.Instance);
 		private int _litIndex = -1;
@@ -62,7 +62,7 @@ namespace Anvil.Controls.Primitives
 			_paths = new[] { EmptyDots, FillingDots, ReadyDots };
 			SizeChanged += (_, e) => { if (Math.Abs(e.NewSize.Width - e.PreviousSize.Width) > 0.5) Layout(); };
 			Loaded += (_, _) => Attach();
-			Unloaded += (_, _) => Detach(); // the VM's collection outlives a Settings window — never leak into it
+			Unloaded += (_, _) => Detach(); // the VM's collection outlives a Settings window - never leak into it
 			Height = BlockHeight();
 		}
 
@@ -110,7 +110,7 @@ namespace Anvil.Controls.Primitives
 			DependencyProperty.Register(nameof(Rows), typeof(int), typeof(DotMatrixScrubber),
 				new PropertyMetadata(5, OnShapeChanged));
 
-		/// <summary>Each dot's diameter, in DIPs — the separators' 1.5.</summary>
+		/// <summary>Each dot's diameter, in DIPs - the separators' 1.5.</summary>
 		public double DotSize
 		{
 			get => (double)GetValue(DotSizeProperty);
@@ -121,7 +121,7 @@ namespace Anvil.Controls.Primitives
 			DependencyProperty.Register(nameof(DotSize), typeof(double), typeof(DotMatrixScrubber),
 				new PropertyMetadata(1.5, OnShapeChanged));
 
-		/// <summary>The space between neighbouring dots in a block, in DIPs — the separators' 2.5.</summary>
+		/// <summary>The space between neighbouring dots in a block, in DIPs - the separators' 2.5.</summary>
 		public double DotGap
 		{
 			get => (double)GetValue(DotGapProperty);
@@ -141,7 +141,7 @@ namespace Anvil.Controls.Primitives
 
 		private double BlockHeight() => Math.Max(1, Rows) * DotSize + Math.Max(0, Rows - 1) * DotGap;
 
-		/// <summary>The frame under <paramref name="x"/> (DIPs from this control's left edge), clamped to the loop —
+		/// <summary>The frame under <paramref name="x"/> (DIPs from this control's left edge), clamped to the loop -
 		/// the host's seek reads this so a click lands on the columns drawn under it (the SAME owner table as Layout).
 		/// -1 with no loop.</summary>
 		public int IndexAt(double x)
@@ -196,8 +196,8 @@ namespace Anvil.Controls.Primitives
 		}
 
 		// A new loop / a remap / a live append: re-lay every block (the slot width changes with the count).
-		// ⚠️ ONCE PER BURST, queued: RadarViewModel.RebuildSegments is a Clear + one Add per frame — N + 1 events for one
-		// new loop — and re-laying (and re-watching every segment) on each was the bulk of the site-load freeze. A Paint
+		// Important: ONCE PER BURST, queued: RadarViewModel.RebuildSegments is a Clear + one Add per frame - N + 1 events for one
+		// new loop - and re-laying (and re-watching every segment) on each was the bulk of the site-load freeze. A Paint
 		// in between may land on the old blocks for a tick; the queued re-lay repaints every block.
 		private bool _relayQueued;
 
@@ -212,7 +212,7 @@ namespace Anvil.Controls.Primitives
 		private void Relay()
 		{
 			_relayQueued = false;
-			if (_attached is null) return; // detached while queued — Attach re-lays itself
+			if (_attached is null) return; // detached while queued - Attach re-lays itself
 			var t = RadarPerfCounters.BeginScrub();
 			Unwatch();
 			Watch();
@@ -220,7 +220,7 @@ namespace Anvil.Controls.Primitives
 			RadarPerfCounters.EndScrub(t, RadarPerfCounters.ScrubRelay);
 		}
 
-		// A segment's Fill / IsReady changed: repaint its block — ⚠️ BATCHED, one paint per dispatcher turn. A loading loop
+		// A segment's Fill / IsReady changed: repaint its block - Important: BATCHED, one paint per dispatcher turn. A loading loop
 		// moves many segments at once (RefreshSegmentFill walks them all, several times a second), and painting + flushing
 		// each on its own re-handed the paths their whole group once PER SEGMENT (perf audit issue 6, 2026-10-13).
 		private readonly HashSet<int> _pendingPaints = new();
@@ -249,7 +249,7 @@ namespace Anvil.Controls.Primitives
 			RadarPerfCounters.EndScrub(t, RadarPerfCounters.ScrubPaint);
 		}
 
-		// The playhead moved: swap the CurrentDots overlay to the new frame's circles — no field dot moves (see ShowLit).
+		// The playhead moved: swap the CurrentDots overlay to the new frame's circles - no field dot moves (see ShowLit).
 		private void MoveLit()
 		{
 			var was = _litIndex;
@@ -261,9 +261,9 @@ namespace Anvil.Controls.Primitives
 		}
 
 		// ---- The lit frame: an OVERLAY (see the XAML header) ----
-		// ⚠️ The field's three state paths keep EVERY dot, the lit frame's included (in its own state); CurrentDots draws a
+		// Important: The field's three state paths keep EVERY dot, the lit frame's included (in its own state); CurrentDots draws a
 		// COPY of the lit block's circles on top. Moving the lit block's dots into the Current path and back cost ~3 ms per
-		// playhead step in playback — 75% of the scrubber's UI time (perf audit issue 6, measured 2026-10-13); a swap of the
+		// playhead step in playback - 75% of the scrubber's UI time (perf audit issue 6, measured 2026-10-13); a swap of the
 		// path's Data is one step. Each block's copy is built the first time it is lit and kept until the next re-lay.
 		private GeometryGroup?[] _litGroups = Array.Empty<GeometryGroup?>();
 
@@ -288,11 +288,11 @@ namespace Anvil.Controls.Primitives
 			_blocks.Count == 0 ? -1 : Math.Clamp((int)Math.Round(CurrentIndex), 0, _blocks.Count - 1);
 
 		// ---- Layout: a FIXED field, frames own runs of its columns ----
-		// The field is every column the width holds at the pitch, centred — it depends on the WIDTH alone, so the
+		// The field is every column the width holds at the pitch, centred - it depends on the WIDTH alone, so the
 		// scrubber's two edges never move whatever the frame count (and an empty field shows with no loop). Column c
-		// belongs to frame floor(c × count ÷ columns): shares differ by at most ONE column, the spares spread evenly
+		// belongs to frame floor(c x count / columns): shares differ by at most ONE column, the spares spread evenly
 		// through the loop rather than piled at an end, and no dot is ever blank. PastCast's cap follows the user's Radar memory
-		// budget (RadarMemoryBudget; ~40–100 frames typical) — a few columns each; past one frame per column, frames share
+		// budget (RadarMemoryBudget; ~40-100 frames typical) - a few columns each; past one frame per column, frames share
 		// (some own none).
 		private double _fieldLeft;
 		private int[] _owner = Array.Empty<int>();
@@ -346,7 +346,7 @@ namespace Anvil.Controls.Primitives
 				var block = new int[columns * rows];
 				for (var i = 0; i < block.Length; i++)
 				{
-					// i in FILL ORDER → (column within the frame, row-from-bottom).
+					// i in FILL ORDER -> (column within the frame, row-from-bottom).
 					int column, fromBottom;
 					if (FillOrder == DotFillOrder.BottomToTop)
 					{
@@ -388,9 +388,9 @@ namespace Anvil.Controls.Primitives
 
 		// Bring every dot to its target state: past ~1/8 of the field changing, rebuild the three lists (3 Clears + one Add
 		// per dot); below it, move just the changed dots. The CALLER's Flush re-attaches the lists.
-		// ⚠️ THE PATHS ARE DETACHED FIRST (Data = null). Changing a circle list while a live Path draws it is what was slow:
-		// ~85 µs per moved dot, and a whole-field rebuild on the live lists hit 316–835 ms in one paint (perf audit issue 6,
-		// measured 2026-10-13 — the batch where many frames turn ready at once). Detached, it is plain list work; Flush hands
+		// Important: THE PATHS ARE DETACHED FIRST (Data = null). Changing a circle list while a live Path draws it is what was slow:
+		// ~85 us per moved dot, and a whole-field rebuild on the live lists hit 316-835 ms in one paint (perf audit issue 6,
+		// measured 2026-10-13 - the batch where many frames turn ready at once). Detached, it is plain list work; Flush hands
 		// each path its list back ONCE. Every path is re-handed anyway after a batch, so detaching all three costs nothing.
 		private void Apply(DotState[] target)
 		{
@@ -419,13 +419,13 @@ namespace Anvil.Controls.Primitives
 			(int)Math.Round(Math.Clamp(segment.Fill, 0, 1) * dots);
 
 		// THE paint rule for dot i (fill order) of a block: a ready frame whole, else the first `lit` dots filling and the
-		// rest empty. (The lit frame is the CurrentDots overlay, drawn over whatever this says — see ShowLit.)
+		// rest empty. (The lit frame is the CurrentDots overlay, drawn over whatever this says - see ShowLit.)
 		private static DotState StateOf(RadarFrameSegment segment, int i, int lit) =>
 			segment.IsReady ? DotState.Ready
 			: i < lit ? DotState.Filling
 			: DotState.Empty;
 
-		// (Re)computes the field only when its SHAPE changed — see _dots. Fresh dots start empty (all in EmptyDots).
+		// (Re)computes the field only when its SHAPE changed - see _dots. Fresh dots start empty (all in EmptyDots).
 		private void EnsureField(int columns, int rows, double pitch)
 		{
 			var shape = (columns, rows, pitch, _fieldLeft, DotSize);

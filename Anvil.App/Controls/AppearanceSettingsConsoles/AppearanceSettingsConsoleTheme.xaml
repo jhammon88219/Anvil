@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- AppearanceSettingsConsoleTheme — Settings → Appearance's "Theme" section, on a Primitives/SettingsConsolePlate.
+<!-- AppearanceSettingsConsoleTheme - Settings -> Appearance's "Theme" section, on a Primitives/SettingsConsolePlate.
 
-       Theme    [Restore defaults]                                                              DEFAULT
-       Theme    [System          ⌄]  Sets the app theme and map colors together               System
-       Basemap  [Data Viz Black  ⌄]  Overrides the theme-aware map colors                The theme's
-       Backdrop [None            ⌄]  The Windows material behind the map                        None
-       Water tint [====o=====] 40%   How much water color covers the backdrop                    40%
-       96      420 (each picker 220, left)  hint (one line, trims)                       150, right
+     Title row: Theme, Restore defaults, DEFAULT. Rows (default in brackets):
+     - Theme: a picker (System), sets the app theme and map colors together.
+     - Basemap: a picker (the theme's), overrides the theme-aware map colors.
+     - Backdrop: a picker (None), the Windows material behind the map.
+     - Water tint: a slider + value (40%), how much water color covers the backdrop.
+     Columns: label 96, control 420 (each picker 220, left), hint (one line, trims), DEFAULT 150 right-aligned.
 
-     ⚠️ Every row is a Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText by AboutKey).
-     ⚠️ The pickers are Primitives/SectionedComboBox (commit only on a click), NEVER a ComboBox — a ComboBox changes its pick on
+     Important: Every row is a Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText by AboutKey).
+     Important: The pickers are Primitives/SectionedComboBox (commit only on a click), NEVER a ComboBox - a ComboBox changes its pick on
      the mouse wheel (docs/ui-patterns.md "Row kinds"). Every list is records, so each needs a template (ToString is the record).
-     ⚠️ THEME and BACKDROP bind to ViewModel.Theme (Services/Theme/ThemeService), which owns the look; Basemap stays on MapViewModel.
+     Important: THEME and BACKDROP bind to ViewModel.Theme (Services/Theme/ThemeService), which owns the look; Basemap stays on MapViewModel.
      THEME lists CHOICES (Models/Theme/ThemeChoice): System, then each fixed theme. The CHOICE is what is saved
      (AppSettings.ThemeId); the DRAWN theme (ThemeService.DrawnTheme) is what everything light-or-dark reads. Picking a choice
      brings the drawn theme's own basemap (and ends any Basemap override); a System flip keeps a basemap you picked.
-     ⚠️ The Basemap pick is PERSISTED (AppSettings.BasemapStyleId, "" = the theme's) — MapViewModel.SelectedStyle.
-     ⚠️ BACKDROP (2026-12-04): the Windows rows, then a FOOTER placeholder for custom backdrops (a later feature; never selectable).
+     Important: The Basemap pick is PERSISTED (AppSettings.BasemapStyleId, "" = the theme's) - MapViewModel.SelectedStyle.
+     Important: BACKDROP (2026-12-04): the Windows rows, then a FOOTER placeholder for custom backdrops (a later feature; never selectable).
      It goes behind the map only and shows through the map's water, which is see-through while a backdrop is on
      (Models/Theme/BackdropChoice; Map/MapBasemap.cs Theme).
      WATER TINT (2026-12-06, mock-up "Anvil theme + backdrop picker", WaterTint artboard): shown only while a backdrop is

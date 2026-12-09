@@ -24,7 +24,7 @@ namespace Anvil.Services
 		Task<MesoDiscussionFetch> FetchAsync(DateTimeOffset startUtc, DateTimeOffset endUtc, bool live,
 			CancellationToken cancellationToken = default);
 
-		/// <summary>The product's text, split into sections; null if it can't be had. Cached forever — a
+		/// <summary>The product's text, split into sections; null if it can't be had. Cached forever - a
 		/// product never changes once issued.</summary>
 		Task<MesoDiscussionText?> GetTextAsync(MesoDiscussion discussion, CancellationToken cancellationToken = default);
 	}

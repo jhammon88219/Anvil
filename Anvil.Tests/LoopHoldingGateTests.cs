@@ -10,7 +10,7 @@ namespace Anvil.Tests
 	/// <summary>
 	/// The loop holding gate's state machine (<see cref="LoopHoldingGateViewModel"/>): it raises on a load, reports
 	/// only once the load's loop has begun, releases on Complete, offers the escape through a confirm, and a Cancel
-	/// owns the gate until its popup is acknowledged — a load that bails meanwhile can't hide it.
+	/// owns the gate until its popup is acknowledged - a load that bails meanwhile can't hide it.
 	/// </summary>
 	public class LoopHoldingGateTests
 	{
@@ -93,7 +93,7 @@ namespace Anvil.Tests
 			var (gate, _) = NewGate();
 			gate.Begin("KTBW", "x");
 
-			gate.Report(39, 22, 14); // a previous loop's straggler — before Arm
+			gate.Report(39, 22, 14); // a previous loop's straggler - before Arm
 			gate.Complete();
 			Assert.True(gate.IsShown);
 			Assert.Equal(0, gate.Total);
@@ -148,7 +148,7 @@ namespace Anvil.Tests
 		public void Duration_reads_in_words(long ms, string expected) =>
 			Assert.Equal(expected, LoopHoldingGateViewModel.Duration(ms));
 
-		// The Ready screen's line and the log share ONE clock: Begin → the last frame built.
+		// The Ready screen's line and the log share ONE clock: Begin -> the last frame built.
 		[Fact]
 		public void Complete_says_how_long_it_took_and_measures_the_load_once()
 		{
@@ -176,11 +176,11 @@ namespace Anvil.Tests
 			Assert.Equal(63_000, t.AllDownloadedMs);
 			Assert.Equal(134_000, t.AllBuiltMs);
 
-			gate.Dismiss(); // nothing in flight any more — no second record
+			gate.Dismiss(); // nothing in flight any more - no second record
 			Assert.Single(measured);
 		}
 
-		// Where each frame's bytes came from — the log's biggest predictor. A frame re-landing (a tilt re-cut) counts once,
+		// Where each frame's bytes came from - the log's biggest predictor. A frame re-landing (a tilt re-cut) counts once,
 		// and a previous loop's straggler before Arm counts not at all.
 		[Fact]
 		public void The_record_counts_where_each_frame_came_from()
@@ -294,7 +294,7 @@ namespace Anvil.Tests
 			Assert.Equal(LoopGateState.Cancelling, gate.State);
 			Assert.False(gate.AreActionsEnabled);
 
-			gate.Abandon();   // the load unwinding returns false — must not hide a cancel in progress
+			gate.Abandon();   // the load unwinding returns false - must not hide a cancel in progress
 			gate.Complete();
 			Assert.Equal(LoopGateState.Cancelling, gate.State);
 

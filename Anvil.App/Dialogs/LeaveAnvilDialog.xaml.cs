@@ -18,7 +18,7 @@ namespace Anvil.Dialogs
 			LeaveAnvilDialogAddress.Text = url;
 		}
 
-		/// <summary>Show it over <paramref name="anchor"/>'s window. (Open, DontAskAgain) — DontAskAgain only when Open.</summary>
+		/// <summary>Show it over <paramref name="anchor"/>'s window. (Open, DontAskAgain) - DontAskAgain only when Open.</summary>
 		public static async Task<(bool Open, bool DontAskAgain)> AskAsync(UIElement anchor, string name, string url)
 		{
 			var dialog = new LeaveAnvilDialog(name, url) { XamlRoot = anchor.XamlRoot };

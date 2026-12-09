@@ -10,8 +10,8 @@ namespace Anvil.ViewModels
 	/// leaf it is a plain row; with several it is an EXPANDER whose box is a select-all over its leaves.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ THE BOX IS ONE-WAY + <see cref="ToggleAll"/>, DragMoveLayerExpander's select-all rule: all shown → clear them,
-	/// otherwise (none, or the partial ■) show them all. <see cref="IsChecked"/> is null while partial.
+	/// Important: THE BOX IS ONE-WAY + <see cref="ToggleAll"/>, DragMoveLayerExpander's select-all rule: all shown -> clear them,
+	/// otherwise (none, or the partial square) show them all. <see cref="IsChecked"/> is null while partial.
 	/// The leaves (<see cref="BasemapGroupOption"/>) are what persist; this row holds no state of its own except
 	/// <see cref="IsExpanded"/>, which is session-only (every expander starts closed).
 	/// </remarks>
@@ -42,7 +42,7 @@ namespace Anvil.ViewModels
 		/// <summary>False only when NO leaf exists in the loaded style (Counties on four of five).</summary>
 		public bool IsAvailable => Leaves.Any(l => l.IsAvailable);
 
-		/// <summary>Why a greyed row is grey — a plain row's own leaf's reason; null otherwise.</summary>
+		/// <summary>Why a greyed row is grey - a plain row's own leaf's reason; null otherwise.</summary>
 		public string? ToolTip => HasChildren ? null : Leaves[0].ToolTip;
 
 		private bool _isExpanded;
@@ -57,7 +57,7 @@ namespace Anvil.ViewModels
 		/// <summary>The chevron's click.</summary>
 		public void ToggleExpanded() => IsExpanded = !IsExpanded;
 
-		/// <summary>The box's click: all shown → clear them, otherwise show them all.</summary>
+		/// <summary>The box's click: all shown -> clear them, otherwise show them all.</summary>
 		public void ToggleAll()
 		{
 			var show = IsChecked != true;

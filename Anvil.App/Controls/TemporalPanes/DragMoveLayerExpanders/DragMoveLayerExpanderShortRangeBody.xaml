@@ -1,28 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- DragMoveLayerExpanderShortRangeBody — ForeCast's "Short Range" section body (ShortRangeViewModel): a convection-allowing
-     model (the HRRR for now) drawn on the map as ONE field, the frame nearest now. The header (box · title · opacity) is the
-     host's DragMoveLayerExpander.
+<!-- DragMoveLayerExpanderShortRangeBody - ForeCast's "Short Range" section body (ShortRangeViewModel): a
+     convection-allowing model (the HRRR for now) drawn on the map as ONE field, the frame nearest now. The header (box,
+     title, opacity) is the host's DragMoveLayerExpander.
 
-     ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓   the card (DragMoveLayerExpanderHeaderCard, FLUSH, ONE line):
-     ▓  HRRR 16Z · all 18 hours in         Next 18 hr · CAM  ▓   the run ON THE MAP + how much of it has landed │ what this
-     ──────────────────────────────────────────────────────────   range IS (fixed); loading / a problem takes the right side (Footer)
-       valid 11:00 PM (f05:00)                                ← the frame on the map (FrameText). It and the range note SWAPPED
-                                                                places, 2026-10-21 (the user's call); collapses while empty
-       Model    [ HRRR ]                                      ← SegmentedPicker, one segment for now (NAM 3 km / RRFS later)
-       Product  [Future radar (composite)          ▾]         ← composite · 1 km · updraft helicity tracks
-                1 km reflectivity looks most like radar's…    ← hint (caution colour): comparing, and not 1 km
-       Run      [Latest (17Z)                      ▾]         ← Latest = newest run once its f00–f18 landed; until then the
-                                                                one before + "18Z · arriving 7/18" to pick; others HELD
-       Tracks   [ This hour | Run so far ]                    ← ONLY while the product is UH; default Run so far
-       Hours    [ ] Extend to f48 (hourly past f18)           ← ONLY for a 48 h run (00/06/12/18Z); persisted
-       Compare  [✓] Compare with radar                        ← radar | HRRR in two panes, radar's console sets the time;
-                Radar on the left, HRRR on the right. …       ← hint: what happens / "Pick a radar site" / young-run caution
+     Top to bottom:
+     - The card (DragMoveLayerExpanderHeaderCard, FLUSH, ONE line): the run ON THE MAP + how much of it has landed on the
+       left; what this range IS (fixed) on the right; loading / a problem takes the right side (Footer).
+     - The frame on the map ("valid 11:00 PM (f05:00)", FrameText). It and the range note SWAPPED places, 2026-10-21 (the
+       user's call); collapses while empty.
+     - Model: a SegmentedPicker, one segment for now (NAM 3 km / RRFS later).
+     - Product: composite, 1 km, updraft helicity tracks; a caution-colour hint when comparing and not 1 km.
+     - Run: Latest = newest run once its f00-f18 landed; until then the one before + "18Z, arriving 7/18" to pick; others
+       HELD.
+     - Tracks (This hour, Run so far): ONLY while the product is UH; default Run so far.
+     - Hours: "Extend to f48 (hourly past f18)", ONLY for a 48 h run (00/06/12/18Z); persisted.
+     - Compare with radar: radar and HRRR in two panes, radar's console sets the time; the hint says what happens, or
+       "Pick a radar site", or the young-run caution.
 
      NO LEGEND here (removed 2026-10-21): the model's ramp is in every PANE NOTCH while it draws (PaneNotchContent).
 
-     ⚠️ The box (the host's) EXCLUDES NOWCAST: ticking it while ForeCast runs turns live radar off; unticking brings it back
-     (MapViewModel's NowCast ⇄ MODEL rule) — EXCEPT while comparing, when both draw (one pane each). ⚠️ Colours are DATA, never themed. ⚠️ No time control here: the BOTTOM CONSOLE
-     plays the run (Composites/ModelConsole, while the field draws). -->
+     Important: the box (the host's) EXCLUDES NOWCAST: ticking it while ForeCast runs turns live radar off; unticking
+     brings it back (MapViewModel's NowCast/MODEL rule), EXCEPT while comparing, when both draw (one pane each).
+     Important: colours are DATA, never themed.
+     Important: no time control here: the BOTTOM CONSOLE plays the run (Composites/ModelConsole, while the field draws). -->
 <UserControl x:Class="Anvil.Controls.TemporalPanes.DragMoveLayerExpanders.DragMoveLayerExpanderShortRangeBody"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -55,7 +55,7 @@
                 Context="{x:Bind ViewModel.CardContext, Mode=OneWay}"
                 Footer="{x:Bind ViewModel.CardFooter, Mode=OneWay}"/>
 
-        <!-- The frame on the map — UNDER the card (it swapped with the range note, which is now the card's right side;
+        <!-- The frame on the map - UNDER the card (it swapped with the range note, which is now the card's right side;
              2026-10-21). A plain line, not in the card: the card is one line by rule. -->
         <TextBlock x:Name="ShortRangeFrameLine" Grid.Row="1" Margin="0,0,0,12"
                    Text="{x:Bind ViewModel.FrameText, Mode=OneWay}"
@@ -84,7 +84,7 @@
                                   SelectedIndex="{x:Bind ViewModel.ModelIndex, Mode=OneWay}"
                                   ToolTipService.ToolTip="The model drawn (the HRRR: NOAA's 3 km model, run every hour)"/>
 
-            <!-- ⚠️ A ComboBox, like the outlook's Day / Product (a short list that never scrolls the map). -->
+            <!-- Important: A ComboBox, like the outlook's Day / Product (a short list that never scrolls the map). -->
             <TextBlock Grid.Row="1" Grid.Column="0" Text="Product" Style="{StaticResource SettingsFieldLabelStyle}"
                        VerticalAlignment="Top" Margin="0,6,0,0"/>
             <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4">
@@ -114,7 +114,7 @@
                                   SelectedIndex="{x:Bind ViewModel.TracksIndex, Mode=TwoWay}"
                                   ToolTipService.ToolTip="This hour's rotation, or every hour of the run so far painted as one swath"/>
 
-            <!-- Only for a run that goes to 48 h (00/06/12/18Z): off = the console plays f00–f18 in 15-min frames; on =
+            <!-- Only for a run that goes to 48 h (00/06/12/18Z): off = the console plays f00-f18 in 15-min frames; on =
                  the whole run, hourly past f18 (the 15-min files stop there). Persisted. -->
             <TextBlock Grid.Row="4" Grid.Column="0" Text="Hours" Style="{StaticResource SettingsFieldLabelStyle}"
                        Visibility="{x:Bind ViewModel.CanExtend, Mode=OneWay, Converter={StaticResource BoolToVis}}"/>

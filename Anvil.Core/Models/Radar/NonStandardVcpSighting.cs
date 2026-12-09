@@ -5,7 +5,7 @@ using System.Text.Json.Serialization;
 namespace Anvil.Models
 {
 	/// <summary>
-	/// One site's record of one scan pattern that isn't in <c>VcpCatalog</c> — the evidence behind the
+	/// One site's record of one scan pattern that isn't in <c>VcpCatalog</c> - the evidence behind the
 	/// Atlas's "Non-standard VCPs" list, and what you'd need to add the pattern to the catalog.
 	/// </summary>
 	public sealed class NonStandardVcpSighting
@@ -20,7 +20,7 @@ namespace Anvil.Models
 		/// <summary>Distinct tilt angles from the most recent sighting's elevation table.</summary>
 		public List<float> Tilts { get; set; } = new();
 
-		/// <summary>Distinct frame times (to the minute), newest last, capped — so a frame re-read from the
+		/// <summary>Distinct frame times (to the minute), newest last, capped - so a frame re-read from the
 		/// cache or re-polled live never counts twice.</summary>
 		public List<DateTimeOffset> FrameTimes { get; set; } = new();
 

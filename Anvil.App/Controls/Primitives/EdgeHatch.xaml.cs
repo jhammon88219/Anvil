@@ -80,7 +80,7 @@ namespace Anvil.Controls.Primitives
 			DependencyProperty.Register(nameof(Ink), typeof(string), typeof(EdgeHatch),
 				new PropertyMetadata(EdgeHatchColors.Surface, (d, _) => ((EdgeHatch)d).ApplyInk()));
 
-		/// <summary>The surface the band hangs on is the RAISED one (the tools tier) — the "surface" ink matches it.</summary>
+		/// <summary>The surface the band hangs on is the RAISED one (the tools tier) - the "surface" ink matches it.</summary>
 		public bool Raised
 		{
 			get => (bool)GetValue(RaisedProperty);
@@ -90,7 +90,7 @@ namespace Anvil.Controls.Primitives
 			DependencyProperty.Register(nameof(Raised), typeof(bool), typeof(EdgeHatch),
 				new PropertyMetadata(false, (d, _) => ((EdgeHatch)d).ApplyInk()));
 
-		/// <summary>The lines' opacity, 0–1 (the user's; the canvas carries the themed strength on top).</summary>
+		/// <summary>The lines' opacity, 0-1 (the user's; the canvas carries the themed strength on top).</summary>
 		public double LineOpacity
 		{
 			get => (double)GetValue(LineOpacityProperty);
@@ -109,7 +109,7 @@ namespace Anvil.Controls.Primitives
 			DependencyProperty.Register(nameof(Dots), typeof(bool), typeof(EdgeHatch),
 				new PropertyMetadata(false, (d, _) => ((EdgeHatch)d).Rebuild()));
 
-		/// <summary>THE MAP FRAME: cut the band's START at 45° so it TURNS into the neighbouring side (EdgeMitre). START =
+		/// <summary>THE MAP FRAME: cut the band's START at 45 deg so it TURNS into the neighbouring side (EdgeMitre). START =
 		/// the left end for Up/Down, the top for Right, the bottom for Left.</summary>
 		public bool MitreStart
 		{
@@ -146,7 +146,7 @@ namespace Anvil.Controls.Primitives
 				return;
 			}
 
-			// A CHOSEN colour — DATA, a literal brush from the hex (the ColorSwatchPicker rule). It fades to its own clear
+			// A CHOSEN colour - DATA, a literal brush from the hex (the ColorSwatchPicker rule). It fades to its own clear
 			// twin (never through black), along the Up-laid geometry, like the state brushes.
 			VisualStateManager.GoToState(this, "ChosenInk", false);
 			var ink = Microsoft.UI.ColorHelper.FromArgb(0xFF, Hex(hex, 1), Hex(hex, 3), Hex(hex, 5));
@@ -167,7 +167,7 @@ namespace Anvil.Controls.Primitives
 		private static byte Hex(string hex, int at) =>
 			byte.Parse(hex.AsSpan(at, 2), System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture);
 
-		// COMPUTED GEOMETRY (the allowed exception — the Path itself is declared in XAML). Laid out UP (edge along the
+		// COMPUTED GEOMETRY (the allowed exception - the Path itself is declared in XAML). Laid out UP (edge along the
 		// bottom), then turned for Right / Left, so the declared gradient brushes fade the right way in every direction.
 		private void Rebuild()
 		{
@@ -189,11 +189,11 @@ namespace Anvil.Controls.Primitives
 			EdgeHatchPath.Data = geometry;
 			EdgeHatchPath.RenderTransform = Direction switch
 			{
-				// Up (x, y) → Right: (depth − y, x) — the bottom edge becomes the left edge.
+				// Up (x, y) -> Right: (depth - y, x) - the bottom edge becomes the left edge.
 				EdgeHatchDirection.Right => new MatrixTransform { Matrix = new Matrix { M11 = 0, M12 = 1, M21 = -1, M22 = 0, OffsetX = depth, OffsetY = 0 } },
-				// Up (x, y) → Left: (y, length − x) — the bottom edge becomes the right edge.
+				// Up (x, y) -> Left: (y, length - x) - the bottom edge becomes the right edge.
 				EdgeHatchDirection.Left => new MatrixTransform { Matrix = new Matrix { M11 = 0, M12 = -1, M21 = 1, M22 = 0, OffsetX = 0, OffsetY = length } },
-				// Up (x, y) → Down: (x, depth − y) — the bottom edge becomes the top edge (under a pane header).
+				// Up (x, y) -> Down: (x, depth - y) - the bottom edge becomes the top edge (under a pane header).
 				EdgeHatchDirection.Down => new MatrixTransform { Matrix = new Matrix { M11 = 1, M12 = 0, M21 = 0, M22 = -1, OffsetX = 0, OffsetY = depth } },
 				_ => null,
 			};

@@ -16,7 +16,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void Grid_tracks_never_take_a_double_resource()
 		{
-			// ColumnDefinition.Width / RowDefinition.Height are GridLength — an x:Double key there throws on load.
+			// ColumnDefinition.Width / RowDefinition.Height are GridLength - an x:Double key there throws on load.
 			// (MinWidth / MaxWidth / MinHeight / MaxHeight ARE doubles, so they're not checked.)
 			var files = Directory.EnumerateFiles(Path.Combine(RepoRoot(), "Anvil.App"), "*.xaml", SearchOption.AllDirectories)
 				.Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")

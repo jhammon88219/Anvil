@@ -56,7 +56,7 @@ namespace Anvil.Controls.Composites
 		/// <summary>The value line ("47.5 dBZ", "-64 mph (-28.6 m/s)").</summary>
 		public string Main { get => _main; private set => SetProperty(ref _main, value); }
 
-		/// <summary>Velocity's fold line ("raw 24 · Nyq 26 · -1 fold"), and whether there is one.</summary>
+		/// <summary>Velocity's fold line ("raw 24, Nyq 26, -1 fold"), and whether there is one.</summary>
 		public string Raw { get => _raw; private set => SetProperty(ref _raw, value); }
 		public bool HasRaw { get => _hasRaw; private set => SetProperty(ref _hasRaw, value); }
 

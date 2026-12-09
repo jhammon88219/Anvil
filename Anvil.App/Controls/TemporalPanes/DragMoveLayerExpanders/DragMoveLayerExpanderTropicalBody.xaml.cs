@@ -18,7 +18,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 		/// <summary>x:Bind formatter for the counts.</summary>
 		public static string Fmt(int count) => count.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-		/// <summary>The view model; bound from the host (TemporalPaneNowCastContent / TemporalPanePastCastContent → ViewModel.Tropical).</summary>
+		/// <summary>The view model; bound from the host (TemporalPaneNowCastContent / TemporalPanePastCastContent -> ViewModel.Tropical).</summary>
 		public TropicalViewModel ViewModel
 		{
 			get => (TropicalViewModel)GetValue(ViewModelProperty);

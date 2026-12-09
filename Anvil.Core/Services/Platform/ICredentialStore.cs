@@ -1,11 +1,11 @@
 namespace Anvil.Services
 {
 	/// <summary>
-	/// Keeps a secret (the NOAA Weather Wire password) in the OS credential store — Windows Credential Manager via the
-	/// App's <c>CredentialStore</c> — never in <c>AppSettings.json</c>. The third platform seam (the user's OK,
+	/// Keeps a secret (the NOAA Weather Wire password) in the OS credential store - Windows Credential Manager via the
+	/// App's <c>CredentialStore</c> - never in <c>AppSettings.json</c>. The third platform seam (the user's OK,
 	/// 2026-10-19).
 	/// </summary>
-	/// <remarks>Calls are quick and synchronous; none throws — a store that can't be read reads as "nothing saved".</remarks>
+	/// <remarks>Calls are quick and synchronous; none throws - a store that can't be read reads as "nothing saved".</remarks>
 	public interface ICredentialStore
 	{
 		/// <summary>The password saved for <paramref name="user"/> under <paramref name="resource"/>, or null.</summary>

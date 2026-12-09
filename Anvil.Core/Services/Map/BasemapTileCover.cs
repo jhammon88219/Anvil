@@ -12,13 +12,13 @@ namespace Anvil.Services
 	}
 
 	/// <summary>
-	/// WHICH tiles an offline map holds: every tile at zooms 0…maxZoom that touches one of the picked areas' boxes, as
+	/// WHICH tiles an offline map holds: every tile at zooms 0...maxZoom that touches one of the picked areas' boxes, as
 	/// sorted, non-overlapping tile-id ranges. Matches <c>pmtiles extract --region</c>'s "Region tiles" for a box (its
-	/// cover at the top zoom plus every parent — the same as covering each zoom on its own).
+	/// cover at the top zoom plus every parent - the same as covering each zoom on its own).
 	/// </summary>
 	/// <remarks>
 	/// Ranges, not a set of ids: Lower 48 at Full detail is ~20 million tiles, but a box's tiles are a few thousand id
-	/// RANGES, because a tile's descendants are one contiguous id block (<see cref="PmtilesTileId.DescendantRange"/>) — so
+	/// RANGES, because a tile's descendants are one contiguous id block (<see cref="PmtilesTileId.DescendantRange"/>) - so
 	/// a quadtree walk emits one range per quadrant that lies wholly inside the box.
 	/// </remarks>
 	public static class BasemapTileCover
@@ -56,7 +56,7 @@ namespace Anvil.Services
 
 		private static uint Clamp(double v, uint n) => (uint)Math.Clamp(v, 0, n - 1);
 
-		// Quadtree walk at level k toward target zoom z: a quadrant wholly inside the rect is ONE id range; partly inside → its four children.
+		// Quadtree walk at level k toward target zoom z: a quadrant wholly inside the rect is ONE id range; partly inside -> its four children.
 		private static void Walk(int k, uint x, uint y, int z, uint x0, uint y0, uint x1, uint y1, List<TileIdRange> into)
 		{
 			var shift = z - k;
@@ -74,7 +74,7 @@ namespace Anvil.Services
 					Walk(k + 1, x * 2 + dx, y * 2 + dy, z, x0, y0, x1, y1, into);
 		}
 
-		/// <summary>Sort and join touching or overlapping ranges (two areas can overlap — Canada and the Lower 48).</summary>
+		/// <summary>Sort and join touching or overlapping ranges (two areas can overlap - Canada and the Lower 48).</summary>
 		public static IReadOnlyList<TileIdRange> Merge(List<TileIdRange> ranges)
 		{
 			ranges.Sort((a, b) => a.First.CompareTo(b.First));

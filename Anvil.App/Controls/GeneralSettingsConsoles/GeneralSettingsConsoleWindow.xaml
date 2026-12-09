@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- GeneralSettingsConsoleWindow — Settings → General's "Window" section (was the Window Mode page), on a
+<!-- GeneralSettingsConsoleWindow - Settings -> General's "Window" section (was the Window Mode page), on a
      Primitives/SettingsConsolePlate. General B (2026-11-16).
 
-       Window     [Restore defaults]  ← greyed                                                     DEFAULT
-       Monitors   [▒Single monitor▒| Multi-monitor ]  ← the WHOLE picker greyed   Not implemented yet   Single monitor
-       96         420                                                             hint      150, right
+     Title row: Window, Restore defaults (greyed), DEFAULT. One row: Monitors, a two-way pick (Single monitor, the
+     default, or Multi-monitor); the WHOLE picker is greyed, hint "Not implemented yet".
+     Columns: label 96, control 420, hint, DEFAULT 150 right-aligned.
 
-     ⚠️ A Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText "window.monitors"); its label dims.
-     ⚠️ THE BONES, NOT THE FEATURE: MapViewModel.MonitorMode is what WindowManager reads at each point where the two modes
+     Important: A Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText "window.monitors"); its label dims.
+     Important: THE BONES, NOT THE FEATURE: MapViewModel.MonitorMode is what WindowManager reads at each point where the two modes
      would differ (grep "MONITOR MODE"); every one runs the single-monitor rule today. Enabling the picker + Restore defaults
      (MapViewModel.IsMultiMonitorModeBuilt / CanResetWindow) is the LAST step of building multi-monitor, not the first. -->
 <UserControl x:Class="Anvil.Controls.GeneralSettingsConsoles.GeneralSettingsConsoleWindow"

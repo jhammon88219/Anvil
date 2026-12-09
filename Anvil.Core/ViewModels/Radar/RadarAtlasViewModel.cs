@@ -11,13 +11,13 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Anvil.ViewModels
 {
 	/// <summary>
-	/// View model for the Radar Atlas — a searchable/filterable master–detail browser over the
+	/// View model for the Radar Atlas - a searchable/filterable master-detail browser over the
 	/// whole radar network the app can access (operational WSR-88D, research/test, TDWR). A dedicated
 	/// subsystem VM constructed by the <see cref="MapViewModel"/> coordinator; it reuses existing state
 	/// rather than duplicating it:
 	/// <list type="bullet">
 	/// <item>the list is a filtered view over <see cref="RadarViewModel.RadarSiteRows"/> (the SAME row
-	/// instances whose <c>IsOffline</c> is kept current by the radar VM's status loop — one source of
+	/// instances whose <c>IsOffline</c> is kept current by the radar VM's status loop - one source of
 	/// truth for online/offline);</item>
 	/// <item>loading a site funnels into <see cref="RadarViewModel.SelectedRadarOption"/>, i.e. the exact
 	/// same loop-load pipeline a map-marker click uses.</item>
@@ -50,10 +50,10 @@ namespace Anvil.ViewModels
 			// A check landing (or the minute rolling, which moves "27 hr ago") re-words the NWS section.
 			_nws.Changed += (_, _) => OnPropertyChanged(nameof(NwsDetail));
 
-			// Any recorded change can move the selected site's numbers — or its RANK, which depends on every site.
+			// Any recorded change can move the selected site's numbers - or its RANK, which depends on every site.
 			_usage.Changed += (_, _) => RaiseUsage();
 
-			// Settings → Units → Date / Coordinates: re-word the open site's coordinates and its usage dates.
+			// Settings -> Units -> Date / Coordinates: re-word the open site's coordinates and its usage dates.
 			UnitFormat.Changed += (_, _) =>
 			{
 				OnPropertyChanged(nameof(DetailCoords));
@@ -78,7 +78,7 @@ namespace Anvil.ViewModels
 				}
 			};
 
-			// Dropping or placing the location marker decides whether "Nearest" can be sorted by at all —
+			// Dropping or placing the location marker decides whether "Nearest" can be sorted by at all -
 			// and if it's the live sort, the order itself changes underneath us.
 			_markers.PropertyChanged += (_, e) =>
 			{
@@ -93,13 +93,13 @@ namespace Anvil.ViewModels
 				}
 			};
 
-			// The AGES (the scan's age, the running site-load clock) move with the clock, not with a value — they
+			// The AGES (the scan's age, the running site-load clock) move with the clock, not with a value - they
 			// re-word on the radar readout's per-second beat. Only those: the rest of the scan read-out follows the
 			// values below. (They used to ride NewestLoadedFrameTime + RadarModeText re-raised every second, which
 			// re-raised this whole read-out twice a second; the readout now sends only what changed.)
 			_radar.ReadoutTicked += (_, _) => RaiseClock();
 
-			// For the site the loop is showing, our scan read-out IS the loop's — so re-raise it whenever the
+			// For the site the loop is showing, our scan read-out IS the loop's - so re-raise it whenever the
 			// loop's frame time / mode / selection changes, and the two stay in lock-step (a new live frame
 			// updates both at once) instead of the Atlas freezing at whatever it fetched on selection.
 			_radar.PropertyChanged += (_, e) =>
@@ -117,7 +117,7 @@ namespace Anvil.ViewModels
 					FollowRadarSelection();
 				}
 
-				// The status words name a different question in PastCast — and a chip may be showing them.
+				// The status words name a different question in PastCast - and a chip may be showing them.
 				if (e.PropertyName is nameof(RadarViewModel.IsPastEventMode))
 				{
 					OnPropertyChanged(nameof(StatusOnlineLabel));
@@ -127,7 +127,7 @@ namespace Anvil.ViewModels
 				}
 
 				// The era decides whether a retired site (KLIX) is in the list. The map's network marker toggles
-				// don't — the Atlas lists every network and filters them with its own Network ticks.
+				// don't - the Atlas lists every network and filters them with its own Network ticks.
 				if (e.PropertyName is nameof(RadarViewModel.SiteEraKey))
 				{
 					RebuildFiltered();
@@ -140,7 +140,7 @@ namespace Anvil.ViewModels
 		/// <summary>
 		/// Mirrors the map's radar pick into the list: whichever way a site gets selected (marker click, this
 		/// Atlas, a saved event) the Atlas shows THAT site, so opening it lands on the loaded radar.
-		/// "None" leaves the list selection alone — clearing the radar isn't a reason to blank the detail.
+		/// "None" leaves the list selection alone - clearing the radar isn't a reason to blank the detail.
 		/// </summary>
 		private void FollowRadarSelection()
 		{
@@ -152,7 +152,7 @@ namespace Anvil.ViewModels
 			OnPropertyChanged(nameof(LoadButtonText));
 		}
 
-		// ── Search + filters ─────────────────────────────────────────────────────────────────────
+		// -- Search + filters ---------------------------------------------------------------------
 		private string _searchText = string.Empty;
 
 		/// <summary>ICAO / name search text (case-insensitive substring). Refilters on change.</summary>
@@ -168,9 +168,9 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ── Network ──────────────────────────────────────────────────────────────────────────────
+		// -- Network ------------------------------------------------------------------------------
 		// Independently tickable, unlike the single-pick combo this replaced: "NEXRAD + TDWR but not
-		// research" is a question you can now ask. ⚠️ ALL THREE DEFAULT TRUE — "no filter" here means
+		// research" is a question you can now ask. Important: ALL THREE DEFAULT TRUE - "no filter" here means
 		// everything ticked, not nothing, so an unticked box always reads as a narrowing.
 		private bool _filterNexrad = true;
 		private bool _filterTdwr = true;
@@ -195,7 +195,7 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>
-		/// The three networks, each with its tick state and label — the reference for "is the network filter
+		/// The three networks, each with its tick state and label - the reference for "is the network filter
 		/// narrowed". All three are always selectable: the map's marker toggles no longer hide a network from
 		/// the list (2026-09-26), so there's no greyed network to measure around any more.
 		/// </summary>
@@ -206,7 +206,7 @@ namespace Anvil.ViewModels
 			(RadarSiteClass.Tdwr, _filterTdwr, "TDWR"),
 		};
 
-		// ── Status ───────────────────────────────────────────────────────────────────────────────
+		// -- Status -------------------------------------------------------------------------------
 		// Three independent ticks, not the old "Online only" checkbox: during an outage the useful question
 		// is "what's DOWN", which a single boolean couldn't ask. NONE ticked means no status filter at all.
 		private bool _statusOnline;
@@ -233,13 +233,13 @@ namespace Anvil.ViewModels
 
 		private bool HasStatusFilter => _statusOnline || _statusOffline || _statusUnchecked;
 
-		// ⚠️ The status words name what the state MEANS right now — the live feed, or the PastCast replay
+		// Important: The status words name what the state MEANS right now - the live feed, or the PastCast replay
 		// day. Same rule the row's StatusLabel follows; the two must never disagree.
 		public string StatusOnlineLabel => _radar.IsPastEventMode ? "Data for this timeframe" : "Online";
 		public string StatusOfflineLabel => _radar.IsPastEventMode ? "No data for this timeframe" : "Offline";
 		public string StatusUncheckedLabel => "Not yet checked";
 
-		// ── Place ────────────────────────────────────────────────────────────────────────────────
+		// -- Place --------------------------------------------------------------------------------
 		// Region and state both come from RadarSite.State, which tools/make_site_states.py stamps in. The
 		// option lists are built ONCE from every site the app knows: a list that shrank as you filtered
 		// would keep moving the entry you were reaching for.
@@ -305,7 +305,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ── Sort ─────────────────────────────────────────────────────────────────────────────────
+		// -- Sort ---------------------------------------------------------------------------------
 		private AtlasSortMode _sortMode = AtlasSortMode.Icao;
 
 		/// <summary>Order of the "All sites" section. Home and Favorites are never re-ordered.</summary>
@@ -339,7 +339,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>Whether "Nearest" can be picked — it needs somewhere to measure from.</summary>
+		/// <summary>Whether "Nearest" can be picked - it needs somewhere to measure from.</summary>
 		public bool CanSortByDistance => _markers.UserLocationMarker is not null;
 
 		private bool _favoritesOnly;
@@ -365,33 +365,33 @@ namespace Anvil.ViewModels
 		/// CollectionViewSource. Empty sections are omitted; a row is in exactly one.</summary>
 		public ObservableCollection<RadarSiteGroup> SiteGroups { get; }
 
-		/// <summary>Every site in the era being viewed — the denominator of the count.</summary>
+		/// <summary>Every site in the era being viewed - the denominator of the count.</summary>
 		private int VisibleSiteCount => _radar.RadarSiteRows.Count(r => _radar.IsInEra(r.Site));
 
 		/// <summary>
 		/// The feedback row's count. It changes PHRASING, not just numbers: "204 sites" while nothing narrows
-		/// the list, "118 of 204" once something does — so the line always says something true, and the row
+		/// the list, "118 of 204" once something does - so the line always says something true, and the row
 		/// is never empty (it's permanent, and an empty permanent row reads as a bug).
 		/// </summary>
 		public string ResultCountText => IsNarrowed
 			? $"{FilteredSites.Count} of {VisibleSiteCount}"
 			: $"{VisibleSiteCount} sites";
 
-		// ── The feedback row: chips + clear ──────────────────────────────────────────────────────
+		// -- The feedback row: chips + clear ------------------------------------------------------
 		/// <summary>The active filters, one chip per GROUP, rebuilt with the list. See <see cref="AtlasFilterChip"/>
 		/// for which filters earn a chip and which don't.</summary>
 		public ObservableCollection<AtlasFilterChip> Chips { get; } = new();
 
-		/// <summary>Whether anything is FILTERING the list. ⚠️ Sort is not a filter and is excluded — it's
+		/// <summary>Whether anything is FILTERING the list. Important: Sort is not a filter and is excluded - it's
 		/// what "Clear all" acts on and what the button's enablement reads.</summary>
 		public bool HasActiveFilters =>
 			EnabledNetworks().Any(n => !n.Ticked) || HasStatusFilter || _favoritesOnly ||
 			_selectedRegion != AllRegions || _selectedState != AllStates;
 
-		/// <summary>Whether ANYTHING is cutting the list down, search included — the count's phrasing rule.</summary>
+		/// <summary>Whether ANYTHING is cutting the list down, search included - the count's phrasing rule.</summary>
 		private bool IsNarrowed => HasActiveFilters || _searchText.Trim().Length > 0;
 
-		/// <summary>A chip's ✕ — clears the whole group it stands for.</summary>
+		/// <summary>A chip's x - clears the whole group it stands for.</summary>
 		public void ClearChip(AtlasFilterChip chip)
 		{
 			switch (chip.Kind)
@@ -418,7 +418,7 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>
-		/// The "Clear all" key beside the Filters flyout. ⚠️ Clears the FILTERS and leaves the sort alone —
+		/// The "Clear all" key beside the Filters flyout. Important: Clears the FILTERS and leaves the sort alone -
 		/// a button named for filters yanking the chosen order would be a surprise, and the sort chip staying
 		/// put is honest, because that order is still in effect.
 		/// </summary>
@@ -450,7 +450,7 @@ namespace Anvil.ViewModels
 		}
 
 		// One chip per group, labelled by its picks: "NEXRAD" alone, "NEXRAD +1" for two. The compaction is
-		// what caps the row — five groups, so five chips, however many boxes are ticked inside them.
+		// what caps the row - five groups, so five chips, however many boxes are ticked inside them.
 		private void RebuildChips()
 		{
 			Chips.Clear();
@@ -482,7 +482,7 @@ namespace Anvil.ViewModels
 				Chips.Add(new AtlasFilterChip(AtlasFilterKind.State, _selectedState));
 			}
 
-			// Sort shows only when it ISN'T the default — a chip for "the order it's always in" is noise.
+			// Sort shows only when it ISN'T the default - a chip for "the order it's always in" is noise.
 			if (_sortMode != AtlasSortMode.Icao)
 			{
 				Chips.Add(new AtlasFilterChip(AtlasFilterKind.Sort,
@@ -499,7 +499,7 @@ namespace Anvil.ViewModels
 			IEnumerable<RadarSiteRow> q = _radar.RadarSiteRows.Where(r => _radar.IsInEra(r.Site));
 
 			// Network. Measured against what Settings permits, so a hidden network's stale flag can't filter
-			// anything (its rows are gone already) — see EnabledNetworks.
+			// anything (its rows are gone already) - see EnabledNetworks.
 			var networks = EnabledNetworks();
 			if (networks.Any(n => !n.Ticked))
 			{
@@ -539,13 +539,13 @@ namespace Anvil.ViewModels
 			}
 
 			// Sections. Favorites keep the order they were starred in (the flyout's order); a row lands in ONE
-			// section — a ListView can't hold the same item twice.
+			// section - a ListView can't hold the same item twice.
 			var matched = q.ToHashSet();
 			var home = _favorites.PinnedSites.Where(r => r.IsHome && matched.Contains(r)).ToList();
 			var favorites = _favorites.PinnedSites.Where(r => !r.IsHome && matched.Contains(r)).ToList();
 			var rest = SortRows(_radar.RadarSiteRows.Where(r => matched.Contains(r) && !r.IsHome && !r.IsFavorite));
 
-			// ⚠️ FilteredSites clears FIRST: clearing the groups drops the ListView's selection, and its null echo
+			// Important: FilteredSites clears FIRST: clearing the groups drops the ListView's selection, and its null echo
 			// is only ignored while the selected row is absent from FilteredSites (see SelectedSite).
 			FilteredSites.Clear();
 			SiteGroups.Clear();
@@ -569,13 +569,13 @@ namespace Anvil.ViewModels
 			OnPropertyChanged(nameof(TdwrCount));
 			OnPropertyChanged(nameof(ResearchCount));
 			OnPropertyChanged(nameof(ShownSiteCount));
-			// The Clear() dropped the ListView's selection (its null echo was ignored — see SelectedSite);
+			// The Clear() dropped the ListView's selection (its null echo was ignored - see SelectedSite);
 			// re-raise so a selection that survived the filter is highlighted again.
 			OnPropertyChanged(nameof(SelectedSite));
 		}
 
 		/// <summary>
-		/// Orders the "All sites" section. ⚠️ ONLY that section: Home and Favorites are in the order the user
+		/// Orders the "All sites" section. Important: ONLY that section: Home and Favorites are in the order the user
 		/// pinned them, and re-sorting them would throw that away.
 		/// </summary>
 		private List<RadarSiteRow> SortRows(IEnumerable<RadarSiteRow> rows) => _sortMode switch
@@ -598,15 +598,15 @@ namespace Anvil.ViewModels
 				? HaversineMiles(u.Latitude, u.Longitude, row.Site.Latitude, row.Site.Longitude)
 				: null;
 
-		// ── Selection + detail ───────────────────────────────────────────────────────────────────
+		// -- Selection + detail -------------------------------------------------------------------
 		private RadarSiteRow? _selectedSite;
 		private int _detailToken; // bumped per selection so a stale async scan-info fetch is ignored
 
 		/// <summary>The selected row driving the detail pane; setting it refreshes the detail + kicks
 		/// the on-demand scan-info fetch.</summary>
-		/// <remarks>⚠️ A null write while the current row ISN'T in <see cref="FilteredSites"/> is ignored: it's
+		/// <remarks>Important: A null write while the current row ISN'T in <see cref="FilteredSites"/> is ignored: it's
 		/// the ListView echoing "I can't show that" (a filter hides the loaded site, or a rebuild's Clear()),
-		/// not the user deselecting — honouring it would lose the map-synced site behind a search.</remarks>
+		/// not the user deselecting - honouring it would lose the map-synced site behind a search.</remarks>
 		public RadarSiteRow? SelectedSite
 		{
 			get => _selectedSite;
@@ -621,7 +621,7 @@ namespace Anvil.ViewModels
 				{
 					RaiseDetail();
 					_ = LoadDetailAsync(value, ++_detailToken);
-					History.Show(value?.Site); // fetches only while the Atlas is open — see RadarSiteHistoryViewModel
+					History.Show(value?.Site); // fetches only while the Atlas is open - see RadarSiteHistoryViewModel
 				}
 			}
 		}
@@ -632,7 +632,7 @@ namespace Anvil.ViewModels
 		/// <summary>Load button enablement: a site is selected AND it isn't already the map's radar site.</summary>
 		public bool CanLoadOnMap => _selectedSite?.Site is { } s && _radar.SelectedRadarOption?.Site != s;
 
-		/// <summary>The load button's label — "On map" (disabled) says WHY it can't be pressed.</summary>
+		/// <summary>The load button's label - "On map" (disabled) says WHY it can't be pressed.</summary>
 		public string LoadButtonText => CanLoadOnMap ? "Load on map" : "On map";
 
 		public string DetailId => _selectedSite?.Id ?? string.Empty;
@@ -640,23 +640,23 @@ namespace Anvil.ViewModels
 		public string DetailClassLabel => _selectedSite?.ClassLabel ?? string.Empty;
 		public string DetailCoords => _selectedSite?.Coords ?? string.Empty;
 
-		/// <summary>"KTLX · Norman, OK" — the detail header, the same grammar as a past event's name.</summary>
+		/// <summary>"KTLX, Norman, OK" - the detail header, the same grammar as a past event's name.</summary>
 		public string DetailTitle => _selectedSite is not { } s ? string.Empty
 			: string.IsNullOrEmpty(s.State) ? $"{s.Id} · {s.Name}" : $"{s.Id} · {s.Name}, {s.State}";
 
-		/// <summary>"WSR-88D · 35.333, -97.278" — the line under the header (the coordinates moved here from the
+		/// <summary>"WSR-88D, 35.333, -97.278" - the line under the header (the coordinates moved here from the
 		/// old site card). The radar's kind, not its network badge's word, so the two don't repeat.</summary>
 		public string DetailSubtitle => _selectedSite is not { } s ? string.Empty
 			: $"{s.Site.Class switch { RadarSiteClass.Tdwr => "Terminal Doppler", RadarSiteClass.Research => "Research radar", _ => "WSR-88D" }} · {s.Coords}";
 
-		/// <summary>"LATEST SCAN · 12:06 PM" — the age tile's label carries the clock time the card used to.</summary>
+		/// <summary>"LATEST SCAN, 12:06 PM" - the age tile's label carries the clock time the card used to.</summary>
 		public string DetailScanClockLabel => DetailScanTime is { } t
 			? $"LATEST SCAN · {UnitFormat.Clock(t)}"
 			: string.IsNullOrEmpty(_scanStatus) ? "LATEST SCAN" : $"LATEST SCAN · {_scanStatus.ToUpperInvariant()}";
 
-		// ── The Anvil Atlas title band, on the Radar sites tab: the network split of what the Atlas lists ──
+		// -- The Anvil Atlas title band, on the Radar sites tab: the network split of what the Atlas lists --
 		// Counted over every site in the era being viewed (all three networks, always), never the filtered
-		// list — the band describes the Atlas, the count row under the filters describes the search.
+		// list - the band describes the Atlas, the count row under the filters describes the search.
 
 		private int CountShown(RadarSiteClass siteClass) =>
 			_radar.RadarSiteRows.Count(r => r.Site.Class == siteClass && _radar.IsInEra(r.Site));
@@ -678,18 +678,18 @@ namespace Anvil.ViewModels
 		}
 
 		// Scan info (latest scan time + VCP/scan mode). TWO sources, deliberately:
-		//   • The site the LOOP is showing — read straight off the radar VM. It already holds the exact
+		//   - The site the LOOP is showing - read straight off the radar VM. It already holds the exact
 		//     sweep time + mode, so the Atlas and the Selected Site readout agree to the second and
-		//     advance together. (Re-fetching it would mean rebuilding the live frame — a ~8-12 s,
+		//     advance together. (Re-fetching it would mean rebuilding the live frame - a ~8-12 s,
 		//     tens-of-MB chunks download per click, which would also clobber the shared live-frame cache.)
-		//   • Any OTHER site — fetched on demand (GetLatestScanAsync). Nothing is displaying a time for it,
+		//   - Any OTHER site - fetched on demand (GetLatestScanAsync). Nothing is displaying a time for it,
 		//     so there's nothing to be out of sync with; the chunks/archive estimate is enough.
 		private bool _isLoadingScanInfo;
 		private RadarScanInfo? _fetchedScan;   // the on-demand result (non-loaded sites)
 		private string _scanStatus = string.Empty; // "No recent data" / "Unavailable" when there's no time
 
 		/// <summary>True while the latest-scan/VCP fetch is in flight (drives the detail spinner). Never
-		/// set for the loaded site — its numbers come from the loop for free.</summary>
+		/// set for the loaded site - its numbers come from the loop for free.</summary>
 		public bool IsLoadingScanInfo
 		{
 			get => _isLoadingScanInfo;
@@ -715,8 +715,8 @@ namespace Anvil.ViewModels
 
 		/// <summary>
 		/// VCP / scan-mode line for the selected site (from the loop when it's the loaded site). Cut with the
-		/// bar's own rule (<see cref="RadarViewModel.ScanStrategyText"/>), so the two read identically — no
-		/// trailing "0.5°×N" to contradict the SAILS count.
+		/// bar's own rule (<see cref="RadarViewModel.ScanStrategyText"/>), so the two read identically - no
+		/// trailing "0.5 degxN" to contradict the SAILS count.
 		/// </summary>
 		public string VcpModeText
 		{
@@ -731,14 +731,14 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ── At-a-glance tiles + the "?" hints ────────────────────────────────────────────────────
+		// -- At-a-glance tiles + the "?" hints ----------------------------------------------------
 		// The tiles are the SAME facts the fields below them show, said shorter: the field sheet is the
 		// precise form (a clock time, the full mode line) and the tile is the glanceable one (an age, the
 		// VCP alone). Both read the same properties, so they can't disagree.
 		//
-		// ⚠️ Every hint's words come from RadarGlossary — nothing explains a radar concept in this file.
+		// Important: Every hint's words come from RadarGlossary - nothing explains a radar concept in this file.
 
-		/// <summary>The selected site's newest scan time — the ONE source both the field and the tile read.</summary>
+		/// <summary>The selected site's newest scan time - the ONE source both the field and the tile read.</summary>
 		private DateTimeOffset? DetailScanTime =>
 			IsLoadedSite(_selectedSite) ? _radar.NewestLoadedFrameTime : _fetchedScan?.ScanTime;
 
@@ -748,7 +748,7 @@ namespace Anvil.ViewModels
 		/// <summary>Age of the newest scan in minutes (drives the tile's colour). Null with no scan time.</summary>
 		public double? DetailAgeMinutes => DetailAge?.TotalMinutes;
 
-		/// <summary>Compact age for the tile — "4 min", "2 hr", "&lt;1 min". The field below shows the clock time.</summary>
+		/// <summary>Compact age for the tile - "4 min", "2 hr", "&lt;1 min". The field below shows the clock time.</summary>
 		public string DetailAgeValue
 		{
 			get
@@ -761,22 +761,22 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// "VCP 35 · clear-air" splits into the tile's value and its label. Parsing our own formatted line is
+		// "VCP 35, clear-air" splits into the tile's value and its label. Parsing our own formatted line is
 		// contained on purpose: the mode is only ever handed around as that one string (Level2Format builds it),
 		// so a second, structured path would mean a second source of truth for the same fact.
 		private string[] ModeParts => VcpModeText.Split(" · ", StringSplitOptions.RemoveEmptyEntries);
 
-		/// <summary>Tile value — "VCP 35" (or "—" before anything is known).</summary>
+		/// <summary>Tile value - "VCP 35" (or "-" before anything is known).</summary>
 		public string DetailScanValue => ModeParts.Length > 0 ? ModeParts[0] : "—";
 
-		/// <summary>Tile label — the regime word ("clear-air" / "precip"), empty when the line has none.</summary>
+		/// <summary>Tile label - the regime word ("clear-air" / "precip"), empty when the line has none.</summary>
 		public string DetailScanLabel => ModeParts.Length > 1 ? ModeParts[1] : "Scan pattern";
 
 		/// <summary>Miles to the selected site, or null with no location marker. Same measurement the
-		/// "Nearest" sort uses — one distance, so the tile and the order can't disagree.</summary>
+		/// "Nearest" sort uses - one distance, so the tile and the order can't disagree.</summary>
 		private double? DetailMiles => _selectedSite is null ? null : MilesTo(_selectedSite);
 
-		/// <summary>Tile value — "142 mi", empty without a location marker (the tile collapses).</summary>
+		/// <summary>Tile value - "142 mi", empty without a location marker (the tile collapses).</summary>
 		public string DetailDistanceValue => DetailMiles is { } mi ? $"{mi:0} mi" : string.Empty;
 
 		public RadarGlossaryCard AgeHint => RadarGlossary.DataAge(DetailAge);
@@ -790,7 +790,7 @@ namespace Anvil.ViewModels
 
 		// Re-raise the scan read-out (the fields, the tiles they feed, and the hints that read them back).
 		// Only what the CLOCK moves: the scan's age (field, tile, hint) and the usage tiles (the running site-load time,
-		// "last used", the rank it can move). Once a second while a loop is up — RadarViewModel.ReadoutTicked.
+		// "last used", the rank it can move). Once a second while a loop is up - RadarViewModel.ReadoutTicked.
 		private void RaiseClock()
 		{
 			OnPropertyChanged(nameof(LatestScanText));
@@ -827,7 +827,7 @@ namespace Anvil.ViewModels
 				return;
 			}
 
-			// The loop already knows this site's exact scan time + mode — read them off the VM (see the
+			// The loop already knows this site's exact scan time + mode - read them off the VM (see the
 			// scan-info fields) rather than paying for a second, staler lookup. No fetch, no spinner.
 			if (IsLoadedSite(row))
 			{
@@ -850,7 +850,7 @@ namespace Anvil.ViewModels
 				{
 					_fetchedScan = scan;
 					// The newest scan (archive, or chunks when fresher) is authoritative evidence for this site's
-					// status — graded by the same rule as the pass, so the pill can't contradict this readout.
+					// status - graded by the same rule as the pass, so the pill can't contradict this readout.
 					_radar.ReportSiteScan(row.Site, scan.ScanTime, canMarkOffline: true);
 				}
 				RaiseScan();
@@ -872,7 +872,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ── Load on map ──────────────────────────────────────────────────────────────────────────
+		// -- Load on map --------------------------------------------------------------------------
 		/// <summary>Loads the selected site's radar loop on the map (same pipeline a marker click uses),
 		/// flies to it, and closes the Atlas. No-op with nothing selected.</summary>
 		public void LoadOnMap()
@@ -904,34 +904,34 @@ namespace Anvil.ViewModels
 			RaiseUsage();
 		}
 
-		// ── NWS status (RadarNwsStatusViewModel read-back) ───────────────────────────────────────
-		// ⚠️ Information, not availability: nothing here touches the Online/Offline dot. The words are built
+		// -- NWS status (RadarNwsStatusViewModel read-back) ---------------------------------------
+		// Important: Information, not availability: nothing here touches the Online/Offline dot. The words are built
 		// in RadarNwsStatusViewModel.DetailFor; the Re-check button binds NwsStatus directly.
 
-		/// <summary>The NWS check itself — the section header's Re-check button and "checked 2 min ago".</summary>
+		/// <summary>The NWS check itself - the section header's Re-check button and "checked 2 min ago".</summary>
 		public RadarNwsStatusViewModel NwsStatus => _nws;
 
-		/// <summary>The selected site's NWS STATUS section, every word chosen. Its NEWEST message only — the
+		/// <summary>The selected site's NWS STATUS section, every word chosen. Its NEWEST message only - the
 		/// older ones live in <see cref="History"/>'s MESSAGE HISTORY (30 days, not the live feed's 24 h).</summary>
 		public RadarNwsSiteDetail NwsDetail => _nws.DetailFor(_selectedSite);
 
 		/// <summary>DATA UPTIME / MESSAGE HISTORY / SCAN PATTERNS for the selected site.</summary>
 		public RadarSiteHistoryViewModel History { get; }
 
-		// ── Your use (SiteUsageTracker read-back) ────────────────────────────────────────────────
-		// The words for the tiles and the Clear confirmation live HERE, not in XAML — same rule as the chips.
-		// ⚠️ The "?" on Site load time is RadarGlossary.SiteLoadTime; the clock rule it states is SiteUsageTracker's.
-		// ⚠️ Both split tiles use the app's MODE names (NowCast / PastCast) the same way — keep them alike.
+		// -- Your use (SiteUsageTracker read-back) ------------------------------------------------
+		// The words for the tiles and the Clear confirmation live HERE, not in XAML - same rule as the chips.
+		// Important: The "?" on Site load time is RadarGlossary.SiteLoadTime; the clock rule it states is SiteUsageTracker's.
+		// Important: Both split tiles use the app's MODE names (NowCast / PastCast) the same way - keep them alike.
 
 		private SiteUsage? SelectedUsage => _selectedSite is null ? null : _usage.Get(_selectedSite.Id);
 		private bool IsSelectedCurrent => _selectedSite is not null && _usage.IsCurrent(_selectedSite.Id);
 		private double SelectedSeconds => _selectedSite is null ? 0 : _usage.SecondsLoaded(_selectedSite.Id);
 
-		/// <summary>Whether the selected site has ANY usage (the tiles show) — else the one-line empty state.
+		/// <summary>Whether the selected site has ANY usage (the tiles show) - else the one-line empty state.
 		/// The current site counts even straight after a clear, since its clock is already running again.</summary>
 		public bool HasUsage => SelectedUsage is not null || IsSelectedCurrent;
 
-		/// <summary>Whether the header's Clear shows — only when there's recorded history to clear.</summary>
+		/// <summary>Whether the header's Clear shows - only when there's recorded history to clear.</summary>
 		public bool CanClearUsage => SelectedUsage is not null;
 
 		/// <summary>The one-line empty state for a never-used site.</summary>
@@ -944,7 +944,7 @@ namespace Anvil.ViewModels
 
 		public string UsageLoadsValue => (SelectedUsage?.TotalLoads ?? 0).ToString(CultureInfo.CurrentCulture);
 
-		/// <summary>"LOADS · 22 NOWCAST, 5 PASTCAST" — collapses to "ALL NOWCAST"/"ALL PASTCAST" when one side is
+		/// <summary>"LOADS, 22 NOWCAST, 5 PASTCAST" - collapses to "ALL NOWCAST"/"ALL PASTCAST" when one side is
 		/// empty.</summary>
 		public string UsageLoadsLabel
 		{
@@ -960,11 +960,11 @@ namespace Anvil.ViewModels
 
 		private double SelectedSecondsIn(bool replay) => _selectedSite is null ? 0 : _usage.SecondsLoaded(_selectedSite.Id, replay);
 
-		/// <summary>The Site load time tile — "6.4 hr" once there's an hour, minutes before that ("18 min",
+		/// <summary>The Site load time tile - "6.4 hr" once there's an hour, minutes before that ("18 min",
 		/// "&lt;1 min"), so a new site doesn't read "0.0 hr".</summary>
 		public string LoadTimeValue => ShortTime(SelectedSeconds);
 
-		/// <summary>"SITE LOAD TIME · 5.2 HR NOWCAST, 1.2 HR PASTCAST" — the loads label's rule, in time. A side
+		/// <summary>"SITE LOAD TIME, 5.2 HR NOWCAST, 1.2 HR PASTCAST" - the loads label's rule, in time. A side
 		/// under a minute counts as empty, so a stray few seconds don't split the label.</summary>
 		public string LoadTimeLabel
 		{
@@ -978,7 +978,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// "<NAME> · ALL NOWCAST" / "· ALL PASTCAST" / "· <a> NOWCAST, <b> PASTCAST".
+		// "<NAME>, ALL NOWCAST" / ", ALL PASTCAST" / ", <a> NOWCAST, <b> PASTCAST".
 		private static string SplitLabel(string name, bool hasNow, bool hasPast, string nowText, string pastText) =>
 			!hasPast ? $"{name} · ALL NOWCAST"
 			: !hasNow ? $"{name} · ALL PASTCAST"
@@ -1024,7 +1024,7 @@ namespace Anvil.ViewModels
 			RadarGlossary.SiteLoadTime(_selectedSite?.Id ?? "This site",
 				SelectedSecondsIn(replay: false), SelectedSecondsIn(replay: true), SelectedUsage?.TotalLoads ?? 0);
 
-		// ── Clear (the confirmation's words + the act) ──
+		// -- Clear (the confirmation's words + the act) --
 
 		public string ClearUsageTitle => $"Clear your use of {DetailId}?";
 
@@ -1085,7 +1085,7 @@ namespace Anvil.ViewModels
 			return bare ? span : $"{span} of history";
 		}
 
-		// "6.4 hours of load time" / "18 minutes of load time" — the same one-hour switch the tile makes.
+		// "6.4 hours of load time" / "18 minutes of load time" - the same one-hour switch the tile makes.
 		private static string HoursWords(double seconds) => seconds < 3600
 			? $"{seconds / 60:0} minute{(Math.Round(seconds / 60) == 1 ? "" : "s")} of load time"
 			: $"{seconds / 3600:0.0} hours of load time";

@@ -41,7 +41,7 @@ namespace Anvil.Controls.Primitives
 		}
 
 		/// <summary>The selected row's index. Two-way bindable; an out-of-range value selects nothing rather
-		/// than throwing (the host is responsible for clamping — see MapViewModel.SettingsTabIndex).</summary>
+		/// than throwing (the host is responsible for clamping - see MapViewModel.SettingsTabIndex).</summary>
 		public int SelectedIndex
 		{
 			get => (int)GetValue(SelectedIndexProperty);
@@ -54,7 +54,7 @@ namespace Anvil.Controls.Primitives
 
 		/// <summary>
 		/// The selected row draws NO face and NO accent bar of its own: the host's body reaches out around it
-		/// (PlateOutline's JOIN, the Settings window — the user's pick 2026-11-17), so the page's ground IS its face. The
+		/// (PlateOutline's JOIN, the Settings window - the user's pick 2026-11-17), so the page's ground IS its face. The
 		/// host measures the row with <see cref="SelectedRowBounds"/>.
 		/// </summary>
 		public bool JoinsBody
@@ -68,7 +68,7 @@ namespace Anvil.Controls.Primitives
 				new PropertyMetadata(false, (d, _) => ((TabStrip)d).ApplySelection()));
 
 		/// <summary>
-		/// Show NO row as selected while true (the Settings window's search results own the moment) — the host's
+		/// Show NO row as selected while true (the Settings window's search results own the moment) - the host's
 		/// <see cref="SelectedIndex"/> is kept, so turning it off brings the same row back.
 		/// </summary>
 		public bool SuppressSelection
@@ -120,7 +120,7 @@ namespace Anvil.Controls.Primitives
 			return null;
 		}
 
-		/// <summary>Bool → Visibility for the item template. A static so a DataTemplate can call it (x:Bind
+		/// <summary>Bool -> Visibility for the item template. A static so a DataTemplate can call it (x:Bind
 		/// inside a template resolves against the ENTRY, so an instance method here is out of reach).</summary>
 		public static Visibility Show(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
 
@@ -158,8 +158,8 @@ namespace Anvil.Controls.Primitives
 			if (position >= 0) SelectedIndex = PageOf(entry, position);
 			RowClicked?.Invoke(this, e);
 
-			// ⚠️ RE-ASSERT, do not delete. The click already flipped IsChecked locally, and a OneWay binding
-			// only pushes when the SOURCE changes — so clicking the row you are already on would leave it
+			// Important: RE-ASSERT, do not delete. The click already flipped IsChecked locally, and a OneWay binding
+			// only pushes when the SOURCE changes - so clicking the row you are already on would leave it
 			// dark with nothing to turn it back on.
 			button.IsChecked = entry.IsSelected;
 		}

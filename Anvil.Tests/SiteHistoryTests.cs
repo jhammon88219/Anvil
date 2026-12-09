@@ -14,14 +14,14 @@ namespace Anvil.Tests
 {
 	/// <summary>
 	/// The Atlas history sections: the hourly VCP sample (<see cref="RadarScanPatternService"/>) and the rules
-	/// <see cref="RadarSiteHistoryViewModel"/> adds on top — nothing fetched while the Atlas is closed, a site
+	/// <see cref="RadarSiteHistoryViewModel"/> adds on top - nothing fetched while the Atlas is closed, a site
 	/// with no archive data reads as one line (not 0%), and a hole is linked to the message that explains it.
 	/// </summary>
 	public class SiteHistoryTests
 	{
 		private static readonly DateTimeOffset Now = new(2026, 9, 26, 15, 0, 0, TimeSpan.Zero);
 
-		// ── the sampler ──
+		// -- the sampler --
 
 		private sealed class VcpLister : IArchiveVolumeLister
 		{
@@ -77,7 +77,7 @@ namespace Anvil.Tests
 			Assert.Equal(16 + 24, relaunch.Reads);
 		}
 
-		// ── the view model ──
+		// -- the view model --
 
 		private sealed class FakeUptime : IRadarUptimeService
 		{

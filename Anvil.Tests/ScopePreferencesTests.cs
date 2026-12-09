@@ -7,9 +7,9 @@ namespace Anvil.Tests
 	/// The two persisted range-ruler/ring preferences: <see cref="ScopeColors"/> and <see cref="RulerAnchors"/>.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ <see cref="ScopeColors.Normalize"/> is a GATE, not a tidy-up: its output is written into the map
+	/// Important: <see cref="ScopeColors.Normalize"/> is a GATE, not a tidy-up: its output is written into the map
 	/// page as a CSS custom-property value (map.js setScopeColor). Anything but a bare <c>#RRGGBB</c> or empty
-	/// must come out empty — the injection cases below are the point of this file.
+	/// must come out empty - the injection cases below are the point of this file.
 	/// </remarks>
 	public class ScopePreferencesTests
 	{

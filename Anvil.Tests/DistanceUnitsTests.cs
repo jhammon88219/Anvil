@@ -7,10 +7,10 @@ namespace Anvil.Tests
 	/// <see cref="DistanceUnits"/>: the token gate, the picker's index mapping, and the formatting rule.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ WHY FORMATTING IS GUARDED AT ALL: the map page formats the SAME distances for the range ruler's
+	/// Important: WHY FORMATTING IS GUARDED AT ALL: the map page formats the SAME distances for the range ruler's
 	/// chip and tick labels (radar-ruler.js, its own UNIT_METERS table and "one decimal below 10" rule),
 	/// because a host round-trip per drag frame is not affordable. These tests are the C# half of that
-	/// mirror — if you change a divisor or the decimal rule here, change it there in the same edit, or one
+	/// mirror - if you change a divisor or the decimal rule here, change it there in the same edit, or one
 	/// screen starts disagreeing with another.
 	/// </remarks>
 	public class DistanceUnitsTests
@@ -34,7 +34,7 @@ namespace Anvil.Tests
 				Assert.Equal(i, DistanceUnits.IndexOf(DistanceUnits.FromIndex(i)));
 			}
 
-			// Out of range reads as kilometres rather than throwing — the index can arrive from a picker
+			// Out of range reads as kilometres rather than throwing - the index can arrive from a picker
 			// whose item list this build no longer has.
 			Assert.Equal(DistanceUnits.Kilometers, DistanceUnits.FromIndex(-1));
 			Assert.Equal(DistanceUnits.Kilometers, DistanceUnits.FromIndex(99));
@@ -63,7 +63,7 @@ namespace Anvil.Tests
 		public void Format_MirrorsThePageRule(double meters, string unit, string expected) =>
 			Assert.Equal(expected, DistanceUnits.Format(meters, unit));
 
-		/// <summary>A radar's full 230 km reach, spoken three ways — the ruler's own headline number.</summary>
+		/// <summary>A radar's full 230 km reach, spoken three ways - the ruler's own headline number.</summary>
 		[Fact]
 		public void Format_FullRangeInEveryUnit()
 		{

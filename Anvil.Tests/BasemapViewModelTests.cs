@@ -103,11 +103,11 @@ namespace Anvil.Tests
 			r.Group(BasemapGroups.Rail).IsShown = false;
 			Assert.Null(roads.IsChecked);                                   // partial
 
-			roads.ToggleAll();                                              // partial → all on
+			roads.ToggleAll();                                              // partial -> all on
 			Assert.True(roads.IsChecked);
 			Assert.All(roads.Leaves, l => Assert.True(l.IsShown));
 
-			roads.ToggleAll();                                              // all on → all off
+			roads.ToggleAll();                                              // all on -> all off
 			Assert.False(roads.IsChecked);
 			Assert.Equal(BasemapGroups.Roads, r.Vm.OffGroups);
 		}

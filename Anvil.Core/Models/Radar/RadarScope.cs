@@ -339,7 +339,7 @@ namespace Anvil.Models
 			return main + " (" + (Math.Abs(mi) < 10 ? mi.ToString("0.0", CultureInfo.InvariantCulture) : Math.Round(mi).ToString(CultureInfo.InvariantCulture)) + " mi)";
 		}
 
-		/// <summary>"068°": three digits, clockwise from north.</summary>
+		/// <summary>"068 deg": three digits, clockwise from north.</summary>
 		public static string Bearing(double radians)
 		{
 			var deg = (int)Math.Round(radians * 180 / Math.PI % 360);

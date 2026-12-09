@@ -1,24 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ProductColorRamp — a radar product's color scale as a compact bar: the ramp itself (generated from the
+<!-- ProductColorRamp - a radar product's color scale as a compact bar: the ramp itself (generated from the
      WebView's own stops via RampToBrushConverter, so it can't drift from the painted gates), the min/max
-     values under it, and the live Inspect tick. Hovering the bar reads the value at that point (a tooltip),
-     which is why this is a CONTROL and not just a Style — a Style can't carry pointer logic.
+     values, and the live Inspect tick. Hovering the bar reads the value at that point (a tooltip),
+     which is why this is a CONTROL and not just a Style: a Style can't carry pointer logic.
 
-        5             dBZ             75   row 0 — min · unit CENTRED · max, ABOVE the ramp (ShowScale only;
-       ┌──────────────────────────────┐            the user's call, 2026-10-21), tabular digits
-       │▓▓▓▒▒▒░░░░░░│░░░▒▒▒▓▓▓▓▓▓▓▓▓▓│   row 1 — the ramp, with the live Inspect tick (│)
-       └──────────────────────────────┘           placed by proportional star columns
-
+     Row 0: min, unit CENTRED, max, ABOVE the ramp (ShowScale only; the user's call, 2026-10-21), tabular digits.
+     Row 1: the ramp, with the live Inspect tick placed by proportional star columns.
      With no ramp yet, a muted ghost bar holds the footprint so nothing jumps when one arrives.
 
      THE LEGEND, STANDING ALONE. It used to be parted out of the product selector so the two could share
-     one 160px chip in the bottom bar — the selector WAS the scale. In the pane notch they are separate
+     one 160px chip in the bottom bar: the selector WAS the scale. In the pane notch they are separate
      controls side by side (see ProductComboBox), so this is simply the legend for whatever its host pane
      is drawing: ramp, scale, inspect tick, hover read-out. ShowScale is what a cramped host turns off.
 
-     ⚠️ StripAlignMargin is still published for a sibling that wants to line up with the STRIP rather than
-     with this control's overall centre (the min/max row under the strip drags that centre down). The
-     selector used it when the two were one control; keep it — the notch's tilt combo has the same problem
+     Important: StripAlignMargin is still published for a sibling that wants to line up with the STRIP rather than
+     with this control's overall centre (the min/max row drags that centre away from the strip). The
+     selector used it when the two were one control; keep it: the notch's tilt combo has the same problem
      the moment anything wants to sit level with the ramp itself. -->
 <UserControl
     x:Class="Anvil.Controls.Primitives.ProductColorRamp"
@@ -30,11 +27,11 @@
 
     <Grid x:Name="Root" RowSpacing="2" SizeChanged="OnLayoutSizeChanged">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/> <!-- min · unit · max (ShowScale) -->
+            <RowDefinition Height="Auto"/> <!-- min, unit, max (ShowScale) -->
             <RowDefinition Height="Auto"/> <!-- ramp + inspect tick -->
         </Grid.RowDefinitions>
 
-        <!-- min · unit · max: the unit names the whole scale, so it sits centred over it, not on one end. -->
+        <!-- min, unit, max: the unit names the whole scale, so it sits centred over it, not on one end. -->
         <Grid Grid.Row="0" Visibility="{x:Bind VisibleWhen(ShowScale), Mode=OneWay}">
             <TextBlock IsTextScaleFactorEnabled="False" Text="{x:Bind ScaleMin(Ramp), Mode=OneWay}"
                        FontSize="{StaticResource BodyFontSize}" Typography.NumeralAlignment="Tabular"

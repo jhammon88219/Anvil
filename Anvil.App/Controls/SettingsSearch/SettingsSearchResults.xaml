@@ -1,18 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- SettingsSearchResults — the Settings window's RESULTS page (canvas artboard 15): Enter in the rail's "Find a setting" box
-     (or its "all N results" line) swaps the body to this. The header above it (SettingsWindow) reads
-     "Results for “time”" · "9 settings on 3 pages"; no rail entry is selected, no Reset all, no About box.
+<!-- SettingsSearchResults - the Settings window's RESULTS page (canvas artboard 15): Enter in the rail's "Find a setting"
+     box (or its "all N results" line) swaps the body to this. The header above it (SettingsWindow) reads
+     "Results for <words>" and "9 settings on 3 pages"; no rail entry is selected, no Reset all, no About box.
 
-       ┌ General ─────────────────────────────────────────────────────────────────────────┐  ← one Primitives/SettingsConsolePlate
-       │ Time zone          Whether times across Anvil read in your computer's local …  › │    PER PAGE (rail order), its rows =
-       │ Units                                                                             │    SettingsSearchResultRow
-       │ Clock              …                                                           › │
-       └──────────────────────────────────────────────────────────────────────────────────┘
-       ┌ Radar ───────────────────────────────────────────────────────────────────────────┐
-       │ …                                                                                 │
-       Nothing matches “zzz”. Try fewer or shorter words.                                    ← no matches
+     One Primitives/SettingsConsolePlate PER PAGE (rail order), its rows = SettingsSearchResultRow (setting name, its
+     About text, an open arrow). With no matches: "Nothing matches <words>. Try fewer or shorter words."
 
-     Picking a row raises HitPicked(key) → SettingsWindow lands on it (opens its page, selects the row, flashes it).
+     Picking a row raises HitPicked(key); SettingsWindow lands on it (opens its page, selects the row, flashes it).
      The words searched and their order are Services/Settings/SettingsSearch's. -->
 <UserControl x:Class="Anvil.Controls.SettingsSearch.SettingsSearchResults"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"

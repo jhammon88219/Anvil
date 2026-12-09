@@ -43,7 +43,7 @@ namespace Anvil
 			_logger = Services.GetRequiredService<ILogger<App>>();
 
 			// Catch-all crash logging: the WinUI UI-thread handler (swallow so a stray UI exception doesn't
-			// take the app down), the AppDomain handler (fatal — log only), and unobserved Task exceptions.
+			// take the app down), the AppDomain handler (fatal - log only), and unobserved Task exceptions.
 			UnhandledException += OnUnhandledException;
 			AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
 			TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
@@ -60,10 +60,10 @@ namespace Anvil
 		{
 			LaunchTiming.Mark("launched");
 
-			// MAP SETUP first, on its own, while Anvil has no map (no offline file, no keyed online source) — every launch
+			// MAP SETUP first, on its own, while Anvil has no map (no offline file, no keyed online source) - every launch
 			// until the user ticks "Stop showing this". Anvil opens when they ask (BasemapSetupHost); closing it quits.
 			var setup = Services.GetRequiredService<BasemapSetupViewModel>();
-			setup.DeletePendingFiles(); // map files the user deleted while Windows held them — before anything opens one
+			setup.DeletePendingFiles(); // map files the user deleted while Windows held them - before anything opens one
 			if (setup.ShouldShowAtLaunch)
 			{
 				// Theme on System: Default, which is Windows' own light or dark. Else the fixed theme's base.
@@ -89,7 +89,7 @@ namespace Anvil
 
 		// Serilog: async rolling file logs under %LocalAppData%\Anvil\Logs (10 MB/file) + the VS Output window. The
 		// static Log.Logger is bridged into the container's ILogger<T> by AddSerilog. HOW LONG and HOW MUCH is kept is
-		// Settings → Storage → Logs (AppSettings.LogsKeepDays / LogsMaxMb), applied by StorageService — not here.
+		// Settings -> Storage -> Logs (AppSettings.LogsKeepDays / LogsMaxMb), applied by StorageService - not here.
 		private static void ConfigureLogging()
 		{
 			var logDirectory = StorageService.LogsDirectory;
@@ -108,7 +108,7 @@ namespace Anvil
 					path: logPath,
 					outputTemplate: template,
 					rollingInterval: RollingInterval.Day,
-					// No file-count limit: Settings → Storage's Keep for / Max size (StorageService) decide what goes —
+					// No file-count limit: Settings -> Storage's Keep for / Max size (StorageService) decide what goes -
 					// a count would cut a longer Keep for short. 1000 is only a runaway backstop.
 					// rollOnFileSizeLimit: past 10 MB a day continues in a new file instead of silently stopping.
 					retainedFileCountLimit: 1000,
@@ -121,13 +121,13 @@ namespace Anvil
 		{
 			var services = new ServiceCollection();
 
-			// ── Logging (Serilog behind Microsoft.Extensions.Logging, so any service/VM can inject ILogger<T>). ──
+			// -- Logging (Serilog behind Microsoft.Extensions.Logging, so any service/VM can inject ILogger<T>). --
 			services.AddLogging(builder => builder.AddSerilog(dispose: true));
 
-			// ── Providers + data services (leaf singletons; each owns its own on-disk cache / config). ──
+			// -- Providers + data services (leaf singletons; each owns its own on-disk cache / config). --
 			services.AddSingleton<IStyleProvider, StyleProvider>();
 			// The app's visual identities. Beside the style provider because a theme OWNS one of its
-			// styles — the pairing is the point, and the two lists have to be read together.
+			// styles - the pairing is the point, and the two lists have to be read together.
 			services.AddSingleton<IThemeProvider, ThemeProvider>();
 			// The app's look: the theme choice, the drawn theme, Windows' light or dark and the backdrop.
 			services.AddSingleton<IThemeService, ThemeService>();
@@ -154,7 +154,7 @@ namespace Anvil
 			services.AddSingleton<ISavedEventLibrary, SavedEventLibrary>();
 			// Per-site usage (the Atlas's "Your use" strip): %LocalAppData%\Anvil\Usage\site-usage.json.
 			services.AddSingleton<SiteUsageStore>();
-			services.AddSingleton<IStorageService, StorageService>(); // Settings → Storage (sizes, clears, weather/log limits)
+			services.AddSingleton<IStorageService, StorageService>(); // Settings -> Storage (sizes, clears, weather/log limits)
 #if DEBUG
 			// DEV-ONLY: the PastCast load-time log (designs the "ready in" estimate; not shipped). Without it MapViewModel
 			// builds no LoopLoadRecorder, so a Release build writes nothing.
@@ -173,32 +173,32 @@ namespace Anvil
 			services.AddSingleton<IRadarScanPatternService, RadarScanPatternService>();
 
 			// Wind-profile provider chain for the storm motion (doc 01 section 5), in PRIORITY ORDER. The NWS's
-			// own VAD (Level III NVW) first; our Level II VAD is the fallback and is NOT registered here — it
+			// own VAD (Level III NVW) first; our Level II VAD is the fallback and is NOT registered here - it
 			// lives in the WebView and RadarViewModel falls through to it when the chain declines.
 			// Add a model-sounding provider by inserting it into this array, nothing else.
 			services.AddSingleton<Level3NvwProvider>();
 			services.AddSingleton(sp => new StormMotionService(
 				new IWindProfileProvider[] { sp.GetRequiredService<Level3NvwProvider>() }));
 			services.AddSingleton<ISettingsService, SettingsService>();
-			// The NOAA Weather Wire password → Windows Credential Manager (Core interface, WinUI impl).
+			// The NOAA Weather Wire password -> Windows Credential Manager (Core interface, WinUI impl).
 			services.AddSingleton<ICredentialStore, CredentialStore>();
-			// Live updates (Settings → Live Data): the ONE chosen source + every NowCast feed's schedule.
+			// Live updates (Settings -> Live Data): the ONE chosen source + every NowCast feed's schedule.
 			services.AddSingleton<LiveFeedHub>();
 
-			// ── UI-thread marshaller seam (Core interface, WinUI impl). Resolved on the UI thread. ──
+			// -- UI-thread marshaller seam (Core interface, WinUI impl). Resolved on the UI thread. --
 			services.AddSingleton<IDispatcher, WinUiDispatcher>();
 
-			// ── Map command bus: the mirrors the native map draws from. Registered concretely + aliased to IMapService;
-			//    the view models depend only on IMapService. ──
+			// -- Map command bus: the mirrors the native map draws from. Registered concretely + aliased to IMapService;
+			//    the view models depend only on IMapService. --
 			services.AddSingleton<MapService>();
 			services.AddSingleton<IMapService>(sp => sp.GetRequiredService<MapService>());
 
-			// ── App-wide windows: hosts every over-map panel in its own OS window (multi-monitor).
-			//    Reactive host with no ctor deps; MainWindow initializes + registers each window with it. ──
+			// -- App-wide windows: hosts every over-map panel in its own OS window (multi-monitor).
+			//    Reactive host with no ctor deps; MainWindow initializes + registers each window with it. --
 			services.AddSingleton<WindowManager>();
 
-			// ── View models + the window (the composition root). ──
-			// Map setup (the window before launch + Settings → Basemap) — one instance behind both; MapViewModel takes it.
+			// -- View models + the window (the composition root). --
+			// Map setup (the window before launch + Settings -> Basemap) - one instance behind both; MapViewModel takes it.
 			services.AddSingleton<IBasemapDownloadService, BasemapDownloadService>();
 			services.AddSingleton<IMapKeyChecker, ProtomapsKeys>();
 			services.AddSingleton<BasemapSetupViewModel>();
@@ -219,7 +219,7 @@ namespace Anvil
 			e.Handled = true;
 		}
 
-		// AppDomain-level unhandled exception (background threads): fatal, so log only — the process is going
+		// AppDomain-level unhandled exception (background threads): fatal, so log only - the process is going
 		// down when IsTerminating is true.
 		private void OnDomainUnhandledException(object sender, System.UnhandledExceptionEventArgs e)
 		{
@@ -229,7 +229,7 @@ namespace Anvil
 			System.Diagnostics.Debug.WriteLine($"[DOMAIN CRASH] {e.ExceptionObject}");
 		}
 
-		// A faulted Task whose exception was never observed — log it and mark observed so it doesn't escalate.
+		// A faulted Task whose exception was never observed - log it and mark observed so it doesn't escalate.
 		private void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs e)
 		{
 			CrashLog.Write("Unobserved task exception", e.Exception);

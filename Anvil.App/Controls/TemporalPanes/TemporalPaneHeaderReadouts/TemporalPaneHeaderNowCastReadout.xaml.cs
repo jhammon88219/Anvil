@@ -8,7 +8,7 @@ using Anvil.Models;
 namespace Anvil.Controls.TemporalPanes.TemporalPaneHeaderReadouts
 {
 	/// <summary>
-	/// The NowCast header's Readout — the clock (see the XAML header). Formats <see cref="Time"/>; the host's
+	/// The NowCast header's Readout - the clock (see the XAML header). Formats <see cref="Time"/>; the host's
 	/// clock tick sets it.
 	/// </summary>
 	public sealed partial class TemporalPaneHeaderNowCastReadout : UserControl
@@ -34,7 +34,7 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneHeaderReadouts
 		private void Show()
 		{
 			var now = Time;
-			// Digits and AM/PM (or Z) are separate cells, as on the radar console's clock (RadarControls). Settings →
+			// Digits and AM/PM (or Z) are separate cells, as on the radar console's clock (RadarControls). Settings ->
 			// Units picks 12-hour / 24-hour / UTC; the tooltip always gives the OTHER zone.
 			var culture = CultureInfo.CurrentCulture;
 			var units = UnitFormat.Current;
@@ -47,7 +47,7 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneHeaderReadouts
 				: $"{ZoneLabel(local.DateTime)} · {now.UtcDateTime:HH:mm} UTC");
 		}
 
-		// Windows has no zone ABBREVIATION, only names: "Central Daylight Time" → "CDT" by initials. A name that
+		// Windows has no zone ABBREVIATION, only names: "Central Daylight Time" -> "CDT" by initials. A name that
 		// doesn't abbreviate cleanly (non-US, localized) falls back to the UTC offset.
 		private static string ZoneLabel(DateTime local)
 		{

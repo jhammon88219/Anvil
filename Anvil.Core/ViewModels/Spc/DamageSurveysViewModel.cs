@@ -10,15 +10,15 @@ namespace Anvil.ViewModels
 {
 	/// <summary>
 	/// View model for the NWS damage-survey overlay (the Damage Assessment Toolkit's tornado polygons,
-	/// tracks and survey points) — PastCast only. Everything is keyed to the LOADED replay window: a
+	/// tracks and survey points) - PastCast only. Everything is keyed to the LOADED replay window: a
 	/// surveyed tornado shows when its time on the ground overlaps that window. Three layer toggles;
 	/// polygons and tracks are ticked by default. Tracks come from the DAT and, for anything the DAT lacks,
 	/// NCEI Storm Events (1950 on). Fetch/cache/link/filter is in
 	/// <see cref="IDamageSurveyService"/>; the map is driven through <see cref="IMapService"/>.
 	/// </summary>
 	/// <remarks>
-	/// Same shape as <see cref="StormReportsViewModel"/> on purpose — card, per-layer rows with counts,
-	/// select-all header, opacity, mode gate, and the same ⚠️ token/dedupe discipline — minus the live
+	/// Same shape as <see cref="StormReportsViewModel"/> on purpose - card, per-layer rows with counts,
+	/// select-all header, opacity, mode gate, and the same Important: token/dedupe discipline - minus the live
 	/// refresh loop: PastCast is the only mode that shows it, so there is no "today" to keep current, and
 	/// hence no Shutdown.
 	/// </remarks>
@@ -32,7 +32,7 @@ namespace Anvil.ViewModels
 		private bool _isMapReady;
 		private int _applyToken;                                // a newer run supersedes an older one's map push
 		private (DateTimeOffset Start, DateTimeOffset End)? _loadedWindow;   // what is on the map (null = none)
-		// ⚠️ IN-FLIGHT GUARD, as in StormReportsViewModel: leaving replay raises two watched names from ONE
+		// Important: IN-FLIGHT GUARD, as in StormReportsViewModel: leaving replay raises two watched names from ONE
 		// setter, and the token alone does not stop both runs starting.
 		private bool _fetchInFlight;
 		private (DateTimeOffset Start, DateTimeOffset End)? _inFlightWindow;
@@ -56,10 +56,10 @@ namespace Anvil.ViewModels
 		/// <summary>This layer's row in PastCast's activity expander (what the loaded event downloaded).</summary>
 		public PastLayerStatus PastStatus { get; } = new(LayerOrder.Damage, "Damage surveys", "NWS DAT + NCEI");
 
-		// ── Per-layer toggles ──
-		// ⚠️ POLYGONS AND TRACKS ARE TICKED BY DEFAULT (the user's call, revised from polygons-only): the
-		// point of the section is the tornado's path under the radar loop, and most tornadoes — every
-		// pre-DAT one, and most today — have a track but no polygon. Points are detail, off by default.
+		// -- Per-layer toggles --
+		// Important: POLYGONS AND TRACKS ARE TICKED BY DEFAULT (the user's call, revised from polygons-only): the
+		// point of the section is the tornado's path under the radar loop, and most tornadoes - every
+		// pre-DAT one, and most today - have a track but no polygon. Points are detail, off by default.
 		// Like every overlay tick, it means "draw while PastCast runs" (IsModeActive).
 
 		private bool _showAreas = true;
@@ -97,7 +97,7 @@ namespace Anvil.ViewModels
 		{
 			if (!IsReady) { return; }
 			var on = AllShown != true;
-			// Fields, then ONE OnKindToggled — three setters would push three filters.
+			// Fields, then ONE OnKindToggled - three setters would push three filters.
 			_showAreas = on;
 			_showTracks = on;
 			_showPoints = on;
@@ -109,18 +109,18 @@ namespace Anvil.ViewModels
 
 		private bool _isModeActive;
 
-		/// <summary>Whether PastCast is running — set by <c>MapViewModel</c>. The overlay draws only while it is.</summary>
+		/// <summary>Whether PastCast is running - set by <c>MapViewModel</c>. The overlay draws only while it is.</summary>
 		public bool IsModeActive
 		{
 			get => _isModeActive;
 			set { if (SetProperty(ref _isModeActive, value)) { ApplyKinds(); } }
 		}
 
-		// ⚠️ THE ONE PLACE THE LAYER FILTER IS PUSHED, so the mode gate cannot be skipped by any path.
+		// Important: THE ONE PLACE THE LAYER FILTER IS PUSHED, so the mode gate cannot be skipped by any path.
 		private Task PushKindsAsync() => _mapService.SetDamageSurveyKindsAsync(
 			_showAreas && _isModeActive, _showTracks && _isModeActive, _showPoints && _isModeActive);
 
-		// ── Opacity ──
+		// -- Opacity --
 
 		private double _opacity = 0.7;
 		public double Opacity
@@ -135,14 +135,14 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ── Readouts ──
+		// -- Readouts --
 
 		private int _areaCount, _trackCount, _pointCount;
 		public int AreaCount { get => _areaCount; private set => SetProperty(ref _areaCount, value); }
 		public int TrackCount { get => _trackCount; private set => SetProperty(ref _trackCount, value); }
 		public int PointCount { get => _pointCount; private set => SetProperty(ref _pointCount, value); }
 
-		// ── The card ─────────────────────────────────────────────────────────────────────────────
+		// -- The card -----------------------------------------------------------------------------
 		// Headline = how many tornado tracks the window caught; context = the
 		// window; footer = progress/errors, else a note about what the ticks leave out.
 
@@ -157,11 +157,11 @@ namespace Anvil.ViewModels
 		/// The card's footer. A real message (loading, failure) wins; otherwise it explains an empty map.
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ THE POLYGON-COVERAGE LINE IS LOAD-BEARING. Only some offices draw damage polygons, so with the
+		/// Important: THE POLYGON-COVERAGE LINE IS LOAD-BEARING. Only some offices draw damage polygons, so with the
 		/// default ticks a window can hold several surveyed tornadoes and draw nothing. Without this line
 		/// that reads as missing data; with it, the fix (tick Tracks) is one glance away.
 		/// </remarks>
-		// No tick-driven line ("None shown…", the Areas-only "tick Tracks" tip) — a section's height must not
+		// No tick-driven line ("None shown...", the Areas-only "tick Tracks" tip) - a section's height must not
 		// change with what you tick (PhenomOverlayViewModel.CardFooter).
 		public string CardFooter => _cardFooterMessage;
 
@@ -176,11 +176,11 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// The loaded window in the Settings → Units clock + zone, as the Timeframe card writes it.
+		// The loaded window in the Settings -> Units clock + zone, as the Timeframe card writes it.
 		private static string ContextFor((DateTimeOffset Start, DateTimeOffset End) w) =>
 			$"{UnitFormat.DateWeekday(w.Start, year: true)} · {UnitFormat.Clock(w.Start)} → {UnitFormat.Clock(w.End)}";
 
-		// ⚠️ It counts TRACKS and says so, rather than "tornadoes": some polygons have no DAT track at all
+		// Important: It counts TRACKS and says so, rather than "tornadoes": some polygons have no DAT track at all
 		// (most of 2011-04-27's), so "N tornadoes" from the track count would undercount those days.
 		private static string SummaryFor(DamageSurveyResult r) => r.Tracks switch
 		{
@@ -190,7 +190,7 @@ namespace Anvil.ViewModels
 			var n => $"{n} tornado tracks",
 		};
 
-		// The activity row's RESULT: "12 tracks · 3 areas" (points only when nothing else came).
+		// The activity row's RESULT: "12 tracks, 3 areas" (points only when nothing else came).
 		private static string ResultFor(DamageSurveyResult r)
 		{
 			if (r.Tracks == 0 && r.Areas == 0) { return PastLayerStatus.Count(r.Points, "point", "points"); }
@@ -198,22 +198,22 @@ namespace Anvil.ViewModels
 			return r.Areas == 0 ? tracks : $"{tracks} · {PastLayerStatus.Count(r.Areas, "area", "areas")}";
 		}
 
-		// ── Lifecycle ──
+		// -- Lifecycle --
 
 		/// <summary>Called by MapViewModel once the map page is ready.</summary>
 		public async Task OnMapsReadyAsync()
 		{
 			_isMapReady = true;
 			await _mapService.SetDamageSurveysOpacityAsync(_opacity);
-			// NOT AWAITED — a network fetch (NWS DAT + NCEI) must not hold the launch chain; see StormReportsViewModel.
+			// NOT AWAITED - a network fetch (NWS DAT + NCEI) must not hold the launch chain; see StormReportsViewModel.
 			_ = EnsureAndShowAsync();
 		}
 
-		// ── Reactions ──
+		// -- Reactions --
 
 		private void OnRadarChanged(object? sender, PropertyChangedEventArgs e)
 		{
-			// ⚠️ A LOAD, not a picker move — same rule and same two names as the storm reports. The pickers
+			// Important: A LOAD, not a picker move - same rule and same two names as the storm reports. The pickers
 			// describe what Load would do next; the overlay follows what is on the map.
 			if (e.PropertyName is nameof(RadarViewModel.IsPastEventMode)
 				or nameof(RadarViewModel.HasLoadedReplayWindow))
@@ -238,7 +238,7 @@ namespace Anvil.ViewModels
 		}
 
 		// A tick or mode flip: the window's file is already written whenever one is loaded (counts are the
-		// readout), so this only ever re-filters — unless the loaded window has moved on underneath us.
+		// readout), so this only ever re-filters - unless the loaded window has moved on underneath us.
 		private void ApplyKinds()
 		{
 			if (!_isMapReady) { return; }
@@ -246,7 +246,7 @@ namespace Anvil.ViewModels
 			else { _ = PushKindsAsync(); }
 		}
 
-		// ── Core ──
+		// -- Core --
 
 		// The LOADED replay window, or null when PastCast has nothing loaded (or is not running).
 		private (DateTimeOffset Start, DateTimeOffset End)? ActiveWindow() =>
@@ -260,7 +260,7 @@ namespace Anvil.ViewModels
 
 			var active = ActiveWindow();
 
-			// ⚠️⚠️ DEDUPE BEFORE TAKING A TOKEN, AND NEVER TOUCH _applyToken ON A CALL THAT BAILS — see the
+			// Important:Important: DEDUPE BEFORE TAKING A TOKEN, AND NEVER TOUCH _applyToken ON A CALL THAT BAILS - see the
 			// same block in StormReportsViewModel for the bug this ordering fixed.
 			if (active is { } busy && _fetchInFlight && Equals(_inFlightWindow, busy)) { return; }
 

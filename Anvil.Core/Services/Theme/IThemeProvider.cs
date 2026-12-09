@@ -19,9 +19,9 @@ namespace Anvil.Services
 		/// theme this build doesn't have.
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ The fallback lives HERE so no caller reinvents it. A settings file written by a build that had
+		/// Important: The fallback lives HERE so no caller reinvents it. A settings file written by a build that had
 		/// more themes (or differently-named ones) must land on a real theme rather than leaving the app
-		/// with none — the same reason <c>MonitorMode</c> persists as a string.
+		/// with none - the same reason <c>MonitorMode</c> persists as a string.
 		/// </remarks>
 		AppTheme Resolve(string? id);
 	}

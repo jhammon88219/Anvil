@@ -1,25 +1,19 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<!-- ============================================================================
-     MapControlsStrip - the map's tools, ON the map. It is the CONTENT of the MAP-TOOLS TAB (2026-12-08, the user's call,
+<!-- MapControlsStrip - the map's tools, ON the map. It is the CONTENT of the MAP-TOOLS TAB (2026-12-08, the user's call,
      canvas "Map controls strip: back to horizontal", option B2; it was the vertical rail beside the left pane since
      2026-11-04): MainWindow's MapToolsTab (in the TEMPORAL PANES layer) supplies the raised surface, the rounded top
      corners and the 8 px side padding. View > Map tools shows / hides it.
 
-                         window midpoint
-                               |
-           +───────────────────+───────────────────+
-           | net^ : map^ : fit north : mark loc : inspect rings^ |   ONE ROW, in the user's order, left to right:
-     ======+=================== the TIME STRIP ===================+======
-
-       0 RADAR NETWORKS - which networks' site keys show (NEXRAD / TDWR / research; its list opens UP)
-       1 MAP LAYERS - the map key + its car (the layers flyout opens UP)
-       2 FIT TO VIEW, 3 RESET NORTH
-       4 MARKERS - the marker viewer, a PLACEHOLDER (no Click yet), 5 LOCATION (lit = your marker is out)
-       6 INSPECT (needs a loop), 7 RINGS / RULER (its list opens UP)
-       ":" = a separator between groups.   "^" = a caret: that tool's list opens upward, onto the map.
+     ONE ROW, centred on the window midpoint and standing on the time strip, in the user's order, left to right:
+     0 RADAR NETWORKS: which networks' site keys show (NEXRAD / TDWR / research; its list opens UP)
+     1 MAP LAYERS: the map key + its car (the layers flyout opens UP)
+     2 FIT TO VIEW, 3 RESET NORTH
+     4 MARKERS: the marker viewer, a PLACEHOLDER (no Click yet), 5 LOCATION (lit = your marker is out)
+     6 INSPECT (needs a loop), 7 RINGS / RULER (its list opens UP)
+     A separator stands between groups; a small caret on a tool means its list opens upward, onto the map.
 
      PANE MODE AND ISOLATION LEFT THIS STRIP (2026-11-04): both are top-menu-bar items now (MainWindow.xaml, TOP MENU
-     BAR - Pane Mode menu, Isolation = a SectionedComboBox drawn as a menu title). The NETWORK PICKER (first) and INSPECT +
+     BAR: Pane Mode menu, Isolation = a SectionedComboBox drawn as a menu title). The NETWORK PICKER (first) and INSPECT +
      RINGS/RULER (last) came here from the floating console's top row (2026-11-04). Place search is centred on the top
      menu bar (Composites/PlaceSearchBox).
      The separator = Primitives/MapControlsStripSeparator, a faint 3 x 3 DOT GRID between GROUPS, centred between the
@@ -28,37 +22,36 @@
      THERE IS NO LINE ON THE TAB, and none where it meets the time strip: same raised face, one block. The group
      SEPARATORS are not seams: they are small dot grids between tools.
 
-     ⚠️ ITS HOVER IS THE RAISED PAIR, and that is not a detail. A control resting on the raised
-     surface cannot hover to OverlayBarSurfaceHoverBrush — in dark the raised ground (#141414) is
+     Important: ITS HOVER IS THE RAISED PAIR, and that is not a detail. A control resting on the raised
+     surface cannot hover to OverlayBarSurfaceHoverBrush: in dark the raised ground (#141414) is
      already past it (#1A1A1A), so the hover would be invisible; in light it would go the wrong way.
      Each tier hovers one step further from its OWN ground.
 
-     ⚠️ LOCATION LATCHES: as a plain button it would be a one-way door (nothing else in the shipped UI
-     removes the marker — the Selected Marker window is pending re-add). Lit = your marker is out; clicking
-     it lit removes it. ⚠️ IsChecked is ONE-WAY and re-asserted after the await in the handler: the locate
+     Important: LOCATION LATCHES: as a plain button it would be a one-way door (nothing else in the shipped UI
+     removes the marker; the Selected Marker window is pending re-add). Lit = your marker is out; clicking
+     it lit removes it. Important: IsChecked is ONE-WAY and re-asserted after the await in the handler: the locate
      can FAIL without any property changing, so nothing else would pull the toggle back down. Don't make
-     it TwoWay. The tooltip carries "Locating…" / "Location unavailable" — a failure is otherwise silent.
-     ⚠️ Its mark is a DRAWN reticle (PathIcon, 18-unit box), the same family as the on-map marker — a key
+     it TwoWay. The tooltip carries "Locating..." / "Location unavailable"; a failure is otherwise silent.
+     Important: Its mark is a DRAWN reticle (PathIcon, 18-unit box), the same family as the on-map marker: a key
      pictures what it drops. That is why the Inspect key (on the console) is a magnifier; don't give it a reticle.
-     ⚠️ The viewer's mark is a drawn TEARDROP, the search pin's shape. Its button has NO Click on purpose;
-     wire it when the marker window exists (open bool + WindowManager registration — CLAUDE.md "Add a window").
+     Important: The viewer's mark is a drawn TEARDROP, the search pin's shape. Its button has NO Click on purpose;
+     wire it when the marker window exists (open bool + WindowManager registration: CLAUDE.md "Add a window").
 
      MAP LAYERS sits FIRST (Basemap = BasemapViewModel).
      The KEY hides the whole basemap: a blank, THEME-coloured ground (styles/themes/ anvil-map-blank) under the overlays,
      for screenshots / thumbnails / a clean storm. LIT = THE MAP IS SHOWING (default lit); the tooltip speaks
      for the click. The CAR (the narrow caret right of the key) opens the layer flyout UPWARD: which basemap GROUPS
-     draw, as a TREE of expanders (Roads by kind, Place names by cities / POIs / water — so you can keep only highways).
+     draw, as a TREE of expanders (Roads by kind, Place names by cities / POIs / water, so you can keep only highways).
      Expanders start closed and aren't persisted; the ticks are. The dimmer is GONE (the user's call, 2026-10-01).
-     ⚠️ Hiding OVERRIDES the ticks without changing them — show again and your set returns (the flyout says so
-     while hidden). ⚠️ The hide is SESSION-ONLY; the ticks persist.
-     ⚠️ A pair of 32 px tools, not a bar key: bar keys are 72 px.
+     Important: Hiding OVERRIDES the ticks without changing them: show again and your set returns (the flyout says so
+     while hidden). Important: The hide is SESSION-ONLY; the ticks persist.
+     Important: A pair of 32 px tools, not a bar key: bar keys are 72 px.
 
-     ⚠️ GREYED WHILE THE PASTCAST LOADING SCREEN IS UP (Radar.AreControlsLocked, 2026-10-04): EVERY tool here, Location
-     and the marker viewer included — the map is frosted and gated, so a live tool would only look broken. A new tool
-     binds IsEnabled to Free(...) / FreeAnd(...) too.
+     Important: GREYED WHILE THE PASTCAST LOADING SCREEN IS UP (Radar.AreControlsLocked, 2026-10-04): EVERY tool here,
+     Location and the marker viewer included: the map is frosted and gated, so a live tool would only look broken. A new
+     tool binds IsEnabled to Free(...) / FreeAnd(...) too.
 
-     Host contract: ViewModel (MapViewModel). Add a tool = one Button in MapToolsColumn, in its group.
-     ============================================================================ -->
+     Host contract: ViewModel (MapViewModel). Add a tool = one Button in MapToolsColumn, in its group. -->
 <UserControl x:Class="Anvil.Controls.Composites.MapControlsStrip"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -87,17 +80,17 @@
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
 
-            <!-- ⚠️ EVERY DRAWN MARK GETS ITS FULL 18 × 18 BOX (implicit, so every PathIcon on the tier). A PathIcon is
+            <!-- Important: EVERY DRAWN MARK GETS ITS FULL 18 x 18 BOX (implicit, so every PathIcon on the tier). A PathIcon is
                  otherwise sized from (0,0) to its geometry's far corner, so a mark drawn in the MIDDLE of the 18-unit
-                 design box came out off-centre by however much empty space sat above/left of it — the ruler (drawn
-                 y 6–12) sat 3 px low. Fixed to the design box, every mark is centred on (9,9) as drawn. A mark designed
+                 design box came out off-centre by however much empty space sat above/left of it - the ruler (drawn
+                 y 6-12) sat 3 px low. Fixed to the design box, every mark is centred on (9,9) as drawn. A mark designed
                  in a different box sets its own Width/Height (the map-layers caret). -->
             <Style TargetType="PathIcon">
                 <Setter Property="Width" Value="18"/>
                 <Setter Property="Height" Value="18"/>
             </Style>
 
-            <!-- ⭐ GLYPH SIZE — TUNE HERE (the user's note, 2026-10-10: bigger marks, SAME bar height). The keys stay 32 × 32,
+            <!-- Note: GLYPH SIZE - TUNE HERE (the user's note, 2026-10-10: bigger marks, SAME bar height). The keys stay 32 x 32,
                  so the tier never grows; only the mark inside does. Drawn marks are designed in the 18-unit box above and
                  a PathIcon can't stretch, so each sits in a Viewbox (StripGlyphBox) that scales it to StripGlyphSize. The
                  pane-layout marks are plain Grids sized to it; font glyphs take StripFontGlyphSize (a font's glyph is a
@@ -110,7 +103,7 @@
             </Style>
 
             <!-- A tool button. LOCAL, not in Styles.xaml: this strip is its only consumer, which is that
-                 file's house rule. Deliberately NOT the bar-key chain — a bar key is a 72px square carrying
+                 file's house rule. Deliberately NOT the bar-key chain - a bar key is a 72px square carrying
                  a mark over a NAME, and a row of those would make this a second bar rather than a tier of
                  tools. Minimal template so it stays opaque in every state and cannot pick up the stock
                  button's chrome. -->
@@ -162,11 +155,11 @@
                 </Setter>
             </Style>
 
-            <!-- The LATCHING tool (Location): StripToolButtonStyle's look plus the bar's lit vocabulary — accent
+            <!-- The LATCHING tool (Location): StripToolButtonStyle's look plus the bar's lit vocabulary - accent
                  BORDER + Elevated face while checked (Elevated is "a control that is ON", never a tier). A separate
                  style because a Button style can't target a ToggleButton. -->
-            <!-- ⚠️ OFF IS DIMMER: an unlit toggle's mark is the SECONDARY text colour (it read too bright beside the
-                 lit ones); CHECKED — and hovering an unlit one — lifts it to PRIMARY. CHECKED reads the
+            <!-- Important: OFF IS DIMMER: an unlit toggle's mark is the SECONDARY text colour (it read too bright beside the
+                 lit ones); CHECKED - and hovering an unlit one - lifts it to PRIMARY. CHECKED reads the
                  StripToolCheckedGlyph key (top of these resources), so one toggle can light in its own colour. -->
             <Style x:Key="StripToolToggleStyle" TargetType="ToggleButton">
                 <Setter Property="Width" Value="32"/>
@@ -252,7 +245,7 @@
     <!-- NO Background here: MainWindow's MapToolsTab paints the raised surface, and a second opaque fill would be one
          more place the tab's colour is written. ONE row, left to right in the user's order (the header). -->
     <StackPanel x:Name="MapToolsRow" Orientation="Horizontal" Spacing="4">
-        <!-- ===== 0 · RADAR NETWORKS — which networks' site keys show on the map (Primitives/MapControlsStripNetworkPicker,
+        <!-- ===== 0, RADAR NETWORKS - which networks' site keys show on the map (Primitives/MapControlsStripNetworkPicker,
              moved here from the console's top row, 2026-11-04). TwoWay + persisted; its list opens UP. ===== -->
         <prim:MapControlsStripNetworkPicker x:Name="MapControlsStripNetworkPicker"
                                             IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
@@ -262,7 +255,7 @@
 
         <prim:MapControlsStripSeparator x:Name="MapToolsSeparatorNetworks" Width="10" Margin="8,0"/>
 
-        <!-- ===== 1 · MAP LAYERS — the basemap's key + its layer flyout (see the header) =====
+        <!-- ===== 1, MAP LAYERS - the basemap's key + its layer flyout (see the header) =====
              A pair: the KEY hides/shows the whole basemap, the narrow CAR opens the flyout to the right. Plain TwoWay on
              the key (a click always flips it). -->
         <StackPanel Orientation="Horizontal">
@@ -294,7 +287,7 @@
                                        Visibility="{x:Bind HiddenNoteVisibility(ViewModel.Basemap.IsMapShown), Mode=OneWay}"/>
                             <!-- THE TREE: one row per category (BasemapCategory). Every row reserves a 20 px
                                  chevron column, so plain rows' boxes line up with the expanders'. An expander's
-                                 box is a ONE-WAY select-all (Click → ToggleAll; ■ = partial), DragMoveLayerExpander's
+                                 box is a ONE-WAY select-all (Click -> ToggleAll; square = partial), DragMoveLayerExpander's
                                  rule; its leaves indent 48 (the parent's box column 24 + one more step) and bind TWO-WAY. Wrappers carry
                                  the tooltips: a disabled CheckBox shows none. -->
                             <ItemsControl ItemsSource="{x:Bind ViewModel.Basemap.Categories}">
@@ -351,7 +344,7 @@
 
         <prim:MapControlsStripSeparator x:Name="MapToolsSeparatorLayers" Width="10" Margin="8,0"/>
 
-        <!-- ===== 2 · FIT TO VIEW — frame the effective region (isolated state, else CONUS). ===== -->
+        <!-- ===== 2, FIT TO VIEW - frame the effective region (isolated state, else CONUS). ===== -->
         <Button x:Name="FitToViewButton"
                 Style="{StaticResource StripToolButtonStyle}"
                 Click="OnFitToViewClick"
@@ -360,7 +353,7 @@
             <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="{StaticResource StripFontGlyphSize}" Glyph="&#xE740;"/>
         </Button>
 
-        <!-- ===== 3 · RESET NORTH — undo a right-drag rotate/tilt. ===== -->
+        <!-- ===== 3, RESET NORTH - undo a right-drag rotate/tilt. ===== -->
         <Button x:Name="ResetNorthButton"
                 Style="{StaticResource StripToolButtonStyle}"
                 Click="OnResetNorthClick"
@@ -371,7 +364,7 @@
 
         <prim:MapControlsStripSeparator x:Name="MapToolsSeparatorWhere" Width="10" Margin="8,0"/>
 
-        <!-- ===== 4 · MARKERS — the marker viewer, a PLACEHOLDER. No Click until the marker window exists (see the header).
+        <!-- ===== 4, MARKERS - the marker viewer, a PLACEHOLDER. No Click until the marker window exists (see the header).
              A teardrop with an eye, the search pin's own shape. ===== -->
         <Button x:Name="MarkerViewerButton"
                 Style="{StaticResource StripToolButtonStyle}"
@@ -380,7 +373,7 @@
             <Viewbox Style="{StaticResource StripGlyphBox}"><PathIcon Data="M9,0 C5.1,0 2,3.1 2,7 C2,12 9,18 9,18 C9,18 16,12 16,7 C16,3.1 12.9,0 9,0 Z M9,4.5 A2.5,2.5 0 1,0 9,9.5 A2.5,2.5 0 1,0 9,4.5 Z"/></Viewbox>
         </Button>
 
-        <!-- ===== 5 · LOCATION — drop / remove your marker. ONE-WAY IsChecked, re-asserted in the handler. ===== -->
+        <!-- ===== 5, LOCATION - drop / remove your marker. ONE-WAY IsChecked, re-asserted in the handler. ===== -->
         <ToggleButton x:Name="LocationToggle"
                       Style="{StaticResource StripToolToggleStyle}"
                       IsEnabled="{x:Bind FreeAnd(ViewModel.Markers.CanLocate, ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
@@ -393,9 +386,9 @@
 
         <prim:MapControlsStripSeparator x:Name="MapToolsSeparatorRadarTools" Width="10" Margin="8,0"/>
 
-        <!-- ===== 6 · INSPECT — read the active product under the pointer in every pane (moved here from the console's top
+        <!-- ===== 6, INSPECT - read the active product under the pointer in every pane (moved here from the console's top
              row, 2026-11-04). Plain TwoWay; DISABLED until a loop is loaded (IsTransportEnabled) and disarms when it clears.
-             The mark is a MAGNIFIER (E721, not verified), never a reticle — the reticle is Location's. ===== -->
+             The mark is a MAGNIFIER (E721, not verified), never a reticle - the reticle is Location's. ===== -->
         <ToggleButton x:Name="InspectToggle"
                       Style="{StaticResource StripToolToggleStyle}"
                       IsEnabled="{x:Bind ViewModel.Radar.IsTransportEnabled, Mode=OneWay}"
@@ -404,7 +397,7 @@
             <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="{StaticResource StripFontGlyphSize}" Glyph="&#xE721;"/>
         </ToggleButton>
 
-        <!-- ===== 7 · RINGS / RULER — the rings master + the ruler row (Primitives/MapControlsStripRangeToolsPicker; the ruler
+        <!-- ===== 7, RINGS / RULER - the rings master + the ruler row (Primitives/MapControlsStripRangeToolsPicker; the ruler
              row needs a radar on screen). LAST in the row; its list opens UP. ===== -->
         <prim:MapControlsStripRangeToolsPicker x:Name="MapControlsStripRangeToolsPicker"
                                                IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}"

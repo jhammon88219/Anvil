@@ -11,8 +11,8 @@ namespace Anvil.Tests
 	/// <summary>
 	/// The temporal SESSION + PANES on <see cref="MapViewModel"/>: which modes were on come back
 	/// (MapViewModel.OnMapsReadyAsync calls RestoreTemporalSession; these tests call it directly, since a full map-ready
-	/// needs real services), a mode's pane shows WHILE THE MODE RUNS — held back only by the launch order and the loop
-	/// holding gate — and nothing the app does while closing is saved as a choice.
+	/// needs real services), a mode's pane shows WHILE THE MODE RUNS - held back only by the launch order and the loop
+	/// holding gate - and nothing the app does while closing is saved as a choice.
 	/// </summary>
 	/// <remarks>The real MapViewModel over do-nothing services (<see cref="TemporalPanePersistenceTests.Null{T}"/>).</remarks>
 	public class TemporalSessionTests
@@ -47,11 +47,11 @@ namespace Anvil.Tests
 			var ready = vm.OnMapsReadyAsync();
 			Assert.Same(ready, await Task.WhenAny(ready, Task.Delay(5000)));
 			await ready;
-			Assert.True(vm.IsNowCast);           // the session came back…
-			Assert.True(vm.IsNowPaneShown);      // …with its pane, while the reports are still loading
+			Assert.True(vm.IsNowCast);           // the session came back...
+			Assert.True(vm.IsNowPaneShown);      // ...with its pane, while the reports are still loading
 		}
 
-		// ── MINIMIZED PANES (2026-11-21) ──
+		// -- MINIMIZED PANES (2026-11-21) --
 
 		[Fact]
 		public void Minimizing_a_pane_is_per_pane_persisted_and_leaves_it_shown()
@@ -81,7 +81,7 @@ namespace Anvil.Tests
 			Assert.True(vm.IsForePaneMinimized);
 		}
 
-		// ── A PANE FOLLOWS ITS MODE ──
+		// -- A PANE FOLLOWS ITS MODE --
 
 		[Fact]
 		public void A_pane_shows_while_its_mode_runs_and_only_then()
@@ -104,7 +104,7 @@ namespace Anvil.Tests
 			Assert.True(vm.IsPaneShown(TemporalMode.Past) == vm.IsPastPaneShown);
 		}
 
-		// ── HIDDEN: a running mode's pane hidden from the View menu (MapViewModel.TogglePane) ──
+		// -- HIDDEN: a running mode's pane hidden from the View menu (MapViewModel.TogglePane) --
 
 		[Fact]
 		public void View_hides_a_running_pane_and_keeps_the_mode()
@@ -155,7 +155,7 @@ namespace Anvil.Tests
 			Assert.True(vm.IsNowCast);                       // they coexist
 		}
 
-		// PastCast's pane item needs PastCast on — View never switches Now/Fore over to Past.
+		// PastCast's pane item needs PastCast on - View never switches Now/Fore over to Past.
 		[Fact]
 		public void View_never_turns_PastCast_on()
 		{
@@ -200,8 +200,8 @@ namespace Anvil.Tests
 			Assert.True(vm.IsNowPaneShown);
 		}
 
-		// ── LAUNCH WINDOWS: the first pane at once, the rest after the home radar's first frame, one at a time
-		//    (MapViewModel.ShowLaunchPanesAsync) ──
+		// -- LAUNCH WINDOWS: the first pane at once, the rest after the home radar's first frame, one at a time
+		//    (MapViewModel.ShowLaunchPanesAsync) --
 
 		private static AppSettings NowAndFore() => new() { StartupResume = false, StartupMode = "nowfore" };
 
@@ -318,7 +318,7 @@ namespace Anvil.Tests
 			Assert.True(vm.IsPastPaneShown);
 		}
 
-		// ── Settings → Startup: a FIXED start instead of the last session ──
+		// -- Settings -> Startup: a FIXED start instead of the last session --
 
 		[Fact]
 		public void FixedStart_NowCast_IgnoresTheLastSession_AndNeverOverwritesIt()
@@ -377,7 +377,7 @@ namespace Anvil.Tests
 			Assert.True(s.NowCastOn);
 		}
 
-		// ── The loop holding gate: every pane steps aside while it's up ──
+		// -- The loop holding gate: every pane steps aside while it's up --
 
 		[Fact]
 		public void LoadingScreen_PutsThePanesAway_AndBringsThemBack()

@@ -9,17 +9,17 @@ using Xunit.Abstractions;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// Covers <c>Level2Format.TryExtractLowestTiltUncompressed</c> — the walker for LEGACY (.gz-sourced)
+	/// Covers <c>Level2Format.TryExtractLowestTiltUncompressed</c> - the walker for LEGACY (.gz-sourced)
 	/// volumes, which gunzip to a fully uncompressed AR2V with no bzip2 LDM records.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ <b>Two halves, and they answer different questions.</b> The synthetic tests below are
+	/// Important: <b>Two halves, and they answer different questions.</b> The synthetic tests below are
 	/// deterministic and always run: they pin the decisions (split-cut pairing, the settling-radial trap,
-	/// bail-outs). But a synthetic volume can only ever confirm OUR OWN reading of the format — the same
+	/// bail-outs). But a synthetic volume can only ever confirm OUR OWN reading of the format - the same
 	/// reason <c>Fixtures/</c> holds a real Level III product. So <see cref="RealCachedLegacyVolumes"/>
 	/// runs the extractor over whatever real legacy volumes happen to be in the app's cache, and SKIPS
 	/// when there are none. It is the half that could actually catch a misread of the spec.
-	/// <para>⚠️ The real-data half is deliberately NOT a hard requirement — a clean machine has an empty
+	/// <para>Important: The real-data half is deliberately NOT a hard requirement - a clean machine has an empty
 	/// cache, and a test that fails for lack of a 43 MB file nobody checked in would just get muted. It
 	/// reports what it found through <see cref="ITestOutputHelper"/> so a run says whether it did anything.</para>
 	/// </remarks>
@@ -29,7 +29,7 @@ namespace Anvil.Tests
 
 		public LegacyVolumeExtractionTests(ITestOutputHelper output) => _out = output;
 
-		// ── Synthetic half: deterministic, always runs ────────────────────────────────────────────────
+		// -- Synthetic half: deterministic, always runs ------------------------------------------------
 
 		/// <summary>
 		/// Builds an UNCOMPRESSED AR2V: 24-byte header, then messages of
@@ -71,14 +71,14 @@ namespace Anvil.Tests
 		[Fact]
 		public void KeepsBaseCutAndItsDopplerCompanion_AndStopsAtTheNextTilt()
 		{
-			// A split cut: surveillance (elev 1) + its Doppler companion (elev 2) at the SAME 0.5°, then a
+			// A split cut: surveillance (elev 1) + its Doppler companion (elev 2) at the SAME 0.5 deg, then a
 			// genuinely higher tilt that must not be kept.
 			var vol = BuildVolume(new[]
 			{
 				Meta(), Meta(),
 				Radial(1, 0.26f), Radial(1, 0.48f), Radial(1, 0.50f),   // base, first radial settles low
 				Radial(2, 0.48f), Radial(2, 0.50f),                     // Doppler companion, same angle
-				Radial(3, 1.31f), Radial(3, 1.33f),                     // next tilt — must be dropped
+				Radial(3, 1.31f), Radial(3, 1.33f),                     // next tilt - must be dropped
 			});
 
 			var outp = Level2Format.TryExtractLowestTiltUncompressed(vol, "KTLX", out var completed);
@@ -92,10 +92,10 @@ namespace Anvil.Tests
 		}
 
 		/// <summary>
-		/// ⚠️ THE REGRESSION THIS FILE EXISTS FOR. The first radial of a cut is a SETTLING radial reading
-		/// low — a real 0.5° base reads 0.26°. If the cut's angle is anchored on that instead of tracked as
-		/// the max over its radials, the 0.48° companion sits 0.22° away, outside the 0.20° tolerance, and
-		/// is dropped — leaving a tilt with NO VELOCITY. Mutate the `angle > baseAngle` tracking in
+		/// Important: THE REGRESSION THIS FILE EXISTS FOR. The first radial of a cut is a SETTLING radial reading
+		/// low - a real 0.5 deg base reads 0.26 deg. If the cut's angle is anchored on that instead of tracked as
+		/// the max over its radials, the 0.48 deg companion sits 0.22 deg away, outside the 0.20 deg tolerance, and
+		/// is dropped - leaving a tilt with NO VELOCITY. Mutate the `angle > baseAngle` tracking in
 		/// TryExtractLowestTiltUncompressed and this test must go red.
 		/// </summary>
 		[Fact]
@@ -104,7 +104,7 @@ namespace Anvil.Tests
 			var vol = BuildVolume(new[]
 			{
 				Meta(),
-				Radial(1, 0.26f),                 // settling radial, reads 0.22° below the true angle
+				Radial(1, 0.26f),                 // settling radial, reads 0.22 deg below the true angle
 				Radial(1, 0.48f),
 				Radial(2, 0.48f), Radial(2, 0.49f),
 			});
@@ -132,7 +132,7 @@ namespace Anvil.Tests
 			var notAr2v = new byte[4096];
 			Assert.Null(Level2Format.TryExtractLowestTiltUncompressed(notAr2v, "KTLX", out _));
 
-			// Pre-2008 volumes carry Message 1, not 31 — no radials are recognised, so nothing is kept and
+			// Pre-2008 volumes carry Message 1, not 31 - no radials are recognised, so nothing is kept and
 			// the caller falls back to the whole volume rather than caching a bogus extract.
 			var msg1Only = BuildVolume(new[] { Meta(), (1, 1, 0.5f, 0), (1, 2, 0.5f, 0) });
 			Assert.Null(Level2Format.TryExtractLowestTiltUncompressed(msg1Only, "KTLX", out _));
@@ -151,7 +151,7 @@ namespace Anvil.Tests
 			Assert.Null(outp);
 		}
 
-		// ── The STREAMED .gz path (Level2RadarService.StreamGzBaseTiltAsync) ─────────────────────────────────────
+		// -- The STREAMED .gz path (Level2RadarService.StreamGzBaseTiltAsync) -------------------------------------
 
 		// A legacy volume as the archive serves it: gzip-wrapped (stored, so its size is honest), base cut + its Doppler
 		// companion first, then ~3 MB of higher tilts the base tilt never needs.
@@ -168,7 +168,7 @@ namespace Anvil.Tests
 		private static byte[] BigLegacyVolume(bool withCompanion = true)
 		{
 			// Sized against the checks (512 KB, then every 256 KB): the surveillance cut runs to ~620 KB and its Doppler
-			// companion to ~1030 KB, so the 768 KB check lands MID-companion — where the walker hands back a tilt that
+			// companion to ~1030 KB, so the 768 KB check lands MID-companion - where the walker hands back a tilt that
 			// is NOT complete. Accepting it there would return a truncated tilt (no velocity for most of the sweep).
 			var messages = new List<(int, int, float, int)> { Meta(), Meta() };
 			for (var i = 0; i < 600; i++) messages.Add(Radial(1, 0.48f, 1000));
@@ -214,7 +214,7 @@ namespace Anvil.Tests
 		public async System.Threading.Tasks.Task Streamed_gz_with_no_complete_tilt_hands_back_the_whole_file()
 		{
 			// No Doppler companion: the walker never yields a tilt (see RejectsAVolumeWhoseBaseCutHasNoDopplerCompanion),
-			// so the stream runs to the end and the bytes go to the unchanged full-download path — fetched once.
+			// so the stream runs to the end and the bytes go to the unchanged full-download path - fetched once.
 			var gz = Gz(BigLegacyVolume(withCompanion: false));
 			var (tilt, whole) = await Level2RadarService.StreamGzBaseTiltAsync(new TrickleStream(gz), "KTLX",
 				(_, _) => System.Threading.Tasks.Task.CompletedTask, urgent: false, default);
@@ -246,7 +246,7 @@ namespace Anvil.Tests
 			return n;
 		}
 
-		// ── Real-data half: runs only when the app's cache holds legacy volumes ───────────────────────
+		// -- Real-data half: runs only when the app's cache holds legacy volumes -----------------------
 
 		[Fact]
 		public void RealCachedLegacyVolumes()
@@ -284,7 +284,7 @@ namespace Anvil.Tests
 				var raw = File.ReadAllBytes(path);
 				var name = Path.GetFileName(path);
 
-				// The LDM walker must decline it — that is WHY this path exists. If this ever fails, the
+				// The LDM walker must decline it - that is WHY this path exists. If this ever fails, the
 				// file is not what this test thinks it is.
 				Assert.Null(Level2Format.TryExtractLowestTilt(raw, name[..4], out _));
 
@@ -296,7 +296,7 @@ namespace Anvil.Tests
 				Assert.True(Level2Format.HasMoment(outp!, Level2Format.Dvel), $"{name}: no DVEL in the extract");
 
 				// The VCP table rides in the leading metadata, and the tilt combo reads it back out of the
-				// extracted buffer — so dropping it would silently empty the tilt list.
+				// extracted buffer - so dropping it would silently empty the tilt list.
 				var tilts = Level2Format.ReadElevationAnglesFromExtractedTilt(outp!);
 				Assert.True(tilts is { Count: > 0 }, $"{name}: no elevation table survived the extract");
 

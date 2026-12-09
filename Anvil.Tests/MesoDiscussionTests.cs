@@ -9,7 +9,7 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// Mesoscale discussions: the text split and the index → page build. Every fixture is REAL IEM output
+	/// Mesoscale discussions: the text split and the index -> page build. Every fixture is REAL IEM output
 	/// (fetched 2026-09-27): MD 0725 (2013, the all-caps era), MD 0647 and MPD 0230 (2024, mixed case, WPC's
 	/// bare-name signature), and both kinds' indexes for 2024-05-06/07.
 	/// </summary>
@@ -78,7 +78,7 @@ namespace Anvil.Tests
 		{
 			var (_, list) = Build(Z(2024, 5, 7, 2, 0), Z(2024, 5, 7, 3, 30));
 
-			// SPC MD 0664 (01:00–02:30) overlaps; 0646 (12:12–13:15 the day before) does not.
+			// SPC MD 0664 (01:00-02:30) overlaps; 0646 (12:12-13:15 the day before) does not.
 			Assert.Contains(list, d => d.Kind == DiscussionKinds.Spc && d.Number == 664);
 			Assert.DoesNotContain(list, d => d.Number == 646 && d.Kind == DiscussionKinds.Spc);
 			Assert.All(list, d => Assert.True(d.Expires > Z(2024, 5, 7, 2, 0) && d.Issued < Z(2024, 5, 7, 3, 30)));

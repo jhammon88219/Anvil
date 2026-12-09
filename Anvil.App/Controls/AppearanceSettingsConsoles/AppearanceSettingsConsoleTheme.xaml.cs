@@ -4,7 +4,7 @@ using Anvil.ViewModels;
 
 namespace Anvil.Controls.AppearanceSettingsConsoles
 {
-	/// <summary>Settings → Appearance's Theme section (see the XAML header): the theme, the basemap under it, and the backdrop behind the map.</summary>
+	/// <summary>Settings -> Appearance's Theme section (see the XAML header): the theme, the basemap under it, and the backdrop behind the map.</summary>
 	public sealed partial class AppearanceSettingsConsoleTheme : UserControl
 	{
 		public AppearanceSettingsConsoleTheme()

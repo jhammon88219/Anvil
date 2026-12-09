@@ -11,7 +11,7 @@ using static Anvil.Tests.TemporalPanePersistenceTests;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// PastCast site status (the user's call, 2026-10-04): NO site check runs in PastCast — the live feed says nothing
+	/// PastCast site status (the user's call, 2026-10-04): NO site check runs in PastCast - the live feed says nothing
 	/// about a past window. Every site is "Not checked" until you LOAD it for the window; the load's own listing of
 	/// its scans marks it; a different window greys them all again. (RadarViewModel "PASTCAST availability".)
 	/// </summary>
@@ -69,7 +69,7 @@ namespace Anvil.Tests
 			await LoadAt(radar, Ktlx, new TimeSpan(22, 30, 0));
 			Assert.Equal(SiteAvailability.Online, Row(radar, "KTLX").Availability);
 			Assert.Equal("Data for this timeframe", Row(radar, "KTLX").StatusLabel);
-			Assert.Equal(SiteAvailability.Unknown, Row(radar, "KINX").Availability); // never loaded → never checked
+			Assert.Equal(SiteAvailability.Unknown, Row(radar, "KINX").Availability); // never loaded -> never checked
 
 			Assert.False(await LoadAt(radar, Kinx, new TimeSpan(22, 30, 0))); // clicking another site, same window
 			Assert.Equal(SiteAvailability.Offline, Row(radar, "KINX").Availability);
@@ -90,7 +90,7 @@ namespace Anvil.Tests
 		}
 
 		// A launch that restores PastCast: map-ready, THEN the session's modes, THEN the site checks (MapViewModel order).
-		// Started from map-ready, the live pass ran — and showed "Checking radar sites 1 / …" in the bar — for the moment
+		// Started from map-ready, the live pass ran - and showed "Checking radar sites 1 / ..." in the bar - for the moment
 		// before PastCast came back (2026-10-04).
 		[Fact]
 		public async Task A_launch_that_restores_PastCast_never_starts_a_site_check()
@@ -128,7 +128,7 @@ namespace Anvil.Tests
 
 			radar.IsPastEventMode = true;  // e.g. a launch restoring PastCast mid-pass
 			Assert.False(radar.IsSiteCheckRunning);
-			Assert.Equal(new[] { false }, finished); // cut short, not completed — the bar clears it, nothing failed
+			Assert.Equal(new[] { false }, finished); // cut short, not completed - the bar clears it, nothing failed
 
 			live.SetResult(new[] { "KTLX", "KINX" });
 			await Task.Delay(50);

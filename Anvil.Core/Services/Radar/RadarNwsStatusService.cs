@@ -20,15 +20,15 @@ namespace Anvil.Services
 	/// </summary>
 	/// <remarks>
 	/// SOURCES (both public, keyless):
-	/// • <c>api.weather.gov/radar/stations</c> — every WSR-88D, TDWR and profiler with its RDA block
+	/// - <c>api.weather.gov/radar/stations</c> - every WSR-88D, TDWR and profiler with its RDA block
 	///   (status, operability, alarm summary, generator). Needs a real User-Agent (403s a blank one).
-	/// • <c>radar3pub.ncep.noaa.gov/ftm.txt</c> — the NCEP Level III status page's rolling 24-h file of FTMs,
+	/// - <c>radar3pub.ncep.noaa.gov/ftm.txt</c> - the NCEP Level III status page's rolling 24-h file of FTMs,
 	///   blocks separated by a line of '='. The same messages exist as <c>api.weather.gov/products/types/FTM</c>,
 	///   but that is one request PER message; this is one request for all of them.
-	/// ⚠️ FTM IDS ARE 3 LETTERS — <c>FTMCVG</c> covers KCVG and TCVG alike. <see cref="ResolveSiteId"/> decides.
-	/// ⚠️ A message's time is its WMO header (ddhhmm UTC), never the "Message Date:" line: that line is free
+	/// Important: FTM IDS ARE 3 LETTERS - <c>FTMCVG</c> covers KCVG and TCVG alike. <see cref="ResolveSiteId"/> decides.
+	/// Important: A message's time is its WMO header (ddhhmm UTC), never the "Message Date:" line: that line is free
 	/// text in a dozen formats, and a RE-SENT notice keeps its original date there (KPBZ re-sent an Aug 12 notice
-	/// on Sep 24 — the header said Sep 24, and Sep 24 is when it was current).
+	/// on Sep 24 - the header said Sep 24, and Sep 24 is when it was current).
 	/// </remarks>
 	public sealed class RadarNwsStatusService : IRadarNwsStatusService
 	{
@@ -62,7 +62,7 @@ namespace Anvil.Services
 		public async Task<IReadOnlyList<RadarNwsMessage>> GetMessagesAsync(CancellationToken ct = default)
 		{
 			var text = await _http.GetStringAsync(MessagesUrl, ct);
-			// Unlike stations, an empty FTM file IS a real answer (a quiet day) — but an HTML error page isn't.
+			// Unlike stations, an empty FTM file IS a real answer (a quiet day) - but an HTML error page isn't.
 			if (text.TrimStart().StartsWith('<'))
 			{
 				throw new InvalidOperationException("FTM feed returned HTML, not the message file.");
@@ -70,7 +70,7 @@ namespace Anvil.Services
 			return ParseMessages(text, DateTimeOffset.UtcNow);
 		}
 
-		// ── Parsers (pure; internal for tests) ──────────────────────────────────────────────────────
+		// -- Parsers (pure; internal for tests) ------------------------------------------------------
 
 		/// <summary>Reads the stations GeoJSON. A station with no <c>rda</c> block still gets a row (all nulls),
 		/// so "NWS knows this site but it reports nothing" differs from "NWS doesn't list this site".</summary>
@@ -214,10 +214,10 @@ namespace Anvil.Services
 
 		/// <summary>
 		/// Which of OUR sites an FTM is about. Its code is 3 letters, so KCVG and TCVG both match "CVG":
-		/// 1. one site ends in the code → that one;
-		/// 2. the body names exactly one of the candidates ("THE CINCINNATI TDWR (TCVG)") → that one;
-		/// 3. the body says TDWR / "terminal doppler" → the TDWR candidate, else the NEXRAD one.
-		/// Decided by the site's NETWORK, never its first letter — TJUA (San Juan) is a WSR-88D.
+		/// 1. one site ends in the code -> that one;
+		/// 2. the body names exactly one of the candidates ("THE CINCINNATI TDWR (TCVG)") -> that one;
+		/// 3. the body says TDWR / "terminal doppler" -> the TDWR candidate, else the NEXRAD one.
+		/// Decided by the site's NETWORK, never its first letter - TJUA (San Juan) is a WSR-88D.
 		/// Null when no site of ours has the code (a profiler, or a radar we don't list).
 		/// </summary>
 		internal static string? ResolveSiteId(RadarNwsMessage message, IEnumerable<(string Id, bool IsTdwr)> sites)

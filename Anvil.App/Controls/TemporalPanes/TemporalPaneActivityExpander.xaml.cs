@@ -13,7 +13,7 @@ namespace Anvil.Controls.TemporalPanes
 	/// </summary>
 	public sealed partial class TemporalPaneActivityExpander : UserControl
 	{
-		// Tone / state literals (see the XAML header's ⚠️): radar = the gate's built-bar blue; done / failed = the old
+		// Tone / state literals (see the XAML header's Important:): radar = the gate's built-bar blue; done / failed = the old
 		// site-check toast's green / red; waiting / housekeeping = a neutral that reads on both themes.
 		private static readonly SolidColorBrush RadarBrush = new(ColorHelper.FromArgb(0xFF, 0x5B, 0x8D, 0xEF));
 		private static readonly SolidColorBrush NeutralBrush = new(ColorHelper.FromArgb(0xFF, 0x8A, 0x8F, 0x98));
@@ -49,7 +49,7 @@ namespace Anvil.Controls.TemporalPanes
 
 		private void OnTabClicked(object sender, RoutedEventArgs e) => Activity?.Advance();
 
-		// ── x:Bind helpers ──
+		// -- x:Bind helpers --
 
 		public Visibility Shown(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
 
@@ -78,7 +78,7 @@ namespace Anvil.Controls.TemporalPanes
 		// Active = full strength; idle = dimmed, NEVER gone (the idle line stays readable).
 		public double LinesOpacity(bool active) => active ? 1 : IdleOpacity;
 
-		// A busy bar keeps its slot (the height holds) and only shows while the radar is busy — the idle countdown fill
+		// A busy bar keeps its slot (the height holds) and only shows while the radar is busy - the idle countdown fill
 		// is gone with every other countdown (2026-10-19).
 		public double BusyOpacity(bool busy, bool has) => busy && has ? 1 : 0;
 
@@ -96,7 +96,7 @@ namespace Anvil.Controls.TemporalPanes
 			_ => RadarBrush,
 		};
 
-		// The source line's dot: live = done green · down / needs an account = amber · off / connecting = neutral.
+		// The source line's dot: live = done green, down / needs an account = amber, off / connecting = neutral.
 		public Brush LinkBrush(Anvil.Services.LiveLinkState state) => state switch
 		{
 			Anvil.Services.LiveLinkState.Connected => DoneBrush,
@@ -104,7 +104,7 @@ namespace Anvil.Controls.TemporalPanes
 			_ => NeutralBrush,
 		};
 
-		// ── The tone edge follows the radar's tone ──
+		// -- The tone edge follows the radar's tone --
 
 		private void AttachRadar()
 		{

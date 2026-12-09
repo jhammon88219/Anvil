@@ -7,8 +7,8 @@ namespace Anvil.ViewModels
 {
 	/// <summary>
 	/// Feeds the LIVE-POLL TIMING LOG (<see cref="LivePollTimingLog"/>) from the radar's live-poll stages
-	/// (<see cref="RadarViewModel.LiveFrameActivity"/>): a <c>"frame"</c> record per new live frame — the model's predicted
-	/// end, the bucket's real landing, our find, the page's paint — and a <c>"volume"</c> record per volume change (the
+	/// (<see cref="RadarViewModel.LiveFrameActivity"/>): a <c>"frame"</c> record per new live frame - the model's predicted
+	/// end, the bucket's real landing, our find, the page's paint - and a <c>"volume"</c> record per volume change (the
 	/// length the planner used vs the real one). Built by MapViewModel, like LoopLoadRecorder. Pure bookkeeping: it reads,
 	/// never steers the poll.
 	/// </summary>
@@ -32,7 +32,7 @@ namespace Anvil.ViewModels
 			radar.LiveFrameActivity += (_, a) => OnStage(a);
 		}
 
-		/// <summary>A live frame's timing is complete (found, then shown or not) — the bar's idle "Last frame" line reads it.</summary>
+		/// <summary>A live frame's timing is complete (found, then shown or not) - the bar's idle "Last frame" line reads it.</summary>
 		public event EventHandler<LivePollTimingRecord>? FrameTimed;
 
 		private void OnStage(LiveFrameActivity a)
@@ -95,7 +95,7 @@ namespace Anvil.ViewModels
 		}
 
 		// A volume change since the previous poll: the length the planner used for the old volume (ITS previous volume's)
-		// vs the real one (old start → new start).
+		// vs the real one (old start -> new start).
 		private void NoteVolume()
 		{
 			var s = _radar.LatestLiveSchedule;

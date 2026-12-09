@@ -98,7 +98,7 @@ namespace Anvil.Models
 
 		private static string RatingWord(string ef) => ef is "" or "N/A" ? "Unrated" : ef;
 
-		// "May 6, 2024 · 9:12 PM–10:07 PM", the date again when the end is another day, or one instant when start = end.
+		// "May 6, 2024, 9:12 PM-10:07 PM", the date again when the end is another day, or one instant when start = end.
 		private static string Span(long t0, long t1)
 		{
 			if (t0 <= 0) return "";
@@ -110,7 +110,7 @@ namespace Anvil.Models
 			return head + "–" + (sameDay ? "" : UnitFormat.DateFull(end) + " · ") + UnitFormat.Clock(end);
 		}
 
-		// "40.8 mi · 1,700 yd wide": length in the ground distance unit, width in yards with miles, else metres.
+		// "40.8 mi, 1,700 yd wide": length in the ground distance unit, width in yards with miles, else metres.
 		private static string Size(double miles, double yards, string? distanceUnit)
 		{
 			var parts = new List<string>();

@@ -49,7 +49,7 @@ namespace Anvil.Tests
 			Assert.NotEmpty(lines);
 			foreach (var s in lines)
 			{
-				double baseX = s.X1 - (s.X2 > s.X1 ? s.Y1 : -s.Y1); // walk back along the 45° line to y = 0
+				double baseX = s.X1 - (s.X2 > s.X1 ? s.Y1 : -s.Y1); // walk back along the 45 deg line to y = 0
 				int frame = HatchScrubberStrip.FrameOf(baseX, length / fills.Length, fills.Length);
 				Assert.True(fills[frame] > 0);
 				Assert.True(s.Y2 <= depth * fills[frame] + 1e-9); // a half-loaded frame reaches at most half the depth

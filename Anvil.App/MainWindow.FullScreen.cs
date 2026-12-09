@@ -1,30 +1,29 @@
-// ===== FULL-SCREEN (bolt-on, 2026-11-04 retry) — grep "FULL-SCREEN (bolt-on)" for every hook =====
+// ===== FULL-SCREEN (bolt-on, 2026-11-04 retry): grep "FULL-SCREEN (bolt-on)" for every hook =====
 //
-//   windowed (maximized, as at launch)          F11 / View → Full screen
-//   ┌ menu bar ──────────────── – □ ✕ ┐   ──►   ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔   ← the cursor at the top edge
-//   ├──┬──────────────────────────────┤         ├──┬──────────────────────────────┤     ~150 ms slides the bar DOWN,
-//   │▤ │  map                         │         │▤ │  map        [hint ~3 s]       │     OVER the map; ~600 ms off it
-//   └──┴──────────────────────────────┘         └──┴──────────────────────────────┘     (+8 px) slides it away
-//                                               panes, rail, selectors run to the screen's top in full screen
+// Windowed (maximized, as at launch) has the menu bar on top. F11 / View, Full screen hides it: the panes, rail and
+// selectors run to the screen's top. With the cursor at the top edge for ~150 ms the bar slides DOWN, OVER the map;
+// ~600 ms off it (+8 px) it slides away. A hint shows for ~3 s on entering.
 //
 // Microsoft's documented pattern throughout (and the user's research brief):
-// • Enter = AppWindow.SetPresenter(FullScreen); exit = SetPresenter(DEFAULT) — the window's ORIGINAL presenter ("Manage app
-//   windows") — then Maximize again if it was (queued — microsoft-ui-xaml #10439). NEVER remembered: starts windowed unless
-//   Settings → General → Startup → "Start in full screen" (AppSettings.StartInFullScreen, applied on the first activation).
-// • NO non-client region writes during the switch (the first attempt fail-fasted in Microsoft.UI.Windowing.dll when
-//   AppWindow.Changed rewrote them mid-switch — docs/bugs.md U11): cleared first, the writers stand down while
-//   _isSwitchingPresenter, AfterPresenterSwitch re-writes them on a fresh turn. In full screen: NO caption (no dragging),
-//   the WHOLE window passthrough (ApplyFullScreenRegions) — the brief's "don't register drag regions in full screen".
-// • AUTO-HIDE (stage 2 — stage 1's probe proved the trigger over map + pane): ONE timer (50 ms, full screen only) reads the
-//   REAL cursor (GetCursorPos). A hover strip can't do this: the WebView, the non-client band and the system's top edge all
-//   ate its pointer events (the first attempt). The bar stays down while it's in use (IsTopBarBusy) and hides when the
-//   app is deactivated. The slide is the bar's implicit TranslationTransition (XAML) on UIElement.Translation; with
-//   Windows' "Animation effects" off it is dropped, so the bar just appears / disappears.
-// • KEYS: F11 = a root KeyboardAccelerator (placement Hidden — else an "F11" tooltip pill floats over the map). Esc = the
-//   root's BUBBLING KeyDown, so a text box / flyout / dialog that handles Esc keeps it; it backs out ONE LEVEL (an open menu
-//   closes → focus in the bar goes back to the map and the bar hides → full screen ends). F10 (the Windows menu-bar key) =
-//   reveal + focus Atlas; tabbing into the hidden bar reveals it too. (The WebView map used to swallow keys and forward
-//   them as "hostKey"; the native map is XAML, so its keys reach the root like any other control's.)
+// - Enter = AppWindow.SetPresenter(FullScreen); exit = SetPresenter(DEFAULT), the window's ORIGINAL presenter ("Manage
+//   app windows"), then Maximize again if it was (queued: microsoft-ui-xaml #10439). NEVER remembered: starts windowed
+//   unless Settings, General, Startup, "Start in full screen" (AppSettings.StartInFullScreen, applied on the first
+//   activation).
+// - NO non-client region writes during the switch (the first attempt fail-fasted in Microsoft.UI.Windowing.dll when
+//   AppWindow.Changed rewrote them mid-switch: docs/bugs.md U11): cleared first, the writers stand down while
+//   _isSwitchingPresenter, AfterPresenterSwitch re-writes them on a fresh turn. In full screen: NO caption (no
+//   dragging), the WHOLE window passthrough (ApplyFullScreenRegions): the brief's "don't register drag regions in full
+//   screen".
+// - AUTO-HIDE (stage 2; stage 1's probe proved the trigger over map + pane): ONE timer (50 ms, full screen only) reads
+//   the REAL cursor (GetCursorPos). A hover strip can't do this: the WebView, the non-client band and the system's top
+//   edge all ate its pointer events (the first attempt). The bar stays down while it's in use (IsTopBarBusy) and hides
+//   when the app is deactivated. The slide is the bar's implicit TranslationTransition (XAML) on UIElement.Translation;
+//   with Windows' "Animation effects" off it is dropped, so the bar just appears / disappears.
+// - KEYS: F11 = a root KeyboardAccelerator (placement Hidden, else an "F11" tooltip pill floats over the map). Esc = the
+//   root's BUBBLING KeyDown, so a text box / flyout / dialog that handles Esc keeps it; it backs out ONE LEVEL (an open
+//   menu closes, then focus in the bar goes back to the map and the bar hides, then full screen ends). F10 (the Windows
+//   menu-bar key) = reveal + focus Atlas; tabbing into the hidden bar reveals it too. (The WebView map used to swallow
+//   keys and forward them as "hostKey"; the native map is XAML, so its keys reach the root like any other control's.)
 //
 // BACK OUT = delete this file + every block tagged FULL-SCREEN (bolt-on) in MainWindow.xaml(.cs) and
 // Primitives/SectionedComboBox.xaml.cs.
@@ -80,7 +79,7 @@ namespace Anvil
 					HideTopBar();
 				}
 
-				// Settings → General → Startup → "Start in full screen": ONCE, on the first activation (the window is shown and
+				// Settings -> General -> Startup -> "Start in full screen": ONCE, on the first activation (the window is shown and
 				// maximized by then, so leaving full screen comes back maximized). Full screen itself is still never saved.
 				if (!_startFullScreenChecked && e.WindowActivationState != WindowActivationState.Deactivated)
 				{
@@ -154,7 +153,7 @@ namespace Anvil
 			_notchRegions = Array.Empty<RectInt32>();
 		}
 
-		// FULL SCREEN's non-client layout: NO caption (a full-screen window isn't dragged), the WHOLE window passthrough — so
+		// FULL SCREEN's non-client layout: NO caption (a full-screen window isn't dragged), the WHOLE window passthrough - so
 		// no default drag band can sit over the top of the panes / map / the revealed bar. Only written when the size changed.
 		private void ApplyFullScreenRegions()
 		{
@@ -217,7 +216,7 @@ namespace Anvil
 			UpdateNotchInputRegions();
 		}
 
-		// Windows' "Animation effects" off → no slide: the bar just appears / disappears.
+		// Windows' "Animation effects" off -> no slide: the bar just appears / disappears.
 		private void ApplyAnimationSetting() =>
 			TopChrome.TranslationTransition = new Windows.UI.ViewManagement.UISettings().AnimationsEnabled ? _topBarTransition : null;
 
@@ -252,7 +251,7 @@ namespace Anvil
 			}
 		}
 
-		// ONE timer while full screen: at the edge long enough → reveal; away from the bar long enough (and not in use) → hide.
+		// ONE timer while full screen: at the edge long enough -> reveal; away from the bar long enough (and not in use) -> hide.
 		private void OnTopBarWatchTick(DispatcherQueueTimer sender, object args)
 		{
 			if (_isClosed || !_isFullScreen || !GetCursorPos(out var cursor) || Content?.XamlRoot is not { } root)
@@ -285,7 +284,7 @@ namespace Anvil
 		}
 
 		// The bar stays down while it's being USED: a menu or the Isolation list open, the place search focused (typing, its
-		// suggestions), or keyboard focus anywhere in it. Pointer focus left on a menu title doesn't count. ⚠️ Explicit checks,
+		// suggestions), or keyboard focus anywhere in it. Pointer focus left on a menu title doesn't count. Important: Explicit checks,
 		// not GetOpenPopupsForXamlRoot: these flyouts are WINDOWED (ShouldConstrainToRootBounds=False).
 		private bool IsTopBarBusy()
 		{
@@ -324,7 +323,7 @@ namespace Anvil
 			}
 		}
 
-		// F10 — the Windows menu-bar key: in full screen, reveal the bar with keyboard focus on Atlas.
+		// F10 - the Windows menu-bar key: in full screen, reveal the bar with keyboard focus on Atlas.
 		private void RevealTopBarFromKeyboard()
 		{
 			if (!_isFullScreen)
@@ -352,11 +351,11 @@ namespace Anvil
 			}
 		}
 
-		// Esc backs out ONE LEVEL at a time (the Windows menu-bar convention — Notepad, Explorer):
-		//   1. a menu / the Isolation list is open → it closes itself (the flyout handles that Esc; it never reaches here);
-		//   2. focus is IN the bar (a menu title after F10 / Tab / a closed menu, or the search box) → focus goes back to the
+		// Esc backs out ONE LEVEL at a time (the Windows menu-bar convention - Notepad, Explorer):
+		//   1. a menu / the Isolation list is open -> it closes itself (the flyout handles that Esc; it never reaches here);
+		//   2. focus is IN the bar (a menu title after F10 / Tab / a closed menu, or the search box) -> focus goes back to the
 		//      map and the bar slides away;
-		//   3. otherwise → leave full screen.
+		//   3. otherwise -> leave full screen.
 		// Only keys nothing below handled reach this bubbling handler (a dialog or another control's Esc wins).
 		private void OnRootKeyDownForFullScreen(object sender, KeyRoutedEventArgs e)
 		{
@@ -375,8 +374,8 @@ namespace Anvil
 			SetFullScreen(false);
 		}
 
-		// The caption key's – and □ in full screen: □ leaves full screen; – leaves, then minimizes (FullScreenPresenter has no
-		// Minimize — WindowsAppSDK #6355). Both queue behind the switch.
+		// The caption key's - and square in full screen: square leaves full screen; - leaves, then minimizes (FullScreenPresenter has no
+		// Minimize - WindowsAppSDK #6355). Both queue behind the switch.
 		private bool LeaveFullScreenForCaption(bool thenMinimize)
 		{
 			if (!_isFullScreen)

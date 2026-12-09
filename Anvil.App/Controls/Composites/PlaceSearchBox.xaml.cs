@@ -8,7 +8,7 @@ namespace Anvil.Controls.Composites
 {
 	/// <summary>
 	/// The place search box, centred on the top menu bar (moved off the tools strip, 2026-11-03). See the XAML header for
-	/// the rules (offline rows, online on Enter only, the pinned ✕).
+	/// the rules (offline rows, online on Enter only, the pinned x).
 	/// </summary>
 	public sealed partial class PlaceSearchBox : UserControl
 	{
@@ -30,7 +30,7 @@ namespace Anvil.Controls.Composites
 		// Greyed while the PastCast loading screen is up (RadarViewModel.AreControlsLocked), like every map tool.
 		public bool Free(bool locked) => !locked;
 
-		// Only the USER's typing refreshes rows — arrowing through the list (SuggestionChosen) and our own Text writes
+		// Only the USER's typing refreshes rows - arrowing through the list (SuggestionChosen) and our own Text writes
 		// (ProgrammaticChange) must not, or picking a row would re-query as you move.
 		private void OnPlaceSearchTextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
 		{
@@ -45,8 +45,8 @@ namespace Anvil.Controls.Composites
 		// The X is the inner TextBox's own template part "DeleteButton" (declared Visibility="Collapsed"). The
 		// TextBox shows it only while FOCUSED: its ButtonVisible state animates it to Visible, and ButtonCollapsed
 		// has NO storyboard, so in that state the element's own value shows. Setting that value here, from the
-		// text, keeps the X up after focus leaves (clicking the map) — so coming back to clear it is ONE click.
-		// ⚠️ Rests on the WinUI template (AutoSuggestBoxTextBoxStyle, checked against WinAppSDK 2.1 generic.xaml):
+		// text, keeps the X up after focus leaves (clicking the map) - so coming back to clear it is ONE click.
+		// Important: Rests on the WinUI template (AutoSuggestBoxTextBoxStyle, checked against WinAppSDK 2.1 generic.xaml):
 		// if a future template gives ButtonCollapsed a storyboard, this quietly reverts to focus-only.
 		private Button? _clearButton;
 
@@ -59,7 +59,7 @@ namespace Anvil.Controls.Composites
 			{
 				_clearButton = button;
 				// Belt and braces: the TextBox's own handler clears the text too, but an UNFOCUSED click must not
-				// depend on it — clear here and say so to the VM (the empty box is what removes the pin).
+				// depend on it - clear here and say so to the VM (the empty box is what removes the pin).
 				_clearButton.Click += OnClearSearchClick;
 			}
 			if (_clearButton is not null)

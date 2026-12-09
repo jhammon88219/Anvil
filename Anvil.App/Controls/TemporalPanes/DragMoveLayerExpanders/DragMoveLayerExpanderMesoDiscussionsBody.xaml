@@ -1,26 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- DragMoveLayerExpanderMesoDiscussionsBody — mesoscale discussions (MesoDiscussionsViewModel): SPC MDs and WPC MPDs as map areas, and
-     a GLANCE at them. Shown in BOTH temporal panes: live in Now (the last 24 h, the ones in effect drawn), the
+<!-- DragMoveLayerExpanderMesoDiscussionsBody - mesoscale discussions (MesoDiscussionsViewModel): SPC MDs and WPC MPDs as map
+     areas, and a GLANCE at them. Shown in BOTH temporal panes: live in Now (the last 24 h, the ones in effect drawn), the
      loaded window in Past (drawn as in effect at the displayed frame). READING happens in the Mesoscale
      Discussions WINDOW (Windows/MesoDiscussionWindow).
 
-     ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓   the card (DragMoveLayerExpanderHeaderCard, FLUSH
-     ▓  2 in effect                     5 in the last 24 h ▓   under the header, ONE line): how many are drawn
-     ──────────────────────────────────────────────────────   now · how many listed (Past: "At 4:51 PM · 9 listed")
-       [x] ■ SPC mesoscale                         2     ← one DragMoveLayerExpanderCountRow PER KIND, generated from
-       [x] ■ WPC precipitation                     0       DiscussionKinds (a new kind needs no XAML); count = in
-       ────────────────────────────────────────────────    effect, at the FAR RIGHT
-       IN EFFECT AT 4:51 PM                               ← only what's in effect at the map's moment;
-       ▌ 0647                       95%  2:10–3:45 PM     a row FLIES the map to it and outlines it (the window
-       ▌ 1505                            1:52–7:50 PM     does NOT open); number only — the bar's colour says MD /
-       [          View all Discussions                 ]  MPD; no description (its tooltip); range far right
-                                                         ← the window, on the selection (else the first in
-                                                           effect); a click on an area on the map opens it too
+     Top to bottom:
+     - The card (DragMoveLayerExpanderHeaderCard, FLUSH under the header, ONE line): how many are drawn now, how many
+       listed (Past: "At 4:51 PM, 9 listed").
+     - One DragMoveLayerExpanderCountRow PER KIND, generated from DiscussionKinds (a new kind needs no XAML); count = in
+       effect, at the FAR RIGHT.
+     - "IN EFFECT AT <time>": only what's in effect at the map's moment. A row FLIES the map to it and outlines it (the
+       window does NOT open); number only (the bar's colour says MD / MPD); no description (its tooltip); range far
+       right.
+     - "View all Discussions": opens the window on the selection (else the first in effect); a click on an area on the
+       map opens it too.
 
-     ⚠️ THE READER LEFT THIS SECTION (2026-10-07, the user's version B): the list + a long reader in a 480 px
+     Important: THE READER LEFT THIS SECTION (2026-10-07, the user's version B): the list + a long reader in a 480 px
      column, each bounded in its own scroller, was what made it hard to use. Don't put a reader back here.
-     ⚠️ Swatches are the kinds' own colours (DiscussionKinds.Fill ⇄ discussions.js KIND_COLORS). Data colours.
-     ⚠️ Opacity and the heading are the HOST's DragMoveLayerExpander, as for every overlay control. -->
+     Important: swatches are the kinds' own colours (DiscussionKinds.Fill matches discussions.js KIND_COLORS). Data
+     colours.
+     Important: opacity and the heading are the HOST's DragMoveLayerExpander, as for every overlay control. -->
 <UserControl x:Class="Anvil.Controls.TemporalPanes.DragMoveLayerExpanders.DragMoveLayerExpanderMesoDiscussionsBody"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -36,7 +35,7 @@
     <UserControl.Resources>
         <conv:HexToBrushConverter x:Key="HexToBrush"/>
 
-        <!-- One kind: toggle, colour, name, how many are in effect (DragMoveLayerExpanderCountRow — every expander's
+        <!-- One kind: toggle, colour, name, how many are in effect (DragMoveLayerExpanderCountRow - every expander's
              row: count at the far right, hover lift). Item type: DiscussionKindRow. -->
         <DataTemplate x:Key="KindRowTemplate" x:DataType="vm:DiscussionKindRow">
             <dragMoveLayerExpanders:DragMoveLayerExpanderCountRow Label="{x:Bind Label}"
@@ -47,13 +46,13 @@
                         Background="{x:Bind Fill, Converter={StaticResource HexToBrush}}"/>
             </dragMoveLayerExpanders:DragMoveLayerExpanderCountRow>
         </DataTemplate>
-        <!-- The rows' spacing (4, halved 2026-10-21) — the row control carries none. -->
+        <!-- The rows' spacing (4, halved 2026-10-21) - the row control carries none. -->
         <ItemsPanelTemplate x:Key="KindRowsPanel">
             <StackPanel Spacing="4"/>
         </ItemsPanelTemplate>
 
-        <!-- One discussion in effect: a flat button that FLIES the map to it (and outlines it). The number alone —
-             the colour bar says MD / MPD; NO description (dropped 2026-10-21 — the middle is left blank; the
+        <!-- One discussion in effect: a flat button that FLIES the map to it (and outlines it). The number alone -
+             the colour bar says MD / MPD; NO description (dropped 2026-10-21 - the middle is left blank; the
              tooltip carries it); the watch % and the effective range on the far right. -->
         <DataTemplate x:Key="InEffectRowTemplate" x:DataType="vm:DiscussionRow">
             <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"

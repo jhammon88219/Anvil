@@ -7,7 +7,7 @@ using Anvil.ViewModels;
 namespace Anvil.Controls.Composites
 {
 	/// <summary>
-	/// One map pane's header: a full-width raised bar, its product · legend · tilt (PaneNotchContent) centred on the pane's
+	/// One map pane's header: a full-width raised bar, its product, legend, tilt (PaneNotchContent) centred on the pane's
 	/// visible part, plus a which-pane mark in multi-pane layouts. See the XAML header for the shape and the rules.
 	/// </summary>
 	public sealed partial class PaneHeader : UserControl
@@ -60,12 +60,12 @@ namespace Anvil.Controls.Composites
 		/// <summary>The whole centred row's width (mark + content), for the host's centring. 0 before layout.</summary>
 		public double RowWidth => PaneHeaderRow.ActualWidth;
 
-		/// <summary>The row's size changed — the host re-centres (its width) and re-docks the rail (its height).</summary>
+		/// <summary>The row's size changed - the host re-centres (its width) and re-docks the rail (its height).</summary>
 		public event EventHandler? RowSizeChanged;
 
 		private void OnRowSizeChanged(object sender, SizeChangedEventArgs e) => RowSizeChanged?.Invoke(this, EventArgs.Empty);
 
-		/// <summary>The centred content's width changed — MainWindow copies pane 0's onto the place search box.</summary>
+		/// <summary>The centred content's width changed - MainWindow copies pane 0's onto the place search box.</summary>
 		public event EventHandler<double>? ContentWidthChanged;
 
 		/// <summary>The centred content's current width (0 before layout).</summary>
@@ -73,7 +73,7 @@ namespace Anvil.Controls.Composites
 
 		private void OnContentSizeChanged(object sender, SizeChangedEventArgs e) => ContentWidthChanged?.Invoke(this, e.NewSize.Width);
 
-		// Quad takes the compact content (no scale numbers) — the floating selector's rule.
+		// Quad takes the compact content (no scale numbers) - the floating selector's rule.
 		public bool IsQuad(PaneLayout layout) => layout == PaneLayout.Quad;
 
 		public Visibility MarkVisibility(PaneLayout layout) => layout == PaneLayout.Single ? Visibility.Collapsed : Visibility.Visible;

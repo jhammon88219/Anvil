@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- LiveDataSettingsConsoleConnection — Settings → Live Data's "Connection" section, on a Primitives/SettingsConsolePlate: how the
-     live link stands. READ-ONLY — no Restore defaults, no DEFAULT.
+<!-- LiveDataSettingsConsoleConnection - Settings -> Live Data's "Connection" section, on a Primitives/SettingsConsolePlate: how the
+     live link stands. READ-ONLY - no Restore defaults, no DEFAULT.
 
        Connection
-       Status        ● IEM · connected since 11:02:14 AM
-       Last product  12:04:31 PM · Severe thunderstorm warning, OUN
+       Status        dot IEM, connected since 11:02:14 AM
+       Last product  12:04:31 PM, Severe thunderstorm warning, OUN
        Missed        None this session
        96            the rest of the row (Control + Hint columns)
 
-     ⚠️ Every row is a Primitives/SettingsConsoleRow (lifts; its About = Services/Settings/SettingsText by AboutKey); the value
-     sits in the Control column and may wrap. ⚠️ The status dot's colors are DATA literals (code-behind), like the activity
-     rows' — never a theme brush in C#. -->
+     Important: Every row is a Primitives/SettingsConsoleRow (lifts; its About = Services/Settings/SettingsText by AboutKey); the value
+     sits in the Control column and may wrap. Important: The status dot's colors are DATA literals (code-behind), like the activity
+     rows' - never a theme brush in C#. -->
 <UserControl x:Class="Anvil.Controls.LiveDataSettingsConsoles.LiveDataSettingsConsoleConnection"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

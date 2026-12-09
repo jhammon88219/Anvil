@@ -6,14 +6,14 @@ using Anvil.Models;
 namespace Anvil.Services
 {
 	/// <summary>
-	/// Fetches, caches, and exposes NWS Damage Assessment Toolkit (DAT) tornado surveys — the damage
-	/// polygons, track centerlines and survey points the DAT viewer draws — as one local GeoJSON per replay
+	/// Fetches, caches, and exposes NWS Damage Assessment Toolkit (DAT) tornado surveys - the damage
+	/// polygons, track centerlines and survey points the DAT viewer draws - as one local GeoJSON per replay
 	/// window. HTTP happens here (C# side, no WebView CORS); this service never touches WebView2. The view
 	/// (MainWindow) maps <see cref="CacheDirectory"/> to a WebView virtual host so the page can fetch it.
 	///
 	/// Keyed to the LOADED replay WINDOW, not a day: a feature is in the window file when its time span
-	/// overlaps the window. Tornado features only — the DAT's wind and tropical entries are dropped. Tracks
-	/// also come from NCEI Storm Events (1950 → ~3 months ago), which times the DAT features it matches.
+	/// overlaps the window. Tornado features only - the DAT's wind and tropical entries are dropped. Tracks
+	/// also come from NCEI Storm Events (1950 -> ~3 months ago), which times the DAT features it matches.
 	/// </summary>
 	public interface IDamageSurveyService
 	{

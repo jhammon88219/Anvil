@@ -8,15 +8,15 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Anvil.ViewModels
 {
 	/// <summary>
-	/// What of the BASEMAP draws — the tools tier's Map key (show / hide the whole map) and its flyout (which
+	/// What of the BASEMAP draws - the tools tier's Map key (show / hide the whole map) and its flyout (which
 	/// layer groups, as a tree of categories; roads split by kind, names by source). The overlays are never this VM's business: hide the map, then pick
 	/// what shows with the overlay sections you already have. Rendering lives in <c>Assets/Map/js/basemap.js</c>.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ HIDE OVERRIDES THE TICKS WITHOUT CHANGING THEM — show the map again and exactly your set returns.
-	/// ⚠️ HIDE IS SESSION-ONLY (the user's call): a launch onto a blank map reads as broken. The ticks are persisted.
-	/// ⚠️ Every change sends the WHOLE state (one command), and <see cref="OnMapsReadyAsync"/> replays it.
-	/// (The DIMMER that lived here was removed, 2026-10-01 — the user's call.)
+	/// Important: HIDE OVERRIDES THE TICKS WITHOUT CHANGING THEM - show the map again and exactly your set returns.
+	/// Important: HIDE IS SESSION-ONLY (the user's call): a launch onto a blank map reads as broken. The ticks are persisted.
+	/// Important: Every change sends the WHOLE state (one command), and <see cref="OnMapsReadyAsync"/> replays it.
+	/// (The DIMMER that lived here was removed, 2026-10-01 - the user's call.)
 	/// </remarks>
 	public sealed class BasemapViewModel : ObservableObject
 	{
@@ -67,7 +67,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>The unticked group ids, in canonical order — what is stored and what the page gets.</summary>
+		/// <summary>The unticked group ids, in canonical order - what is stored and what the page gets.</summary>
 		public IReadOnlyList<string> OffGroups => Groups.Where(g => !g.IsShown).Select(g => g.Id).ToList();
 
 		private void OnGroupsChanged()

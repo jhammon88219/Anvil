@@ -9,8 +9,8 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// The provider chain (doc 01 §5) and the pieces of <see cref="Level3NvwProvider"/> that need no network.
-	/// HTTP is deliberately not exercised here — these tests are offline and deterministic, like the rest of
+	/// The provider chain (doc 01 section 5) and the pieces of <see cref="Level3NvwProvider"/> that need no network.
+	/// HTTP is deliberately not exercised here - these tests are offline and deterministic, like the rest of
 	/// the project.
 	/// </summary>
 	public class StormMotionChainTests

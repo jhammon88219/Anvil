@@ -3,7 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Anvil.Controls.AboutSettingsConsoles
 {
-	/// <summary>One project on Settings → About → Built with (see the XAML header): its name as a link, what it does at the right.</summary>
+	/// <summary>One project on Settings -> About -> Built with (see the XAML header): its name as a link, what it does at the right.</summary>
 	public sealed partial class AboutSettingsConsoleLinkRow : UserControl
 	{
 		public AboutSettingsConsoleLinkRow()
@@ -11,7 +11,7 @@ namespace Anvil.Controls.AboutSettingsConsoles
 			InitializeComponent();
 		}
 
-		/// <summary>The project's name — the link's text and the leave-Anvil dialog's name for the page.</summary>
+		/// <summary>The project's name - the link's text and the leave-Anvil dialog's name for the page.</summary>
 		public string Title
 		{
 			get => (string)GetValue(TitleProperty);

@@ -17,7 +17,7 @@ using static Anvil.Tests.TemporalPanePersistenceTests;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// The live-update subsystem (Settings → Live Data): which products wake which feed, the polling floors, IEM's room
+	/// The live-update subsystem (Settings -> Live Data): which products wake which feed, the polling floors, IEM's room
 	/// JSON, the per-feed schedule (live = no polling, a trigger's re-check run, the safety re-check), the hub's state
 	/// rules (drops wake the feeds, stale runs are ignored, duplicates dropped), NWWS-OI's parsing and its no-read-ahead
 	/// XML reader, and the activity expander's source line.
@@ -31,7 +31,7 @@ namespace Anvil.Tests
 
 		private static readonly IDispatcher Inline = new InlineDispatcher();
 
-		// ── Routing + polling floors ──
+		// -- Routing + polling floors --
 
 		[Theory]
 		[InlineData("SVROUN", LiveFeedKind.Warnings)]
@@ -53,7 +53,7 @@ namespace Anvil.Tests
 		[Theory]
 		[InlineData("TAFINT")]
 		[InlineData("AFDOUN")]
-		[InlineData("SWOFOO")] // SPC's "SWO" prefix alone wakes nothing — only the whole outlook ids do
+		[InlineData("SWOFOO")] // SPC's "SWO" prefix alone wakes nothing - only the whole outlook ids do
 		[InlineData("")]
 		[InlineData(null)]
 		public void Other_products_wake_nothing(string? awips) => Assert.Null(LiveFeedKinds.KindOfProduct(awips));
@@ -63,10 +63,10 @@ namespace Anvil.Tests
 
 		[Theory]
 		[InlineData(LiveFeedKind.Warnings, null, 30)]
-		[InlineData(LiveFeedKind.Warnings, 5, 15)]       // below the floor → the floor
+		[InlineData(LiveFeedKind.Warnings, 5, 15)]       // below the floor -> the floor
 		[InlineData(LiveFeedKind.Warnings, 45, 45)]
 		[InlineData(LiveFeedKind.Tropical, 60, 120)]
-		[InlineData(LiveFeedKind.StormCells, 99999, 1800)] // above the ceiling → 30 min
+		[InlineData(LiveFeedKind.StormCells, 99999, 1800)] // above the ceiling -> 30 min
 		public void Poll_intervals_are_clamped(LiveFeedKind kind, int? stored, int expected) =>
 			Assert.Equal(TimeSpan.FromSeconds(expected), LiveFeedKinds.PollOf(kind, stored));
 
@@ -91,7 +91,7 @@ namespace Anvil.Tests
 			Assert.Null(settings.PollWarningsSeconds);
 		}
 
-		// ── IEM's room JSON ──
+		// -- IEM's room JSON --
 
 		[Fact]
 		public void Iem_product_id_parses()
@@ -126,7 +126,7 @@ namespace Anvil.Tests
 		public void Iem_first_ask_only_sets_the_starting_number() =>
 			Assert.Equal(14, IemBotSource.Read(RoomJson, after: 0, sink: null));
 
-		// ── One feed's schedule ──
+		// -- One feed's schedule --
 
 		[Fact]
 		public void Polling_schedule_is_the_interval_and_a_clock_time()
@@ -183,10 +183,10 @@ namespace Anvil.Tests
 		public async Task A_wake_mid_cycle_is_kept_for_the_next_wait()
 		{
 			var channel = new LiveFeedChannel(LiveFeedKind.Warnings, () => true, () => TimeSpan.FromSeconds(30));
-			channel.Wake(); // nobody waiting — the feed is mid-fetch
+			channel.Wake(); // nobody waiting - the feed is mid-fetch
 			var wait = channel.WaitAsync(TimeSpan.FromMinutes(10), CancellationToken.None);
 			Assert.Same(wait, await Task.WhenAny(wait, Task.Delay(2000)));
-			// …and only once: the wait after that waits.
+			// ...and only once: the wait after that waits.
 			var next = channel.WaitAsync(TimeSpan.FromMinutes(10), CancellationToken.None);
 			await Task.Delay(50);
 			Assert.False(next.IsCompleted);
@@ -194,7 +194,7 @@ namespace Anvil.Tests
 			await next;
 		}
 
-		// ── The hub ──
+		// -- The hub --
 
 		private sealed class FakeSource : ILiveProductSource
 		{
@@ -293,7 +293,7 @@ namespace Anvil.Tests
 			hub.Start();
 			Assert.Equal(LiveLinkState.Off, hub.State);
 
-			// The real factory with no saved password → no source.
+			// The real factory with no saved password -> no source.
 			var nwws = new LiveFeedHub(Null<ISettingsService>.Create(new() { ["get_Settings"] = _ => new AppSettings { LiveSource = LiveSources.Nwws } }),
 				null, null, NullLogger.Instance);
 			nwws.Start();
@@ -315,7 +315,7 @@ namespace Anvil.Tests
 			hub.Shutdown();
 		}
 
-		// ── The Polling plate's tags follow the link ──
+		// -- The Polling plate's tags follow the link --
 
 		[Fact]
 		public void Poll_row_tags_follow_the_link()
@@ -344,7 +344,7 @@ namespace Anvil.Tests
 			Assert.Equal("Every 45 s", warnings.LiveHint);
 		}
 
-		// ── The Weather Wire account plate (Settings → Live Data) ──
+		// -- The Weather Wire account plate (Settings -> Live Data) --
 
 		private sealed class MemoryCredentials : ICredentialStore
 		{
@@ -403,7 +403,7 @@ namespace Anvil.Tests
 			Assert.True(vm.IsUserOpen && vm.IsPasswordOpen);
 		}
 
-		// ── NOAA Weather Wire ──
+		// -- NOAA Weather Wire --
 
 		[Fact]
 		public void Nwws_product_and_sequence_parse()
@@ -419,7 +419,7 @@ namespace Anvil.Tests
 			Assert.False(NwwsOiSource.TryParseSequence("nodot", out _, out _));
 		}
 
-		// A stream that hands over its bytes, then never answers again — like a server waiting for our reply.
+		// A stream that hands over its bytes, then never answers again - like a server waiting for our reply.
 		private sealed class StallingStream : Stream
 		{
 			private readonly byte[] _data;
@@ -454,7 +454,7 @@ namespace Anvil.Tests
 		[Fact]
 		public async Task Nwws_reader_returns_an_element_without_reading_past_it()
 		{
-			// ⚠️ The server sends nothing after <proceed/> (or a features list) until we answer: a reader that peeked one
+			// Important: The server sends nothing after <proceed/> (or a features list) until we answer: a reader that peeked one
 			// node further would hang here forever.
 			var stream = new StallingStream("<?xml version='1.0'?><stream:stream xmlns='jabber:client' xmlns:stream='http://etherx.jabber.org/streams'>"
 				+ "<stream:features><starttls xmlns='urn:ietf:params:xml:ns:xmpp-tls'><required/></starttls></stream:features>");
@@ -473,7 +473,7 @@ namespace Anvil.Tests
 			Assert.NotNull(features.Element(XName.Get("starttls", "urn:ietf:params:xml:ns:xmpp-tls"))?.Element(XName.Get("required", "urn:ietf:params:xml:ns:xmpp-tls")));
 		}
 
-		// ── ForeCast's outlooks ──
+		// -- ForeCast's outlooks --
 
 		[Theory]
 		[InlineData("SWODY1")]
@@ -526,8 +526,8 @@ namespace Anvil.Tests
 			var channel = new LiveFeedChannel(LiveFeedKind.Outlooks, () => true, () => TimeSpan.FromMinutes(5));
 			channel.Trigger(new[] { "day1-fire" });
 			channel.Wake(); // the source dropped
-			Assert.Null(channel.Scope());                            // this cycle: everything…
-			Assert.Equal(new[] { "day1-fire" }, channel.Scope());   // …then the run carries on for its file
+			Assert.Null(channel.Scope());                            // this cycle: everything...
+			Assert.Equal(new[] { "day1-fire" }, channel.Scope());   // ...then the run carries on for its file
 		}
 
 		[Fact]
@@ -557,7 +557,7 @@ namespace Anvil.Tests
 			Assert.StartsWith("Outlooks failed at ", vm.Summary);
 		}
 
-		// ── The activity expander's source line ──
+		// -- The activity expander's source line --
 
 		[Fact]
 		public void Source_line_words()

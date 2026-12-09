@@ -7,7 +7,7 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// <see cref="TropicalService"/>'s pure parts: the VTEC ETN → storm key rule, NHC's ATCF storm list, and the live
+	/// <see cref="TropicalService"/>'s pure parts: the VTEC ETN -> storm key rule, NHC's ATCF storm list, and the live
 	/// WWA rewrite into the page schema (the NWS's colour + priority on every zone, surge zones taking the only storm).
 	/// </summary>
 	/// <remarks>Real-data check: <c>TiltCheck -- --tropical</c> (live + Helene's landfall window).</remarks>
@@ -19,7 +19,7 @@ namespace Anvil.Tests
 		[InlineData("1015", 2020, "AL152020")]
 		[InlineData("", 2026, "")]               // live storm surge: no ETN
 		[InlineData("37", 2024, "")]             // an office's own number (Extreme Wind Warning)
-		[InlineData("2018", 2026, "")]           // another basin's range — not verified, so unnamed
+		[InlineData("2018", 2026, "")]           // another basin's range - not verified, so unnamed
 		public void StormKey_IsTheAtlanticStormFromTheEtn(string etn, int year, string expected) =>
 			Assert.Equal(expected, TropicalService.StormKey(etn, year));
 

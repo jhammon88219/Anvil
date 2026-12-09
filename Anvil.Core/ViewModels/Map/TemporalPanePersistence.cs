@@ -7,20 +7,20 @@ namespace Anvil.ViewModels
 {
 	/// <summary>
 	/// Makes every choice in the three temporal panes survive a restart: layer ticks, opacities and the
-	/// two outlooks' pickers. <see cref="Attach"/> runs once from <see cref="MapViewModel"/>'s constructor —
+	/// two outlooks' pickers. <see cref="Attach"/> runs once from <see cref="MapViewModel"/>'s constructor -
 	/// it RESTORES the saved values into the subsystem view models, then TRACKS their changes back into
 	/// <see cref="AppSettings"/> (whose auto-save writes the file).
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ RESTORE GOES THROUGH THE PUBLIC SETTERS, before the map is ready. That is safe because every one
+	/// Important: RESTORE GOES THROUGH THE PUBLIC SETTERS, before the map is ready. That is safe because every one
 	/// of them pushes to the map only once its VM's map-ready flag is up, and each VM's OnMapsReadyAsync
-	/// replays its current state — the same path a user change made before map-ready takes.
-	/// ⚠️ TRACKING STARTS AFTER RESTORE, so restoring writes nothing back.
-	/// ⚠️ A setting that is null was never changed: the VM keeps its own default (see the note on these
+	/// replays its current state - the same path a user change made before map-ready takes.
+	/// Important: TRACKING STARTS AFTER RESTORE, so restoring writes nothing back.
+	/// Important: A setting that is null was never changed: the VM keeps its own default (see the note on these
 	/// properties in AppSettings). Nothing here states a default.
-	/// ⚠️ Section open/closed state is NOT here — it is view state, kept by the windows through
+	/// Important: Section open/closed state is NOT here - it is view state, kept by the windows through
 	/// <see cref="MapViewModel.IsSectionExpanded"/> / <see cref="MapViewModel.SetSectionExpanded"/>.
-	/// ⚠️ ADD A CHOICE = an AppSettings property + one line in Restore + one case in Track.
+	/// Important: ADD A CHOICE = an AppSettings property + one line in Restore + one case in Track.
 	/// </remarks>
 	internal static class TemporalPanePersistence
 	{
@@ -84,7 +84,7 @@ namespace Anvil.ViewModels
 			if (s.DiscussionsHiddenKinds is { } hidden) { discussions.RestoreHidden(hidden); }
 			if (s.DiscussionsOpacity is double dso) { discussions.Opacity = Unit(dso); }
 
-			// Past outlook: day FIRST — it cascades (rebuilds) the product and cycle lists the other two pick from.
+			// Past outlook: day FIRST - it cascades (rebuilds) the product and cycle lists the other two pick from.
 			if (s.PastOutlookDay is int pd && pd >= 1 && pd <= pastOutlook.Days.Count) { pastOutlook.SelectedDayIndex = pd - 1; }
 			if (s.PastOutlookProduct is string pp &&
 				pastOutlook.ProductOptions.FirstOrDefault(o => ProductKey(o.Type) == pp) is { } pastOption)
@@ -195,7 +195,7 @@ namespace Anvil.ViewModels
 				if (e.PropertyName == nameof(MesoDiscussionsViewModel.Opacity)) { s.DiscussionsOpacity = discussions.Opacity; }
 			};
 
-			// PastCast's OWN warning/watch choices — separate from NowCast's (the user may want different
+			// PastCast's OWN warning/watch choices - separate from NowCast's (the user may want different
 			// layers over a replay than over today).
 			var pastWarnings = pastAlerts.Warnings;
 			pastWarnings.PropertyChanged += (_, e) =>
@@ -221,7 +221,7 @@ namespace Anvil.ViewModels
 				}
 			};
 
-			// ⚠️ A day change CASCADES and raises product + cycle too, so all three land together.
+			// Important: A day change CASCADES and raises product + cycle too, so all three land together.
 			pastOutlook.PropertyChanged += (_, e) =>
 			{
 				switch (e.PropertyName)
@@ -249,8 +249,8 @@ namespace Anvil.ViewModels
 					case nameof(OutlookViewModel.SelectedDayOption):
 						if (outlook.SelectedDayOption is { } day) { s.ForeCastOutlookDay = day.Day; }
 						break;
-					// ⚠️ The product combo transiently NULLS its selection while the list swaps under a day
-					// change — never save that; the real pick follows a moment later.
+					// Important: The product combo transiently NULLS its selection while the list swaps under a day
+					// change - never save that; the real pick follows a moment later.
 					case nameof(OutlookViewModel.SelectedOption):
 						if (outlook.SelectedOption is { } option) { s.ForeCastOutlookProduct = ProductKey(option.Product?.Type); }
 						break;
@@ -286,7 +286,7 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>
-		/// ForeCast's Short Range section: the box, product, tracks mode and opacity. ⚠️ The RUN is not persisted — a held
+		/// ForeCast's Short Range section: the box, product, tracks mode and opacity. Important: The RUN is not persisted - a held
 		/// earlier run is a look at a moment, and next launch "Latest" is what is wanted (the outlook Cycle's rule).
 		/// </summary>
 		public static void AttachShortRange(AppSettings s, ShortRangeViewModel shortRange)

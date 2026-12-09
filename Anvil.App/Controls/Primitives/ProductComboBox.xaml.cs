@@ -14,7 +14,7 @@ namespace Anvil.Controls.Primitives
 	/// templated ComboBox).
 	///
 	/// <para>Host contract: bind <see cref="ItemsSource"/> to the product list and <see cref="SelectedIndex"/>
-	/// two-way to the pane's product index. That is the whole contract — this control draws no colour ramp,
+	/// two-way to the pane's product index. That is the whole contract - this control draws no colour ramp,
 	/// so it takes no inspect state. The legend beside it (<see cref="ProductColorRamp"/>) owns all of
 	/// that; see the header comment in the XAML for why the two came apart.</para>
 	/// </summary>
@@ -77,7 +77,7 @@ namespace Anvil.Controls.Primitives
 			SelectedItem = items is not null && i >= 0 && i < items.Count ? items[i] : null;
 		}
 
-		// ── Dropdown ─────────────────────────────────────────────────────────────────────────────
+		// -- Dropdown -----------------------------------------------------------------------------
 		private void OnTapped(object sender, TappedRoutedEventArgs e) => OpenDropDown();
 
 		// Keyboard parity with a combo box: Space/Enter opens it (the ListView takes arrow keys + Enter
@@ -117,7 +117,7 @@ namespace Anvil.Controls.Primitives
 			DropDown.Hide();
 		}
 
-		// ── Visual states ────────────────────────────────────────────────────────────────────────
+		// -- Visual states ------------------------------------------------------------------------
 		private void OnPointerEntered(object sender, PointerRoutedEventArgs e)
 		{
 			_isPointerOver = true;

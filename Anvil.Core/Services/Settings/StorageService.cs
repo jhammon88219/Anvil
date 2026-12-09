@@ -10,23 +10,23 @@ using Microsoft.Extensions.Logging;
 namespace Anvil.Services
 {
 	/// <summary>
-	/// Settings → Storage's file work (see <see cref="IStorageService"/>). Everything runs on the thread pool and is
+	/// Settings -> Storage's file work (see <see cref="IStorageService"/>). Everything runs on the thread pool and is
 	/// best effort: a file in use (today's log, the diagnostics run being written) is skipped, never an error.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ WEATHER DATA = every <see cref="CachingHttpService"/> folder (its <see cref="CachingHttpService.KnownCacheDirectories"/>
+	/// Important: WEATHER DATA = every <see cref="CachingHttpService"/> folder (its <see cref="CachingHttpService.KnownCacheDirectories"/>
 	/// registry), so a new feed service is counted, cleared and swept with no edit here. Those services are DI
 	/// singletons injected into MapViewModel, so they are all registered before anything here runs.
-	/// ⚠️ Anvil's ROOT holds the user's saved events (<c>SavedEventLibrary</c>) — nothing here ever deletes from the
+	/// Important: Anvil's ROOT holds the user's saved events (<c>SavedEventLibrary</c>) - nothing here ever deletes from the
 	/// root itself, only from the named sub-folders.
 	/// </remarks>
 	public sealed class StorageService : IStorageService
 	{
-		/// <summary><c>%LocalAppData%\Anvil</c> — every Anvil folder lives under it.</summary>
+		/// <summary><c>%LocalAppData%\Anvil</c> - every Anvil folder lives under it.</summary>
 		public static string AnvilRoot { get; } = Path.Combine(
 			Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Anvil");
 
-		/// <summary>Serilog's folder. ⚠️ App.ConfigureLogging writes here — read from this, never re-typed.</summary>
+		/// <summary>Serilog's folder. Important: App.ConfigureLogging writes here - read from this, never re-typed.</summary>
 		public static string LogsDirectory { get; } = Path.Combine(AnvilRoot, "Logs");
 
 		/// <summary>The usage records (site usage, loop-load times, live-poll timing).</summary>
@@ -104,7 +104,7 @@ namespace Anvil.Services
 				cancellationToken.ThrowIfCancellationRequested();
 				// Usage history: the caller clears site-usage.json through SiteUsageStore (it holds the live record).
 				if (kind == StorageKind.UsageHistory && fi.Name.Equals("site-usage.json", StringComparison.OrdinalIgnoreCase)) continue;
-				try { fi.Delete(); removed++; } catch { kept++; } // in use → stays
+				try { fi.Delete(); removed++; } catch { kept++; } // in use -> stays
 			}
 			if (kind == StorageKind.RadarDiagnostics) RemoveEmptyFolders(DiagnosticsDirectory);
 			_logger?.LogInformation("Storage clear {Kind}: {Removed} file(s) deleted, {Kept} in use", kind, removed, kept);
@@ -119,7 +119,7 @@ namespace Anvil.Services
 			foreach (var (path, length) in doomed)
 			{
 				cancellationToken.ThrowIfCancellationRequested();
-				try { File.Delete(path); removed++; bytes += length; } catch { /* in use → next sweep */ }
+				try { File.Delete(path); removed++; bytes += length; } catch { /* in use -> next sweep */ }
 			}
 			if (removed > 0)
 			{
@@ -130,7 +130,7 @@ namespace Anvil.Services
 		/// <summary>
 		/// The files a sweep deletes, in order: every file older than <paramref name="maxAge"/>, then the oldest of the
 		/// rest until the survivors fit <paramref name="maxBytes"/>. Files written within <see cref="ProtectNewerThan"/>
-		/// are never size-trimmed (they still COUNT toward the total — so a folder whose newest files alone exceed the cap
+		/// are never size-trimmed (they still COUNT toward the total - so a folder whose newest files alone exceed the cap
 		/// stays over until they age). Pure, for the tests.
 		/// </summary>
 		internal static List<(string Path, long Length)> PlanTrim(

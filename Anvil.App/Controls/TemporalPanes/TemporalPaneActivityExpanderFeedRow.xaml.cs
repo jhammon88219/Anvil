@@ -9,11 +9,11 @@ using Anvil.ViewModels;
 namespace Anvil.Controls.TemporalPanes
 {
 	/// <summary>
-	/// One row of the activity expander's FEED table, or its labels (<see cref="IsHeader"/>) — see the XAML header.
+	/// One row of the activity expander's FEED table, or its labels (<see cref="IsHeader"/>) - see the XAML header.
 	/// </summary>
 	public sealed partial class TemporalPaneActivityExpanderFeedRow : UserControl
 	{
-		// State-dot literals (DATA colours, the expander's tone family): ok green · checking blue · failed red · waiting grey.
+		// State-dot literals (DATA colours, the expander's tone family): ok green, checking blue, failed red, waiting grey.
 		private static readonly SolidColorBrush OkBrush = new(ColorHelper.FromArgb(0xFF, 0x3F, 0xB9, 0x50));
 		private static readonly SolidColorBrush CheckingBrush = new(ColorHelper.FromArgb(0xFF, 0x5B, 0x8D, 0xEF));
 		private static readonly SolidColorBrush FailedBrush = new(ColorHelper.FromArgb(0xFF, 0xF8, 0x51, 0x49));
@@ -39,7 +39,7 @@ namespace Anvil.Controls.TemporalPanes
 			DependencyProperty.Register(nameof(Status), typeof(FeedStatus), typeof(TemporalPaneActivityExpanderFeedRow),
 				new PropertyMetadata(null, (d, e) => ((TemporalPaneActivityExpanderFeedRow)d).Watch(e.NewValue as FeedStatus)));
 
-		/// <summary>True = the table's fixed column labels (FEED · EVERY · LAST · NEXT); never lifts on hover.</summary>
+		/// <summary>True = the table's fixed column labels (FEED, EVERY, LAST, NEXT); never lifts on hover.</summary>
 		public bool IsHeader
 		{
 			get => (bool)GetValue(IsHeaderProperty);
@@ -49,7 +49,7 @@ namespace Anvil.Controls.TemporalPanes
 		public static readonly DependencyProperty IsHeaderProperty =
 			DependencyProperty.Register(nameof(IsHeader), typeof(bool), typeof(TemporalPaneActivityExpanderFeedRow), new PropertyMetadata(false));
 
-		// ── x:Bind helpers ──
+		// -- x:Bind helpers --
 
 		public Visibility Shown(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
 
@@ -63,7 +63,7 @@ namespace Anvil.Controls.TemporalPanes
 			_ => WaitingBrush,
 		};
 
-		// ── Hover lift (data rows only) ──
+		// -- Hover lift (data rows only) --
 
 		private void OnPointerEntered(object sender, PointerRoutedEventArgs e)
 		{
@@ -73,7 +73,7 @@ namespace Anvil.Controls.TemporalPanes
 		private void OnPointerExited(object sender, PointerRoutedEventArgs e) =>
 			VisualStateManager.GoToState(this, "Normal", true);
 
-		// ── A failed feed's LAST goes red (LastStates) ──
+		// -- A failed feed's LAST goes red (LastStates) --
 
 		private void Watch(FeedStatus? status)
 		{

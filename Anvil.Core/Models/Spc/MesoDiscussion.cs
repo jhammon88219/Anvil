@@ -5,16 +5,16 @@ using System.Globalization;
 namespace Anvil.Models
 {
 	/// <summary>
-	/// A family of mesoscale discussions — who issues it, where IEM serves it, how it is drawn and named.
-	/// ⚠️ THE ONE PLACE A KIND IS DEFINED. <see cref="DiscussionKinds.All"/> drives the fetch, the section's
-	/// rows, the counts and the page colours (mirrored in <c>discussions.js KIND_COLORS</c> — change both), so
+	/// A family of mesoscale discussions - who issues it, where IEM serves it, how it is drawn and named.
+	/// Important: THE ONE PLACE A KIND IS DEFINED. <see cref="DiscussionKinds.All"/> drives the fetch, the section's
+	/// rows, the counts and the page colours (mirrored in <c>discussions.js KIND_COLORS</c> - change both), so
 	/// another IEM-served discussion family is one entry here plus its colour there.
 	/// </summary>
 	/// <param name="Id">Stable id: the page's feature <c>kind</c>, the settings key, the cache-file stem.</param>
 	/// <param name="Prefix">Short product name before the number ("MD 0725").</param>
 	/// <param name="RowLabel">The section row's name.</param>
-	/// <param name="ApiPath">IEM API path (<c>api/1/…</c>) taking <c>valid</c> + <c>hours</c>: everything ISSUED in
-	/// [valid − hours, valid].</param>
+	/// <param name="ApiPath">IEM API path (<c>api/1/...</c>) taking <c>valid</c> + <c>hours</c>: everything ISSUED in
+	/// [valid - hours, valid].</param>
 	/// <param name="Fill">Area colour. DATA, never themed.</param>
 	/// <param name="WebUrlFormat">The issuer's own page; {0} = year, {1} = number.</param>
 	public sealed record DiscussionKind(
@@ -23,14 +23,14 @@ namespace Anvil.Models
 
 	public static class DiscussionKinds
 	{
-		/// <summary>SPC Mesoscale Discussion — severe/winter/fire concerns, often "watch likely". Colours are
+		/// <summary>SPC Mesoscale Discussion - severe/winter/fire concerns, often "watch likely". Colours are
 		/// NWS's own renderer for SPC MDs (mapservices spc_mesoscale_discussion drawingInfo, 2026-09-27).</summary>
 		public static readonly DiscussionKind Spc = new(
 			"mcd", "MD", "SPC mesoscale", "Mesoscale Discussion", "Storm Prediction Center",
 			"nws/spc_mcd.geojson", "#A900E6", "#8400A8",
 			"https://www.spc.noaa.gov/products/md/{0}/md{1:0000}.html");
 
-		/// <summary>WPC Mesoscale Precipitation Discussion — heavy rain / flash-flood concerns. WPC publishes no
+		/// <summary>WPC Mesoscale Precipitation Discussion - heavy rain / flash-flood concerns. WPC publishes no
 		/// GIS renderer; teal keeps it apart from the MD purple AND the flash-flood-warning green.</summary>
 		public static readonly DiscussionKind Wpc = new(
 			"mpd", "MPD", "WPC precipitation", "Mesoscale Precipitation Discussion", "Weather Prediction Center",
@@ -61,7 +61,7 @@ namespace Anvil.Models
 		/// <summary>Stable id across both kinds: "mcd-2013-725".</summary>
 		public string Key => $"{Kind.Id}-{Year}-{Number}";
 
-		/// <summary>"MD 0725" — the name forecasters use.</summary>
+		/// <summary>"MD 0725" - the name forecasters use.</summary>
 		public string Label => $"{Kind.Prefix} {Number:0000}";
 
 		public string WebUrl => string.Format(CultureInfo.InvariantCulture, Kind.WebUrlFormat, Year, Number);

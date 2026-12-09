@@ -1,32 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- PaneNotchContent — what sits inside one pane's notch: everything that describes THIS pane, and
+<!-- PaneNotchContent - what sits inside one pane's notch: everything that describes THIS pane, and
      nothing that describes the loop.
 
-       ┌──────────────────────────────────────────────────┐
-       │        │ -30     dBZ        75  │                │   FULL (single / two across): the scale ABOVE the
-       │  Ref ˅ │ ▓▓▒▒░░░░│░░░▒▒▓▓▓▓▓▓ │ 0.5° ˅          │   ramp, unit centred (ProductColorRamp)
-       └──────────────────────────────────────────────────┘
-          ^^^      ^^^^^^^^^^^^^^^^^^^^^   ^^^^
-          product   the legend: ramp,      tilt
-          selector  scale, inspect tick
+     RADAR FORM: product selector, the legend (ramp, scale, inspect tick), tilt. FULL (single / two across) puts the scale
+     ABOVE the ramp with the unit centred (ProductColorRamp); COMPACT (quad) drops the scale numbers.
 
-       ┌────────────────────────────────┐
-       │  Ref ˅ │ ▓▓▒▒░░░▒▒▓▓ │ 0.5° ˅  │   COMPACT (quad) — the scale numbers drop
-       └────────────────────────────────┘
-
-     MODEL FORM — while a ForeCast model is drawing (Model.IsDrawing; NowCast is off then, so the radar form has
+     MODEL FORM, while a ForeCast model is drawing (Model.IsDrawing; NowCast is off then, so the radar form has
      nothing to say). Plain text, NOTHING to pick: the product is picked in the Short Range section, one place.
+     FULL = model name over product, then the model's legend; COMPACT = one line, no scale numbers.
 
-       ┌────────────────────────────────────┐
-       │  HRRR      │ 5      dBZ       75  │   FULL — model over product, then the model's legend
-       │  Composite │ ▓▓▒▒░░░▒▒▓▓▓▓▓▓▓▓▓▓▓ │
-       └────────────────────────────────────┘
-       ┌──────────────────────────────┐
-       │  HRRR Comp │ ▓▓▒▒░░░▒▒▓▓    │      COMPACT — one line, no scale numbers
-       └──────────────────────────────┘
-
-     ⚠️ PER PANE: while COMPARING with radar only pane 1 shows the model (and its notch this form); pane 0 keeps the radar
-     form (ShortRangeViewModel.ModelInPane — the page splits by the same rule).
+     Important: PER PANE: while COMPARING with radar only pane 1 shows the model (and its notch this form); pane 0 keeps
+     the radar form (ShortRangeViewModel.ModelInPane; the page splits by the same rule).
      No tilt (a model field has none) and no inspect tick (no model cursor read-out yet). The name column is a
      FIXED width (ModelNameWidth) so a product change never slides the notch under the pane's centre. Every pane
      shows the same: the model draws one field across all of them. Dimmed by the model console's own gate.
@@ -35,8 +19,8 @@
      control (ProductColorRampComboBox), because a 160px chip in the bottom bar could not hold two. The
      notch can, so they came apart: ProductComboBox draws no ramp anywhere, ProductColorRamp is the legend.
 
-     ⚠️ TILT IS GLOBAL TODAY, PER-PANE SOON. A different tilt is a different VOLUME — the whole loop is
-     re-cut when it changes (docs/radar-loop-flow.md Rule 7) — so every pane renders the same elevation and
+     Important: TILT IS GLOBAL TODAY, PER-PANE SOON. A different tilt is a different VOLUME; the whole loop is
+     re-cut when it changes (docs/radar-loop-flow.md Rule 7), so every pane renders the same elevation and
      all four of these combos are bound to the ONE value on RadarViewModel. It is shown per pane anyway,
      because it IS the elevation this pane is drawing, and because per-pane product AND tilt are coming:
      when they land, the only change here is which view model the Tilt combo binds to. Nothing else about
@@ -44,7 +28,7 @@
 
      TWO view-model DPs, not one, because the two halves of a pane's identity live in two places today:
      Pane (the product, its ramp, its inspect read-out) and Radar (the tilt + whether a loop is loaded at
-     all). That is the seam the note above is about — when tilt goes per-pane, Pane grows it and the Radar
+     all). That is the seam the note above is about: when tilt goes per-pane, Pane grows it and the Radar
      DP is left holding only the enabled-state. -->
 <UserControl x:Class="Anvil.Controls.Composites.PaneNotchContent"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -55,8 +39,8 @@
              mc:Ignorable="d">
 
     <UserControl.Resources>
-        <!-- Both forms' text, +2 over the old sizes (the user's call, 2026-10-21): pickers 14 → 16, model name 12 → 16 /
-             product 12 → 14; the ramp's scale numbers went 11 → 13 inside ProductColorRamp. -->
+        <!-- Both forms' text, +2 over the old sizes (the user's call, 2026-10-21): pickers 14 -> 16, model name 12 -> 16 /
+             product 12 -> 14; the ramp's scale numbers went 11 -> 13 inside ProductColorRamp. -->
         <StaticResource x:Key="NotchFontSize" ResourceKey="BodyLargeFontSize"/>
         <StaticResource x:Key="NotchSecondaryFontSize" ResourceKey="BodyFontSize"/>
         <!-- Thin vertical rule between the three groups, matching the bar's divider. -->
@@ -69,8 +53,8 @@
         </Style>
     </UserControl.Resources>
 
-    <!-- ⚠️ DORMANT until a site is picked. The notch is up from launch, so with no loop its controls are
-         disabled by their own IsEnabled gates and the whole row is dimmed here — one cue for the pair,
+    <!-- Important: DORMANT until a site is picked. The notch is up from launch, so with no loop its controls are
+         disabled by their own IsEnabled gates and the whole row is dimmed here - one cue for the pair,
          rather than each control inventing its own disabled look. Same treatment, same reason, as the
          scrubber's ScrubberOpacity in RadarControls. The PastCast loading screen greys it the same way: product
          through IsTransportEnabled, tilt through CanPickTilt (RadarViewModel.AreControlsLocked). -->

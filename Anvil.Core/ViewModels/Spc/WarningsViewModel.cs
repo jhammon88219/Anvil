@@ -10,7 +10,7 @@ using Anvil.Services;
 namespace Anvil.ViewModels
 {
 	/// <summary>
-	/// View model for the storm-based WARNING subsystem — active Tornado / Severe Thunderstorm / Flash Flood / Special Marine Warnings
+	/// View model for the storm-based WARNING subsystem - active Tornado / Severe Thunderstorm / Flash Flood / Special Marine Warnings
 	/// (the modern forecaster-drawn polygons). Sibling of <see cref="WatchesViewModel"/>: watches are the
 	/// large outlook areas, warnings are the imminent-threat polygons, so each gets its own layer, toggle,
 	/// and refresh loop. Surfaced under NowCast in the UI (current-conditions alerts, not a forecast).
@@ -64,7 +64,7 @@ namespace Anvil.ViewModels
 			};
 		}
 
-		// ── The NowCast tiles' ‹ › arrows + clickable state lines (WarningStepper has the rules) ──
+		// -- The NowCast tiles' < > arrows + clickable state lines (WarningStepper has the rules) --
 
 		/// <summary>The Tornado tile's arrows.</summary>
 		public WarningStepper TornadoStepper { get; }
@@ -75,8 +75,8 @@ namespace Anvil.ViewModels
 		/// <summary>The Flash flood tile's arrows.</summary>
 		public WarningStepper FlashFloodStepper { get; }
 
-		// ⚠️ Flies even when that type's row is UNTICKED (or the layer is hidden): the page flashes the polygons
-		// from the geometry handed here, not from the warning layer — so you never land on an empty map.
+		// Important: Flies even when that type's row is UNTICKED (or the layer is hidden): the page flashes the polygons
+		// from the geometry handed here, not from the warning layer - so you never land on an empty map.
 		// One warning (the arrows) or a state's set (a state line): the box is their UNION, and several geometries
 		// go over as one GeometryCollection, so they all flash at once.
 		private Task FlyToAsync(IReadOnlyList<Models.WarningTarget> targets) =>
@@ -91,17 +91,17 @@ namespace Anvil.ViewModels
 				? targets[0].GeometryJson
 				: "{\"type\":\"GeometryCollection\",\"geometries\":[" + string.Join(",", targets.Select(t => t.GeometryJson)) + "]}";
 
-		// ── The section's DAY LIST (WarningDayList has the rules) ──
+		// -- The section's DAY LIST (WarningDayList has the rules) --
 		// In effect = every CAP refresh (the map's set); ended = IEM's day so far, re-asked every DayEvery while NowCast
 		// runs (the list is only on screen then), + whatever this session saw end. Rows go through RowSync: a refresh
-		// changes only the rows that came, went or changed — never a rebuilt list (it flashed; 2026-10-21).
+		// changes only the rows that came, went or changed - never a rebuilt list (it flashed; 2026-10-21).
 
 		private readonly IPastAlertService? _dayService;
 		private readonly WarningDayList _day = new();
 		private DateTimeOffset _dayFetchedAt = DateTimeOffset.MinValue;
 		private static readonly TimeSpan DayEvery = TimeSpan.FromMinutes(5);
 
-		/// <summary>The SPC convective day's start (12Z) containing <paramref name="now"/> — the list's day, the same as
+		/// <summary>The SPC convective day's start (12Z) containing <paramref name="now"/> - the list's day, the same as
 		/// the storm reports'. Internal for tests.</summary>
 		internal static DateTimeOffset DayStart(DateTimeOffset now)
 		{
@@ -174,9 +174,9 @@ namespace Anvil.ViewModels
 		// The elevated damage-threat tags from the latest fetch (see WarningService.ThreatTier).
 		private WarningThreatCounts _threats = WarningThreatCounts.None;
 
-		/// <summary>The NowCast header tiles' tag lines, per type ("1 emergency · 2 PDS"). Every active warning,
+		/// <summary>The NowCast header tiles' tag lines, per type ("1 emergency, 2 PDS"). Every active warning,
 		/// not just the ticked types; the map marks the same warnings with a heavier outline. (The section card's
-		/// all-types line was removed 2026-10-21 — the card is one line.)</summary>
+		/// all-types line was removed 2026-10-21 - the card is one line.)</summary>
 		public string TornadoThreats => _threats.TornadoLine;
 
 		/// <inheritdoc cref="TornadoThreats"/>
@@ -185,11 +185,11 @@ namespace Anvil.ViewModels
 		/// <inheritdoc cref="TornadoThreats"/>
 		public string FlashFloodThreats => _threats.FlashFloodLine;
 
-		// ── The NowCast window's HEADER square (TemporalPaneNowCastContent's name row) ──
-		// ForeCast's theory: the square is the WORST thing in effect, in its colour (DATA, never themed). Tornado →
-		// Severe → Flash flood → Special marine, counting EVERY active warning like the tiles (not the ticked rows). None =
-		// PastCast's blue (OutlookViewModel.NoAreasFill). ⚠️ The fills MIRROR the tiles' Ink literals in
-		// TemporalPaneNowCastContent.xaml — change both. MarineFill (NWS's own SMW orange, no tile yet) mirrors
+		// -- The NowCast window's HEADER square (TemporalPaneNowCastContent's name row) --
+		// ForeCast's theory: the square is the WORST thing in effect, in its colour (DATA, never themed). Tornado ->
+		// Severe -> Flash flood -> Special marine, counting EVERY active warning like the tiles (not the ticked rows). None =
+		// PastCast's blue (OutlookViewModel.NoAreasFill). Important: The fills MIRROR the tiles' Ink literals in
+		// TemporalPaneNowCastContent.xaml - change both. MarineFill (NWS's own SMW orange, no tile yet) mirrors
 		// warnings.js MA and the Alerts body's marine row.
 		public const string TornadoFill = "#FF2A2A";
 		public const string SevereFill = "#FFD21A";
@@ -216,7 +216,7 @@ namespace Anvil.ViewModels
 			OnPropertyChanged(nameof(HeaderSquareTip));
 		}
 
-		// ⚠️ The one overlay that states its cadence on the card. Warnings are the short-fused layer, so "how current
+		// Important: The one overlay that states its cadence on the card. Warnings are the short-fused layer, so "how current
 		// is this number" matters: "live" while a live source carries them, else the polling interval.
 		protected override string CadenceSuffix =>
 			_live.IsLive ? " · live" : $" · checking every {FeedStatus.EveryWords(_live.PollInterval)}";
@@ -235,7 +235,7 @@ namespace Anvil.ViewModels
 		// The endpoint sends Cache-Control: max-age=0 (revalidated per request, no edge-TTL floor), so a fetch
 		// genuinely gets fresher data. WHEN to fetch is the live-feed hub's (LiveFeedChannel): at once when a
 		// TOR/SVR/FFW/statement is issued while a live source is connected, else the user's polling interval
-		// (Settings → Live Data). The old adaptive 15 s / 60 s poll is gone (2026-10-19).
+		// (Settings -> Live Data). The old adaptive 15 s / 60 s poll is gone (2026-10-19).
 		private readonly LiveFeedChannel _live;
 
 		private Task RefreshWarningsInBackgroundAsync() => BackgroundRefresh.RunLiveAsync(_live, async first =>
@@ -272,7 +272,7 @@ namespace Anvil.ViewModels
 				else if (first)
 				{
 					Status.Failed();
-					// First cycle with no data yet — still point the page at the (empty) cache.
+					// First cycle with no data yet - still point the page at the (empty) cache.
 					_dispatcher.Post(() =>
 					{
 						ApplyRefreshFailed(result.Message);
@@ -291,7 +291,7 @@ namespace Anvil.ViewModels
 				_logger.LogWarning(ex, "Warnings refresh aborted");
 			}
 
-			// The day list's ended warnings — DETACHED, so a slow IEM never holds the next CAP check.
+			// The day list's ended warnings - DETACHED, so a slow IEM never holds the next CAP check.
 			_ = FetchDayIfDueAsync();
 
 			return _live.Schedule(Status);

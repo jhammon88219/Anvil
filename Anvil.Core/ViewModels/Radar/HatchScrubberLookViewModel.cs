@@ -7,7 +7,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Anvil.ViewModels
 {
 	/// <summary>
-	/// The hatch scrubber's OWN look (Settings → Radar Console), apart from Settings → Edges (the user's call, 2026-11-01):
+	/// The hatch scrubber's OWN look (Settings -> Radar Console), apart from Settings -> Edges (the user's call, 2026-11-01):
 	/// colour, spacing, weight, opacity. The Radar Console tab binds the pickers; the consoles' HatchScrubbers bind the
 	/// read-outs. Every value is ONE AppSettings property, normalized on read.
 	/// </summary>
@@ -31,7 +31,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>The line colour as <c>#RRGGBB</c> ("" = the accent) — what the scrubber draws, and the custom chip's value.</summary>
+		/// <summary>The line colour as <c>#RRGGBB</c> ("" = the accent) - what the scrubber draws, and the custom chip's value.</summary>
 		public string ColorHex
 		{
 			get => HatchScrubberLook.NormalizeColor(_settings.HatchScrubberColor);
@@ -73,7 +73,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary><see cref="Opacity"/> as 0–1, for the scrubber.</summary>
+		/// <summary><see cref="Opacity"/> as 0-1, for the scrubber.</summary>
 		public double LineOpacity => Opacity / 100;
 
 		public string SpacingText => $"{Spacing:0} px";

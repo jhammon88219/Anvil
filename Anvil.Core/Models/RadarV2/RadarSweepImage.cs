@@ -10,12 +10,8 @@ namespace Anvil.Models
 	/// tilt lands on the same grid, so the map mesh is built once and each frame is only its codes.
 	/// </summary>
 	/// <remarks>
-	/// <code>
-	///          bin 0 (centred on AzimuthOrigin)
-	///             ╲ │ ╱         row = azimuth bin, column = gate: the image is Rows x Gates codes, one byte a gate,
-	///         ─────site─────    draped over a mesh whose points sit on the bins' edges and every Nth gate's edge.
-	///             ╱ │ ╲
-	/// </code>
+	/// Bin 0 is centred on AzimuthOrigin. Row = azimuth bin, column = gate: the image is Rows x Gates codes, one byte a
+	/// gate, draped over a mesh whose points sit on the bins' edges and every Nth gate's edge.
 	/// Positions use V1's projection (radar-decode.js buildGates, geo.js metersPerDeg): a flat-earth offset from the
 	/// site, 111 320 m a degree of latitude and that times cos(site latitude) a degree of longitude, the gate's range
 	/// along the ground. Each radial owns its whole bin, so neighbouring radials meet edge to edge (V1 drew each one a

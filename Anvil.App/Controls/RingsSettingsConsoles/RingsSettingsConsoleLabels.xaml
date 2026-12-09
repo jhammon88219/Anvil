@@ -1,26 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- RingsSettingsConsoleLabels — Settings → Rings & Ruler's "Distance labels" section ("100 mi", "200 mi"…), on a
-     Primitives/SettingsConsolePlate. Text has a font, size and halo, not a line pattern — so its own rows, not a ring card.
+<!-- RingsSettingsConsoleLabels - Settings, Rings & Ruler's "Distance labels" section ("100 mi", "200 mi"...), on a
+     Primitives/SettingsConsolePlate. Text has a font, size and halo, not a line pattern, so its own rows, not a ring card.
 
-       Distance labels  [Restore defaults]                                                         DEFAULT
-       Color        (A)(■)…(+)                                A = the distance rings' color         Rings'
-       Opacity      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━●  100%                                         100%
-       Font         [ Regular | Medium | Italic ]                                                 Medium
-       Size         ━━━●━━━━━━━━━━━━━━━━━━━━━━━━━━━  10 px                                          10 px
-       Spacing      ●━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  0.00 em  Space between the letters          0.00 em
-       Halo         ━━━━━━●━━━━━━━━━━━━━━━━━━━━━━━━━  1.2 px  Keeps it readable over returns       1.2 px
-       Halo color   (A)(■)…(+)                                A = the theme's dark casing           Theme
-       Placement    [ Above | On the ring | Below ]            Where each label sits on its ring    Above
-       Lines        [ 1 | 2 | 4 ]                             How many lines of labels run out…        1
-       Position     ●━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  000°     Or drag the knob on the ring   000° (North)
-                    ☑ Show the unit                           100 mi, not 100                         On
-                    ☑ Show the drag knob on the map           Hide it once the labels are placed      On
-       96           420 (slider * · value 56)                 hint (one line)                  150, right
+     Rows (default in brackets): Color (A = the distance rings' color) [Rings'], Opacity [100%], Font (Regular, Medium,
+     Italic) [Medium], Size [10 px], Spacing between the letters [0.00 em], Halo (keeps it readable over returns)
+     [1.2 px], Halo color (A = the theme's dark casing) [Theme], Placement (Above, On the ring, Below) [Above], Lines
+     (1, 2, 4) [1], Position (or drag the knob on the ring) [000 deg, North], then checkboxes "Show the unit" [On] and
+     "Show the drag knob on the map" [On]. Columns: label 96, control 420 (slider star + value 56), a one-line hint,
+     DEFAULT 150 right-aligned.
 
-     ⚠️ Every row is a Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText by AboutKey); checkboxes sit
-     in the Control column. Every CONTROL greys while the distance rings are off (not the rows — a greyed row
-     can still be picked to read its About); the Color row's hint then says what turns it on. The old "North" button is gone: Restore defaults
-     covers it. ⚠️ The map's label knob writes Position too (RangeRingsViewModel.OnLabelBearingDragged, no echo). -->
+     Important: every row is a Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText by AboutKey);
+     checkboxes sit in the Control column. Every CONTROL greys while the distance rings are off (not the rows: a greyed
+     row can still be picked to read its About); the Color row's hint then says what turns it on. The old "North" button
+     is gone: Restore defaults covers it.
+     Important: the map's label knob writes Position too (RangeRingsViewModel.OnLabelBearingDragged, no echo). -->
 <UserControl x:Class="Anvil.Controls.RingsSettingsConsoles.RingsSettingsConsoleLabels"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

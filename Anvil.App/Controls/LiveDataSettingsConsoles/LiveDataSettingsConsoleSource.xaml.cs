@@ -4,7 +4,7 @@ using Anvil.ViewModels;
 
 namespace Anvil.Controls.LiveDataSettingsConsoles
 {
-	/// <summary>Settings → Live Data's Source section (see the XAML header).</summary>
+	/// <summary>Settings -> Live Data's Source section (see the XAML header).</summary>
 	public sealed partial class LiveDataSettingsConsoleSource : UserControl
 	{
 		public LiveDataSettingsConsoleSource()

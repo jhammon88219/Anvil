@@ -8,25 +8,25 @@ namespace Anvil.Models
 	/// One radar's stretch of a saved event: which site had the storm, from when, for how long.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ <b>A leg is NOT "when the radar was on".</b> Every WSR-88D records around the clock; a leg marks the
+	/// Important: <b>A leg is NOT "when the radar was on".</b> Every WSR-88D records around the clock; a leg marks the
 	/// stretch where that radar has the useful view (the storm is in range, or better placed than the last
-	/// one). Legs may OVERLAP — that is the storm being in range of both.
-	/// <para>⚠️ <b>The start is UTC, never local.</b> The Timeframe pickers work in local time, which is fine
+	/// one). Legs may OVERLAP - that is the storm being in range of both.
+	/// <para>Important: <b>The start is UTC, never local.</b> The Timeframe pickers work in local time, which is fine
 	/// for one person on one machine; a built-in list is shared, and El Reno started at 23:03Z everywhere.
 	/// The conversion to the pickers' local frame happens once, at apply time
 	/// (<c>RadarViewModel.ApplyReplayWindow</c>).</para>
-	/// <para>⚠️ <see cref="DurationMinutes"/> must be one of <see cref="AllowedDurationMinutes"/> — the
+	/// <para>Important: <see cref="DurationMinutes"/> must be one of <see cref="AllowedDurationMinutes"/> - the
 	/// Timeframe window is a six-segment picker and a 90-minute leg would have no segment to light.</para>
 	/// </remarks>
 	/// <param name="SiteId">The radar's ICAO ("KTLX"), or null for a window-only event (Load then waits for
 	/// a site click, exactly as it does with no site selected today).</param>
-	/// <param name="Key">The leg's KEY TIME — the moment this radar's view is FOR (the tornado on the ground,
+	/// <param name="Key">The leg's KEY TIME - the moment this radar's view is FOR (the tornado on the ground,
 	/// the landfall, the derecho crossing a city). Optional; null = not known. See <see cref="SavedEventKey"/>.</param>
 	public sealed record SavedEventLeg(string? SiteId, DateTimeOffset StartUtc, int DurationMinutes, SavedEventKey? Key = null)
 	{
 		/// <summary>
 		/// The window lengths the Timeframe picker offers, in its order.
-		/// ⚠️ A COPY of <c>RadarViewModel.PastEventMinutesByIndex</c>, kept here so the library can validate
+		/// Important: A COPY of <c>RadarViewModel.PastEventMinutesByIndex</c>, kept here so the library can validate
 		/// without reaching into a view model; <c>SavedEventLibraryTests</c> fails if the two drift.
 		/// </summary>
 		public static IReadOnlyList<int> AllowedDurationMinutes { get; } =
@@ -37,19 +37,19 @@ namespace Anvil.Models
 	}
 
 	/// <summary>
-	/// A leg's key time: when (and optionally where) the thing the leg exists to show happened — JSON
+	/// A leg's key time: when (and optionally where) the thing the leg exists to show happened - JSON
 	/// <c>"key": { "startUtc", "endUtc"?, "place"? }</c>.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ <b>It belongs to the LEG, not the event.</b> Katrina has two landfalls, one per radar; a derecho crosses
+	/// Important: <b>It belongs to the LEG, not the event.</b> Katrina has two landfalls, one per radar; a derecho crosses
 	/// a city per leg. What the time is CALLED comes from the event's kind (<see cref="SavedEventKinds.KeyLabel"/>),
 	/// so it is never stored.
-	/// <para>⚠️ It must OVERLAP its leg's window, not sit inside it: a derecho can enter an office's area before
+	/// <para>Important: It must OVERLAP its leg's window, not sit inside it: a derecho can enter an office's area before
 	/// that radar's leg starts (KILN, 2012) or a DC crossing outlast the leg by minutes. A key entirely outside
 	/// the window would describe a moment the leg can't show.</para>
 	/// </remarks>
 	/// <param name="EndUtc">Null for an instant (a landfall); set for a span (a tornado's track).</param>
-	/// <param name="Place">"Buras", "Cedar Rapids" — empty when the event's name already says where.</param>
+	/// <param name="Place">"Buras", "Cedar Rapids" - empty when the event's name already says where.</param>
 	public sealed record SavedEventKey(DateTimeOffset StartUtc, DateTimeOffset? EndUtc = null, string Place = "");
 
 	/// <summary>
@@ -57,10 +57,10 @@ namespace Anvil.Models
 	/// either BUILT IN (curated, bundled, read-only) or the user's own.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ <b>An event is the Timeframe pickers' three values plus a site, per leg — nothing else.</b> Picking
+	/// Important: <b>An event is the Timeframe pickers' three values plus a site, per leg - nothing else.</b> Picking
 	/// one fills in the pickers and selects the site; Load does the rest through the unchanged replay path.
 	/// There is deliberately no "event mode" in the radar engine.
-	/// <para>⚠️ Built-ins can't be renamed or removed. The library refuses, not just the UI.</para>
+	/// <para>Important: Built-ins can't be renamed or removed. The library refuses, not just the UI.</para>
 	/// <para><see cref="Kind"/> only sorts and filters the list; it never changes how the event loads.</para>
 	/// </remarks>
 	public sealed record SavedEvent(
@@ -84,10 +84,10 @@ namespace Anvil.Models
 	}
 
 	/// <summary>
-	/// What kind of storm a saved event is — the JSON <c>"type"</c> ("tornado" / "hurricane" / "derecho").
+	/// What kind of storm a saved event is - the JSON <c>"type"</c> ("tornado" / "hurricane" / "derecho").
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ <see cref="Other"/> is the default so a missing type is harmless (user events saved before types
+	/// Important: <see cref="Other"/> is the default so a missing type is harmless (user events saved before types
 	/// existed carry none; new ones pick one); an UNKNOWN type string is a parse error, so a typo in a built-in
 	/// is caught rather than shown as Other. The list groups in this declaration order with Other last
 	/// (<see cref="Anvil.Services.SavedEventLibrary.GetEvents"/>), built-ins and the user's own together.
@@ -107,7 +107,7 @@ namespace Anvil.Models
 		public static IReadOnlyList<SavedEventKind> Pickable { get; } =
 			new[] { SavedEventKind.Tornado, SavedEventKind.Hurricane, SavedEventKind.Derecho };
 
-		/// <summary>"Tornado" — the badge and the filter pill.</summary>
+		/// <summary>"Tornado" - the badge and the filter pill.</summary>
 		public static string Label(SavedEventKind kind) => kind switch
 		{
 			SavedEventKind.Tornado => "Tornado",

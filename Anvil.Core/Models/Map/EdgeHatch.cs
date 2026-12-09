@@ -4,9 +4,9 @@ using System.Linq;
 
 namespace Anvil.Models
 {
-	// ===== EDGE-HATCH (experimental bolt-on, the user's call 2026-10-30 — grep EDGE-HATCH to find every piece) =====
-	// A cross-hatch band where the chrome meets the map — above the bottom tiers and along an open temporal pane's map
-	// side — whose lines thin out and/or fade toward the map, in place of the black cast shadow. Settings → Edges.
+	// ===== EDGE-HATCH (experimental bolt-on, the user's call 2026-10-30 - grep EDGE-HATCH to find every piece) =====
+	// A cross-hatch band where the chrome meets the map - above the bottom tiers and along an open temporal pane's map
+	// side - whose lines thin out and/or fade toward the map, in place of the black cast shadow. Settings -> Edges.
 
 	/// <summary>The hatch's look, as persisted tokens (<c>AppSettings.EdgeHatchStyle</c>). Shadow = the old black cast shadow.</summary>
 	public static class EdgeHatchStyles
@@ -37,7 +37,7 @@ namespace Anvil.Models
 	}
 
 	/// <summary>
-	/// The band's PATTERN (<c>AppSettings.EdgeHatchPattern</c>): crossing lines (the hatch) or a dot-matrix fade — two
+	/// The band's PATTERN (<c>AppSettings.EdgeHatchPattern</c>): crossing lines (the hatch) or a dot-matrix fade - two
 	/// visual directions kept side by side (the user's call, 2026-10-30), like the console's Classic / Dot matrix
 	/// scrubbers. The style (thin / fade / both), colour, opacity and band width apply to either; for Dots, spacing is
 	/// the dot PITCH and weight the dot SIZE.
@@ -60,17 +60,17 @@ namespace Anvil.Models
 
 	/// <summary>
 	/// The hatch's line colour (<c>AppSettings.EdgeHatchColor</c>): a <c>#RRGGBB</c>, or empty = the SURFACE the band hangs
-	/// on (the tier, or the pane — the chrome dissolving into the map, themed). Presets + any custom colour (the swatch
+	/// on (the tier, or the pane - the chrome dissolving into the map, themed). Presets + any custom colour (the swatch
 	/// picker's "+" chip), the scope-colour pattern (<see cref="ScopeColors"/>).
 	/// </summary>
 	/// <remarks>
 	/// The surface colour is nearly black in the dark theme, so over a dark basemap it only shows where something bright
-	/// is under it (the user's note, 2026-10-30) — hence the presets lean light / vivid. The old tokens ("surface",
+	/// is under it (the user's note, 2026-10-30) - hence the presets lean light / vivid. The old tokens ("surface",
 	/// "black", "white" = 35% white) migrate on read; the 35% now lives in the line-opacity slider.
 	/// </remarks>
 	public static class EdgeHatchColors
 	{
-		/// <summary>The surface the band hangs on — the default, and what anything unrecognized falls back to.</summary>
+		/// <summary>The surface the band hangs on - the default, and what anything unrecognized falls back to.</summary>
 		public const string Surface = "";
 
 		/// <summary>The presets in picker order: hex (or empty) and a name for the tooltip.</summary>
@@ -140,15 +140,15 @@ namespace Anvil.Models
 		Right,
 		/// <summary>Left from its right edge (ForeCast's map side).</summary>
 		Left,
-		/// <summary>Down from its top edge (under a pane header — the map frame's top side, 2026-11-20).</summary>
+		/// <summary>Down from its top edge (under a pane header - the map frame's top side, 2026-11-20).</summary>
 		Down,
 	}
 
 	/// <summary>
 	/// THE MAP FRAME's corners (2026-11-20, the user's call: "the effect should always TURN with the corner"). Each side's
-	/// band is cut at 45° where it meets the next side — a MITRE — so two bands meet on the diagonal instead of
+	/// band is cut at 45 deg where it meets the next side - a MITRE - so two bands meet on the diagonal instead of
 	/// overlapping into a doubled square. Pure, so it's tested. Band coordinates as <see cref="HatchSegment"/>: the edge
-	/// along y = 0, x ∈ [0, length], y grows into the map; START = x 0, END = x length.
+	/// along y = 0, x in [0, length], y grows into the map; START = x 0, END = x length.
 	/// </summary>
 	public static class EdgeMitre
 	{
@@ -162,8 +162,8 @@ namespace Anvil.Models
 				(mitreStart ? Math.Min(length, depth) : 0.0, depth),
 			};
 
-		/// <summary>The hatch lines kept inside the mitres (each segment clipped to x ≥ y at a mitred start and x ≤ length − y
-		/// at a mitred end); a DOT (a segment shorter than 2 × <see cref="EdgeHatchGeometry.DotNudge"/>) is kept or dropped
+		/// <summary>The hatch lines kept inside the mitres (each segment clipped to x >= y at a mitred start and x <= length - y
+		/// at a mitred end); a DOT (a segment shorter than 2 x <see cref="EdgeHatchGeometry.DotNudge"/>) is kept or dropped
 		/// whole, never shortened.</summary>
 		public static IReadOnlyList<HatchSegment> Clip(IReadOnlyList<HatchSegment> segments, double length, bool mitreStart, bool mitreEnd)
 		{
@@ -178,7 +178,7 @@ namespace Anvil.Models
 					continue;
 				}
 				double t0 = 0, t1 = 1;
-				// Half-planes a·x + b·y + c ≥ 0: start x − y ≥ 0; end −x − y + length ≥ 0.
+				// Half-planes a, x + b, y + c >= 0: start x - y >= 0; end -x - y + length >= 0.
 				if (mitreStart && !ClipTo(s, 1, -1, 0, ref t0, ref t1)) { continue; }
 				if (mitreEnd && !ClipTo(s, -1, -1, length, ref t0, ref t1)) { continue; }
 				double dx = s.X2 - s.X1, dy = s.Y2 - s.Y1;
@@ -187,7 +187,7 @@ namespace Anvil.Models
 			return kept;
 		}
 
-		// Narrows [t0, t1] to the part of the segment where a·x + b·y + c ≥ 0; false = nothing left.
+		// Narrows [t0, t1] to the part of the segment where a, x + b, y + c >= 0; false = nothing left.
 		private static bool ClipTo(HatchSegment s, double a, double b, double c, ref double t0, ref double t1)
 		{
 			double f0 = a * s.X1 + b * s.Y1 + c;
@@ -200,13 +200,13 @@ namespace Anvil.Models
 		}
 	}
 
-	/// <summary>One hatch line, in BAND coordinates: the edge runs along y = 0, x ∈ [0, length]; y grows into the map.</summary>
+	/// <summary>One hatch line, in BAND coordinates: the edge runs along y = 0, x in [0, length]; y grows into the map.</summary>
 	public readonly record struct HatchSegment(double X1, double Y1, double X2, double Y2);
 
 	/// <summary>
-	/// The hatch's lines (pure, so it's tested). Two families of 45° lines start every <c>spacing</c> along the edge and
-	/// run into the band. THINNING = each line reaches a share of the depth by its index — 1 in 2 lines stops at ¼, 1 in
-	/// 4 at ½, 1 in 8 at ¾, the rest run the full depth — so the crossing grid halves its density at each step and
+	/// The hatch's lines (pure, so it's tested). Two families of 45 deg lines start every <c>spacing</c> along the edge and
+	/// run into the band. THINNING = each line reaches a share of the depth by its index - 1 in 2 lines stops at 1/4, 1 in
+	/// 4 at 1/2, 1 in 8 at 3/4, the rest run the full depth - so the crossing grid halves its density at each step and
 	/// dissolves. Without thinning every line runs the full depth (the fade, if any, is the brush's). Everything is
 	/// clipped to the band.
 	/// </summary>
@@ -226,7 +226,7 @@ namespace Anvil.Models
 				double reach = (thin ? Reach(Math.Abs(k) + 1) : 1) * depth;
 				foreach (var dir in new[] { 1, -1 })
 				{
-					// x(t) = x0 + dir·t, y(t) = t, t ∈ [0, reach]; keep the part with x ∈ [0, length].
+					// x(t) = x0 + dir, t, y(t) = t, t in [0, reach]; keep the part with x in [0, length].
 					double lo = dir > 0 ? -x0 : x0 - length;
 					double hi = dir > 0 ? length - x0 : x0;
 					double t0 = Math.Max(0, lo), t1 = Math.Min(reach, hi);
@@ -241,12 +241,12 @@ namespace Anvil.Models
 		/// and lines share one Path, one brush set and one fade.</summary>
 		public const double DotNudge = 0.01;
 
-		// Ordered (Bayer 4×4) dither thresholds, /16: a cell keeps its dot while its threshold is below the local density.
+		// Ordered (Bayer 4x4) dither thresholds, /16: a cell keeps its dot while its threshold is below the local density.
 		private static readonly int[,] Bayer = { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 } };
 
 		/// <summary>
 		/// The DOT-MATRIX pattern: a grid at <paramref name="pitch"/>, a dot at each cell centre. THINNING = an ordered
-		/// (Bayer) dither against the density 1 − distance/depth, so dots drop out in a fixed scattered order and the
+		/// (Bayer) dither against the density 1 - distance/depth, so dots drop out in a fixed scattered order and the
 		/// field dissolves without banding; without it every dot stays (the fade, if any, is the brush's). Each dot is a
 		/// <see cref="DotNudge"/>-long segment in band coordinates (edge along y = 0).
 		/// </summary>

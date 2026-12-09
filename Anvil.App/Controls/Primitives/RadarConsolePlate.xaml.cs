@@ -36,7 +36,7 @@ namespace Anvil.Controls.Primitives
 
 		// Tell the outline where the tab landed. Raised by the plate's AND the tab slot's SizeChanged: the tab is centred,
 		// so its left edge moves when either width changes. ActualOffset is the slot's arranged (pixel-snapped) position
-		// in the layout Grid, which fills this control — so it is already in the outline's coordinates.
+		// in the layout Grid, which fills this control - so it is already in the outline's coordinates.
 		private void OnShapeChanged(object sender, SizeChangedEventArgs e)
 		{
 			PlateOutline.TabLeft = RadarConsolePlateTabSlot.ActualOffset.X;

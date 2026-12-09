@@ -1,16 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- BasemapAreaChecklist — WHERE an offline map covers: one tickable row per BasemapAreas entry, each labelled with how
-     many NEXRAD radars stand in it. Shared by the setup window's offline card and Settings → Basemap's download section.
+<!-- BasemapAreaChecklist - WHERE an offline map covers: one tickable row per BasemapAreas entry, each labelled with how
+     many NEXRAD radars stand in it. Shared by the setup window's offline card and Settings -> Basemap's download section.
 
-       [x] Lower 48 states                       155 radars
-       [ ] Alaska                                  7 radars
-       [ ] Hawaii                                  4 radars
-       [ ] Puerto Rico and U.S. Virgin Islands     1 radar
-       [ ] Guam                                    1 radar
-       [ ] Canada                     Radars coming soon     ← no Canadian radars YET; the map can be fetched ahead
-       Tick at least one area.                               ← only while nothing is ticked (Download greys too)
+     Rows: Lower 48 states (155 radars), Alaska (7), Hawaii (4), Puerto Rico and U.S. Virgin Islands (1), Guam (1), and
+     Canada ("Radars coming soon": no Canadian radars YET; the map can be fetched ahead). "Tick at least one area." shows
+     only while nothing is ticked (Download greys too).
 
-     The counts are worked out from Anvil's own site list (BasemapAreaOption) — information only; the user picks PLACES,
+     The counts are worked out from Anvil's own site list (BasemapAreaOption) - information only; the user picks PLACES,
      radar sites never shape the download (the user's call, 2026-10-20). -->
 <UserControl x:Class="Anvil.Controls.Basemaps.BasemapAreaChecklist"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"

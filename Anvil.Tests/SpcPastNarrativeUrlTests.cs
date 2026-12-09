@@ -6,7 +6,7 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// <see cref="SpcOutlookService.PastNarrativeUrls"/>: a historical issuance → SPC's archive page(s). The page is
+	/// <see cref="SpcOutlookService.PastNarrativeUrls"/>: a historical issuance -> SPC's archive page(s). The page is
 	/// named by the ISSUANCE's UTC date, so Day 1's 01Z and every Day 2/3 cycle land off the valid day. The
 	/// Moore (May 20, 2013) names below were checked against the live archive.
 	/// </summary>
@@ -31,7 +31,7 @@ namespace Anvil.Tests
 		public void Day3_Morning_IsTwoDaysBefore_0730First() =>
 			Assert.Equal(Archive + "day3otlk_20130518_0730.html", SpcOutlookService.PastNarrativeUrls(Moore, 3, 8).First());
 
-		// SPC stamps Day 1's 06Z page with its VALID start (1200), never 0600 — probed 2005–2026.
+		// SPC stamps Day 1's 06Z page with its VALID start (1200), never 0600 - probed 2005-2026.
 		[Fact]
 		public void Day1_06Z_IsStamped1200First() =>
 			Assert.Equal(Archive + "day1otlk_20130520_1200.html", SpcOutlookService.PastNarrativeUrls(Moore, 1, 6).First());

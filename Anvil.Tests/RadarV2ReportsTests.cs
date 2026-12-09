@@ -25,7 +25,7 @@ namespace Anvil.Tests
 
 		private static IReadOnlyCollection<string>? Built(params string[] ids) => ids;
 
-		// ── RadarBuildProgress ──────────────────────────────────────────────────────────────────────────
+		// -- RadarBuildProgress --------------------------------------------------------------------------
 
 		[Fact]
 		public void ReflectivityOnly_EveryFrameNotStaleIsReady_EvenUndecoded()
@@ -74,7 +74,7 @@ namespace Anvil.Tests
 			Assert.Equal(new[] { true, false, false }, fill);
 		}
 
-		// ── Reach and the mirror ────────────────────────────────────────────────────────────────────────
+		// -- Reach and the mirror ------------------------------------------------------------------------
 
 		[Fact]
 		public void Reach_IsTheSurveillanceAndDopplerCutsExtent()

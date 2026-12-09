@@ -11,12 +11,12 @@ namespace Anvil.Tests
 {
 	/// <summary>
 	/// Regime-aware polling (<see cref="LivePollPlanner"/>, docs/regime-aware-polling.md): the next frame of the watched
-	/// tilt is predicted from the live volume's own plan. The plan here is REAL — KTBW's VCP 212 volume of 2026-10-07
-	/// 19:46:42Z as TiltCheck --regime read it — and the expected ends are what that volume's radials actually did.
+	/// tilt is predicted from the live volume's own plan. The plan here is REAL - KTBW's VCP 212 volume of 2026-10-07
+	/// 19:46:42Z as TiltCheck --regime read it - and the expected ends are what that volume's radials actually did.
 	/// </summary>
 	public class LivePollPlannerTests
 	{
-		// KTBW folder 175: (angle, waveform, azimuth rate °/s, SAILS?) per cut, in table order.
+		// KTBW folder 175: (angle, waveform, azimuth rate deg/s, SAILS?) per cut, in table order.
 		private static readonly (double a, int w, double r, bool sails)[] Ktbw212 =
 		{
 			(0.48, 1, 21.15, false), (0.48, 2, 18.45, false), (0.88, 1, 21.15, false), (0.88, 2, 18.45, false),
@@ -37,7 +37,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void FrameEnds_MatchWhatTheRealVolumeDid()
 		{
-			// Measured (radial times): base pair ends +36 s, the SAILS pair +187 s; 0.9° pair +73 s.
+			// Measured (radial times): base pair ends +36 s, the SAILS pair +187 s; 0.9 deg pair +73 s.
 			var base05 = LivePollPlanner.FrameEnds(Plan(), null);
 			Assert.Equal(new[] { 2, 11 }, base05.Select(f => f.LastCut));
 			Assert.InRange(base05[0].EndSeconds, 36 - 2, 36 + 2);
@@ -50,9 +50,9 @@ namespace Anvil.Tests
 		public void ExpectedNext_IsTheFirstFrameNotYetDone_PlusTheUploadSlack()
 		{
 			var first = LivePollPlanner.FrameEnds(Plan(), null);
-			// Scanning cut 1 → the base pair is next.
+			// Scanning cut 1 -> the base pair is next.
 			Assert.Equal(Start.AddSeconds(first[0].EndSeconds + LivePollPlanner.UploadSlack), LivePollPlanner.ExpectedNext(At(1), null, null));
-			// Scanning cut 5 (the base pair is done) → the SAILS rescan.
+			// Scanning cut 5 (the base pair is done) -> the SAILS rescan.
 			Assert.Equal(Start.AddSeconds(first[1].EndSeconds + LivePollPlanner.UploadSlack), LivePollPlanner.ExpectedNext(At(5), null, null));
 		}
 
@@ -84,9 +84,9 @@ namespace Anvil.Tests
 		[Fact]
 		public void After_the_last_frame_the_next_volume_needs_a_learned_period()
 		{
-			var after = At(15);                                              // past the SAILS pair: nothing left at 0.5°
-			Assert.Null(LivePollPlanner.ExpectedNext(after, null, null));    // no period yet → steady checks
-			var period = TimeSpan.FromSeconds(304);                          // KTBW 19:41:38 → 19:46:42
+			var after = At(15);                                              // past the SAILS pair: nothing left at 0.5 deg
+			Assert.Null(LivePollPlanner.ExpectedNext(after, null, null));    // no period yet -> steady checks
+			var period = TimeSpan.FromSeconds(304);                          // KTBW 19:41:38 -> 19:46:42
 			Assert.Equal(Start + period + TimeSpan.FromSeconds(LivePollPlanner.FrameEnds(Plan(), null)[0].EndSeconds + LivePollPlanner.UploadSlack),
 				LivePollPlanner.ExpectedNext(after, null, period));
 			Assert.Null(LivePollPlanner.Period(Start, Start.AddSeconds(30)));    // implausible volume lengths are refused
@@ -105,7 +105,7 @@ namespace Anvil.Tests
 			Assert.Equal(LivePollPlanner.TailSeconds, LivePollPlanner.NextWait(now, null));
 		}
 
-		// ── The radar view model's side: the setting, the site check, learning the period ──
+		// -- The radar view model's side: the setting, the site check, learning the period --
 
 		private static (RadarViewModel radar, AppSettings settings, Func<LiveScanSchedule?> get, Action<LiveScanSchedule?> set) Radar()
 		{

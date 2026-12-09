@@ -15,9 +15,9 @@ namespace Anvil.ViewModels
 	/// <see cref="MarkersViewModel"/> marker (kind <see cref="MarkerKind.SearchResult"/>).
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ The ONLINE path is reachable only from <see cref="SubmitAsync"/>. Wiring it to text changes would
-	/// breach Nominatim's no-autocomplete policy — see <see cref="IPlaceSearchService.SearchOnlineAsync"/>.
-	/// ⚠️ Clearing the box is how the pin comes off: an empty query removes it. There is no other remove
+	/// Important: The ONLINE path is reachable only from <see cref="SubmitAsync"/>. Wiring it to text changes would
+	/// breach Nominatim's no-autocomplete policy - see <see cref="IPlaceSearchService.SearchOnlineAsync"/>.
+	/// Important: Clearing the box is how the pin comes off: an empty query removes it. There is no other remove
 	/// control while the Selected Marker window is still pending re-add.
 	/// </remarks>
 	public sealed class PlaceSearchViewModel : ObservableObject
@@ -32,14 +32,14 @@ namespace Anvil.ViewModels
 			_markers = markers;
 		}
 
-		/// <summary>The rows under the search box. One instance for the VM's life — the view binds it once.</summary>
+		/// <summary>The rows under the search box. One instance for the VM's life - the view binds it once.</summary>
 		public ObservableCollection<PlaceResult> Suggestions { get; } = new();
 
 		private string _statusText = string.Empty;
 
-		/// <summary>"Searching online…" / "No places match …" / "Pick a place"; empty when there's nothing to say. NOT SHOWN
+		/// <summary>"Searching online..." / "No places match ..." / "Pick a place"; empty when there's nothing to say. NOT SHOWN
 		/// anywhere for now (2026-10-16): it was the bar's activity slot (BarActivityViewModel.WatchPlaceSearch, unhooked in
-		/// MapViewModel), which moved to the temporal panes' activity expanders. Not beside the box — the box's row must end on the
+		/// MapViewModel), which moved to the temporal panes' activity expanders. Not beside the box - the box's row must end on the
 		/// temporal keys' right edge (the section rules), and a variable-width line can't.</summary>
 		public string StatusText
 		{
@@ -68,7 +68,7 @@ namespace Anvil.ViewModels
 
 		/// <summary>
 		/// The box's text, bound ONE-WAY. Raised only when a pin lands (its name goes in the box, so the box's
-		/// X is what takes it off — for a saved-event pin too); the user's own typing is recorded SILENTLY, so
+		/// X is what takes it off - for a saved-event pin too); the user's own typing is recorded SILENTLY, so
 		/// the next pin always differs from the field and reaches the box, and typing is never echoed back.
 		/// </summary>
 		public string QueryText => _queryText;
@@ -89,7 +89,7 @@ namespace Anvil.ViewModels
 
 		/// <summary>
 		/// Enter or a row click. A chosen row flies there; otherwise the best gazetteer match does; otherwise the
-		/// query goes online — one online hit flies straight there, several become the rows to pick from.
+		/// query goes online - one online hit flies straight there, several become the rows to pick from.
 		/// </summary>
 		/// <returns>The place flown to, or null when nothing was (no match, or several online rows to pick).</returns>
 		public async Task<PlaceResult?> SubmitAsync(string? text, PlaceResult? chosen)
@@ -146,9 +146,9 @@ namespace Anvil.ViewModels
 
 		/// <summary>
 		/// Pins the town a PastCast saved event is named for ("Moore, OK"; a hyphenated "El Reno-Piedmont, OK"
-		/// → its FIRST town) exactly as the box would, flying there at <paramref name="zoom"/>.
+		/// -> its FIRST town) exactly as the box would, flying there at <paramref name="zoom"/>.
 		/// </summary>
-		/// <remarks>⚠️ The row pinned must BE that town (name + state), never merely the best-ranked row —
+		/// <remarks>Important: The row pinned must BE that town (name + state), never merely the best-ranked row -
 		/// a name that only looks like "Town, ST" must pin nothing rather than a near miss. Gazetteer first; the
 		/// online geocoder only when it has no such row (a checkout without the generated gazetteer is
 		/// online-only). One click = one lookup, a submit in Nominatim's terms, never autocomplete. A newer
@@ -186,7 +186,7 @@ namespace Anvil.ViewModels
 
 		/// <summary>
 		/// PastCast's Clear: takes off the pin a saved-event pick dropped (<see cref="ShowNamedPlaceAsync"/>) and
-		/// empties the box. ⚠️ ONLY that pin — a place the user searched for themselves stays; and the box is left
+		/// empties the box. Important: ONLY that pin - a place the user searched for themselves stays; and the box is left
 		/// alone if they have typed over the event's name since. A town lookup still in flight is cancelled.
 		/// </summary>
 		public void ClearEventPlace()
@@ -227,7 +227,7 @@ namespace Anvil.ViewModels
 			return null;
 		}
 
-		// "Town, ST" → itself; "Town-Other Town, ST" → "Town, ST"; anything without a 2-letter state → null.
+		// "Town, ST" -> itself; "Town-Other Town, ST" -> "Town, ST"; anything without a 2-letter state -> null.
 		internal static string? NamedTown(string? name)
 		{
 			var comma = name?.LastIndexOf(',') ?? -1;

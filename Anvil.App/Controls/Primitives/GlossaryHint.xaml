@@ -1,27 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- GlossaryHint — the small "?" that explains one radar readout to someone who doesn't know the jargon.
+<!-- GlossaryHint - the small "?" that explains one radar readout to someone who doesn't know the jargon.
      Sits in the corner of a stat tile or beside a field label in the Radar Atlas detail pane; hovering (or
      focusing) JUST the "?" opens a rich tooltip built from one RadarGlossaryCard.
 
-       ┌ tile ──────────────┐        hover the ? ↓
-       │ 5 min          (?) │   ┌──────────────────────────────┐
-       │ Since last scan    │   │ Data age                     │ ← Term      (15, semibold)
-       └────────────────────┘   │ Time since this site finished│ ← Technical (11, tertiary)
-                                │                              │
-                                │ How old the newest sweep is… │ ← Definition (12, wraps)
-                                │ ┌──────────────────────────┐ │
-                                │ │ 5 minutes old — arriving │ │ ← Now: THIS site's value in words,
-                                │ │ normally.                │ │   on an accent-tinted plate
-                                │ └──────────────────────────┘ │
-                                │ ────────────────────────────  │ ← hairline
-                                │ Under 12 minutes is current… │ ← Context (11, the scale)
-                                └──────────────────────────────┘
+     The tooltip, top to bottom: Term (15, semibold); Technical (11, tertiary); Definition (12, wraps); Now = THIS site's
+     value in words, on an accent-tinted plate; a hairline; Context (11, the scale).
 
-     ⚠️ THE HOVER TARGET IS THE "?" ALONE, never the whole tile — a reader who already knows what a VCP is
+     Important: THE HOVER TARGET IS THE "?" ALONE, never the whole tile: a reader who already knows what a VCP is
      shouldn't trip a popover just crossing the pane with the pointer.
-     ⚠️ It's a BUTTON (not a bare Border) so keyboard focus opens the same tooltip; there is no click action.
-     ⚠️ The "?" is TEXT, not a FontIcon — no unverified glyph codepoint to get wrong.
-     ⚠️ Now and Context COLLAPSE when their strings are empty (a static fact like coordinates has no "now"),
+     Important: it's a BUTTON (not a bare Border) so keyboard focus opens the same tooltip; there is no click action.
+     Important: the "?" is TEXT, not a FontIcon: no unverified glyph codepoint to get wrong.
+     Important: Now and Context COLLAPSE when their strings are empty (a static fact like coordinates has no "now"),
      so the popover never shows an empty plate or a hairline with nothing under it. -->
 <UserControl x:Class="Anvil.Controls.Primitives.GlossaryHint"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"

@@ -1,43 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- DragMoveLayerExpander — ONE MAP LAYER in a temporal pane (Now / Past / Fore): a 28 px header over a
+<!-- DragMoveLayerExpander - ONE MAP LAYER in a temporal pane (Now / Past / Fore): a 28 px header over a
      collapsible body, dragged by its grip to re-order. Its place in the window's LAYER STACK is the layer's
      place in the map's z-order (top of list = top of map). The temporal panes use ONLY this; the Settings
      tabs use Primitives/SettingsExpander (same header metrics, no grip, no opacity, never re-orders).
 
-      ┌──────────────────────────────────────────────────────────────┐
-      │ ⠿  ›  [x]  Warnings        ────────●────────                 │  ← 28 px header, raised face
-      ├──────────────────────────────────────────────────────────────┤
-      │   …Body…                                                     │  ← body on the window's ground
-      └──────────────────────────────────────────────────────────────┘
-        │  │   │    │                │
-        │  │   │    │                └ ShowOpacity: the layer's opacity, IN THE HEADER — live while closed.
-        │  │   │    │                  FIXED 148 px (2026-12-08: 25% shorter, to narrow the panes); no readout
-        │  │   │    │                  column, the percent shows in the slider's bubble while dragging
-        │  │   │    └ title: FIXED 118 px when a slider follows, so sliders line up down the window
-        │  │   └ ShowCheckBox: the layer's show/hide or select-all (IsChecked ONE-WAY, CheckBoxClick → VM)
-        │  └ chevron: expand / collapse (hidden when there is no Body; the column stays)
-        └ grip: drag to re-order — ALWAYS there (LayerId is required)
+     Header (28 px, raised face), left to right:
+     - grip: drag to re-order; ALWAYS there (LayerId is required).
+     - chevron: expand / collapse (hidden when there is no Body; the column stays).
+     - ShowCheckBox: the layer's show/hide or select-all (IsChecked ONE-WAY, CheckBoxClick to the VM).
+     - title: FIXED 118 px when a slider follows, so sliders line up down the window.
+     - ShowOpacity: the layer's opacity, IN THE HEADER, live while closed. FIXED 148 px (2026-12-08: 25% shorter, to
+       narrow the panes); no readout column, the percent shows in the slider's bubble while dragging.
+     The body sits below on the window's ground.
 
-       ⚠️ NO SUBTITLE (removed 2026-10-21): it made that row's slider shorter. Every slider is the same length; a
-       section's own note goes in its BODY — its card's right side (Short Range's "Next 18 hr · CAM").
+     Important: NO SUBTITLE (removed 2026-10-21): it made that row's slider shorter. Every slider is the same length; a
+     section's own note goes in its BODY, its card's right side (Short Range's "Next 18 hr, CAM").
 
-       GHOST ROW (IsGhost: another window's layer, for ordering this window's around it — NowCast ⇄ ForeCast)
-      ┌──────────────────────────────────────────────────────────────┐
-      │ ⠿     ░░  ░SPC outlook · ForeCast░  ░░░░░░░░░░░░░░░░░░  ░░░  │  ← everything but the GRIP at 25%,
-      └──────────────────────────────────────────────────────────────┘    inert; no Body. Drag is all it does.
+     GHOST ROW (IsGhost: another window's layer, for ordering this window's around it, NowCast and ForeCast): everything
+     but the GRIP at 25%, inert; no Body. Drag is all it does.
 
-     ⚠️ ONE GRID, EVERY CELL VerticalAlignment=Center. No cell may carry a vertical margin or a minimum height
+     Important: ONE GRID, EVERY CELL VerticalAlignment=Center. No cell may carry a vertical margin or a minimum height
      (the stock CheckBox's 32 and Slider's 32 are both overridden below). Height = Styles.xaml
-     SectionHeaderHeight, app-wide — SettingsExpander reads the same key.
-     ⚠️ LIVES ONLY IN A TemporalPanes/DragMoveLayerExpanders/DragMoveLayerExpanderHost — the host owns the drag (bounds, slots, the final
-     move), Reordered, the saved order and the open/closed persistence; the grip only reports press / move /
-     release to it. Outside a host the grip does nothing.
-     ⚠️ THE GRIP IS THE ONLY DRAG HANDLE. The header already takes three gestures (click = expand, the box,
+     SectionHeaderHeight, app-wide; SettingsExpander reads the same key.
+     Important: LIVES ONLY IN A TemporalPanes/DragMoveLayerExpanders/DragMoveLayerExpanderHost; the host owns the drag
+     (bounds, slots, the final move), Reordered, the saved order and the open/closed persistence; the grip only reports
+     press / move / release to it. Outside a host the grip does nothing.
+     Important: THE GRIP IS THE ONLY DRAG HANDLE. The header already takes three gestures (click = expand, the box,
      the slider); a whole-header drag would fight all of them. Keyboard: Alt+Up/Down anywhere in the expander.
-     ⚠️ Clicking the header toggles, but NOT when the click lands on the grip, box, slider or chevron.
-     ⚠️ Header brushes are {ThemeResource} in VISUAL STATES (Normal / PointerOver / Lifted), never resolved
-     in code — see CLAUDE.md.
-     ⚠️ LAZY BODY: a never-opened expander's body is NOT in the live tree (it attaches on the first expand and
+     Important: clicking the header toggles, but NOT when the click lands on the grip, box, slider or chevron.
+     Important: header brushes are {ThemeResource} in VISUAL STATES (Normal / PointerOver / Lifted), never resolved
+     in code; see CLAUDE.md.
+     Important: LAZY BODY: a never-opened expander's body is NOT in the live tree (it attaches on the first expand and
      stays). Code that needs a body's elements loaded must expand it first. -->
 
 <UserControl x:Class="Anvil.Controls.TemporalPanes.DragMoveLayerExpanders.DragMoveLayerExpander"
@@ -153,7 +146,7 @@
                     </FontIcon>
                 </Button>
 
-                <!-- ⚠️ Width/Height 20 and MinWidth/MinHeight 0: the stock CheckBox is 120 x 32. -->
+                <!-- Important: Width/Height 20 and MinWidth/MinHeight 0: the stock CheckBox is 120 x 32. -->
                 <CheckBox x:Name="HeaderBox" Grid.Column="2"
                           Width="20" Height="20" MinWidth="0" MinHeight="0" Padding="0"
                           HorizontalAlignment="Left" VerticalAlignment="Center"
@@ -166,7 +159,7 @@
                           ToolTipService.ToolTip="{x:Bind CheckBoxToolTip, Mode=OneWay}"
                           Click="OnHeaderBoxClick"/>
 
-                <!-- Title only (no subtitle: it shortened that row's slider — removed 2026-10-21; a section's
+                <!-- Title only (no subtitle: it shortened that row's slider - removed 2026-10-21; a section's
                      own note goes in its body, under the card). -->
                 <TextBlock Grid.Column="3" Text="{x:Bind Header, Mode=OneWay}"
                            FontSize="{StaticResource BodyFontSize}" FontWeight="SemiBold"
@@ -175,7 +168,7 @@
                            Opacity="{x:Bind TitleOpacity(IsEnabled, IsGhost, Hint), Mode=OneWay}"
                            Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
 
-                <!-- ⚠️ Styles.xaml LayerOpacitySliderStyle: 18 px tall (the stock Slider is 32), so it centres in the
+                <!-- Important: Styles.xaml LayerOpacitySliderStyle: 18 px tall (the stock Slider is 32), so it centres in the
                      header like everything else, and a cheaper template than the stock one.
                      The percent shows in the slider's own value bubble, only while the thumb is pressed or dragged
                      (2026-12-08: the fixed readout column went, to narrow the panes). The hover tooltip below still
@@ -200,9 +193,9 @@
                     BorderBrush="{ThemeResource SectionBorderBrush}"
                     Padding="12"
                     Visibility="{x:Bind BodyVisibilityUnlessGreyed(IsExpanded, Body, Hint), Mode=OneWay}">
-                <!-- ⚠️ Stretch: ContentPresenter's default style is Left/Top, which would shrink every card,
+                <!-- Important: Stretch: ContentPresenter's default style is Left/Top, which would shrink every card,
                      slider and combo in the body to its own width.
-                     ⚠️ LAZY BODY: the body joins the live tree on the FIRST expand and stays (PresentedBody) — a
+                     Important: LAZY BODY: the body joins the live tree on the FIRST expand and stays (PresentedBody) - a
                      never-opened expander's controls don't load or set up (the launch-window freeze, 2026-10-10). -->
 
                 <ContentPresenter Content="{x:Bind PresentedBody(IsExpanded, Body), Mode=OneWay}"

@@ -1,15 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- BasemapDownloadForm — EVERY offline-download option, as the Map files dialog's second page (Dialogs/MapFilesDialog,
-     "Download a map…"; 2026-11-19, canvas "Storage page — fewer plates" layout C). Over BasemapSetupViewModel.
+<!-- BasemapDownloadForm - EVERY offline-download option, as the Map files dialog's second page (Dialogs/MapFilesDialog,
+     "Download a map..."; 2026-11-19, canvas "Storage page - fewer plates" layout C). Over BasemapSetupViewModel.
 
-       Pick the areas and the detail. It downloads in the background; your current map stays until you switch.
-       AREAS      [x] Lower 48 states   155 radars …          ← Basemaps/BasemapAreaChecklist (shared with the setup window)
-       DETAIL     [ Standard | Full ]   Streets at city zoom · Lower 48 states · about 4.4 GB   ← SizeSummaryText
-       SAVE TO    C:\Users\you\Anvil Maps                       [Browse…]
-                  Saves as anvil-l48-ak.pmtiles · 212.3 GB free · (duplicate / resume note)
+     Top to bottom: the line "Pick the areas and the detail. It downloads in the background; your current map stays
+     until you switch."; AREAS (Basemaps/BasemapAreaChecklist, shared with the setup window); DETAIL (Standard or Full,
+     then SizeSummaryText, e.g. "Streets at city zoom, Lower 48 states, about 4.4 GB"); SAVE TO (the folder + Browse...,
+     then the file line: the file name, the free space, a duplicate / resume note).
 
-     ⚠️ The dialog owns Download (its primary button → StartDownload) and ‹ Back; this form only edits the picks (the VM's,
-     kept between opens). The folder is READ-ONLY text + Browse… (a hand-typed path fails silently later). -->
+     Important: The dialog owns Download (its primary button -> StartDownload) and < Back; this form only edits the picks (the VM's,
+     kept between opens). The folder is READ-ONLY text + Browse... (a hand-typed path fails silently later). -->
 <UserControl x:Class="Anvil.Controls.Basemaps.BasemapDownloadForm"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

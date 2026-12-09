@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- AboutSettingsConsoleInfoRow — ONE fact on Settings → About (canvas artboard 22, 2026-11-17). Not a setting, so NOT a
+<!-- AboutSettingsConsoleInfoRow - ONE fact on Settings -> About (canvas artboard 22, 2026-11-17). Not a setting, so NOT a
      SettingsConsoleRow: no hover/select lift, no About box, no DEFAULT well.
 
-       Label 160          │ Value *  (Body; IsQuiet = Caption grey, wraps)            │ [Action] ← optional key, far right
+       Label 160          | Value *  (Body; IsQuiet = Caption grey, wraps)            | [Action] <- optional key, far right
        Windows App SDK      2.1.3
-       Logs                 %LocalAppData%\…\Anvil\Logs                                  [Open]
+       Logs                 %LocalAppData%\...\Anvil\Logs                                  [Open]
 
      The label wraps too (large text). Value is plain text; a link is an Action key, never inline.
-     IsValueRight (quiet values only) pushes the value to the plate's right edge — Data sources, 2026-11-18. -->
+     IsValueRight (quiet values only) pushes the value to the plate's right edge - Data sources, 2026-11-18. -->
 <UserControl x:Class="Anvil.Controls.AboutSettingsConsoles.AboutSettingsConsoleInfoRow"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

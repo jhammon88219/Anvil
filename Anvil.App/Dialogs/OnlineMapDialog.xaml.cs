@@ -6,7 +6,7 @@ using Anvil.ViewModels;
 
 namespace Anvil.Dialogs
 {
-	/// <summary>Set up the online map (see the XAML header): paste + test the map key, then switch — or stay open if it fails.</summary>
+	/// <summary>Set up the online map (see the XAML header): paste + test the map key, then switch - or stay open if it fails.</summary>
 	public sealed partial class OnlineMapDialog : ContentDialog
 	{
 		public OnlineMapDialog(BasemapSetupViewModel viewModel)

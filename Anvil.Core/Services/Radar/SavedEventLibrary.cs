@@ -15,14 +15,14 @@ namespace Anvil.Services
 	/// <c>Assets/saved-events.json</c>, merged with the user's own from <c>SavedEvents.json</c>.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ <b>BUILT-INS ARE CURATED, NOT GUESSED.</b> Each carries a <c>source</c> naming where its times came
+	/// Important: <b>BUILT-INS ARE CURATED, NOT GUESSED.</b> Each carries a <c>source</c> naming where its times came
 	/// from, and <c>tools/check_saved_events.py</c> confirms the archive really holds volumes for every leg's
-	/// site and window before one ships — so a built-in cannot point at an empty loop.
-	/// <para>⚠️ <b>An invalid built-in is SKIPPED, not fatal</b>, and recorded in <see cref="Problems"/>;
+	/// site and window before one ships - so a built-in cannot point at an empty loop.
+	/// <para>Important: <b>An invalid built-in is SKIPPED, not fatal</b>, and recorded in <see cref="Problems"/>;
 	/// <c>SavedEventLibraryTests</c> asserts the shipped file has none, which is where a bad edit should be
 	/// caught. A user file that fails to parse is moved aside (<c>SavedEvents.corrupt-*.json</c>) rather than
 	/// silently overwritten by the next save.</para>
-	/// <para>⚠️ Built-in vs user is decided by WHICH FILE an event came from, never by a flag inside it — a
+	/// <para>Important: Built-in vs user is decided by WHICH FILE an event came from, never by a flag inside it - a
 	/// hand-edited user file cannot promote its own events to undeletable.</para>
 	/// </remarks>
 	public sealed class SavedEventLibrary : ISavedEventLibrary
@@ -30,7 +30,7 @@ namespace Anvil.Services
 		private const string ResourceName = "Anvil.Assets.saved-events.json";
 		private const string UserFileName = "SavedEvents.json";
 
-		/// <summary>The earliest start a leg may have — the archive's first day (UTC midnight), same
+		/// <summary>The earliest start a leg may have - the archive's first day (UTC midnight), same
 		/// bound as the Timeframe calendar.</summary>
 		private static readonly DateTimeOffset ArchiveStart =
 			new(Level2RadarService.ArchiveFirstDay.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
@@ -40,14 +40,14 @@ namespace Anvil.Services
 		private readonly List<SavedEvent> _user;
 		private readonly List<string> _problems = new();
 
-		/// <param name="userDirectory">TESTS ONLY — where <c>SavedEvents.json</c> lives. DI uses the default
+		/// <param name="userDirectory">TESTS ONLY - where <c>SavedEvents.json</c> lives. DI uses the default
 		/// <c>%LocalAppData%\Anvil</c>, same as the settings service's override.</param>
 		public SavedEventLibrary(string? userDirectory = null)
 			: this(userDirectory, ReadEmbeddedBuiltIns())
 		{
 		}
 
-		/// <summary>TESTS ONLY — substitute the built-in JSON.</summary>
+		/// <summary>TESTS ONLY - substitute the built-in JSON.</summary>
 		internal SavedEventLibrary(string? userDirectory, string builtInJson)
 		{
 			_userDirectory = userDirectory ?? Path.Combine(
@@ -62,9 +62,9 @@ namespace Anvil.Services
 		/// <summary>The user file's full path.</summary>
 		public string UserFilePath => Path.Combine(_userDirectory, UserFileName);
 
-		/// <remarks>⚠️ The ORDER is the list's grouping (the view model starts a header wherever the group
+		/// <remarks>Important: The ORDER is the list's grouping (the view model starts a header wherever the group
 		/// changes): by <see cref="SavedEventKind"/> (Other last), newest first within each. The user's own sit
-		/// IN their kind's group (the Atlas tags them Custom) — agreed in the Anvil Atlas redesign.</remarks>
+		/// IN their kind's group (the Atlas tags them Custom) - agreed in the Anvil Atlas redesign.</remarks>
 		public IReadOnlyList<SavedEvent> GetEvents() =>
 			_builtIn.Concat(_user)
 				.OrderBy(e => e.Kind == SavedEventKind.Other ? int.MaxValue : (int)e.Kind)
@@ -133,7 +133,7 @@ namespace Anvil.Services
 
 		public bool Remove(string id)
 		{
-			// ⚠️ The built-in check is by LIST MEMBERSHIP. A built-in id can never be in _user (user ids are
+			// Important: The built-in check is by LIST MEMBERSHIP. A built-in id can never be in _user (user ids are
 			// minted "user-<guid>" and loaded from the user file only), so this can't delete one.
 			var index = _user.FindIndex(e => string.Equals(e.Id, id, StringComparison.Ordinal));
 			if (index < 0)
@@ -146,14 +146,14 @@ namespace Anvil.Services
 			return true;
 		}
 
-		// ── Validation ──────────────────────────────────────────────────────────────────────────────
+		// -- Validation ------------------------------------------------------------------------------
 
 		/// <summary>
-		/// Why an event can't be used, in words for the user — or null when it's fine.
+		/// Why an event can't be used, in words for the user - or null when it's fine.
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ The five-minute rule is load-bearing: the Timeframe TimePicker steps in 5 minutes, and a start
-		/// it cannot represent risks the picker writing a rounded value back — which would clear the event's
+		/// Important: The five-minute rule is load-bearing: the Timeframe TimePicker steps in 5 minutes, and a start
+		/// it cannot represent risks the picker writing a rounded value back - which would clear the event's
 		/// highlight the moment it was picked.
 		/// </remarks>
 		public static string? Validate(SavedEvent ev, DateTimeOffset nowUtc)
@@ -202,8 +202,8 @@ namespace Anvil.Services
 			return null;
 		}
 
-		/// <summary>Why a leg's key time can't be used, in words for the user — or null when it's fine.</summary>
-		/// <remarks>⚠️ OVERLAP, not containment — see <see cref="SavedEventKey"/>.</remarks>
+		/// <summary>Why a leg's key time can't be used, in words for the user - or null when it's fine.</summary>
+		/// <remarks>Important: OVERLAP, not containment - see <see cref="SavedEventKey"/>.</remarks>
 		public static string? ValidateKey(SavedEventLeg leg, SavedEventKey key)
 		{
 			if (key.EndUtc is { } end && end <= key.StartUtc)
@@ -218,7 +218,7 @@ namespace Anvil.Services
 			return null;
 		}
 
-		// ── JSON ───────────────────────────────────────────────────────────────────────────────────
+		// -- JSON -----------------------------------------------------------------------------------
 		// Shape (both files):
 		// { "events": [ { "id", "type" (tornado|hurricane|derecho, optional), "name", "notes", "source", "defaultLeg",
 		//                 "legs": [ { "site": "KTLX"|null, "startUtc": "2013-05-31T22:30:00Z", "minutes": 120,
@@ -305,7 +305,7 @@ namespace Anvil.Services
 		private static string FormatUtc(DateTimeOffset t) =>
 			t.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
 
-		// The JSON "type" a kind writes back as — the inverse of ReadKind. Other writes nothing.
+		// The JSON "type" a kind writes back as - the inverse of ReadKind. Other writes nothing.
 		private static string? KindToken(SavedEventKind kind) => kind switch
 		{
 			SavedEventKind.Tornado => "tornado",
@@ -328,7 +328,7 @@ namespace Anvil.Services
 
 		private static string ReadEmbeddedBuiltIns()
 		{
-			// An embedded resource can't go missing at runtime, so a failure is a broken BUILD — say so.
+			// An embedded resource can't go missing at runtime, so a failure is a broken BUILD - say so.
 			using var stream = typeof(SavedEventLibrary).GetTypeInfo().Assembly.GetManifestResourceStream(ResourceName)
 				?? throw new InvalidOperationException(
 					$"Embedded saved-event list '{ResourceName}' is missing. It is declared as an EmbeddedResource in Anvil.Core.csproj.");
@@ -350,7 +350,7 @@ namespace Anvil.Services
 			}
 			catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
 			{
-				// ⚠️ Move it ASIDE, don't drop it: the next save would otherwise overwrite the user's events
+				// Important: Move it ASIDE, don't drop it: the next save would otherwise overwrite the user's events
 				// with an empty list, and a corrupt file is still recoverable by hand.
 				_problems.Add($"Your saved events file couldn't be read ({ex.Message}); it was set aside.");
 				try

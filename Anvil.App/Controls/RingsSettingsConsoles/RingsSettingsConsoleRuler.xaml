@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- RingsSettingsConsoleRuler — Settings → Rings & Ruler's "Ruler" section (the old Range ruler + Knobs sections, merged), on a
+<!-- RingsSettingsConsoleRuler - Settings -> Rings & Ruler's "Ruler" section (the old Range ruler + Knobs sections, merged), on a
      Primitives/SettingsConsolePlate.
 
-       Ruler  [Restore defaults]                                                                   DEFAULT
-       Ruler from  [   Radar site   |   My location   ]          The site until a location is placed   Radar site
-       Knob size   ━━━━━━━━━━━━━●━━━━━━━━━━━━━━━━━━  32 px       Sizes the ruler and label knobs         32 px
-       96          420 (slider * · value 56)                     hint (one line)                   150, right
+     - Title row: Ruler, Restore defaults, DEFAULT.
+     - Ruler from: a two-way choice, Radar site or My location (hint: the site until a location is placed; default
+       Radar site).
+     - Knob size: a slider + value (hint: sizes the ruler and label knobs; default 32 px).
+     Columns: label 96, control 420 (slider star, value 56), hint (one line), DEFAULT 150 right-aligned.
 
-     ⚠️ Every row is a Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText by AboutKey). Arming the ruler is a gesture (the map-tools rail); this is its anchor
-     preference. "My location" is kept even with no location marker placed — the ruler measures from the site meanwhile and
+     Important: Every row is a Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText by AboutKey). Arming the ruler is a gesture (the map-tools rail); this is its anchor
+     preference. "My location" is kept even with no location marker placed - the ruler measures from the site meanwhile and
      its chip says so; don't grey the segment. The knob size is SHARED: the ruler's knob and the distance-label knob are drawn
      alike, so it stays live while the distance rings are off. -->
 <UserControl x:Class="Anvil.Controls.RingsSettingsConsoles.RingsSettingsConsoleRuler"

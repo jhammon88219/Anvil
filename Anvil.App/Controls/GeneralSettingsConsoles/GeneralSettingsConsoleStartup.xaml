@@ -1,20 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- GeneralSettingsConsoleStartup — Settings → General's "Startup" section (was the Startup page + the Radar page's
+<!-- GeneralSettingsConsoleStartup - Settings -> General's "Startup" section (was the Startup page + the Radar page's
      duplicate Home site), on a Primitives/SettingsConsolePlate. General B (2026-11-16).
 
-       Startup    [Restore defaults]                                                               DEFAULT
-       Opens on   (•) Pick up where I left off        Opens Anvil in the state you closed it  Where I left off
-                  ( ) Start in
-                      [Map only|NowCast|ForeCast|Now + Fore|PastCast]   Select which Cast mode(s) …     NowCast
-                                                  ↕ group break (SettingsGroupBreakSpace)
-       Home site  KTLX · Norman                   Set it in the Atlas or from a site's map key         None
-                  ☐ Load home site on launch      Only when Anvil starts in NowCast                     Off
-                  ☐ Start in full screen          F11 or Esc leaves full screen                         Off
-                  ☑ Show map setup at launch      While Anvil has no map set                             On
-       96         420                             hint (one line)                               150, right
+     Title row: Startup, Restore defaults, DEFAULT. Rows (default in brackets):
+     - Opens on: two radio choices, "Pick up where I left off" (the default: opens Anvil in the state you closed it) or
+       "Start in", with a segmented pick under it (Map only, NowCast, ForeCast, Now + Fore, PastCast; NowCast).
+     - A group break (SettingsGroupBreakSpace).
+     - Home site: the site's name (None); set it in the Atlas or from a site's map key.
+     - Checkboxes: Load home site on launch (Off; only when Anvil starts in NowCast), Start in full screen (Off; F11 or
+       Esc leaves full screen), Show map setup at launch (On; while Anvil has no map set).
+     Columns: label 96, control 420, hint (one line), DEFAULT 150 right-aligned.
 
-     ⚠️ Every row is a Primitives/SettingsConsoleRow (hover + select lifts; its words = Services/Settings/SettingsText by
-     AboutKey). ⚠️ Read ONCE at launch (MapViewModel.RestoreTemporalSession at map-ready; full screen by MainWindow) — a change
+     Important: Every row is a Primitives/SettingsConsoleRow (hover + select lifts; its words = Services/Settings/SettingsText by
+     AboutKey). Important: Read ONCE at launch (MapViewModel.RestoreTemporalSession at map-ready; full screen by MainWindow) - a change
      applies next launch; a fixed start is never saved over the last session. The home site is PICKED in the Radar Atlas; this
      shows it. Restore defaults asks first and CLEARS the home site (the user's call). -->
 <UserControl x:Class="Anvil.Controls.GeneralSettingsConsoles.GeneralSettingsConsoleStartup"

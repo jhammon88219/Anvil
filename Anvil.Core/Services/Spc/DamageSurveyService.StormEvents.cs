@@ -14,15 +14,15 @@ using Microsoft.Extensions.Logging;
 
 namespace Anvil.Services
 {
-	// ── NCEI Storm Events: the official tornado record, 1950 → ~3 months ago ──────────────────────────
-	// ⚠️ WHY A SECOND SOURCE. The DAT has no tracks before an office adopted it (OUN: April 2012), and its
-	// retro-entered 2011-era features carry local STANDARD time stored as if it were UTC — May 24 2011's
-	// El Reno–Piedmont polygon is stamped 14:50Z; Storm Events has that tornado 14:50–15:55 CST, i.e.
+	// -- NCEI Storm Events: the official tornado record, 1950 -> ~3 months ago --------------------------
+	// Important: WHY A SECOND SOURCE. The DAT has no tracks before an office adopted it (OUN: April 2012), and its
+	// retro-entered 2011-era features carry local STANDARD time stored as if it were UTC - May 24 2011's
+	// El Reno-Piedmont polygon is stamped 14:50Z; Storm Events has that tornado 14:50-15:55 CST, i.e.
 	// 20:50Z. Storm Events gives every tornado a start/end point and a start/end time with its zone, one
 	// row per COUNTY crossed, so the rows chain into one path per tornado (straight within each county).
 	// It does three jobs in BuildWindow: supplies a track where the DAT has none, corrects the TIMES of a
-	// DAT track it matches, and — through those tracks — times the DAT polygons and points.
-	// ⚠️ It lags ~3 months (NCEI publishes per year and republishes old years), so the last few months are
+	// DAT track it matches, and - through those tracks - times the DAT polygons and points.
+	// Important: It lags ~3 months (NCEI publishes per year and republishes old years), so the last few months are
 	// DAT-only; that is fine, because that is exactly when DAT times are right.
 	public sealed partial class DamageSurveyService
 	{
@@ -32,7 +32,7 @@ namespace Anvil.Services
 		// How often a cached year is re-checked against NCEI's listing for a republished file.
 		private static readonly TimeSpan StormEventsRecheck = TimeSpan.FromDays(7);
 
-		// Each year is its own file; a window reads the years its ±1-day margin touches.
+		// Each year is its own file; a window reads the years its +/-1-day margin touches.
 		private async Task<List<SeSegment>> LoadStormEventsAsync(DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken ct)
 		{
 			var all = new List<SeSegment>();
@@ -51,7 +51,7 @@ namespace Anvil.Services
 				}
 				catch (Exception ex)
 				{
-					// ⚠️ NEVER FATAL: the DAT still draws on its own; only older/untimed features suffer.
+					// Important: NEVER FATAL: the DAT still draws on its own; only older/untimed features suffer.
 					_logger.LogWarning(ex, "Storm Events {Year} unavailable", year);
 				}
 			}
@@ -84,7 +84,7 @@ namespace Anvil.Services
 				.Select(m => m.Groups[1].Value).OrderByDescending(s => s, StringComparer.Ordinal).FirstOrDefault();
 			if (match is null)
 			{
-				// Not published yet (early in a year) — nothing, not an error.
+				// Not published yet (early in a year) - nothing, not an error.
 				return (cached is null ? new List<SeSegment>() : ReadSegments(cached), listing);
 			}
 
@@ -105,8 +105,8 @@ namespace Anvil.Services
 			return (segments, listing);
 		}
 
-		// Streams the year's gzipped CSV (10–16 MB gz for modern years) and keeps only the tornado rows.
-		// ⚠️ ResponseHeadersRead + streaming: the file is never buffered whole, and the client's 30 s timeout
+		// Streams the year's gzipped CSV (10-16 MB gz for modern years) and keeps only the tornado rows.
+		// Important: ResponseHeadersRead + streaming: the file is never buffered whole, and the client's 30 s timeout
 		// covers only the headers, not the download.
 		private async Task<List<SeSegment>> DownloadStormEventsYearAsync(string url, CancellationToken ct)
 		{
@@ -153,12 +153,12 @@ namespace Anvil.Services
 		string State,
 		string Narrative);
 
-	/// <summary>Pure Storm Events parsing + chaining — no I/O, so the tests can drive it.</summary>
+	/// <summary>Pure Storm Events parsing + chaining - no I/O, so the tests can drive it.</summary>
 	internal static class StormEvents
 	{
 		// Consecutive county rows of one tornado: the next begins where (and when) the last ended.
-		// ⚠️ 0.1° (~10 km), measured: 1999's Bridge Creek–Moore F5 hands McClain→Cleveland from -97.55 to
-		// -97.60 (older rows carry 2-decimal, hand-entered county-line points), and 0.03° split that tornado
+		// Important: 0.1 deg (~10 km), measured: 1999's Bridge Creek-Moore F5 hands McClain->Cleveland from -97.55 to
+		// -97.60 (older rows carry 2-decimal, hand-entered county-line points), and 0.03 deg split that tornado
 		// into three. The TIME handoff is what really identifies the next row (same episode, same minute),
 		// and the closest candidate wins.
 		private const double ChainSlackDeg = 0.1;
@@ -214,7 +214,7 @@ namespace Anvil.Services
 
 		/// <summary>
 		/// The zone's UTC offset in hours. Modern files write "CST-6"; older ones the bare abbreviation.
-		/// ⚠️ NCEI records local STANDARD time year-round, so "CST" is always -6 — never apply DST.
+		/// Important: NCEI records local STANDARD time year-round, so "CST" is always -6 - never apply DST.
 		/// </summary>
 		internal static int? UtcOffsetHours(string tz)
 		{
@@ -230,7 +230,7 @@ namespace Anvil.Services
 			};
 		}
 
-		// yyyymm + day + HHmm (3-4 digits, "5" = 00:05) in a fixed offset → Unix ms UTC.
+		// yyyymm + day + HHmm (3-4 digits, "5" = 00:05) in a fixed offset -> Unix ms UTC.
 		internal static long? ToUtcMs(string yearMonth, string day, string hhmm, int offsetHours)
 		{
 			if (yearMonth.Length != 6 ||
@@ -254,7 +254,7 @@ namespace Anvil.Services
 		/// </summary>
 		internal static List<DatFeature> BuildTracks(IReadOnlyList<SeSegment> segments)
 		{
-			// ⚠️ BEST PAIR FIRST, across the whole episode — not first-come per row. Greedy-in-file-order let an
+			// Important: BEST PAIR FIRST, across the whole episode - not first-come per row. Greedy-in-file-order let an
 			// unrelated EF0 ending 7 min earlier claim the Cleveland Co. continuation of May 24 2011's
 			// Chickasha EF4, whose own McClain row ends on the exact same point and minute.
 			var next = new Dictionary<SeSegment, SeSegment>(ReferenceEqualityComparer.Instance);
@@ -269,9 +269,9 @@ namespace Anvil.Services
 					foreach (var b in rows)
 					{
 						if (ReferenceEquals(a, b)) { continue; }
-						// ⚠️ A continuation is ALWAYS in another county — NCEI splits a tornado only at county
+						// Important: A continuation is ALWAYS in another county - NCEI splits a tornado only at county
 						// lines. Same county = a new tornado from the same storm (cyclic supercells start a
-						// few km and minutes from where the last one roped out), which the 0.1° slack would
+						// few km and minutes from where the last one roped out), which the 0.1 deg slack would
 						// otherwise weld on.
 						if (string.Equals(a.County, b.County, StringComparison.OrdinalIgnoreCase) &&
 							string.Equals(a.State, b.State, StringComparison.OrdinalIgnoreCase)) { continue; }
@@ -357,12 +357,12 @@ namespace Anvil.Services
 			{
 				Source = "se",
 				Line = points,
-				// Pre-2007 ratings are the old F scale — shown as such, coloured by their EF bucket.
+				// Pre-2007 ratings are the old F scale - shown as such, coloured by their EF bucket.
 				Label = top.Scale.StartsWith("F", StringComparison.Ordinal) ? top.Scale : null,
 			};
 		}
 
-		// "F3" / "EF3" / "EFU" / "" → the class the palette colours by.
+		// "F3" / "EF3" / "EFU" / "" -> the class the palette colours by.
 		internal static string ColourClass(string scale)
 		{
 			var s = scale.Trim().ToUpperInvariant();

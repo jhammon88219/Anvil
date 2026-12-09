@@ -1,17 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- RadarSettingsConsoleHatchScrubber — Settings → Radar's "Hatch scrubber" section (was on the Radar Console page), on a
-     Primitives/SettingsConsolePlate. The hatch scrubber's OWN look (RadarViewModel.HatchLook), apart from Appearance → Edges.
+<!-- RadarSettingsConsoleHatchScrubber - Settings, Radar's "Hatch scrubber" section (was on the Radar Console page), on a
+     Primitives/SettingsConsolePlate. The hatch scrubber's OWN look (RadarViewModel.HatchLook), apart from Appearance,
+     Edges.
 
-       Hatch scrubber  [Restore defaults]                                                          DEFAULT
-       Line color     (A) ■ ■ ■ ■ ■ (+)                       A = your Windows accent color         Accent
-       Line spacing   ──●──────────────────────────  5 px                                            5 px
-       Line weight    ───────●─────────────────────  1.0 px                                        1.0 px
-       Line opacity   ──────────────●──────────────  60%                                              60%
-       96             420 (slider * · value 56)              hint (one line)                   150, right
+     Rows: Line color (swatches; A = your Windows accent color; default Accent), Line spacing (default 5 px), Line weight
+     (default 1.0 px), Line opacity (default 60%). Columns: label 96, control 420 (slider star + value 56), a one-line
+     hint, DEFAULT 150 right-aligned.
 
-     ⚠️ Every row is a Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText by AboutKey).
-     ⚠️ LOCKED (greyed, Restore defaults too) unless Scrubber → Style = Hatch (RadarViewModel.IsHatchScrubber) — the color row's
-     hint says so then. Sizes are at the edge's 35 px; the scrubber scales them to its 24 px strip. -->
+     Important: every row is a Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText by AboutKey).
+     Important: LOCKED (greyed, Restore defaults too) unless Scrubber, Style = Hatch (RadarViewModel.IsHatchScrubber); the
+     color row's hint says so then. Sizes are at the edge's 35 px; the scrubber scales them to its 24 px strip. -->
 <UserControl x:Class="Anvil.Controls.RadarSettingsConsoles.RadarSettingsConsoleHatchScrubber"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

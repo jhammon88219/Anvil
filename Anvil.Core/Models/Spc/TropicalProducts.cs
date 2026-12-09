@@ -4,10 +4,10 @@ using System.Linq;
 namespace Anvil.Models
 {
 	/// <summary>One tropical-cyclone product: a VTEC phenomenon + significance with the NWS's own name and colour.</summary>
-	/// <param name="Id">"HU.W" — VTEC phenom.sig; the persisted (hidden-kinds) and page id.</param>
+	/// <param name="Id">"HU.W" - VTEC phenom.sig; the persisted (hidden-kinds) and page id.</param>
 	/// <param name="Name">The NWS's name ("Hurricane Warning").</param>
 	/// <param name="RowLabel">The section row's short name, under its WARNINGS / WATCHES heading ("Hurricane").</param>
-	/// <param name="Fill">The NWS hazard-map colour (DATA — never themed).</param>
+	/// <param name="Fill">The NWS hazard-map colour (DATA - never themed).</param>
 	/// <param name="Priority">The NWS hazard-map priority: LOWER = more important = drawn ON TOP.</param>
 	/// <param name="Definition">What it means, in a line.</param>
 	public sealed record TropicalProduct(string Id, string Phenom, string Sig, string Name, string RowLabel,
@@ -17,16 +17,16 @@ namespace Anvil.Models
 	}
 
 	/// <summary>
-	/// The tropical-cyclone watches and warnings, as the NWS issues them — the ONE list the service, the section's
+	/// The tropical-cyclone watches and warnings, as the NWS issues them - the ONE list the service, the section's
 	/// rows and the page's colours come from.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ COLOURS + PRIORITIES ARE THE NWS's, read from https://www.weather.gov/help-map (2026-10-07), not picked:
+	/// Important: COLOURS + PRIORITIES ARE THE NWS's, read from https://www.weather.gov/help-map (2026-10-07), not picked:
 	/// change them only to follow that table. They are MIRRORED in <c>Assets/Map/js/tropical.js</c> only through
-	/// the file — the service writes <c>fill</c> + <c>prio</c> onto every feature — so there is one copy.
-	/// ⚠️ DEFINITIONS are NHC's glossary (https://www.nhc.noaa.gov/aboutgloss.shtml), condensed; the Extreme Wind
+	/// the file - the service writes <c>fill</c> + <c>prio</c> onto every feature - so there is one copy.
+	/// Important: DEFINITIONS are NHC's glossary (https://www.nhc.noaa.gov/aboutgloss.shtml), condensed; the Extreme Wind
 	/// Warning is the NWS's (it is a WFO product, not in NHC's glossary).
-	/// Order = priority (most important first) — the order the section lists them in.
+	/// Order = priority (most important first) - the order the section lists them in.
 	/// </remarks>
 	public static class TropicalProducts
 	{

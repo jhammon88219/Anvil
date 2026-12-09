@@ -7,10 +7,10 @@ using Anvil.ViewModels;
 
 namespace Anvil.Controls.LiveDataSettingsConsoles
 {
-	/// <summary>Settings → Live Data's Connection section (see the XAML header): read-only link status.</summary>
+	/// <summary>Settings -> Live Data's Connection section (see the XAML header): read-only link status.</summary>
 	public sealed partial class LiveDataSettingsConsoleConnection : UserControl
 	{
-		// Status-dot literals (DATA colours, the activity expander's family): live green · down amber · off/connecting grey.
+		// Status-dot literals (DATA colours, the activity expander's family): live green, down amber, off/connecting grey.
 		private static readonly SolidColorBrush LiveBrush = new(ColorHelper.FromArgb(0xFF, 0x3F, 0xB9, 0x50));
 		private static readonly SolidColorBrush DownBrush = new(ColorHelper.FromArgb(0xFF, 0xD2, 0x99, 0x22));
 		private static readonly SolidColorBrush QuietBrush = new(ColorHelper.FromArgb(0xFF, 0x8A, 0x8F, 0x98));

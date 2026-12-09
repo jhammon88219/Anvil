@@ -14,7 +14,7 @@ namespace Anvil.Services
 	/// <summary>Per-site data uptime over the last <see cref="RadarUptimeService.HistoryDays"/> days.</summary>
 	public interface IRadarUptimeService
 	{
-		/// <summary>One site's report — lists whatever days aren't cached yet (≈31 requests the first time,
+		/// <summary>One site's report - lists whatever days aren't cached yet (~31 requests the first time,
 		/// ~1-2 after). Never throws for a failed day: that day comes back unknown.</summary>
 		Task<SiteUptimeReport> GetReportAsync(string siteId, CancellationToken cancellationToken = default);
 
@@ -28,12 +28,12 @@ namespace Anvil.Services
 	/// days on disk forever-ish, and hands the times to <see cref="UptimeCalculator"/>.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ A DAY IS FINAL only once it's been listed at least <see cref="FinalGrace"/> after its UTC end — the
+	/// Important: A DAY IS FINAL only once it's been listed at least <see cref="FinalGrace"/> after its UTC end - the
 	/// archive lags real time and late uploads trickle in, so a listing taken sooner is kept in memory for
 	/// <see cref="PartialTtl"/> and never written. Final days are immutable: fetched once, never again (same
 	/// idea as past outlooks). Files: <c>%LocalAppData%\Anvil\Network\Archive\{SITE}\{yyyyMMdd}.txt</c>, one
 	/// "HHmmss" per line; an EMPTY file is a real answer (no data that day), a MISSING file means not fetched.
-	/// ⚠️ Concurrency is capped at <see cref="MaxConcurrentListings"/> ACROSS the service, so a network backfill
+	/// Important: Concurrency is capped at <see cref="MaxConcurrentListings"/> ACROSS the service, so a network backfill
 	/// and an Atlas click share one polite budget. Concurrent asks for the same site-day share one request.
 	/// </remarks>
 	public sealed class RadarUptimeService : IRadarUptimeService
@@ -55,8 +55,8 @@ namespace Anvil.Services
 		public RadarUptimeService(IArchiveVolumeLister lister, ILogger<RadarUptimeService> logger)
 			: this(lister, logger, null, null, null) { }
 
-		/// <param name="directory">TESTS/TOOLS — cache root. Null = <c>%LocalAppData%\Anvil\Network\Archive</c>.</param>
-		/// <param name="clock">TESTS — "now". Null = the wall clock.</param>
+		/// <param name="directory">TESTS/TOOLS - cache root. Null = <c>%LocalAppData%\Anvil\Network\Archive</c>.</param>
+		/// <param name="clock">TESTS - "now". Null = the wall clock.</param>
 		/// <param name="dayZone">Zone the strip's days are cut in. Null = the user's local zone.</param>
 		internal RadarUptimeService(IArchiveVolumeLister lister, ILogger<RadarUptimeService> logger,
 			string? directory, Func<DateTimeOffset>? clock, TimeZoneInfo? dayZone)
@@ -109,7 +109,7 @@ namespace Anvil.Services
 			PruneOldDays(now);
 		}
 
-		// Local midnight HistoryDays-1 days ago → the strip is exactly HistoryDays local days, today included.
+		// Local midnight HistoryDays-1 days ago -> the strip is exactly HistoryDays local days, today included.
 		private DateTimeOffset WindowStart(DateTimeOffset now)
 		{
 			var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, _dayZone).DateTime);
@@ -128,7 +128,7 @@ namespace Anvil.Services
 			return list;
 		}
 
-		// A day's times: disk (final) → memory (recent partial) → one shared listing. Null = couldn't list.
+		// A day's times: disk (final) -> memory (recent partial) -> one shared listing. Null = couldn't list.
 		private async Task<IReadOnlyList<DateTimeOffset>?> GetDayAsync(string siteId, DateOnly day, DateTimeOffset now, CancellationToken ct)
 		{
 			var file = DayFile(siteId, day);

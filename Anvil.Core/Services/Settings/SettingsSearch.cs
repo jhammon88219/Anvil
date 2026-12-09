@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Anvil.Services
 {
-	/// <summary>Where a Settings row lives: its rail page's name and its console's title ("General" › "Units").</summary>
+	/// <summary>Where a Settings row lives: its rail page's name and its console's title ("General" > "Units").</summary>
 	public sealed record SettingsPlace(string Page, string Console)
 	{
 		public string Breadcrumb => $"{Page} › {Console}";
@@ -12,7 +12,7 @@ namespace Anvil.Services
 
 	/// <summary>
 	/// One match for "Find a setting". The title and the snippet each come split around the FIRST matched word
-	/// (Before · Match · After) so the UI bolds it with three declared Runs — no inlines built in code.
+	/// (Before, Match, After) so the UI bolds it with three declared Runs - no inlines built in code.
 	/// </summary>
 	public sealed record SettingsSearchHit(
 		string Key,
@@ -24,15 +24,15 @@ namespace Anvil.Services
 	}
 
 	/// <summary>
-	/// "Find a setting" (the Settings window's rail search, 2026-11-17, canvas artboards 14–15). Searches the ONE catalog,
-	/// <see cref="SettingsText"/> — every row's Title, Hint, HintOff, Choices and About — plus its page and console names, so a
+	/// "Find a setting" (the Settings window's rail search, 2026-11-17, canvas artboards 14-15). Searches the ONE catalog,
+	/// <see cref="SettingsText"/> - every row's Title, Hint, HintOff, Choices and About - plus its page and console names, so a
 	/// search for "dark" finds Theme with no keyword list to keep. EVERY query word must appear somewhere (prefix of a word,
 	/// case-blind); ranked title first, then console / page, then hint, then About; catalog order breaks ties.
 	/// </summary>
 	public static class SettingsSearch
 	{
-		// ── WHERE EACH ROW LIVES ── by key prefix, a few keys exact. Page = the rail entry's Label; Console = its plate's Title.
-		// ⚠️ Mirrors the App's XAML (which console file names which AboutKey) — SettingsSearchTests checks every plate title.
+		// -- WHERE EACH ROW LIVES -- by key prefix, a few keys exact. Page = the rail entry's Label; Console = its plate's Title.
+		// Important: Mirrors the App's XAML (which console file names which AboutKey) - SettingsSearchTests checks every plate title.
 		private static readonly Dictionary<string, SettingsPlace> ByPrefix = new(StringComparer.Ordinal)
 		{
 			["startup"] = new("General", "Startup"),
@@ -46,7 +46,7 @@ namespace Anvil.Services
 			["scrubber"] = new("Radar", "Scrubber"),
 			["hatch"] = new("Radar", "Hatch scrubber"),
 			["rings"] = new("Rings & Ruler", "Rings"),
-			// The ring LOOK console is declared three times (Reflectivity reach · Velocity reach · Distance rings) with the
+			// The ring LOOK console is declared three times (Reflectivity reach, Velocity reach, Distance rings) with the
 			// same keys; a shared key lands on the FIRST. Only the colours differ per ring (exact keys below).
 			["ring"] = new("Rings & Ruler", "Reflectivity reach"),
 			["labels"] = new("Rings & Ruler", "Distance labels"),
@@ -118,7 +118,7 @@ namespace Anvil.Services
 			return scored.OrderByDescending(s => s.Score).ThenBy(s => s.Order).Select(s => s.Hit).ToList();
 		}
 
-		// A word's best place: title start 100 · a title word 80 · anywhere in the title 60 · console 40 · page 30 · hint 20 · About 10.
+		// A word's best place: title start 100, a title word 80, anywhere in the title 60, console 40, page 30, hint 20, About 10.
 		private static int WordScore(string word, string title, SettingsPlace place, string[] hints, string about)
 		{
 			if (title.StartsWith(word, StringComparison.OrdinalIgnoreCase)) { return 100; }

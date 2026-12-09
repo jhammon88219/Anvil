@@ -15,7 +15,7 @@ namespace Anvil.Services
 	/// <summary>
 	/// Default <see cref="IStormReportService"/>. Downloads SPC's filtered storm-report CSVs, transforms
 	/// them into a single GeoJSON point collection per convective day, and caches it on disk. No WebView2
-	/// here — MainWindow maps the cache folder to the "stormreports" virtual host so the page can fetch
+	/// here - MainWindow maps the cache folder to the "stormreports" virtual host so the page can fetch
 	/// https://stormreports/reports-YYYYMMDD.geojson.
 	/// </summary>
 	public sealed class StormReportService : CachingHttpService, IStormReportService
@@ -30,11 +30,11 @@ namespace Anvil.Services
 
 		// The SPC CSV truncates each report's remark to ~160 chars; the Iowa Environmental Mesonet LSR feed
 		// carries the FULL narrative. We fetch the day's national LSRs once and match each SPC dot to its LSR
-		// (same type, nearest time+location) to swap in the untruncated remark. Best-effort — a failed fetch
+		// (same type, nearest time+location) to swap in the untruncated remark. Best-effort - a failed fetch
 		// or an unmatched dot just keeps the SPC snippet.
 		private const string IemLsrBase = "https://mesonet.agron.iastate.edu/geojson/lsr.geojson";
 
-		// The three report types → the CSV kind slug and the property tag written into each feature.
+		// The three report types -> the CSV kind slug and the property tag written into each feature.
 		private static readonly (string Slug, string Kind)[] Kinds =
 		{
 			("torn", "torn"),
@@ -47,7 +47,7 @@ namespace Anvil.Services
 		// SPC rejects requests without a User-Agent (the base sends "Anvil/1.0").
 		public StormReportService(ILogger<StormReportService> logger) : base("StormReports") => _logger = logger;
 
-		// Cache schema version — bumped when the built GeoJSON's shape/content changes so older cached files
+		// Cache schema version - bumped when the built GeoJSON's shape/content changes so older cached files
 		// (which the immutable path would otherwise reuse forever) are ignored and rebuilt. v2 = added the
 		// full IEM LSR remark enrichment.
 		private const string CacheVersion = "v2";
@@ -75,7 +75,7 @@ namespace Anvil.Services
 		{
 			var cacheFile = Path.Combine(CacheDirectory, CacheName(convectiveDay));
 
-			// Historical days never change — reuse the cache and just report its counts.
+			// Historical days never change - reuse the cache and just report its counts.
 			// PERF PROBE (perf.ui "feedBy"): the CSV / LSR parses, the remark matching and a cached read are timed when
 			// they run on the UI thread. Grep RadarPerfCounters.
 			RadarPerfCounters.NoteFeedRefresh("reports");
@@ -98,7 +98,7 @@ namespace Anvil.Services
 				var csvs = await Task.WhenAll(csvTasks).ConfigureAwait(false);
 				for (var i = 0; i < Kinds.Length; i++)
 				{
-					if (csvs[i] is not { } csv) { continue; } // this type's file was missing — others may still exist
+					if (csvs[i] is not { } csv) { continue; } // this type's file was missing - others may still exist
 					anyOk = true;
 					var feedT = RadarPerfCounters.BeginFeed();
 					ParseInto(csv, Kinds[i].Kind, reports);
@@ -248,7 +248,7 @@ namespace Anvil.Services
 				await writer.FlushAsync(ct).ConfigureAwait(false);
 			}, ct);
 
-		// ⚠️ THE ONE WAY A FOUND RESULT IS BUILT: the counts are taken from the list, so the rows and the numbers
+		// Important: THE ONE WAY A FOUND RESULT IS BUILT: the counts are taken from the list, so the rows and the numbers
 		// can never disagree (an unknown kind counts nowhere, as before). Internal for tests.
 		internal static StormReportResult Found(IReadOnlyList<StormReportItem> items) =>
 			new(true, items.Count(i => i.Kind == "torn"), items.Count(i => i.Kind == "wind"), items.Count(i => i.Kind == "hail"),
@@ -266,7 +266,7 @@ namespace Anvil.Services
 		}
 
 		// Fetches one report CSV, preferring the "filtered" (deduped / quality-controlled) file SPC verifies
-		// against, but falling back to the raw file when filtered is missing — SPC only began publishing the
+		// against, but falling back to the raw file when filtered is missing - SPC only began publishing the
 		// filtered files ~2012, so older archive dates (still a valid replay target) have only the raw ones.
 		// Both share the same 8-column layout (the magnitude header name varies but we skip by "Time"), so
 		// either parses identically. Returns null only when BOTH are non-success (a normal 404 for a type
@@ -283,9 +283,9 @@ namespace Anvil.Services
 			return response.IsSuccessStatusCode ? await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false) : null;
 		}
 
-		// ── Full-remark enrichment from the IEM LSR feed ──
+		// -- Full-remark enrichment from the IEM LSR feed --
 
-		// The SPC report kind → the IEM LSR `type` code(s) it can match. Wind covers both measured gust (G)
+		// The SPC report kind -> the IEM LSR `type` code(s) it can match. Wind covers both measured gust (G)
 		// and damage (D); tornado and hail are single codes.
 		private static string[] LsrTypesFor(string kind) => kind switch
 		{
@@ -336,7 +336,7 @@ namespace Anvil.Services
 		}
 
 		// Finds the fullest matching LSR remark for a report: same type group, within tolerance in BOTH time
-		// (≤20 min) and location (≤0.3°), minimizing a combined time+distance score (the true match sits at
+		// (<=20 min) and location (<=0.3 deg), minimizing a combined time+distance score (the true match sits at
 		// ~0 of both). Returns null when nothing matches, so the SPC snippet is kept.
 		private static string? BestRemark(string kind, double lat, double lon, DateTime atUtc, List<Lsr> lsrs)
 		{
@@ -363,7 +363,7 @@ namespace Anvil.Services
 			return best;
 		}
 
-		// SPC report time is UTC HHMM over the 12Z→12Z convective day: hours ≥12 fall on the START date,
+		// SPC report time is UTC HHMM over the 12Z->12Z convective day: hours >=12 fall on the START date,
 		// hours <12 on the next day. Returns the absolute UTC instant, or null if the field isn't HHMM.
 		private static DateTime? AbsTime(DateOnly day, string hhmm)
 		{
@@ -551,7 +551,7 @@ namespace Anvil.Services
 				await writer.FlushAsync(ct).ConfigureAwait(false);
 			}, ct);
 
-		// Reads a cached file back into rows (the immutable-reuse and fetch-failure paths) — the SAME fields the
+		// Reads a cached file back into rows (the immutable-reuse and fetch-failure paths) - the SAME fields the
 		// writer above puts in, read the way storm-reports.js reads them. A malformed feature is skipped; an
 		// unreadable file is an empty day. Internal for tests.
 		internal static List<StormReportItem> ReadItems(string cacheFile)
@@ -581,7 +581,7 @@ namespace Anvil.Services
 			}
 			catch
 			{
-				// Unreadable cache → an empty day rather than a failure.
+				// Unreadable cache -> an empty day rather than a failure.
 			}
 			return items;
 		}

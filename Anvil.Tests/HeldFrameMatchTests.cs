@@ -37,7 +37,7 @@ namespace Anvil.Tests
 			Assert.Empty(HeldFrameMatch.Match(held, arrivals, Slack));
 		}
 
-		// ── BEYOND THE ARCHIVE: which held scans are carried after the archive frames (the rest match or drop) ──
+		// -- BEYOND THE ARCHIVE: which held scans are carried after the archive frames (the rest match or drop) --
 
 		private static bool Newer(DateTimeOffset live, DateTimeOffset archive) => live > archive + Slack; // = LiveIsNewer
 
@@ -53,7 +53,7 @@ namespace Anvil.Tests
 		public void An_unknown_newest_rescan_does_not_carry_its_own_volumes_scans()
 		{
 			// KTLH 2026-10-10 00:50Z: archive volume 05:38:38 lands with pass #4 unknown ("planned but not in"). Its held scans
-			// 05:40:19-05:44:20 used to be judged against the 05:38:38 STAMP, carried, and decoded again from the archive —
+			// 05:40:19-05:44:20 used to be judged against the 05:38:38 STAMP, carried, and decoded again from the archive -
 			// three scans twice, time running backwards. Only the next volume's (05:46:34, from the live schedule) is beyond.
 			var beyond = HeldFrameMatch.BeyondArchive(null, Z(5, 38, 38), new DateTimeOffset?[] { Z(5, 38, 38), Z(5, 46, 34) }, Slack, Newer);
 			Assert.False(beyond(Z(5, 40, 19)));
@@ -75,7 +75,7 @@ namespace Anvil.Tests
 		{
 			var held = new List<(int, DateTimeOffset)> { (7, Z(22, 30, 0)) };
 			var arrivals = new List<(int, DateTimeOffset?)> { (5, Z(22, 29, 40)), (6, Z(22, 30, 5)) };
-			// Both arrivals are within slack (impossible for real passes, ≥ ~76 s apart) — the scan still goes to one frame only.
+			// Both arrivals are within slack (impossible for real passes, >= ~76 s apart) - the scan still goes to one frame only.
 			var pairs = HeldFrameMatch.Match(held, arrivals, Slack);
 			Assert.Single(pairs);
 		}

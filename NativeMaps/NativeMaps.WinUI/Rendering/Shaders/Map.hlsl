@@ -207,7 +207,7 @@ float4 IconPS(IconOutput input) : SV_Target
     return input.Color;
 }
 
-// ── Images (ImageRenderer): a grid of one-byte codes coloured through a 256-colour palette, draped over a mesh ──
+// -- Images (ImageRenderer): a grid of one-byte codes coloured through a 256-colour palette, draped over a mesh --
 
 // The codes, one per cell (R8_UNorm: code / 255), and the palette, 256 x 1, straight alpha.
 Texture2D<float> ImageCodes : register(t0);

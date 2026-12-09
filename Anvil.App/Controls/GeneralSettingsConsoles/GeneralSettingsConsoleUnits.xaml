@@ -1,26 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- GeneralSettingsConsoleUnits — Settings → General's "Units" section, on a Primitives/SettingsConsolePlate. ONE place for
+<!-- GeneralSettingsConsoleUnits - Settings, General's "Units" section, on a Primitives/SettingsConsolePlate. ONE place for
      every unit the app shows: each picker writes a TOKEN to AppSettings; MapViewModel hands the set to Models/Map/UnitFormat
      (every C# readout) and the page (js/units.js). General B (2026-11-16).
 
-       Units        [Restore defaults]                                                             DEFAULT
-       Unit set     [ US | Metric | Forecaster | Custom ]          Use Anvil's presets or choose Custom   Custom
-       Clock        [  12-hour  |  24-hour  ]                      5:04 PM                         12-hour
-       Time zone    [   Local   |    UTC    ]                      5:04 PM CST                       Local
-       Date         [Written|Month first|Day first|ISO]            Sun Nov 16, 2026                Written
-       Distance     [Kilometers|Miles|Nautical miles]              230 km                       Kilometers
-       Speed        [ kt | mph | km/h | m/s ]                      49 mph                              mph
-       Height       [ km | kft | ft ]                              44.0 kft                            kft
-       Hail size    [ in | cm ]                                    1.75 in                              in
-       Coordinates  [ Decimal | Deg · min · sec ]                  35.333° N, 97.278° W            Decimal
-       96           420 — EVERY picker fills it, segments equal    hint = the RESULT (a live sample) 150, right
+     Rows: Unit set (US, Metric, Forecaster, Custom), Clock (12-hour, 24-hour), Time zone (Local, UTC), Date (Written,
+     Month first, Day first, ISO), Distance (Kilometers, Miles, Nautical miles), Speed (kt, mph, km/h, m/s), Height (km,
+     kft, ft), Hail size (in, cm), Coordinates (Decimal, deg-min-sec). Columns: label 96, picker 420 (EVERY picker fills
+     it, segments equal), hint = the RESULT as a live sample, DEFAULT 150 right-aligned.
 
-     ⚠️ Every row is a Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText by AboutKey). The sample
-     hints are DATA (MapViewModel.*Sample), passed as the row's Hint.
-     ⚠️ UNIT SET: a preset (US / Metric / Forecaster) writes its whole set and LOCKS the pickers below (greyed, the pick a lifted
-     grey — never the accent); Custom frees them and brings back your last custom picks (MapViewModel.UnitSetIndex).
-     ⚠️ 12-hour greys while UTC (UTC is always "17:04Z").
-     ⚠️ No temperature / rainfall row: nothing in the app shows either yet (parked). -->
+     Important: every row is a Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText by AboutKey).
+     The sample hints are DATA (MapViewModel.*Sample), passed as the row's Hint.
+     Important: UNIT SET: a preset (US / Metric / Forecaster) writes its whole set and LOCKS the pickers below (greyed, the
+     pick a lifted grey, never the accent); Custom frees them and brings back your last custom picks
+     (MapViewModel.UnitSetIndex).
+     Important: 12-hour greys while UTC (UTC is always "17:04Z").
+     Important: no temperature / rainfall row: nothing in the app shows either yet (parked). -->
 <UserControl x:Class="Anvil.Controls.GeneralSettingsConsoles.GeneralSettingsConsoleUnits"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

@@ -1,41 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TabStrip — the LEFT NAV RAIL that selects ONE page of its host (the Settings window and the Anvil Atlas,
+<!-- TabStrip - the LEFT NAV RAIL that selects ONE page of its host (the Settings window and the Anvil Atlas,
      2026-11-11: one look in both, the user's call). Chrome only: it draws the rows and reports the selected
      index, and knows nothing about the bodies its host swaps beside it.
 
-       ┌──────────────────┬──────────────────────────────┐
-       │▌▓ ⛰  Map  ▓▓▓▓▓▓▓│                              │   ▌ accent bar on the selected row (3 × 18)
-       │   ◎  Radar       │        (host's body)         │   ▓ elevated face on the selected row
-       │   ▤  Storage     │                              │   one row = 36 tall, mark BESIDE the name,
-       │        ⋮         │                              │   2 px between rows
-       │ ──────────────── │                              │   ─ a rule ABOVE an entry with IsSeparated
-       │   ⚒  Dev         │                              │     (Settings' Dev, Debug only)
-       └──────────────────┴──────────────────────────────┘
-        ↑ the HOST sizes and colours the rail (raised surface, a hairline on its right edge)
+     One row = 36 tall, the mark BESIDE the name, 2 px between rows. The selected row gets an accent bar (3 x 18) and an
+     elevated face. A rule sits ABOVE an entry with IsSeparated (Settings' Dev, Debug only). The HOST sizes and colours
+     the rail (raised surface, a hairline on its right edge).
 
      The look of a row lives in Controls/Styles.xaml (NavRailTabStyle); everything below is structure.
-     It is NOT a WinUI NavigationView — that brings its own chrome (hamburger, back button, a settings item, a
+     It is NOT a WinUI NavigationView: that brings its own chrome (hamburger, back button, a settings item, a
      pane that collapses). If this look doesn't hold up, a customised NavigationView is the next thing to try.
 
-     ⚠️ SELECTION IS SHOWN BY THE BAR + FACE, not by flooding the row with accent.
-     ⭐ JoinsBody (the Settings window, 2026-11-17): the selected row draws NO face and NO bar — the host's body outline
-        (PlateOutline's JOIN) reaches out around it in the page's own ground, so the page flows into its entry:
+     Important: SELECTION IS SHOWN BY THE BAR + FACE, not by flooding the row with accent.
+     JoinsBody (the Settings window, 2026-11-17): the selected row draws NO face and NO bar; the host's body outline
+     (PlateOutline's JOIN) reaches out around it in the page's own ground, so the page flows into its entry (row style
+     NavRailJoinedTabStyle; the host measures the row with SelectedRowBounds and hands it to PlateOutline.SetJoin).
+     The Atlas keeps bar + face (JoinsBody off).
+     For a host's search (Settings, 2026-11-17): SuppressSelection = show no row selected (SelectedIndex kept),
+     RowClicked = every click, the selected row's too.
 
-          ░░ General    ░╭──────────            (row style NavRailJoinedTabStyle; the host measures the row with
-          ░╭────────────╯  the page               SelectedRowBounds and hands it to PlateOutline.SetJoin)
-          ░│ Appearance
-          ░╰────────────╮
-          ░░ Radar      │
-        The Atlas keeps bar + face (JoinsBody off).
-     ⭐ For a host's search (Settings, 2026-11-17): SuppressSelection = show no row selected (SelectedIndex kept),
-        RowClicked = every click, the selected row's too.
-
-     A row can be UNAVAILABLE (TabEntry.IsEnabled false) — greyed and unpickable but still IN the rail, so the
+     A row can be UNAVAILABLE (TabEntry.IsEnabled false): greyed and unpickable but still IN the rail, so the
      rail neither reflows nor hides that the page exists. The host owns that flag AND the selection that goes
-     with it. ⚠️ NOTHING SETS IT TODAY; the support is kept for "this page exists but you can't use it yet".
+     with it. Important: NOTHING SETS IT TODAY; the support is kept for "this page exists but you can't use it yet".
 
-     ⚠️ Clicking the ALREADY-selected row: the handler re-asserts IsChecked (see OnTabClick). A ToggleButton
-     flips itself on click, and a OneWay binding does not push back when the source did not change — so the
+     Important: clicking the ALREADY-selected row: the handler re-asserts IsChecked (see OnTabClick). A ToggleButton
+     flips itself on click, and a OneWay binding does not push back when the source did not change, so the
      current row would go dark. Do not "simplify" the re-assert away. -->
 
 <UserControl x:Class="Anvil.Controls.Primitives.TabStrip"
@@ -47,8 +36,8 @@
              mc:Ignorable="d">
 
     <UserControl.Resources>
-        <!-- ONE row: an optional rule above, then the button. ⚠️ THE TOOLTIP IS ON THE OUTER GRID, not on the
-             button, so a DISABLED row can still say why — a disabled control is not hit-testable, so the pointer
+        <!-- ONE row: an optional rule above, then the button. Important: THE TOOLTIP IS ON THE OUTER GRID, not on the
+             button, so a DISABLED row can still say why - a disabled control is not hit-testable, so the pointer
              falls through to this parent (hence Background="Transparent": a null background catches nothing). -->
         <DataTemplate x:Key="TabItemTemplate" x:DataType="prim:TabEntry">
             <Grid Background="Transparent"
@@ -81,7 +70,7 @@
                                        TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
 
-                        <!-- The selected row's accent bar, on the leading edge — not while the row JOINS the body. -->
+                        <!-- The selected row's accent bar, on the leading edge - not while the row JOINS the body. -->
                         <Rectangle Width="3" Height="18" HorizontalAlignment="Left" VerticalAlignment="Center"
                                    RadiusX="1.5" RadiusY="1.5"
                                    Fill="{ThemeResource AccentFillColorDefaultBrush}"

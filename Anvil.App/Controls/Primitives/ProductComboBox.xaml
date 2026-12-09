@@ -1,20 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ProductComboBox — the radar Product selector. Just the selector: a short name and a chevron.
+<!-- ProductComboBox - the radar Product selector. Just the selector: a short name and a chevron.
+     CLOSED shows the short name (e.g. "Ref") and a chevron. OPEN lists one row per product: the short name the closed
+     state shows, then the full name (Ref Reflectivity, Vel Velocity, SRV Storm-Relative Vel., CC Correlation Coeff.,
+     ...), so a row teaches what the abbreviation means instead of hiding it in a tooltip.
 
-       CLOSED     Ref  ˅
-
-                  ┌──────────────────────────────┐
-       OPEN       │ Ref   Reflectivity           │   one row per product: the short name the
-                  │ Vel   Velocity               │   closed state shows, then the full name,
-                  │ SRV   Storm-Relative Vel.    │   so a row teaches what the abbreviation
-                  │ CC    Correlation Coeff.     │   means instead of hiding it in a tooltip
-                  └──────────────────────────────┘
-
-     ⚠️ IT NO LONGER DRAWS COLOR RAMPS — not in the closed state, not in the rows. It used to be
+     Important: IT NO LONGER DRAWS COLOR RAMPS: not in the closed state, not in the rows. It used to be
      ProductColorRampComboBox, a deliberately COMBINED control: the selector doubled as the legend so a
      160px chip in the bottom bar could be a pane's selector, scale and inspect readout all at once. That
      combination existed because the bar had no room for two controls per pane. The pane notch has room,
-     so the two came apart: ProductColorRamp is the legend, on its own, right beside this — and two ramps
+     so the two came apart: ProductColorRamp is the legend, on its own, right beside this, and two ramps
      a few pixels apart is exactly what un-combining was meant to avoid. Don't put one back here.
 
      Losing the ramps is what let the rows carry the FULL product name. In the combined control the name
@@ -50,8 +44,8 @@
 
         <!-- Rest is fully transparent, so hover carries the whole "this is interactable" cue: the surface
              fills with the SAME hover brush the notch's own pull-tab uses (one hover look across the
-             chrome), a hairline stroke appears — the fill alone is near-invisible on the notch's dark
-             surface — and the content lifts 1px. Pressed keeps fill + stroke but drops the lift, so a click
+             chrome), a hairline stroke appears - the fill alone is near-invisible on the notch's dark
+             surface - and the content lifts 1px. Pressed keeps fill + stroke but drops the lift, so a click
              reads as pushing it back down. Only Disabled mutes the text + chevron. (The stroke costs no
              layout: HoverSurface is an empty backdrop pane, not the content's parent, so its
              BorderThickness can't shift anything.) -->
@@ -123,7 +117,7 @@
         </Grid>
 
         <FlyoutBase.AttachedFlyout>
-            <!-- ⚠️ Windowed popup, or an owned panel window paints over it (see SectionedComboBox). -->
+            <!-- Important: Windowed popup, or an owned panel window paints over it (see SectionedComboBox). -->
             <Flyout x:Name="DropDown" Placement="Bottom" ShouldConstrainToRootBounds="False" Opening="OnDropDownOpening">
                 <Flyout.FlyoutPresenterStyle>
                     <Style TargetType="FlyoutPresenter">
@@ -139,7 +133,7 @@
                     </Style>
                 </Flyout.FlyoutPresenterStyle>
 
-                <!-- ⚠️ The dropdown is NOT matched to the closed control's width any more. It was, so the
+                <!-- Important: The dropdown is NOT matched to the closed control's width any more. It was, so the
                      rows' ramps would line up with the ramp in the closed area; with no ramps on either
                      side there is nothing to line up, and the closed state is now far too narrow to hold a
                      full product name. So the flyout sizes to its own content. -->

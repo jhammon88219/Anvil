@@ -13,7 +13,7 @@ namespace Anvil.Controls.Basemaps
 	{
 		public BasemapSetupWindow(BasemapSetupViewModel viewModel)
 		{
-			ViewModel = viewModel; // ⚠️ before InitializeComponent, or x:Bind silently breaks
+			ViewModel = viewModel; // Important: before InitializeComponent, or x:Bind silently breaks
 			InitializeComponent();
 		}
 

@@ -27,7 +27,7 @@ namespace Anvil.Tests
 				"VCP 212", new[] { 0.5f, 0.9f, 1.3f });
 
 		// A replay over the three keys, armed but not loaded. fetch = the archive's EnsureCachedAsync (instant by default);
-		// progress = its TryGetDownloadProgress (key → bytes, expected), for frames still downloading.
+		// progress = its TryGetDownloadProgress (key -> bytes, expected), for frames still downloading.
 		private static RadarViewModel NewReplay(Func<string, Task<RadarVolume?>>? fetch = null,
 			Func<string, (long Bytes, long Expected)?>? progress = null)
 		{
@@ -63,7 +63,7 @@ namespace Anvil.Tests
 			return radar;
 		}
 
-		// ── The CONTROLS LOCK while the loading screen is up (app note, done 2026-10-04) ──────────────────────────
+		// -- The CONTROLS LOCK while the loading screen is up (app note, done 2026-10-04) --------------------------
 
 		private static async Task WaitFor(Func<bool> condition)
 		{
@@ -115,7 +115,7 @@ namespace Anvil.Tests
 			Assert.False(await load); // cancelled, not finished
 		}
 
-		// ── The loading screen's CELLS (LoopLoadProgressBar): each frame's real state, never a guess ──────────────
+		// -- The loading screen's CELLS (LoopLoadProgressBar): each frame's real state, never a guess --------------
 
 		[Fact]
 		public async Task A_download_cell_fills_with_its_bytes_while_the_volume_streams_in()
@@ -149,8 +149,8 @@ namespace Anvil.Tests
 			radar.SetBuildProgress(2, 3, new[] { true, false, true }, new[] { true, false, true });
 
 			Assert.True(radar.Segments[1].IsMissing);
-			Assert.False(radar.Segments[1].IsReady);   // the gap stays a dim cell …
-			Assert.True(radar.Segments[2].IsReady);    // … and the frame after it lights
+			Assert.False(radar.Segments[1].IsReady);   // the gap stays a dim cell ...
+			Assert.True(radar.Segments[2].IsReady);    // ... and the frame after it lights
 			Assert.True(radar.IsLoopReady);            // the loop is as complete as it will get
 			Assert.Equal(2, radar.MaxReachableFrame);  // and reachable past the gap
 		}
@@ -175,8 +175,8 @@ namespace Anvil.Tests
 			for (var i = 0; i < 3; i++) radar.OnRadarFrameReady(i, hasData: true);
 			radar.SetBuildProgress(1, 3, new[] { true, true, true }, new[] { true, false, true });
 
-			Assert.False(radar.Segments[2].IsReady);   // the scrubber reveals left to right …
-			Assert.Equal(2, radar.LoopGate.Built);      // … the loading screen counts what IS built
+			Assert.False(radar.Segments[2].IsReady);   // the scrubber reveals left to right ...
+			Assert.Equal(2, radar.LoopGate.Built);      // ... the loading screen counts what IS built
 			Assert.Equal(1.0, radar.LoopGate.BuildCells[2]);
 		}
 
@@ -190,8 +190,8 @@ namespace Anvil.Tests
 			for (var i = 0; i < 3; i++) radar.OnRadarFrameReady(i, hasData: true);
 			// The page: frames 1 and 2 have the duo; frame 0 (first paint) has reflectivity only.
 			radar.SetBuildProgress(2, 3, new[] { true, true, true }, new[] { false, true, true });
-			Assert.True(radar.Segments[0].IsReady);       // its CELL is lit (Rule 1) …
-			Assert.Equal(2, radar.LoopGate.Built);        // … but it doesn't count as built
+			Assert.True(radar.Segments[0].IsReady);       // its CELL is lit (Rule 1) ...
+			Assert.Equal(2, radar.LoopGate.Built);        // ... but it doesn't count as built
 			Assert.True(radar.LoopGate.IsShown);          // and the gate still holds
 
 			radar.SetBuildProgress(3, 3, new[] { true, true, true }, new[] { true, true, true });
@@ -200,7 +200,7 @@ namespace Anvil.Tests
 		}
 
 		// The load-time log's window is the one the load ASKED for. The loaded-window readouts are set only after the load
-		// returns, and a load whose frames settle as its backfill ends measured before that — logging the previous load's
+		// returns, and a load whose frames settle as its backfill ends measured before that - logging the previous load's
 		// window (Rainsville 3 h seeding load logged as 2 h, 2026-10-02).
 		[Fact]
 		public async Task A_load_measures_the_window_it_asked_for()

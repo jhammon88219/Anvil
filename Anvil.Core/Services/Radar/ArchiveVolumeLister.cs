@@ -9,11 +9,11 @@ using System.Xml.Linq;
 
 namespace Anvil.Services
 {
-	/// <summary>Lists one site's archive volumes for one UTC day — the raw input to data uptime and the
-	/// scan-pattern sample — and reads one volume's VCP from its first few KB.</summary>
+	/// <summary>Lists one site's archive volumes for one UTC day - the raw input to data uptime and the
+	/// scan-pattern sample - and reads one volume's VCP from its first few KB.</summary>
 	public interface IArchiveVolumeLister
 	{
-		/// <summary>Volume start times, ascending. Throws on a failed listing — the caller must tell "couldn't
+		/// <summary>Volume start times, ascending. Throws on a failed listing - the caller must tell "couldn't
 		/// look" (unknown) from "looked, found nothing" (an empty list = down all day).</summary>
 		Task<IReadOnlyList<DateTimeOffset>> ListVolumeTimesAsync(string siteId, DateOnly utcDay, CancellationToken cancellationToken);
 
@@ -21,7 +21,7 @@ namespace Anvil.Services
 		Task<IReadOnlyList<(DateTimeOffset Time, string Key)>> ListVolumesAsync(string siteId, DateOnly utcDay, CancellationToken cancellationToken);
 
 		/// <summary>The VCP a volume ran, from its metadata record alone (~8 KB range request, no volume
-		/// download). 0 when it can't be read (legacy .gz, a bad prefix) — a failed read, not a pattern.</summary>
+		/// download). 0 when it can't be read (legacy .gz, a bad prefix) - a failed read, not a pattern.</summary>
 		Task<int> ReadVcpAsync(string key, CancellationToken cancellationToken);
 	}
 
@@ -31,20 +31,20 @@ namespace Anvil.Services
 	/// Never a whole-volume download.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ Same key rules as <c>Level2RadarService.KeysForDayAsync</c> — it reuses <c>IsVolumeKey</c> (no _MDM
+	/// Important: Same key rules as <c>Level2RadarService.KeysForDayAsync</c> - it reuses <c>IsVolumeKey</c> (no _MDM
 	/// sidecars) and <c>MinVolumeBytes</c> (a 4 KB aborted scan is not data), so "a volume" means the same
 	/// thing to the uptime strip as to the loop. It does NOT log each degenerate volume the way the loop does:
 	/// a backfill lists hundreds of site-days and would flood the diagnostics run.
-	/// ⚠️ VCP READ: a volume file opens with the 24-byte AR2V header + the METADATA record (control word +
+	/// Important: VCP READ: a volume file opens with the 24-byte AR2V header + the METADATA record (control word +
 	/// bzip2), the same layout as a live S chunk, so it goes through <c>Level2RadarService.DecompressChunk</c>
-	/// and <c>Level2Format.ReadVcpFromMetadata</c> — the loop's own parse, unlisted-VCP gate included. Measured
-	/// 2026-09-26: that record is 2.3–3.9 KB compressed (KTLX/KVNX/KLOT), so an 8 KB prefix holds it; a bigger
+	/// and <c>Level2Format.ReadVcpFromMetadata</c> - the loop's own parse, unlisted-VCP gate included. Measured
+	/// 2026-09-26: that record is 2.3-3.9 KB compressed (KTLX/KVNX/KLOT), so an 8 KB prefix holds it; a bigger
 	/// one costs a second request sized to the record.
 	/// Its own HttpClient so a background sample never queues behind a loop's downloads.
-	/// ⚠️ EVERY await is <c>ConfigureAwait(false)</c>: the XML parse and the bzip2 decompress after each await
+	/// Important: EVERY await is <c>ConfigureAwait(false)</c>: the XML parse and the bzip2 decompress after each await
 	/// would otherwise run on the UI thread (the Atlas history calls from the UI), and a new site's first
 	/// history is ~30 listings + ~720 VCP reads. Profiled 2026-10-01: 10% of the app's CPU, ON the UI thread,
-	/// during a PastCast load started from the Atlas — the pan/zoom lag. Nothing here touches UI state.
+	/// during a PastCast load started from the Atlas - the pan/zoom lag. Nothing here touches UI state.
 	/// </remarks>
 	public sealed class ArchiveVolumeLister : IArchiveVolumeLister
 	{

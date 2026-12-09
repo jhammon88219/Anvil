@@ -15,17 +15,17 @@ namespace Anvil.Services
 {
 	/// <summary>
 	/// NOAA Weather Wire Service Open Interface as a live source: an XMPP client of <c>nwws-oi.weather.gov:5222</c>
-	/// (STARTTLS → SASL PLAIN with the NWS-issued account → bind → join the ONE room <c>nwws@conference.…</c>), every
+	/// (STARTTLS -> SASL PLAIN with the NWS-issued account -> bind -> join the ONE room <c>nwws@conference....</c>), every
 	/// product arriving as a groupchat message whose <c>&lt;x xmlns="nwws-oi"&gt;</c> carries the text and its header.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ HAND-ROLLED, ON PURPOSE: Core's only runtime dependency is SharpCompress, and the slice of XMPP NWWS-OI needs is
-	/// small. ⚠️ The XML is read element by element WITHOUT read-ahead (<see cref="ReadElementAsync"/>) — the
+	/// Important: HAND-ROLLED, ON PURPOSE: Core's only runtime dependency is SharpCompress, and the slice of XMPP NWWS-OI needs is
+	/// small. Important: The XML is read element by element WITHOUT read-ahead (<see cref="ReadElementAsync"/>) - the
 	/// server sends nothing after <c>&lt;proceed/&gt;</c> or a features list until we answer, so a reader that peeked one
 	/// node further would wait forever (why <c>XNode.ReadFromAsync</c> is not used).
-	/// ⚠️ GAPS: each product's <c>id</c> is "&lt;process&gt;.&lt;sequence&gt;"; within one process a skipped sequence is
-	/// a missed product → <see cref="ILiveSourceSink.Gap"/>. Tracking restarts per connection (a reconnect's catch-up
-	/// covers what fell in the drop). ⚠️ One account = one computer (NWS terms), so the room nick is randomised per
+	/// Important: GAPS: each product's <c>id</c> is "&lt;process&gt;.&lt;sequence&gt;"; within one process a skipped sequence is
+	/// a missed product -> <see cref="ILiveSourceSink.Gap"/>. Tracking restarts per connection (a reconnect's catch-up
+	/// covers what fell in the drop). Important: One account = one computer (NWS terms), so the room nick is randomised per
 	/// connection only to dodge a stale nick after a drop.
 	/// Built 2026-10-19 from the protocol docs; SIGN-IN confirmed against the live server 2026-11-18 (after the GetStream fix,
 	/// docs/bugs.md S35). Joining the room and receiving products is the next thing to confirm live.
@@ -79,14 +79,14 @@ namespace Anvil.Services
 					failures++;
 					_logger.LogInformation("NWWS-OI connection failed ({Count}): {Message}", failures, ex.Message);
 					sink.Down("NOAA Weather Wire isn't answering");
-					// 10 s, 20 s, 40 s… capped at 2 min.
+					// 10 s, 20 s, 40 s... capped at 2 min.
 					wait = TimeSpan.FromSeconds(Math.Min(120, 10 * Math.Pow(2, Math.Min(4, failures - 1))));
 				}
 				await Task.Delay(wait, ct).ConfigureAwait(false);
 			}
 		}
 
-		/// <summary>Signs in and straight back out — Settings' "Test connection". Plain-words result, never throws.</summary>
+		/// <summary>Signs in and straight back out - Settings' "Test connection". Plain-words result, never throws.</summary>
 		internal static async Task<string> TestAsync(string user, string password, ILogger logger, CancellationToken ct)
 		{
 			if (string.IsNullOrWhiteSpace(user) || string.IsNullOrEmpty(password)) { return "Enter the user name and password first."; }
@@ -159,8 +159,8 @@ namespace Anvil.Services
 			{
 				_tcp = tcp;
 				_logger = logger;
-				// ⚠️ NOT tcp.GetStream() here: the socket isn't connected yet, and GetStream on an unconnected TcpClient throws
-				// "The operation is not allowed on non-connected sockets" — every sign-in failed before a byte was sent
+				// Important: NOT tcp.GetStream() here: the socket isn't connected yet, and GetStream on an unconnected TcpClient throws
+				// "The operation is not allowed on non-connected sockets" - every sign-in failed before a byte was sent
 				// (docs/bugs.md, first live test 2026-11-18). OpenAsync takes the stream once ConnectAsync has finished.
 				_stream = Stream.Null;
 				_nick = $"{user}-anvil-{Random.Shared.Next(1000, 9999)}";
@@ -175,7 +175,7 @@ namespace Anvil.Services
 					await tcp.ConnectAsync(Host, Port, ct).ConfigureAwait(false);
 					session._stream = tcp.GetStream();
 
-					// 1) Plain stream → STARTTLS.
+					// 1) Plain stream -> STARTTLS.
 					var features = await session.StartStreamAsync(ct).ConfigureAwait(false);
 					if (features.Element(Tls + "starttls") is null) { throw new IOException("the server offered no TLS"); }
 					await session.SendAsync("<starttls xmlns='urn:ietf:params:xml:ns:xmpp-tls'/>", ct).ConfigureAwait(false);
@@ -184,7 +184,7 @@ namespace Anvil.Services
 					await ssl.AuthenticateAsClientAsync(new SslClientAuthenticationOptions { TargetHost = Host }, ct).ConfigureAwait(false);
 					session._stream = ssl;
 
-					// 2) Encrypted stream → SASL PLAIN.
+					// 2) Encrypted stream -> SASL PLAIN.
 					await session.StartStreamAsync(ct).ConfigureAwait(false);
 					var plain = Convert.ToBase64String(Encoding.UTF8.GetBytes($"\0{user}\0{password}"));
 					await session.SendAsync($"<auth xmlns='urn:ietf:params:xml:ns:xmpp-sasl' mechanism='PLAIN'>{plain}</auth>", ct).ConfigureAwait(false);
@@ -192,7 +192,7 @@ namespace Anvil.Services
 					if (answer.Name == Sasl + "failure") { throw new SignInRefusedException(); }
 					if (answer.Name != Sasl + "success") { throw new IOException("unexpected sign-in answer"); }
 
-					// 3) Signed-in stream → bind a resource, open the session.
+					// 3) Signed-in stream -> bind a resource, open the session.
 					await session.StartStreamAsync(ct).ConfigureAwait(false);
 					var resource = SecurityElement.Escape($"anvil-{Random.Shared.Next(1000, 9999)}");
 					await session.SendAsync($"<iq type='set' id='bind1'><bind xmlns='urn:ietf:params:xml:ns:xmpp-bind'><resource>{resource}</resource></bind></iq>", ct).ConfigureAwait(false);
@@ -306,7 +306,7 @@ namespace Anvil.Services
 				return features;
 			}
 
-			// Waits for the answer to OUR iq (other traffic before it is dropped — only pings arrive this early).
+			// Waits for the answer to OUR iq (other traffic before it is dropped - only pings arrive this early).
 			private async Task<XElement> AwaitIqAsync(string id, CancellationToken ct)
 			{
 				while (true)
@@ -332,7 +332,7 @@ namespace Anvil.Services
 				}
 			}
 
-			/// <summary>Builds the element the reader is ON, stopping AT its end tag — never reading past it.</summary>
+			/// <summary>Builds the element the reader is ON, stopping AT its end tag - never reading past it.</summary>
 			internal static async Task<XElement> ReadElementAsync(XmlReader r)
 			{
 				var root = Start(r);
@@ -414,7 +414,7 @@ namespace Anvil.Services
 
 	internal static class NwwsXmlExtensions
 	{
-		/// <summary>The first child's local name ("conflict", "system-shutdown"…) — a stream error's reason.</summary>
+		/// <summary>The first child's local name ("conflict", "system-shutdown"...) - a stream error's reason.</summary>
 		public static string FirstOrDefaultName(this System.Collections.Generic.IEnumerable<XElement> elements)
 		{
 			foreach (var e in elements) { return e.Name.LocalName; }

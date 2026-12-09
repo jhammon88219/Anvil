@@ -23,7 +23,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void Mean_is_a_vector_average_and_heads_toward_where_the_storms_go()
 		{
-			// Two cells from the west and two from the south, all 20 kt → toward the NE at 20/√2.
+			// Two cells from the west and two from the south, all 20 kt -> toward the NE at 20/sqrt2.
 			var scans = new List<StormCellScan>
 			{
 				Scan(0, Cell("A0", 270, 20), Cell("B0", 180, 20)),
@@ -42,8 +42,8 @@ namespace Anvil.Tests
 		[Fact]
 		public void Directions_either_side_of_north_average_to_south_not_north()
 		{
-			// From 10° and from 350° = moving toward 190° and 170° → toward 180°. A plain average of the
-			// FROM angles (180) turned around would say toward 0° — the storms' exact opposite.
+			// From 10 deg and from 350 deg = moving toward 190 deg and 170 deg -> toward 180 deg. A plain average of the
+			// FROM angles (180) turned around would say toward 0 deg - the storms' exact opposite.
 			var scans = new List<StormCellScan> { Scan(0, Cell("A0", 10, 30), Cell("B0", 350, 30), Cell("C0", 10, 30), Cell("D0", 350, 30)) };
 
 			var m = TrackedCellMotion.Mean(scans, T0, T0);
@@ -55,7 +55,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void Too_few_moving_sightings_is_no_answer_and_new_cells_do_not_count()
 		{
-			// Two moving sightings plus two first detections (speed 0, no motion yet) → below the minimum.
+			// Two moving sightings plus two first detections (speed 0, no motion yet) -> below the minimum.
 			var scans = new List<StormCellScan> { Scan(0, Cell("A0", 270, 20), Cell("B0", 270, 20), Cell("C0", 0, 0), Cell("D0", 0, 0)) };
 
 			Assert.Equal(3, TrackedCellMotion.MinSightings);
@@ -83,7 +83,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void Real_Moore_rows_give_the_tracked_northeast_motion()
 		{
-			// IEM nexrad_storm_attrs, KTLX 2013-05-20 19:51–20:08Z (the StormCellTracksTests rows).
+			// IEM nexrad_storm_attrs, KTLX 2013-05-20 19:51-20:08Z (the StormCellTracksTests rows).
 			const string csv = """
 				VALID,STORM_ID,NEXRAD,AZIMUTH,RANGE,TVS,MESO,POSH,POH,MAX_SIZE,VIL,MAX_DBZ,MAZ_DBZ_H,TOP,DRCT,SKNT,LAT,LON
 				201305201951,M0,TLX,270,17,NONE,7,70,80,1.5,30,63,22.4,22.4,246,21,35.32,-97.4538098657

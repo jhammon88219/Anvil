@@ -20,7 +20,7 @@ namespace Anvil.Dialogs
 		}
 
 		/// <summary>Show it over <paramref name="anchor"/>'s window; true = the caution key (<paramref name="action"/>,
-		/// "Reset" unless a caller names its own — Weather Wire's "Forget").</summary>
+		/// "Reset" unless a caller names its own - Weather Wire's "Forget").</summary>
 		public static async Task<bool> ConfirmAsync(UIElement anchor, string title, string body, string action = "Reset")
 		{
 			var dialog = new ConfirmResetDialog(title, body, action) { XamlRoot = anchor.XamlRoot };

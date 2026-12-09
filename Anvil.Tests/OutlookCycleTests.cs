@@ -23,7 +23,7 @@ namespace Anvil.Tests
 		public void Table_MatchesIemsCycles()
 		{
 			Assert.Equal(new[] { 6, 13, 16, 20, 1 }, SpcIssuanceCycles.For(1));
-			Assert.Equal(new[] { 7, 17 }, SpcIssuanceCycles.For(2));   // 07, NOT 06 — IEM has no Day 2 06
+			Assert.Equal(new[] { 7, 17 }, SpcIssuanceCycles.For(2));   // 07, NOT 06 - IEM has no Day 2 06
 			Assert.Equal(new[] { 8, 20 }, SpcIssuanceCycles.For(3));
 			Assert.Empty(SpcIssuanceCycles.For(4));
 			Assert.Equal("1630Z", SpcIssuanceCycles.Label(16));
@@ -43,15 +43,15 @@ namespace Anvil.Tests
 		[Fact]
 		public void PastAuto_PutsTheIssuanceInEffectFirst()
 		{
-			// 17:00Z → the 1630Z is in effect; the rest follow latest-first.
+			// 17:00Z -> the 1630Z is in effect; the rest follow latest-first.
 			Assert.Equal(new[] { 16, 1, 20, 13, 6 }, PastOutlookViewModel.OrderedAutoCycles(1, Z(2026, 9, 20, 17)));
-			// 12:30Z, before the 13Z: the 06Z (issued that morning) — the old table put it a DAY late.
+			// 12:30Z, before the 13Z: the 06Z (issued that morning) - the old table put it a DAY late.
 			Assert.Equal(6, PastOutlookViewModel.OrderedAutoCycles(1, Z(2026, 9, 20, 12, 30))[0]);
 			// Day 2: every issuance precedes the valid day, so the last one leads.
 			Assert.Equal(new[] { 17, 7 }, PastOutlookViewModel.OrderedAutoCycles(2, Z(2026, 9, 20, 18)));
 		}
 
-		// ── ForeCast ──
+		// -- ForeCast --
 
 		private sealed class Rig
 		{
@@ -87,7 +87,7 @@ namespace Anvil.Tests
 		[Fact]
 		public async Task ForeCast_LatestByDefault_AnEarlierIssuanceIsFetchedAndHeld_LatestGoesBack()
 		{
-			// Today's Day 1: valid yesterday-12Z-ish → expires 12Z tomorrow, so its 06Z/13Z are already out.
+			// Today's Day 1: valid yesterday-12Z-ish -> expires 12Z tomorrow, so its 06Z/13Z are already out.
 			var validDay = SpcIssuanceCycles.ConvectiveDay(DateTimeOffset.UtcNow.AddHours(-12));
 			var rig = new Rig(new DateTimeOffset(validDay.AddDays(1).ToDateTime(new TimeOnly(12, 0)), TimeSpan.Zero));
 			var vm = rig.Vm;

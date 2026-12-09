@@ -13,15 +13,15 @@ namespace Anvil.Tests
 {
 	/// <summary>
 	/// ForeCast's Short Range section: the byte encoding the page draws from (<see cref="ModelFieldEncoding"/>), the frame
-	/// and mesh files (<see cref="ModelFieldFrames"/>), the activity row + summary, and MapViewModel's NowCast ⇄ MODEL rule.
+	/// and mesh files (<see cref="ModelFieldFrames"/>), the activity row + summary, and MapViewModel's NowCast <-> MODEL rule.
 	/// </summary>
 	public class ShortRangeTests
 	{
-		// ── Encoding (mirrored in model-field.js: value = (code − offset) / scale) ──
+		// -- Encoding (mirrored in model-field.js: value = (code - offset) / scale) --
 
 		[Theory]
 		[InlineData(9.9f, 0)]     // under radar's MIN_DBZ: not drawn
-		[InlineData(10f, 86)]     // 10 × 2 + 66
+		[InlineData(10f, 86)]     // 10 x 2 + 66
 		[InlineData(-32f, 0)]
 		[InlineData(62.625f, 191)]
 		[InlineData(500f, 255)]   // clamped
@@ -39,7 +39,7 @@ namespace Anvil.Tests
 			Assert.Equal(76.0, ModelFieldEncoding.UpdraftHelicity.ValueOf(ModelFieldEncoding.UpdraftHelicity.Code(75.6f)));
 		}
 
-		// ── Frames + mesh ──
+		// -- Frames + mesh --
 
 		[Fact]
 		public void A_frame_is_gzipped_codes_in_grid_order()
@@ -83,7 +83,7 @@ namespace Anvil.Tests
 			Assert.Equal("uh", uh.RootElement.GetProperty("ramp").GetString());
 		}
 
-		// ── Card + activity words ──
+		// -- Card + activity words --
 
 		// A 15-minute product always shows minutes, so the text never changes length as the playhead ticks.
 		[Theory]
@@ -118,7 +118,7 @@ namespace Anvil.Tests
 			Assert.Equal("Outlooks starting", activity.Summary);
 		}
 
-		// ── The console's frames (ModelPlaybackViewModel) ──
+		// -- The console's frames (ModelPlaybackViewModel) --
 
 		private static HrrrRunStatus Run(int hour, int landedTo) => new(
 			new DateTimeOffset(2026, 10, 21, hour, 0, 0, TimeSpan.Zero), HrrrFields.LastHourOf(new DateTimeOffset(2026, 10, 21, hour, 0, 0, TimeSpan.Zero)),
@@ -156,7 +156,7 @@ namespace Anvil.Tests
 		{
 			var leads = new[] { 0, 15, 30, 45, 60 };
 			Assert.Equal(2, ModelPlaybackViewModel.NearestIndex(leads, 29));
-			Assert.Equal(4, ModelPlaybackViewModel.NearestIndex(leads, 500)); // past the end → the last
+			Assert.Equal(4, ModelPlaybackViewModel.NearestIndex(leads, 500)); // past the end -> the last
 			Assert.Equal(0, ModelPlaybackViewModel.NearestIndex(leads, -30));
 		}
 
@@ -181,7 +181,7 @@ namespace Anvil.Tests
 			Assert.Equal($"now · {day}", ModelPlaybackViewModel.WhenWords(TimeSpan.FromSeconds(20), valid));
 		}
 
-		// ── NowCast ⇄ MODEL (MapViewModel) ──
+		// -- NowCast <-> MODEL (MapViewModel) --
 
 		private static T N<T>() where T : class => TemporalPanePersistenceTests.Null<T>.Create();
 
@@ -262,7 +262,7 @@ namespace Anvil.Tests
 			Assert.DoesNotContain(vm.ShortRange.Status, vm.ForeCastActivity.Feeds);
 		}
 
-		// ── Latest waits for f18 ──
+		// -- Latest waits for f18 --
 
 		[Fact]
 		public void Latest_waits_for_the_newest_runs_f00_to_f18()
@@ -293,7 +293,7 @@ namespace Anvil.Tests
 			Assert.DoesNotContain(settled, l => l.Contains("arriving", StringComparison.Ordinal));
 		}
 
-		// ── Compare with radar ──
+		// -- Compare with radar --
 
 		private static ModelPlaybackViewModel LoadedPlayback(HrrrRunStatus run)
 		{
@@ -307,10 +307,10 @@ namespace Anvil.Tests
 		{
 			var run = Run(15, 18);
 			var p = LoadedPlayback(run);
-			p.Follow(run.RunUtc.AddMinutes(178)); // radar at 17:58 → the 18:00 frame (f03:00)
+			p.Follow(run.RunUtc.AddMinutes(178)); // radar at 17:58 -> the 18:00 frame (f03:00)
 			Assert.Equal(12, (int)p.CurrentFrameIndex);
 			Assert.False(p.IsBeforeRun);
-			p.Follow(run.RunUtc.AddMinutes(172)); // 17:52 → 17:45 (f02:45)
+			p.Follow(run.RunUtc.AddMinutes(172)); // 17:52 -> 17:45 (f02:45)
 			Assert.Equal(11, (int)p.CurrentFrameIndex);
 		}
 
@@ -350,7 +350,7 @@ namespace Anvil.Tests
 			Assert.Equal(PaneLayout.TwoAcross, vm.Radar.PaneLayout);
 			Assert.False(vm.ShortRange.IsModelConsoleShown);             // radar's console sets the time
 
-			vm.ShortRange.IsComparing = false;                           // the model alone again: NowCast ⇄ MODEL applies
+			vm.ShortRange.IsComparing = false;                           // the model alone again: NowCast <-> MODEL applies
 			Assert.False(vm.IsNowCast);
 			Assert.Equal(PaneLayout.Single, vm.Radar.PaneLayout);        // the layout before compare is back
 			Assert.True(vm.ShortRange.IsModelConsoleShown);

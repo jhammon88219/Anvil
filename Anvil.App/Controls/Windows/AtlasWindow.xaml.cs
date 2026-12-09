@@ -8,8 +8,8 @@ using Anvil.ViewModels;
 namespace Anvil.Controls.Windows
 {
 	/// <summary>
-	/// The Anvil Atlas — everything you can point the radar at: a title band, then two tabs, Radar sites (a
-	/// searchable master–detail browser over the radar network, this file) and Past events
+	/// The Anvil Atlas - everything you can point the radar at: a title band, then two tabs, Radar sites (a
+	/// searchable master-detail browser over the radar network, this file) and Past events
 	/// (<see cref="Composites.PastEventsAtlasTab"/>). Bound to the coordinator <see cref="MapViewModel"/> (like
 	/// <see cref="SettingsWindow"/>): its visibility follows <see cref="MapViewModel.IsAtlasOpen"/>, its tab
 	/// <see cref="MapViewModel.AtlasTabIndex"/>, and it reaches into <see cref="MapViewModel.RadarAtlas"/> for the
@@ -21,15 +21,15 @@ namespace Anvil.Controls.Windows
 		{
 			InitializeComponent();
 			// A page change (a rail click, or the top bar's Atlas menu moving AtlasTabIndex) moves the join. The strip re-lights
-			// its row through its own binding — measure after it has.
+			// its row through its own binding - measure after it has.
 			AtlasRail.RegisterPropertyChangedCallback(Primitives.TabStrip.SelectedIndexProperty,
 				(_, _) => DispatcherQueue.TryEnqueue(UpdateRailJoin));
 		}
 
-		// ── THE RAIL JOIN (Settings' frame, 2026-11-19): the body outline reaches out round the selected rail entry ──────────
+		// -- THE RAIL JOIN (Settings' frame, 2026-11-19): the body outline reaches out round the selected rail entry ----------
 		// WHY CODE: the join's box is the entry's MEASURED position (computed geometry); the shapes are declared in
 		// PlateOutline.xaml. Re-measured when the selection, the rail's layout or the body's size changes. (No rail scroller
-		// here — two entries never scroll.)
+		// here - two entries never scroll.)
 		private void OnRailJoinMoved(object sender, object e) => UpdateRailJoin();
 
 		private void UpdateRailJoin()
@@ -44,7 +44,7 @@ namespace Anvil.Controls.Windows
 			}
 		}
 
-		// The strip's content, in AtlasTabIndex order. ⚠️ E81C (History) is an UNVERIFIED codepoint — check it
+		// The strip's content, in AtlasTabIndex order. Important: E81C (History) is an UNVERIFIED codepoint - check it
 		// renders; EC05 is the Atlas key's own glyph.
 		public System.Collections.ObjectModel.ObservableCollection<Primitives.TabEntry> Tabs { get; } = new()
 		{
@@ -57,7 +57,7 @@ namespace Anvil.Controls.Windows
 
 		public string Count(int n) => n.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-		/// <summary>"SCAN MODE · CLEAR-AIR" — the scan tile's label keeps the regime the old card spelled out.</summary>
+		/// <summary>"SCAN MODE, CLEAR-AIR" - the scan tile's label keeps the regime the old card spelled out.</summary>
 		public static string ScanModeLabel(string regime) =>
 			string.IsNullOrEmpty(regime) || regime == "Scan pattern" ? "SCAN MODE" : $"SCAN MODE · {regime.ToUpperInvariant()}";
 
@@ -71,9 +71,9 @@ namespace Anvil.Controls.Windows
 		public static readonly DependencyProperty ViewModelProperty =
 			DependencyProperty.Register(nameof(ViewModel), typeof(MapViewModel), typeof(AtlasWindow), new PropertyMetadata(null, OnViewModelChanged));
 
-		// The grouped list's CollectionViewSource can't x:Bind, so its Source is handed over here. ⚠️ This
+		// The grouped list's CollectionViewSource can't x:Bind, so its Source is handed over here. Important: This
 		// metadata callback runs before x:Bind's own DP listener, so the sections exist by the time the
-		// SelectedItem binding pushes the map-synced site — otherwise the ListView would null it out.
+		// SelectedItem binding pushes the map-synced site - otherwise the ListView would null it out.
 		private static void OnViewModelChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
 		{
 			var window = (AtlasWindow)d;
@@ -82,7 +82,7 @@ namespace Anvil.Controls.Windows
 		}
 
 		// Favorite / home presentation. STATIC so the row template (x:DataType RadarSiteRow) can call them too.
-		// E734 FavoriteStar / E735 FavoriteStarFill — ⚠️ unverified codepoints, check on first run.
+		// E734 FavoriteStar / E735 FavoriteStarFill - Important: unverified codepoints, check on first run.
 		public static string StarGlyph(bool favorite) => favorite ? "" : "";
 		public static string FavoriteToolTip(bool favorite) => favorite ? "Remove from favorites" : "Add to favorites";
 		public static string HomeLabel(bool isHome) => isHome ? "Home site" : "Set as home";
@@ -92,20 +92,20 @@ namespace Anvil.Controls.Windows
 		public static Visibility ShowIf(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
 
 		// The row's network bar (the map key's right zone): its data fill, and which of the three glyphs shows.
-		// ⚠️ name must be a RadarSiteClass member name ('Operational' / 'Tdwr' / 'Research').
+		// Important: name must be a RadarSiteClass member name ('Operational' / 'Tdwr' / 'Research').
 		public static Microsoft.UI.Xaml.Media.Brush NetworkBrush(Anvil.Models.RadarSiteClass siteClass) =>
 			SiteNetworkToBrushConverter.For(siteClass);
 		public static Visibility ClassVisible(Anvil.Models.RadarSiteClass siteClass, string name) =>
 			siteClass.ToString() == name ? Visibility.Visible : Visibility.Collapsed;
 
-		// x:Bind helpers (bool → Visibility) — no value-converter lookup needed on a UserControl.
+		// x:Bind helpers (bool -> Visibility) - no value-converter lookup needed on a UserControl.
 		public Visibility VisibleWhen(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
 		public Visibility CollapsedWhen(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
 		public Visibility VisibleWhenText(string value) => string.IsNullOrEmpty(value) ? Visibility.Collapsed : Visibility.Visible;
 		public Visibility VisibleWhenBoth(bool a, bool b) => a && b ? Visibility.Visible : Visibility.Collapsed;
 
-		// The NWS STATUS section's radar-state dot: the RADAR's own report, not availability. ⚠️ LITERAL data
-		// colours — the same green / amber / red / grey as AgeBrush and the status square.
+		// The NWS STATUS section's radar-state dot: the RADAR's own report, not availability. Important: LITERAL data
+		// colours - the same green / amber / red / grey as AgeBrush and the status square.
 		public static Microsoft.UI.Xaml.Media.Brush NwsLevelBrush(RadarNwsLevel level) => level switch
 		{
 			RadarNwsLevel.Ok => new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(0xFF, 0x3F, 0xB9, 0x50)),
@@ -117,8 +117,8 @@ namespace Anvil.Controls.Windows
 		// E70D ChevronDown (folded) / E70E ChevronUp (unfolded).
 		public static string ExpandGlyph(bool expanded) => expanded ? "" : "";
 
-		// ── History sections (RadarSiteHistoryViewModel) ──
-		// ⚠️ LITERAL data colours, the same green / amber / red / grey as NwsLevelBrush and AgeBrush.
+		// -- History sections (RadarSiteHistoryViewModel) --
+		// Important: LITERAL data colours, the same green / amber / red / grey as NwsLevelBrush and AgeBrush.
 		private static Microsoft.UI.Xaml.Media.SolidColorBrush Literal(byte r, byte g, byte b) =>
 			new(Microsoft.UI.ColorHelper.FromArgb(0xFF, r, g, b));
 
@@ -153,7 +153,7 @@ namespace Anvil.Controls.Windows
 
 		// The age tile's colour, ramped by the newest scan's age: green while current, amber past the
 		// glossary's RecentKnee, red past RadarSiteStatus.Staleness (where the site reads offline), grey with
-		// no scan at all. ⚠️ LITERAL data colours — the same three the status square and the map key use, and
+		// no scan at all. Important: LITERAL data colours - the same three the status square and the map key use, and
 		// the same knees the hint's words name, so the colour and the sentence can't disagree.
 		public static Microsoft.UI.Xaml.Media.Brush AgeBrush(double? minutes)
 		{
@@ -172,7 +172,7 @@ namespace Anvil.Controls.Windows
 			return new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(0xFF, 0xF8, 0x51, 0x49));
 		}
 
-		// The selection follows the map's radar site, which can be far down the list — keep it on screen,
+		// The selection follows the map's radar site, which can be far down the list - keep it on screen,
 		// both when the window opens onto it and when a marker click moves it while open.
 		private void OnSiteListLoaded(object sender, RoutedEventArgs e) => ScrollToSelection((ListView)sender);
 		private void OnSiteListSelectionChanged(object sender, SelectionChangedEventArgs e) => ScrollToSelection((ListView)sender);
@@ -185,7 +185,7 @@ namespace Anvil.Controls.Windows
 			}
 		}
 
-		// A chip's ✕ — clears the whole filter group the chip stands for. The chip is the Button's
+		// A chip's x - clears the whole filter group the chip stands for. The chip is the Button's
 		// DataContext (the item template's), exactly like the row star below.
 		private void OnChipClearClick(object sender, RoutedEventArgs e)
 		{
@@ -195,7 +195,7 @@ namespace Anvil.Controls.Windows
 			}
 		}
 
-		// "Clear all" — the filters, NOT the sort (see RadarAtlasViewModel.ClearAllFilters).
+		// "Clear all" - the filters, NOT the sort (see RadarAtlasViewModel.ClearAllFilters).
 		private void OnClearFiltersClick(object sender, RoutedEventArgs e) =>
 			ViewModel?.RadarAtlas.ClearAllFilters();
 
@@ -224,8 +224,8 @@ namespace Anvil.Controls.Windows
 			}
 		}
 
-		// "Your use" Clear — confirm first (the dialog says how much goes), then clear one site or all of them.
-		// ⚠️ XamlRoot is THIS control's: the Atlas is its own OS window, so the dialog must open over it.
+		// "Your use" Clear - confirm first (the dialog says how much goes), then clear one site or all of them.
+		// Important: XamlRoot is THIS control's: the Atlas is its own OS window, so the dialog must open over it.
 		private async void OnClearUsageClick(object sender, RoutedEventArgs e)
 		{
 			if (ViewModel?.RadarAtlas is not { } atlas)
@@ -244,7 +244,7 @@ namespace Anvil.Controls.Windows
 			}
 		}
 
-		// NWS STATUS → Re-check: one check for every site; the VM enforces the 5-min cooldown (the button's
+		// NWS STATUS -> Re-check: one check for every site; the VM enforces the 5-min cooldown (the button's
 		// IsEnabled mirrors it, but a click racing the tick still lands on the VM's guard).
 		private void OnNwsRecheckClick(object sender, RoutedEventArgs e) =>
 			_ = ViewModel?.RadarAtlas.NwsStatus.CheckAsync();

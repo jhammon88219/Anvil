@@ -34,7 +34,7 @@ namespace Anvil.Controls.Primitives
 			DependencyProperty.Register(nameof(ItemsSource), typeof(IEnumerable), typeof(ColorSwatchPicker),
 				new PropertyMetadata(null, (d, _) => ((ColorSwatchPicker)d).Rebuild()));
 
-		/// <summary>A name per swatch, parallel to <see cref="ItemsSource"/> — the tooltip and the accessible name.</summary>
+		/// <summary>A name per swatch, parallel to <see cref="ItemsSource"/> - the tooltip and the accessible name.</summary>
 		public IEnumerable? ToolTips
 		{
 			get => (IEnumerable?)GetValue(ToolTipsProperty);
@@ -137,7 +137,7 @@ namespace Anvil.Controls.Primitives
 		{
 			if (_syncingPicker)
 			{
-				return; // our own seeding on open — not a choice
+				return; // our own seeding on open - not a choice
 			}
 			var c = e.NewColor;
 			CustomHex = string.Create(CultureInfo.InvariantCulture, $"#{c.R:X2}{c.G:X2}{c.B:X2}");
@@ -163,7 +163,7 @@ namespace Anvil.Controls.Primitives
 			}
 		}
 
-		// "#RRGGBB" → an opaque brush; anything else (including "") → null, the default swatch's face.
+		// "#RRGGBB" -> an opaque brush; anything else (including "") -> null, the default swatch's face.
 		private static SolidColorBrush? TryParse(string hex)
 		{
 			if (hex.Length != 7 || hex[0] != '#'
@@ -197,7 +197,7 @@ namespace Anvil.Controls.Primitives
 			Name = name;
 		}
 
-		/// <summary>The chip's colour — a literal data brush, never a theme one. Null = the default chip.</summary>
+		/// <summary>The chip's colour - a literal data brush, never a theme one. Null = the default chip.</summary>
 		public SolidColorBrush? Fill { get; }
 		/// <summary>"A" on the default chip, nothing on a coloured one.</summary>
 		public string Face => Fill is null ? "A" : string.Empty;
@@ -205,7 +205,7 @@ namespace Anvil.Controls.Primitives
 		/// <summary>The tooltip: the name, or none at all when there is no name.</summary>
 		public object? ToolTip => Name.Length > 0 ? Name : null;
 
-		/// <summary>Two-way with the swatch's IsChecked — see the XAML template for why two-way.</summary>
+		/// <summary>Two-way with the swatch's IsChecked - see the XAML template for why two-way.</summary>
 		public bool IsSelected
 		{
 			get => _isSelected;

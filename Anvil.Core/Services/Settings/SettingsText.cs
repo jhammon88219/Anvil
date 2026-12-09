@@ -5,10 +5,10 @@ using System.Linq;
 namespace Anvil.Services
 {
 	/// <summary>
-	/// One Settings row's words: its <see cref="Title"/> (the About caption — a checkbox row has no label, so the title is the
+	/// One Settings row's words: its <see cref="Title"/> (the About caption - a checkbox row has no label, so the title is the
 	/// box's own text), its short <see cref="Hint"/>, the hint while the row is greyed (<see cref="HintOff"/>), a hint per choice
 	/// for rows whose hint follows the pick (<see cref="Choices"/>), and the long <see cref="About"/> shown in the page header's
-	/// About box when the row is selected — or, for a row whose About follows the pick, one per choice (<see cref="ChoiceAbouts"/>).
+	/// About box when the row is selected - or, for a row whose About follows the pick, one per choice (<see cref="ChoiceAbouts"/>).
 	/// </summary>
 	public sealed record SettingsTextEntry(
 		string Key,
@@ -20,7 +20,7 @@ namespace Anvil.Services
 		IReadOnlyList<string>? ChoiceAbouts = null);
 
 	/// <summary>
-	/// EVERY word a Settings row shows beyond its label and control — the hints and the About texts — in ONE place, so the
+	/// EVERY word a Settings row shows beyond its label and control - the hints and the About texts - in ONE place, so the
 	/// wording can be read, edited and checked together (the rules: docs/ui-patterns.md "Hints"; checked by SettingsTextTests).
 	/// A row names its entry by <c>AboutKey</c> (Primitives/SettingsConsoleRow); a hint that follows state is picked in the
 	/// console's code-behind or its view model, but its WORDS still come from here (<see cref="Choices"/>, <see cref="HintOff"/>).
@@ -28,7 +28,7 @@ namespace Anvil.Services
 	/// </summary>
 	public static class SettingsText
 	{
-		/// <summary>The About box holds 3 lines; written to fit, a text stays under this (a longer one trims with "…").</summary>
+		/// <summary>The About box holds 3 lines; written to fit, a text stays under this (a longer one trims with "...").</summary>
 		public const int AboutMaxLength = 280;
 
 		/// <summary>A hint is one short line.</summary>
@@ -40,7 +40,7 @@ namespace Anvil.Services
 
 		private static readonly SettingsTextEntry[] Entries =
 		{
-			// ── General → Startup ──
+			// -- General -> Startup --
 			new("startup.resume", "Pick up where I left off",
 				"Anvil reopens with the modes and panes you had when you closed it. PastCast comes back ready to load, not loaded. On the very first run nothing is on.",
 				Hint: "Opens Anvil in the state you closed it"),
@@ -60,7 +60,7 @@ namespace Anvil.Services
 				"Opens the map setup window before Anvil while it has no map to draw, so you can download one or add a map key. The setup window's own \"Stop showing this at launch\" is this same setting.",
 				Hint: "While Anvil has no map set"),
 
-			// ── General → Units ──
+			// -- General -> Units --
 			new("units.set", "Unit set",
 				"US, Metric and Forecaster each fix every unit below at once and lock the pickers. Custom unlocks them and remembers your own picks, so you can switch to a preset and back without losing them.",
 				Hint: "Use Anvil's presets or choose Custom"),
@@ -89,12 +89,12 @@ namespace Anvil.Services
 				"How latitude and longitude read in the cursor readout and anywhere else Anvil shows a place as numbers.",
 				Hint: null),
 
-			// ── General → Window ──
+			// -- General -> Window --
 			new("window.monitors", "Monitors",
 				"Anvil is built for one monitor today: every panel window opens and follows the main window on the same screen. A multi-monitor mode is planned once it can be built and tested on a second screen.",
 				Hint: "Not implemented yet"),
 
-			// ── Appearance → Theme ──
+			// -- Appearance -> Theme --
 			new("theme.theme", "Theme",
 				"A theme is the app's colors and its matching basemap, chosen together so they read as one look. System follows Windows: when Windows switches between light and dark, Anvil switches between Anvil Light and Dark at once. Picking a theme also ends any Basemap override below.",
 				Hint: "Sets the app theme and map colors together"),
@@ -109,7 +109,7 @@ namespace Anvil.Services
 				"With a backdrop on, how much of the theme's water color covers it in the oceans and lakes. 0% shows only the backdrop, 100% is solid water. The map follows the slider as you drag.",
 				Hint: "How much water color covers the backdrop"),
 
-			// ── Appearance → Edges ──
+			// -- Appearance -> Edges --
 			new("edges.pattern", "Pattern",
 				"Hatch draws crossing lines where the chrome meets the map; Dots draws a dithered screen of round dots instead. Every other Edges setting applies to both.",
 				Hint: "Crossing lines or a dot screen"),
@@ -135,7 +135,7 @@ namespace Anvil.Services
 				"Also draws the band along the map side of each open temporal pane, not just beside the map tools rail.",
 				Hint: "Where an open pane meets the map"),
 
-			// ── Radar → Live polling ──
+			// -- Radar -> Live polling --
 			new("poll.check", "Check",
 				"How NowCast checks for a new radar scan. Regime-aware times each check from the radar's own scan plan, so a new scan is caught soon after it's due. Fixed time checks on a steady timer instead.",
 				Choices: new[] { "On the radar's own scan plan", "On a steady timer" }),
@@ -143,7 +143,7 @@ namespace Anvil.Services
 				"How long Fixed time waits between checks. Shorter catches a new scan sooner but asks the server more often. Regime-aware doesn't use it.",
 				Hint: "Seconds between checks for a new scan", HintOff: "Only with Fixed time"),
 
-			// ── Radar → Memory ──
+			// -- Radar -> Memory --
 			new("memory.ram", "This PC",
 				"The memory installed in this computer. The slider below is a share of it.",
 				Hint: null),
@@ -151,7 +151,7 @@ namespace Anvil.Services
 				"How much memory a PastCast loop may hold. It sets the longest loop at each Load; the counts are worst case, with every pane a different product. NowCast loops always fit.",
 				Hint: null),
 
-			// ── Radar → Site keys ──
+			// -- Radar -> Site keys --
 			new("sites.hideOthers", "Hide the other sites while one is loaded",
 				"While a radar is loaded, the other site keys on the map hide so they don't cover the radar. Click the loaded site's key again to unload it and bring them back.",
 				Hint: "Click the loaded site again to unload it"),
@@ -162,7 +162,7 @@ namespace Anvil.Services
 				"Experimental. A 230 km ring follows the cursor and only the site keys inside it show, plus the loaded site, so a crowded map stays clear until you point at it.",
 				Hint: "Experimental · a 230 km ring follows the cursor"),
 
-			// ── Radar → Scrubber ──
+			// -- Radar -> Scrubber --
 			new("scrubber.style", "Style",
 				"How the radar console draws the loop's frames: Classic cells, a Dot matrix or a Hatch. Each fills in as frames arrive; Hatch has its own look settings below.",
 				Hint: "How the console draws the loop's frames"),
@@ -170,7 +170,7 @@ namespace Anvil.Services
 				"The console's own scrubber in the style you picked. It shows the loop on the map, or a sample loop until one loads.",
 				Choices: new[] { "The loop on the map", "A sample loop until one loads" }),
 
-			// ── Radar → Hatch scrubber ──
+			// -- Radar -> Hatch scrubber --
 			new("hatch.color", "Line color",
 				"The hatch scrubber's line color. A follows your Windows accent color; the swatches and + pick a fixed color.",
 				Hint: "A = your Windows accent color", HintOff: "Only with the Hatch style"),
@@ -184,7 +184,7 @@ namespace Anvil.Services
 				"How strongly the hatch scrubber's lines show. The current frame is always drawn bolder.",
 				Hint: null),
 
-			// ── Rings & Ruler → Rings ──
+			// -- Rings & Ruler -> Rings --
 			new("rings.site", "Site ring",
 				"A plain ring at the edge of the radar's data, around every loaded site. It shows even with the map tools Rings key off, and gives way to the styled Reflectivity reach ring while that one is drawn.",
 				Hint: "Shown even with the Rings key off"),
@@ -201,7 +201,7 @@ namespace Anvil.Services
 				"How far apart the distance rings are, in your distance unit. Auto picks a step that suits the radar's reach.",
 				Hint: "Auto suits the radar's reach", HintOff: "Turn on Distance rings first"),
 
-			// ── Rings & Ruler → each ring's look card ──
+			// -- Rings & Ruler -> each ring's look card --
 			new("ring.color", "Color",
 				"This ring's color. A is the default for this ring; the swatches and + pick a fixed color.",
 				Hint: null),
@@ -221,7 +221,7 @@ namespace Anvil.Services
 				"The ring's line pattern: solid or one of the dash patterns.",
 				Hint: null),
 
-			// ── Rings & Ruler → Distance labels ──
+			// -- Rings & Ruler -> Distance labels --
 			new("labels.color", "Color",
 				"The distance labels' text color. A follows the distance rings' color.",
 				Hint: "A = the distance rings' color", HintOff: "Turn on Distance rings first"),
@@ -259,7 +259,7 @@ namespace Anvil.Services
 				"The knob on the outer ring that moves every label when you drag it. Hide it once the labels are where you want them.",
 				Hint: "Hide it once the labels are placed"),
 
-			// ── Rings & Ruler → Ruler ──
+			// -- Rings & Ruler -> Ruler --
 			new("ruler.from", "Ruler from",
 				"Where the range ruler measures from: the radar site, or your location as a ray out to the ring. Until you place a location, it measures from the site.",
 				Hint: "The site until a location is placed"),
@@ -267,10 +267,10 @@ namespace Anvil.Services
 				"The size of the ruler's knob and the distance labels' knob, which are drawn alike.",
 				Hint: "Sizes the ruler and label knobs"),
 
-			// ── Live Data → Source ──
+			// -- Live Data -> Source --
 			new("live.source", "Updates from",
 				"Where live updates come from. A new product only wakes its layer, which then fetches its own data. NOAA Weather Wire replaces the IEM feed; Polling only checks each layer on its timer.",
-				// ⚠️ TIMINGS: IEM's 15–20 s is MEASURED (docs/live-data.md); Weather Wire's is not yet — say a number only once
+				// Important: TIMINGS: IEM's 15-20 s is MEASURED (docs/live-data.md); Weather Wire's is not yet - say a number only once
 				// the lag check has run. (The old text had them backwards: IEM is downstream of the NWS's own wire.)
 				Choices: new[]
 				{
@@ -278,7 +278,7 @@ namespace Anvil.Services
 					"Fastest, straight from the NWS · needs an NWS account",
 					"Up to each layer's polling interval · no live service",
 				},
-				// What each source IS, what you GET, what you GIVE UP (canvas artboard 29, 2026-11-18) — the About box follows the pick.
+				// What each source IS, what you GET, what you GIVE UP (canvas artboard 29, 2026-11-18) - the About box follows the pick.
 				ChoiceAbouts: new[]
 				{
 					"Iowa State University's Environmental Mesonet re-broadcasts every NWS product as it's issued, and Anvil listens. You get no account and nothing to set up. You give up a few seconds against the NWS's own wire, and it relies on a free, best-effort university service.",
@@ -286,7 +286,7 @@ namespace Anvil.Services
 					"No live stream: each layer checks for new data on its own timer (Polling, below). You get nothing extra running, and it works on strict networks. You give up speed: a new warning can show up as late as that layer's polling interval.",
 				}),
 
-			// ── Live Data → Weather Wire account ──
+			// -- Live Data -> Weather Wire account --
 			new("wire.request", "Get an account",
 				"NOAA Weather Wire needs an account from the NWS. The request page (weather.gov/nwws/nwws_oi_request) asks for your name, contact details and one or more accounts; the NWS says processing can take 10 days or more.",
 				Hint: "Request by email to the NWS · can take 10 days or more"),
@@ -303,14 +303,14 @@ namespace Anvil.Services
 				"What's saved and where: the user name, the Credential Manager entry, the server and how the connection stands. The password is never shown; Credential Manager can show it after your Windows sign-in. Forget account removes it.",
 				Hint: "Facts only · never the password"),
 
-			// ── Live Data → Polling ──
+			// -- Live Data -> Polling --
 			new("polling.feed", "Polling",
 				"Seconds between checks for this layer when no live source carries it. While the live feed is connected, a Live layer waits for it instead (safety check every 10 min) and this is its interval for when the feed drops. The tag shows what it's doing now."),
 			new("polling.radar", "Radar",
 				"The radar keeps its own schedule, set on the Radar page under Live polling.",
 				Hint: "Set in Radar → Live polling"),
 
-			// ── Live Data → Connection ──
+			// -- Live Data -> Connection --
 			new("conn.status", "Status",
 				"Whether the live source is connected, and since when.",
 				Hint: null),
@@ -321,7 +321,7 @@ namespace Anvil.Services
 				"Products the live source dropped this session. Each missed one wakes its layer's own check, so nothing stays missing.",
 				Hint: null),
 
-			// ── Storage → Disk usage (the table's rows; no hint — each row shows its own short description) ──
+			// -- Storage -> Disk usage (the table's rows; no hint - each row shows its own short description) --
 			new("storage.maps", "Maps",
 				"Every map file Anvil knows about, wherever it lives. Maps have no Clear and no limits: remove one file at a time in the Map section below, so a map is never deleted by accident.",
 				Hint: null),
@@ -341,7 +341,7 @@ namespace Anvil.Services
 				"Which radar sites you load and how long your loops take to load. It feeds the Atlas's \"Your use\" and is always kept. Clear asks first and can't be undone.",
 				Hint: null),
 
-			// ── Storage → Map ──
+			// -- Storage -> Map --
 			new("map.files", "Maps",
 				"Every map Anvil could draw: the online map, then each map file on this PC. Pick one and Anvil switches at once. Hover a file to see every area it covers and where it is.",
 				Hint: null),
@@ -349,7 +349,7 @@ namespace Anvil.Services
 				"Adds a map file you already have, without downloading a new one.",
 				Hint: null),
 
-			// ── Storage → Offline map ──
+			// -- Storage -> Offline map --
 			new("offline.area", "Area",
 				"The areas your offline map covers. A low-detail map of the whole world always comes too, so zoomed out it draws like the online map.",
 				Hint: "A low-detail map of the whole world always comes too"),
@@ -366,7 +366,7 @@ namespace Anvil.Services
 				"Downloads the map in the background. Anvil keeps drawing your current map until you switch to the new one, and a stopped download can resume.",
 				Hint: "Runs in the background · your current map stays until you switch"),
 
-			// ── Storage → Online map ──
+			// -- Storage -> Online map --
 			new("online.key", "Map key",
 				"A free Protomaps key draws the map from their servers instead of a file. Test checks the key; Use online map switches to it at once. Free for personal use.",
 				Hint: null),

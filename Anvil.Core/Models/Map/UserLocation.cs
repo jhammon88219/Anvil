@@ -1,16 +1,16 @@
 namespace Anvil.Models
 {
 	/// <summary>
-	/// How a <see cref="UserLocation"/> was obtained — drives the UI affordance that shows
+	/// How a <see cref="UserLocation"/> was obtained - drives the UI affordance that shows
 	/// which method produced the marker. Ordered from most to least precise.
 	/// </summary>
 	public enum LocationSource
 	{
 		/// <summary>No location resolved (neither method succeeded, or none attempted yet).</summary>
 		None,
-		/// <summary>OS geolocation (Windows.Devices.Geolocation) — GPS/Wi-Fi, accurate.</summary>
+		/// <summary>OS geolocation (Windows.Devices.Geolocation) - GPS/Wi-Fi, accurate.</summary>
 		OperatingSystem,
-		/// <summary>IP-based geolocation (network lookup) — city-level, approximate fallback.</summary>
+		/// <summary>IP-based geolocation (network lookup) - city-level, approximate fallback.</summary>
 		IpAddress,
 		/// <summary>Position set by the user dragging the marker (refined by hand).</summary>
 		Manual

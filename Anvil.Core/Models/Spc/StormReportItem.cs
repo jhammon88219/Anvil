@@ -8,15 +8,15 @@ namespace Anvil.Models
 	/// same fields the map's dot carries (storm-reports.js reads them from the cached GeoJSON), plus the row's
 	/// display text. Built by <c>StormReportService</c>; clicking a row flies the map to it.
 	/// </summary>
-	/// <param name="Kind">"torn" / "wind" / "hail" — the map's layer key.</param>
-	/// <param name="Time">SPC's UTC "HHMM" over the convective day (12Z→12Z), as written in the file.</param>
-	/// <param name="Mag">SPC's raw magnitude column — EF number / mph / hundredths of an inch, or "UNK".</param>
+	/// <param name="Kind">"torn" / "wind" / "hail" - the map's layer key.</param>
+	/// <param name="Time">SPC's UTC "HHMM" over the convective day (12Z->12Z), as written in the file.</param>
+	/// <param name="Mag">SPC's raw magnitude column - EF number / mph / hundredths of an inch, or "UNK".</param>
 	/// <param name="Day">The convective day the report belongs to, when the list spans several (PastCast Reports only);
 	/// null = the one day the whole list is for.</param>
 	public sealed record StormReportItem(string Kind, double Lat, double Lon, string Time, string Mag,
 		string Location, string County, string State, System.DateOnly? Day = null)
 	{
-		/// <summary>"20:49Z" — SPC's own UTC wording, for when the convective day isn't known (see <see cref="TimeOn"/>).</summary>
+		/// <summary>"20:49Z" - SPC's own UTC wording, for when the convective day isn't known (see <see cref="TimeOn"/>).</summary>
 		public string TimeText
 		{
 			get
@@ -32,15 +32,15 @@ namespace Anvil.Models
 		}
 
 		/// <summary>The report's real moment on convective <paramref name="day"/> (12Z + <see cref="DayMinute"/>), null if
-		/// the time is unreadable — what Settings → Units formats (a local time needs the DATE for its offset).</summary>
+		/// the time is unreadable - what Settings -> Units formats (a local time needs the DATE for its offset).</summary>
 		public System.DateTimeOffset? TimeOn(System.DateOnly day) => DayMinute < 0 ? null
 			: new System.DateTimeOffset(day.ToDateTime(new System.TimeOnly(12, 0)), System.TimeSpan.Zero).AddMinutes(DayMinute);
 
 		/// <summary>"3 SSW Ash Valley, KS".</summary>
 		public string Place => string.Join(", ", new[] { Location.Trim(), State.Trim() }.Where(s => s.Length > 0));
 
-		/// <summary>"EF2" / "65 mph" / "1.75 in" (in the Settings → Units speed / hail units), or "" when SPC has none.
-		/// ⚠️ MIRRORS storm-reports.js magText — the popup and the row must word a report the same way; change both.</summary>
+		/// <summary>"EF2" / "65 mph" / "1.75 in" (in the Settings -> Units speed / hail units), or "" when SPC has none.
+		/// Important: MIRRORS storm-reports.js magText - the popup and the row must word a report the same way; change both.</summary>
 		public string MagText
 		{
 			get

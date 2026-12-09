@@ -7,12 +7,12 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// Pins the VWP tilt selection: the chosen cuts must let the MERGED wind profile span 0–6 km inside the
-	/// VAD's 10–60 km fit window.
+	/// Pins the VWP tilt selection: the chosen cuts must let the MERGED wind profile span 0-6 km inside the
+	/// VAD's 10-60 km fit window.
 	///
-	/// <para>⚠️ The behaviour these tests exist to prevent regressing to is "take the lowest N cuts". In
-	/// VCP 212 that gave 0.5–5.1° — eight cuts crowded into the bottom 5 km, none of which sampled the
-	/// 5.5–6 km Bunkers shear head anywhere usable, so storm motion fell back to mean wind.</para>
+	/// <para>Important: The behaviour these tests exist to prevent regressing to is "take the lowest N cuts". In
+	/// VCP 212 that gave 0.5-5.1 deg - eight cuts crowded into the bottom 5 km, none of which sampled the
+	/// 5.5-6 km Bunkers shear head anywhere usable, so storm motion fell back to mean wind.</para>
 	/// </summary>
 	public class VwpTiltSelectionTests
 	{
@@ -28,7 +28,7 @@ namespace Anvil.Tests
 		private static double BeamHeightM(double rangeM, double elevDeg)
 			=> (rangeM * Math.Sin(elevDeg * Math.PI / 180.0)) + (rangeM * rangeM / (2 * AeM));
 
-		/// <summary>Does any cut in the set sample <paramref name="target"/> inside the 10–60 km fit window?</summary>
+		/// <summary>Does any cut in the set sample <paramref name="target"/> inside the 10-60 km fit window?</summary>
 		private static bool Covered(IEnumerable<float> cuts, double target)
 			=> cuts.Any(a => BeamHeightM(10000, a) <= target && BeamHeightM(60000, a) >= target);
 
@@ -38,7 +38,7 @@ namespace Anvil.Tests
 			var chosen = Level2RadarService.SelectVwpTargets(Vcp212);
 			var all = chosen.Concat(new[] { Vcp212[0] }).ToList();
 
-			// THE regression: 5.1° grazes 5500 m at exactly 60 km and yields no usable rings there. The set
+			// THE regression: 5.1 deg grazes 5500 m at exactly 60 km and yields no usable rings there. The set
 			// must include something that samples the head layer with real range to spare.
 			Assert.Contains(all, a => BeamHeightM(55000, a) >= 5750);
 			Assert.True(chosen.Max() > 5.1f,
@@ -79,8 +79,8 @@ namespace Anvil.Tests
 		[Fact]
 		public void DegradesGracefullyWhenTheVolumeIsShallow()
 		{
-			// ⚠️ A volume can lack tilts its VCP advertises (KTLX VCP 212 designs 17 and has shipped 12).
-			// A shallow set cannot reach the shear head at all — selection must still return the usable low
+			// Important: A volume can lack tilts its VCP advertises (KTLX VCP 212 designs 17 and has shipped 12).
+			// A shallow set cannot reach the shear head at all - selection must still return the usable low
 			// cuts rather than giving up, so the profile at least supports a mean wind.
 			var shallow = new[] { 0.5f, 0.9f, 1.3f, 1.8f, 2.4f };
 			var chosen = Level2RadarService.SelectVwpTargets(shallow);

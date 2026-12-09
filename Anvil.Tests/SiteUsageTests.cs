@@ -56,11 +56,11 @@ namespace Anvil.Tests
 			t.OnSiteLoaded("KTLX", replay: false);
 			clock.Advance(TimeSpan.FromMinutes(30));
 
-			// Running stretch is visible before it's banked…
+			// Running stretch is visible before it's banked...
 			Assert.Equal(1800, t.SecondsLoaded("KTLX"), 3);
 			Assert.Equal(0, store.Get("KTLX")!.TotalSeconds);
 
-			// …and banked (then stopped) when the selection moves off the site.
+			// ...and banked (then stopped) when the selection moves off the site.
 			t.OnSelectionChanged("KFWS");
 			clock.Advance(TimeSpan.FromHours(2));
 			Assert.Equal(1800, store.Get("KTLX")!.TotalSeconds, 3);
@@ -85,7 +85,7 @@ namespace Anvil.Tests
 			t.OnSiteLoaded("KTLX", replay: false);
 			clock.Advance(TimeSpan.FromMinutes(10));
 			t.SetMinimized(true);
-			clock.Advance(TimeSpan.FromHours(8)); // overnight, minimized — must not count
+			clock.Advance(TimeSpan.FromHours(8)); // overnight, minimized - must not count
 			t.SetMinimized(false);
 			clock.Advance(TimeSpan.FromMinutes(5));
 			t.Shutdown();

@@ -136,7 +136,7 @@ namespace Anvil.Models
 			return Math.Atan2(b.Lon - a.Lon, Y(b.Lat) - Y(a.Lat)) * 180 / Math.PI;
 		}
 
-		/// <summary>The hail size beside a hail diamond, in Settings → Units: "1.75″" or "4.4 cm" (units.js hailLabelExpr).</summary>
+		/// <summary>The hail size beside a hail diamond, in Settings -> Units: "1.75"" or "4.4 cm" (units.js hailLabelExpr).</summary>
 		public static string HailLabel(double inches) => UnitFormat.Current.Hail == "cm"
 			? (inches * 2.54).ToString("0.0", CultureInfo.CurrentCulture) + " cm"
 			: inches.ToString("0.00", CultureInfo.CurrentCulture) + "″";

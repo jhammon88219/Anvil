@@ -5,7 +5,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 {
 	/// <summary>
 	/// The summary card at the top of a <see cref="DragMoveLayerExpander"/> body, flush under its header (see the
-	/// XAML header). Plain text DPs on ONE line: Headline left, Context right — or Footer in Context's place while it
+	/// XAML header). Plain text DPs on ONE line: Headline left, Context right - or Footer in Context's place while it
 	/// has text.
 	/// </summary>
 	public sealed partial class DragMoveLayerExpanderHeaderCard : UserControl
@@ -22,7 +22,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 		public Visibility ShowContext(string? footer) =>
 			string.IsNullOrEmpty(footer) ? Visibility.Visible : Visibility.Collapsed;
 
-		/// <summary>The left of the line — what is on the map ("2 active warnings").</summary>
+		/// <summary>The left of the line - what is on the map ("2 active warnings").</summary>
 		public string Headline
 		{
 			get => (string)GetValue(HeadlineProperty);
@@ -42,7 +42,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 		public static readonly DependencyProperty ContextProperty =
 			DependencyProperty.Register(nameof(Context), typeof(string), typeof(DragMoveLayerExpanderHeaderCard), new PropertyMetadata(""));
 
-		/// <summary>Loading and failures — shown in Context's place while it has text.</summary>
+		/// <summary>Loading and failures - shown in Context's place while it has text.</summary>
 		public string Footer
 		{
 			get => (string)GetValue(FooterProperty);

@@ -58,7 +58,7 @@ namespace Anvil.ViewModels
 		/// <summary>Whether radar is loaded over a kept range (the header's subline names the range).</summary>
 		public bool IsRangeUnderRadar => HasRange && _radar.HasLoadedReplayWindow;
 
-		/// <summary>"Reports May 3 – 9" while radar is loaded over a kept range, else empty (the header's subline).</summary>
+		/// <summary>"Reports May 3 - 9" while radar is loaded over a kept range, else empty (the header's subline).</summary>
 		public string KeptRangeText => IsRangeUnderRadar && _first is { } f && _last is { } l ? $"Reports {Range(f, l)}" : string.Empty;
 
 		/// <summary>The range's first day, or null.</summary>
@@ -84,7 +84,7 @@ namespace Anvil.ViewModels
 		/// <summary>Whether anything is loaded for the overlays to show.</summary>
 		public bool HasWindow => StartUtc is not null && EndUtc is not null;
 
-		/// <summary>The header readout in Reports only: "May 3 – 9", "May 30 – Jun 2", or one day "May 3".</summary>
+		/// <summary>The header readout in Reports only: "May 3 - 9", "May 30 - Jun 2", or one day "May 3".</summary>
 		public string RangeText => FirstDay is { } f && LastDay is { } l ? Range(f, l) : string.Empty;
 
 		/// <summary>The header subline in Reports only: "Fri May 3 to Thu May 9, 2024".</summary>
@@ -153,7 +153,7 @@ namespace Anvil.ViewModels
 		public static DateTimeOffset ConvectiveStart(DateOnly day) =>
 			new(day.ToDateTime(new TimeOnly(12, 0)), TimeSpan.Zero);
 
-		// "May 3 – 9" in one month, "May 30 – Jun 2" across two, "May 3" for one day.
+		// "May 3 - 9" in one month, "May 30 - Jun 2" across two, "May 3" for one day.
 		internal static string Range(DateOnly first, DateOnly last)
 		{
 			var culture = CultureInfo.CurrentCulture;

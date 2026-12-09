@@ -35,7 +35,7 @@ namespace Anvil.Services
 		/// <summary>Radar engine V2's view of the radar loop. See <see cref="MapRadarMirror"/>.</summary>
 		public MapRadarMirror Radar { get; } = new();
 
-		// ── Commands the native map reads another way (or not at all): empty since the page went ──
+		// -- Commands the native map reads another way (or not at all): empty since the page went --
 
 		public Task ApplyStyleAsync(MapStyle style) => Done;
 		public Task ApplyThemeAsync(AppTheme theme, MapStyle style) => Done;
@@ -108,7 +108,7 @@ namespace Anvil.Services
 		public Task ResetMapOrientationAsync() => Done;
 		public Task FlyToAsync(double longitude, double latitude, double zoom) => Done;
 
-		// ── SPC outlook → Outlook ──
+		// -- SPC outlook -> Outlook --
 
 		public Task ShowOutlookAsync(SpcOutlookProduct product) { Outlook.Show(product.LocalUrl); return Done; }
 		public Task ClearOutlookAsync() { Outlook.Clear(); return Done; }
@@ -116,14 +116,14 @@ namespace Anvil.Services
 		public Task SetOutlookHatchingAsync(bool visible, double opacity) { Outlook.SetHatching(visible, opacity); return Done; }
 		public Task ShowOutlookPreviousAsync(string? url) { Outlook.ShowPrevious(url); return Done; }
 
-		// ── Model field → ModelField ──
+		// -- Model field -> ModelField --
 
 		public Task SetModelFieldAsync(string descriptorJson) { ModelField.SetField(descriptorJson); return Done; }
 		public Task SetModelFieldOpacityAsync(double opacity) { ModelField.SetOpacity(opacity); return Done; }
 		public Task ClearModelFieldAsync() { ModelField.Clear(); return Done; }
 		public Task SetModelFieldPanesAsync(IReadOnlyList<int>? panes) { ModelField.SetPanes(panes); return Done; }
 
-		// ── Radar loop → Radar (engine V2 draws and reports from it) ──
+		// -- Radar loop -> Radar (engine V2 draws and reports from it) --
 
 		public Task BeginRadarLoopAsync(RadarSite site, int expectedFrames) { Radar.BeginLoop(site.Latitude, site.Longitude, expectedFrames); return Done; }
 		public Task AddRadarFrameAsync(string localUrl, int index) { Radar.AddFrame(localUrl, index); return Done; }
@@ -144,7 +144,7 @@ namespace Anvil.Services
 			return Done;
 		}
 
-		// ── Range rings and ruler → Scope ──
+		// -- Range rings and ruler -> Scope --
 
 		public Task SetRangeRulerAsync(bool enabled) { Scope.SetRuler(enabled); return Done; }
 		public Task SetDistanceUnitsAsync(string unit) { Scope.SetUnits(unit); return Done; }
@@ -163,7 +163,7 @@ namespace Anvil.Services
 			return Done;
 		}
 
-		// ── Markers → Markers ──
+		// -- Markers -> Markers --
 
 		public Task ShowRadarSitesAsync(string sitesJson) { Markers.ShowSites(sitesJson); return Done; }
 		public Task SetSelectedRadarSiteAsync(string? siteId) { Markers.SetSelected(siteId); return Done; }

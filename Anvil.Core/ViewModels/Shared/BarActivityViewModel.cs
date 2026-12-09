@@ -7,12 +7,12 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Anvil.ViewModels
 {
-	/// <summary>What the bar's activity readout can be showing. ⚠️ DECLARATION ORDER IS PRIORITY — when several
+	/// <summary>What the bar's activity readout can be showing. Important: DECLARATION ORDER IS PRIORITY - when several
 	/// run at once the first one listed takes the slot and the rest wait behind a "+n" tag. A new activity is a
 	/// member here (in its rank) plus a source that calls <see cref="BarActivityViewModel.Set"/>/<c>Clear</c>/<c>Flash</c>.
 	/// Search ranks FIRST: it answers a gesture the user just made, so it must never wait behind a "+n". LiveFrame
 	/// ranks LAST: it is news every few minutes, never a reason to hide anything else.</summary>
-	/// ⚠️ NO "Loop" (removed 2026-10-10): it carried a PastCast load escaped from the gate, and there is no escape now.
+	/// Important: NO "Loop" (removed 2026-10-10): it carried a PastCast load escaped from the gate, and there is no escape now.
 	public enum BarActivityKind { Search, SiteCheck, LiveFrame }
 
 	/// <summary>The readout's colour: the mark and the bar. Radar = loop work (the gate's built-bar blue),
@@ -21,17 +21,17 @@ namespace Anvil.ViewModels
 	public enum BarActivityTone { Radar, Housekeeping, Done, Failed, Idle }
 
 	/// <summary>
-	/// NOWCAST'S ACTIVITY (<c>MapViewModel.Activity</c> → <c>Controls/TemporalPanes/TemporalPaneActivityExpander</c>, the NowCast
-	/// window's ACTIVITY EXPANDER — it was the main bar's activity slot until 2026-10-16): what Anvil is WORKING ON right now, when
+	/// NOWCAST'S ACTIVITY (<c>MapViewModel.Activity</c> -> <c>Controls/TemporalPanes/TemporalPaneActivityExpander</c>, the NowCast
+	/// window's ACTIVITY EXPANDER - it was the main bar's activity slot until 2026-10-16): what Anvil is WORKING ON right now, when
 	/// knowing it explains why the map looks unfinished. (The "Bar" in the name is history.)
 	/// </summary>
 	/// <remarks>
-	/// <para>⚠️ ONE SLOT, A PRIORITY STACK: each <see cref="BarActivityKind"/> holds one entry; the highest-ranked
+	/// <para>Important: ONE SLOT, A PRIORITY STACK: each <see cref="BarActivityKind"/> holds one entry; the highest-ranked
 	/// ACTIVE entry is shown, the others count into <see cref="QueuedText"/>. Nothing rotates (rotation reads as
 	/// flicker). When an activity finishes it may <see cref="Flash"/> a result for <see cref="FlashMs"/>, then yields.</para>
-	/// <para>⚠️ TRUTH ONLY, like the gate: every count is a source's own. No bar is drawn for work that has no real
+	/// <para>Important: TRUTH ONLY, like the gate: every count is a source's own. No bar is drawn for work that has no real
 	/// fraction.</para>
-	/// <para>The sources today: the PLACE SEARCH's status (moved here from beside the search box, 2026-10-06 — a
+	/// <para>The sources today: the PLACE SEARCH's status (moved here from beside the search box, 2026-10-06 - a
 	/// variable-width line there broke the left section's edge; UNHOOKED 2026-10-16, see MapViewModel); the announced SITE CHECK (moved here from the map's
 	/// toast); and NowCast's NEW LIVE FRAME (replaced the map's sweep pulse, 2026-10-07). (The PastCast loop's line is
 	/// GONE with the gate's escape, 2026-10-10: a PastCast load always shows on the gate itself.)</para>
@@ -69,7 +69,7 @@ namespace Anvil.ViewModels
 			for (var i = 0; i < _entries.Length; i++) _entries[i] = new Entry();
 		}
 
-		// ── What the readout draws (the top-ranked active entry, flattened for x:Bind) ────────────────
+		// -- What the readout draws (the top-ranked active entry, flattened for x:Bind) ----------------
 
 		public bool IsShown { get => _isShown; private set => SetProperty(ref _isShown, value); }
 		public BarActivityKind Kind { get => _kind; private set => SetProperty(ref _kind, value); }
@@ -77,10 +77,10 @@ namespace Anvil.ViewModels
 		/// <summary>The right-hand count ("84 / 159", "3 of 9 chunks").</summary>
 		public string Detail { get => _detail; private set => SetProperty(ref _detail, value); }
 		public bool HasProgress { get => _hasProgress; private set => SetProperty(ref _hasProgress, value); }
-		/// <summary>0–1, the main bar.</summary>
+		/// <summary>0-1, the main bar.</summary>
 		public double Progress { get => _progress; private set => SetProperty(ref _progress, value); }
 		public bool HasSecondary { get => _hasSecondary; private set => SetProperty(ref _hasSecondary, value); }
-		/// <summary>0–1, the thin line under it (a live poll's chunks downloaded).</summary>
+		/// <summary>0-1, the thin line under it (a live poll's chunks downloaded).</summary>
 		public double Secondary { get => _secondary; private set => SetProperty(ref _secondary, value); }
 		public BarActivityTone Tone { get => _tone; private set => SetProperty(ref _tone, value); }
 		/// <summary>"+1" while other activities wait behind the one shown; empty otherwise.</summary>
@@ -93,8 +93,8 @@ namespace Anvil.ViewModels
 
 		private string _lastFrameText = string.Empty; // the newest timed frame's words, kept between idle repaints
 
-		/// <summary>A live frame was timed (LivePollTimingRecorder): due = the planner's predicted end + its upload slack —
-		/// the SAME moment the idle line's "Scan due ~" showed — against when the page drew it. Regime-aware frames only.</summary>
+		/// <summary>A live frame was timed (LivePollTimingRecorder): due = the planner's predicted end + its upload slack -
+		/// the SAME moment the idle line's "Scan due ~" showed - against when the page drew it. Regime-aware frames only.</summary>
 		internal void NoteLastFrame(LivePollTimingRecord r)
 		{
 			_lastFrameText = LastFrameWords(r);
@@ -111,7 +111,7 @@ namespace Anvil.ViewModels
 			return delta >= 0 ? $"Last frame: on screen {s} s after due" : $"Last frame: on screen {s} s before due";
 		}
 
-		// ── The stack ─────────────────────────────────────────────────────────────────────────────────
+		// -- The stack ---------------------------------------------------------------------------------
 
 		/// <summary>Show (or update) an activity in progress. A pending flash for the same kind is dropped.</summary>
 		internal void Set(BarActivityKind kind, string title, string detail, double progress = -1, double secondary = -1,
@@ -179,12 +179,12 @@ namespace Anvil.ViewModels
 			IsShown = true;
 		}
 
-		// ── Source: NowCast's NEW LIVE FRAME (replaced the map's sweep pulse, 2026-10-07) ─────────────────
+		// -- Source: NowCast's NEW LIVE FRAME (replaced the map's sweep pulse, 2026-10-07) -----------------
 
 		/// <summary>Follow EVERY NowCast live poll (the user's call: "I like to see what's going on"), in the loop's look
 		/// (variant A): the thin line is the poll's chunk download, the main bar the new frame's build in the gate's
-		/// steps (⅓ a worker decoding it, ⅔ built and waiting to be drawn). A poll with nothing newer ends on a quiet
-		/// "No new scan"; a new frame ends on "Complete" only once the page has DRAWN it — both hold for
+		/// steps (13 a worker decoding it, 23 built and waiting to be drawn). A poll with nothing newer ends on a quiet
+		/// "No new scan"; a new frame ends on "Complete" only once the page has DRAWN it - both hold for
 		/// <see cref="FlashMs"/>.</summary>
 		internal void WatchLiveFrame(RadarViewModel radar)
 		{
@@ -207,7 +207,7 @@ namespace Anvil.ViewModels
 			{
 				var at = a.VolumeTime is { } t ? ClockTime(t) : null;
 				var scan = $"{at} scan";
-				// The radar's FEED row: a poll checking → succeeded (nothing newer, or a new frame) / failed.
+				// The radar's FEED row: a poll checking -> succeeded (nothing newer, or a new frame) / failed.
 				switch (a.Stage)
 				{
 					case LiveFrameStage.Checking: Status.Checking(); break;
@@ -249,8 +249,8 @@ namespace Anvil.ViewModels
 			};
 		}
 
-		// ── IDLE: the slot never disappears (the user's call, 2026-10-07: "so the user always knows to look there") ──
-		// Nothing active → the plate DIMS (the readout draws IsShown=false at 45%) and shows, while NowCast polls, the
+		// -- IDLE: the slot never disappears (the user's call, 2026-10-07: "so the user always knows to look there") --
+		// Nothing active -> the plate DIMS (the readout draws IsShown=false at 45%) and shows, while NowCast polls, the
 		// countdown to the next check + the expected scan (regime-aware) or the interval (fixed time); otherwise empty.
 		// No site id (the slot is narrow, and the site picker sits beside it).
 
@@ -276,11 +276,11 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ── The IDLE LINES, kept current even while an activity shows (the activity expander's Full state shows them
-		// under a busy scan, 2026-10-17). ApplyIdle copies them into the drawn lines when nothing is active. ──
+		// -- The IDLE LINES, kept current even while an activity shows (the activity expander's Full state shows them
+		// under a busy scan, 2026-10-17). ApplyIdle copies them into the drawn lines when nothing is active. --
 
 		private string _idleTitle = string.Empty, _idleDetail = string.Empty, _idleLastFrame = string.Empty;
-		/// <summary>"Radar · next check 1:47:30 PM" while NowCast polls; <see cref="NoSiteTitle"/> with no site loaded; empty otherwise.</summary>
+		/// <summary>"Radar, next check 1:47:30 PM" while NowCast polls; <see cref="NoSiteTitle"/> with no site loaded; empty otherwise.</summary>
 		public string IdleTitle { get => _idleTitle; private set => SetProperty(ref _idleTitle, value); }
 		/// <summary>"Scan due ~1:47:12 PM" (regime-aware) or "every 30 s" (fixed time).</summary>
 		public string IdleDetail { get => _idleDetail; private set => SetProperty(ref _idleDetail, value); }
@@ -311,7 +311,7 @@ namespace Anvil.ViewModels
 		internal const string NoSiteTitle = "Select a radar site to view activity";
 
 		/// <summary>The radar's row in the activity expander's FEED table: the live poll's last good check and next check
-		/// (UI thread only — the live-frame events arrive there).</summary>
+		/// (UI thread only - the live-frame events arrive there).</summary>
 		public FeedStatus Status { get; } = new(Models.LayerOrder.Radar, "Radar", null);
 
 		private static string ScanDue(DateTimeOffset? at) =>
@@ -323,10 +323,10 @@ namespace Anvil.ViewModels
 		// scan was due 4:42:42, and SAILS / MESO-SAILS scans ~75 s apart can share a minute.
 		private static string ClockTime(DateTimeOffset t) => Models.UnitFormat.ClockSeconds(t);
 
-		// ── Source: the PLACE SEARCH's status (was a line beside the search box) ───────────────────────
+		// -- Source: the PLACE SEARCH's status (was a line beside the search box) -----------------------
 
-		/// <summary>Follow the place search: the online geocoder RUNS in the slot (no bar — it has no real fraction), and
-		/// its results FLASH ("No places match …" as a failure, "Pick a place" as a prompt). An emptied status (typing,
+		/// <summary>Follow the place search: the online geocoder RUNS in the slot (no bar - it has no real fraction), and
+		/// its results FLASH ("No places match ..." as a failure, "Pick a place" as a prompt). An emptied status (typing,
 		/// a pin landing) clears whatever is still up.</summary>
 		internal void WatchPlaceSearch(PlaceSearchViewModel search)
 		{
@@ -349,9 +349,9 @@ namespace Anvil.ViewModels
 			};
 		}
 
-		// ── Source: the announced SITE CHECK (was the map's SiteCheckToast) ───────────────────────────
+		// -- Source: the announced SITE CHECK (was the map's SiteCheckToast) ---------------------------
 
-		/// <summary>Follow the radar's site-availability passes. ANNOUNCED passes only (launch, leaving PastCast —
+		/// <summary>Follow the radar's site-availability passes. ANNOUNCED passes only (launch, leaving PastCast -
 		/// the ones that start from grey keys); the 10-minute refreshes stay silent.</summary>
 		internal void WatchSiteCheck(RadarViewModel radar)
 		{
@@ -394,7 +394,7 @@ namespace Anvil.ViewModels
 			}
 			else if (r.IsPastEventMode)
 			{
-				Clear(BarActivityKind.SiteCheck); // entering PastCast cut the pass short on purpose (it checks no sites) — nothing failed
+				Clear(BarActivityKind.SiteCheck); // entering PastCast cut the pass short on purpose (it checks no sites) - nothing failed
 			}
 			else
 			{

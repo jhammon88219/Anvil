@@ -4,8 +4,8 @@ using System.Diagnostics;
 namespace Anvil.Controls.AboutSettingsConsoles
 {
 	/// <summary>
-	/// The facts Settings → About shows (and the Settings band's VERSION / BUILD): read once, never throw. Also the page's
-	/// links and its "Copy details" text. ⚠️ global:: on every WinRT type — inside Anvil.Controls.*, a bare Windows.* resolves
+	/// The facts Settings -> About shows (and the Settings band's VERSION / BUILD): read once, never throw. Also the page's
+	/// links and its "Copy details" text. Important: global:: on every WinRT type - inside Anvil.Controls.*, a bare Windows.* resolves
 	/// to Anvil.Controls.Windows.
 	/// </summary>
 	internal static class AboutAnvil
@@ -14,17 +14,17 @@ namespace Anvil.Controls.AboutSettingsConsoles
 		public const string IssuesUrl = SourceUrl + "/issues";
 		public const string LicenseUrl = SourceUrl + "/blob/master/LICENSE.txt";
 
-		/// <summary>The installed package's version ("1.0.0.0"), or "—" when there's no package identity.</summary>
+		/// <summary>The installed package's version ("1.0.0.0"), or "-" when there's no package identity.</summary>
 		public static string Version { get; } = ReadVersion();
 
-		/// <summary>"Debug" or "Release" — which build is running.</summary>
+		/// <summary>"Debug" or "Release" - which build is running.</summary>
 #if DEBUG
 		public const string BuildKind = "Debug";
 #else
 		public const string BuildKind = "Release";
 #endif
 
-		/// <summary>The Windows App SDK runtime the app is running on, or "—".</summary>
+		/// <summary>The Windows App SDK runtime the app is running on, or "-".</summary>
 		public static string WindowsAppSdk { get; } = ReadWindowsAppSdk();
 
 		/// <summary>What draws the map: NativeMaps, built into Anvil (the WebView2 + MapLibre page was archived 2026-12-04).</summary>
@@ -52,7 +52,7 @@ namespace Anvil.Controls.AboutSettingsConsoles
 		}
 
 		/// <summary>
-		/// Opens a ↗ link in the user's browser — first asking (Dialogs/LeaveAnvilDialog) unless "Don't ask again" was ticked
+		/// Opens a -> link in the user's browser - first asking (Dialogs/LeaveAnvilDialog) unless "Don't ask again" was ticked
 		/// (AppSettings.AskBeforeOpeningLinks, one flag for every link). <paramref name="name"/> is what the dialog calls the page.
 		/// </summary>
 		public static async void OpenLink(Microsoft.UI.Xaml.UIElement anchor, string name, string url)

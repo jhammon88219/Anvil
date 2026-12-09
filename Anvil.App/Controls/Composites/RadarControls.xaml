@@ -1,29 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- RadarControls — the GLOBAL time module, and only that: ONE ROW inside the TIME STRIP (MainWindow's L with the
-     map-tools rail, 2026-11-20 — canvas "Pane headers + L strip", scan option 1).
+<!-- RadarControls - the GLOBAL time module, and only that: ONE ROW inside the TIME STRIP (MainWindow's L with the
+     map-tools rail, 2026-11-20, canvas "Pane headers + L strip", scan option 1).
 
-       ← strip's left edge                    window midpoint ┊                                 strip's right edge →
-       │  1:07 PM · 2 min ago │ ▮▮▮▮▮▮▮▮▮▮▮ scrubber 420 ▮▮▮▮▮▮▮▮▮▮ │ ◀ ▶ ▶  22 / 30  ⟳      VCP 212 · precip · SAILS ×1 │
-         └─ CLOCK BLOCK, a FIXED   └─ the SCRUBBER is the window's    └─ transport · frame   └─ the SCAN LINE, right-
-            width, right-aligned      centre (the column is centred      count · check now      aligned on the strip's
-            against the scrubber      on the WHOLE window)                                      right end; reserved
-                                                                                                ScanLineWidth, trims
+     Slots, left to right: the CLOCK BLOCK (time + age, a FIXED width, right-aligned against the scrubber); the SCRUBBER
+     (the window's centre: the column is centred on the WHOLE window); transport, frame count and "check now"; the SCAN
+     LINE (right-aligned on the strip's right end; reserved ScanLineWidth, trims).
 
-     ⚠️ THE SCRUBBER IS THE CENTRE (the user's call, 2026-11-20 — it replaced "play = the window midpoint" and the
+     Important: THE SCRUBBER IS THE CENTRE (the user's call, 2026-11-20: it replaced "play = the window midpoint" and the
      CentreOnPlay padding). This control is laid out over the WHOLE window width by its host, so its [*, 420, *] grid puts
      the scrubber on the window's midpoint whatever the strip's ends do; SideInsets (set by MainWindow.LayoutRadarStrip)
      pull the side blocks in to the strip's ends when a temporal pane covers that side.
-     ⚠️ NOTHING HERE MAY CHANGE ITS NEEDED WIDTH: MainWindow decides from LeftNeed / RightNeed whether a side fits beside
-     a temporal pane (else the strip runs under the pane and the pane stops above it). So the clock block is a FIXED width
-     (its text trims) and the scan line a RESERVED width — a width that followed the text would make the panes jump.
-     ⚠️ ONE SCAN LINE (was three labelled lines): "VCP 212 · precip · MESO-SAILS ×2", each part cut by ScanValue from the
-     ONE rule's string (RadarViewModel.ScanStrategyText, shared with the Atlas). WORDS, not codes (2026-11-20): no rescans
-     of any kind ("off", "none", "pre-SAILS") reads "no rescans"; a part with nothing to say ("—", TDWR's "n/a") is left
-     out with its separator (ScanTail). The glossary tooltip (RadarGlossary) explains the rest on hover.
+     Important: NOTHING HERE MAY CHANGE ITS NEEDED WIDTH: MainWindow decides from LeftNeed / RightNeed whether a side fits
+     beside a temporal pane (else the strip runs under the pane and the pane stops above it). So the clock block is a FIXED
+     width (its text trims) and the scan line a RESERVED width; a width that followed the text would make the panes jump.
+     Important: ONE SCAN LINE (was three labelled lines): "VCP 212, precip, MESO-SAILS x2", each part cut by ScanValue from
+     the ONE rule's string (RadarViewModel.ScanStrategyText, shared with the Atlas). WORDS, not codes (2026-11-20): no
+     rescans of any kind ("off", "none", "pre-SAILS") reads "no rescans"; a part with nothing to say (a dash, TDWR's "n/a")
+     is left out with its separator (ScanTail). The glossary tooltip (RadarGlossary) explains the rest on hover.
 
-     THE ORGANIZING RULE: the strip holds what does NOT repeat per pane — one site, one camera, one time cursor. Per-pane
+     THE ORGANIZING RULE: the strip holds what does NOT repeat per pane: one site, one camera, one time cursor. Per-pane
      controls (product, ramp, tilt) are each pane's HEADER (Composites/PaneHeader), not here.
-     ⚠️ EVERY TextBlock here is IsTextScaleFactorEnabled="False" (docs/text-scaling-audit.md): the blocks are FIXED
+     Important: EVERY TextBlock here is IsTextScaleFactorEnabled="False" (docs/text-scaling-audit.md): the blocks are FIXED
      widths, so Windows' Text size must not grow them. A new TextBlock here opts out too (ModelConsole same). -->
 <UserControl x:Class="Anvil.Controls.Composites.RadarControls"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -49,14 +46,14 @@
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*"/>    <!-- the clock block, right-aligned against the scrubber -->
             <ColumnDefinition Width="Auto"/> <!-- the scrubber: a fixed 420, on the window's midpoint -->
-            <ColumnDefinition Width="*"/>    <!-- transport · count · check now ······ scan line -->
+            <ColumnDefinition Width="*"/>    <!-- transport, count, check now, , , , , , scan line -->
         </Grid.ColumnDefinitions>
 
-        <!-- ===== THE CLOCK BLOCK: the DISPLAYED frame's time · its age, ONE line =====
+        <!-- ===== THE CLOCK BLOCK: the DISPLAYED frame's time, its age, ONE line =====
              FIXED width (ClockBlockWidth), right-aligned: the time sits against the scrubber, the age before it trims.
              Age = how long ago the radar started scanning the frame ON SCREEN (RadarViewModel.AgeWords), ramped
-             green → amber (12 min) → red (30 min) by AgeBrush, knees matching RadarSiteStatus.
-             ⚠️ The NowCast header's clock (TemporalPaneNowCastContent) is a COPY of the OLD clock's look — not this one. -->
+             green -> amber (12 min) -> red (30 min) by AgeBrush, knees matching RadarSiteStatus.
+             Important: The NowCast header's clock (TemporalPaneNowCastContent) is a COPY of the OLD clock's look - not this one. -->
         <Grid x:Name="ClockBlock"
               Grid.Column="0"
               Width="{x:Bind ClockBlockWidth}"
@@ -75,7 +72,7 @@
                        Style="{StaticResource BodyTextStyle}"
                        TextTrimming="CharacterEllipsis"
                        Foreground="{x:Bind AgeBrush(ViewModel.RadarAgeMinutes), Mode=OneWay}"/>
-            <!-- ⚠️ TABULAR digits: proportional ones change width every frame. -->
+            <!-- Important: TABULAR digits: proportional ones change width every frame. -->
             <TextBlock IsTextScaleFactorEnabled="False" Grid.Column="1"
                        VerticalAlignment="Center"
                        Text="{x:Bind ViewModel.CurrentFrameTimeText, Mode=OneWay}"
@@ -87,9 +84,9 @@
         </Grid>
 
         <!-- ===== THE SCRUBBER =====
-             ⚠️ THE Width="420" IS LOAD-BEARING: in an Auto column EqualCellsPanel measures with infinity and returns 0.
+             Important: THE Width="420" IS LOAD-BEARING: in an Auto column EqualCellsPanel measures with infinity and returns 0.
              One cell per frame (ViewModel.Segments), each lighting as its frame builds (Rule 2). THREE looks, picked in
-             Settings → Radar (Is{Classic,DotMatrix,Hatch}Scrubber); all draw only — THIS host is the 20 px hit strip and
+             Settings -> Radar (Is{Classic,DotMatrix,Hatch}Scrubber); all draw only - THIS host is the 20 px hit strip and
              maps the pointer (classic + hatch: equal slots; dots: DotScrubber.IndexAt). -->
         <Grid x:Name="ScrubberHost"
               Grid.Column="1"
@@ -121,7 +118,7 @@
                                 Visibility="{x:Bind ViewModel.IsHatchScrubber, Mode=OneWay}"/>
         </Grid>
 
-        <!-- ===== RIGHT: transport · frame count · check now ······ the scan line ===== -->
+        <!-- ===== RIGHT: transport, frame count, check now, , , , , , the scan line ===== -->
         <Grid Grid.Column="2" VerticalAlignment="Center">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/> <!-- transport + count + check -->
@@ -176,7 +173,7 @@
                 </Button>
             </StackPanel>
 
-            <!-- ===== THE SCAN LINE: VCP · mode · rescans, ONE line (scan option 1, 2026-11-20) =====
+            <!-- ===== THE SCAN LINE: VCP, mode, rescans, ONE line (scan option 1, 2026-11-20) =====
                  RESERVED ScanLineWidth, right-aligned on the strip's right end (SideInsets.Right + 16), trims. -->
             <Grid x:Name="ScanLine" Grid.Column="2"
                   Width="{x:Bind ScanLineWidth}"

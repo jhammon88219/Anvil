@@ -1,27 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ============================================================================
-     RadarMenu — the top menu bar's LAST item, "Radar" (2026-11-20, canvas "Radar menu (last)"): the radar SITE PICKER
+<!-- RadarMenu - the top menu bar's LAST item, "Radar" (2026-11-20, canvas "Radar menu (last)"): the radar SITE PICKER
      (home + favorites). It was the floating console's site tab (RadarConsoleSiteTab); the console became the docked time
      strip and the site moved here.
 
-       … Pane Mode  Isolation  Radar                       a SectionedComboBox drawn as a MENU TITLE (IsMenuTitle) —
-                             ┌──────────────────────────┐  the Isolation item's pattern: flat words, lit on hover/open
-                             │ ⌂ KTLX  Oklahoma City  ● │  ← PINNED: the site on the map now (SelectedSites)
-                             │──────────────────────────│
-                             │ ⌂ KTLX  Oklahoma City  ● │  ← home first, then the favorites (PinnedSites), so the list
-                             │ ★ KINX  Tulsa          ● │    never reshuffles on a switch; ● = availability
-                             │ ☐ Show only these on the map │
-                             │ Unload KTLX              │  ← only while a site is loaded
-                             │ Open Atlas               │
-                             └──────────────────────────┘
+     A SectionedComboBox drawn as a MENU TITLE (IsMenuTitle), the Isolation item's pattern: flat words, lit on hover/open.
+     The list: PINNED row = the site on the map now (SelectedSites); then home first and the favorites (PinnedSites), so
+     the list never reshuffles on a switch, each with its availability dot; then "Show only these on the map", "Unload
+     <site>" (only while a site is loaded) and "Open Atlas".
 
-     ⚠️ A pick ACTS through ItemPicked, NOT SelectedItem: picking the site already loaded must still fly back to it, and
-     that changes no property. SelectedItem is ONE-WAY from LoadedSite and re-asserted after the pick.
-     ⚠️ DISABLED in PastCast (a pick would re-target the replay); the tooltip sits on a WRAPPER so it still explains itself.
-     ⚠️ A SectionedComboBox (commits only on ItemClick), never a ComboBox — a ComboBox cycles on the wheel.
-     ⚠️ Windowed dropdown like every top-bar flyout (SectionedComboBox's own rule), so owned panel windows can't cover it.
-     Glyphs E80F / E735 are NOT verified. Host contract: ViewModel (MapViewModel).
-     ============================================================================ -->
+     Important: a pick ACTS through ItemPicked, NOT SelectedItem: picking the site already loaded must still fly back to
+     it, and that changes no property. SelectedItem is ONE-WAY from LoadedSite and re-asserted after the pick.
+     Important: DISABLED in PastCast (a pick would re-target the replay); the tooltip sits on a WRAPPER so it still
+     explains itself.
+     Important: a SectionedComboBox (commits only on ItemClick), never a ComboBox; a ComboBox cycles on the wheel.
+     Important: windowed dropdown like every top-bar flyout (SectionedComboBox's own rule), so owned panel windows can't
+     cover it. Glyphs E80F / E735 are NOT verified. Host contract: ViewModel (MapViewModel). -->
 <UserControl x:Class="Anvil.Controls.Composites.RadarMenu"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -80,7 +73,7 @@
                                TextWrapping="Wrap" FontSize="{StaticResource CaptionFontSize}"
                                Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                                Visibility="{x:Bind ViewModel.SiteFavorites.IsEmpty, Mode=OneWay}"/>
-                    <!-- FAVORITES ONLY — the SAME property as Settings → Radar → Radar site keys (two switches, one value). -->
+                    <!-- FAVORITES ONLY - the SAME property as Settings -> Radar -> Radar site keys (two switches, one value). -->
                     <CheckBox Margin="11,0,11,0"
                               Content="Show only these on the map"
                               IsChecked="{x:Bind ViewModel.SiteFavorites.ShowOnlyFavoritesOnMap, Mode=TwoWay}"

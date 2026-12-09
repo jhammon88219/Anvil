@@ -10,16 +10,16 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Anvil.ViewModels
 {
 	/// <summary>
-	/// Everything Settings → Radar Range Ring holds: WHICH rings are drawn, how each one LOOKS, and where the
+	/// Everything Settings -> Radar Range Ring holds: WHICH rings are drawn, how each one LOOKS, and where the
 	/// distance labels sit. Sub-VM of <see cref="RadarViewModel"/> (<c>Radar.RangeRings</c>), like <c>Dow</c>.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ PREFERENCES ONLY. The page SIZES the reflectivity and velocity rings from the displayed frame
+	/// Important: PREFERENCES ONLY. The page SIZES the reflectivity and velocity rings from the displayed frame
 	/// (radar-scope.js); nothing here knows a radius. Three seams reach the page: <c>setRangeRings</c> (which),
 	/// <c>setRangeRingStyle</c> (the look, one JSON object) and <c>setScopeColor</c> (the outline colour, which
-	/// the RULER shares — that is why it stays a CSS variable and not a field of the style).
-	/// ⚠️ The label BEARING also changes from the page: dragging the label handle posts
-	/// <c>rangeRingLabelBearing</c> → <see cref="OnLabelBearingDragged"/>, which persists it WITHOUT pushing it
+	/// the RULER shares - that is why it stays a CSS variable and not a field of the style).
+	/// Important: The label BEARING also changes from the page: dragging the label handle posts
+	/// <c>rangeRingLabelBearing</c> -> <see cref="OnLabelBearingDragged"/>, which persists it WITHOUT pushing it
 	/// back (the page already drew it; an echo would re-add the layers under the finger).
 	/// </remarks>
 	public sealed class RangeRingsViewModel : ObservableObject
@@ -48,7 +48,7 @@ namespace Anvil.ViewModels
 				() => _ = PushStyleAsync(), RingStyle.DistanceDefault);
 		}
 
-		/// <summary>The reflectivity outline's look. Its colour is <c>ScopeColor</c> — the ruler wears it too.</summary>
+		/// <summary>The reflectivity outline's look. Its colour is <c>ScopeColor</c> - the ruler wears it too.</summary>
 		public RingStyleViewModel Outline { get; }
 
 		/// <summary>The velocity reach ring's look.</summary>
@@ -57,9 +57,9 @@ namespace Anvil.ViewModels
 		/// <summary>The distance rings' look.</summary>
 		public RingStyleViewModel Distance { get; }
 
-		// ── Which rings ───────────────────────────────────────────────────────────────────────────────
+		// -- Which rings -------------------------------------------------------------------------------
 
-		/// <summary>The MASTER show/hide — the tools tier's rings key beside the Ruler. PERSISTED. Hides every
+		/// <summary>The MASTER show/hide - the tools tier's rings key beside the Ruler. PERSISTED. Hides every
 		/// ring, label and the handle (a fade) without touching which rings are chosen below.</summary>
 		public bool RingsVisible
 		{
@@ -73,8 +73,8 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>The simple SITE RING (Settings → Radar Range Ring, default ON). PERSISTED. ⚠️ Outside
-		/// <see cref="RingsVisible"/> — the Rings key never hides it; the page swaps it for the styled
+		/// <summary>The simple SITE RING (Settings -> Radar Range Ring, default ON). PERSISTED. Important: Outside
+		/// <see cref="RingsVisible"/> - the Rings key never hides it; the page swaps it for the styled
 		/// reflectivity outline while that one is drawn (radar-scope.js), so the circle is never stroked twice.</summary>
 		public bool ShowSiteRing
 		{
@@ -147,7 +147,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ── Distance labels ───────────────────────────────────────────────────────────────────────────
+		// -- Distance labels ---------------------------------------------------------------------------
 
 		/// <summary>The label colour presets; the empty one ("A") means "the distance rings' colour".</summary>
 		public IReadOnlyList<string> LabelColorSwatches { get; } = ScopeColors.Presets.Select(p => p.Hex).ToArray();
@@ -169,7 +169,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>The label colour as <c>#RRGGBB</c> ("" = the rings' colour) — the custom chip's value.</summary>
+		/// <summary>The label colour as <c>#RRGGBB</c> ("" = the rings' colour) - the custom chip's value.</summary>
 		public string LabelColorHex
 		{
 			get => ScopeColors.Normalize(_settings.Settings.DistanceLabelColor);
@@ -207,7 +207,7 @@ namespace Anvil.ViewModels
 			set => SetLabelStyle(_settings.Settings.DistanceLabelStyle with { Font = RingLabelFonts.FromIndex(value) });
 		}
 
-		/// <summary>Extra space between letters, in ems (0–0.5).</summary>
+		/// <summary>Extra space between letters, in ems (0-0.5).</summary>
 		public double LabelSpacing
 		{
 			get => _settings.Settings.DistanceLabelStyle.Spacing;
@@ -267,14 +267,14 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>The halo colour as <c>#RRGGBB</c> ("" = theme) — the custom chip's value.</summary>
+		/// <summary>The halo colour as <c>#RRGGBB</c> ("" = theme) - the custom chip's value.</summary>
 		public string HaloColorHex
 		{
 			get => ScopeColors.Normalize(_settings.Settings.DistanceLabelHaloColor);
 			set => SetHaloColor(ScopeColors.Normalize(value));
 		}
 
-		/// <summary>Size (px) of the knobs on the outer ring — the label handle AND the ruler's knob.</summary>
+		/// <summary>Size (px) of the knobs on the outer ring - the label handle AND the ruler's knob.</summary>
 		public double KnobSize
 		{
 			get => _settings.Settings.RingKnobSize;
@@ -316,7 +316,7 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>The page reports a finished drag of the label handle. Persist it, re-read the slider, and do
-		/// NOT push it back — see the class remarks.</summary>
+		/// NOT push it back - see the class remarks.</summary>
 		public void OnLabelBearingDragged(double degrees)
 		{
 			var deg = RingLabelBearing.Normalize(degrees);
@@ -325,8 +325,8 @@ namespace Anvil.ViewModels
 			OnPropertyChanged(nameof(LabelBearing));
 		}
 
-		// ── Settings → Rings & Ruler: each card's Restore defaults + its DEFAULT column (2026-11-16). Defaults = a fresh
-		//    AppSettings / the RingLabelStyle + RingKnobSize defaults — the same values a first run gets. ──
+		// -- Settings -> Rings & Ruler: each card's Restore defaults + its DEFAULT column (2026-11-16). Defaults = a fresh
+		//    AppSettings / the RingLabelStyle + RingKnobSize defaults - the same values a first run gets. --
 		private static readonly AppSettings Fresh = new();
 
 		/// <summary>Rings card: which rings are drawn, and the distance spacing.</summary>
@@ -431,7 +431,7 @@ namespace Anvil.ViewModels
 		private Task PushStyleAsync() =>
 			_isMapReady ? _mapService.SetRangeRingStyleAsync(BuildStyleJson(_settings.Settings)) : Task.CompletedTask;
 
-		/// <summary>The page's style object (radar-scope.js setStyle). Opacities go over as 0–1. ⚠️ Colours are
+		/// <summary>The page's style object (radar-scope.js setStyle). Opacities go over as 0-1. Important: Colours are
 		/// re-normalized here: they land in MapLibre paint properties, and "" means "use the theme's".</summary>
 		internal static string BuildStyleJson(AppSettings s)
 		{

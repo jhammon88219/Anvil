@@ -3,8 +3,8 @@ using Anvil.Models;
 namespace Anvil.Services
 {
 	/// <summary>
-	/// The "?" hints on Settings → Storage's column headers (<c>Primitives/GlossaryHint</c> cards). Plain words only;
-	/// ⚠️ <see cref="Size"/> words <see cref="StorageLimits.MediumAt"/> / <see cref="StorageLimits.HighAt"/> — change together.
+	/// The "?" hints on Settings -> Storage's column headers (<c>Primitives/GlossaryHint</c> cards). Plain words only;
+	/// Important: <see cref="Size"/> words <see cref="StorageLimits.MediumAt"/> / <see cref="StorageLimits.HighAt"/> - change together.
 	/// </summary>
 	public static class StorageGlossary
 	{

@@ -32,7 +32,7 @@ namespace Anvil.Services
 	/// <summary>
 	/// Result of a refresh: status, the number of active watches written, that total broken out by
 	/// phenomenon, and a message. The per-type counts feed the NowCast rows, which switch TO and SV
-	/// independently — matching <see cref="WarningFetchResult"/>, whose counts serve the same rows one
+	/// independently - matching <see cref="WarningFetchResult"/>, whose counts serve the same rows one
 	/// section below.
 	/// </summary>
 	public sealed record SpcWatchFetchResult(

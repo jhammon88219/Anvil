@@ -130,7 +130,7 @@ namespace Anvil.ViewModels
 		/// <summary>How many days the range covers, 1 to <see cref="PastCastSpan.MaxDays"/>.</summary>
 		public int RangeDays => RangeLast.DayNumber - RangeFirst.DayNumber + 1;
 
-		/// <summary>"May 3 – 9 · 7 days": the range, or while the last day is being chosen and a reachable day is pointed
+		/// <summary>"May 3 - 9, 7 days": the range, or while the last day is being chosen and a reachable day is pointed
 		/// at, the range a click would make (<see cref="RangeStatus"/> then says Preview).</summary>
 		public string RangeText => Previewing && _pointed is { } p ? RangeWords(_rangeFirst, p) : RangeWords(RangeFirst, RangeLast);
 
@@ -621,7 +621,7 @@ namespace Anvil.ViewModels
 		/// longer window is thinned to the cap).</summary>
 		public int FrameEstimate => Math.Min(_frameCap, Math.Max(1, (int)Math.Round(DurationMinutes / 60.0 * FramesPerHour)));
 
-		/// <summary>"2 h · about 24 frames".</summary>
+		/// <summary>"2 h, about 24 frames".</summary>
 		public string FramesText => $"{LengthText} · about {FrameEstimate} frames";
 
 		/// <summary>Whether the window is past <see cref="LongMinutes"/> (the note shows).</summary>
@@ -633,11 +633,11 @@ namespace Anvil.ViewModels
 		/// <summary>"About 1 min": a stand-in estimate from the frame count (see the constants).</summary>
 		public string LoadEstimateText => "About " + Roughly(FrameEstimate * (DownloadSecondsPerFrame + BuildSecondsPerFrame));
 
-		/// <summary>"Download 30 s · Build 20 s".</summary>
+		/// <summary>"Download 30 s, Build 20 s".</summary>
 		public string LoadSplitText =>
 			$"Download {Roughly(FrameEstimate * DownloadSecondsPerFrame)} · Build {Roughly(FrameEstimate * BuildSecondsPerFrame)}";
 
-		/// <summary>"Mon May 6, 2024 · 10:30 PM to 12:30 AM (next day)": the plain-text readout.</summary>
+		/// <summary>"Mon May 6, 2024, 10:30 PM to 12:30 AM (next day)": the plain-text readout.</summary>
 		public string Summary => _isReportsOnly
 			? $"{RangeWords(RangeFirst, RangeLast)} · reports only"
 			: $"{SummaryDay} · {StartClock} to {EndClock}{NextDayText}";
@@ -769,10 +769,10 @@ namespace Anvil.ViewModels
 		/// <summary>The end time.</summary>
 		public PastCastClockTime Clock => _clock;
 
-		/// <summary>What follows the end time: " next day · 2h".</summary>
+		/// <summary>What follows the end time: " next day, 2h".</summary>
 		public string Rest => _rest;
 
-		/// <summary>The whole label, "12:30 AM next day · 2h".</summary>
+		/// <summary>The whole label, "12:30 AM next day, 2h".</summary>
 		public string Label => _clock + _rest;
 
 		internal void Set(PastCastClockTime clock, string rest)

@@ -9,17 +9,17 @@ namespace Anvil.Models
 	/// <summary>What a downloaded map file holds, read back from its name.</summary>
 	/// <param name="IsFullDetail">Full (true) or Standard.</param>
 	/// <param name="Areas">The areas, in <see cref="BasemapAreas.All"/> order.</param>
-	/// <param name="Copy">1 for the plain name, 2+ for a kept-beside copy (<c>-2</c>, <c>-3</c>…).</param>
+	/// <param name="Copy">1 for the plain name, 2+ for a kept-beside copy (<c>-2</c>, <c>-3</c>...).</param>
 	public sealed record BasemapFileOptions(bool IsFullDetail, IReadOnlyList<BasemapArea> Areas, int Copy)
 	{
-		/// <summary>The long form, for the map setup screens: "Standard · Lower 48 states, Alaska".</summary>
+		/// <summary>The long form, for the map setup screens: "Standard, Lower 48 states, Alaska".</summary>
 		public string Description =>
 			$"{DetailName} · {AreaList}";
 
-		/// <summary>"Standard" or "Full" — the Which map to use list's DETAIL tag.</summary>
+		/// <summary>"Standard" or "Full" - the Which map to use list's DETAIL tag.</summary>
 		public string DetailName => IsFullDetail ? "Full" : "Standard";
 
-		/// <summary>Every area by its full name, ", " between — the row's tooltip.</summary>
+		/// <summary>Every area by its full name, ", " between - the row's tooltip.</summary>
 		public string AreaList => string.Join(", ", Areas.Select(a => a.Name));
 
 		/// <summary>
@@ -41,17 +41,17 @@ namespace Anvil.Models
 
 	/// <summary>
 	/// THE naming rule for downloaded maps: the name SAYS the options. Since 2026-11-19 (the user's call, shorter names):
-	/// <c>anvil-{area codes in list order}[-full][-N].pmtiles</c> — Standard, the usual case, says nothing, e.g.
+	/// <c>anvil-{area codes in list order}[-full][-N].pmtiles</c> - Standard, the usual case, says nothing, e.g.
 	/// <c>anvil-l48-ak.pmtiles</c>, <c>anvil-l48-hi-full.pmtiles</c>, <c>anvil-l48-ak-2.pmtiles</c>. The OLDER rule,
 	/// <c>anvil-map-{standard|full}-{codes}[-N].pmtiles</c>, still READS (files on disk are never renamed) but is never written.
-	/// The same options again are ALWAYS kept beside the old file, numbered <c>-2</c>, <c>-3</c>… — the next free number,
+	/// The same options again are ALWAYS kept beside the old file, numbered <c>-2</c>, <c>-3</c>... - the next free number,
 	/// so deleting every copy resets the next one to the plain name.
 	/// </summary>
 	public static class BasemapFileNames
 	{
-		/// <summary>Every map name (new and older rule) starts with this — what the folder listings look for.</summary>
+		/// <summary>Every map name (new and older rule) starts with this - what the folder listings look for.</summary>
 		public const string Prefix = "anvil-";
-		/// <summary>The older rule's start (<c>anvil-map-standard-…</c>): read, never written.</summary>
+		/// <summary>The older rule's start (<c>anvil-map-standard-...</c>): read, never written.</summary>
 		public const string LegacyPrefix = "anvil-map-";
 		public const string Extension = ".pmtiles";
 		private const string FullSuffix = "full";
@@ -68,7 +68,7 @@ namespace Anvil.Models
 		/// The file name a NEW download gets: the plain name if free, else the next free copy number. <paramref name="existing"/>
 		/// = the file names already in the folder (any case; other files are ignored).
 		/// </summary>
-		/// <remarks>⚠️ A copy number taken under EITHER rule counts (an older <c>anvil-map-standard-l48-ak.pmtiles</c> holds copy 1),
+		/// <remarks>Important: A copy number taken under EITHER rule counts (an older <c>anvil-map-standard-l48-ak.pmtiles</c> holds copy 1),
 		/// so two files of the same options never show the same short name.</remarks>
 		public static string NextFileName(bool isFullDetail, IEnumerable<BasemapArea> areas, IEnumerable<string> existing)
 		{
@@ -132,7 +132,7 @@ namespace Anvil.Models
 			return true;
 		}
 
-		// Known codes, each once, in list order — only names the rule could have written.
+		// Known codes, each once, in list order - only names the rule could have written.
 		private static List<BasemapArea>? AreasOf(List<string> codes)
 		{
 			var areas = new List<BasemapArea>();

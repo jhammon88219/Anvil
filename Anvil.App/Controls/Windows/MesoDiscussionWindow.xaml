@@ -1,30 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- MesoDiscussionWindow — SPC mesoscale discussions + WPC precipitation discussions to READ, in their own OS window
+<!-- MesoDiscussionWindow - SPC mesoscale discussions + WPC precipitation discussions to READ, in their own OS window
      (WindowManager, Center anchor). Opened from the Now/Past windows' "Mesoscale discussions" section (a row, or
-     "All N discussions · Open reader") and by clicking a discussion's AREA on the map. Bound to MapViewModel;
+     "All N discussions, Open reader") and by clicking a discussion's AREA on the map. Bound to MapViewModel;
      everything it shows is MapViewModel.Discussions (MesoDiscussionsViewModel).
 
-       ┌──────────────────────────────────────────────────────────────────────  –  □  ✕ ┐
-       │ Mesoscale Discussions                                                          │ ← the BAND (raised)
-       │ At 4:51 PM · 9 listed for this window                                          │   = the section card's context
-       ├──────────────────────┬─────────────────────────────────────────────────────────┤
-       │ IN EFFECT            │ ‹  MD 0647 · Storm Prediction Center  ›   Show on map ↗ │ ← step in time order,
-       │▐▌MD 0647 Tornado… 95%│                                                         │   frame it, open the issuer's page
-       │ ▌MD 0648 Severe…  40%│ VALID        Mon May 6 · 2:57 PM → 5:00 PM              │ ← one label column, 128
-       │ EARLIER              │ WATCH        ███████████████████░  95%                  │   (the Outlook Discussion
-       │ ▌MD 0645 Severe…  60%│ AREAS        Northwest and north-central Kansas          │   window's rule)
-       │ LATER                │ CONCERNING   Severe potential…Tornado Watch likely      │
-       │ ▌MPD 0230 Heavy…     │ SUMMARY      An arc of severe thunderstorms …            │ ← the brightest text
-       │                      │ DISCUSSION   15Z surface analysis placed …               │
-       │                      │ SENT TO      Grams/Smith · ATTN TOP · ICT · GID · LBF    │
-       └──────────────────────┴─────────────────────────────────────────────────────────┘
-         ▐ = the selected row (a subtle fill). Groups are relative to the MAP's moment — the displayed frame in
-         PastCast, now in NowCast (Later is PastCast-only); Earlier/Later rows are dimmed.
+     - The BAND (raised): "Mesoscale Discussions" over the section card's context ("At 4:51 PM, 9 listed for this
+       window").
+     - Left: the list, grouped IN EFFECT, EARLIER, LATER; the selected row has a subtle fill. Groups are relative to the
+       MAP's moment (the displayed frame in PastCast, now in NowCast; Later is PastCast-only); Earlier/Later rows are
+       dimmed.
+     - Right: the reader. Its top line steps back/forward in time order, frames it ("Show on map") and opens the
+       issuer's page. Then one label column (128, the Outlook Discussion window's rule): VALID, WATCH (a probability
+       bar), AREAS, CONCERNING, SUMMARY (the brightest text), DISCUSSION, SENT TO.
 
-     ⚠️ SCRUBBING MOVES THE GROUPS, NEVER THE READER (the user's call, 2026-10-07): what you are reading never
-     changes under you. ⚠️ No timeline band in this first version (mocked, left out on purpose).
-     ⚠️ Each column scrolls itself (PanelScroller), the window has none. Closed by MapViewModel when neither Now nor
-     Past runs. -->
+     Important: SCRUBBING MOVES THE GROUPS, NEVER THE READER (the user's call, 2026-10-07): what you are reading never
+     changes under you.
+     Important: no timeline band in this first version (mocked, left out on purpose).
+     Important: each column scrolls itself (PanelScroller), the window has none. Closed by MapViewModel when neither Now
+     nor Past runs. -->
 <UserControl x:Class="Anvil.Controls.Windows.MesoDiscussionWindow"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -39,7 +32,7 @@
     <UserControl.Resources>
         <conv:HexToBrushConverter x:Key="HexToBrush"/>
 
-        <!-- One discussion in the list: kind bar · label · headline + times · watch %. A flat button; the selected
+        <!-- One discussion in the list: kind bar, label, headline + times, watch %. A flat button; the selected
              one shows a subtle fill (a THEME brush, so it lives here, shown by opacity). -->
         <DataTemplate x:Key="RowTemplate" x:DataType="vm:DiscussionRow">
             <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
@@ -72,14 +65,14 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <!-- ⚠️ ONE label column width, 128, in every reader row — the Outlook Discussion window's rule. -->
+    <!-- Important: ONE label column width, 128, in every reader row - the Outlook Discussion window's rule. -->
     <Grid Background="{ThemeResource OverlayBarSurfaceBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/> <!-- the band -->
             <RowDefinition Height="*"/>    <!-- list | reader -->
         </Grid.RowDefinitions>
 
-        <!-- THE BAND (raised). ⚠️ Right 124 + the Padding's 16 = the 140 px caption corner (the Atlas band's rule). -->
+        <!-- THE BAND (raised). Important: Right 124 + the Padding's 16 = the 140 px caption corner (the Atlas band's rule). -->
         <Border Grid.Row="0" Padding="16,12,16,12" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}">
             <StackPanel Spacing="4" Margin="0,0,124,0">
                 <TextBlock Text="Mesoscale Discussions" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"
@@ -97,7 +90,7 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
-            <!-- THE LIST, grouped. Margin right 4 = 16 − the scroller's 12 px gutter bleed (the PanelScroller rule). -->
+            <!-- THE LIST, grouped. Margin right 4 = 16 - the scroller's 12 px gutter bleed (the PanelScroller rule). -->
             <ctl:PanelScroller Grid.Column="0" Margin="10,12,4,12">
                 <StackPanel>
                     <TextBlock Text="No discussions in this window" FontSize="{StaticResource BodyFontSize}" Margin="6,2,0,0"
@@ -128,7 +121,7 @@
                                Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
 
                     <StackPanel Spacing="12" Visibility="{x:Bind local:MesoDiscussionWindow.Vis(ViewModel.Discussions.HasSelection), Mode=OneWay}">
-                        <!-- Step · title · step · frame on the map · the issuer's page. -->
+                        <!-- Step, title, step, frame on the map, the issuer's page. -->
                         <Grid ColumnSpacing="8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
@@ -152,7 +145,7 @@
                             <HyperlinkButton Grid.Column="5" Padding="8,2" MinWidth="0"
                                              NavigateUri="{x:Bind ViewModel.Discussions.ReaderUrl, Mode=OneWay}"
                                              ToolTipService.ToolTip="Open it on the issuer's site">
-                                <!-- E8A7 OpenInNewWindow — NOT verified on screen (the Outlook window uses it too). -->
+                                <!-- E8A7 OpenInNewWindow - NOT verified on screen (the Outlook window uses it too). -->
                                 <FontIcon Glyph="&#xE8A7;" FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="13"/>
                             </HyperlinkButton>
                         </Grid>

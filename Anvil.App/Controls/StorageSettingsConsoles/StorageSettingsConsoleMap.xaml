@@ -1,23 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- StorageSettingsConsoleMap — Settings → Storage's "Which map to use" section, on a Primitives/SettingsConsolePlate: ONLY the two
-     choices, Online map | Offline map (2026-11-19, canvas "Storage page — fewer plates" layout C). The map files live in
-     Dialogs/MapFilesDialog (Map files…, which also holds the download form); the key in Dialogs/OnlineMapDialog (Set up…).
-     Over BasemapSetupViewModel (MapViewModel.BasemapSetup) — the SAME instance the map setup window uses.
+<!-- StorageSettingsConsoleMap - Settings -> Storage's "Which map to use" section, on a Primitives/SettingsConsolePlate: ONLY the two
+     choices, Online map | Offline map (2026-11-19, canvas "Storage page - fewer plates" layout C). The map files live in
+     Dialogs/MapFilesDialog (Map files..., which also holds the download form); the key in Dialogs/OnlineMapDialog (Set up...).
+     Over BasemapSetupViewModel (MapViewModel.BasemapSetup) - the SAME instance the map setup window uses.
 
-       Which map to use                                                       (no reset, no DEFAULT — files are yours)
-       ( ) Online map                                     [Full]                       [  Set up…  ]
-           Protomaps · streams as you move · needs the internet
-       (•) Offline map                                    [Standard]                   [Map files…]   ← "Get a map…" with no file
-           Lower 48 + Alaska · 5.0 GB on this PC · works with no internet                               ← NAMES the file it draws
-           Step 4 of 5 · Download · 1.9 GB of 4.6 GB · about 1 minute left                              ← only while downloading
-           ▓▓▓▓▓░░░░░░░                                                                                  (Cancel / Retry: the dialog)
-       ↑ starts at the plate's left edge (NO label column, the user's call 2026-11-19)
-       radio + name * · tag 84 · button 132 (both buttons the same width)
+     Title "Which map to use" (no reset, no DEFAULT: files are yours). Two choice rows, starting at the plate's left
+     edge (NO label column, the user's call 2026-11-19): radio + name (star), a detail tag (84), a button (132; both
+     buttons the same width).
+     - Online map: tag Full, button "Set up..."; under it "Protomaps, streams as you move, needs the internet".
+     - Offline map: tag = its file's detail, button "Map files..." ("Get a map..." with no file); under it a line that
+       NAMES the file it draws (areas, size on this PC, works with no internet); while downloading, a step line (e.g.
+       "Step 4 of 5, Download, 1.9 GB of 4.6 GB, about 1 minute left") and a progress bar (Cancel / Retry are the
+       dialog's).
 
-     ⚠️ Picking = a RADIO: Online → UseSavedOnline (no key saved yet → the Set up dialog), Offline → UseOffline (the file last used,
+     Important: Picking = a RADIO: Online -> UseSavedOnline (no key saved yet -> the Set up dialog), Offline -> UseOffline (the file last used,
      else the first). Each radio sits in its own parent, so they never group-uncheck each other; IsChecked comes from the VM on
      every Refresh. The online map is ALWAYS full detail (its Full tag is fixed); Offline's tag is its file's detail.
-     ⚠️ Column widths are GridLength resources — never x:Double (docs/bugs.md S36; XamlResourceTypeTests). -->
+     Important: Column widths are GridLength resources - never x:Double (docs/bugs.md S36; XamlResourceTypeTests). -->
 <UserControl x:Class="Anvil.Controls.StorageSettingsConsoles.StorageSettingsConsoleMap"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -27,7 +26,7 @@
              mc:Ignorable="d">
 
     <UserControl.Resources>
-        <!-- The two CHOICE rows: radio + name * · tag 84 · button 132. -->
+        <!-- The two CHOICE rows: radio + name *, tag 84, button 132. -->
         <GridLength x:Key="MapChoiceTagWidth">84</GridLength>
         <GridLength x:Key="MapChoiceButtonWidth">132</GridLength>
 
@@ -46,7 +45,7 @@
 
     <prim:SettingsConsolePlate x:Name="StorageSettingsConsoleMapPlate" Title="Which map to use">
         <StackPanel>
-            <!-- ONLINE: always full detail. No key yet → picking it opens Set up… -->
+            <!-- ONLINE: always full detail. No key yet -> picking it opens Set up... -->
             <Grid x:Name="MapChoiceOnline" MinHeight="56" ColumnSpacing="12" BorderThickness="0,1,0,0"
                   BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}">
                 <Grid.ColumnDefinitions>
@@ -70,7 +69,7 @@
                         Click="OnSetUpOnlineClick" ToolTipService.ToolTip="Paste and test your free map key"/>
             </Grid>
 
-            <!-- OFFLINE: names the file it draws; Map files… switches, adds, downloads, deletes. -->
+            <!-- OFFLINE: names the file it draws; Map files... switches, adds, downloads, deletes. -->
             <Grid x:Name="MapChoiceOffline" MinHeight="56" ColumnSpacing="12" BorderThickness="0,1,0,0"
                   BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}">
                 <Grid.ColumnDefinitions>

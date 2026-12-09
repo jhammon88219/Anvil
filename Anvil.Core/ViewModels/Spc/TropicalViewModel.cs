@@ -14,14 +14,14 @@ namespace Anvil.ViewModels
 {
 	/// <summary>
 	/// Tropical-cyclone watches and warnings (every <see cref="TropicalProducts"/> product) as forecast zones on the
-	/// map — the NowCast and PastCast "Tropical" section. Fetch/cache/naming is <see cref="ITropicalService"/>.
+	/// map - the NowCast and PastCast "Tropical" section. Fetch/cache/naming is <see cref="ITropicalService"/>.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ THE MESOSCALE DISCUSSIONS' SHAPE (MesoDiscussionsViewModel): LIVE in NowCast (refreshed every
+	/// Important: THE MESOSCALE DISCUSSIONS' SHAPE (MesoDiscussionsViewModel): LIVE in NowCast (refreshed every
 	/// the live-feed hub's schedule, everything in the file is in effect), the LOADED WINDOW in PastCast (zones carry
-	/// t0/t1; the map + counts show the moment of the displayed radar frame — they follow the scrubber).
-	/// ⚠️ PRODUCTS ARE DATA: the rows are built from <see cref="TropicalProducts.All"/> and visibility persists as ONE
-	/// list of hidden ids — a product added there needs no new property, row or setting.
+	/// t0/t1; the map + counts show the moment of the displayed radar frame - they follow the scrubber).
+	/// Important: PRODUCTS ARE DATA: the rows are built from <see cref="TropicalProducts.All"/> and visibility persists as ONE
+	/// list of hidden ids - a product added there needs no new property, row or setting.
 	/// </remarks>
 	public sealed class TropicalViewModel : ObservableObject
 	{
@@ -31,7 +31,7 @@ namespace Anvil.ViewModels
 		private readonly IDispatcher _dispatcher;
 		private readonly ILogger<TropicalViewModel> _logger;
 
-		// WHEN to refresh is the live-feed hub's (LiveFeedChannel; Settings → Live Data).
+		// WHEN to refresh is the live-feed hub's (LiveFeedChannel; Settings -> Live Data).
 		private readonly LiveFeedChannel _live;
 
 		private readonly CancellationTokenSource _shutdown = new();
@@ -76,7 +76,7 @@ namespace Anvil.ViewModels
 			_radar.PropertyChanged += OnRadarChanged;
 		}
 
-		// ── Kinds (one row per product, NWS priority order) ──
+		// -- Kinds (one row per product, NWS priority order) --
 
 		public IReadOnlyList<TropicalKindRow> Kinds { get; }
 
@@ -98,7 +98,7 @@ namespace Anvil.ViewModels
 			OnKindToggled();
 		}
 
-		/// <summary>The hidden products' ids — the persisted form (null/empty = all shown).</summary>
+		/// <summary>The hidden products' ids - the persisted form (null/empty = all shown).</summary>
 		public List<string> HiddenKindIds => Kinds.Where(k => !k.IsShown).Select(k => k.Product.Id).ToList();
 
 		/// <summary>Restores <see cref="HiddenKindIds"/>; unknown ids are ignored, unlisted products are shown.</summary>
@@ -126,7 +126,7 @@ namespace Anvil.ViewModels
 
 		private bool _isModeActive;
 
-		/// <summary>Whether NowCast or PastCast is running — set by <c>MapViewModel</c>.</summary>
+		/// <summary>Whether NowCast or PastCast is running - set by <c>MapViewModel</c>.</summary>
 		public bool IsModeActive
 		{
 			get => _isModeActive;
@@ -145,7 +145,7 @@ namespace Anvil.ViewModels
 			set { if (SetProperty(ref _opacity, value) && _isMapReady) { _ = _mapService.SetTropicalOpacityAsync(value); } }
 		}
 
-		// ── The card ──
+		// -- The card --
 
 		private string _cardHeadline = "No tropical alerts";
 		private string _cardContext = string.Empty;
@@ -154,10 +154,10 @@ namespace Anvil.ViewModels
 		/// <summary>The storm(s) in effect ("Tropical Storm Isaias"), or "No tropical alerts".</summary>
 		public string CardHeadline { get => _cardHeadline; private set => SetProperty(ref _cardHeadline, value); }
 
-		/// <summary>"3 products · 76 zones" (+ the moment in PastCast).</summary>
+		/// <summary>"3 products, 76 zones" (+ the moment in PastCast).</summary>
 		public string CardContext { get => _cardContext; private set => SetProperty(ref _cardContext, value); }
 
-		// No tick-driven line ("None shown…") — a section's height must not change with what you tick
+		// No tick-driven line ("None shown...") - a section's height must not change with what you tick
 		// (PhenomOverlayViewModel.CardFooter).
 		public string CardFooter => _cardMessage;
 
@@ -168,7 +168,7 @@ namespace Anvil.ViewModels
 			OnPropertyChanged(nameof(CardFooter));
 		}
 
-		// ── Lifecycle ──
+		// -- Lifecycle --
 
 		public async Task OnMapsReadyAsync()
 		{
@@ -200,7 +200,7 @@ namespace Anvil.ViewModels
 				case nameof(RadarViewModel.DisplayedFrameTimeUtc):
 					if (_loadedKey is { Live: false }) { ApplyMoment(_radar.DisplayedFrameTimeUtc); }
 					break;
-				// ⚠️ A LOAD, not a picker move — the same two names every PastCast overlay keys on.
+				// Important: A LOAD, not a picker move - the same two names every PastCast overlay keys on.
 				case nameof(RadarViewModel.IsPastEventMode):
 				case nameof(RadarViewModel.HasLoadedReplayWindow):
 					Reconcile();
@@ -208,7 +208,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ── Core ──
+		// -- Core --
 
 		private FetchKey? DesiredKey()
 		{
@@ -239,7 +239,7 @@ namespace Anvil.ViewModels
 		private async Task EnsureAsync(bool refresh)
 		{
 			if (!_isMapReady || DesiredKey() is not { } key) { return; }
-			// ⚠️⚠️ DEDUPE BEFORE TAKING A TOKEN, AND NEVER TOUCH _applyToken ON A CALL THAT BAILS.
+			// Important:Important: DEDUPE BEFORE TAKING A TOKEN, AND NEVER TOUCH _applyToken ON A CALL THAT BAILS.
 			if (Equals(_inFlightKey, key)) { return; }
 			if (!refresh && Equals(_loadedKey, key)) { return; }
 

@@ -6,20 +6,20 @@ using Anvil.Models;
 namespace Anvil.Services
 {
 	/// <summary>
-	/// Turns a site's archive volume times into a <see cref="SiteUptimeReport"/> — pure, no I/O, so every rule
+	/// Turns a site's archive volume times into a <see cref="SiteUptimeReport"/> - pure, no I/O, so every rule
 	/// below is pinned by <c>UptimeCalculatorTests</c>.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ THE RULES (the NWS publishes no "N minutes = down" threshold; these are Anvil's, chosen 2026-09-26):
+	/// Important: THE RULES (the NWS publishes no "N minutes = down" threshold; these are Anvil's, chosen 2026-09-26):
 	/// <list type="bullet">
 	/// <item>CADENCE is read from the data, not the VCP: the median of the site's nearby volume intervals (the
 	/// archive listing has times only, no VCP). So a clear-air site's normal ~10-min spacing never flags.</item>
 	/// <item>GAP = an interval longer than max(<see cref="GapFloor"/>, <see cref="GapCadenceMultiple"/> x cadence)
-	/// — at least two volumes missing. Listed, NOT counted as downtime.</item>
-	/// <item>DOWN = an interval longer than <see cref="RadarSiteStatus.Staleness"/> — the SAME number that turns a
+	/// - at least two volumes missing. Listed, NOT counted as downtime.</item>
+	/// <item>DOWN = an interval longer than <see cref="RadarSiteStatus.Staleness"/> - the SAME number that turns a
 	/// site marker offline, so the strip and the markers can never disagree. Counted from when the next volume
 	/// was due (last + cadence) to when data resumed.</item>
-	/// <item>The live TAIL (last volume → now) can only be DOWN, never a gap: the archive lags real time by ~10
+	/// <item>The live TAIL (last volume -> now) can only be DOWN, never a gap: the archive lags real time by ~10
 	/// min, so a short tail is just lag. Same threshold as the offline rule, for the same reason.</item>
 	/// <item>A day whose listing failed is UNKNOWN: any interval touching it is skipped (no data because we
 	/// couldn't look is not an outage) and it's left out of every percentage.</item>
@@ -30,7 +30,7 @@ namespace Anvil.Services
 		public static readonly TimeSpan GapFloor = TimeSpan.FromMinutes(15);
 		public const double GapCadenceMultiple = 2.5;
 
-		/// <summary>Cadence assumed where the data gives none (no normal intervals nearby) — the slowest real
+		/// <summary>Cadence assumed where the data gives none (no normal intervals nearby) - the slowest real
 		/// VCP, so a guess can only make a hole LESS likely to flag.</summary>
 		public static readonly TimeSpan DefaultCadence = TimeSpan.FromMinutes(10);
 
@@ -41,7 +41,7 @@ namespace Anvil.Services
 		/// first interval is a real one rather than "since the window opened".</param>
 		/// <param name="knownUtcDays">UTC days whose listing succeeded (an empty day that was listed is known).</param>
 		/// <param name="windowStartUtc">Start of the reported window.</param>
-		/// <param name="nowUtc">Now — the window's end, and where an ongoing outage runs to.</param>
+		/// <param name="nowUtc">Now - the window's end, and where an ongoing outage runs to.</param>
 		/// <param name="dayZone">Zone the per-day buckets are cut in (the user's local days; tests use UTC).</param>
 		public static SiteUptimeReport Compute(
 			string siteId,
@@ -77,7 +77,7 @@ namespace Anvil.Services
 				if (kind is { } k) holes.Add(Clip(new UptimeHole(k, a + cadence, b, Ongoing: false), windowStartUtc));
 			}
 
-			// Before the first volume: the window opened (or the lead day began) with nothing — only when the
+			// Before the first volume: the window opened (or the lead day began) with nothing - only when the
 			// lead-in is known, else we simply didn't look.
 			var leadStart = windowStartUtc.AddDays(-1);
 			var first = times.Count > 0 ? times[0] : (DateTimeOffset?)null;
@@ -87,7 +87,7 @@ namespace Anvil.Services
 				holes.Add(Clip(new UptimeHole(UptimeHoleKind.Down, leadStart, leadEnd, Ongoing: first is null), windowStartUtc));
 			}
 
-			// The live tail: last volume → now. Down only (a short tail is archive lag).
+			// The live tail: last volume -> now. Down only (a short tail is archive lag).
 			if (times.Count > 0)
 			{
 				var last = times[^1];
@@ -135,7 +135,7 @@ namespace Anvil.Services
 			return interval > gapAt ? UptimeHoleKind.Gap : null;
 		}
 
-		// Median of the NORMAL intervals (≤ GapFloor) near index i — a hole must not inflate its own yardstick.
+		// Median of the NORMAL intervals (<= GapFloor) near index i - a hole must not inflate its own yardstick.
 		internal static TimeSpan CadenceAround(IReadOnlyList<TimeSpan> intervals, int i)
 		{
 			var near = new List<TimeSpan>();

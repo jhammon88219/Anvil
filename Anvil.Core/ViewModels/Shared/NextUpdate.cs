@@ -9,7 +9,7 @@ namespace Anvil.ViewModels
 	/// </summary>
 	internal static class NextUpdate
 	{
-		/// <summary>Elapsed fraction (0..100) of the current wait — 0 right after an update, ~100 just
+		/// <summary>Elapsed fraction (0..100) of the current wait - 0 right after an update, ~100 just
 		/// before the next. Returns 0 when nothing is scheduled (e.g. between cycles).</summary>
 		public static double ProgressOf(DateTimeOffset? start, DateTimeOffset? next)
 		{
@@ -19,7 +19,7 @@ namespace Anvil.ViewModels
 			return Math.Clamp((DateTimeOffset.Now - s).TotalSeconds / total * 100.0, 0, 100);
 		}
 
-		/// <summary>Human countdown to the next update, e.g. "next ~12s" / "next ~9 min" / "updating…".</summary>
+		/// <summary>Human countdown to the next update, e.g. "next ~12s" / "next ~9 min" / "updating...".</summary>
 		public static string CountdownOf(DateTimeOffset? next)
 		{
 			if (next is not { } n) return "";

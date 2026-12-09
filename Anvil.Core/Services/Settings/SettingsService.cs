@@ -14,15 +14,15 @@ namespace Anvil.Services
 	/// load-on-construct, and defaults-on-missing/corrupt.
 	///
 	/// Ported from the AppBase starter template. It's pure net8.0 (<see cref="System.Text.Json"/> +
-	/// <see cref="Environment"/> paths + a plain file), so — unlike the old WinRT <c>LocalSettings</c>-backed
-	/// version it replaces — it lives in <c>Anvil.Core</c> rather than <c>Anvil.App</c>: settings are no
+	/// <see cref="Environment"/> paths + a plain file), so - unlike the old WinRT <c>LocalSettings</c>-backed
+	/// version it replaces - it lives in <c>Anvil.Core</c> rather than <c>Anvil.App</c>: settings are no
 	/// longer a platform seam.
 	/// </summary>
 	public sealed class SettingsService : ISettingsService
 	{
 		private static readonly JsonSerializerOptions SerializerOptions = new() { WriteIndented = true };
 
-		/// <summary>The name every bundled style asks for (<c>pmtiles://https://mapdata/usa_full.pmtiles</c>) — and the file
+		/// <summary>The name every bundled style asks for (<c>pmtiles://https://mapdata/usa_full.pmtiles</c>) - and the file
 		/// Anvil used before map setup. Any OTHER in-use file is served under this name by the page (map.js <c>mapfile</c>).</summary>
 		public const string LegacyMapDataFileName = "usa_full.pmtiles";
 
@@ -46,7 +46,7 @@ namespace Anvil.Services
 		private Timer? _debounceTimer;
 
 		/// <param name="logger">Injected by the container (Serilog-backed).</param>
-		/// <param name="settingsDirectory">Override the settings folder — TESTS ONLY. Null (the DI default)
+		/// <param name="settingsDirectory">Override the settings folder - TESTS ONLY. Null (the DI default)
 		/// uses <c>%LocalAppData%\Anvil\Settings</c>.</param>
 		public SettingsService(ILogger<SettingsService> logger, string? settingsDirectory = null)
 		{
@@ -102,7 +102,7 @@ namespace Anvil.Services
 			return SaveAsync();
 		}
 
-		// ── persistence ──
+		// -- persistence --
 
 		private void LoadSettings()
 		{
@@ -159,7 +159,7 @@ namespace Anvil.Services
 			_debounceTimer = new Timer(_ => _ = SaveAsync(), null, 500, Timeout.Infinite);
 		}
 
-		// Runtime-resolved default — NEVER a hardcoded user path (which would leak the username into source
+		// Runtime-resolved default - NEVER a hardcoded user path (which would leak the username into source
 		// and only work on one machine). Picks the first candidate folder that actually holds the basemap
 		// file (so an OneDrive-redirected Desktop is handled), else falls back to Desktop. Carried over
 		// verbatim from the previous LocalSettings-backed service.

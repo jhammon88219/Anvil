@@ -83,7 +83,7 @@ namespace Anvil.Controls.Primitives
 
 		/// <summary>
 		/// INSET CORNER mode (the Settings window, 2026-11-16): instead of a floating plate, the outline of a BODY that a
-		/// raised band (above) and rail (left) wrap like an L — ONE hairline down its left edge, curving
+		/// raised band (above) and rail (left) wrap like an L - ONE hairline down its left edge, curving
 		/// <see cref="InsetCornerRadius"/> into its top edge, plus the raised fill outside that curve so the band's grey
 		/// flows round into the rail's. Right and bottom are not stroked. Set <see cref="IsRaised"/> (the wedge is the
 		/// band/rail grey) and <see cref="ShowShadow"/> False with it.
@@ -104,7 +104,7 @@ namespace Anvil.Controls.Primitives
 		/// <summary>The inset corner's radius.</summary>
 		private const double InsetCornerRadius = 10;
 
-		// ── THE JOIN (inset corner only, 2026-11-17): the host's SELECTED rail entry cut from the body's own ground ──────
+		// -- THE JOIN (inset corner only, 2026-11-17): the host's SELECTED rail entry cut from the body's own ground ------
 		/// <summary>The fillet where the join's top / bottom edge meets the body's left edge.</summary>
 		private const double JoinFillet = 8;
 
@@ -116,7 +116,7 @@ namespace Anvil.Controls.Primitives
 		private double _joinBottom;
 
 		/// <summary>
-		/// The body's ground, which the JOIN is filled with — bind it to whatever paints the body (the Settings window binds
+		/// The body's ground, which the JOIN is filled with - bind it to whatever paints the body (the Settings window binds
 		/// its root's Background), so the selected rail entry always takes the page's ground, never a colour of its own.
 		/// </summary>
 		public Brush? JoinFill
@@ -129,9 +129,9 @@ namespace Anvil.Controls.Primitives
 			DependencyProperty.Register(nameof(JoinFill), typeof(Brush), typeof(PlateOutline), new PropertyMetadata(null));
 
 		/// <summary>
-		/// INSET CORNER: the body reaches out over the rail around the box <paramref name="left"/> (negative — left of the
-		/// body's edge) · <paramref name="top"/> · <paramref name="bottom"/>, in this control's coordinates, and the hairline
-		/// runs ROUND it. The host measures the selected entry and calls this (computed geometry — see the XAML header).
+		/// INSET CORNER: the body reaches out over the rail around the box <paramref name="left"/> (negative - left of the
+		/// body's edge), <paramref name="top"/>, <paramref name="bottom"/>, in this control's coordinates, and the hairline
+		/// runs ROUND it. The host measures the selected entry and calls this (computed geometry - see the XAML header).
 		/// </summary>
 		public void SetJoin(double left, double top, double bottom)
 		{
@@ -177,7 +177,7 @@ namespace Anvil.Controls.Primitives
 			{
 				_root.Changed += OnRootChanged;
 			}
-			ApplyFace(); // a state set before the first layout can be lost — re-assert once loaded
+			ApplyFace(); // a state set before the first layout can be lost - re-assert once loaded
 			Rebuild();
 		}
 
@@ -190,7 +190,7 @@ namespace Anvil.Controls.Primitives
 			}
 		}
 
-		// XamlRoot.Changed also fires on every window resize — only a new SCALE needs a rebuild (a new size arrives
+		// XamlRoot.Changed also fires on every window resize - only a new SCALE needs a rebuild (a new size arrives
 		// through SizeChanged).
 		private void OnRootChanged(XamlRoot sender, XamlRootChangedEventArgs args)
 		{
@@ -202,7 +202,7 @@ namespace Anvil.Controls.Primitives
 
 		// Hand every Path the outline for the current size and scale. Each Path needs its OWN geometry object (a
 		// geometry cannot be shared between shapes), so the outline is built once per Path.
-		// WHY CODE: the outline depends on measured size and display scale — see the XAML header.
+		// WHY CODE: the outline depends on measured size and display scale - see the XAML header.
 		private void Rebuild()
 		{
 			double width = ActualWidth;
@@ -313,11 +313,11 @@ namespace Anvil.Controls.Primitives
 			return geometry;
 		}
 
-		// INSET CORNER — three Paths share ONE silhouette (each built here, so they meet exactly):
+		// INSET CORNER - three Paths share ONE silhouette (each built here, so they meet exactly):
 		//   PlateOutlineFace  = the LINE (open, unfilled): up the body's left edge, round the JOIN if there is one, round the
 		//                       10 px corner, along the top to the right;
-		//   PlateOutlineWedge = the raised fill outside the corner curve (band + rail read as one grey L) — no stroke;
-		//   PlateOutlineJoin  = the join's fill (JoinFill = the body's ground) — no stroke.
+		//   PlateOutlineWedge = the raised fill outside the corner curve (band + rail read as one grey L) - no stroke;
+		//   PlateOutlineJoin  = the join's fill (JoinFill = the body's ground) - no stroke.
 		// When the join's top fillet would run into the corner curve (the FIRST rail entry), the two become ONE S-curve
 		// from the join's top edge to the body's top edge. Every straight run sits on a pixel centre, like the plate's.
 		private readonly record struct InsetFrame(double Left, double Top, double Right, double Bottom, double Half,
@@ -401,7 +401,7 @@ namespace Anvil.Controls.Primitives
 		}
 
 		// From (body edge, under the join) round the join to the body: bottom fillet, the join's bottom, its rounded left
-		// end, its top, then the top fillet (ends on the body's edge) — or, when it meets the top, the S-curve (ends on the
+		// end, its top, then the top fillet (ends on the body's edge) - or, when it meets the top, the S-curve (ends on the
 		// body's top edge, past the corner).
 		private static void AddJoinRun(PathFigure figure, InsetFrame f)
 		{

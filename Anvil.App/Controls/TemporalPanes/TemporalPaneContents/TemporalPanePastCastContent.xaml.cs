@@ -7,7 +7,7 @@ using Anvil.ViewModels;
 namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 {
 	/// <summary>
-	/// The PastCast window's Content (see the XAML header) — the header and the casting card
+	/// The PastCast window's Content (see the XAML header) - the header and the casting card
 	/// (each its own control: TemporalPaneHeader, TemporalPanePastCastCastingCard), then the layer sections. Bound to the coordinator
 	/// <see cref="MapViewModel"/>; the historical outlook drives <c>ViewModel.PastOutlook</c>.
 	/// </summary>
@@ -29,10 +29,10 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 			};
 		}
 
-		/// <summary>The layer list — the MINIMIZED pane's keys are its layers (TemporalPane).</summary>
+		/// <summary>The layer list - the MINIMIZED pane's keys are its layers (TemporalPane).</summary>
 		internal DragMoveLayerExpanders.DragMoveLayerExpanderHost LayerHost => DragMoveLayerExpanderHost;
 
-		/// <summary>The name row — its ‹ minimizes the pane, and the key column's › stands level with it.</summary>
+		/// <summary>The name row - its < minimizes the pane, and the key column's > stands level with it.</summary>
 		internal TemporalPaneHeader HeaderRow => TemporalPaneHeader;
 
 		/// <summary>The coordinator view model; bound from the host.</summary>
@@ -46,7 +46,7 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 			DependencyProperty.Register(nameof(ViewModel), typeof(MapViewModel), typeof(TemporalPanePastCastContent), new PropertyMetadata(null));
 
 		// The outlook legend's fold, persisted like a section ("past/outlook-legend"); ForeCast's twin. Set on the
-		// LEGEND's Loaded — it sits in a LAZY section body.
+		// LEGEND's Loaded - it sits in a LAZY section body.
 		private const string LegendFoldKey = "past/outlook-legend";
 
 		private void OnOutlookLegendLoaded(object sender, RoutedEventArgs e)
@@ -101,7 +101,7 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 		private void OnOutlookHeaderClick(object sender, RoutedEventArgs e) =>
 			ViewModel?.PastOutlook.ToggleShown();
 
-		// "Discussion." on the outlook's Product row — the Outlook Discussion window (shared with ForeCast's).
+		// "Discussion." on the outlook's Product row - the Outlook Discussion window (shared with ForeCast's).
 		private void OnDiscussionClick(object sender, RoutedEventArgs e)
 		{
 			if (ViewModel is not null) { ViewModel.IsOutlookDiscussionOpen = true; }

@@ -26,13 +26,13 @@ namespace Anvil.Tests
 		[Fact]
 		public void NullIsEmpty() => Assert.Empty(LayerOrder.Normalize(null));
 
-		// LayerOrder.Complete — the ghost rows' fill-in, mirroring layers.js effectiveOrder().
+		// LayerOrder.Complete - the ghost rows' fill-in, mirroring layers.js effectiveOrder().
 
 		[Fact]
 		public void Complete_PutsAMissingLayerBeneathItsDefaultNeighbourAbove()
 		{
 			// A NowCast save from before ghost rows: no outlook (and never damage, a PastCast layer).
-			// (And no tropical either — it arrived 2026-10-07 and lands beneath watches, its default neighbour; nor the
+			// (And no tropical either - it arrived 2026-10-07 and lands beneath watches, its default neighbour; nor the
 			// model field, 2026-10-21, which lands beneath the outlook.)
 			var ids = LayerOrder.Complete(new[] { "cells", "warnings", "reports", "watches", "mds", "radar" });
 			Assert.Equal(new[] { "cells", "warnings", "reports", "damage", "watches", "tropical", "mds", "outlook", "models", "radar" }, ids);

@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Anvil.Tests
 {
-	/// <summary>THE MAP FRAME's corners: each side's band is cut at 45° so the effect TURNS instead of overlapping
+	/// <summary>THE MAP FRAME's corners: each side's band is cut at 45 deg so the effect TURNS instead of overlapping
 	/// (<see cref="EdgeMitre"/>).</summary>
 	public class EdgeMitreTests
 	{

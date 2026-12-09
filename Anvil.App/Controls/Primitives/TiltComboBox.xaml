@@ -1,25 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TiltComboBox — the radar Tilt (elevation) selector: a minimal, background-LESS dropdown that blends into
+<!-- TiltComboBox - the radar Tilt (elevation) selector: a minimal, background-LESS dropdown that blends into
      whatever surface hosts it.
 
-       CLOSED     0.5°                    ˅      at rest: no box, no fill, no border — just label + chevron
-                 ╭────────────────────────╮
-       HOVER     │ 0.5°                 ˅ │      ProductComboBox's hover: raised-hover fill + CardStroke
-                 ╰────────────────────────╯      hairline + the content lifts 1px (pressed drops the lift)
-                  ┌───────────────────────┐
-       OPEN       │ Base (0.5°)           │      an OPAQUE flyout + ListView (the default acrylic
-                  │ 0.9°                  │      washes out over the map)
-                  │ 1.3°                  │
-                  └───────────────────────┘
+     - CLOSED at rest: no box, no fill, no border; just label + chevron.
+     - HOVER: ProductComboBox's hover: raised-hover fill + CardStroke hairline + the content lifts 1px (pressed drops the
+       lift).
+     - OPEN: an OPAQUE flyout + ListView of the tilts (the default acrylic washes out over the map).
 
      Transparent at rest; hover/pressed wear the SAME look as ProductComboBox and the console's site picker
-     (SectionedComboBox's box face) — the three pickers answer the pointer alike, the user's call 2026-11-11.
-     ⚠️ Change the three together. Disabled mutes the label + chevron. The hover outline lives on Box, an empty
+     (SectionedComboBox's box face): the three pickers answer the pointer alike, the user's call 2026-11-11.
+     Important: change the three together. Disabled mutes the label + chevron. The hover outline lives on Box, an empty
      backdrop sibling, so its BorderThickness costs no layout. The dropdown is given an explicit fully-OPAQUE
      theme-aware surface, since the default flyout brush is acrylic and washes out over the map.
 
      (Was a HandCursorComboBox wearing NoBackgroundComboBoxStyle; both are gone now. Same reasoning as
-     ProductComboBox — see that file.) -->
+     ProductComboBox; see that file.) -->
 <UserControl
     x:Class="Anvil.Controls.Primitives.TiltComboBox"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -113,7 +108,7 @@
         </FontIcon>
 
         <FlyoutBase.AttachedFlyout>
-            <!-- ⚠️ Windowed popup, or an owned panel window paints over it (see SectionedComboBox). -->
+            <!-- Important: Windowed popup, or an owned panel window paints over it (see SectionedComboBox). -->
             <Flyout x:Name="DropDown" Placement="Bottom" ShouldConstrainToRootBounds="False" Opening="OnDropDownOpening">
                 <Flyout.FlyoutPresenterStyle>
                     <Style TargetType="FlyoutPresenter">

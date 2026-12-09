@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- AboutSettingsConsoleLicense — Settings → About → License (artboard 27): the license, the source, where to report.
-
-       ┌ License ──────────────────────────────────────────────────────┐
-       │ License            AGPL-3.0                     [ Read it ↗ ] │
-       │                    Use, change and share Anvil freely; …      │   ← quiet line, clear of the key column
-       │ Source             github.com/jhammon88219/Anvil  [ Open ↗ ]  │   ← rows 6 apart, so the keys never touch
-       │ Report a problem   GitHub issues                  [ Open ↗ ]  │
-       └───────────────────────────────────────────────────────────────┘
-     Every key = AboutKeyWidth (112), one column at the right edge. ↗ (E8A7) = it leaves Anvil: AboutAnvil.OpenLink asks
-     first (Dialogs/LeaveAnvilDialog) unless "Don't ask again" was ticked. -->
+<!-- AboutSettingsConsoleLicense - Settings, About, License (artboard 27): the license, the source, where to report.
+     Rows, 6 apart so the keys never touch:
+     - License: AGPL-3.0, with "Read it"; under it a quiet line ("Use, change and share Anvil freely; ..."), clear of
+       the key column.
+     - Source: the GitHub repository, with "Open".
+     - Report a problem: GitHub issues, with "Open".
+     Every key = AboutKeyWidth (112), one column at the right edge. The arrow mark (E8A7) = it leaves Anvil:
+     AboutAnvil.OpenLink asks first (Dialogs/LeaveAnvilDialog) unless "Don't ask again" was ticked. -->
 <UserControl x:Class="Anvil.Controls.AboutSettingsConsoles.AboutSettingsConsoleLicense"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

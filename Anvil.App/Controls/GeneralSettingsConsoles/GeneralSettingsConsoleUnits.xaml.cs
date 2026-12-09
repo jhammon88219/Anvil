@@ -5,8 +5,8 @@ using Anvil.ViewModels;
 namespace Anvil.Controls.GeneralSettingsConsoles
 {
 	/// <summary>
-	/// Settings → General's Units section (see the XAML header): clock, time zone, distance, speed, height and hail
-	/// pickers over <see cref="MapViewModel"/>'s unit properties — and date + coordinates — under a Unit set that locks them.
+	/// Settings -> General's Units section (see the XAML header): clock, time zone, distance, speed, height and hail
+	/// pickers over <see cref="MapViewModel"/>'s unit properties - and date + coordinates - under a Unit set that locks them.
 	/// </summary>
 	public sealed partial class GeneralSettingsConsoleUnits : UserControl
 	{

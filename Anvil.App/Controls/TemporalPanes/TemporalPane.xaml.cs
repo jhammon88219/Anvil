@@ -11,8 +11,8 @@ using Anvil.ViewModels;
 namespace Anvil.Controls.TemporalPanes
 {
 	/// <summary>
-	/// ONE temporal mode's pane (see the XAML header): an overlay in MainWindow's map band, declared there three times —
-	/// once per <see cref="TemporalMode"/> — and shown while that mode's pane flag on <see cref="MapViewModel"/> is set.
+	/// ONE temporal mode's pane (see the XAML header): an overlay in MainWindow's map band, declared there three times -
+	/// once per <see cref="TemporalMode"/> - and shown while that mode's pane flag on <see cref="MapViewModel"/> is set.
 	/// Its body is built the first time it shows and kept from then on.
 	/// </summary>
 	public sealed partial class TemporalPane : UserControl
@@ -48,10 +48,10 @@ namespace Anvil.Controls.TemporalPanes
 		/// <summary>The body has been built (first show). Never goes back to false.</summary>
 		public bool IsRealized { get; private set; }
 
-		/// <summary>The body has loaded after its first show — MapViewModel's LAUNCH WINDOWS shows the next pane on it.</summary>
+		/// <summary>The body has loaded after its first show - MapViewModel's LAUNCH WINDOWS shows the next pane on it.</summary>
 		public event EventHandler? Shown;
 
-		// The XAML's x:Load switches — exactly one is true.
+		// The XAML's x:Load switches - exactly one is true.
 		public bool IsPast => Mode == TemporalMode.Past;
 		public bool IsNow => Mode == TemporalMode.Now;
 		public bool IsFore => Mode == TemporalMode.Fore;
@@ -111,7 +111,7 @@ namespace Anvil.Controls.TemporalPanes
 
 		/// <summary>A minimized pane's width: a 32 px key + 4 px each side.</summary>
 		private const double MinimizedWidth = 40;
-		private const double ExpandButtonHeight = 28; // TemporalPaneKeyColumn's › (centred on the header row)
+		private const double ExpandButtonHeight = 28; // TemporalPaneKeyColumn's > (centred on the header row)
 		private const int PlaceAttempts = 5;          // layout passes a starting-minimized body gets to be measured
 
 		private double _fullWidth = double.NaN;       // the declared Width (MainWindow: TemporalPaneWidth), read once

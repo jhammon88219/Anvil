@@ -6,8 +6,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Anvil.ViewModels
 {
 	/// <summary>
-	/// One row of the NowCast Warnings section's day list (<see cref="WarningDayList"/>): issued · place · until/ended ·
-	/// tag. Kept across refreshes by <see cref="Key"/> (RowSync) and UPDATED in place. Times are in the Settings → Units
+	/// One row of the NowCast Warnings section's day list (<see cref="WarningDayList"/>): issued, place, until/ended,
+	/// tag. Kept across refreshes by <see cref="Key"/> (RowSync) and UPDATED in place. Times are in the Settings -> Units
 	/// clock + zone (<see cref="UnitFormat"/>).
 	/// </summary>
 	public sealed class WarningListRow : ObservableObject
@@ -39,13 +39,13 @@ namespace Anvil.ViewModels
 
 		public string Phenom => _entry.Target.Phenom;
 
-		/// <summary>"11:52 AM" — when the event was first issued.</summary>
+		/// <summary>"11:52 AM" - when the event was first issued.</summary>
 		public string TimeText => Clock(_entry.Target.Sent);
 
 		/// <summary>"Cleveland, OK".</summary>
 		public string PlaceText => _entry.Target.Place.Length > 0 ? _entry.Target.Place : "—";
 
-		/// <summary>"until 12:30 PM" · "ended 9:45 AM" · "cancelled".</summary>
+		/// <summary>"until 12:30 PM", "ended 9:45 AM", "cancelled".</summary>
 		public string StatusText => _entry.InEffect
 			? (_entry.Target.Ends != default ? "until " + Clock(_entry.Target.Ends) : "in effect")
 			: _entry.EndedAt is { } t ? "ended " + Clock(t) : "cancelled";
@@ -75,7 +75,7 @@ namespace Anvil.ViewModels
 		/// <summary>The row dims when it has ended OR its type isn't drawn.</summary>
 		public bool Dim => !_entry.InEffect || !_isDrawn;
 
-		/// <summary>Settings → Units changed: re-word every text.</summary>
+		/// <summary>Settings -> Units changed: re-word every text.</summary>
 		public void RefreshUnits() => OnPropertyChanged(string.Empty);
 
 		private static string Clock(DateTimeOffset t) => UnitFormat.Clock(t);

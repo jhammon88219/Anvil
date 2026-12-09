@@ -18,7 +18,7 @@ namespace Anvil.Controls.Primitives
 	/// and the padding are not independent of each other.
 	/// </para>
 	/// <para>
-	/// ⚠️ The tab does NOT own the state it toggles. <see cref="IsShown"/> is two-way and the host owns
+	/// Important: The tab does NOT own the state it toggles. <see cref="IsShown"/> is two-way and the host owns
 	/// the truth behind it - an <see cref="OverlayBar"/>'s own view state for a pane notch, a persisted
 	/// view-model flag for the map-controls tier. That is what lets one tab sit on a rail above a surface
 	/// it is not a child of.
@@ -32,7 +32,7 @@ namespace Anvil.Controls.Primitives
 			ApplyChrome();
 			ApplySurface();
 
-			// ⚠⚠ RE-APPLY THE FACE ONCE THE TEMPLATE EXISTS, AND THIS IS NOT BELT-AND-BRACES.
+			// Important:Important: RE-APPLY THE FACE ONCE THE TEMPLATE EXISTS, AND THIS IS NOT BELT-AND-BRACES.
 			// SurfaceStates lives inside TabButton's ControlTemplate, and a Button's template is applied
 			// on its first MEASURE - not in its constructor. VisualStateManager.GoToState is a silent
 			// no-op until then (it returns false and nothing is written), so every ApplySurface that runs
@@ -43,7 +43,7 @@ namespace Anvil.Controls.Primitives
 			// matched their own plate, and rail tabs that were wrong until the first time the tools tier
 			// was toggled (which re-ran it, by then after layout - which is exactly why it looked like a
 			// STARTUP bug rather than a broken property).
-			// ⚠️ OverlayBar does NOT need this: its groups sit on its own root Grid, which exists the
+			// Important: OverlayBar does NOT need this: its groups sit on its own root Grid, which exists the
 			// moment InitializeComponent returns. Templated control = wait for the template.
 			Loaded += (_, _) => ApplySurface();
 		}
@@ -103,7 +103,7 @@ namespace Anvil.Controls.Primitives
 		/// identical either way.
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ It follows the plate DIRECTLY BENEATH THE TAB, never the thing the tab toggles: a tab reads
+		/// Important: It follows the plate DIRECTLY BENEATH THE TAB, never the thing the tab toggles: a tab reads
 		/// as a piece of the surface it stands on. On MainWindow's rail that means both tabs move together
 		/// as the map-tools tier comes and goes (MainWindow.ApplyRailSeating).
 		/// </remarks>
@@ -127,7 +127,7 @@ namespace Anvil.Controls.Primitives
 		// assignment because the value is a theme brush: resolving one in C# returns the OS theme's brush,
 		// not the theme the app pinned on its root element (CLAUDE.md, and it shipped as a near-black key
 		// on a light theme once already).
-		// ⚠️ Does nothing until TabButton's template is applied - see the Loaded hook in the ctor.
+		// Important: Does nothing until TabButton's template is applied - see the Loaded hook in the ctor.
 		private void ApplySurface() =>
 			VisualStateManager.GoToState(TabButton, Raised ? "RaisedSurface" : "GroundSurface", false);
 
@@ -155,7 +155,7 @@ namespace Anvil.Controls.Primitives
 		/// show; on a top-edge pane notch it is the reverse - up to hide, down to show.
 		/// </summary>
 		/// <remarks>
-		/// ⚠️⚠️ IT TAKES <see cref="Edge"/> AND MUST KEEP TAKING IT. It was briefly made edge-blind ("up = show,
+		/// Important:Important: IT TAKES <see cref="Edge"/> AND MUST KEEP TAKING IT. It was briefly made edge-blind ("up = show,
 		/// down = hide, everywhere") after "up means show" was said about the BOTTOM tabs and read as a
 		/// universal rule. On a notch hanging from the top of a pane that put a DOWN arrow on an open notch
 		/// whose click collapses it UPWARD - every notch pointing the opposite way at the opposite time. The
@@ -182,7 +182,7 @@ namespace Anvil.Controls.Primitives
 				? (shown ? "Hide these controls" : "Show the controls")
 				: (shown ? $"Hide the {target.ToLowerInvariant()}" : $"Show the {target.ToLowerInvariant()}");
 
-		// ── MORE THAN TWO STATES (the temporal pane's activity expander, 2026-10-17) ──
+		// -- MORE THAN TWO STATES (the temporal pane's activity expander, 2026-10-17) --
 		// A host with its own state machine sets ManualToggle: a click raises Clicked and leaves IsShown alone; the host
 		// moves its state and re-points IsShown (the chevron) and Label (the word) itself. Default off = every existing tab.
 

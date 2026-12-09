@@ -55,8 +55,8 @@ namespace Anvil.Tests
 			vm.ShowSevere = false;
 			vm.ShowFlashFlood = false;
 
-			Assert.True(vm.ShowMarine);       // the (unused) field keeps its default…
-			Assert.False(vm.AnyShown);        // …but counts for nothing on a watch-shaped overlay
+			Assert.True(vm.ShowMarine);       // the (unused) field keeps its default...
+			Assert.False(vm.AnyShown);        // ...but counts for nothing on a watch-shaped overlay
 			Assert.False(vm.IsVisible);
 			Assert.DoesNotContain(true, vm.MarinePushes);
 		}
@@ -99,8 +99,8 @@ namespace Anvil.Tests
 			vm.ShowTornado = false;
 			vm.ShowSevere = false;
 
-			Assert.True(vm.ShowFlashFlood);   // the (unused) field keeps its default…
-			Assert.False(vm.AnyShown);        // …but counts for nothing on a watch-shaped overlay
+			Assert.True(vm.ShowFlashFlood);   // the (unused) field keeps its default...
+			Assert.False(vm.AnyShown);        // ...but counts for nothing on a watch-shaped overlay
 			Assert.False(vm.AllShown);
 			Assert.False(vm.IsVisible);
 			Assert.DoesNotContain(true, vm.FlashFloodPushes);

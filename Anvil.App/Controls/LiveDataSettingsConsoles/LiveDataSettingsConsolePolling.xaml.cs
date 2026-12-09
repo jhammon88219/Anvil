@@ -4,7 +4,7 @@ using Anvil.ViewModels;
 
 namespace Anvil.Controls.LiveDataSettingsConsoles
 {
-	/// <summary>Settings → Live Data's Polling section (see the XAML header): one row per feed.</summary>
+	/// <summary>Settings -> Live Data's Polling section (see the XAML header): one row per feed.</summary>
 	public sealed partial class LiveDataSettingsConsolePolling : UserControl
 	{
 		public LiveDataSettingsConsolePolling()

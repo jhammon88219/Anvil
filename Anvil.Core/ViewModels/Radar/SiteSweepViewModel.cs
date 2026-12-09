@@ -15,7 +15,7 @@ namespace Anvil.ViewModels
 	/// <summary>
 	/// DEV-ONLY automated site sweep ("automated manual test"). Walks every up site, activates each on
 	/// the real live-loop path, dwells to let it fetch + decode a few frames, snapshots the diagnostics,
-	/// and moves on — an unattended few-hour soak whose payoff is a triage list of which sites/VCPs
+	/// and moves on - an unattended few-hour soak whose payoff is a triage list of which sites/VCPs
 	/// produced suspect frames. It ADDS no decode or logging: the per-frame suspect heuristics +
 	/// <c>_suspect/</c> quarantine already run in <see cref="RadarDiagnostics"/>; this only drives the
 	/// selection and reads each site's tally back via <see cref="RadarDiagnostics.SnapshotSession"/>.
@@ -26,7 +26,7 @@ namespace Anvil.ViewModels
 	/// Gated to Debug builds by the caller (the button lives behind <c>#if DEBUG</c> in Anvil.App).
 	///
 	/// Threading: <see cref="StartAsync"/> is invoked from the UI thread and never uses
-	/// ConfigureAwait(false), so every await resumes on the UI thread — which is required, because the
+	/// ConfigureAwait(false), so every await resumes on the UI thread - which is required, because the
 	/// sweep drives <see cref="RadarViewModel.SelectedRadarOption"/> (a WinUI-bound property) and updates
 	/// its own bound progress fields.
 	/// </summary>
@@ -40,11 +40,11 @@ namespace Anvil.ViewModels
 			Results = new ObservableCollection<SweepSiteResult>();
 		}
 
-		// ── Parameters (bound to the params card) ──
+		// -- Parameters (bound to the params card) --
 
 		private int _dwellSeconds = 45;
 		/// <summary>How long to let each site run before snapshotting and advancing. The main knob:
-		/// ~160 sites × this ≈ total runtime.</summary>
+		/// ~160 sites x this ~ total runtime.</summary>
 		public int DwellSeconds
 		{
 			get => _dwellSeconds;
@@ -52,7 +52,7 @@ namespace Anvil.ViewModels
 		}
 
 		private int _perSiteTimeoutSeconds = 90;
-		/// <summary>Hard cap per site before the sweep gives up and advances regardless of dwell — the
+		/// <summary>Hard cap per site before the sweep gives up and advances regardless of dwell - the
 		/// fault-isolation cutoff so one hung site can't stall an unattended run.</summary>
 		public int PerSiteTimeoutSeconds
 		{
@@ -79,8 +79,8 @@ namespace Anvil.ViewModels
 		}
 
 		private bool _operationalOnly = true;
-		/// <summary>Restrict to operational WSR-88D sites (RadarSiteClass.Operational — excludes Research +
-		/// TDWR). NOTE: "operational" is a CLASS, not a geography — it still includes the OCONUS operational
+		/// <summary>Restrict to operational WSR-88D sites (RadarSiteClass.Operational - excludes Research +
+		/// TDWR). NOTE: "operational" is a CLASS, not a geography - it still includes the OCONUS operational
 		/// sites (Alaska / Hawaii / Puerto Rico, and overseas ones like RKSG Camp Humphreys). Named for the
 		/// class it filters on, not "CONUS", which the first sweep showed was misleading.</summary>
 		public bool OperationalOnly
@@ -89,7 +89,7 @@ namespace Anvil.ViewModels
 			set => SetProperty(ref _operationalOnly, value);
 		}
 
-		// ── Live progress (bound to the params card while running) ──
+		// -- Live progress (bound to the params card while running) --
 
 		private bool _isRunning;
 		public bool IsRunning
@@ -117,7 +117,7 @@ namespace Anvil.ViewModels
 		public ObservableCollection<SweepSiteResult> Results { get; }
 
 		private SweepReport? _lastReport;
-		/// <summary>The finished run's report — set when a sweep completes or is stopped. The results
+		/// <summary>The finished run's report - set when a sweep completes or is stopped. The results
 		/// window binds to this.</summary>
 		public SweepReport? LastReport
 		{
@@ -211,7 +211,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// Runs one site with full fault isolation. Never throws — every failure becomes an outcome.
+		// Runs one site with full fault isolation. Never throws - every failure becomes an outcome.
 		private async Task<SweepSiteResult> SweepOneSiteAsync(RadarSite site, RadarOption option, CancellationToken runCt)
 		{
 			var t0 = DateTimeOffset.Now;
@@ -228,7 +228,7 @@ namespace Anvil.ViewModels
 				var snap = RadarDiagnostics.SnapshotSession();
 				var elapsed = DateTimeOffset.Now - t0;
 
-				// The snapshot is only trustworthy if the session is actually this site — a load that never
+				// The snapshot is only trustworthy if the session is actually this site - a load that never
 				// began (map not ready, immediate abort) leaves the previous site's session in place.
 				var settled = string.Equals(snap.Site, site.Id, StringComparison.OrdinalIgnoreCase);
 				if (!settled)
@@ -285,7 +285,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// "[N/total] SITE Name — 23s left · 0 suspect". Recomputed each dwell tick.
+		// "[N/total] SITE Name - 23s left, 0 suspect". Recomputed each dwell tick.
 		private void ShowCountdown(DateTimeOffset deadline)
 		{
 			var remaining = Math.Max(0, (int)Math.Ceiling((deadline - DateTimeOffset.Now).TotalSeconds));
@@ -302,7 +302,7 @@ namespace Anvil.ViewModels
 
 			return _radar.RadarOptions
 				.Where(o => o.Site is not null)
-				.Where(o => _radar.IsInEra(o.Site!)) // a retired id (KLIX) has no live data — never sweep it
+				.Where(o => _radar.IsInEra(o.Site!)) // a retired id (KLIX) has no live data - never sweep it
 				.Where(o => !OperationalOnly || o.Site!.Class == RadarSiteClass.Operational)
 				.Where(o => !SkipOffline || !offline.Contains(o.Site!.Id))
 				.OrderBy(o => o.Site!.Id, StringComparer.OrdinalIgnoreCase)
@@ -323,7 +323,7 @@ namespace Anvil.ViewModels
 	/// <summary>How one site's sweep turned out.</summary>
 	public enum SweepOutcome
 	{
-		/// <summary>Frames decoded, no suspects — the site is healthy.</summary>
+		/// <summary>Frames decoded, no suspects - the site is healthy.</summary>
 		Ok,
 		/// <summary>At least one frame tripped a suspect heuristic (the reason it's a triage target).</summary>
 		Suspect,
@@ -417,7 +417,7 @@ namespace Anvil.ViewModels
 				sb.Append('\n');
 			}
 
-			// Suspects first — that's the triage list the whole run exists to produce.
+			// Suspects first - that's the triage list the whole run exists to produce.
 			Section("Suspect", Results.Where(r => r.Outcome == SweepOutcome.Suspect));
 			Section("Error / timeout", Results.Where(r => r.Outcome is SweepOutcome.Error or SweepOutcome.Timeout));
 			Section("No data", Results.Where(r => r.Outcome == SweepOutcome.NoData));

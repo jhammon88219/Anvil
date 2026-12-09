@@ -23,7 +23,7 @@ namespace Anvil.Controls.TemporalPanes
 		protected override global::Windows.Foundation.Size MeasureOverride(global::Windows.Foundation.Size availableSize) =>
 			PartMeasureProbe.First(ref _measured, "Header " + Title, () => base.MeasureOverride(availableSize));
 
-		/// <summary>The status block's colour — DATA (a literal), never a theme brush.</summary>
+		/// <summary>The status block's colour - DATA (a literal), never a theme brush.</summary>
 		public Brush? StatusFill
 		{
 			get => (Brush?)GetValue(StatusFillProperty);
@@ -72,7 +72,7 @@ namespace Anvil.Controls.TemporalPanes
 		public Visibility ShownWhenText(string? text) => string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
 		public Visibility ShownWhenSet(object? content) => content is null ? Visibility.Collapsed : Visibility.Visible;
 
-		/// <summary>The right slot: the mode's TemporalPaneHeader…Readout control. Hidden, hairline and all, when unset.</summary>
+		/// <summary>The right slot: the mode's TemporalPaneHeader...Readout control. Hidden, hairline and all, when unset.</summary>
 		public object? Readout
 		{
 			get => GetValue(ReadoutProperty);
@@ -81,7 +81,7 @@ namespace Anvil.Controls.TemporalPanes
 		public static readonly DependencyProperty ReadoutProperty =
 			DependencyProperty.Register(nameof(Readout), typeof(object), typeof(TemporalPaneHeader), new PropertyMetadata(null));
 
-		/// <summary>This header's pane sits on the window's RIGHT (ForeCast): the minimize button goes first and points ›.</summary>
+		/// <summary>This header's pane sits on the window's RIGHT (ForeCast): the minimize button goes first and points >.</summary>
 		public bool IsRightPane
 		{
 			get => (bool)GetValue(IsRightPaneProperty);

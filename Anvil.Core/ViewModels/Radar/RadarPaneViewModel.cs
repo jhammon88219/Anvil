@@ -7,12 +7,12 @@ namespace Anvil.ViewModels
 {
 	/// <summary>
 	/// One map pane: a PRODUCT VIEW of the shared loop. Panes share the site, the camera, the time cursor
-	/// and the tilt — a pane differs from its siblings only in which moment it draws — so this view model
+	/// and the tilt - a pane differs from its siblings only in which moment it draws - so this view model
 	/// is deliberately small. Everything about the loop itself stays on <see cref="RadarViewModel"/>.
 	///
 	/// <para>Four are always constructed; <see cref="IsVisible"/> follows the layout. Keeping the hidden
 	/// ones alive means a pane remembers its product across a trip through single-pane, and it lets the
-	/// notches bind to fixed properties (Pane0…Pane3) instead of an index into a mutating list.</para>
+	/// notches bind to fixed properties (Pane0...Pane3) instead of an index into a mutating list.</para>
 	///
 	/// <para>The pane's NOTCH binds straight to this - the small hideable island of chrome at the top of
 	/// that pane (App: Composites/PaneNotchContent). It holds the product selector, the colour-ramp legend
@@ -38,7 +38,7 @@ namespace Anvil.ViewModels
 		public int Index { get; }
 
 		/// <summary>
-		/// The selectable products — the SAME <see cref="RadarProductOption"/> instances every pane binds
+		/// The selectable products - the SAME <see cref="RadarProductOption"/> instances every pane binds
 		/// to. Sharing them is deliberate and safe: an option carries only static facts plus the colour
 		/// ramp pushed from the WebView, and nothing per-pane. Only the selected INDEX is per-pane.
 		/// </summary>
@@ -55,7 +55,7 @@ namespace Anvil.ViewModels
 
 		private int _productIndex;
 
-		/// <summary>Index into <see cref="ProductOptions"/> — what this pane draws. Two-way with the notch's product selector.</summary>
+		/// <summary>Index into <see cref="ProductOptions"/> - what this pane draws. Two-way with the notch's product selector.</summary>
 		public int ProductIndex
 		{
 			get => _productIndex;
@@ -78,7 +78,7 @@ namespace Anvil.ViewModels
 		/// <summary>The JS product id (radar-products.js) this pane renders.</summary>
 		public string ProductId => SelectedProduct?.Id ?? "reflectivity";
 
-		/// <summary>Short label ("Ref"/"Vel"/…) shown in this pane's notch.</summary>
+		/// <summary>Short label ("Ref"/"Vel"/...) shown in this pane's notch.</summary>
 		public string ShortLabel => SelectedProduct?.ShortLabel ?? string.Empty;
 
 		/// <summary>
@@ -89,15 +89,15 @@ namespace Anvil.ViewModels
 		/// </summary>
 		public RadarRampInfo? Ramp => SelectedProduct?.Ramp;
 
-		/// <summary>Whether this pane is on reflectivity — the one product that is always built.</summary>
+		/// <summary>Whether this pane is on reflectivity - the one product that is always built.</summary>
 		public bool IsReflectivity => ProductId == "reflectivity";
 
 		/// <summary>Whether this pane shows a Doppler product (velocity or SRV), which needs the loop's
 		/// VAD storm motion.</summary>
 		public bool IsDoppler => ProductId is "velocity" or "srv";
 
-		// ── Inspect ────────────────────────────────────────────────────────────────────────────────────
-		// Inspect is a GLOBAL instrument — one armed cursor over the map — but the VALUE is per pane: at
+		// -- Inspect ------------------------------------------------------------------------------------
+		// Inspect is a GLOBAL instrument - one armed cursor over the map - but the VALUE is per pane: at
 		// one lat/lon each pane reads its own product's grid, so four panes give four readings of the same
 		// point, each ticking on its own notch ramp.
 		private bool _hasInspectValue;
@@ -105,7 +105,7 @@ namespace Anvil.ViewModels
 
 		/// <summary>Position (0-1) of the inspected value along this pane's ramp.</summary>
 		/// <remarks>
-		/// ⚠️ A POSITION, not a number — the notch draws a tick on the ramp and nothing more. The formatted
+		/// Important: A POSITION, not a number - the notch draws a tick on the ramp and nothing more. The formatted
 		/// value ("47.5 dBZ", speeds in m/s + mph) is drawn by the WebView beside the cursor, so a host-side
 		/// InspectValueText re-formatted it per pane on every pointer move for no reader; it is deleted.
 		/// Putting the number in the notch means that string back, and its raise below.
@@ -173,7 +173,7 @@ namespace Anvil.ViewModels
 			OnPropertyChanged(nameof(IsInspectMarkerVisible));
 		}
 
-		/// <summary>Set the product WITHOUT notifying the owner — used when the owner is itself assigning a
+		/// <summary>Set the product WITHOUT notifying the owner - used when the owner is itself assigning a
 		/// layout's default products and will drive the WebView push in its own order.</summary>
 		public void SetProductIndexSilently(int index)
 		{

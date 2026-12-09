@@ -9,7 +9,7 @@ namespace Anvil.Services
 	/// <summary>
 	/// Tropical-cyclone watches and warnings (<see cref="TropicalProducts"/>) as forecast ZONES, written to one page
 	/// file per fetch. LIVE = the NWS WWA map service (the only live source with both the zone shapes and the VTEC
-	/// codes — CAP has no geometry for zone products); PAST = IEM's VTEC archive for a window. Storms are named from
+	/// codes - CAP has no geometry for zone products); PAST = IEM's VTEC archive for a window. Storms are named from
 	/// NHC's ATCF storm list. The host maps <see cref="CacheDirectory"/> to the <c>tropical</c> virtual host.
 	/// </summary>
 	public interface ITropicalService
@@ -31,7 +31,7 @@ namespace Anvil.Services
 			t is not { } at || T0 is null || T1 is null || (T0 <= at && at < T1);
 	}
 
-	/// <param name="Storms">Storm key ("AL092026") → its words ("Tropical Storm Isaias").</param>
+	/// <param name="Storms">Storm key ("AL092026") -> its words ("Tropical Storm Isaias").</param>
 	public sealed record TropicalFetch(bool Found, IReadOnlyList<TropicalZone> Zones,
 		IReadOnlyDictionary<string, string> Storms, string Url, string? Error = null)
 	{

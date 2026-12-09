@@ -3,12 +3,12 @@ using System.Collections.Generic;
 namespace Anvil.Models
 {
 	/// <summary>
-	/// The coarse geography bucket a radar site falls in — the Atlas's top-level "where" filter, one step
-	/// above the state. Six buckets, because a 200-row list sorted A–Z buries the OCONUS sites among the
+	/// The coarse geography bucket a radar site falls in - the Atlas's top-level "where" filter, one step
+	/// above the state. Six buckets, because a 200-row list sorted A-Z buries the OCONUS sites among the
 	/// CONUS ones and there is no other way to say "show me Alaska".
 	/// </summary>
 	/// <remarks>
-	/// Derived from <see cref="RadarSite.State"/> alone (see <see cref="RadarSiteRegions"/>) — there is no
+	/// Derived from <see cref="RadarSite.State"/> alone (see <see cref="RadarSiteRegions"/>) - there is no
 	/// second source. A site with no state has no region either and is simply absent from both filters.
 	/// </remarks>
 	public enum RadarSiteRegion
@@ -21,15 +21,15 @@ namespace Anvil.Models
 		Caribbean,
 		/// <summary>Guam and the overseas Pacific military sites (Okinawa, Korea).</summary>
 		Pacific,
-		/// <summary>Lajes Field in the Azores — the one site on the far side of the Atlantic.</summary>
+		/// <summary>Lajes Field in the Azores - the one site on the far side of the Atlantic.</summary>
 		Atlantic,
 	}
 
-	/// <summary>State code → <see cref="RadarSiteRegion"/>, and the display names both the filter and any
+	/// <summary>State code -> <see cref="RadarSiteRegion"/>, and the display names both the filter and any
 	/// future grouping read. The ONE mapping: nothing else decides what region a site is in.</summary>
 	public static class RadarSiteRegions
 	{
-		// Everything not named here is CONUS — the 48 states plus DC are the default, so adding a state
+		// Everything not named here is CONUS - the 48 states plus DC are the default, so adding a state
 		// never needs a code change, only a genuinely new OCONUS territory does.
 		private static readonly Dictionary<string, RadarSiteRegion> ByState = new()
 		{

@@ -4,10 +4,10 @@ using System.Linq;
 namespace Anvil.Models
 {
 	/// <summary>
-	/// The FIXED starts Settings → Startup offers ("Start in…"), as persisted tokens (<c>AppSettings.StartupMode</c>).
-	/// The other choice, "Pick up where I left off", is <c>AppSettings.StartupResume</c> — the last session's modes.
+	/// The FIXED starts Settings -> Startup offers ("Start in..."), as persisted tokens (<c>AppSettings.StartupMode</c>).
+	/// The other choice, "Pick up where I left off", is <c>AppSettings.StartupResume</c> - the last session's modes.
 	/// </summary>
-	/// <remarks>⚠️ Persisted as TOKENS, never indices: the picker's order may change, a saved choice must not.</remarks>
+	/// <remarks>Important: Persisted as TOKENS, never indices: the picker's order may change, a saved choice must not.</remarks>
 	public static class StartupModes
 	{
 		public const string MapOnly = "map";

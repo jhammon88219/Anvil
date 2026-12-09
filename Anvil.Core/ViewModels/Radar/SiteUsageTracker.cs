@@ -6,7 +6,7 @@ using Anvil.Services;
 
 namespace Anvil.ViewModels
 {
-	/// <summary>One loop the user asked for — see <see cref="RadarViewModel.SiteLoaded"/>.</summary>
+	/// <summary>One loop the user asked for - see <see cref="RadarViewModel.SiteLoaded"/>.</summary>
 	public sealed record SiteLoad(RadarSite Site, bool Replay);
 
 	/// <summary>
@@ -18,11 +18,11 @@ namespace Anvil.ViewModels
 	/// <remarks>
 	/// THE CLOCK: starts on a load, stops when the selection moves off that site (another site, "None", a mode
 	/// switch), PAUSES while the main window is minimized (<see cref="SetMinimized"/>, pushed by MainWindow),
-	/// and banks what it has on <see cref="Shutdown"/>. ⚠️ Order matters on a live pick: the
+	/// and banks what it has on <see cref="Shutdown"/>. Important: Order matters on a live pick: the
 	/// SelectedRadarOption change (stop the old clock) is raised BEFORE SiteLoaded (start the new one).
-	/// ⚠️ A running stretch lives only in memory until it's banked — on a selection change, a minimize, a
+	/// Important: A running stretch lives only in memory until it's banked - on a selection change, a minimize, a
 	/// clear, shutdown, or a checkpoint every <see cref="CheckpointEvery"/> (so a crash costs at most that).
-	/// The wording that explains this rule is RadarGlossary.SiteLoadTime — change both.
+	/// The wording that explains this rule is RadarGlossary.SiteLoadTime - change both.
 	/// </remarks>
 	public sealed class SiteUsageTracker
 	{
@@ -33,7 +33,7 @@ namespace Anvil.ViewModels
 		private readonly SiteUsageStore _store;
 		private readonly Func<DateTimeOffset> _now;
 		private string? _currentId;          // the site on the clock (null = none)
-		private bool _currentReplay;         // the mode of the load that started it — which bucket it banks into
+		private bool _currentReplay;         // the mode of the load that started it - which bucket it banks into
 		private DateTimeOffset? _runningSince; // null = paused (minimized) or nothing on the clock
 		private bool _minimized;
 
@@ -53,11 +53,11 @@ namespace Anvil.ViewModels
 				}
 			};
 			// The readout's per-second beat keeps the checkpoint on time between frames (a PastCast loop lands none after
-			// its load) — it used to ride a NewestLoadedFrameTime re-raised every second, which the readout no longer sends.
+			// its load) - it used to ride a NewestLoadedFrameTime re-raised every second, which the readout no longer sends.
 			radar.ReadoutTicked += (_, _) => OnFrameLanded();
 		}
 
-		/// <summary>TESTS ONLY (plus the public ctor) — the clock logic without a radar VM; drive it through
+		/// <summary>TESTS ONLY (plus the public ctor) - the clock logic without a radar VM; drive it through
 		/// <see cref="OnSiteLoaded"/> / <see cref="OnSelectionChanged"/> / <see cref="OnFrameLanded"/>.</summary>
 		internal SiteUsageTracker(SiteUsageStore store, Func<DateTimeOffset>? clock)
 		{
@@ -66,7 +66,7 @@ namespace Anvil.ViewModels
 			_store.Changed += (_, id) => Changed?.Invoke(this, id);
 		}
 
-		/// <summary>Raised after any recorded change, with the site ICAO — or null for "every site".</summary>
+		/// <summary>Raised after any recorded change, with the site ICAO - or null for "every site".</summary>
 		public event EventHandler<string?>? Changed;
 
 		// A loop the user asked for. A reload of the SAME site (a new replay window) banks and restarts; a new
@@ -80,7 +80,7 @@ namespace Anvil.ViewModels
 			_runningSince = _minimized ? null : _now();
 		}
 
-		// The selection moved. Off the clocked site → bank and stop (another site's load starts it again).
+		// The selection moved. Off the clocked site -> bank and stop (another site's load starts it again).
 		internal void OnSelectionChanged(string? siteId)
 		{
 			if (!string.Equals(siteId, _currentId, StringComparison.OrdinalIgnoreCase))
@@ -90,7 +90,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// The loop landed a frame — the cheap moment to checkpoint a long unbanked stretch.
+		// The loop landed a frame - the cheap moment to checkpoint a long unbanked stretch.
 		internal void OnFrameLanded()
 		{
 			if (_runningSince is { } since && _now() - since >= CheckpointEvery)
@@ -117,8 +117,8 @@ namespace Anvil.ViewModels
 		/// <summary>Bank the running stretch (app closing). The clock is left stopped.</summary>
 		public void Shutdown()
 		{
-			// Proves the Closed → MapViewModel.Shutdown path reached us: a run with no "usage shutdown" line was
-			// killed (e.g. VS Stop), and its unbanked stretch — up to one CheckpointEvery — was lost by design.
+			// Proves the Closed -> MapViewModel.Shutdown path reached us: a run with no "usage shutdown" line was
+			// killed (e.g. VS Stop), and its unbanked stretch - up to one CheckpointEvery - was lost by design.
 			Services.RadarDiagnostics.Log("usage", "shutdown", ("site", _currentId ?? "none"),
 				("runningSec", _runningSince is { } s ? (int)(_now() - s).TotalSeconds : -1));
 			Bank(keepRunning: false);
@@ -136,7 +136,7 @@ namespace Anvil.ViewModels
 			_runningSince = keepRunning && _currentId is not null && !_minimized ? now : null;
 		}
 
-		// ── Read-back (the Atlas) ────────────────────────────────────────────────────────────────
+		// -- Read-back (the Atlas) ----------------------------------------------------------------
 
 		/// <summary>This site's record, or null if never used.</summary>
 		public SiteUsage? Get(string siteId) => _store.Get(siteId);
@@ -178,7 +178,7 @@ namespace Anvil.ViewModels
 			return order.FindIndex(k => string.Equals(k, siteId, StringComparison.OrdinalIgnoreCase)) + 1;
 		}
 
-		/// <summary>Totals across every used site — the "clear all" line of the confirmation.</summary>
+		/// <summary>Totals across every used site - the "clear all" line of the confirmation.</summary>
 		public (int Sites, double Seconds, DateTimeOffset? Since) Totals()
 		{
 			var all = _store.All;
@@ -187,9 +187,9 @@ namespace Anvil.ViewModels
 				all.Values.Select(u => u.FirstUsedUtc).Where(t => t is not null).Min());
 		}
 
-		// ── Clearing ─────────────────────────────────────────────────────────────────────────────
+		// -- Clearing -----------------------------------------------------------------------------
 
-		/// <summary>Forget one site. If it's on the clock, the clock keeps running from NOW — the time before the
+		/// <summary>Forget one site. If it's on the clock, the clock keeps running from NOW - the time before the
 		/// clear must not be re-added when it's next banked.</summary>
 		public void Clear(string siteId)
 		{

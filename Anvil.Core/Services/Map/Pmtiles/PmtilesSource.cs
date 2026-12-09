@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace Anvil.Services
 {
-	/// <summary>Byte ranges of a PMTiles archive — a remote one over HTTP, or bytes in memory (tests).</summary>
+	/// <summary>Byte ranges of a PMTiles archive - a remote one over HTTP, or bytes in memory (tests).</summary>
 	public interface IPmtilesSource
 	{
 		/// <summary>Exactly <paramref name="length"/> bytes from <paramref name="offset"/> (fewer only at the archive's end).</summary>
@@ -19,8 +19,8 @@ namespace Anvil.Services
 	}
 
 	/// <summary>
-	/// A remote archive read with HTTP range requests — how the extractor reads Protomaps' ~130 GB planet build without
-	/// downloading it. ⚠️ <c>ConfigureAwait(false)</c> throughout (the feed services' rule): this runs off the UI thread.
+	/// A remote archive read with HTTP range requests - how the extractor reads Protomaps' ~130 GB planet build without
+	/// downloading it. Important: <c>ConfigureAwait(false)</c> throughout (the feed services' rule): this runs off the UI thread.
 	/// </summary>
 	public sealed class HttpPmtilesSource : IPmtilesSource
 	{
@@ -44,14 +44,14 @@ namespace Anvil.Services
 			using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
 			if (response.StatusCode != HttpStatusCode.PartialContent)
 			{
-				// A 200 here would be the WHOLE planet — never read it.
+				// A 200 here would be the WHOLE planet - never read it.
 				// The status rides along: a 404 tells the downloader the build it was resuming is gone.
 				throw new HttpRequestException($"The map server didn't return the requested part ({(int)response.StatusCode}).",
 					null, response.StatusCode);
 			}
 			if (received is null) return await response.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
 
-			// Streamed into the one buffer, reporting each piece — fewer bytes only at the archive's end.
+			// Streamed into the one buffer, reporting each piece - fewer bytes only at the archive's end.
 			var buffer = new byte[length];
 			var got = 0;
 			await using var body = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);

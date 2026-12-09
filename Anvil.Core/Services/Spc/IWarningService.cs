@@ -10,7 +10,7 @@ namespace Anvil.Services
 	/// (the modern forecaster-drawn polygons, not county areas) as local GeoJSON for the map. HTTP
 	/// happens here (C# side, avoiding the WebView's CORS limits); this service never touches WebView2.
 	/// The view (MainWindow) maps <see cref="CacheDirectory"/> to a WebView virtual host so the page can
-	/// fetch the cached file. Sibling of <see cref="ISpcWatchService"/> — watches are the large outlook
+	/// fetch the cached file. Sibling of <see cref="ISpcWatchService"/> - watches are the large outlook
 	/// areas; warnings are the imminent-threat polygons, so they get their own layer + toggle.
 	/// </summary>
 	public interface IWarningService
@@ -39,14 +39,14 @@ namespace Anvil.Services
 		int FlashFloodCount = 0, WarningThreatCounts? Threats = null, System.Collections.Generic.IReadOnlyList<Models.WarningTarget>? Targets = null,
 		int MarineCount = 0);
 
-	/// <summary>How many active warnings carry each ELEVATED damage-threat tag (the IBW tags CAP reports —
+	/// <summary>How many active warnings carry each ELEVATED damage-threat tag (the IBW tags CAP reports -
 	/// see <c>WarningService.ThreatTier</c>). Base-tagged warnings aren't counted here.</summary>
 	public sealed record WarningThreatCounts(int TornadoEmergency, int TornadoPds, int SevereDestructive,
 		int FlashFloodEmergency, int FlashFloodConsiderable)
 	{
 		public static readonly WarningThreatCounts None = new(0, 0, 0, 0, 0);
 
-		/// <summary>Counts from alerts' (phenom, tier) — the one tally live and PastCast warnings share.</summary>
+		/// <summary>Counts from alerts' (phenom, tier) - the one tally live and PastCast warnings share.</summary>
 		public static WarningThreatCounts From(IEnumerable<(string Phenom, int Tier)> alerts)
 		{
 			int torE = 0, torP = 0, svD = 0, ffE = 0, ffC = 0;
@@ -62,8 +62,8 @@ namespace Anvil.Services
 			return new WarningThreatCounts(torE, torP, svD, ffE, ffC);
 		}
 
-		/// <summary>The NowCast header's per-TYPE tag lines — the tile already names the type, so these
-		/// drop it: "1 emergency · 2 PDS". Empty when that type has no elevated tag.</summary>
+		/// <summary>The NowCast header's per-TYPE tag lines - the tile already names the type, so these
+		/// drop it: "1 emergency, 2 PDS". Empty when that type has no elevated tag.</summary>
 		public string TornadoLine => Line((TornadoEmergency, "emergency", "emergencies"), (TornadoPds, "PDS", "PDS"));
 
 		/// <inheritdoc cref="TornadoLine"/>

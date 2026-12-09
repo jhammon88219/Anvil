@@ -10,7 +10,7 @@ using Windows.System;
 namespace Anvil.Controls.Primitives
 {
 	/// <summary>
-	/// The radar Tilt (elevation) selector — a background-less dropdown that blends into its host surface
+	/// The radar Tilt (elevation) selector - a background-less dropdown that blends into its host surface
 	/// (see TiltComboBox.xaml for the look and what it replaced).
 	///
 	/// Host contract: bind <see cref="ItemsSource"/> to the VM's tilt list and <see cref="SelectedIndex"/>
@@ -24,7 +24,7 @@ namespace Anvil.Controls.Primitives
 		public TiltComboBox()
 		{
 			InitializeComponent();
-			// WinUI has no public Cursor property — ProtectedCursor is set from inside the control itself.
+			// WinUI has no public Cursor property - ProtectedCursor is set from inside the control itself.
 			ProtectedCursor = InputSystemCursor.Create(InputSystemCursorShape.Hand);
 		}
 
@@ -61,7 +61,7 @@ namespace Anvil.Controls.Primitives
 			DependencyProperty.Register(nameof(SelectedItem), typeof(RadarTiltOption),
 				typeof(TiltComboBox), new PropertyMetadata(null));
 
-		// ⚠️ The tilt list is REBUILT IN PLACE, not replaced: on a VCP change the VM clears and refills the
+		// Important: The tilt list is REBUILT IN PLACE, not replaced: on a VCP change the VM clears and refills the
 		// same ObservableCollection (RadarViewModel.RadarTiltOptions), so the ItemsSource DP never changes
 		// and a DP-only resolve would leave the label showing an elevation that is no longer in the list.
 		// Track the collection itself so the label follows a rebuild.
@@ -94,7 +94,7 @@ namespace Anvil.Controls.Primitives
 			SelectedItem = items is not null && i >= 0 && i < items.Count ? items[i] : null;
 		}
 
-		// ── Dropdown ─────────────────────────────────────────────────────────────────────────────
+		// -- Dropdown -----------------------------------------------------------------------------
 		private void OnTapped(object sender, TappedRoutedEventArgs e) => OpenDropDown();
 
 		// Keyboard parity with a combo box: Space/Enter opens it (the ListView takes arrow keys + Enter
@@ -136,7 +136,7 @@ namespace Anvil.Controls.Primitives
 			DropDown.Hide();
 		}
 
-		// ── Visual states ────────────────────────────────────────────────────────────────────────
+		// -- Visual states ------------------------------------------------------------------------
 		// Same state machine as ProductComboBox: Disabled wins, then Pressed, then PointerOver.
 		private bool _isPointerOver;
 		private bool _isPressed;

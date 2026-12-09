@@ -13,8 +13,8 @@ using Windows.UI.Core;
 namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 {
 	/// <summary>
-	/// One MAP LAYER in a temporal pane — a fixed-height header over a collapsible <see cref="Body"/>, dragged
-	/// by its grip to re-order (see DragMoveLayerExpander.xaml). ⚠️ Lives ONLY in a
+	/// One MAP LAYER in a temporal pane - a fixed-height header over a collapsible <see cref="Body"/>, dragged
+	/// by its grip to re-order (see DragMoveLayerExpander.xaml). Important: Lives ONLY in a
 	/// <see cref="DragMoveLayerExpanderHost"/>, which owns the order, the drag and the persistence; outside one the
 	/// grip does nothing. Non-layer sections (Settings) are <see cref="SettingsExpander"/>.
 	/// </summary>
@@ -29,7 +29,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 			Loaded += (_, _) => VisualStateManager.GoToState(this, "Normal", false);
 		}
 
-		// ── Properties ───────────────────────────────────────────────────────────────────────────────
+		// -- Properties -------------------------------------------------------------------------------
 
 		/// <summary>The layer's title.</summary>
 		public string Header
@@ -60,7 +60,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 			DependencyProperty.Register(nameof(IsExpanded), typeof(bool), typeof(DragMoveLayerExpander), new PropertyMetadata(false));
 
 		/// <summary>
-		/// REQUIRED: the map overlay this expander IS (a <c>Models.LayerOrder</c> id ⇄ <c>layers.js GROUPS</c>).
+		/// REQUIRED: the map overlay this expander IS (a <c>Models.LayerOrder</c> id <-> <c>layers.js GROUPS</c>).
 		/// Its position among its siblings is the layer's place in the map stack, and it keys the persisted
 		/// open/closed state.
 		/// </summary>
@@ -82,7 +82,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 			DependencyProperty.Register(nameof(ShowCheckBox), typeof(bool), typeof(DragMoveLayerExpander), new PropertyMetadata(false));
 
 		/// <summary>
-		/// The box's state — bind ONE-WAY. The click goes to the view model through <see cref="CheckBoxClick"/>
+		/// The box's state - bind ONE-WAY. The click goes to the view model through <see cref="CheckBoxClick"/>
 		/// and its answer comes back here; null draws the partial [-].
 		/// </summary>
 		public bool? IsChecked
@@ -127,7 +127,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 		public static readonly DependencyProperty OpacityValueProperty =
 			DependencyProperty.Register(nameof(OpacityValue), typeof(double), typeof(DragMoveLayerExpander), new PropertyMetadata(1.0));
 
-		/// <summary>False while the layer draws nothing — the slider greys and the readout dims.</summary>
+		/// <summary>False while the layer draws nothing - the slider greys and the readout dims.</summary>
 		public bool IsOpacityEnabled
 		{
 			get => (bool)GetValue(IsOpacityEnabledProperty);
@@ -146,7 +146,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 
 		/// <summary>
 		/// A GHOST row: another window's layer, shown here only so this window's layers can be ordered around it
-		/// (NowCast ⇄ ForeCast share one map stack). Everything but the GRIP dims heavily and takes no input —
+		/// (NowCast <-> ForeCast share one map stack). Everything but the GRIP dims heavily and takes no input -
 		/// the drag is the only thing a ghost is for. Give it no Body.
 		/// </summary>
 		public bool IsGhost
@@ -183,7 +183,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 		/// <summary>The header box was clicked. The handler decides (VM); see <see cref="IsChecked"/>.</summary>
 		public event RoutedEventHandler? CheckBoxClick;
 
-		// ── x:Bind functions (layout) ────────────────────────────────────────────────────────────────
+		// -- x:Bind functions (layout) ----------------------------------------------------------------
 
 		// SliderColumn: FIXED (2026-12-08), 25% shorter than the 198 px it filled at the old 480 px pane width, and no
 		// longer stretching. Important: Styles.xaml TemporalPaneWidth is sized from these columns; widen one and the
@@ -204,7 +204,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 
 		// LAZY BODY (2026-10-10): the body is handed to the presenter only once the expander has been EXPANDED, and
 		// then kept (collapsing again just hides it, so its state and scroll survive and a re-open costs nothing).
-		// Building the launch's Now window — every expander collapsed — still froze the UI ~1 s, because each
+		// Building the launch's Now window - every expander collapsed - still froze the UI ~1 s, because each
 		// collapsed body was in the live tree, loading and setting up controls nobody could see. The body is still
 		// CONSTRUCTED by its host's XAML (its x:Bind bindings live there); it just isn't attached until it's wanted.
 		private bool _bodyAttached;
@@ -215,7 +215,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 			return _bodyAttached ? body : null;
 		}
 
-		// FIRST LAYOUT per expander, logged (radar diag "section.measure", ≥ 5 ms) — what each costs when its window opens.
+		// FIRST LAYOUT per expander, logged (radar diag "section.measure", >= 5 ms) - what each costs when its window opens.
 		private bool _measured;
 
 		protected override Size MeasureOverride(Size availableSize)
@@ -247,7 +247,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 		public string CheckBoxName(string header) => "Show " + header;
 		public string OpacityName(string header) => header + " opacity";
 
-		// ── Header: expand / collapse, hover, the box ────────────────────────────────────────────────
+		// -- Header: expand / collapse, hover, the box ------------------------------------------------
 
 		private void OnChevronClick(object sender, RoutedEventArgs e) => IsExpanded = !IsExpanded;
 
@@ -259,8 +259,8 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 			{
 				return; // those have gestures of their own
 			}
-			// ⚠️ A DISABLED box is not hit-testable, so its tap lands on the header grid itself and the source
-			// test above misses it — the box's footprint is tested by POSITION instead, so clicking a greyed box
+			// Important: A DISABLED box is not hit-testable, so its tap lands on the header grid itself and the source
+			// test above misses it - the box's footprint is tested by POSITION instead, so clicking a greyed box
 			// never opens the expander.
 			if (ShowCheckBox && IsOver(e.GetPosition(HeaderBox), HeaderBox)) { return; }
 			IsExpanded = !IsExpanded;
@@ -289,7 +289,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 		}
 
 		/// <summary>The MINIMIZED pane's key for this layer was clicked: exactly what a click on the header box does
-		/// (the same <see cref="CheckBoxClick"/> → VM), so the key and the box can never disagree. Nothing while the box
+		/// (the same <see cref="CheckBoxClick"/> -> VM), so the key and the box can never disagree. Nothing while the box
 		/// is hidden or greyed.</summary>
 		internal void ToggleFromKey()
 		{
@@ -301,12 +301,12 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 		{
 			CheckBoxClick?.Invoke(this, e);
 			// The box toggled itself before Click; if the VM's answer left IsChecked where it was, no change
-			// notification arrives to put it back — so put it back here.
+			// notification arrives to put it back - so put it back here.
 			HeaderBox.IsChecked = IsChecked;
 		}
 
-		// ── Grip: reports to the host ────────────────────────────────────────────────────────────────
-		// The drag itself — bounds, slots, siblings stepping aside, the final move, Reordered — is the HOST's
+		// -- Grip: reports to the host ----------------------------------------------------------------
+		// The drag itself - bounds, slots, siblings stepping aside, the final move, Reordered - is the HOST's
 		// (TemporalPanes/DragMoveLayerExpanders/DragMoveLayerExpanderHost). This side only owns the pointer: cursor, capture, the Lifted look.
 
 		private DragMoveLayerExpanderHost? Host => Parent as DragMoveLayerExpanderHost;

@@ -4,25 +4,25 @@ using System.Globalization;
 namespace Anvil.Models
 {
 	/// <summary>
-	/// The colour choices for the radar SCOPE furniture the user draws with — the range ring and the range
+	/// The colour choices for the radar SCOPE furniture the user draws with - the range ring and the range
 	/// ruler, which share one colour so the ruler reads as belonging to the ring it ends on. An empty token
 	/// means "the theme's own colour" (the map theme sheets' <c>--anvil-scope-ring</c> / <c>--anvil-ruler-ink</c>).
 	/// </summary>
 	/// <remarks>
 	/// PRESETS FIRST. The ring draws at ~0.55 opacity over returns and the ruler over a dark casing: a free
 	/// colour wheel invites a near-black ring on the dark basemap that simply vanishes. Each preset here is
-	/// bright enough to survive both. What it can't guarantee is the LIGHT theme — White and Yellow wash out
+	/// bright enough to survive both. What it can't guarantee is the LIGHT theme - White and Yellow wash out
 	/// over pale earth; "Theme default" is the one that adapts.
-	/// ⚠️ Since 2026-09-24 the Radar Range Ring tab ALSO offers a custom colour (ColorSwatchPicker's "+" chip,
-	/// at the user's request), so any valid #RRGGBB can be stored — IndexOf returns -1 for it. The presets
+	/// Important: Since 2026-09-24 the Radar Range Ring tab ALSO offers a custom colour (ColorSwatchPicker's "+" chip,
+	/// at the user's request), so any valid #RRGGBB can be stored - IndexOf returns -1 for it. The presets
 	/// stay the safe choices; a vanishing custom colour is the user's call. The same list now serves every
 	/// ring colour (velocity, distance, labels), each with its own theme default.
-	/// ⚠️ The token is the HEX itself (or empty), persisted verbatim and pushed into the page as a CSS
+	/// Important: The token is the HEX itself (or empty), persisted verbatim and pushed into the page as a CSS
 	/// custom-property override, so <see cref="Normalize"/> must only ever let through <c>#RRGGBB</c>.
 	/// </remarks>
 	public static class ScopeColors
 	{
-		/// <summary>The theme's own colour — the default, and what anything unrecognized falls back to.</summary>
+		/// <summary>The theme's own colour - the default, and what anything unrecognized falls back to.</summary>
 		public const string ThemeDefault = "";
 
 		/// <summary>The presets in picker order: token (hex, or empty) and a name for the tooltip.</summary>
@@ -71,7 +71,7 @@ namespace Anvil.Models
 			return -1;
 		}
 
-		/// <summary>The token at a picker index, clamped — out of range reads as the theme default.</summary>
+		/// <summary>The token at a picker index, clamped - out of range reads as the theme default.</summary>
 		public static string FromIndex(int index) =>
 			index >= 0 && index < Presets.Count ? Presets[index].Hex : ThemeDefault;
 	}

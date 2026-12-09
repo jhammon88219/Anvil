@@ -7,8 +7,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Anvil.ViewModels
 {
 	/// <summary>
-	/// EDGE-HATCH (experimental bolt-on — grep EDGE-HATCH): the cross-hatch band where the chrome meets the map, in place
-	/// of the black cast shadow. Settings → Edges binds the pickers + sliders; the bands (MainWindow's bottom one, each
+	/// EDGE-HATCH (experimental bolt-on - grep EDGE-HATCH): the cross-hatch band where the chrome meets the map, in place
+	/// of the black cast shadow. Settings -> Edges binds the pickers + sliders; the bands (MainWindow's bottom one, each
 	/// TemporalPane's map-side one) bind the read-outs. Every value is ONE AppSettings property (persisted, normalized on
 	/// read), so there is no second copy to drift.
 	/// </summary>
@@ -80,7 +80,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>The line colour as <c>#RRGGBB</c> ("" = the bar surface) — what the bands draw, and the custom chip's value.</summary>
+		/// <summary>The line colour as <c>#RRGGBB</c> ("" = the bar surface) - what the bands draw, and the custom chip's value.</summary>
 		public string ColorHex
 		{
 			get => EdgeHatchColors.Normalize(_settings.EdgeHatchColor);
@@ -103,7 +103,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary><see cref="Opacity"/> as 0–1, for the bands.</summary>
+		/// <summary><see cref="Opacity"/> as 0-1, for the bands.</summary>
 		public double LineOpacity => Opacity / 100;
 
 		public string OpacityText => $"{Opacity:0}%";
@@ -155,8 +155,8 @@ namespace Anvil.ViewModels
 		public string SpacingText => $"{Spacing:0} px";
 		public string WeightText => $"{Weight:0.0} px";
 
-		// ── THE DEFAULTS — one place, read by RestoreDefaults AND the DEFAULT column (Settings → Appearance → Edges), so
-		//    the column always says exactly what the button will do. ──
+		// -- THE DEFAULTS - one place, read by RestoreDefaults AND the DEFAULT column (Settings -> Appearance -> Edges), so
+		//    the column always says exactly what the button will do. --
 		private const string DefaultStyle = EdgeHatchStyles.Both;
 		private const string DefaultPattern = EdgeHatchPatterns.Hatch;
 		private const string DefaultColor = EdgeHatchColors.Surface;

@@ -24,7 +24,7 @@ namespace Anvil.Tests
 	/// </remarks>
 	public class TemporalPanePersistenceTests
 	{
-		// ── A do-nothing implementation of any interface ───────────────────────────────────────────────
+		// -- A do-nothing implementation of any interface -----------------------------------------------
 		public class Null<T> : DispatchProxy where T : class
 		{
 			private Dictionary<string, Func<object?[]?, object?>> _overrides = new();
@@ -188,7 +188,7 @@ namespace Anvil.Tests
 			Assert.True(rig.Discussions.Kinds.Single(k => k.Kind.Id == "mcd").IsShown);
 			Assert.False(rig.Discussions.Kinds.Single(k => k.Kind.Id == "mpd").IsShown);
 			Assert.Equal(0.8, rig.Discussions.Opacity);
-			Assert.True(rig.PastAlerts.Watches.ShowTornado); // never saved → default, whatever NowCast's watches hold
+			Assert.True(rig.PastAlerts.Watches.ShowTornado); // never saved -> default, whatever NowCast's watches hold
 			Assert.Equal(2, rig.PastOutlook.SelectedDayOption.Day);
 			Assert.Equal(SpcOutlookType.ProbabilisticCombined, rig.PastOutlook.SelectedProductOption.Type);
 			Assert.Equal(0.3, rig.PastOutlook.Opacity);
@@ -210,15 +210,15 @@ namespace Anvil.Tests
 			var rig = new Rig(s);
 
 			rig.Radar.RadarOpacity = 0.55;
-			rig.Warnings.ToggleAll();                       // all on → all off
+			rig.Warnings.ToggleAll();                       // all on -> all off
 			rig.Reports.ShowWind = false;
 			rig.Damage.Opacity = 0.9;
-			rig.Cells.ToggleAll();                          // all on → all off
-			rig.PastAlerts.Watches.ToggleAll();             // all on → all off
+			rig.Cells.ToggleAll();                          // all on -> all off
+			rig.PastAlerts.Watches.ToggleAll();             // all on -> all off
 			rig.Discussions.Kinds.Single(k => k.Kind.Id == "mcd").IsShown = false;
 			rig.PastOutlook.SelectedDayIndex = 1;           // day 2 cascades product + cycle
 			rig.PastOutlook.SelectedProductOption = rig.PastOutlook.ProductOptions.First(o => o.Type == SpcOutlookType.Categorical);
-			rig.PastOutlook.ToggleShown();                  // header box: shown → hidden
+			rig.PastOutlook.ToggleShown();                  // header box: shown -> hidden
 			rig.Outlook.SelectedOption = rig.Outlook.ProductOptions[0]; // None
 			rig.Outlook.ShowHatching = false;
 			rig.Outlook.HatchOpacity = 0.4;
@@ -248,7 +248,7 @@ namespace Anvil.Tests
 			Assert.False(s.PastOutlookShowPreviousCycle);
 		}
 
-		// The PastCast outlook's header box works whatever the product — None included (the user's call).
+		// The PastCast outlook's header box works whatever the product - None included (the user's call).
 		[Fact]
 		public void PastOutlookBox_TogglesEvenWithNone()
 		{

@@ -49,7 +49,7 @@ namespace Anvil.Tests
 			var svc = new WarningService();
 			Assert.Equal(4, svc.ApplyFetch(FourWarnings(), authoritative: 4, T0));
 
-			// Next poll returns only 1 feature, but the count still says 4 → partial, NOT authoritative.
+			// Next poll returns only 1 feature, but the count still says 4 -> partial, NOT authoritative.
 			var partial = svc.ApplyFetch(Set(Warning("A", T0.AddMinutes(30))), authoritative: 4, T0.AddSeconds(15));
 
 			Assert.Equal(4, partial);
@@ -62,7 +62,7 @@ namespace Anvil.Tests
 			var svc = new WarningService();
 			svc.ApplyFetch(FourWarnings(), authoritative: 4, T0);
 
-			// GeoJSON came back empty but the count endpoint still reports 4 → keep the set.
+			// GeoJSON came back empty but the count endpoint still reports 4 -> keep the set.
 			var after = svc.ApplyFetch(Empty, authoritative: 4, T0.AddSeconds(15));
 
 			Assert.Equal(4, after);
@@ -74,7 +74,7 @@ namespace Anvil.Tests
 			var svc = new WarningService();
 			svc.ApplyFetch(FourWarnings(), authoritative: 4, T0);
 
-			// Both the GeoJSON empty AND the count check failed (-1 = unknown) → must not drop anything.
+			// Both the GeoJSON empty AND the count check failed (-1 = unknown) -> must not drop anything.
 			var after = svc.ApplyFetch(Empty, authoritative: -1, T0.AddSeconds(15));
 
 			Assert.Equal(4, after);
@@ -86,10 +86,10 @@ namespace Anvil.Tests
 			var svc = new WarningService();
 			svc.ApplyFetch(FourWarnings(), authoritative: 4, T0);
 
-			// One cycle where both endpoints say zero — a possible double-blink, so hold the set.
+			// One cycle where both endpoints say zero - a possible double-blink, so hold the set.
 			Assert.Equal(4, svc.ApplyFetch(Empty, authoritative: 0, T0.AddSeconds(15)));
 
-			// A SECOND consecutive both-empty cycle confirms it — now clear.
+			// A SECOND consecutive both-empty cycle confirms it - now clear.
 			Assert.Equal(0, svc.ApplyFetch(Empty, authoritative: 0, T0.AddSeconds(30)));
 		}
 
@@ -112,7 +112,7 @@ namespace Anvil.Tests
 			var svc = new WarningService();
 			svc.ApplyFetch(FourWarnings(), authoritative: 4, T0);
 
-			// D was cancelled: the server now lists 3 and the count agrees (3) → authoritative, drop D.
+			// D was cancelled: the server now lists 3 and the count agrees (3) -> authoritative, drop D.
 			var after = svc.ApplyFetch(
 				Set(Warning("A", T0.AddMinutes(30)), Warning("B", T0.AddMinutes(30)), Warning("C", T0.AddMinutes(30))),
 				authoritative: 3, T0.AddSeconds(15));
@@ -128,7 +128,7 @@ namespace Anvil.Tests
 			// One warning expiring at T0+10min.
 			svc.ApplyFetch(Set(Warning("A", T0.AddMinutes(10))), authoritative: 1, T0);
 
-			// 13 min later, only ever seeing partial/unknown fetches: past expiration (+2 min grace) → pruned.
+			// 13 min later, only ever seeing partial/unknown fetches: past expiration (+2 min grace) -> pruned.
 			var after = svc.ApplyFetch(Empty, authoritative: -1, T0.AddMinutes(13));
 
 			Assert.Equal(0, after);
@@ -140,7 +140,7 @@ namespace Anvil.Tests
 			var svc = new WarningService();
 			svc.ApplyFetch(Set(Warning("A", T0.AddMinutes(10))), authoritative: 1, T0);
 
-			// 11 min later: past expiration but within the 2-min skew grace → still shown.
+			// 11 min later: past expiration but within the 2-min skew grace -> still shown.
 			var after = svc.ApplyFetch(Empty, authoritative: -1, T0.AddMinutes(11));
 
 			Assert.Equal(1, after);

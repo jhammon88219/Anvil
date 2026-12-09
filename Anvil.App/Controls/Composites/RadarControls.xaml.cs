@@ -7,7 +7,7 @@ using Microsoft.UI.Xaml.Media;
 using Anvil.Models;
 using Anvil.Services;
 using Anvil.ViewModels;
-// ⚠️ Color is IMPORTED, never written inline as a Windows.UI.-qualified name: the sibling namespace
+// Important: Color is IMPORTED, never written inline as a Windows.UI.-qualified name: the sibling namespace
 // Anvil.Controls.Windows exists, so from inside Anvil.Controls.* a leading "Windows." binds to THAT
 // rather than to WinRT and fails to resolve. A using directive sits outside the namespace, where
 // "Windows" still means the global one.
@@ -17,10 +17,10 @@ using Windows.UI;
 namespace Anvil.Controls.Composites
 {
 	/// <summary>
-	/// The GLOBAL time module — ONE row in the time strip (scrubber on the window's midpoint). Per-pane
+	/// The GLOBAL time module - ONE row in the time strip (scrubber on the window's midpoint). Per-pane
 	/// product/ramp/tilt are Composites/PaneHeader; the site is the top bar's Radar menu (Composites/RadarMenu). Holds the
-	/// clock · age, the scrubber, the transport, the frame counter, check-now and the one-line scan readout, all bound to
-	/// one <see cref="RadarViewModel"/> — the state every pane shares (one site, one camera, one time cursor), which is
+	/// clock, age, the scrubber, the transport, the frame counter, check-now and the one-line scan readout, all bound to
+	/// one <see cref="RadarViewModel"/> - the state every pane shares (one site, one camera, one time cursor), which is
 	/// why none of it multiplies with the pane layout.
 	/// </summary>
 	public sealed partial class RadarControls : UserControl
@@ -68,14 +68,14 @@ namespace Anvil.Controls.Composites
 
 		// ---- Segmented scrubber interaction ----
 		// The scrubber is drawn (Primitives/ClassicScrubber or DotMatrixScrubber), not a Slider, so seeking is
-		// handled here: press/drag on the strip maps the pointer x to a frame index — EQUAL slots for the classic cells,
-		// DotMatrixScrubber.IndexAt for the dot field (its column→frame table, shares ±1 column). Playback pauses on grab so the drag isn't fought by the advancing loop; the drawn
+		// handled here: press/drag on the strip maps the pointer x to a frame index - EQUAL slots for the classic cells,
+		// DotMatrixScrubber.IndexAt for the dot field (its column->frame table, shares +/-1 column). Playback pauses on grab so the drag isn't fought by the advancing loop; the drawn
 		// scrubber follows CurrentFrameIndex on its own.
 		private bool _scrubbing;
 
-		// ⚠️ Where the scrubber's left edge stood at PRESS, in window coordinates. A drag maps the pointer against
-		// THIS, not the scrubber's live position: crossing 9:59 → 10:00 widens the clock and slides the scrubber
-		// right mid-drag, and a live mapping would then read the same pointer as an earlier frame — back to 9:59,
+		// Important: Where the scrubber's left edge stood at PRESS, in window coordinates. A drag maps the pointer against
+		// THIS, not the scrubber's live position: crossing 9:59 -> 10:00 widens the clock and slides the scrubber
+		// right mid-drag, and a live mapping would then read the same pointer as an earlier frame - back to 9:59,
 		// the clock shrinks, the scrubber slides back, and the frame flickers while the hand holds still.
 		private double _dragOriginX;
 
@@ -108,8 +108,8 @@ namespace Anvil.Controls.Composites
 			var count = ViewModel.Segments.Count;
 			var width = ScrubberHost.ActualWidth;
 			if (count <= 0 || width <= 0) return;
-			var x = e.GetCurrentPoint(null).Position.X - _dragOriginX; // against the PRESS origin — see _dragOriginX
-			// The dot matrix is one centred run (its columns, not equal slots of the strip) — ask it; classic = slots.
+			var x = e.GetCurrentPoint(null).Position.X - _dragOriginX; // against the PRESS origin - see _dragOriginX
+			// The dot matrix is one centred run (its columns, not equal slots of the strip) - ask it; classic = slots.
 			var idx = ViewModel.IsDotMatrixScrubber && DotScrubber.IndexAt(x) is var dot and >= 0
 				? dot
 				: Math.Clamp((int)Math.Floor(x / (width / count)), 0, count - 1);
@@ -123,14 +123,14 @@ namespace Anvil.Controls.Composites
 		public string PlayStopGlyph(bool isPlaying) => isPlaying ? "" : "";
 
 		// ===== THE STRIP'S FIXED WIDTHS (see the XAML header) =====
-		// ⚠️ MainWindow.LayoutRadarStrip reads LeftNeed / RightNeed to decide whether a side fits beside a temporal pane,
-		// so these are CONSTANTS — a width that followed the text would make the panes jump as the clock or VCP changed.
+		// Important: MainWindow.LayoutRadarStrip reads LeftNeed / RightNeed to decide whether a side fits beside a temporal pane,
+		// so these are CONSTANTS - a width that followed the text would make the panes jump as the clock or VCP changed.
 		// ModelConsole uses the SAME numbers (its slots say other things in the same places).
 		public const double ClockBlockWidthPx = 220;
 		public const double FrameCountWidthPx = 56;
 		public const double ScanLineWidthPx = 260;
 		public const double ScrubberWidthPx = 420;
-		public const double BlockGap = 16;   // scrubber ↔ a side block, and a side block ↔ the strip's end
+		public const double BlockGap = 16;   // scrubber <-> a side block, and a side block <-> the strip's end
 
 		public double ClockBlockWidth => ClockBlockWidthPx;
 		public double FrameCountWidth => FrameCountWidthPx;
@@ -165,39 +165,39 @@ namespace Anvil.Controls.Composites
 		public string FrameCountText(double current, int max) =>
 			max <= 0 ? string.Empty : $"{(int)Math.Round(current) + 1} / {max + 1}";
 
-		// The Scan readout: the VOLUME's scan strategy — "VCP 215 · precip · MESO-SAILS ×2".
+		// The Scan readout: the VOLUME's scan strategy - "VCP 215, precip, MESO-SAILS x2".
 		//
-		// RadarViewModel.RadarModeText is one formatted string, "VCP 215 · precip · MESO-SAILS ×2 ·
-		// 0.5°×3" (or "VCP ? · 0.5°×3" when the VCP couldn't be read, or "VCP 212 · precip" with no
-		// sweep segment at all on the archive path). Everything before the "0.5°" sweep token describes
-		// the volume, so that's this row; the token itself is dropped, because "0.5°×3" and
-		// "MESO-SAILS ×2" state the same fact twice (3 sweeps = 1 + 2 extra) and the Tilt row now shows
+		// RadarViewModel.RadarModeText is one formatted string, "VCP 215, precip, MESO-SAILS x2,
+		// 0.5 degx3" (or "VCP ?, 0.5 degx3" when the VCP couldn't be read, or "VCP 212, precip" with no
+		// sweep segment at all on the archive path). Everything before the "0.5 deg" sweep token describes
+		// the volume, so that's this row; the token itself is dropped, because "0.5 degx3" and
+		// "MESO-SAILS x2" state the same fact twice (3 sweeps = 1 + 2 extra) and the Tilt row now shows
 		// the rendered elevation instead.
 		//
 		// Rescans belong HERE, not on the Tilt row: a property of the volume that holds whichever tilt is
-		// on screen. On the Tilt row SAILS could only ever be true for 0.5° and disappeared as soon as a
+		// on screen. On the Tilt row SAILS could only ever be true for 0.5 deg and disappeared as soon as a
 		// higher tilt was selected.
 		//
-		// The cut itself is RadarViewModel.ScanStrategyText — shared with the Radar Atlas's Scan mode line.
+		// The cut itself is RadarViewModel.ScanStrategyText - shared with the Radar Atlas's Scan mode line.
 		public string RadarVcpText(string mode) => RadarViewModel.ScanStrategyText(mode);
 
-		// The Scan block's three VALUES (the labels are XAML), cut from RadarVcpText at its " · " separators.
-		// ⚠️ ALWAYS a value — a missing fact is a placeholder, so all three lines show no matter what:
-		//   0 VCP:        "212" (from "VCP 212"; "?" when unparsed); before a frame, the state itself ("—", "loading…")
-		//   1 Mode:       the regime word, else "—"
-		//   2 Rescans:    the scheme part WHOLE — "SAILS ×1", "MESO-SAILS ×3", "MRLE ×4" (the ROC's names; ×N counts
+		// The Scan block's three VALUES (the labels are XAML), cut from RadarVcpText at its ", " separators.
+		// Important: ALWAYS a value - a missing fact is a placeholder, so all three lines show no matter what:
+		//   0 VCP:        "212" (from "VCP 212"; "?" when unparsed); before a frame, the state itself ("-", "loading...")
+		//   1 Mode:       the regime word, else "-"
+		//   2 Rescans:    the scheme part WHOLE - "SAILS x1", "MESO-SAILS x3", "MRLE x4" (the ROC's names; xN counts
 		//                 extra sweeps for SAILS, TILTS for MRLE); "off" / "pre-SAILS" from the "rescans off" /
-		//                 "pre-SAILS" part (no rescans, and the radar's build says why — Level2Format.DescribeMode);
+		//                 "pre-SAILS" part (no rescans, and the radar's build says why - Level2Format.DescribeMode);
 		//                 else "n/a" for TDWR (no such scheme), "none" when the sweep count WAS read but the reason
-		//                 wasn't, "—" when the count wasn't read either (the archive path reads the VCP only).
-		// ⚠️ These words mirror Level2Format's SailsName / MesoSailsName / MrleName / RescansOffLabel / PreSailsLabel.
+		//                 wasn't, "-" when the count wasn't read either (the archive path reads the VCP only).
+		// Important: These words mirror Level2Format's SailsName / MesoSailsName / MrleName / RescansOffLabel / PreSailsLabel.
 		private static readonly string[] SchemePrefixes = { "SAILS ×", "MESO-SAILS ×", "MRLE ×" };
 		private const string RescansOffPart = "rescans off";
 		private const string PreSailsPart = "pre-SAILS";
 
-		// ===== THE SCAN LINE's tail: " · precip · MRLE ×4" (the VCP is its own Run) =====
-		// Words the user can read (2026-11-20): no rescans of any kind — "rescans off", "pre-SAILS", or counted and zero —
-		// says "no rescans"; a part with nothing to say (unknown "—", TDWR's "n/a") is LEFT OUT, separator and all.
+		// ===== THE SCAN LINE's tail: ", precip, MRLE x4" (the VCP is its own Run) =====
+		// Words the user can read (2026-11-20): no rescans of any kind - "rescans off", "pre-SAILS", or counted and zero -
+		// says "no rescans"; a part with nothing to say (unknown "-", TDWR's "n/a") is LEFT OUT, separator and all.
 		public string ScanTail(string mode)
 		{
 			var tail = string.Empty;
@@ -251,7 +251,7 @@ namespace Anvil.Controls.Composites
 			}
 		}
 
-		// Its tooltip explains THIS site's pattern — words from RadarGlossary (VcpCatalog), never XAML.
+		// Its tooltip explains THIS site's pattern - words from RadarGlossary (VcpCatalog), never XAML.
 		public string ScanTooltip(string mode) => RadarGlossary.ScanPatternTooltip(mode);
 
 		// Dim the scrubber while the transport isn't enabled yet (Grid has no IsEnabled; interaction is
@@ -262,9 +262,9 @@ namespace Anvil.Controls.Composites
 		public bool CanCheckNow(bool can, bool locked) => can && !locked;
 
 		// Foreground for the staleness readout, ramped continuously by the newest frame's age in minutes:
-		// green while fresh → amber at ~12 min (the Live→Recent boundary) → red at ~30 min (Recent→Stale),
+		// green while fresh -> amber at ~12 min (the Live->Recent boundary) -> red at ~30 min (Recent->Stale),
 		// clamped red beyond. The two knees match RadarStatus's freshness thresholds so the color and the
-		// status dot agree. Null age (no frame yet, "—") reads as a muted gray.
+		// status dot agree. Null age (no frame yet, "-") reads as a muted gray.
 		public Brush AgeBrush(double? minutes)
 		{
 			if (minutes is not double m)

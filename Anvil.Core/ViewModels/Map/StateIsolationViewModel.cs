@@ -8,7 +8,7 @@ namespace Anvil.ViewModels
 {
 	/// <summary>
 	/// "State Isolation" mode: when armed, hovering a US state on the map highlights it (bold outline +
-	/// pointer cursor), and clicking it isolates it — everything outside the chosen state is covered with
+	/// pointer cursor), and clicking it isolates it - everything outside the chosen state is covered with
 	/// the basemap's water color, leaving a clean single-state view. A state can also be picked directly by
 	/// name (<see cref="SelectedState"/>) from the Map Controls card's combo. Turning the mode off restores
 	/// the full map. A building block for the planned NowCast/stream mode.
@@ -32,7 +32,7 @@ namespace Anvil.ViewModels
 
 		// The two non-place values AppSettings.MapIsolation can hold. Spelled out here rather than reused from
 		// the row labels ("No Isolation" / "Isolate CONUS") so re-wording a row can never invalidate a settings
-		// file — the stored value names the KIND, not what the picker calls it.
+		// file - the stored value names the KIND, not what the picker calls it.
 		private const string NoneValue = "None";
 		private const string ConusValue = "Conus";
 
@@ -42,11 +42,11 @@ namespace Anvil.ViewModels
 			_settings = settings;
 			IsolationModes = BuildModes();
 			IsolationPlaces = States.Select(n => new StateIsolationOption(StateIsolationKind.State, n)).ToList();
-			RestoreIsolation();      // FIELDS only — see the method; the map isn't ready and mustn't be commanded
+			RestoreIsolation();      // FIELDS only - see the method; the map isn't ready and mustn't be commanded
 			RefreshSelectedOption(); // so the combo opens reading whatever was restored
 		}
 
-		// Pull the last isolation back out of settings, into the FIELDS. ⚠️ Ctor-time only, and fields rather
+		// Pull the last isolation back out of settings, into the FIELDS. Important: Ctor-time only, and fields rather
 		// than properties for two reasons: the property setters issue map commands (the page does not exist
 		// yet), and writing through them would persist straight back what we just read. The restored value is
 		// applied for real in OnMapsReadyAsync, which already replays all three flags.
@@ -56,8 +56,8 @@ namespace Anvil.ViewModels
 
 			if (stored == ConusValue) { _isConusIsolated = true; return; }
 
-			// A place we still know about. Anything else — empty, "None", or a name this build's list no
-			// longer has — leaves both fields at their defaults, which IS No Isolation.
+			// A place we still know about. Anything else - empty, "None", or a name this build's list no
+			// longer has - leaves both fields at their defaults, which IS No Isolation.
 			if (States.Contains(stored)) { _selectedState = stored; }
 		}
 
@@ -69,7 +69,7 @@ namespace Anvil.ViewModels
 			{
 				StateIsolationKind.State => resolved.Label,
 				StateIsolationKind.Conus => ConusValue,
-				// ⚠️ Arm lands here WITH None, deliberately — see the AppSettings remarks.
+				// Important: Arm lands here WITH None, deliberately - see the AppSettings remarks.
 				_ => NoneValue,
 			};
 		}
@@ -80,8 +80,8 @@ namespace Anvil.ViewModels
 		/// the full map. Independent of single-state isolation (an isolated state overrides it until cleared,
 		/// then the view falls back to this). Bound to the isolation picker on the map controls strip.</summary>
 		/// <remarks>
-		/// ⚠️ The launch default is OFF, and the whole isolation pick is PERSISTED (see
-		/// <see cref="AppSettings.MapIsolation"/>) — so this field's default is only what a first run sees.
+		/// Important: The launch default is OFF, and the whole isolation pick is PERSISTED (see
+		/// <see cref="AppSettings.MapIsolation"/>) - so this field's default is only what a first run sees.
 		/// CONUS used to be the hardcoded launch default; it isn't, because a mask the user never asked for is
 		/// a worse first impression than the whole map, and anyone who wants it now gets it back on every run.
 		/// </remarks>
@@ -107,15 +107,15 @@ namespace Anvil.ViewModels
 			set
 			{
 				if (!SetProperty(ref _isArmed, value)) { return; }
-				if (!value) { SetSelectedFromSystem(null); } // leaving the mode → full map, clear the pick
+				if (!value) { SetSelectedFromSystem(null); } // leaving the mode -> full map, clear the pick
 				if (_isMapReady) { _ = _mapService.SetStateIsolationAsync(value); }
 				RefreshSelectedOption();
 			}
 		}
 
-		/// <summary>The isolatable regions — the 52 features in <c>Assets/Map/state-boundaries.geojson</c>
-		/// (50 states + DC + Puerto Rico), by name, alphabetical (the combo's items). ⚠️ Must match the
-		/// geojson's <c>properties.name</c> exactly — states.js finds the polygon by name.</summary>
+		/// <summary>The isolatable regions - the 52 features in <c>Assets/Map/state-boundaries.geojson</c>
+		/// (50 states + DC + Puerto Rico), by name, alphabetical (the combo's items). Important: Must match the
+		/// geojson's <c>properties.name</c> exactly - states.js finds the polygon by name.</summary>
 		public IReadOnlyList<string> States { get; } = new[]
 		{
 			"Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware",
@@ -139,10 +139,10 @@ namespace Anvil.ViewModels
 			{
 				if (!SetProperty(ref _selectedState, value)) { return; }
 				OnPropertyChanged(nameof(HasIsolatedState));
-				// ⚠️ This is the line that makes a MAP CLICK show up in the combo: states.js reports the
+				// Important: This is the line that makes a MAP CLICK show up in the combo: states.js reports the
 				// isolated state, SetSelectedFromSystem lands it here, and the combo re-resolves to it.
 				RefreshSelectedOption();
-				if (_applyingFromSystem) { return; } // came from the WebView — don't echo the command back
+				if (_applyingFromSystem) { return; } // came from the WebView - don't echo the command back
 				if (!string.IsNullOrEmpty(value)) { _ = IsolateStateAsync(value!); }
 			}
 		}
@@ -167,8 +167,8 @@ namespace Anvil.ViewModels
 		/// Drop any single-state isolation and leave hover mode, from whatever combination is on now.
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ IT CANNOT BE WRITTEN AS <c>IsArmed = false</c>. That setter clears the isolated state as a side
-		/// effect, but only when arming actually CHANGES — and since a list pick no longer arms, the common
+		/// Important: IT CANNOT BE WRITTEN AS <c>IsArmed = false</c>. That setter clears the isolated state as a side
+		/// effect, but only when arming actually CHANGES - and since a list pick no longer arms, the common
 		/// case is isolated-but-not-armed, where the assignment is a no-op and the state would survive
 		/// "No Isolation". The two JS entry points differ the same way: disarm() clears isolation as part of
 		/// leaving hover mode, clear() is the not-armed equivalent.
@@ -186,23 +186,23 @@ namespace Anvil.ViewModels
 
 			if (!_isMapReady) { return; }
 			await (wasArmed
-				? _mapService.SetStateIsolationAsync(false)   // disarm() — also clears the isolated state
-				: _mapService.ClearStateIsolationAsync());    // clear()  — same, without the hover teardown
+				? _mapService.SetStateIsolationAsync(false)   // disarm() - also clears the isolated state
+				: _mapService.ClearStateIsolationAsync());    // clear()  - same, without the hover teardown
 		}
 
 		/// <summary>The WebView reports which state is isolated (name), or that isolation cleared (null).
 		/// Routed from the <c>stateIsolated</c> message; updates the combo without echoing a command.</summary>
 		public void OnStateIsolated(string? name) => SetSelectedFromSystem(name);
 
-		// ── The ONE combo on the map controls strip ──────────────────────────────────────────────────
+		// -- The ONE combo on the map controls strip --------------------------------------------------
 		// Three controls collapsed into one list: the CONUS checkbox, the "isolate a state (hover & click)"
 		// checkbox, and the state-name combo that used to sit in the Settings window's Map tab. The rows
 		// above the states are ACTIONS and carry hover text; the states explain themselves.
 
-		/// <summary>The three isolation actions — the picker's PINNED section, never scrolled away.</summary>
+		/// <summary>The three isolation actions - the picker's PINNED section, never scrolled away.</summary>
 		public IReadOnlyList<StateIsolationOption> IsolationModes { get; }
 
-		/// <summary>The 52 places — the picker's scrolling section, below the rule.</summary>
+		/// <summary>The 52 places - the picker's scrolling section, below the rule.</summary>
 		public IReadOnlyList<StateIsolationOption> IsolationPlaces { get; }
 
 		private static IReadOnlyList<StateIsolationOption> BuildModes() => new StateIsolationOption[]
@@ -220,17 +220,17 @@ namespace Anvil.ViewModels
 		private StateIsolationOption? _selectedIsolationOption;
 
 		/// <summary>
-		/// The picker's selection — always one of the four real states of this subsystem: no isolation,
+		/// The picker's selection - always one of the four real states of this subsystem: no isolation,
 		/// CONUS, armed-and-waiting, or one named state.
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ IT IS DERIVED, NOT STORED. The truth is <see cref="IsConusIsolated"/> / <see cref="IsArmed"/> /
+		/// Important: IT IS DERIVED, NOT STORED. The truth is <see cref="IsConusIsolated"/> / <see cref="IsArmed"/> /
 		/// <see cref="SelectedState"/>; this resolves them into one row (see <see cref="ResolveOption"/>) and
-		/// is re-resolved whenever any of the three moves — including a MAP CLICK, which is how arming then
+		/// is re-resolved whenever any of the three moves - including a MAP CLICK, which is how arming then
 		/// clicking Oklahoma leaves the picker reading "Oklahoma".
-		/// ⚠️ Arming OUTRANKS CONUS in the readout: while armed with nothing picked it reads "Select to
+		/// Important: Arming OUTRANKS CONUS in the readout: while armed with nothing picked it reads "Select to
 		/// Isolate", because the mode you are in is the more useful thing to report.
-		/// ⚠️ It is never null, so the picker's placeholder is a fallback that should not be reachable.
+		/// Important: It is never null, so the picker's placeholder is a fallback that should not be reachable.
 		/// </remarks>
 		public StateIsolationOption? SelectedIsolationOption
 		{
@@ -250,7 +250,7 @@ namespace Anvil.ViewModels
 							IsConusIsolated = false;
 							break;
 						case StateIsolationKind.Conus:
-							// ⚠️ The reset is what makes this work from an isolated state: a state OVERRIDES the
+							// Important: The reset is what makes this work from an isolated state: a state OVERRIDES the
 							// base extent, so switching to CONUS has to drop it or nothing visibly changes.
 							_ = ResetIsolationAsync();
 							IsConusIsolated = true;
@@ -283,8 +283,8 @@ namespace Anvil.ViewModels
 			if (_isArmed) { return IsolationModes.First(o => o.Kind == StateIsolationKind.Arm); }
 			if (_isConusIsolated) { return IsolationModes.First(o => o.Kind == StateIsolationKind.Conus); }
 
-			// ⚠️ "No Isolation" IS A STATE THE PICKER RESTS IN, not just a row you press. It used to resolve
-			// to null here, which showed the placeholder — so picking "No Isolation" left the box reading
+			// Important: "No Isolation" IS A STATE THE PICKER RESTS IN, not just a row you press. It used to resolve
+			// to null here, which showed the placeholder - so picking "No Isolation" left the box reading
 			// "Isolate State" and looked as though the pick had not taken.
 			return IsolationModes.First(o => o.Kind == StateIsolationKind.None);
 		}
@@ -296,9 +296,9 @@ namespace Anvil.ViewModels
 
 			var resolved = ResolveOption();
 
-			// ⚠️ THIS IS THE ONE PLACE THE PICK IS PERSISTED, and it sits ABOVE the early-out on purpose.
-			// Every path that moves any of the three flags ends here — the three setters, ResetIsolationAsync
-			// (through the option setter's tail call), and a MAP CLICK arriving via OnStateIsolated — so
+			// Important: THIS IS THE ONE PLACE THE PICK IS PERSISTED, and it sits ABOVE the early-out on purpose.
+			// Every path that moves any of the three flags ends here - the three setters, ResetIsolationAsync
+			// (through the option setter's tail call), and a MAP CLICK arriving via OnStateIsolated - so
 			// persisting the RESOLVED row catches all of them with no writer per flag. Re-writing an unchanged
 			// value costs nothing (SetProperty no-ops, so no save is even queued); missing one because the
 			// combo happened to already read it would silently drop the setting.
@@ -325,14 +325,14 @@ namespace Anvil.ViewModels
 			if (_isConusIsolated) { await _mapService.SetConusIsolationAsync(true); } // restored, or picked pre-ready
 			if (_isArmed) { await _mapService.SetStateIsolationAsync(true); }
 
-			// ⚠⚠ REPLAY THE ISOLATED STATE TOO. Every command here is dropped while the page is not ready
+			// Important:Important: REPLAY THE ISOLATED STATE TOO. Every command here is dropped while the page is not ready
 			// (see the _isMapReady guards), so ANY state this VM holds must be re-applied when it becomes
-			// ready — and this one was missing, which is a silent, INTERMITTENT "nothing happened".
-			// ⚠️ It only became reachable when isolation MOVED to the map controls strip: the strip is on
+			// ready - and this one was missing, which is a silent, INTERMITTENT "nothing happened".
+			// Important: It only became reachable when isolation MOVED to the map controls strip: the strip is on
 			// screen from launch, so a pick can land before mapReady. From the Settings window you had to
-			// open the window first, by which time the page was long ready — which is exactly why this
+			// open the window first, by which time the page was long ready - which is exactly why this
 			// looked like a regression in code that had not changed.
-			// ⚠️ Add a command to this VM = add its replay here. The guard is not optional and neither is
+			// Important: Add a command to this VM = add its replay here. The guard is not optional and neither is
 			// the replay; dropping a command with no way back is the whole bug.
 			if (!string.IsNullOrEmpty(_selectedState))
 			{

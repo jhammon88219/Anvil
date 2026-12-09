@@ -9,7 +9,7 @@ namespace Anvil.Controls.Primitives
 {
 	/// <summary>
 	/// What hosts the Settings rows (SettingsWindow): told when a row is picked, so it can lift that row and fill the page's
-	/// About box. A row finds its host by walking up the visual tree — the consoles never pass anything down.
+	/// About box. A row finds its host by walking up the visual tree - the consoles never pass anything down.
 	/// </summary>
 	public interface ISettingsRowHost
 	{
@@ -25,19 +25,19 @@ namespace Anvil.Controls.Primitives
 	/// </summary>
 	public interface ISettingsPickableRow
 	{
-		/// <summary>Its entry in Services/Settings/SettingsText — also how "Find a setting" finds the row to land on.</summary>
+		/// <summary>Its entry in Services/Settings/SettingsText - also how "Find a setting" finds the row to land on.</summary>
 		string? AboutKey { get; }
 		string AboutTitle { get; }
 		string AboutText { get; }
 		bool IsSelected { get; set; }
 
-		/// <summary>The "you landed here" accent ring: two pulses then a slow fade (~2 s) — after a search pick.</summary>
+		/// <summary>The "you landed here" accent ring: two pulses then a slow fade (~2 s) - after a search pick.</summary>
 		void Flash();
 	}
 
 	public static class SettingsRowPicking
 	{
-		/// <summary>Windows' Settings → Accessibility → Visual effects → Animation effects (read at each flash).</summary>
+		/// <summary>Windows' Settings -> Accessibility -> Visual effects -> Animation effects (read at each flash).</summary>
 		public static bool AnimationsOn => new global::Windows.UI.ViewManagement.UISettings().AnimationsEnabled;
 
 		/// <summary>Walk up to the <see cref="ISettingsRowHost"/> and report <paramref name="row"/> picked.</summary>
@@ -72,16 +72,16 @@ namespace Anvil.Controls.Primitives
 		public SettingsConsoleRow()
 		{
 			InitializeComponent();
-			// A click on the row's OWN control (a slider, a box) is handled by that control — listen to handled presses too,
+			// A click on the row's OWN control (a slider, a box) is handled by that control - listen to handled presses too,
 			// so clicking the control still picks the row.
 			AddHandler(PointerPressedEvent, new PointerEventHandler(OnAnyPointerPressed), handledEventsToo: true);
 			GotFocus += (_, _) => Pick();   // keyboard: tabbing into a row's control picks it
 			Loaded += (_, _) => ApplyStates(false);   // GoToState before the tree is up can be a no-op
 		}
 
-		// ── The cells ──
+		// -- The cells --
 
-		/// <summary>The Label column's name (empty for a checkbox row — its box carries the words).</summary>
+		/// <summary>The Label column's name (empty for a checkbox row - its box carries the words).</summary>
 		public string Label
 		{
 			get => (string)GetValue(LabelProperty);
@@ -173,7 +173,7 @@ namespace Anvil.Controls.Primitives
 			DependencyProperty.Register(nameof(IsLabelDimmed), typeof(bool), typeof(SettingsConsoleRow),
 				new PropertyMetadata(false, (d, _) => ((SettingsConsoleRow)d).ApplyStates(true)));
 
-		// ── The words + selection ──
+		// -- The words + selection --
 
 		/// <summary>The row's entry in <see cref="SettingsText"/>: its hint, and the About box's title + text.</summary>
 		public string? AboutKey
@@ -194,11 +194,11 @@ namespace Anvil.Controls.Primitives
 			DependencyProperty.Register(nameof(IsSelected), typeof(bool), typeof(SettingsConsoleRow),
 				new PropertyMetadata(false, (d, _) => ((SettingsConsoleRow)d).ApplyStates(true)));
 
-		/// <summary>The About box's title: the row's own label (it can be data — a feed's name), else the catalog's (a checkbox
+		/// <summary>The About box's title: the row's own label (it can be data - a feed's name), else the catalog's (a checkbox
 		/// row has no label; its title is the box's text).</summary>
 		public string AboutTitle => !string.IsNullOrEmpty(Label) ? Label : SettingsText.Get(AboutKey)?.Title ?? string.Empty;
 
-		/// <summary>An explicit About text (one that follows the pick, e.g. Live Data's source — its words still come from
+		/// <summary>An explicit About text (one that follows the pick, e.g. Live Data's source - its words still come from
 		/// SettingsText). Null = the catalog's About for <see cref="AboutKey"/>.</summary>
 		public string? About
 		{
@@ -212,7 +212,7 @@ namespace Anvil.Controls.Primitives
 		/// <summary>The About box's text ("" when the row has no catalog entry).</summary>
 		public string AboutText => About ?? SettingsText.Get(AboutKey)?.About ?? string.Empty;
 
-		// ── x:Bind helpers ──
+		// -- x:Bind helpers --
 
 		public string HintText(string? hint, string? aboutKey) => hint ?? SettingsText.Get(aboutKey)?.Hint ?? string.Empty;
 
@@ -227,7 +227,7 @@ namespace Anvil.Controls.Primitives
 		/// <summary>The found ring: the pulses, or a still ring while Windows' Animation effects are off.</summary>
 		public void Flash() => (SettingsRowPicking.AnimationsOn ? SettingsConsoleRowFoundFlash : SettingsConsoleRowFoundHold).Begin();
 
-		// ── States ──
+		// -- States --
 
 		private bool _hovered;
 
@@ -250,7 +250,7 @@ namespace Anvil.Controls.Primitives
 			VisualStateManager.GoToState(this, IsLabelDimmed ? "LabelDimmed" : "LabelNormal", false);
 		}
 
-		// ── Picking ──
+		// -- Picking --
 
 		private void OnAnyPointerPressed(object sender, PointerRoutedEventArgs e) => Pick();
 

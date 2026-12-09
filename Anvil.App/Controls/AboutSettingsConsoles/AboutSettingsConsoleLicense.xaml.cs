@@ -3,7 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Anvil.Controls.AboutSettingsConsoles
 {
-	/// <summary>Settings → About → License (see the XAML header): the license, the source, the issue list.</summary>
+	/// <summary>Settings -> About -> License (see the XAML header): the license, the source, the issue list.</summary>
 	public sealed partial class AboutSettingsConsoleLicense : UserControl
 	{
 		public AboutSettingsConsoleLicense()

@@ -5,7 +5,7 @@ using Anvil.ViewModels;
 namespace Anvil.Controls.AppearanceSettingsConsoles
 {
 	/// <summary>
-	/// Settings → Appearance's Edges section (see the XAML header) — EDGE-HATCH (experimental bolt-on): the cross-hatch
+	/// Settings -> Appearance's Edges section (see the XAML header) - EDGE-HATCH (experimental bolt-on): the cross-hatch
 	/// band where the chrome meets the map, its look, and each setting's default.
 	/// </summary>
 	public sealed partial class AppearanceSettingsConsoleEdges : UserControl
@@ -25,7 +25,7 @@ namespace Anvil.Controls.AppearanceSettingsConsoles
 			DependencyProperty.Register(nameof(ViewModel), typeof(EdgeHatchViewModel), typeof(AppearanceSettingsConsoleEdges),
 				new PropertyMetadata(null));
 
-		// Every reset asks first (docs/ui-patterns.md "Resets") — this one used to reset straight from the click.
+		// Every reset asks first (docs/ui-patterns.md "Resets") - this one used to reset straight from the click.
 		private async void OnRestoreDefaults(object sender, RoutedEventArgs e)
 		{
 			if (ViewModel is { } vm && await Anvil.Dialogs.ConfirmResetDialog.ConfirmAsync(this, "Restore Edges defaults?",
@@ -35,7 +35,7 @@ namespace Anvil.Controls.AppearanceSettingsConsoles
 			}
 		}
 
-		/// <summary>Visible when <paramref name="on"/> is false — the sliders' "Off with Black shadow" hint.</summary>
+		/// <summary>Visible when <paramref name="on"/> is false - the sliders' "Off with Black shadow" hint.</summary>
 		public Visibility Hidden(bool on) => on ? Visibility.Collapsed : Visibility.Visible;
 	}
 }

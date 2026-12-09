@@ -11,19 +11,19 @@ namespace Anvil.Services
 {
 	/// <summary>
 	/// Default <see cref="IPastAlertService"/>: IEM's VTEC archive export
-	/// (<c>cgi-bin/request/gis/watchwarn.py?accept=shapefile</c>), two requests per window — the storm-based
+	/// (<c>cgi-bin/request/gis/watchwarn.py?accept=shapefile</c>), two requests per window - the storm-based
 	/// warning polygons with every follow-up version (<c>limit1</c> + <c>addsvs</c>), and the watch
-	/// COUNTIES (so PastCast draws watches the way NowCast does, county-filled, not SPC's parallelogram) —
+	/// COUNTIES (so PastCast draws watches the way NowCast does, county-filled, not SPC's parallelogram) -
 	/// flood watches (FA/FL/FF) come back as their ZONES the same way.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ THE QUERY SELECTS BY ISSUE TIME, NOT OVERLAP (checked: Moore's watch 191, issued 18:10Z, is absent
-	/// from a 20:00–20:30Z query). So each request reaches back <see cref="Lookback"/> before the window and
+	/// Important: THE QUERY SELECTS BY ISSUE TIME, NOT OVERLAP (checked: Moore's watch 191, issued 18:10Z, is absent
+	/// from a 20:00-20:30Z query). So each request reaches back <see cref="Lookback"/> before the window and
 	/// <see cref="Build"/> keeps what OVERLAPS it.
-	/// ⚠️ A WARNING IS DRAWN PER POLYGON VERSION: a follow-up statement reshapes (and can re-tag) it, and the
-	/// row carries that version's own POLY_BEG→POLY_END. EXP/CAN rows are the "it's over" statements, not
-	/// areas in effect, and are dropped. A watch county runs ISSUED→EXPIRED, which a cancellation shortens
-	/// per county — so a watch shrinks on the map as the real one did.
+	/// Important: A WARNING IS DRAWN PER POLYGON VERSION: a follow-up statement reshapes (and can re-tag) it, and the
+	/// row carries that version's own POLY_BEG->POLY_END. EXP/CAN rows are the "it's over" statements, not
+	/// areas in effect, and are dropped. A watch county runs ISSUED->EXPIRED, which a cancellation shortens
+	/// per county - so a watch shrinks on the map as the real one did.
 	/// </remarks>
 	public sealed class PastAlertService : CachingHttpService, IPastAlertService
 	{
@@ -35,7 +35,7 @@ namespace Anvil.Services
 		/// watch runs up to ~10 h; a flash-flood warning rarely past 6.</summary>
 		internal static readonly TimeSpan Lookback = TimeSpan.FromHours(12);
 
-		/// <summary><see cref="Lookback"/> for the watch request — a flood watch can be issued two days ahead.</summary>
+		/// <summary><see cref="Lookback"/> for the watch request - a flood watch can be issued two days ahead.</summary>
 		internal static readonly TimeSpan WatchLookback = TimeSpan.FromHours(48);
 
 		// A window that ended this long ago has every follow-up statement it will ever get.
@@ -54,12 +54,12 @@ namespace Anvil.Services
 			byte[] warnZip, watchZip;
 			try
 			{
-				// ⚠️ "-v2": the settled-window cache predates special marine warnings (MA) — same reason as the watches'.
+				// Important: "-v2": the settled-window cache predates special marine warnings (MA) - same reason as the watches'.
 				warnZip = await GetZipAsync($"warnings-v2-{stem}.zip",
 					$"{Endpoint}?accept=shapefile&sts={from}&ets={to}&limit1=1&addsvs=1&limitps=1&phenomena=TO,SV,FF,MA&significance=W,W,W,W",
 					end, cancellationToken).ConfigureAwait(false);
-				// ⚠️ "-v2": the settled-window cache predates flood watches — the old name would serve a
-				// TO/SV-only export forever. Longer lookback: a flood watch routinely runs 24–48 h.
+				// Important: "-v2": the settled-window cache predates flood watches - the old name would serve a
+				// TO/SV-only export forever. Longer lookback: a flood watch routinely runs 24-48 h.
 				watchZip = await GetZipAsync($"watches-v2-{stem}.zip",
 					$"{Endpoint}?accept=shapefile&sts={Iso(start - WatchLookback)}&ets={to}&limitps=1&phenomena=TO,SV,FA,FL,FF&significance=A,A,A,A,A&simple=1",
 					end, cancellationToken).ConfigureAwait(false);
@@ -97,9 +97,9 @@ namespace Anvil.Services
 				$"https://{CacheHostName}/warnings-{stem}.geojson", $"https://{CacheHostName}/watches-{stem}.geojson");
 		}
 
-		// ── The NowCast Warnings DAY LIST (IEM api/1 sbw_interval: every storm-based warning valid over an interval) ──
-		// ⚠️ NOT watchwarn.py: that export selects by ISSUE time and has no place names; sbw_interval selects by OVERLAP and
-		// carries "locations". Its geometry is the FIRST polygon only — fine for a fly-to.
+		// -- The NowCast Warnings DAY LIST (IEM api/1 sbw_interval: every storm-based warning valid over an interval) --
+		// Important: NOT watchwarn.py: that export selects by ISSUE time and has no place names; sbw_interval selects by OVERLAP and
+		// carries "locations". Its geometry is the FIRST polygon only - fine for a fly-to.
 		private const string DayEndpoint = "https://mesonet.agron.iastate.edu/api/1/vtec/sbw_interval.geojson";
 
 		public async Task<IReadOnlyList<WarningTarget>?> FetchWarningDayAsync(DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken cancellationToken = default)
@@ -120,7 +120,7 @@ namespace Anvil.Services
 			}
 		}
 
-		/// <summary>sbw_interval GeoJSON → one <see cref="WarningTarget"/> per TO/SV/FF/MA warning EVENT (advisories and the
+		/// <summary>sbw_interval GeoJSON -> one <see cref="WarningTarget"/> per TO/SV/FF/MA warning EVENT (advisories and the
 		/// rest dropped). Null if the body isn't a FeatureCollection. Pure + internal for tests.</summary>
 		internal static List<WarningTarget>? ParseWarningDay(string json)
 		{
@@ -144,7 +144,7 @@ namespace Anvil.Services
 			return new List<WarningTarget>(byKey.Values);
 		}
 
-		// "Dorado [PR], Toa Alta [PR]" → "Dorado, PR" — CAP's areaDesc spelling, so both sources' rows read alike.
+		// "Dorado [PR], Toa Alta [PR]" -> "Dorado, PR" - CAP's areaDesc spelling, so both sources' rows read alike.
 		internal static string FirstPlace(string locations)
 		{
 			var first = locations.Split(',')[0].Trim();
@@ -186,7 +186,7 @@ namespace Anvil.Services
 				return await File.ReadAllBytesAsync(path, ct).ConfigureAwait(false);
 			}
 			var bytes = await Http.GetByteArrayAsync(url, ct).ConfigureAwait(false);
-			// ⚠️ A bad query answers with an HTML page, not an HTTP error. A zip starts "PK".
+			// Important: A bad query answers with an HTML page, not an HTTP error. A zip starts "PK".
 			if (bytes.Length < 4 || bytes[0] != (byte)'P' || bytes[1] != (byte)'K')
 			{
 				throw new InvalidDataException("not a shapefile export");
@@ -196,7 +196,7 @@ namespace Anvil.Services
 		}
 
 		/// <summary>
-		/// Rows → the page's FeatureCollection (render schema shared with the NowCast overlays: <c>phenom</c>,
+		/// Rows -> the page's FeatureCollection (render schema shared with the NowCast overlays: <c>phenom</c>,
 		/// <c>threat_tier</c>, plus <c>t0</c>/<c>t1</c>) and the alert list the counts are taken from. Keeps
 		/// only rows whose span overlaps [start, end]. Pure + internal for tests.
 		/// </summary>

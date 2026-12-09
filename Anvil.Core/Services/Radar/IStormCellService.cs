@@ -17,10 +17,10 @@ namespace Anvil.Services
 		string CacheDirectory { get; }
 
 		/// <summary>
-		/// Fetches every scan for <paramref name="siteId"/> in [start − past-track reach, end] and writes the
+		/// Fetches every scan for <paramref name="siteId"/> in [start - past-track reach, end] and writes the
 		/// page file. <paramref name="live"/> = a rolling window that is re-fetched every call and written to
 		/// ONE file per site; otherwise the window is historical, cached by its bounds and fetched once.
-		/// Never throws for a feed failure — that is <see cref="StormCellFetch.Error"/>.
+		/// Never throws for a feed failure - that is <see cref="StormCellFetch.Error"/>.
 		/// </summary>
 		Task<StormCellFetch> FetchAsync(string siteId, DateTimeOffset startUtc, DateTimeOffset endUtc, bool live,
 			CancellationToken cancellationToken = default);

@@ -3,13 +3,13 @@ using System;
 namespace Anvil.Models
 {
 	/// <summary>
-	/// A GRIB2 Lambert conformal grid (template 3.30) — the HRRR's 1799 × 1059, 3 km CONUS grid — with the
-	/// projection both ways: grid cell → lat/lon and lat/lon → fractional grid cell.
+	/// A GRIB2 Lambert conformal grid (template 3.30) - the HRRR's 1799 x 1059, 3 km CONUS grid - with the
+	/// projection both ways: grid cell -> lat/lon and lat/lon -> fractional grid cell.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ Spherical earth only (shape 6, r = 6 371 229 m, what every NCEP CAM uses); the decoder refuses an
-	/// ellipsoid rather than draw it a few km off. Rows run SOUTH → NORTH (scanning mode 0x40): row 0 is the
-	/// southern edge, and <c>Values[j * Nx + i]</c> is column i of row j. Longitudes come back in −180…180.
+	/// Important: Spherical earth only (shape 6, r = 6 371 229 m, what every NCEP CAM uses); the decoder refuses an
+	/// ellipsoid rather than draw it a few km off. Rows run SOUTH -> NORTH (scanning mode 0x40): row 0 is the
+	/// southern edge, and <c>Values[j * Nx + i]</c> is column i of row j. Longitudes come back in -180...180.
 	/// Checked against the HRRR's published corners (SW 21.138 N 122.720 W, NE 47.842 N 60.917 W) by
 	/// <c>Grib2DecoderTests</c>.
 	/// </remarks>
@@ -25,7 +25,7 @@ namespace Anvil.Models
 
 		public int Count => Nx * Ny;
 
-		/// <summary>The lat/lon of grid point (i, j) — fractional points allowed.</summary>
+		/// <summary>The lat/lon of grid point (i, j) - fractional points allowed.</summary>
 		public (double Lat, double Lon) ToLatLon(double i, double j)
 		{
 			var x = _cone.X0 + i * Dx;
@@ -38,7 +38,7 @@ namespace Anvil.Models
 			return (Rad2Deg(lat), NormalizeLon(lon));
 		}
 
-		/// <summary>The fractional grid point (i, j) at a lat/lon; outside the grid when off 0…Nx−1 / 0…Ny−1.</summary>
+		/// <summary>The fractional grid point (i, j) at a lat/lon; outside the grid when off 0...Nx-1 / 0...Ny-1.</summary>
 		public (double I, double J) ToGrid(double lat, double lon)
 		{
 			var (x, y) = _cone.Project(lat, lon);
@@ -55,7 +55,7 @@ namespace Anvil.Models
 			return lon;
 		}
 
-		// The cone constants (Snyder, Map Projections, eqs. 15-1…15-5), and where grid point (0, 0) lands on it.
+		// The cone constants (Snyder, Map Projections, eqs. 15-1...15-5), and where grid point (0, 0) lands on it.
 		private readonly record struct Cone(double N, double F, double R, double LoV, double X0, double Y0)
 		{
 			public static Cone Of(double latin1, double latin2, double r, double lov, double lat0, double lon0)

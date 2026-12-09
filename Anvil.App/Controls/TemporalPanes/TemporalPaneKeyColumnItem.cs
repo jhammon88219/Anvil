@@ -7,15 +7,15 @@ using Anvil.Controls.TemporalPanes.DragMoveLayerExpanders;
 namespace Anvil.Controls.TemporalPanes
 {
 	/// <summary>
-	/// ONE KEY of a minimized temporal pane (TemporalPaneKeyColumn) — DATA, not a control: it reads and drives the
+	/// ONE KEY of a minimized temporal pane (TemporalPaneKeyColumn) - DATA, not a control: it reads and drives the
 	/// layer's own <see cref="DragMoveLayerExpander"/>, so the key and the full pane's header can never disagree.
 	/// <list type="bullet">
-	/// <item>show/hide = the header box's click (<see cref="DragMoveLayerExpander.ToggleFromKey"/> → the same VM call; a
+	/// <item>show/hide = the header box's click (<see cref="DragMoveLayerExpander.ToggleFromKey"/> -> the same VM call; a
 	///   select-all section's key is that select-all, and a partial [-] reads as <see cref="IsChecked"/> null);</item>
 	/// <item>opacity = the header slider's value (<see cref="DragMoveLayerExpander.OpacityValue"/>, which is bound TWO-WAY
 	///   to the VM, so writing it here moves the map).</item>
 	/// </list>
-	/// ⚠️ <see cref="Dispose"/> when the column rebuilds — it holds property callbacks on the expander.
+	/// Important: <see cref="Dispose"/> when the column rebuilds - it holds property callbacks on the expander.
 	/// </summary>
 	public sealed partial class TemporalPaneKeyColumnItem : ObservableObject, IDisposable
 	{
@@ -44,7 +44,7 @@ namespace Anvil.Controls.TemporalPanes
 		/// <summary>The layer's name (the expander's header).</summary>
 		public string Name => _layer.Header;
 
-		/// <summary>The key's icon: path data on a 24 × 24 grid (<see cref="IconFor"/>).</summary>
+		/// <summary>The key's icon: path data on a 24 x 24 grid (<see cref="IconFor"/>).</summary>
 		public string IconData => IconFor(_layer.LayerId);
 
 		/// <summary>The header box's state: true on, false off, null = some of the section's types (the [-]).</summary>
@@ -53,13 +53,13 @@ namespace Anvil.Controls.TemporalPanes
 		/// <summary>The key can show/hide its layer (the header has a live box).</summary>
 		public bool CanToggle => _layer.ShowCheckBox && _layer.IsCheckBoxEnabled;
 
-		/// <summary>The layer has an opacity (the header shows a slider) — else right-click does nothing.</summary>
+		/// <summary>The layer has an opacity (the header shows a slider) - else right-click does nothing.</summary>
 		public bool HasOpacity => _layer.ShowOpacity;
 
 		/// <summary>False while the layer draws nothing (the header's slider greys the same way).</summary>
 		public bool IsOpacityEnabled => _layer.IsOpacityEnabled;
 
-		/// <summary>The layer's opacity, 0-1 — the header slider's value, written straight through to it.</summary>
+		/// <summary>The layer's opacity, 0-1 - the header slider's value, written straight through to it.</summary>
 		public double Opacity
 		{
 			get => _layer.OpacityValue;
@@ -73,11 +73,11 @@ namespace Anvil.Controls.TemporalPanes
 		/// <summary>The opacity as the header writes it ("85%").</summary>
 		public string Percent => Math.Round(Opacity * 100).ToString("0", CultureInfo.InvariantCulture) + "%";
 
-		/// <summary>The key's tooltip — the only place a minimized pane names its layers.</summary>
+		/// <summary>The key's tooltip - the only place a minimized pane names its layers.</summary>
 		public string ToolTip => Name + " · " + (IsChecked == false ? "hidden" : HasOpacity ? Percent : "shown")
 			+ (HasOpacity ? "\nRight-click for opacity" : "");
 
-		/// <summary>Show/hide — exactly the header box's click.</summary>
+		/// <summary>Show/hide - exactly the header box's click.</summary>
 		public void Toggle() => _layer.ToggleFromKey();
 
 		public void Dispose()
@@ -85,9 +85,9 @@ namespace Anvil.Controls.TemporalPanes
 			foreach (var (property, token) in _watches) { _layer.UnregisterPropertyChangedCallback(property, token); }
 		}
 
-		// THE ICONS, one per Models.LayerOrder id: stroked paths on a 24 × 24 grid (drawn 16 px), mirroring the layer's own
+		// THE ICONS, one per Models.LayerOrder id: stroked paths on a 24 x 24 grid (drawn 16 px), mirroring the layer's own
 		// look where it has one (a warning polygon, a dashed watch box, a cell with its track). An id with no icon gets the
-		// plain square, so a new layer still gets a key — add its line here.
+		// plain square, so a new layer still gets a key - add its line here.
 		internal static string IconFor(string layerId) => layerId switch
 		{
 			"cells" => "M4,16 a4,4 0 1 0 8,0 a4,4 0 1 0 -8,0 M11,13 L19,5 M15,5 L19,5 L19,9",

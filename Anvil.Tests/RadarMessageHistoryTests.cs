@@ -50,7 +50,7 @@ namespace Anvil.Tests
 		public void IemsNoMatchAnswerIsAnEmptyMonth() =>
 			Assert.Empty(RadarMessageHistoryService.ParseMonth("ERROR: Could not Find: FTMAAA,FTMZZZ", 2026, 9));
 
-		// ── the service ──
+		// -- the service --
 
 		private static readonly DateTimeOffset Now = new(2026, 9, 26, 15, 0, 0, TimeSpan.Zero);
 
@@ -83,7 +83,7 @@ namespace Anvil.Tests
 			var dir = Path.Combine(Path.GetTempPath(), "anvil-ftm-" + Guid.NewGuid().ToString("N"));
 			var h = await Service(new Stub(), dir).GetHistoryAsync(Sites);
 			// Aug 12 is outside the 31-day window (since Aug 26) and is dropped. The FTMOKC note is TOKC's
-			// product but names KTLX, so it's listed under both — under KTLX as a mention filed under TOKC.
+			// product but names KTLX, so it's listed under both - under KTLX as a mention filed under TOKC.
 			Assert.Equal(new[] { "KTLX", "TOKC", "KTLX", "TMCI" }, h.Select(m => m.SiteId));
 			var mention = h.Single(m => m.SiteId == "KTLX" && m.FiledUnderSiteId is not null);
 			Assert.Equal("TOKC", mention.FiledUnderSiteId);

@@ -46,7 +46,7 @@ namespace Anvil.Tests
 			"garbage block with no header\n" +
 			"==================\n";
 
-		// ── FTM parsing ─────────────────────────────────────────────────────────────────────────
+		// -- FTM parsing -------------------------------------------------------------------------
 
 		[Fact]
 		public void Messages_ParseEveryHeaderedBlock_NewestFirst()
@@ -78,7 +78,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void Message_DayAfterToday_IsLastMonth()
 		{
-			// On Oct 1, a header dated the 30th is Sep 30 — ddhhmm carries no month.
+			// On Oct 1, a header dated the 30th is Sep 30 - ddhhmm carries no month.
 			var oct1 = new DateTimeOffset(2026, 10, 1, 2, 0, 0, TimeSpan.Zero);
 			var m = RadarNwsStatusService.ParseMessages("NOUS61 KBGM 302300\nFTMBGM\nTEST\n", oct1).Single();
 			Assert.Equal(new DateTimeOffset(2026, 9, 30, 23, 0, 0, TimeSpan.Zero), m.IssuedUtc);
@@ -88,7 +88,7 @@ namespace Anvil.Tests
 		public void Messages_CrlfFile_ParsesTheSame() =>
 			Assert.Equal(4, RadarNwsStatusService.ParseMessages(FtmFile.Replace("\n", "\r\n"), Now).Count);
 
-		// ── Which site a 3-letter FTM is about ──────────────────────────────────────────────────
+		// -- Which site a 3-letter FTM is about --------------------------------------------------
 
 		private static readonly (string Id, bool IsTdwr)[] Sites =
 		{
@@ -123,7 +123,7 @@ namespace Anvil.Tests
 		public void Resolve_UnknownCode_IsNull() =>
 			Assert.Null(RadarNwsStatusService.ResolveSiteId(Msg("XYZ", "PROFILER"), Sites));
 
-		// ── Stations feed ───────────────────────────────────────────────────────────────────────
+		// -- Stations feed -----------------------------------------------------------------------
 
 		private const string StationsJson = """
 			{ "type": "FeatureCollection", "features": [
@@ -147,7 +147,7 @@ namespace Anvil.Tests
 			Assert.Null(s["TOKC"].GeneratorState);
 		}
 
-		// A station with no rda block is still LISTED — "reports nothing" differs from "NWS doesn't know it".
+		// A station with no rda block is still LISTED - "reports nothing" differs from "NWS doesn't know it".
 		[Fact]
 		public void Station_WithoutRda_IsListedWithNulls()
 		{
@@ -156,7 +156,7 @@ namespace Anvil.Tests
 			Assert.Equal(RadarNwsLevel.Unknown, RadarNwsStatusViewModel.LevelOf(rodn));
 		}
 
-		// ── Words + level ───────────────────────────────────────────────────────────────────────
+		// -- Words + level -----------------------------------------------------------------------
 
 		private static RadarNwsStation Station(string? status, string? operability) =>
 			new("KXXX", status, operability, null, null, null);
@@ -189,7 +189,7 @@ namespace Anvil.Tests
 		public void PowerWords(string? state, string expected) =>
 			Assert.Equal(expected, RadarNwsStatusViewModel.PowerWords(state));
 
-		// ── The view model: detail, failure halves, cooldown ────────────────────────────────────
+		// -- The view model: detail, failure halves, cooldown ------------------------------------
 
 		private sealed class FakeService : IRadarNwsStatusService
 		{
@@ -239,7 +239,7 @@ namespace Anvil.Tests
 			Assert.Equal("No NWS messages in the last 24 hours.", srx.NoMessageText);
 
 			var rax = vm.DetailFor(Row("KRAX"));
-			Assert.False(rax.HasStation); // not in the stations fixture, but has a message → still a table
+			Assert.False(rax.HasStation); // not in the stations fixture, but has a message -> still a table
 			Assert.True(rax.ShowTable);
 			Assert.StartsWith("THE KRAX WSR-88D", rax.Latest!.Text);
 			Assert.StartsWith("NWS RAH · ", rax.Latest.Header);
@@ -298,7 +298,7 @@ namespace Anvil.Tests
 			Assert.Equal("Couldn't reach NWS.", vm.DetailFor(Row("KSRX")).EmptyText);
 		}
 
-		// Each feed keeps its own last good answer — a failed FTM fetch mustn't blank the station rows.
+		// Each feed keeps its own last good answer - a failed FTM fetch mustn't blank the station rows.
 		[Fact]
 		public async Task FailedHalf_KeepsItsLastGoodAnswer()
 		{

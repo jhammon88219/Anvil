@@ -170,7 +170,7 @@ namespace Anvil.Tests
 			Assert.Single(Directory.GetFiles(dir, "SavedEvents.corrupt-*.json"));
 		}
 
-		// ── The Anvil Atlas redesign: typed custom events, key times ─────────────────────────────────
+		// -- The Anvil Atlas redesign: typed custom events, key times ---------------------------------
 
 		[Fact]
 		public void ShippedBuiltIns_EveryLegHasAKeyTime()
@@ -217,10 +217,10 @@ namespace Anvil.Tests
 		}
 
 		[Theory]
-		// Inside the window, and a span that STARTS before it (the KILN derecho leg) — both overlap.
+		// Inside the window, and a span that STARTS before it (the KILN derecho leg) - both overlap.
 		[InlineData("2020-08-10T17:00:00Z", "2020-08-10T17:30:00Z", null)]
 		[InlineData("2020-08-10T15:15:00Z", "2020-08-10T16:30:00Z", null)]
-		// Wholly before / wholly after the 16:00–22:00 window, and an end before its start.
+		// Wholly before / wholly after the 16:00-22:00 window, and an end before its start.
 		[InlineData("2020-08-10T14:00:00Z", "2020-08-10T15:00:00Z", "replay window")]
 		[InlineData("2020-08-10T22:30:00Z", null, "replay window")]
 		[InlineData("2020-08-10T18:00:00Z", "2020-08-10T17:00:00Z", "after the start")]
@@ -263,7 +263,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void PlaceNear_PicksTheDateNearestTheWindow_AcrossMidnight()
 		{
-			// A window that crosses local midnight: 11:30 PM → 1:30 AM local. "12:15 AM" belongs to the NEXT day.
+			// A window that crosses local midnight: 11:30 PM -> 1:30 AM local. "12:15 AM" belongs to the NEXT day.
 			var startLocal = new DateTime(2020, 6, 1, 23, 30, 0, DateTimeKind.Unspecified);
 			var startUtc = new DateTimeOffset(startLocal, TimeZoneInfo.Local.GetUtcOffset(startLocal)).ToUniversalTime();
 			var placed = SavedEventsViewModel.PlaceNear(new TimeSpan(0, 15, 0), startUtc, startUtc.AddMinutes(120));

@@ -21,13 +21,13 @@ namespace Anvil.Services
 	/// online fallback.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ THE CATALOG IS GENERATED — regenerate, never edit. It is embedded CONDITIONALLY (see Anvil.Core.csproj),
+	/// Important: THE CATALOG IS GENERATED - regenerate, never edit. It is embedded CONDITIONALLY (see Anvil.Core.csproj),
 	/// so a checkout that never ran the generator still builds; search then degrades to online-only and says so
 	/// once in the log.
-	/// ⚠️ MATCHING IS WORD-ANCHORED, never an arbitrary substring: a place matches when its name equals the query,
-	/// starts with it, or has a WORD that starts with it ("fork" → Rolling Fork). A plain Contains made "mo" match
-	/// half the country. Rank is exact → prefix → word, then population.
-	/// ⚠️ st/ft/mt ALIAS TO saint/fort/mount only on COMPLETE words. The query's last word is still being typed,
+	/// Important: MATCHING IS WORD-ANCHORED, never an arbitrary substring: a place matches when its name equals the query,
+	/// starts with it, or has a WORD that starts with it ("fork" -> Rolling Fork). A plain Contains made "mo" match
+	/// half the country. Rank is exact -> prefix -> word, then population.
+	/// Important: st/ft/mt ALIAS TO saint/fort/mount only on COMPLETE words. The query's last word is still being typed,
 	/// so aliasing it would turn "st" into "saint" and hide Sterling and Stamford mid-keystroke.
 	/// </remarks>
 	public sealed class PlaceSearchService : IPlaceSearchService
@@ -64,7 +64,7 @@ namespace Anvil.Services
 
 		public bool HasOfflineCatalog => _entries.Value.Length > 0;
 
-		// A straight scan of ~170k rows by squared, longitude-shrunk degrees — called once per location fix.
+		// A straight scan of ~170k rows by squared, longitude-shrunk degrees - called once per location fix.
 		public PlaceResult? NearestPlace(double latitude, double longitude)
 		{
 			var cos = Math.Cos(latitude * Math.PI / 180);
@@ -80,7 +80,7 @@ namespace Anvil.Services
 			return best;
 		}
 
-		// ── Offline suggestions ──────────────────────────────────────────────────────────────────────
+		// -- Offline suggestions ----------------------------------------------------------------------
 
 		public IReadOnlyList<PlaceResult> Suggest(string? query, int max = 8)
 		{
@@ -91,7 +91,7 @@ namespace Anvil.Services
 				return Array.Empty<PlaceResult>();
 			}
 
-			// "Name, St…" — everything before the comma is a finished name; after it is a state being typed, so
+			// "Name, St..." - everything before the comma is a finished name; after it is a state being typed, so
 			// it filters by PREFIX ("moore, o" already narrows to OH/OK/OR).
 			var comma = raw.LastIndexOf(',');
 			if (comma >= 0)
@@ -111,7 +111,7 @@ namespace Anvil.Services
 				return Array.Empty<PlaceResult>();
 			}
 
-			// No comma: a trailing COMPLETE state ("moore ok", "springfield missouri") filters — but only when it
+			// No comma: a trailing COMPLETE state ("moore ok", "springfield missouri") filters - but only when it
 			// finds something, because the "state" may be part of the name. A one-word query never splits, so
 			// "kansas" searches names.
 			if (TrySplitTrailingState(words, out var nameWords, out var code))
@@ -190,10 +190,10 @@ namespace Anvil.Services
 			return set;
 		}
 
-		// ── Normalization ────────────────────────────────────────────────────────────────────────────
+		// -- Normalization ----------------------------------------------------------------------------
 
-		/// <summary>Lowercase, diacritics stripped ("Cañon" → "canon"), apostrophes dropped ("O'Fallon" →
-		/// "ofallon"), every other non-alphanumeric a word break ("St. Louis" → st, louis).</summary>
+		/// <summary>Lowercase, diacritics stripped ("Canon" -> "canon"), apostrophes dropped ("O'Fallon" ->
+		/// "ofallon"), every other non-alphanumeric a word break ("St. Louis" -> st, louis).</summary>
 		internal static string[] Words(string? s)
 		{
 			if (string.IsNullOrWhiteSpace(s))
@@ -232,7 +232,7 @@ namespace Anvil.Services
 			return string.Join(' ', expanded);
 		}
 
-		// ── Catalog ──────────────────────────────────────────────────────────────────────────────────
+		// -- Catalog ----------------------------------------------------------------------------------
 
 		internal readonly record struct Entry(string Key, PlaceResult Place);
 
@@ -257,7 +257,7 @@ namespace Anvil.Services
 			}
 		}
 
-		/// <summary>Catalog shape: <c>{ "places": [ ["Moore","OK",35.3395,-97.4867,62793], … ] }</c> —
+		/// <summary>Catalog shape: <c>{ "places": [ ["Moore","OK",35.3395,-97.4867,62793], ... ] }</c> -
 		/// name, state, lat, lon, population.</summary>
 		internal static Entry[] ParseCatalog(string json)
 		{
@@ -292,7 +292,7 @@ namespace Anvil.Services
 			return reader.ReadToEnd();
 		}
 
-		// ── Online fallback (Nominatim) ──────────────────────────────────────────────────────────────
+		// -- Online fallback (Nominatim) --------------------------------------------------------------
 
 		public async Task<IReadOnlyList<PlaceResult>> SearchOnlineAsync(string? query, CancellationToken ct = default)
 		{
@@ -335,7 +335,7 @@ namespace Anvil.Services
 				var results = ParseNominatim(await response.Content.ReadAsStringAsync(ct));
 				lock (_onlineCache)
 				{
-					_onlineCache[cacheKey] = results; // failures above are NOT cached — a retry may work
+					_onlineCache[cacheKey] = results; // failures above are NOT cached - a retry may work
 				}
 				return results;
 			}
@@ -356,13 +356,13 @@ namespace Anvil.Services
 
 		/// <summary>
 		/// Whether a submitted query reads as a STREET ADDRESS: it opens with a house number ("1200 N Main St, Norman OK",
-		/// "12B Elm"). Such a query is sent to Nominatim WITHOUT the towns-only filter. ⚠️ Still submit-only — Nominatim's
+		/// "12B Elm"). Such a query is sent to Nominatim WITHOUT the towns-only filter. Important: Still submit-only - Nominatim's
 		/// policy forbids autocomplete, so typing an address suggests nothing until Enter.
 		/// </summary>
 		internal static bool LooksLikeAddress(string query) =>
 			System.Text.RegularExpressions.Regex.IsMatch(query.Trim(), @"^\d+[A-Za-z]?\s+[A-Za-z]");
 
-		/// <summary>Nominatim <c>format=jsonv2&amp;addressdetails=1</c> → places. Coordinates arrive as STRINGS;
+		/// <summary>Nominatim <c>format=jsonv2&amp;addressdetails=1</c> -> places. Coordinates arrive as STRINGS;
 		/// the state comes from the ISO 3166-2 code ("US-OK") when present, else the state's name. A result that is a
 		/// street address (a <c>house_number</c> on a <c>road</c>) is named "1200 N Main St, Norman" and marked
 		/// <see cref="PlaceSource.Address"/>.</summary>

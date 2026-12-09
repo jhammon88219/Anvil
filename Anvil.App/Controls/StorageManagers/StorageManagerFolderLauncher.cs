@@ -6,11 +6,11 @@ using Windows.Storage;
 namespace Anvil.Controls.StorageManagers
 {
 	/// <summary>
-	/// Opens one of Anvil's folders in Explorer for Settings → Storage (the page's "Open Anvil's folder" and each
+	/// Opens one of Anvil's folders in Explorer for Settings -> Storage (the page's "Open Anvil's folder" and each
 	/// row's folder button).
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ PACKAGED-APP PATHS: Anvil runs as an MSIX, so what it writes under <c>%LocalAppData%\Anvil</c> really lands in
+	/// Important: PACKAGED-APP PATHS: Anvil runs as an MSIX, so what it writes under <c>%LocalAppData%\Anvil</c> really lands in
 	/// <c>%LocalAppData%\Packages\&lt;pfn&gt;\LocalCache\Local\Anvil</c>. Explorer runs OUTSIDE the package and would
 	/// see the unredirected path (missing, or empty). So a path under LocalAppData is mapped onto the package's
 	/// LocalCache first, when that folder exists; anything else (a loose Debug exe, a path outside) opens as given.

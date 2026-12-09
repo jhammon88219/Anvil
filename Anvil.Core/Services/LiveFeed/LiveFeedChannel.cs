@@ -13,15 +13,15 @@ namespace Anvil.Services
 	/// (<see cref="Schedule"/>), and a wait that a product can cut short (<see cref="WaitAsync"/>).
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ THE RULE (the user's, 2026-10-19): while the live source is connected a PUSHED feed does not poll — it fetches
+	/// Important: THE RULE (the user's, 2026-10-19): while the live source is connected a PUSHED feed does not poll - it fetches
 	/// when a product wakes it, re-checks a few times after (<see cref="LiveFeedKinds.ChaseDelaysOf"/>), and otherwise only
 	/// the long safety re-check. Otherwise (Polling only, the source down, or storm cells) it polls on the user's
 	/// interval. So a feed never sends a poll AND a push-driven fetch for the same news.
-	/// ⚠️ SCOPE (the outlooks): a trigger may name the KEYS it concerns (outlook file ids). A cycle reads
-	/// <see cref="Scope"/> — those keys during a trigger's run, null (= everything) for a poll, a safety re-check or a
-	/// catch-up — and reports what it found (<see cref="Caught"/>); the run ends once every named key is caught.
+	/// Important: SCOPE (the outlooks): a trigger may name the KEYS it concerns (outlook file ids). A cycle reads
+	/// <see cref="Scope"/> - those keys during a trigger's run, null (= everything) for a poll, a safety re-check or a
+	/// catch-up - and reports what it found (<see cref="Caught"/>); the run ends once every named key is caught.
 	/// Feeds that don't scope ignore both and simply run the whole re-check run.
-	/// ⚠️ Any thread: the loops run on pool threads, the hub calls in from the source's thread.
+	/// Important: Any thread: the loops run on pool threads, the hub calls in from the source's thread.
 	/// </remarks>
 	public sealed class LiveFeedChannel
 	{
@@ -53,7 +53,7 @@ namespace Anvil.Services
 		/// <summary>True = a connected live source carries this feed right now (its schedule is paused).</summary>
 		public bool IsLive => LiveFeedKinds.IsPushed(Kind) && _isLive();
 
-		/// <summary>The user's polling interval for this feed (Settings → Live Data), clamped.</summary>
+		/// <summary>The user's polling interval for this feed (Settings -> Live Data), clamped.</summary>
 		public TimeSpan PollInterval => _pollInterval();
 
 		/// <summary>
@@ -82,7 +82,7 @@ namespace Anvil.Services
 		}
 
 		/// <summary>
-		/// Called at the END of each cycle: the delay before the next one, also written to the feed's row — "live" / "when
+		/// Called at the END of each cycle: the delay before the next one, also written to the feed's row - "live" / "when
 		/// issued" while live, else the poll interval and its clock time.
 		/// </summary>
 		public TimeSpan Schedule(FeedStatus status)
@@ -124,7 +124,7 @@ namespace Anvil.Services
 			finally
 			{
 				stopDelay.Cancel();
-				// A Wake racing the timer is served by the cycle about to run either way — nothing to keep.
+				// A Wake racing the timer is served by the cycle about to run either way - nothing to keep.
 				using (_gate.Hold()) { if (ReferenceEquals(_waiter, waiter)) { _waiter = null; } }
 			}
 		}

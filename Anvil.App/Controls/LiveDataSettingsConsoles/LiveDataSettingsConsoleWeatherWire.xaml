@@ -1,33 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- LiveDataSettingsConsoleWeatherWire — Settings → Live Data's "Weather Wire account" section, on a Primitives/SettingsConsolePlate:
-     the NOAA Weather Wire (NWWS-OI) sign-in. Mock-up: the "Weather Wire plate — signed in" Design canvas (2026-11-18).
+<!-- LiveDataSettingsConsoleWeatherWire - Settings, Live Data's "Weather Wire account" section, on a
+     Primitives/SettingsConsolePlate: the NOAA Weather Wire (NWWS-OI) sign-in. Mock-up: the "Weather Wire plate - signed
+     in" Design canvas (2026-11-18). No Restore defaults and no DEFAULT column.
 
-     NO ACCOUNT SAVED (boxes live, no Edit keys):
-       Weather Wire account                                                       (no Restore defaults, no DEFAULT)
-                  Don't have one?  Request a Weather Wire account ↗           Email request to the NWS · can take 10 days or more
-       User name  [firstname.lastname                         ]               From the NWS · one computer at a time
-       Password   [Password                                   ]               Kept in Windows Credential Manager
-                                             [Test connection][Sign in]       Fill in both to test or sign in   ← runs into Default
+     NO ACCOUNT SAVED (boxes live, no Edit keys): a "Don't have one? Request a Weather Wire account" link (an email
+     request to the NWS, can take 10 days or more); User name; Password; then Test connection and Sign in (hint: fill in
+     both to test or sign in; it runs into the Default column).
 
-     SAVED (LOCKED — both boxes grey; Edit INSIDE each box, right, full height, the buttons' width):
-       User name  [firstname.lastname          |     Edit     ]
-       Password   [●●●●●●●●●●                  |     Edit     ]               Edit unlocks THAT box and becomes Cancel
-                  [Account details][Test connection][Sign in]                 Signed in as … (follows the connection)
-                  ┌ Account   firstname.lastname ──────────────┐               ← only while Account details is open
-                  │ Password  Saved · never shown in Anvil     │
-                  │ Stored in / Server / Connection            │
-                  │ Open Credential Manager   [Forget account…]│
-                  └────────────────────────────────────────────┘
-       96         420 (buttons right-aligned, each WireButtonWidth = the Edit key's width)
+     SAVED (LOCKED: both boxes grey, with an Edit key INSIDE each box, right, full height, the buttons' width; Edit
+     unlocks THAT box and becomes Cancel). Under them: Account details, Test connection, Sign in, and "Signed in as ..."
+     (follows the connection). While Account details is open, a box below lists the account name, the password (saved,
+     never shown in Anvil), where it is stored, the server, the connection, "Open Credential Manager" and
+     "Forget account...".
+     Columns: labels 96, boxes 420 (buttons right-aligned, each WireButtonWidth = the Edit key's width).
 
-     ⚠️ Every row is a Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText by AboutKey). GREYED unless the
-     source is NOAA Weather Wire — each CONTROL greys (not the rows), so a greyed row can still be picked to read its About.
+     Important: Every row is a Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText by AboutKey).
+     GREYED unless the source is NOAA Weather Wire: each CONTROL greys (not the rows), so a greyed row can still be
+     picked to read its About.
      An account is YOURS: no DEFAULT, no Restore defaults, and Reset all keeps it.
-     ⚠️ The password lives ONLY in Credential Manager (ICredentialStore), never AppSettings: the PasswordBox hands it to the VM
-     from code-behind (SetPendingPassword), never through a binding. The password is NEVER shown in Anvil — the details say
-     where Windows keeps it (Credential Manager asks for the Windows sign-in to show it).
-     ⚠️ The user name box is a DRAFT (LiveDataViewModel) — settings change only on Sign in (it SAVES the account,
-     then signs in — the button is greyed unless Weather Wire is the source, so it always does both); it lights only on a change.
+     Important: The password lives ONLY in Credential Manager (ICredentialStore), never AppSettings: the PasswordBox
+     hands it to the VM from code-behind (SetPendingPassword), never through a binding. The password is NEVER shown in
+     Anvil: the details say where Windows keeps it (Credential Manager asks for the Windows sign-in to show it).
+     Important: The user name box is a DRAFT (LiveDataViewModel): settings change only on Sign in (it SAVES the account,
+     then signs in; the button is greyed unless Weather Wire is the source, so it always does both); it lights only on a
+     change.
      The Edit key OVERLAYS the box's right end; the box's right Padding (EditPadding) keeps text out from under it, and the
      PasswordBox's reveal eye is off while the Edit key sits there. -->
 <UserControl x:Class="Anvil.Controls.LiveDataSettingsConsoles.LiveDataSettingsConsoleWeatherWire"

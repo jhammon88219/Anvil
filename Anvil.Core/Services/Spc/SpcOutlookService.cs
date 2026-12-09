@@ -15,7 +15,7 @@ namespace Anvil.Services
 	/// <summary>
 	/// Default <see cref="ISpcOutlookService"/>. Downloads SPC outlook GeoJSON with
 	/// HttpClient and caches it on disk; <c>SpcOutlookCatalog</c> holds the editable
-	/// source-URL table. No WebView2 here — MainWindow maps the cache folder to the
+	/// source-URL table. No WebView2 here - MainWindow maps the cache folder to the
 	/// "spcoutlooks" virtual host so the page can fetch https://spcoutlooks/&lt;id&gt;.geojson.
 	/// </summary>
 	public sealed class SpcOutlookService : CachingHttpService, ISpcOutlookService
@@ -51,8 +51,8 @@ namespace Anvil.Services
 		public SpcOutlookProduct? Resolve(int day, SpcOutlookType type) =>
 			_products.FirstOrDefault(p => p.Day == day && p.Type == type);
 
-		// ⚠️ PARSED ONCE PER FILE VERSION: the three cache readers below each parse a whole product file and are called
-		// SYNCHRONOUSLY by the outlook VMs on the UI thread, on every legend/header refresh — so each answer is remembered
+		// Important: PARSED ONCE PER FILE VERSION: the three cache readers below each parse a whole product file and are called
+		// SYNCHRONOUSLY by the outlook VMs on the UI thread, on every legend/header refresh - so each answer is remembered
 		// per file version (FileVersionMemo; perf audit issue 5, 2026-10-12). Every write here (download, fire colourize)
 		// is a temp + move, which stamps a new time; a 304 leaves the file alone and the answer stands.
 		// PERF PROBE (perf.ui "feedBy" outlookRead): still timed, so a remembered answer reads ~0. Grep RadarPerfCounters.
@@ -103,10 +103,10 @@ namespace Anvil.Services
 			}
 		}
 
-		// The FULL canonical scale for the product's family — every SPC-defined level, least-severe first —
+		// The FULL canonical scale for the product's family - every SPC-defined level, least-severe first -
 		// regardless of what today's issuance actually contains. Comes from the embedded SpcRiskCatalog
 		// (NOAA's published symbology), not from the cached file, so it is complete on a quiet day and needs
-		// no network. ⚠️ The catalog is also the ONLY colour source for the levels the feed never sends.
+		// no network. Important: The catalog is also the ONLY colour source for the levels the feed never sends.
 		public IReadOnlyList<SpcRiskLevel> GetLegendForProduct(SpcOutlookProduct product) =>
 			SpcRiskCatalog.ScaleFor(product.Type).Levels;
 
@@ -126,8 +126,8 @@ namespace Anvil.Services
 			}
 		}
 
-		// Collects the CIG codes from every feature's LABEL. ⚠️ Mirrors outlook.js sigRank: "CIG<n>" is
-		// itself, any other label containing "SIG" (legacy SIGN) is CIG1 — change both or neither, or the
+		// Collects the CIG codes from every feature's LABEL. Important: Mirrors outlook.js sigRank: "CIG<n>" is
+		// itself, any other label containing "SIG" (legacy SIGN) is CIG1 - change both or neither, or the
 		// legend says "Not In Outlook" for hatching the map is drawing.
 		internal static IReadOnlySet<string> ReadHatchGroups(string geojson)
 		{
@@ -184,8 +184,8 @@ namespace Anvil.Services
 			}
 		}
 
-		// The highest SOLID level among the features (by the catalog's Dn, within the solid kind — the same scoping
-		// SpcRiskCatalog.Level(type, dn) explains). Skipped: hatching (CIG), and anything the catalog doesn't know —
+		// The highest SOLID level among the features (by the catalog's Dn, within the solid kind - the same scoping
+		// SpcRiskCatalog.Level(type, dn) explains). Skipped: hatching (CIG), and anything the catalog doesn't know -
 		// which includes the DN 0 "no areas" feature. Null = no areas. The feature's own `fill` wins over the catalog's.
 		internal static OutlookPeak? ReadHighest(string geojson, SpcOutlookType type)
 		{
@@ -239,12 +239,12 @@ namespace Anvil.Services
 				? dt
 				: null;
 
-		// ── Historical outlooks for PastCast (IEM archive; see SpcOutlookColors + PastOutlookViewModel) ──
+		// -- Historical outlooks for PastCast (IEM archive; see SpcOutlookColors + PastOutlookViewModel) --
 		// SPC's own site serves only the latest outlook, so historical issuances come from the Iowa
 		// Environmental Mesonet API (parses SPC's PTS product; polygons back to ~2002). One convective (C)
 		// call returns every category for the issuance; a fire (F) call returns fire. IEM ships no colors,
 		// so SpcOutlookColors transforms each into the renderer's fill/stroke/LABEL schema and we cache one
-		// file per product. Historical data is immutable → fetch-once, cache-forever (no refresh loop).
+		// file per product. Historical data is immutable -> fetch-once, cache-forever (no refresh loop).
 		private const string IemOutlookBase = "https://mesonet.agron.iastate.edu/api/1/nws/spc_outlook.geojson";
 
 		// The product types we attempt to extract from a convective issuance (empties are skipped, so
@@ -353,7 +353,7 @@ namespace Anvil.Services
 		public async Task<IReadOnlyList<SpcOutlookFetchResult>> RefreshAllAsync(CancellationToken cancellationToken = default)
 		{
 			// Sequential keeps it gentle on NOAA and easy to reason about. A future
-			// scheduled refresh (timer/background task) would call this same method —
+			// scheduled refresh (timer/background task) would call this same method -
 			// hook the scheduler in at the call site, not here.
 			var results = new List<SpcOutlookFetchResult>(SpcOutlookCatalog.All.Count);
 			// PERF PROBE (perf.ui "feedBy" outlook): validators + the fire-colour rewrite are timed when on the UI thread
@@ -380,7 +380,7 @@ namespace Anvil.Services
 			return results;
 		}
 
-		// "?anvil=<ticks>" (or "&…" after an existing query): a URL the CDN has never cached, so it goes to SPC itself.
+		// "?anvil=<ticks>" (or "&..." after an existing query): a URL the CDN has never cached, so it goes to SPC itself.
 		internal static string BypassCdn(string url) =>
 			url + (url.Contains('?') ? "&" : "?") + "anvil=" + DateTime.UtcNow.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
@@ -391,7 +391,7 @@ namespace Anvil.Services
 
 			try
 			{
-				// Try primary, then fallback (if any). 304 short-circuits to NotModified. ⚠️ The validators are keyed by the
+				// Try primary, then fallback (if any). 304 short-circuits to NotModified. Important: The validators are keyed by the
 				// CACHE FILE, not the URL, so a cache-busted ask is still a conditional GET.
 				var outcome = await TryFetchAsync(bypassCdn ? BypassCdn(endpoint.PrimaryUrl) : endpoint.PrimaryUrl, cacheFile, ct).ConfigureAwait(false);
 				if (outcome is null && endpoint.FallbackUrl is not null)
@@ -399,7 +399,7 @@ namespace Anvil.Services
 					outcome = await TryFetchAsync(endpoint.FallbackUrl, cacheFile, ct).ConfigureAwait(false);
 				}
 
-				// ⚠️ Runs on 304 TOO, not just Updated. Whether a cache needs colouring is a property of
+				// Important: Runs on 304 TOO, not just Updated. Whether a cache needs colouring is a property of
 				// the FILE, never of the fetch that happened to touch it. Gating on Updated left every
 				// cache written before this existed grey forever: conditional GETs keep returning 304
 				// until SPC republishes, so the repair never fired. Skipping styled features (see
@@ -433,13 +433,13 @@ namespace Anvil.Services
 		/// Bakes official colours into a freshly-fetched product whose SOURCE publishes none.
 		/// <para>
 		/// Only the fire-weather products need this: they come from NOAA's ArcGIS MapServer, whose
-		/// GeoJSON query returns attributes (a numeric <c>dn</c>) and never symbology — so every risk
+		/// GeoJSON query returns attributes (a numeric <c>dn</c>) and never symbology - so every risk
 		/// level arrived unstyled and <c>outlook.js</c> drew all of them as one flat grey. The convective
 		/// products ship SPC's own <c>fill</c>/<c>stroke</c> per feature and are left ALONE, which is the
 		/// precedence rule stated on <see cref="SpcRiskCatalog"/>: the feed wins where it speaks.
 		/// </para>
 		/// <para>
-		/// ⚠️ Best-effort by design. A failure here must not fail the refresh — the uncoloured cache
+		/// Important: Best-effort by design. A failure here must not fail the refresh - the uncoloured cache
 		/// still renders (greyly, as before), which beats reporting a fetch that actually succeeded as
 		/// failed. The rewrite goes through the same atomic temp+move as the download, so a crash
 		/// mid-write can't leave a half-written cache.
@@ -600,8 +600,8 @@ namespace Anvil.Services
 
 		public string? NarrativePageUrl(SpcOutlookProduct product) => NarrativeUrlFor(product);
 
-		// ── SPC's categorical risk-area table, read from the same page as the text (SpcRiskTableParser) ──
-		// Saved as JSON beside the text's cache file ("….risk.json") — ALWAYS written on a fetch, empty when the page
+		// -- SPC's categorical risk-area table, read from the same page as the text (SpcRiskTableParser) --
+		// Saved as JSON beside the text's cache file ("....risk.json") - ALWAYS written on a fetch, empty when the page
 		// had no table, so a past discussion knows it has been looked at and is never refetched for it again.
 
 		public IReadOnlyList<OutlookRiskArea> NarrativeRiskAreas(SpcOutlookProduct product) =>
@@ -612,8 +612,8 @@ namespace Anvil.Services
 
 		private static string RiskFile(string textCacheFile) => Path.ChangeExtension(textCacheFile, ".risk.json");
 
-		// The categorical areas the map draws — the live refresh caches "day{N}-categorical.geojson", a past issuance
-		// PastCacheName(…, Categorical).
+		// The categorical areas the map draws - the live refresh caches "day{N}-categorical.geojson", a past issuance
+		// PastCacheName(..., Categorical).
 		public string? CategoricalFile(int day) => Existing(Path.Combine(CacheDirectory, $"day{day}-categorical.geojson"));
 
 		public string? PastCategoricalFile(DateOnly date, int day, int cycle) =>
@@ -637,7 +637,7 @@ namespace Anvil.Services
 			}
 			catch
 			{
-				return Array.Empty<OutlookRiskArea>(); // unreadable → no numbers, never a crash
+				return Array.Empty<OutlookRiskArea>(); // unreadable -> no numbers, never a crash
 			}
 		}
 
@@ -661,7 +661,7 @@ namespace Anvil.Services
 			var cacheFile = PastNarrativeCacheFile(validDay, day, cycle);
 			try
 			{
-				// ⚠️ A hit needs the RISK TABLE file too: a copy cached before the table was read (2026-10-02) is
+				// Important: A hit needs the RISK TABLE file too: a copy cached before the table was read (2026-10-02) is
 				// fetched once more so its cards get numbers; the write below always leaves the file behind.
 				if (File.Exists(cacheFile) && File.Exists(RiskFile(cacheFile)))
 				{
@@ -693,7 +693,7 @@ namespace Anvil.Services
 				catch (OperationCanceledException) { throw; }
 				catch
 				{
-					// 404 (not this stamp) or a network failure — try the next candidate.
+					// 404 (not this stamp) or a network failure - try the next candidate.
 				}
 			}
 			// The refetch for a missing risk table failed (offline?): the text cached earlier is still good.
@@ -711,7 +711,7 @@ namespace Anvil.Services
 		/// ISSUANCE's UTC date and an HHmm stamp, and the first page that exists wins. The date comes from the
 		/// cycle TABLE (<see cref="SpcIssuanceCycles.IssuedAtUtc"/>), so Day 1's 01Z lands on the day after its
 		/// valid day.
-		/// <para>⚠️ THE STAMP IS NOT ALWAYS THE CYCLE'S NAME — probed against the archive, 2005–2026 (2026-10-02):
+		/// <para>Important: THE STAMP IS NOT ALWAYS THE CYCLE'S NAME - probed against the archive, 2005-2026 (2026-10-02):
 		/// Day 1's 06Z page is stamped <c>1200</c> (its valid start) in every year, never 0600, so a 0600-only
 		/// lookup never loaded. Day 2's morning page is <c>0600</c> and Day 3's <c>0730</c> in every year from
 		/// 2012 on; their old first guesses (0700, 0830) never matched and stay only as fallbacks.</para>
@@ -740,7 +740,7 @@ namespace Anvil.Services
 
 		// Maps a product to its SPC forecast-discussion HTML page. One page per day group covers
 		// all of that day's hazard sub-products (the Day-1 convective text discusses tornado,
-		// wind, and hail together). Fire-weather pages use a different layout — deferred for now.
+		// wind, and hail together). Fire-weather pages use a different layout - deferred for now.
 		private static string? NarrativeUrlFor(SpcOutlookProduct product)
 		{
 			if (product.Type is SpcOutlookType.FireWeather or SpcOutlookType.ExtendedFireWeather)

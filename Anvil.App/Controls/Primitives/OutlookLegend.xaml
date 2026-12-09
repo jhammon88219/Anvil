@@ -1,36 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- OutlookLegend — the SPC outlook's key: the official NOAA swatch + name for every level of the picked
+<!-- OutlookLegend - the SPC outlook's key: the official NOAA swatch + name for every level of the picked
      product's scale, then (probabilistic products only) the Conditional Intensity hatching block. Shared by
      the ForeCast and PastCast outlook sections, which each drop it in as the LAST thing in the section body.
 
-       ›  Legend ───────────────────────────────────         ← a MINIMAL FOLD (the user's call, 2026-10-28): chevron +
-                                                                 word + hairline, no box; FOLDED by default, the host
-                                                                 persists it (IsExpanded + ExpandedChanged → SectionExpanded
-                                                                 "fore/outlook-legend" / "past/outlook-legend"). Open:
-        ▬▬ 2%                Opacity ────●──── 80%          ← hatch opacity (lines + outline; the user's call,
-        ▬▬ 5%                  Intensity hatching  [✓] Show       2026-10-28), greyed while Show is off
-        ▬▬ 10%                 ╱ ╱ CIG1        In Outlook      ← two EQUAL halves, both left + top aligned
-        ▬▬ 15%                 ╲╲ CIG2         In Outlook         (the user's call, 2026-10-01; hatching was
-        ▬▬ 30%                 ╳╳ CIG3     Not In Outlook          stacked UNDER the colours). Right half only
-        ▬▬ 45%                    ^ dimmed                         when HatchRows.Count > 0, else left EMPTY
-        ▬▬ 60%                                                     (colours don't jump on a product change).
-                                                               ← swatch 40 × 16 (the user's call, 2026-09-30),
-                                                                  both templates
+     - THE FOLD: "Legend" as a MINIMAL FOLD (the user's call, 2026-10-28): chevron + word + hairline, no box; FOLDED by
+       default, the host persists it (IsExpanded + ExpandedChanged to SectionExpanded "fore/outlook-legend" /
+       "past/outlook-legend").
+     - OPEN, two EQUAL halves, both left + top aligned (the user's call, 2026-10-01; hatching was stacked UNDER the
+       colours):
+       - Left: one swatch + name per level (e.g. 2%, 5%, 10% ... 60%).
+       - Right (only when HatchRows.Count > 0, else left EMPTY so the colours don't jump on a product change): the hatch
+         Opacity slider (lines + outline; the user's call, 2026-10-28; greyed while Show is off), "Intensity hatching"
+         with its Show tick, then one row per group (CIG1, CIG2, CIG3) with its hatch swatch and "In Outlook" /
+         "Not In Outlook" (a row not in the outlook is dimmed).
+     - Swatches are 40 x 16 in both templates (the user's call, 2026-09-30).
 
-     ⚠️ IT IS PART OF ITS SECTION, so collapsing the section hides it; the host hides it ITSELF when there
+     Important: IT IS PART OF ITS SECTION, so collapsing the section hides it; the host hides it ITSELF when there
      is nothing to key (None, or the layer hidden) by binding Visibility to the VM's HasLegend.
-     ⚠️ A Conditional Intensity Group is drawn as HATCHING over the fill, and the DIRECTION is the only
-     thing telling the groups apart — every CIG level is black. So the swatch traces outlook.js's sig-hatch
-     tiles exactly: three Paths — dashed '/' (CIG1), solid '/' and solid '\' (CIG2 = '\', CIG3 = both) —
+     Important: A Conditional Intensity Group is drawn as HATCHING over the fill, and the DIRECTION is the only
+     thing telling the groups apart - every CIG level is black. So the swatch traces outlook.js's sig-hatch
+     tiles exactly: three Paths - dashed '/' (CIG1), solid '/' and solid '\' (CIG2 = '\', CIG3 = both) -
      shown by the same slashDashed/slash/backslash split makeHatchImage uses. Getting a direction wrong here
      makes the legend disagree with our own map AND with spc.noaa.gov (ESRI's BackwardDiagonal is '/').
      The dash keeps the map tile's proportions (dash .65 : gap .35 of the line spacing).
-     ⚠️ A hatch swatch's BORDER is the hatch ink (ThemeResource), not the catalog's black stroke — the map
+     Important: A hatch swatch's BORDER is the hatch ink (ThemeResource), not the catalog's black stroke - the map
      outlines every hatched area in that ink (outlook.js spc-outlook-sig-line); black vanished on dark.
-     ⚠️ The hatch lines are TRUE 45° lines every 7 units, running past the swatch and CLIPPED to it (Grid.Clip) —
+     Important: The hatch lines are TRUE 45 deg lines every 7 units, running past the swatch and CLIPPED to it (Grid.Clip) -
      never a Stretch, which would skew the angle on a non-square swatch. Resize = new Width/Height, a matching
-     Clip rect, and lines that still span it (x from −Height to Width, step 7).
-     ⚠️ "In Outlook" is read from the CACHED file, not the catalog — with hatching hidden, those rows are
+     Clip rect, and lines that still span it (x from -Height to Width, step 7).
+     Important: "In Outlook" is read from the CACHED file, not the catalog - with hatching hidden, those rows are
      the reminder that it exists.
      Types: Entries = SpcRiskLevel, HatchRows = OutlookHatchLegendRow (Anvil.Models). -->
 <UserControl x:Class="Anvil.Controls.Primitives.OutlookLegend"
@@ -115,7 +113,7 @@
     </UserControl.Resources>
 
     <StackPanel>
-        <!-- THE FOLD: chevron · "Legend" · hairline to the edge. The same flat button as the warnings' ENDED fold. -->
+        <!-- THE FOLD: chevron, "Legend", hairline to the edge. The same flat button as the warnings' ENDED fold. -->
         <Button x:Name="OutlookLegendFoldButton" Margin="0,8,0,0" Padding="0" MinHeight="26"
                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                 Background="Transparent" BorderThickness="0" CornerRadius="4"

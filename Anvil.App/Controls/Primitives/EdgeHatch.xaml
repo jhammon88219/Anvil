@@ -1,29 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EdgeHatch — EDGE-HATCH (experimental bolt-on, grep EDGE-HATCH): a cross-hatch band where the chrome meets the map, in
+<!-- EdgeHatch - EDGE-HATCH (experimental bolt-on, grep EDGE-HATCH): a cross-hatch band where the chrome meets the map, in
      place of the black cast shadow. Click-through; drawn over the map.
 
-       Direction = Up (above the time strip; Down       Direction = Right (the rail's / a left pane's map side; Left
-       mirrors it under a pane header)                   mirrors it). MitreStart / MitreEnd cut an end at 45° so the
-                                                         MAP FRAME's bands TURN at its corners (Models/Map EdgeMitre).
-       ╱╲  ╱╲      ╱    ╲      ╱╲          ╱╲           │╲╱╲╱ ╲╱  ╲
-       ╱╲╱╲╱╲╱╲  ╱╲╱╲  ╱╲╱╲  ╱╲╱╲╱╲╱╲  ╱╲╱╲            │╱╲╱╲ ╱╲    ← the lines THIN out (1 in 2 stops at ¼, 1 in 4
-       ╲╱╲╱╲╱╲╱╲╱╲╱╲╱╲╱╲╱╲╱╲╱╲╱╲╱╲╱╲╱╲╱╲╱╲╱             │╲╱╲╱ ╲╱  ╲     at ½ …) and/or FADE toward the map
-       ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀  ← edge   │╱╲╱╲ ╱╲
-                                                       ↑ edge
-       Dots = true (the dot-matrix pattern — the scrubber's language): a pitch grid, dithered thinner toward the map
-       ·   ·     ·       ·   ·         ·     ·
-       · · · ·  ·  · · ·  · · · ·  · ·  · · ·    ← ordered (Bayer 4×4) dither: density 1 at the edge → 0 at the band's
-       ●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●     far side (Thin off = every cell); Spacing = pitch, Weight = dot size
-       ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀  ← edge
+     Direction: Up = above the time strip (Down mirrors it, under a pane header); Right = the rail's / a left pane's map
+     side (Left mirrors it). MitreStart / MitreEnd cut an end at 45 deg so the MAP FRAME's bands TURN at its corners
+     (Models/Map EdgeMitre).
+     Lines: crossing diagonals from the edge, which THIN out (1 in 2 stops at a quarter, 1 in 4 at half, and so on) and/or
+     FADE toward the map.
+     Dots = true (the dot-matrix pattern, the scrubber's language): a pitch grid, dithered thinner toward the map with an
+     ordered (Bayer 4x4) dither, density 1 at the edge down to 0 at the band's far side (Thin off = every cell);
+     Spacing = pitch, Weight = dot size.
 
-     ⚠️ THE LINES ARE COMPUTED GEOMETRY — the one thing XAML can't declare (WinUI 3 has no tiling pattern brush): the
+     Important: THE LINES ARE COMPUTED GEOMETRY, the one thing XAML can't declare (WinUI 3 has no tiling pattern brush): the
      Path below is DECLARED here; code-behind fills its Data from Models/Map/EdgeHatchGeometry (pure, tested) whenever the
-     band's size or a setting changes — never per frame. The geometry is always laid out in the UP orientation (edge at
+     band's size or a setting changes, never per frame. The geometry is always laid out in the UP orientation (edge at
      the bottom) and turned by a RenderTransform for Right / Left, so ONE set of brushes fades the right way in all three.
-     ⚠️ THE INK: Ink "" = the SURFACE colour — a VisualState (InkStates: ground / raised × fade / solid), because those
-     are THEME colours (Styles.xaml OverlayBarSurface*Color + their clear twins) and a theme brush is never resolved in
-     C#. Ink "#RRGGBB" = a CHOSEN colour (Settings → Edges' swatches, or "+"): the ChosenInk state (no setters) and a DATA
-     brush made in code from the hex, as ColorSwatchPicker's chips are. LineOpacity = the user's line opacity; the
+     Important: THE INK: Ink "" = the SURFACE colour, a VisualState (InkStates: ground / raised x fade / solid), because
+     those are THEME colours (Styles.xaml OverlayBarSurface*Color + their clear twins) and a theme brush is never resolved
+     in C#. Ink "#RRGGBB" = a CHOSEN colour (Settings, Edges' swatches, or "+"): the ChosenInk state (no setters) and a
+     DATA brush made in code from the hex, as ColorSwatchPicker's chips are. LineOpacity = the user's line opacity; the
      canvas's Styles.xaml EdgeHatchOpacity is the themed strength (0 in high contrast). -->
 <UserControl x:Class="Anvil.Controls.Primitives.EdgeHatch"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -71,13 +66,13 @@
                         <Setter Target="EdgeHatchPath.Stroke" Value="{ThemeResource OverlayBarSurfaceRaisedBrush}"/>
                     </VisualState.Setters>
                 </VisualState>
-                <!-- A CHOSEN colour (Ink = #RRGGBB): no setter — the code-behind sets the Path's own Stroke to a DATA brush
+                <!-- A CHOSEN colour (Ink = #RRGGBB): no setter - the code-behind sets the Path's own Stroke to a DATA brush
                      made from that hex (solid, or fading to its clear twin), the ColorSwatchPicker rule. -->
                 <VisualState x:Name="ChosenInk"/>
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
 
-        <!-- Data + RenderTransform set in code (computed geometry — see the header). -->
+        <!-- Data + RenderTransform set in code (computed geometry - see the header). -->
         <!-- Dots = near-zero-length segments with ROUND caps, so each is a dot Weight across (same Path, same brushes). -->
         <Path x:Name="EdgeHatchPath" StrokeThickness="{x:Bind Weight, Mode=OneWay}" Opacity="{x:Bind LineOpacity, Mode=OneWay}"
               StrokeStartLineCap="{x:Bind Cap(Dots), Mode=OneWay}" StrokeEndLineCap="{x:Bind Cap(Dots), Mode=OneWay}"/>

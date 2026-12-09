@@ -5,7 +5,7 @@ using Anvil.Services;
 
 namespace Anvil.Controls.AboutSettingsConsoles
 {
-	/// <summary>Settings → About → Your copy (see the XAML header): version facts, Copy details, the logs folder.</summary>
+	/// <summary>Settings -> About -> Your copy (see the XAML header): version facts, Copy details, the logs folder.</summary>
 	public sealed partial class AboutSettingsConsoleYourCopy : UserControl
 	{
 		public AboutSettingsConsoleYourCopy()

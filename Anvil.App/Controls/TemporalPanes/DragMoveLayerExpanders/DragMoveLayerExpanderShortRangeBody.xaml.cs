@@ -15,7 +15,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 			InitializeComponent();
 		}
 
-		/// <summary>The view model; bound from the host (TemporalPaneForeCastContent → ViewModel.ShortRange).</summary>
+		/// <summary>The view model; bound from the host (TemporalPaneForeCastContent -> ViewModel.ShortRange).</summary>
 		public ShortRangeViewModel ViewModel
 		{
 			get => (ShortRangeViewModel)GetValue(ViewModelProperty);

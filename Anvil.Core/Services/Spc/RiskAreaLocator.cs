@@ -6,7 +6,7 @@ using System.Text.Json;
 namespace Anvil.Services
 {
 	/// <summary>Where a point sits against an outlook's severe categories.</summary>
-	/// <param name="Code">The HIGHEST category whose area contains the point (MRGL…HIGH), or null when outside all.</param>
+	/// <param name="Code">The HIGHEST category whose area contains the point (MRGL...HIGH), or null when outside all.</param>
 	/// <param name="NearestEdgeMeters">Outside only: distance to the nearest severe area's edge.</param>
 	/// <param name="Bearing">Outside only: the compass direction FROM the point TO that edge ("southeast").</param>
 	public sealed record RiskAreaFix(string? Code, double? NearestEdgeMeters, string? Bearing)
@@ -17,11 +17,11 @@ namespace Anvil.Services
 	/// <summary>
 	/// Tests a point against a CATEGORICAL outlook GeoJSON (our cache files: features carry TSTM / MRGL / SLGT / ENH / MDT /
 	/// HIGH in <c>LABEL</c> (live) or <c>threshold</c> (past); Polygon or MultiPolygon, first ring outer, the rest holes).
-	/// Pure — text + point in.
+	/// Pure - text + point in.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ General thunder (TSTM) is NOT a risk area here, same as the cards. Distances use a local equirectangular
-	/// projection around the point — plenty for "42 mi southeast" at outlook scales, wrong only across the globe.
+	/// Important: General thunder (TSTM) is NOT a risk area here, same as the cards. Distances use a local equirectangular
+	/// projection around the point - plenty for "42 mi southeast" at outlook scales, wrong only across the globe.
 	/// </remarks>
 	public static class RiskAreaLocator
 	{
@@ -65,7 +65,7 @@ namespace Anvil.Services
 			return new RiskAreaFix(null, bestD, Compass(Math.Atan2(bestP.X, bestP.Y) * 180 / Math.PI));
 		}
 
-		// The point on segment a→b nearest the origin (the user, in local metres).
+		// The point on segment a->b nearest the origin (the user, in local metres).
 		private static (double X, double Y) Closest((double X, double Y) a, (double X, double Y) b)
 		{
 			var dx = b.X - a.X;
@@ -126,7 +126,7 @@ namespace Anvil.Services
 			return areas;
 		}
 
-		// A severe code from one property, or null. ⚠️ Live and past files name the category in DIFFERENT places: the live
+		// A severe code from one property, or null. Important: Live and past files name the category in DIFFERENT places: the live
 		// feed's LABEL is the category, a past (IEM) file's LABEL is blank (it carries hatching codes only) and the
 		// category is "threshold" (SpcOutlookColors.TryBuildProduct).
 		private static string? CodeOf(JsonElement props, string name)

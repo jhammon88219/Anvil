@@ -11,11 +11,11 @@ namespace Anvil.Services
 	/// <summary>
 	/// The smallest shapefile reader that serves IEM's <c>watchwarn.py?accept=shapefile</c> export: a zip
 	/// holding <c>.shp</c> (polygons) + <c>.dbf</c> (attributes), read record-by-record in step. Polygon
-	/// (type 5) and null shapes only — that is all the export writes. Pure; no I/O beyond the byte array.
+	/// (type 5) and null shapes only - that is all the export writes. Pure; no I/O beyond the byte array.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ WHY A SHAPEFILE AND NOT THE EASIER FORMATS: the export's CSV has every attribute but no geometry,
-	/// its KML has geometry but only the warning's issue→expire (not each polygon VERSION's span) and lists
+	/// Important: WHY A SHAPEFILE AND NOT THE EASIER FORMATS: the export's CSV has every attribute but no geometry,
+	/// its KML has geometry but only the warning's issue->expire (not each polygon VERSION's span) and lists
 	/// placemarks in a different order from the CSV, and the <c>api/1/vtec/sbw_interval</c> GeoJSON returns
 	/// only a warning's FIRST polygon (Barnsdall's TO.W.47 vanished at 02:39 of a warning that ran to 03:15
 	/// and was upgraded to CATASTROPHIC in its follow-ups). Only the shapefile has both in one row.
@@ -50,7 +50,7 @@ namespace Anvil.Services
 			return records;
 		}
 
-		// ── .dbf (dBASE III): 32-byte header, 32-byte field descriptors to 0x0D, fixed-width records ──
+		// -- .dbf (dBASE III): 32-byte header, 32-byte field descriptors to 0x0D, fixed-width records --
 
 		private static List<Dictionary<string, string>?> ReadDbf(byte[] b)
 		{
@@ -83,7 +83,7 @@ namespace Anvil.Services
 			return rows;
 		}
 
-		// ── .shp: 100-byte header, then (big-endian record header, little-endian content) per record ──
+		// -- .shp: 100-byte header, then (big-endian record header, little-endian content) per record --
 
 		private static List<List<List<List<double[]>>>> ReadShp(byte[] b)
 		{
@@ -127,7 +127,7 @@ namespace Anvil.Services
 
 		/// <summary>
 		/// Shapefile rings are flat: an OUTER ring runs clockwise, a HOLE counter-clockwise, and a hole
-		/// belongs to the outer ring before it. GeoJSON needs them grouped. ⚠️ Emitting each ring as its own
+		/// belongs to the outer ring before it. GeoJSON needs them grouped. Important: Emitting each ring as its own
 		/// polygon fills holes; emitting all as ONE polygon turns a county's islands into holes in nothing.
 		/// </summary>
 		internal static List<List<List<double[]>>> GroupRings(List<List<double[]>> rings)

@@ -20,7 +20,7 @@ namespace Anvil.Controls.Primitives
 		public event EventHandler? MaximizeRestoreRequested;
 		public event EventHandler? CloseRequested;
 
-		/// <summary>Whether the host window is maximized — flips the middle segment to Restore.</summary>
+		/// <summary>Whether the host window is maximized - flips the middle segment to Restore.</summary>
 		public bool IsMaximized
 		{
 			get => (bool)GetValue(IsMaximizedProperty);

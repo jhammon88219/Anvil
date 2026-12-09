@@ -18,16 +18,16 @@ namespace Anvil.ViewModels
 	/// decides WHICH run, field and range (<see cref="Load"/>); this class plays it.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ NOT THE RADAR LOOP: radar's console drives the sealed RadarLoopEngine; this is its own small loop over model
+	/// Important: NOT THE RADAR LOOP: radar's console drives the sealed RadarLoopEngine; this is its own small loop over model
 	/// frames. It reuses only the DRAWING scrubbers, whose cells are <see cref="RadarFrameSegment"/>s (IsReady/Fill).
-	/// ⚠️ THE WHOLE RUN DOWNLOADS AS SOON AS IT LOADS (the user's call, 2026-10-21): nearest-now outward, so what you look
-	/// at first lands first; a "run so far" swath IN ORDER (each builds on the last — HrrrService.RunSoFarAsync). A cell
+	/// Important: THE WHOLE RUN DOWNLOADS AS SOON AS IT LOADS (the user's call, 2026-10-21): nearest-now outward, so what you look
+	/// at first lands first; a "run so far" swath IN ORDER (each builds on the last - HrrrService.RunSoFarAsync). A cell
 	/// lights when its frame is built on disk; the page then fetches + inflates ~70 KB per step, which is instant enough
 	/// to play (the page keeps nothing but the frame on screen).
-	/// ⚠️ RANGE: 15-min frames to f18; a 48 h run's f19–f48 are hourly and only listed when extended (the user's call:
-	/// f00–f18 by default, "Extend to f48" in Short Range).
-	/// ⚠️ Opens at the frame NEAREST NOW; Stop returns there (radar's Stop returns to the newest frame — the same idea).
-	/// ⚠️ UI thread only: every await resumes on it (the service's own work is ConfigureAwait(false) inside).
+	/// Important: RANGE: 15-min frames to f18; a 48 h run's f19-f48 are hourly and only listed when extended (the user's call:
+	/// f00-f18 by default, "Extend to f48" in Short Range).
+	/// Important: Opens at the frame NEAREST NOW; Stop returns there (radar's Stop returns to the newest frame - the same idea).
+	/// Important: UI thread only: every await resumes on it (the service's own work is ConfigureAwait(false) inside).
 	/// </remarks>
 	public sealed class ModelPlaybackViewModel : ObservableObject
 	{
@@ -54,16 +54,16 @@ namespace Anvil.ViewModels
 			_service = service;
 			_logger = logger;
 			_checkNow = checkNow;
-			UnitFormat.Changed += (_, _) => RaiseFrame(); // Settings → Units: the console's clock
+			UnitFormat.Changed += (_, _) => RaiseFrame(); // Settings -> Units: the console's clock
 		}
 
-		// ── What is loaded ──
+		// -- What is loaded --
 
 		public HrrrRunStatus? Run { get; private set; }
 		public HrrrField? Field { get; private set; }
 		public bool RunSoFar { get; private set; }
 
-		/// <summary>The frames' leads (minutes after the run), in order — one per scrubber cell.</summary>
+		/// <summary>The frames' leads (minutes after the run), in order - one per scrubber cell.</summary>
 		public IReadOnlyList<int> Leads { get; private set; } = Array.Empty<int>();
 
 		/// <summary>The scrubber's cells (the drawing scrubbers take RadarFrameSegments).</summary>
@@ -127,7 +127,7 @@ namespace Anvil.ViewModels
 			OnPropertyChanged(nameof(IsTransportEnabled));
 		}
 
-		/// <summary>The scrubber's leads: every 15 min to f18 (or the run's end), then — extended only — hourly to f48.
+		/// <summary>The scrubber's leads: every 15 min to f18 (or the run's end), then - extended only - hourly to f48.
 		/// An hourly max: every hour from f01.</summary>
 		internal static IReadOnlyList<int> LeadsOf(HrrrRunStatus run, HrrrField field, bool extended)
 		{
@@ -159,7 +159,7 @@ namespace Anvil.ViewModels
 			return leads.Count == 0 ? -1 : best;
 		}
 
-		// ── The whole-run download ──
+		// -- The whole-run download --
 
 		private void StartDownload()
 		{
@@ -204,7 +204,7 @@ namespace Anvil.ViewModels
 			await Task.WhenAll(Enumerable.Range(0, runSoFar ? 1 : Parallel).Select(_ => Worker()));
 		}
 
-		// ── The playhead ──
+		// -- The playhead --
 
 		/// <summary>The playhead (the scrubbers' CurrentIndex). Setting it shows that frame once it is built.</summary>
 		public double CurrentFrameIndex
@@ -250,17 +250,17 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>Play ⇄ pause in place (a scrubber grab pauses through this too).</summary>
+		/// <summary>Play <-> pause in place (a scrubber grab pauses through this too).</summary>
 		public void TogglePlay() => IsPlaying = !IsPlaying && IsTransportEnabled;
 
-		// ── Following radar (Compare with radar) ──
+		// -- Following radar (Compare with radar) --
 
 		/// <summary>Comparing, and radar's frame is from before this run started: the model pane is BLANK (it never borrows
 		/// another run's frame). The card says "before this run".</summary>
 		public bool IsBeforeRun { get; private set; }
 
 		/// <summary>
-		/// COMPARE WITH RADAR: radar's console sets the time — show the frame valid nearest <paramref name="radarTime"/>
+		/// COMPARE WITH RADAR: radar's console sets the time - show the frame valid nearest <paramref name="radarTime"/>
 		/// (radar scans ~5 min apart, model frames 15). Null = radar has no frame yet: leave the model where it is.
 		/// </summary>
 		public void Follow(DateTimeOffset? radarTime)
@@ -330,19 +330,19 @@ namespace Anvil.ViewModels
 			return -1;
 		}
 
-		/// <summary>⟳: check for a newer run now (ShortRange debounces it).</summary>
+		/// <summary>refresh: check for a newer run now (ShortRange debounces it).</summary>
 		public void CheckNow() => _checkNow();
 
-		// ── The console's words ──
+		// -- The console's words --
 
 		private int? CurrentLead => _current >= 0 && _current < Leads.Count ? Leads[_current] : null;
 
 		private DateTimeOffset? CurrentValid => Run is { } r && CurrentLead is { } l ? r.RunUtc.AddMinutes(l) : null;
 
-		/// <summary>The clock: the playhead's VALID time ("11:00 PM"); "—" before a run.</summary>
+		/// <summary>The clock: the playhead's VALID time ("11:00 PM"); "-" before a run.</summary>
 		public string ClockText => CurrentValid is { } v ? UnitFormat.Clock(v) : "—";
 
-		/// <summary>Under the clock: how far from now, and the day — "in 5h 15m · Thu", "2h ago · Thu".</summary>
+		/// <summary>Under the clock: how far from now, and the day - "in 5h 15m, Thu", "2h ago, Thu".</summary>
 		public string WhenText => CurrentValid is { } v ? WhenWords(v - DateTimeOffset.UtcNow, v) : string.Empty;
 
 		internal static string WhenWords(TimeSpan fromNow, DateTimeOffset valid)
@@ -354,7 +354,7 @@ namespace Anvil.ViewModels
 			return fromNow > TimeSpan.Zero ? $"in {span} · {day}" : $"{span} ago · {day}";
 		}
 
-		/// <summary>"f05:15 / f18:00" — the playhead's lead over the last one listed (a fixed length: LeadText).</summary>
+		/// <summary>"f05:15 / f18:00" - the playhead's lead over the last one listed (a fixed length: LeadText).</summary>
 		public string FrameCountText => CurrentLead is { } l && Leads.Count > 0
 			? $"{ShortRangeViewModel.LeadText(l, Hourly)} / {ShortRangeViewModel.LeadText(Leads[^1], Hourly)}"
 			: string.Empty;
@@ -363,7 +363,7 @@ namespace Anvil.ViewModels
 
 		public string ModelText => "HRRR";
 
-		/// <summary>"16Z · 18/18" — the run and how much of it has landed.</summary>
+		/// <summary>"16Z, 18/18" - the run and how much of it has landed.</summary>
 		public string RunText => Run is { } r ? ShortRangeViewModel.Progress(r) : "—";
 
 		public string ProductText => Field is null ? "—"

@@ -1,51 +1,24 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<!-- DevSettingsTab — DEV-ONLY. The Dev tab of the Settings window: the automated site sweep, load-time
+<!-- DevSettingsTab - DEV-ONLY. The Dev tab of the Settings window: the automated site sweep, load-time
      seeding and the other dev tools, stacked as labeled sections.
 
-       ┌──────────────────────────────────────────────────────┐
-       │  ⌄  Site sweep                                       │
-       │   ┌────────────────────────────────────────────┐     │
-       │   │ KTLX (34/160) · dwell 12s…                 │     │  ← live status + dwell countdown
-       │   └────────────────────────────────────────────┘     │
-       │   Dwell s [30]      Timeout s [120]                  │
-       │   Frames (0 = full dwell) [0]                        │
-       │   [x] Operational only   [ ] Skip offline            │
-       │   ( Start ) ( Stop ) ( Report… )                     │
-       │  ────────────────────────────────────────────────    │
-       │  ⌄  Load-time seeding                                │
-       │   ┌────────────────────────────────────────────┐     │
-       │   │ 7/168 · Joplin, MO · KSGF · 2 hr · cold ·… │     │  ← live status (wraps)
-       │   └────────────────────────────────────────────┘     │
-       │   what it does…                                      │
-       │   Windows [ ]30 min [x]1 hr [x]2 hr [x]3 hr [ ]6 hr …│
-       │   [x]Cold [x]Warm [x]Revisit                         │  ← revisit = files kept, decoded frames forgotten
-       │   [x]Tornado [x]Hurricane [x]Derecho                 │
-       │   Speed cap Mbps [0]  Pause s [10]  Timeout min [20] │  ← cap = DevBandwidthLimit (all radar downloads)
-       │   17 events × 3 windows × 3 passes = 153 loads       │
-       │   ( Start ) ( Stop )                                 │
-       │  ────────────────────────────────────────────────    │
-       │  ⌄  Frame cap experiment                             │
-       │   what it does…                                      │
-       │   PastCast frame cap (0 = app's 40) [0]              │  ← DevFrameCap; read at each Load
-       │  ────────────────────────────────────────────────    │
-       │  ⌄  Map setup window                                 │
-       │   what it does…                                      │
-       │   Step [Choose        ⌄]  ( Show )                   │  ← BasemapSetupHost; the step is the shared VM's
-       │   [ ] Next launch: start as a new user               │  ← AppSettings.DevPretendNoMap (clears at launch)
-       │  ────────────────────────────────────────────────    │
-       │  ⌄  Live source timing  …                            │
-       │  ────────────────────────────────────────────────    │
-       │  ⌄  Map                                              │  ← MapViewModel.MapEngine
-       │   ┌────────────────────────────────────────────┐     │
-       │   │ NativeMaps is drawing usa_full.pmtiles.    │     │  ← MapEngine.Status (set by MainWindow.NativeMap.cs)
-       │   └────────────────────────────────────────────┘     │
-       └──────────────────────────────────────────────────────┘
+     Sections, top to bottom:
+     - Site sweep: live status + dwell countdown, dwell / timeout / frames, operational-only and skip-offline, Start /
+       Stop / Report.
+     - Load-time seeding: live status, the windows, cold / warm / revisit passes (revisit = files kept, decoded frames
+       forgotten), event types, speed cap (DevBandwidthLimit, all radar downloads), pause, timeout, the load count,
+       Start / Stop.
+     - Frame cap experiment: PastCast frame cap (DevFrameCap, 0 = the app's 40; read at each Load).
+     - Map setup window: pick a step and Show it (BasemapSetupHost; the step is the shared VM's), and "Next launch: start
+       as a new user" (AppSettings.DevPretendNoMap, clears at launch).
+     - Live source timing.
+     - Map: MapViewModel.MapEngine status (set by MainWindow.NativeMap.cs).
 
      The sweep is DISCOVERY over live data (it harvests suspects). Its partner, the fixed-corpus Dealias
      validation card, ran V1's page decoder and was archived with radar engine V1 (2026-12-04), and so was
      the Pipeline Console (deleted; its features are listed in Archive/RadarEngineV1/README.md).
 
-     ⚠️ DEBUG-ONLY, and the gating is NOT in this file — XAML has no preprocessor. SettingsWindow omits this
+     Important: DEBUG-ONLY, and the gating is NOT in this file; XAML has no preprocessor. SettingsWindow omits this
      tab's entry from the strip and never x:Loads this body in Release, and MainWindow only constructs
      SweepVm / SeedVm under #if DEBUG. Both VMs are null in a shipped build, which is exactly why the
      body must not be constructed there. -->
@@ -147,7 +120,7 @@
         <!-- (Row 2 was the Pipeline Console's switch: it watched V1's page build pipeline, so it was deleted after the
              page was archived, 2026-12-04. What it showed, for a rebuild on engine V2: Archive/RadarEngineV1/README.md.) -->
 
-        <!-- ===== Load-time seeding (LoadTimeSeedingViewModel): every built-in event × window × cold/warm, into the
+        <!-- ===== Load-time seeding (LoadTimeSeedingViewModel): every built-in event x window x cold/warm, into the
              Debug-only load-time log (Usage\loop-load-times.jsonl). You watch it; it presses "View event" itself. ===== -->
         <prim:SettingsExpander Grid.Row="3" Header="Load-time seeding" IsExpanded="True">
             <Grid RowSpacing="8">
@@ -156,7 +129,7 @@
                     <RowDefinition Height="Auto"/> <!-- what it does -->
                     <RowDefinition Height="Auto"/> <!-- windows -->
                     <RowDefinition Height="Auto"/> <!-- passes + types -->
-                    <RowDefinition Height="Auto"/> <!-- speed cap · pause · timeout -->
+                    <RowDefinition Height="Auto"/> <!-- speed cap, pause, timeout -->
                     <RowDefinition Height="Auto"/> <!-- the plan -->
                     <RowDefinition Height="Auto"/> <!-- start / stop -->
                 </Grid.RowDefinitions>
@@ -238,7 +211,7 @@
             </Grid>
         </prim:SettingsExpander>
 
-        <!-- ===== Frame cap experiment (DevFrameCap): measure the map's real memory ceiling. Not persisted —
+        <!-- ===== Frame cap experiment (DevFrameCap): measure the map's real memory ceiling. Not persisted -
              back to 0 every launch. ===== -->
         <prim:SettingsExpander Grid.Row="4" Header="Frame cap experiment" IsExpanded="True">
             <Grid RowSpacing="8">
@@ -264,7 +237,7 @@
             </Grid>
         </prim:SettingsExpander>
 
-        <!-- ===== Map setup window: see it without removing your map. Shows the SAME view model Settings → Basemap
+        <!-- ===== Map setup window: see it without removing your map. Shows the SAME view model Settings -> Basemap
              uses; Open Anvil / Continue without a map just close the preview. ===== -->
         <prim:SettingsExpander Grid.Row="5" Header="Map setup window" IsExpanded="True">
             <StackPanel Spacing="8">
@@ -283,15 +256,15 @@
                     <Button x:Name="MapSetupPreviewShowButton" Content="Show" Click="OnShowMapSetupClick"/>
                 </StackPanel>
                 <!-- The FULL loop: next launch shows map setup before Anvil, as for a new user (your map stays on disk;
-                     Use on its row in Settings → Basemap brings it back). Clears itself once Anvil opens. -->
+                     Use on its row in Settings -> Basemap brings it back). Clears itself once Anvil opens. -->
                 <CheckBox x:Name="MapSetupPretendNewUserCheckBox" Content="Next launch: start as a new user (show map setup first)"
                           IsChecked="{x:Bind ViewModel.BasemapSetup.DevPretendNoMap, Mode=TwoWay}"/>
             </StackPanel>
         </prim:SettingsExpander>
 
         <!-- ===== Live source timing (LiveSourceTimingViewModel, 2026-11-18): IEM AND NOAA Weather Wire side by side, the
-             same product paired on both, how much sooner each had it — the number Live Data's Weather Wire hint waits for.
-             Its listeners are its OWN; nothing they hear wakes a feed. ⚠️ Refuses while Live Data is ON Weather Wire (one
+             same product paired on both, how much sooner each had it - the number Live Data's Weather Wire hint waits for.
+             Its listeners are its OWN; nothing they hear wakes a feed. Important: Refuses while Live Data is ON Weather Wire (one
              sign-in per account). ===== -->
         <prim:SettingsExpander Grid.Row="6" Header="Live source timing" IsExpanded="True">
             <Grid RowSpacing="8">

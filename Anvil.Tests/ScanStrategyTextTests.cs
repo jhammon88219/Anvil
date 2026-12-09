@@ -5,8 +5,8 @@ namespace Anvil.Tests
 {
 	/// <summary>
 	/// The one scan-mode cut (<see cref="RadarViewModel.ScanStrategyText"/>) shared by the bar and the Radar
-	/// Atlas. The regression: the Atlas showed the whole string, so "SAILS ×1 · 0.5°×2" read as the bar's
-	/// "×1" disagreeing with a "×2".
+	/// Atlas. The regression: the Atlas showed the whole string, so "SAILS x1, 0.5 degx2" read as the bar's
+	/// "x1" disagreeing with a "x2".
 	/// </summary>
 	public class ScanStrategyTextTests
 	{

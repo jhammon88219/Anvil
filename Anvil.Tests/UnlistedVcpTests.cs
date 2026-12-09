@@ -10,7 +10,7 @@ namespace Anvil.Tests
 	/// <summary>
 	/// A pattern number VcpCatalog doesn't list is SHOWN (with its tilts) when the Message 5 table behind it is
 	/// well-formed, and still rejected when it isn't. Built from the REAL VCP 212 fixture with its
-	/// pattern_number rewritten — so the table is a genuine one and only the number is unfamiliar, exactly
+	/// pattern_number rewritten - so the table is a genuine one and only the number is unfamiliar, exactly
 	/// what a test pattern on KCRI looks like.
 	/// </summary>
 	public class UnlistedVcpTests
@@ -36,7 +36,7 @@ namespace Anvil.Tests
 			var (vcp, sweeps) = Level2Format.ReadModeFromExtractedTilt(tilt);
 			Assert.Equal(301, vcp);
 			Assert.StartsWith("VCP 301 · unlisted", Level2Format.DescribeMode(vcp, sweeps));
-			// The tilt picker keeps every tilt — the failure this replaces emptied it.
+			// The tilt picker keeps every tilt - the failure this replaces emptied it.
 			Assert.Equal(Level2Format.ReadElevationAnglesFromExtractedTilt(Vcp212()),
 				Level2Format.ReadElevationAnglesFromExtractedTilt(tilt));
 		}
@@ -61,7 +61,7 @@ namespace Anvil.Tests
 		public void AFailedParseStillReadsVcpQuestionMark() =>
 			Assert.StartsWith("VCP ?", Level2Format.DescribeMode(0, 1));
 
-		// ── the log ──
+		// -- the log --
 
 		private static (NonStandardVcpLog log, string dir) NewLog()
 		{

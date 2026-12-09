@@ -8,7 +8,7 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// The TYPE SCALE (Anvil.App/Controls/Styles.xaml, docs/ui-patterns.md "Type scale"): text never types a bare FontSize —
+	/// The TYPE SCALE (Anvil.App/Controls/Styles.xaml, docs/ui-patterns.md "Type scale"): text never types a bare FontSize -
 	/// it names one of the eight roles (a *TextStyle, or {StaticResource *FontSize}). Icons are not text and keep their own
 	/// sizes: a FontIcon / SymbolIcon / *IconSource, anything with a Glyph, an icon FontFamily, or a glyph code as its Text.
 	/// </summary>

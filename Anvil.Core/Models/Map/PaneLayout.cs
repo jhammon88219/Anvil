@@ -4,7 +4,7 @@
 	/// How the map band is divided into panes. A pane is a PRODUCT VIEW of one site: every pane shares
 	/// the site, the camera and the time cursor, and differs only in which radar moment it draws.
 	///
-	/// <para>Two-pane is deliberately SIDE BY SIDE only — there is no stacked variant. Weather is read
+	/// <para>Two-pane is deliberately SIDE BY SIDE only - there is no stacked variant. Weather is read
 	/// left-to-right across a storm, and a stacked pair halves the vertical extent that matters most on
 	/// a wide monitor.</para>
 	///
@@ -30,7 +30,7 @@
 		/// <summary>
 		/// Width of the groove between panes, in CSS/effective pixels. ONE constant, shared by the page
 		/// (which positions the panes and draws the groove) and MainWindow's pane-notch overlay grid (whose
-		/// cells have to match the panes' real rects) — passed to JS in
+		/// cells have to match the panes' real rects) - passed to JS in
 		/// <c>IMapService.SetPaneLayoutAsync</c> rather than written down twice.
 		/// </summary>
 		public const int GutterPx = 5;
@@ -40,11 +40,11 @@
 
 		/// <summary>
 		/// Where pane <paramref name="index"/> sits in a 3x3 <c>[*, gutter, *]</c> overlay grid laid over
-		/// the same rect as the page's panes — the placement MainWindow's pane notches use. Rows and
+		/// the same rect as the page's panes - the placement MainWindow's pane notches use. Rows and
 		/// columns 0 and 2 are the panes; row/column 1 is the groove.
 		///
-		/// <para>⚠️ Pane 0 is the MAIN pane and sits BOTTOM-LEFT, so a quad reads
-		/// <c>0=bottom-left, 1=bottom-right, 2=top-left, 3=top-right</c> — a vertical mirror of reading
+		/// <para>Important: Pane 0 is the MAIN pane and sits BOTTOM-LEFT, so a quad reads
+		/// <c>0=bottom-left, 1=bottom-right, 2=top-left, 3=top-right</c> - a vertical mirror of reading
 		/// order. This MIRRORS <c>paneRects()</c> in map.js, which computes the real pane geometry; the two
 		/// are the same rule expressed on either side of the WebView boundary, so a change to the pane
 		/// arrangement has to be made in BOTH.</para>

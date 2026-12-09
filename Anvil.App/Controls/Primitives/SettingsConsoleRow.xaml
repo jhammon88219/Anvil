@@ -1,22 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- SettingsConsoleRow — ONE setting on a console (docs/ui-patterns.md "The row"): Label · Control · Hint · Default, on the
-     shared column widths, with the two LIFTS the user asked for (2026-11-17):
-
-       ┌──────────────────────────────────────────────────────────────────────────────────────────┐
-       │ Label 96   │ Control ≤ 420 (the row's content)        │ Hint *               │ Default 150 │ ← one row, bled 8 px past
-       └──────────────────────────────────────────────────────────────────────────────────────────┘   the plate's padding each side
-        HOVER  = SettingsRowHoverBrush: follow the row across to its hint and default
-        SELECTED = SettingsRowSelectedBrush (the lift ALONE — no accent tick: it read as a plain ListView, the user's call
-                   2026-11-17); the page's About box shows this row
-                   (picked by a click ANYWHERE on the row, its control included, or by keyboard focus moving into it)
-        FOUND    = an AccentFillColorDefaultBrush ring when "Find a setting" lands here, once the scroll to it settles: two
-                   pulses then a slow fade (~2 s); held still 1.5 s when Windows' Animation effects are off
+<!-- SettingsConsoleRow - ONE setting on a console (docs/ui-patterns.md "The row"): Label, Control, Hint, Default, on the
+     shared column widths (Label 96, Control up to 420, Hint star, Default 150), bled 8 px past the plate's padding each
+     side, with the two LIFTS the user asked for (2026-11-17):
+     - HOVER = SettingsRowHoverBrush: follow the row across to its hint and default.
+     - SELECTED = SettingsRowSelectedBrush (the lift ALONE, no accent tick: it read as a plain ListView, the user's call
+       2026-11-17); the page's About box shows this row. Picked by a click ANYWHERE on the row, its control included, or
+       by keyboard focus moving into it.
+     - FOUND = an AccentFillColorDefaultBrush ring when "Find a setting" lands here, once the scroll to it settles: two
+       pulses then a slow fade (~2 s); held still 1.5 s when Windows' Animation effects are off.
 
      The words: Hint = the explicit Hint (a hint that follows state) else the catalog's (Services/Settings/SettingsText by
      AboutKey); the About box reads the catalog by AboutKey. HintContent / DefaultContent take a custom cell instead.
-     ⚠️ The lifts are drawn by Borders whose OPACITY the states set — the brushes are ThemeResources here, never resolved in C#.
-     ⚠️ The row never moves layout on hover/select (no size change), and selecting never scrolls.
-     ⚠️ A row with NO AboutKey is INERT (no lifts, never picked) — a status line laid on the grid (download progress, a message).
+     Important: the lifts are drawn by Borders whose OPACITY the states set; the brushes are ThemeResources here, never
+     resolved in C#.
+     Important: the row never moves layout on hover/select (no size change), and selecting never scrolls.
+     Important: a row with NO AboutKey is INERT (no lifts, never picked): a status line laid on the grid (download
+     progress, a message).
      ControlSpan lets a wide control (a file list, a progress bar) run on over the Hint / Default columns. -->
 <UserControl x:Class="Anvil.Controls.Primitives.SettingsConsoleRow"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -30,7 +29,7 @@
         <Grid.Resources>
             <!-- FOUND: "Find a setting" landed here (Flash(), started once the scroll to the row has SETTLED). Two pulses then
                  a slow fade, ~2 s (2026-11-17: one quiet 1.4 s ring was easy to miss). With Windows' Animation effects off:
-                 the ring simply holds 1.5 s (…FoundHold). -->
+                 the ring simply holds 1.5 s (...FoundHold). -->
             <Storyboard x:Name="SettingsConsoleRowFoundFlash">
                 <DoubleAnimationUsingKeyFrames Storyboard.TargetName="SettingsConsoleRowFoundRing" Storyboard.TargetProperty="Opacity">
                     <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="1"/>

@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- NATIVE-MAP (bolt-on, dev switch: Settings → Dev → Map engine) — NativeMapHost, the NativeMaps renderer's slot over the
+<!-- NATIVE-MAP (bolt-on, dev switch: Settings, Dev, Map engine) - NativeMapHost, the NativeMaps renderer's slot over the
      WebView map in MainWindow.
 
-       IsActive false:  ┌ empty Grid, no background ┐   clicks fall through to the WebView map
-                        └───────────────────────────┘
-       IsActive true:   ┌ NativeMapView (MapView)   ┐   built by x:Load, fills the slot
-                        └───────────────────────────┘
+     IsActive false: an empty Grid with no background, so clicks fall through to the WebView map.
+     IsActive true: the NativeMapView (MapView), built by x:Load, fills the slot.
 
      WHY A USERCONTROL: x:Load directly inside a Window never builds the element (tried 2026-11-24: the binding fired and
      the view was never created), because a Window is not a FrameworkElement. Inside a UserControl it works as everywhere

@@ -5,14 +5,14 @@ using System.Threading.Tasks;
 namespace Anvil.Services
 {
 	/// <summary>
-	/// DEV-ONLY simulated slow connection for the radar fetch path (Settings → Dev → Load-time seeding): caps the
+	/// DEV-ONLY simulated slow connection for the radar fetch path (Settings -> Dev -> Load-time seeding): caps the
 	/// TOTAL bytes/second of every Level II download in the process, so load-time data can be collected at speeds other
 	/// than the developer's own link. 0 = off (the default; a Release build never sets it).
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ A SHARED budget, like a real link: concurrent downloads queue behind each other. Charged AFTER a body arrives
+	/// Important: A SHARED budget, like a real link: concurrent downloads queue behind each other. Charged AFTER a body arrives
 	/// (the bytes land at full speed, then the caller waits out their share), so per-request timing is lumpy but the
-	/// throughput over a load is the cap — which is what the load-time log measures.
+	/// throughput over a load is the cap - which is what the load-time log measures.
 	/// </remarks>
 	public static class DevBandwidthLimit
 	{

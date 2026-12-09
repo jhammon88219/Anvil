@@ -9,11 +9,11 @@ using Anvil.ViewModels;
 namespace Anvil.Controls.TemporalPanes
 {
 	/// <summary>
-	/// One row of PastCast's LAYER · RESULT · SOURCE table, or its labels (<see cref="IsHeader"/>) — see the XAML header.
+	/// One row of PastCast's LAYER, RESULT, SOURCE table, or its labels (<see cref="IsHeader"/>) - see the XAML header.
 	/// </summary>
 	public sealed partial class TemporalPaneActivityExpanderLoadRow : UserControl
 	{
-		// State-dot literals (DATA colours, the activity rows' family): loaded green · loading blue · failed red · else grey.
+		// State-dot literals (DATA colours, the activity rows' family): loaded green, loading blue, failed red, else grey.
 		private static readonly SolidColorBrush LoadedBrush = new(ColorHelper.FromArgb(0xFF, 0x3F, 0xB9, 0x50));
 		private static readonly SolidColorBrush LoadingBrush = new(ColorHelper.FromArgb(0xFF, 0x5B, 0x8D, 0xEF));
 		private static readonly SolidColorBrush FailedBrush = new(ColorHelper.FromArgb(0xFF, 0xF8, 0x51, 0x49));
@@ -39,7 +39,7 @@ namespace Anvil.Controls.TemporalPanes
 			DependencyProperty.Register(nameof(Status), typeof(PastLayerStatus), typeof(TemporalPaneActivityExpanderLoadRow),
 				new PropertyMetadata(null, (d, e) => ((TemporalPaneActivityExpanderLoadRow)d).Watch(e.NewValue as PastLayerStatus)));
 
-		/// <summary>True = the table's fixed column labels (LAYER · RESULT · SOURCE); never lifts on hover.</summary>
+		/// <summary>True = the table's fixed column labels (LAYER, RESULT, SOURCE); never lifts on hover.</summary>
 		public bool IsHeader
 		{
 			get => (bool)GetValue(IsHeaderProperty);
@@ -49,7 +49,7 @@ namespace Anvil.Controls.TemporalPanes
 		public static readonly DependencyProperty IsHeaderProperty =
 			DependencyProperty.Register(nameof(IsHeader), typeof(bool), typeof(TemporalPaneActivityExpanderLoadRow), new PropertyMetadata(false));
 
-		// ── x:Bind helpers (FLAT — a nested call surfaces only as WMC9999, docs/bugs.md S20) ──
+		// -- x:Bind helpers (FLAT - a nested call surfaces only as WMC9999, docs/bugs.md S20) --
 
 		public Visibility Shown(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
 
@@ -60,7 +60,7 @@ namespace Anvil.Controls.TemporalPanes
 
 		public Visibility RetryShown(bool isHeader, bool canRetry) => !isHeader && canRetry ? Visibility.Visible : Visibility.Collapsed;
 
-		// An empty tooltip would still pop an empty box — null shows none.
+		// An empty tooltip would still pop an empty box - null shows none.
 		public object? TipOf(string reason) => string.IsNullOrEmpty(reason) ? null : reason;
 
 		public Brush StateBrush(PastLayerState state) => state switch
@@ -73,7 +73,7 @@ namespace Anvil.Controls.TemporalPanes
 
 		private void OnRetryClick(object sender, RoutedEventArgs e) => Status?.Retry();
 
-		// ── Hover lift (data rows only) ──
+		// -- Hover lift (data rows only) --
 
 		private void OnPointerEntered(object sender, PointerRoutedEventArgs e)
 		{
@@ -83,7 +83,7 @@ namespace Anvil.Controls.TemporalPanes
 		private void OnPointerExited(object sender, PointerRoutedEventArgs e) =>
 			VisualStateManager.GoToState(this, "Normal", true);
 
-		// ── RESULT colour (ResultStates): failed red · nothing-in-it secondary · else primary ──
+		// -- RESULT colour (ResultStates): failed red, nothing-in-it secondary, else primary --
 
 		private void Watch(PastLayerStatus? status)
 		{

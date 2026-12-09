@@ -10,7 +10,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Anvil.ViewModels
 {
-	/// <summary>How bad the radar SAYS it is — drives the NWS status section's dot. Not availability.</summary>
+	/// <summary>How bad the radar SAYS it is - drives the NWS status section's dot. Not availability.</summary>
 	public enum RadarNwsLevel
 	{
 		Unknown,
@@ -19,15 +19,15 @@ namespace Anvil.ViewModels
 		Down,      // Inoperable
 	}
 
-	/// <summary>One FTM as the Atlas shows it: a header line ("NWS RAH · Sep 23, 7:29 AM (27 hr ago)") and the text.</summary>
+	/// <summary>One FTM as the Atlas shows it: a header line ("NWS RAH, Sep 23, 7:29 AM (27 hr ago)") and the text.</summary>
 	public sealed record RadarNwsMessageRow(string Header, string Text);
 
 	/// <summary>
 	/// The NWS status section for ONE site, every word already chosen (the XAML only binds). Built fresh by
-	/// <see cref="RadarNwsStatusViewModel.DetailFor"/> — immutable, so the Atlas re-raises ONE property.
+	/// <see cref="RadarNwsStatusViewModel.DetailFor"/> - immutable, so the Atlas re-raises ONE property.
 	/// </summary>
 	public sealed record RadarNwsSiteDetail(
-		bool ShowTable,           // false → the section shows EmptyText instead of rows
+		bool ShowTable,           // false -> the section shows EmptyText instead of rows
 		string EmptyText,
 		bool HasStation,          // the three state rows (a site NWS lists)
 		string StateText,
@@ -44,14 +44,14 @@ namespace Anvil.ViewModels
 	/// The NWS's own account of every radar, for the Radar Atlas's NWS STATUS section: the RDA's self-reported
 	/// state (status, alarms, power) and the Free Text Messages that say WHY a site is down. Checked ONCE at
 	/// launch (<see cref="Start"/>, from <c>MapViewModel.OnMapsReadyAsync</c>) and on demand via the section's
-	/// Re-check, which then cools down for <see cref="Cooldown"/> — one check covers every site (two requests).
+	/// Re-check, which then cools down for <see cref="Cooldown"/> - one check covers every site (two requests).
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ INFORMATION, NOT AVAILABILITY. Nothing here writes <see cref="RadarSiteRow.Availability"/>: that dot means
+	/// Important: INFORMATION, NOT AVAILABILITY. Nothing here writes <see cref="RadarSiteRow.Availability"/>: that dot means
 	/// "data is reaching the bucket we load from" (RadarViewModel's SITE AVAILABILITY block, one writer), and a
 	/// radar reporting "maintenance mandatory" is usually streaming fine. See <see cref="RadarNwsStation"/>.
-	/// ⚠️ The cooldown runs from every ATTEMPT, failed ones included — it protects NWS, not our success rate.
-	/// ⚠️ Each feed keeps its OWN last good answer: a failed FTM fetch doesn't blank the station rows, or vice versa.
+	/// Important: The cooldown runs from every ATTEMPT, failed ones included - it protects NWS, not our success rate.
+	/// Important: Each feed keeps its OWN last good answer: a failed FTM fetch doesn't blank the station rows, or vice versa.
 	/// </remarks>
 	public sealed class RadarNwsStatusViewModel : ObservableObject
 	{
@@ -72,7 +72,7 @@ namespace Anvil.ViewModels
 		private bool _started;
 		private long _lastMinute = -1;
 
-		/// <param name="sites">OUR site list (id + whether it's a TDWR) — the only sites a message can land on.</param>
+		/// <param name="sites">OUR site list (id + whether it's a TDWR) - the only sites a message can land on.</param>
 		public RadarNwsStatusViewModel(IRadarNwsStatusService service, Func<IEnumerable<(string Id, bool IsTdwr)>> sites,
 			Func<DateTimeOffset>? now = null)
 		{
@@ -117,7 +117,7 @@ namespace Anvil.ViewModels
 		/// <summary>Re-check enablement: not mid-check and the 5-minute cooldown has run out.</summary>
 		public bool CanCheck => !_isChecking && CooldownLeft <= TimeSpan.Zero;
 
-		/// <summary>"Re-check" · "Checking…" · "Re-check in 3:04".</summary>
+		/// <summary>"Re-check", "Checking...", "Re-check in 3:04".</summary>
 		public string CheckButtonText
 		{
 			get
@@ -226,7 +226,7 @@ namespace Anvil.ViewModels
 			return bySite;
 		}
 
-		// ── The per-site detail ──────────────────────────────────────────────────────────────────
+		// -- The per-site detail ------------------------------------------------------------------
 
 		/// <summary>The NWS STATUS section for <paramref name="row"/>, every word chosen.</summary>
 		public RadarNwsSiteDetail DetailFor(RadarSiteRow? row)
@@ -262,12 +262,12 @@ namespace Anvil.ViewModels
 
 		private RadarNwsMessageRow ToRow(RadarNwsMessage m)
 		{
-			var office = m.Office.Length == 4 ? m.Office[1..] : m.Office; // KRAH → RAH, PAFG → AFG
+			var office = m.Office.Length == 4 ? m.Office[1..] : m.Office; // KRAH -> RAH, PAFG -> AFG
 			var when = $"{UnitFormat.DateShort(m.IssuedUtc)},{UnitFormat.Clock(m.IssuedUtc)}";
 			return new RadarNwsMessageRow($"NWS {office} · {when} ({Ago(m.IssuedUtc)})", m.Text);
 		}
 
-		/// <summary>"Operate · On-line", "Operate · Maintenance action mandatory", "Start-up · Inoperable".</summary>
+		/// <summary>"Operate, On-line", "Operate, Maintenance action mandatory", "Start-up, Inoperable".</summary>
 		internal static string StateWords(RadarNwsStation s)
 		{
 			var status = string.IsNullOrWhiteSpace(s.Status) ? null : SentenceCase(s.Status!);
@@ -298,7 +298,7 @@ namespace Anvil.ViewModels
 			return operating && online ? RadarNwsLevel.Ok : RadarNwsLevel.Degraded;
 		}
 
-		/// <summary>"No Alarms" → "None"; "Tower/Utilities|Transmitter" → "Tower/utilities · Transmitter".</summary>
+		/// <summary>"No Alarms" -> "None"; "Tower/Utilities|Transmitter" -> "Tower/utilities, Transmitter".</summary>
 		internal static string AlarmWords(string? summary)
 		{
 			if (string.IsNullOrWhiteSpace(summary)) return "Not reported";
@@ -307,7 +307,7 @@ namespace Anvil.ViewModels
 				.Select(SentenceCase));
 		}
 
-		/// <summary>"Utility PWR Available" → "Utility power"; tokens joined by '|' are each worded and kept in order.</summary>
+		/// <summary>"Utility PWR Available" -> "Utility power"; tokens joined by '|' are each worded and kept in order.</summary>
 		internal static string PowerWords(string? generatorState)
 		{
 			if (string.IsNullOrWhiteSpace(generatorState)) return "Not reported";
@@ -324,7 +324,7 @@ namespace Anvil.ViewModels
 		private static string StripRda(string value) =>
 			value.StartsWith("RDA - ", StringComparison.OrdinalIgnoreCase) ? value[6..] : value;
 
-		// "Maintenance Action Mandatory" → "Maintenance action mandatory". Words after the first are lowered.
+		// "Maintenance Action Mandatory" -> "Maintenance action mandatory". Words after the first are lowered.
 		private static string SentenceCase(string value)
 		{
 			var trimmed = value.Trim();
@@ -343,7 +343,7 @@ namespace Anvil.ViewModels
 		private static DateTimeOffset? Max(DateTimeOffset? a, DateTimeOffset? b) =>
 			a is null ? b : b is null ? a : (a > b ? a : b);
 
-		// ── Clock: the countdown each second, the relative times each minute ─────────────────────
+		// -- Clock: the countdown each second, the relative times each minute ---------------------
 
 		private async Task RunClockAsync()
 		{
@@ -363,7 +363,7 @@ namespace Anvil.ViewModels
 			}
 			catch (OperationCanceledException)
 			{
-				// Window closed — this tick raises PropertyChanged at live bindings, so it must stop with it.
+				// Window closed - this tick raises PropertyChanged at live bindings, so it must stop with it.
 			}
 		}
 

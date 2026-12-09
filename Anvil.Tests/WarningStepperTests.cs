@@ -11,8 +11,8 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// The NowCast tiles' ‹ › arrows (<see cref="WarningStepper"/>) — worst-first order, › wraps, ‹ is a BACK
-	/// STACK that starts off, an expired current warning hands › its slot — and the fly-to targets
+	/// The NowCast tiles' < > arrows (<see cref="WarningStepper"/>) - worst-first order, > wraps, < is a BACK
+	/// STACK that starts off, an expired current warning hands > its slot - and the fly-to targets
 	/// <see cref="WarningService.TargetsOf"/> builds from the merged warning set.
 	/// </summary>
 	public class WarningStepperTests
@@ -56,8 +56,8 @@ namespace Anvil.Tests
 		{
 			var (s, flown) = Make(W("a", 0, 1), W("b", 0, 2), W("c", 0, 3));
 			s.Forward(); s.Forward(); s.Forward();          // a, b, c
-			s.Back();                                       // → b (visited before c)
-			s.Back();                                       // → a
+			s.Back();                                       // -> b (visited before c)
+			s.Back();                                       // -> a
 			Assert.Equal(new[] { "a", "b", "c", "b", "a" }, flown);
 			Assert.False(s.CanBack);
 		}
@@ -68,7 +68,7 @@ namespace Anvil.Tests
 			var (s, flown) = Make(W("a", 0, 1), W("b", 0, 2), W("c", 0, 3));
 			s.Forward(); s.Forward();                       // a, b (on b; a is on the back stack)
 			s.Update(new[] { W("b", 0, 2), W("c", 0, 3) }); // a expires
-			s.Update(new[] { W("c", 0, 3) });               // …and b, the one we're on
+			s.Update(new[] { W("c", 0, 3) });               // ...and b, the one we're on
 			Assert.False(s.IsActive);
 			Assert.Equal(string.Empty, s.PositionText);
 			Assert.False(s.CanBack);                        // everything visited is gone
@@ -99,7 +99,7 @@ namespace Anvil.Tests
 			{
 				W("a", 0, 1, place: "Cleveland, OK"), W("b", 0, 1, place: "Tulsa, OK"), W("c", 0, 1, place: "Kay, OK"),
 				W("d", 0, 1, place: "Sumner, KS"), W("e", 0, 1, place: "Pawnee, KS"),
-				W("f", 0, 1, place: ""),                                // CAP named no county → still counted
+				W("f", 0, 1, place: ""),                                // CAP named no county -> still counted
 				W("sv", 0, 1, phenom: "SV", place: "Dallas, TX"),       // another tile's
 			};
 			var (s, _) = Make(targets);
@@ -127,7 +127,7 @@ namespace Anvil.Tests
 			s.Forward();                                                // carries on from a, not narrowed to OK
 			Assert.Equal("b", flown[^1]);
 			Assert.Equal("Kansas", s.States.Single(l => l.IsLit).Name);
-			s.Back();                                                   // the clicks never went on the ‹ stack
+			s.Back();                                                   // the clicks never went on the < stack
 			Assert.Equal("a", flown[^1]);
 			Assert.False(s.CanBack);
 

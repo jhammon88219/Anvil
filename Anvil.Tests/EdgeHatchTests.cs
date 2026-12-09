@@ -140,7 +140,7 @@ namespace Anvil.Tests
 						Assert.InRange(x, -1e-9, length + 1e-9);
 						Assert.InRange(y, -1e-9, depth + 1e-9);
 					}
-					Assert.Equal(Math.Abs(s.X2 - s.X1), Math.Abs(s.Y2 - s.Y1), 6);   // 45°
+					Assert.Equal(Math.Abs(s.X2 - s.X1), Math.Abs(s.Y2 - s.Y1), 6);   // 45 deg
 				}
 				Assert.Contains(lines, s => s.X2 > s.X1);                               // both families
 				Assert.Contains(lines, s => s.X2 < s.X1);
@@ -162,14 +162,14 @@ namespace Anvil.Tests
 			var lines = EdgeHatchGeometry.Build(4000, 32, 4, thin: true);
 			var interior = lines.Where(s => s.Y1 == 0 && s.X1 > 100 && s.X1 < 3900).ToList();
 			int Reaching(double share) => interior.Count(s => s.Y2 >= share * 32 - 1e-6);
-			// Everything reaches ¼; about half reach ½; a quarter ¾; an eighth the full depth.
+			// Everything reaches 1/4; about half reach 1/2; a quarter 3/4; an eighth the full depth.
 			Assert.Equal(interior.Count, Reaching(0.25));
 			Assert.InRange(Reaching(0.5) / (double)interior.Count, 0.45, 0.55);
 			Assert.InRange(Reaching(0.75) / (double)interior.Count, 0.2, 0.3);
 			Assert.InRange(Reaching(1.0) / (double)interior.Count, 0.1, 0.15);
 		}
 
-		// ── The dot-matrix pattern ──
+		// -- The dot-matrix pattern --
 
 		[Fact]
 		public void Pattern_tokens_and_slider_names()
@@ -210,10 +210,10 @@ namespace Anvil.Tests
 			var dots = EdgeHatchGeometry.BuildDots(4000, 40, 5, thin: true);
 			int Row(int j) => dots.Count(d => Math.Abs(d.Y1 - (j + 0.5) * 5) < 1e-6);
 			int perRow = 4000 / 5;
-			Assert.True(Row(0) > Row(3));                            // denser at the edge…
-			Assert.True(Row(3) > Row(7));                            // …sparser toward the map
-			Assert.InRange(Row(0) / (double)perRow, 0.85, 1.0);      // density 1 − 2.5/40 ≈ 0.94
-			Assert.InRange(Row(7) / (double)perRow, 0.0, 0.15);      // density 1 − 37.5/40 ≈ 0.06
+			Assert.True(Row(0) > Row(3));                            // denser at the edge...
+			Assert.True(Row(3) > Row(7));                            // ...sparser toward the map
+			Assert.InRange(Row(0) / (double)perRow, 0.85, 1.0);      // density 1 - 2.5/40 ~ 0.94
+			Assert.InRange(Row(7) / (double)perRow, 0.0, 0.15);      // density 1 - 37.5/40 ~ 0.06
 		}
 
 		[Fact]

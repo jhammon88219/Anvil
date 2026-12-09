@@ -1,77 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ============================================================================
-     OverlayBar — a CHROME-ONLY shell: a theme-aware surface, an edge treatment where it meets
+<!-- OverlayBar - a CHROME-ONLY shell: a theme-aware surface, an edge treatment where it meets
      whatever is beyond it, an optional show/hide pull-tab, and the collapse behavior. It is a
      content slot: the host fills BarContent with the actual controls, so section content is
      composed by the host, never here.
 
-     TWO SHAPES, ONE CONTROL. Plain DPs move the geometry, the face and the edge; nothing else
+     SEVERAL SHAPES, ONE CONTROL. Plain DPs move the geometry, the face and the edge; nothing else
      changes. See the class remarks in the code-behind for the full list.
+     - Edge=Bottom, IsIsland=False: a FULL-WIDTH TIER OF THE BOTTOM CHROME. With CastShadow its shadow is thrown UP onto
+       the map: DENSE, 36 px, solid black at the plate, starting 10 px above the tab.
+     - Edge=Top, IsIsland=True: THE PANE NOTCH (one per map pane). An island casts on THREE sides: left, right and the
+       outward edge; the pane's map shows through either side.
+     - Edge=Top, IsIsland=False: THE TOP MENU BAR (MainWindow, 2026-11-01). TopBarPadding: no vertical padding; tab
+       centred, TabTarget = its noun; a light 14 px cast shadow.
+     - IsFloating=True: A PANE SELECTOR (attached to nothing; ShowTab False). Every corner rounded (8), a THIN NEAR-WHITE
+       hairline ALL ROUND (shadowed or not); CastShadow = the ROUNDED shadow, nudged 2 px the way Edge says (Bottom = up,
+       Top = down). Never the edge bands: their square ends showed as a card behind.
 
-       Edge=Bottom, IsIsland=False — A FULL-WIDTH TIER OF THE BOTTOM CHROME
-
-         …map, full height, showing through…
-              ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  ← CastShadow: this tier's
-              ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓╭── ˅ Hide ──╮▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓   shadow, thrown UP onto the map —
-                                                                      DENSE, 36 px, solid black at the
-                                                                      plate, starting 10 px above the tab
-       ─────────────────────────────────────────────────────────────
-             BarContent — the HOST fills this slot
-       ══════════════════════ window bottom ═══════════════════════
-
-       Edge=Top, IsIsland=True — THE PANE NOTCH (one per map pane)
-
-       ═══════════════════════ pane top edge ══════════════════════
-                    ░┌─────────────────────────┐░   ← an island casts on THREE sides:
-                    ░│  BarContent (the slot)  │░     left, right and the outward edge
-                    ░└──────╮ ˄ Hide ╭─────────┘░
-                     ░░░░░░░╰─────────╯░░░░░░░░░
-            …the pane's map, showing through either side…
-
-     ⚠️ THE EDGE IS A SHADOW, NOT A LINE (EdgeStyle). Three values, and which one an instance wants
-     depends entirely on WHAT IS BEYOND ITS OUTWARD EDGE — which only the host knows:
-       CastShadow   the map is beyond it, so it throws a shadow outward onto the map.
-       InsetShadow  another tier is directly above it, so it RECEIVES that tier's shadow as a dark
-                    band inside its own top edge. (A cast band here would push the two tiers apart
-                    and let the map show through the gap.)
-       Hairline     the original 1px rule. Still the default; nothing is forced onto shadows.
-     ⚠️ The two are not interchangeable and the difference is not cosmetic: one occupies LAYOUT space
+     Important: THE EDGE IS A SHADOW, NOT A LINE (EdgeStyle). Three values, and which one an instance wants
+     depends entirely on WHAT IS BEYOND ITS OUTWARD EDGE, which only the host knows:
+     - CastShadow: the map is beyond it, so it throws a shadow outward onto the map.
+     - InsetShadow: another tier is directly above it, so it RECEIVES that tier's shadow as a dark band inside its own top
+       edge. (A cast band here would push the two tiers apart and let the map show through the gap.)
+     - Hairline: the original 1px rule. Still the default; nothing is forced onto shadows.
+     Important: the two shadows are not interchangeable and the difference is not cosmetic: one occupies LAYOUT space
      outside the surface, the other overlays the surface and occupies none.
 
-     ⚠️ THE TAB IS Primitives/OverlayBarTab, not drawn here, because it has a SECOND host: the
+     Important: THE TAB IS Primitives/OverlayBarTab, not drawn here, because it has a SECOND host: the
      bottom chrome is TWO of these stacked (map tools over the bar) and a tab drawn in row 0 of the
      lower one would land in the SEAM between them, unreachable. So MainWindow puts both tabs on
      one rail above the stack and both tiers run ShowTab=False. One tab, one definition, two kinds
      of host.
-     ⚠️ CONSEQUENCE: with ShowTab=False this control does not own its own show/hide gesture — the
+     Important: CONSEQUENCE: with ShowTab=False this control does not own its own show/hide gesture; the
      rail's tab drives IsOverlayBarVisible from outside. The four pane notches are unaffected: they
      each still draw their own tab and own their own state, which is what gives them four
      independent toggles with no view-model plumbing at all.
 
-       Edge=Top, IsIsland=False — THE TOP MENU BAR (MainWindow, 2026-11-01)
+     Important: a FLOATING box's face, hairline and shadow are NOT BarBorder's: they are Primitives/PlateOutline
+     (FloatOutline), the SAME drawing the radar console's casing wears (RadarConsolePlate), so every floating box matches
+     (2026-11-12). BarBorder goes transparent (FloatingSurface + RuleFloating) and keeps only its padding and its 0.5 of
+     layout. (The radar console is no longer one of these; it is a RadarConsolePlate.)
 
-       ┌ View ─────────────────── drag band ─────────────────────── – □ ✕ ┐  TopBarPadding: no vertical padding
-       └────────────────────────╮ ˄ Menu ╭────────────────────────────────┘  tab centred, TabTarget = its noun
-         ░░░░░░░░░░░░░░░░░░░░░░░╰────────╯░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░    light 14 px cast shadow
-
-       IsFloating=True — A PANE SELECTOR / THE FLOATING RADAR CONSOLE (attached to nothing; ShowTab False)
-
-              ░╭───────────────────────────╮░   every corner rounded (8), a THIN NEAR-WHITE hairline ALL ROUND (shadowed or not);
-             ░│   BarContent (the slot)   │░   CastShadow = the ROUNDED shadow, nudged 2 px the way Edge says
-              ░╰───────────────────────────╯░   (Bottom = up, Top = down).
-               ░░░░░░░░░░░░░░░░░░░░░░░░░░░     ⚠️ Never the edge bands — their square ends showed as a card behind.
-       ⚠️ A FLOATING box's face, hairline and shadow are NOT BarBorder's: they are Primitives/PlateOutline (FloatOutline),
-       the SAME drawing the radar console's casing wears (RadarConsolePlate), so every floating box matches (2026-11-12).
-       BarBorder goes transparent (FloatingSurface + RuleFloating) and keeps only its padding and its 0.5 of layout.
-       (The radar console is no longer one of these — it is a RadarConsolePlate.)
-
-     Hidden, only the tab remains (it reads "Show") and the bar Border collapses — the map is
+     Hidden, only the tab remains (it reads "Show") and the bar Border collapses; the map is
      never resized either way, in either shape.
 
      It renders as an OVERLAY: the host places it over the full-height map, so showing/hiding
-     never resizes the map. The control's own backdrop is transparent — only the tab, the shadow
-     and the bar draw — so the map shows through beside them.
-     ============================================================================ -->
+     never resizes the map. The control's own backdrop is transparent (only the tab, the shadow
+     and the bar draw) so the map shows through beside them. -->
 <UserControl x:Class="Anvil.Controls.Primitives.OverlayBar"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -90,7 +64,7 @@
     <Grid>
         <VisualStateManager.VisualStateGroups>
             <!-- Which tier's surface this bar wears. Driven from code by IsRaised.
-                 ⚠️ A {ThemeResource} IN A SETTER, never a C# resource lookup: a lookup resolves against
+                 Important: A {ThemeResource} IN A SETTER, never a C# resource lookup: a lookup resolves against
                  the OS theme rather than the theme the app pinned on its root element, and hands back the
                  other theme's brush. See the theming gotcha in CLAUDE.md. -->
             <VisualStateGroup x:Name="SurfaceStates">
@@ -109,13 +83,13 @@
                 </VisualState>
             </VisualStateGroup>
 
-            <!-- THE CHROME — every look ApplyChrome used to set in code, as states it now only PICKS. Five
+            <!-- THE CHROME - every look ApplyChrome used to set in code, as states it now only PICKS. Five
                  groups because the knobs are not independent (the corners depend on edge AND island, the rule on
                  edge AND island AND edge style); each group owns a disjoint set of properties, so they cannot
                  disagree. The markup defaults are the Bottom + full-width + hairline + ground states. -->
 
             <!-- EDGE: which row is which (Bottom = tab(0) over bar(1); Top = bar(0) over tab(1)), and which way
-                 each shadow band faces. ⚠️ NEITHER BAND RESERVES LAYOUT: the cast band hangs outside the
+                 each shadow band faces. Important: NEITHER BAND RESERVES LAYOUT: the cast band hangs outside the
                  surface's cell on a negative margin of its own height (36 bottom / 14 top); the received one overlays it. -->
             <VisualStateGroup x:Name="EdgeStates">
                 <VisualState x:Name="BottomEdge"/>
@@ -139,7 +113,7 @@
                 </VisualState>
             </VisualStateGroup>
 
-            <!-- CORNERS: only an island rounds anything, and only its two INNER corners — the ones away from the
+            <!-- CORNERS: only an island rounds anything, and only its two INNER corners - the ones away from the
                  edge it is attached to. A full-width bar's corners are off-screen. -->
             <VisualStateGroup x:Name="CornerStates">
                 <VisualState x:Name="SquareCorners"/>
@@ -162,8 +136,8 @@
             </VisualStateGroup>
 
             <!-- THE RULE: the hairline always runs along the edge FACING THE TAB (still the right edge with no
-                 tab — the next tier or the rail sits against it); an island closes its two sides as well.
-                 ⚠️ A shadowed edge draws NO line at all: the two are alternatives, not layers. A hairline under
+                 tab - the next tier or the rail sits against it); an island closes its two sides as well.
+                 Important: A shadowed edge draws NO line at all: the two are alternatives, not layers. A hairline under
                  a shadow reads as a seam someone forgot to finish. -->
             <VisualStateGroup x:Name="RuleStates">
                 <VisualState x:Name="RuleBottomFull"/>
@@ -188,9 +162,9 @@
                     </VisualState.Setters>
                 </VisualState>
                 <!-- A FLOATING box (the four pane selectors + the radar console): a THIN hairline all round, NEAR-WHITE
-                     (FloatingHairlineBrush) so the box stands off the map — the user's call, 2026-11-11. Every other
+                     (FloatingHairlineBrush) so the box stands off the map - the user's call, 2026-11-11. Every other
                      rule keeps the quiet CardStroke line.
-                     ⚠️ THE LINE ITSELF IS FloatOutline's (PlateOutline: one screen pixel at any scale). The border keeps its
+                     Important: THE LINE ITSELF IS FloatOutline's (PlateOutline: one screen pixel at any scale). The border keeps its
                      0.5 THICKNESS, transparent, only so the box's size is what it always was. -->
                 <VisualState x:Name="RuleFloating">
                     <VisualState.Setters>
@@ -202,7 +176,7 @@
 
             <!-- PADDING: three, and each answers a different question. An island sits over the map with a pane's
                  worth of room, not a window's (the bar's 16,10 would make a notch noticeably taller over a quad
-                 pane). A RAISED tier is tighter than the bar it rests on because it is SUBORDINATE to it — at
+                 pane). A RAISED tier is tighter than the bar it rests on because it is SUBORDINATE to it - at
                  equal weight the two stop reading as a bar with a shelf on it and start reading as a bar that
                  doubled in height. -->
             <VisualStateGroup x:Name="PaddingStates">
@@ -217,7 +191,7 @@
                         <Setter Target="BarBorder.Padding" Value="12,6,12,6"/>
                     </VisualState.Setters>
                 </VisualState>
-                <!-- A full-width TOP bar (MainWindow's menu bar, 2026-11-01): a slim caption-height strip — its menus
+                <!-- A full-width TOP bar (MainWindow's menu bar, 2026-11-01): a slim caption-height strip - its menus
                      and caption buttons fill its height themselves, so it carries no vertical padding. -->
                 <VisualState x:Name="TopBarPadding">
                     <VisualState.Setters>
@@ -226,7 +200,7 @@
                 </VisualState>
             </VisualStateGroup>
 
-            <!-- SHADOWS: which bands show. ⚠️ A COLLAPSED BAR CASTS NOTHING — the shadow is thrown by the surface,
+            <!-- SHADOWS: which bands show. Important: A COLLAPSED BAR CASTS NOTHING - the shadow is thrown by the surface,
                  so when the surface is hidden every band goes with it (otherwise hiding a tier leaves its shadow
                  hanging over the map with no plate above it to explain the darkening). An island casts on three
                  sides; a full-width bar's sides run off the window. -->
@@ -249,7 +223,7 @@
                         <Setter Target="InsetShadow.Visibility" Value="Visible"/>
                     </VisualState.Setters>
                 </VisualState>
-                <!-- FLOATING (2026-11-03): the ROUNDED halo, never the edge bands — they are rectangles with square ends,
+                <!-- FLOATING (2026-11-03): the ROUNDED halo, never the edge bands - they are rectangles with square ends,
                      which showed as a square card behind the rounded one (and the bottom edge's 36 px dense band stood
                      above the floating console like empty space). -->
                 <VisualState x:Name="FloatShadow">
@@ -272,7 +246,7 @@
             <RowDefinition Height="Auto"/> <!-- overlay bar (collapses when hidden) -->
         </Grid.RowDefinitions>
 
-        <!-- ⚠⚠ THE CAST SHADOW HANGS OUTSIDE THE SURFACE ON A NEGATIVE MARGIN AND RESERVES NO LAYOUT,
+        <!-- Important:Important: THE CAST SHADOW HANGS OUTSIDE THE SURFACE ON A NEGATIVE MARGIN AND RESERVES NO LAYOUT,
              exactly like the side bands below. It shipped in the TAB'S ROW instead, reasoned as "with
              ShowTab=False that row collapses to the band's height, so the shadow reserves its own space
              over the map" - which is only true when the thing standing above the surface is the tab IN
@@ -280,15 +254,15 @@
              empty layout opened between the rail and the plate and the map showed through the slot. The
              shadow then hid its own evidence: 0% to 60% black over a dark basemap is invisible, so it
              read as a hole rather than as a band that was too tall.
-             ⚠️ It is the same failure the InsetShadow note below describes, one level up - a band that
+             Important: It is the same failure the InsetShadow note below describes, one level up - a band that
              occupies space holds things apart that are supposed to be glued.
-             ⚠️ Hanging it means it paints over whatever is beyond that edge, so the HOST must draw
+             Important: Hanging it means it paints over whatever is beyond that edge, so the HOST must draw
              anything that sits there AFTER this control. MainWindow's bottom Grid declares its rail last
              for exactly that reason. Its DEPTH is both its Height and the negative margin that hangs it
-             outside — keep the two equal, here and in the TopEdge state. Row, alignment, depth, margin and fade are
+             outside - keep the two equal, here and in the TopEdge state. Row, alignment, depth, margin and fade are
              the EdgeStates'; these defaults are the Bottom edge's.
-             ⚠️ TWO DEPTHS (2026-10-19, the user's call): the BOTTOM edge (the bottom chrome's tiers) casts the DENSE
-             shade — DenseShadowFadeUp, 36 deep, solid black at the plate, starting 10 px above the rail's tabs; it
+             Important: TWO DEPTHS (2026-10-19, the user's call): the BOTTOM edge (the bottom chrome's tiers) casts the DENSE
+             shade - DenseShadowFadeUp, 36 deep, solid black at the plate, starting 10 px above the rail's tabs; it
              matches TemporalPaneActivityExpander's. The TOP edge (the pane notches) keeps the light 14 px
              ShadowFadeDown, as do the island side bands. -->
         <Border x:Name="CastShadow"
@@ -301,7 +275,7 @@
                 IsHitTestVisible="False"
                 Visibility="Collapsed"/>
 
-        <!-- THE FLOATING OUTLINE (IsFloating): Primitives/PlateOutline — the box's face, its one-pixel hairline and its soft
+        <!-- THE FLOATING OUTLINE (IsFloating): Primitives/PlateOutline - the box's face, its one-pixel hairline and its soft
              ROUNDED shadow as ONE drawing, shared with the radar console's casing (RadarConsolePlate). The shadow is
              nudged 2 px toward the Edge's far side (EdgeStates: Bottom = up, Top = down), so "Edge picks which way its
              shadow falls" still holds. Declared BEFORE BarBorder (paints behind the content); it reserves no layout.
@@ -324,10 +298,10 @@
                               Content="{x:Bind BarContent, Mode=OneWay}"/>
         </Border>
 
-        <!-- ⚠️ THE RECEIVED SHADOW OVERLAYS THE SURFACE and takes NO layout space — it shares the
+        <!-- Important: THE RECEIVED SHADOW OVERLAYS THE SURFACE and takes NO layout space - it shares the
              BarBorder's cell. It has to: a band that occupied space would hold the two tiers apart and
              the map would show through the gap they are supposed to be glued across.
-             ⚠️ IsHitTestVisible=False on every shadow, or the band swallows clicks on the row beneath it. -->
+             Important: IsHitTestVisible=False on every shadow, or the band swallows clicks on the row beneath it. -->
         <Border x:Name="InsetShadow"
                 Grid.Row="1"
                 Height="10"
@@ -337,7 +311,7 @@
                 IsHitTestVisible="False"
                 Visibility="Collapsed"/>
 
-        <!-- An ISLAND casts on three sides, so it needs these two as well — a plate lit only along one
+        <!-- An ISLAND casts on three sides, so it needs these two as well - a plate lit only along one
              edge reads as half-stuck to the map. They hang OUTSIDE the island on a negative margin, so
              they never narrow it. Collapsed for a full-width bar, whose sides run off the window. -->
         <Border x:Name="SideShadowLeft"

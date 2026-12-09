@@ -8,8 +8,8 @@ using Anvil.ViewModels;
 namespace Anvil.Controls.Composites
 {
 	/// <summary>
-	/// The Anvil Atlas's Past events tab (see the XAML header): the saved-event library as a master–detail
-	/// browser. Bound to the coordinator <see cref="MapViewModel"/> — Play is a cross-subsystem act
+	/// The Anvil Atlas's Past events tab (see the XAML header): the saved-event library as a master-detail
+	/// browser. Bound to the coordinator <see cref="MapViewModel"/> - Play is a cross-subsystem act
 	/// (<see cref="MapViewModel.PlayAtlasEvent"/>); everything else is <c>ViewModel.SavedEvents</c>.
 	/// </summary>
 	public sealed partial class PastEventsAtlasTab : UserControl
@@ -29,7 +29,7 @@ namespace Anvil.Controls.Composites
 			DependencyProperty.Register(nameof(ViewModel), typeof(MapViewModel), typeof(PastEventsAtlasTab),
 				new PropertyMetadata(null, OnViewModelChanged));
 
-		// The grouped list's CollectionViewSource can't x:Bind, so its Source is handed over here — BEFORE
+		// The grouped list's CollectionViewSource can't x:Bind, so its Source is handed over here - BEFORE
 		// x:Bind's own DP listener runs, so the sections exist when SelectedItem pushes the selection (the same
 		// ordering the sites tab relies on).
 		private static void OnViewModelChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -39,10 +39,10 @@ namespace Anvil.Controls.Composites
 				(e.NewValue as MapViewModel)?.SavedEvents.Groups;
 		}
 
-		// ── Presentation ──────────────────────────────────────────────────────────────────────────────
+		// -- Presentation ------------------------------------------------------------------------------
 
-		/// <summary>The type's STAND-IN colour (row bar + badge dot) until rows get type icons. ⚠️ DATA colours,
-		/// literal — the map's own TO red, a hurricane blue, a derecho amber — never themed.</summary>
+		/// <summary>The type's STAND-IN colour (row bar + badge dot) until rows get type icons. Important: DATA colours,
+		/// literal - the map's own TO red, a hurricane blue, a derecho amber - never themed.</summary>
 		public static Brush KindBrush(SavedEventKind kind) => new SolidColorBrush(kind switch
 		{
 			SavedEventKind.Tornado => Microsoft.UI.ColorHelper.FromArgb(0xFF, 0xE5, 0x3E, 0x3E),
@@ -51,8 +51,8 @@ namespace Anvil.Controls.Composites
 			_ => Microsoft.UI.ColorHelper.FromArgb(0xFF, 0x6E, 0x76, 0x81),
 		});
 
-		/// <summary>The type PILL's pair (PastCast's "Casting …" line): the type colour brightened for the words, on a deep
-		/// shade of it — the outlook risk pill's scheme. ⚠️ DATA colours, literal, kept beside <see cref="KindBrush"/>;
+		/// <summary>The type PILL's pair (PastCast's "Casting ..." line): the type colour brightened for the words, on a deep
+		/// shade of it - the outlook risk pill's scheme. Important: DATA colours, literal, kept beside <see cref="KindBrush"/>;
 		/// change all three together. The ink also colours the loading screen's event picture (LoopHoldingGate).</summary>
 		public static Brush KindInkBrush(SavedEventKind kind) => new SolidColorBrush(kind switch
 		{
@@ -80,7 +80,7 @@ namespace Anvil.Controls.Composites
 
 		public string LegNumber(int index) => (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-		// The selection can be far down the list (opened from PastCast on the picked event) — keep it on screen.
+		// The selection can be far down the list (opened from PastCast on the picked event) - keep it on screen.
 		private void OnListLoaded(object sender, RoutedEventArgs e) => ScrollToSelection((ListView)sender);
 		private void OnListSelectionChanged(object sender, SelectionChangedEventArgs e) => ScrollToSelection((ListView)sender);
 
@@ -92,7 +92,7 @@ namespace Anvil.Controls.Composites
 			}
 		}
 
-		// ── Actions ───────────────────────────────────────────────────────────────────────────────────
+		// -- Actions -----------------------------------------------------------------------------------
 
 		private void OnPlayClick(object sender, RoutedEventArgs e) => ViewModel?.PlayAtlasEvent(confirmed: false);
 

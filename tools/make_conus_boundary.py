@@ -36,7 +36,7 @@ from shapely.geometry import shape, mapping
 from shapely.ops import unary_union
 
 COORD_DECIMALS = 5  # output precision (keeps the file small; the mask doesn't need more)
-EXCLUDE = {"Alaska", "Hawaii", "Puerto Rico"}  # non-contiguous — not part of CONUS
+EXCLUDE = {"Alaska", "Hawaii", "Puerto Rico"}  # non-contiguous - not part of CONUS
 # The Great Lakes water bodies to fill into CONUS so returns/labels show over them (see header).
 GREAT_LAKES = {"Lake Superior", "Lake Michigan", "Lake Huron", "Lake Erie", "Lake Ontario", "Lake Saint Clair"}
 

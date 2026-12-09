@@ -8,7 +8,7 @@ using Anvil.ViewModels;
 namespace Anvil.Dialogs
 {
 	/// <summary>
-	/// Map files… (see the XAML header): the offline maps on this PC — pick, delete, show, add — and, as its second page, the
+	/// Map files... (see the XAML header): the offline maps on this PC - pick, delete, show, add - and, as its second page, the
 	/// download form. One dialog because WinUI can't open a ContentDialog over another.
 	/// </summary>
 	public sealed partial class MapFilesDialog : ContentDialog
@@ -44,7 +44,7 @@ namespace Anvil.Dialogs
 
 		public bool Not(bool value) => !value;
 
-		// The page swap: title + the primary button (it exists only on the download page — "" hides it).
+		// The page swap: title + the primary button (it exists only on the download page - "" hides it).
 		private void ShowPage(bool download)
 		{
 			IsDownloadPage = download;

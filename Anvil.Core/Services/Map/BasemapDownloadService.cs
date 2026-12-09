@@ -11,13 +11,13 @@ using Microsoft.Extensions.Logging;
 
 namespace Anvil.Services
 {
-	/// <summary>A download's steps, in order — each is a row with its own bar in the setup window.</summary>
+	/// <summary>A download's steps, in order - each is a row with its own bar in the setup window.</summary>
 	public enum BasemapDownloadPhase { FindingBuild, ReadingIndex, Planning, Downloading, Finishing }
 
 	/// <summary>
 	/// A download's progress. <paramref name="Done"/>/<paramref name="Total"/> count what the PHASE counts: ReadingIndex =
 	/// index sections (the total grows as nested ones turn up), Planning = stages of <see cref="BasemapDownloadService.PlanStages"/>,
-	/// Downloading = tile data bytes (streamed — bytes still in flight count), else 0/0.
+	/// Downloading = tile data bytes (streamed - bytes still in flight count), else 0/0.
 	/// <paramref name="Tiles"/> (from Planning on) = tiles the new map holds; <paramref name="BuildDay"/> = the planet build's day.
 	/// </summary>
 	public readonly record struct BasemapDownloadProgress(BasemapDownloadPhase Phase, ulong Done, ulong Total,
@@ -43,7 +43,7 @@ namespace Anvil.Services
 		/// <summary>
 		/// Download a map into <paramref name="folder"/> and return its path. An unfinished download of the SAME options in
 		/// that folder is RESUMED (same name); otherwise the name is the next free one (<see cref="BasemapFileNames"/>).
-		/// Cancelling or failing keeps what arrived — the next call with the same options picks up there.
+		/// Cancelling or failing keeps what arrived - the next call with the same options picks up there.
 		/// </summary>
 		Task<string> DownloadAsync(string folder, IReadOnlyList<BasemapArea> areas, bool fullDetail,
 			IProgress<BasemapDownloadProgress>? progress, CancellationToken ct);
@@ -54,16 +54,16 @@ namespace Anvil.Services
 
 	/// <summary>
 	/// The offline map download (step 4 of the map setup). <see cref="BasemapExtractPlanner"/> works out every tile entry
-	/// first, so the WHOLE file layout — header, directories, metadata, where each tile's bytes go — is known before any
+	/// first, so the WHOLE file layout - header, directories, metadata, where each tile's bytes go - is known before any
 	/// tile data moves. The file is written in that final layout from the start, and tile data is APPENDED in source order,
 	/// so it never needs a second copy at the end, and resuming = truncate to the last finished chunk and carry on.
 	/// </summary>
 	/// <remarks>
 	/// ON DISK, beside the finished name while it runs: <c>{name}.part</c> (the file being written) and <c>{name}.part.json</c>
 	/// (<see cref="BasemapDownloadJob"/>: the build, the options, chunks done). Finishing deletes the job and renames the part.
-	/// Chunks: tile contents sorted by source offset, joined while the gap is ≤ <see cref="MaxGapBytes"/> and the request
-	/// stays ≤ the chunk size; <see cref="Parallel"/> in flight, written strictly in order. Each chunk retries twice.
-	/// ⚠️ <c>ConfigureAwait(false)</c> throughout — this runs off the UI thread; progress reaches the UI through IProgress.
+	/// Chunks: tile contents sorted by source offset, joined while the gap is <= <see cref="MaxGapBytes"/> and the request
+	/// stays <= the chunk size; <see cref="Parallel"/> in flight, written strictly in order. Each chunk retries twice.
+	/// Important: <c>ConfigureAwait(false)</c> throughout - this runs off the UI thread; progress reaches the UI through IProgress.
 	/// </remarks>
 	public sealed class BasemapDownloadService : IBasemapDownloadService
 	{
@@ -71,7 +71,7 @@ namespace Anvil.Services
 		public const string JobExtension = ".part.json";
 		public const int MaxGapBytes = 64 * 1024;
 		// Each range read from build.protomaps.com runs ~12-30 MB/s on its own; 8 at once measured ~83 MB/s combined
-		// (2026-10-20, 1 Gb fiber), so a fast line needs many in flight. 12 × 16 MB chunks ≈ 200 MB held at most.
+		// (2026-10-20, 1 Gb fiber), so a fast line needs many in flight. 12 x 16 MB chunks ~ 200 MB held at most.
 		public const int Parallel = 12;
 		private const int DefaultChunkBytes = 16 * 1024 * 1024;
 
@@ -151,7 +151,7 @@ namespace Anvil.Services
 			catch (HttpRequestException ex) when (job is not null && ex.StatusCode is System.Net.HttpStatusCode.NotFound
 				or System.Net.HttpStatusCode.Forbidden)
 			{
-				// The build an unfinished download started from is gone (Protomaps keeps a few days) — start over on the newest.
+				// The build an unfinished download started from is gone (Protomaps keeps a few days) - start over on the newest.
 				_logger.LogInformation("Build {Build} is gone; restarting {File} on the newest", job.Build, job.FileName);
 				Discard(folder, job.FileName);
 				return await RunAsync(folder, areas, fullDetail, null, progress, ct).ConfigureAwait(false);
@@ -181,7 +181,7 @@ namespace Anvil.Services
 				progress?.Report(new BasemapDownloadProgress(BasemapDownloadPhase.Planning, (ulong)stage, PlanStages, plan.AddressedTiles, day)))
 				.ConfigureAwait(false);
 
-			// A job that doesn't fit this layout (it shouldn't — same build, same options) starts over.
+			// A job that doesn't fit this layout (it shouldn't - same build, same options) starts over.
 			if (job is not null && (job.DataBytes != layout.DataBytes || job.ChunksDone > layout.Chunks.Count))
 			{
 				_logger.LogWarning("Unfinished {File} doesn't match its build's plan; starting it over", fileName);
@@ -223,9 +223,9 @@ namespace Anvil.Services
 			return finalPath;
 		}
 
-		// ── layout ─────────────────────────────────────────────────────────────────────────────────────────────
+		// -- layout ---------------------------------------------------------------------------------------------
 
-		/// <summary>One range read of the source's tile data and the contents inside it (source offset → bytes to keep).</summary>
+		/// <summary>One range read of the source's tile data and the contents inside it (source offset -> bytes to keep).</summary>
 		private readonly record struct Chunk(ulong SourceStart, ulong SourceEnd, int FirstContent, int ContentCount, ulong NewBytes);
 
 		/// <summary>The finished file's prefix (header + root + metadata + leaves), its tile data size, and the chunks to fetch.</summary>
@@ -234,7 +234,7 @@ namespace Anvil.Services
 		private async Task<Layout> LayoutAsync(IPmtilesSource source, BasemapExtractPlan plan, IReadOnlyList<BasemapArea> areas,
 			CancellationToken ct, Action<int> stage)
 		{
-			// Each distinct piece of source tile data once, in SOURCE order — a clustered source keeps the new file clustered.
+			// Each distinct piece of source tile data once, in SOURCE order - a clustered source keeps the new file clustered.
 			stage(0);
 			var contents = plan.Entries.Select(e => (e.Offset, e.Length)).Distinct().OrderBy(c => c.Offset).ToList();
 			var newOffset = new Dictionary<ulong, ulong>(contents.Count);
@@ -256,7 +256,7 @@ namespace Anvil.Services
 			var metadata = PmtilesWriter.Gzip(PmtilesHeader.Decompress(rawMetadata, src.InternalCompression));
 
 			// BOUNDS = THE WORLD: the file holds the world overview, and the map only asks for tiles inside the header's
-			// bounds — the areas' box would hide the overview everywhere else. The CENTRE stays on the picked areas.
+			// bounds - the areas' box would hide the overview everywhere else. The CENTRE stays on the picked areas.
 			var boxes = areas.SelectMany(a => a.Boxes).ToList();
 			var world = BasemapAreas.WorldOverview.Boxes[0];
 			double w = world.West, s = world.South, e = world.East, n = world.North;
@@ -307,7 +307,7 @@ namespace Anvil.Services
 			return z;
 		}
 
-		// ── copying ────────────────────────────────────────────────────────────────────────────────────────────
+		// -- copying --------------------------------------------------------------------------------------------
 
 		private async Task<BasemapDownloadJob> CopyChunksAsync(IPmtilesSource source, ulong tileDataOffset, Layout layout,
 			BasemapDownloadJob job, FileStream file, string jobPath, Action<ulong> report, CancellationToken ct)
@@ -371,7 +371,7 @@ namespace Anvil.Services
 			public ulong TotalSpan;
 		}
 
-		/// <summary>Report every <see cref="ReportEvery"/> until stopped — ONE reporter, so reports never arrive out of order.</summary>
+		/// <summary>Report every <see cref="ReportEvery"/> until stopped - ONE reporter, so reports never arrive out of order.</summary>
 		private async Task ReportUntilAsync(Action report, CancellationToken stop)
 		{
 			using var timer = new PeriodicTimer(ReportEvery);
@@ -403,7 +403,7 @@ namespace Anvil.Services
 			}
 		}
 
-		// ── the job file ───────────────────────────────────────────────────────────────────────────────────────
+		// -- the job file ---------------------------------------------------------------------------------------
 
 		private BasemapDownloadJob? FindJob(string folder, IReadOnlyList<BasemapArea> areas, bool fullDetail)
 		{
@@ -467,7 +467,7 @@ namespace Anvil.Services
 
 	/// <summary>
 	/// An unfinished download's record (<c>{name}.part.json</c>): enough to re-plan the SAME map from the SAME build and
-	/// carry on after <see cref="ChunksDone"/>. Bump <see cref="CurrentVersion"/> if the layout rules change — an old record
+	/// carry on after <see cref="ChunksDone"/>. Bump <see cref="CurrentVersion"/> if the layout rules change - an old record
 	/// is then ignored and its download starts over.
 	/// </summary>
 	public sealed record BasemapDownloadJob(int Version, string Build, string[] Areas, bool FullDetail, string FileName,

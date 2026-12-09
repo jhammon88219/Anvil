@@ -9,10 +9,10 @@ namespace Anvil.Tests
 	/// <summary>
 	/// Golden vectors BUNK-01..06 from <c>docs/radar/04-test-vectors.md</c>, computed externally.
 	///
-	/// <para>⚠️ Do NOT adjust a tolerance to make one of these pass. If the implementation disagrees with a
-	/// golden value, either the implementation is wrong or the spec needs a documented amendment — say which.</para>
+	/// <para>Important: Do NOT adjust a tolerance to make one of these pass. If the implementation disagrees with a
+	/// golden value, either the implementation is wrong or the spec needs a documented amendment - say which.</para>
 	///
-	/// <para>⚠️ BUNK-01 CANNOT distinguish a trapezoidal layer mean from an unweighted average (its hodograph
+	/// <para>Important: BUNK-01 CANNOT distinguish a trapezoidal layer mean from an unweighted average (its hodograph
 	/// is linear on evenly spaced levels, where the two agree). BUNK-02 is the case that can, which is why
 	/// both are here. The same pair caught this exact bug in the JS implementation.</para>
 	/// </summary>

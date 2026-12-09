@@ -7,11 +7,11 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// The IEM→renderer transform (<see cref="SpcOutlookColors.TryBuildProduct"/>) that lets historical
+	/// The IEM->renderer transform (<see cref="SpcOutlookColors.TryBuildProduct"/>) that lets historical
 	/// outlooks reuse the live outlook render path: it must filter to the requested product's category,
 	/// color each feature by threshold (the renderer reads <c>fill</c>/<c>stroke</c>) from
 	/// <see cref="SpcRiskCatalog"/>, and label significant areas with a CIG code so they hatch.
-	/// Deterministic — no network.
+	/// Deterministic - no network.
 	/// </summary>
 	public class PastOutlookTransformTests
 	{
@@ -73,9 +73,9 @@ namespace Anvil.Tests
 					signLabel = p.GetProperty("LABEL").GetString();
 				}
 			}
-			// ⚠️ The emitted label is CIG1, not the "SIGN" that came IN. Before NWS service change 26-11
+			// Important: The emitted label is CIG1, not the "SIGN" that came IN. Before NWS service change 26-11
 			// (2026-03-02) SPC drew one significant-severe area under that label; every archive older than
-			// that — i.e. everything PastCast replays — still carries it, and the renderer now routes
+			// that - i.e. everything PastCast replays - still carries it, and the renderer now routes
 			// hatching by CIG code. SpcRiskCatalog aliases the two so historical outlooks keep hatching.
 			Assert.Equal("CIG1", signLabel);
 		}
@@ -98,7 +98,7 @@ namespace Anvil.Tests
 			using var doc = JsonDocument.Parse(gj);
 			var feats = doc.RootElement.GetProperty("features");
 			Assert.Equal(1, feats.GetArrayLength()); // only ANY SEVERE, not the categorical
-			// ⚠️ This assertion used to demand #FF0000 — and that was the BUG, encoded as a test. The old
+			// Important: This assertion used to demand #FF0000 - and that was the BUG, encoded as a test. The old
 			// hand-typed ramp was SPC's stroke colours shifted a level, so a 15% risk drew red where SPC
 			// draws it yellow. #FFEB7F is what NOAA's published symbology actually says.
 			Assert.Equal("#FFEB7F", feats[0].GetProperty("properties").GetProperty("fill").GetString());
@@ -137,10 +137,10 @@ namespace Anvil.Tests
 		[Fact]
 		public void ColorizeByDn_LeavesFeaturesThatAlreadyCarryColours()
 		{
-			// ⚠️ The precedence rule, per feature. The days 3-8 fire feed ships its own fill/stroke while
+			// Important: The precedence rule, per feature. The days 3-8 fire feed ships its own fill/stroke while
 			// its PUBLISHED symbology is outline-only, so overwriting from the catalog would replace the
 			// colours SPC actually draws. Leaving styled features alone is also what makes this safe to
-			// run on every refresh — including a 304 — which is how an already-cached file gets repaired.
+			// run on every refresh - including a 304 - which is how an already-cached file gets repaired.
 			const string styled = """
 			{ "type": "FeatureCollection", "features": [
 			  { "type": "Feature", "properties": { "dn": 40, "label": "0.40", "fill": "#FFBF80", "stroke": "#FF7F00" },
@@ -154,7 +154,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void MissingProduct_ReturnsFalse()
 		{
-			// No WIND features in the sample → nothing to draw.
+			// No WIND features in the sample -> nothing to draw.
 			var ok = SpcOutlookColors.TryBuildProduct(Root(), SpcOutlookType.Wind, out var gj, out _);
 			Assert.False(ok);
 			Assert.Equal("", gj);

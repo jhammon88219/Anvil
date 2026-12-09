@@ -16,7 +16,7 @@ namespace Anvil.ViewModels
 	/// <summary>One cell of the 30-day strip. <see cref="HasMessage"/> = an NWS message was issued that day.</summary>
 	public sealed record UptimeDayCell(UptimeCellLevel Level, bool HasMessage, string ToolTip);
 
-	/// <summary>One gap or outage under the strip: "Sep 25, 8:09 PM" · "Down 13 hr 27 min, ongoing".</summary>
+	/// <summary>One gap or outage under the strip: "Sep 25, 8:09 PM", "Down 13 hr 27 min, ongoing".</summary>
 	public sealed record UptimeHoleRow(string When, string What, UptimeHoleKind Kind, bool HasMessage, string MessageHint);
 
 	/// <summary>One segment of the scan-pattern bar and its legend entry. <see cref="Index"/> 0 = the most-used
@@ -27,14 +27,14 @@ namespace Anvil.ViewModels
 	public sealed record NonStandardVcpRow(string Vcp, string Detail, string When);
 
 	/// <summary>
-	/// The Atlas site page's history sections — DATA UPTIME, MESSAGE HISTORY, SCAN PATTERNS — for the selected
+	/// The Atlas site page's history sections - DATA UPTIME, MESSAGE HISTORY, SCAN PATTERNS - for the selected
 	/// site, every word chosen here (the XAML only binds). Owned by <see cref="RadarAtlasViewModel"/>.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ LOADS ONLY WHILE THE ATLAS IS OPEN (<see cref="IsActive"/>). The Atlas selection follows the map's site
+	/// Important: LOADS ONLY WHILE THE ATLAS IS OPEN (<see cref="IsActive"/>). The Atlas selection follows the map's site
 	/// even with the window closed, and a cold site costs ~750 requests (31 listings + ~720 VCP reads); nobody
 	/// looking = nothing fetched. Opening the Atlas loads whatever is selected.
-	/// ⚠️ A new selection CANCELS the previous site's fetches (finished days are cached, so nothing is lost)
+	/// Important: A new selection CANCELS the previous site's fetches (finished days are cached, so nothing is lost)
 	/// and a token drops any late result, the same guard the scan tile uses.
 	/// Information, never availability: nothing here touches the Online/Offline pill.
 	/// </remarks>
@@ -70,7 +70,7 @@ namespace Anvil.ViewModels
 			_nonStandard = nonStandard;
 			_allSites = allSites;
 			_dispatcher = dispatcher;
-			// Fires on a frame-fetch thread — marshal, then re-read only if it's about the site on screen.
+			// Fires on a frame-fetch thread - marshal, then re-read only if it's about the site on screen.
 			_nonStandard.Changed += (_, id) => _dispatcher.Post(() =>
 			{
 				if (string.Equals(id, _site?.Id, StringComparison.OrdinalIgnoreCase)) RaiseNonStandard();
@@ -113,7 +113,7 @@ namespace Anvil.ViewModels
 			_ = LoadScanAsync(_site, token, _cts.Token);
 		}
 
-		// ── DATA UPTIME ─────────────────────────────────────────────────────────────────────────
+		// -- DATA UPTIME -------------------------------------------------------------------------
 
 		private bool _isLoadingUptime;
 		private bool _uptimeFailed;
@@ -148,7 +148,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>True once a report with ANY known day is in — shows tiles, strip and holes.</summary>
+		/// <summary>True once a report with ANY known day is in - shows tiles, strip and holes.</summary>
 		public bool HasUptime => _report is { UpFraction: not null } && !NoArchiveData;
 
 		// Every known day listed and not one volume in any of them: the radar isn't publishing (KCRI), which
@@ -244,7 +244,7 @@ namespace Anvil.ViewModels
 			OnPropertyChanged(nameof(MoreHolesText));
 		}
 
-		// ── MESSAGE HISTORY ─────────────────────────────────────────────────────────────────────
+		// -- MESSAGE HISTORY ---------------------------------------------------------------------
 
 		private bool _messagesFailed;
 
@@ -253,7 +253,7 @@ namespace Anvil.ViewModels
 			_messagesFailed = false;
 			try
 			{
-				// Network-wide in one go (one request per month, cached) — every later site is free.
+				// Network-wide in one go (one request per month, cached) - every later site is free.
 				_allMessages ??= await _messages.GetHistoryAsync(_allSites(), ct);
 			}
 			catch (OperationCanceledException) { return; }
@@ -314,7 +314,7 @@ namespace Anvil.ViewModels
 			OnPropertyChanged(nameof(MoreMessagesLabel));
 		}
 
-		// ── SCAN PATTERNS ───────────────────────────────────────────────────────────────────────
+		// -- SCAN PATTERNS -----------------------------------------------------------------------
 
 		private async Task LoadScanAsync(RadarSite site, int token, CancellationToken ct)
 		{
@@ -345,7 +345,7 @@ namespace Anvil.ViewModels
 
 		public bool HasScanShares => ScanShares.Count > 0;
 
-		/// <summary>"hourly sample · share of time" once done; "sampling… 12 of 30 days" while it fills.</summary>
+		/// <summary>"hourly sample, share of time" once done; "sampling... 12 of 30 days" while it fills.</summary>
 		public string ScanCaption => _scan is not { } s ? (_site is null ? string.Empty : "sampling…")
 			: s.DaysDone < s.DaysTotal ? $"sampling… {s.DaysDone} of {s.DaysTotal} days"
 			: $"share of time · hourly sample · {s.DaysTotal} days";
@@ -380,7 +380,7 @@ namespace Anvil.ViewModels
 			OnPropertyChanged(nameof(ScanEmptyText));
 		}
 
-		// ── shared ──────────────────────────────────────────────────────────────────────────────
+		// -- shared ------------------------------------------------------------------------------
 
 		private void RaiseAll()
 		{

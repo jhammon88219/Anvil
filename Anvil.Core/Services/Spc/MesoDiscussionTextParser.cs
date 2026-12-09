@@ -14,8 +14,8 @@ namespace Anvil.Services
 	/// The products are teletype text: a label at the start of a line ends in "..." and its content runs on
 	/// until the next label ("AREAS AFFECTED...LOWER MI", "SUMMARY...", "DISCUSSION..."). SPC wrote them in
 	/// capitals until ~2016 and WPC writes mixed case ("Areas affected..."), so labels match case-blind.
-	/// ⚠️ THE DISCUSSION ENDS AT THE FORECASTER SIGNATURE (a line opening "..", "..ROGERS/KERR.. 05/20/2013"),
-	/// not at a label — after it come the "PLEASE SEE" boilerplate, the ATTN WFO list and the LAT...LON
+	/// Important: THE DISCUSSION ENDS AT THE FORECASTER SIGNATURE (a line opening "..", "..ROGERS/KERR.. 05/20/2013"),
+	/// not at a label - after it come the "PLEASE SEE" boilerplate, the ATTN WFO list and the LAT...LON
 	/// coordinate block, none of which is prose.
 	/// </remarks>
 	public static class MesoDiscussionTextParser
@@ -25,7 +25,7 @@ namespace Anvil.Services
 			@"^\s*(AREAS AFFECTED|CONCERNING|VALID|PROBABILITY OF WATCH ISSUANCE|SUMMARY|DISCUSSION|ATTN)\s*\.\.\.(.*)$",
 			RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-		// ⚠️ VALID carries NO "..." ("VALID 201634Z - 201730Z"), so it has a pattern of its own.
+		// Important: VALID carries NO "..." ("VALID 201634Z - 201730Z"), so it has a pattern of its own.
 		private static readonly Regex ValidLine = new(@"^\s*(VALID)\s+(\d{6}Z.*)$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
 		// The header fields are one paragraph each and end at the first blank line; only SUMMARY and
@@ -53,8 +53,8 @@ namespace Anvil.Services
 					continue;
 				}
 
-				// "...PLEASE SEE WWW.SPC.NOAA.GOV FOR GRAPHIC PRODUCT..." — boilerplate that ends the prose.
-				// ⚠️ WPC signs with a bare name on its own line JUST BEFORE it ("Wegman"), not SPC's "..NAME..",
+				// "...PLEASE SEE WWW.SPC.NOAA.GOV FOR GRAPHIC PRODUCT..." - boilerplate that ends the prose.
+				// Important: WPC signs with a bare name on its own line JUST BEFORE it ("Wegman"), not SPC's "..NAME..",
 				// so that last short paragraph is lifted out of the discussion into the signature.
 				if (line.TrimStart().StartsWith("...", StringComparison.Ordinal) &&
 					line.Contains("please see", StringComparison.OrdinalIgnoreCase))
@@ -122,7 +122,7 @@ namespace Anvil.Services
 			return string.Join("\n\n", paragraphs);
 		}
 
-		// "WFO...DTX...APX...IWX...GRR..." → "DTX · APX · IWX · GRR"
+		// "WFO...DTX...APX...IWX...GRR..." -> "DTX, APX, IWX, GRR"
 		private static string CleanAttn(string attn)
 		{
 			var parts = attn.Split(new[] { "..." }, StringSplitOptions.RemoveEmptyEntries)

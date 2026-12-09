@@ -27,7 +27,7 @@ namespace Anvil.Models
 
 		/// <summary>
 		/// The card for one report. <paramref name="day"/> is the convective day the file is for, which turns SPC's
-		/// "HHMM" into a time and date in Settings → Units; without it the time stays SPC's own "HH:MMZ".
+		/// "HHMM" into a time and date in Settings -> Units; without it the time stays SPC's own "HH:MMZ".
 		/// </summary>
 		public static MapPopup For(IReadOnlyDictionary<string, object> properties, DateOnly? day)
 		{
@@ -65,7 +65,7 @@ namespace Anvil.Models
 			return day is { } d ? item.TimeOn(d) : null;
 		}
 
-		// "3:14 PM · May 20, 2013" in Settings → Units, or SPC's "20:14Z" when the day is unknown.
+		// "3:14 PM, May 20, 2013" in Settings -> Units, or SPC's "20:14Z" when the day is unknown.
 		private static string TimeText(StormReportItem item, DateOnly? day)
 		{
 			if (item.Time.Length == 0) return "";

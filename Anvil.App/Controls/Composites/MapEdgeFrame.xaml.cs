@@ -8,7 +8,7 @@ using Point = Windows.Foundation.Point;
 
 namespace Anvil.Controls.Composites
 {
-	/// <summary>What is beyond one side of a map opening — the chrome the effect hangs on, or nothing (the window's edge).</summary>
+	/// <summary>What is beyond one side of a map opening - the chrome the effect hangs on, or nothing (the window's edge).</summary>
 	public enum MapEdgeSide
 	{
 		/// <summary>The window's edge: no effect on this side, and the corners beside it stay square.</summary>
@@ -35,7 +35,7 @@ namespace Anvil.Controls.Composites
 			InitializeComponent();
 		}
 
-		/// <summary>The edge settings (Settings → Appearance → Edges); bound from the host.</summary>
+		/// <summary>The edge settings (Settings -> Appearance -> Edges); bound from the host.</summary>
 		public EdgeHatchViewModel ViewModel
 		{
 			get => (EdgeHatchViewModel)GetValue(ViewModelProperty);
@@ -57,7 +57,7 @@ namespace Anvil.Controls.Composites
 			Apply();
 		}
 
-		// (The hatch bands rebuild themselves when the band-width setting resizes them — EdgeHatch's own SizeChanged.)
+		// (The hatch bands rebuild themselves when the band-width setting resizes them - EdgeHatch's own SizeChanged.)
 		private void OnSizeChanged(object sender, SizeChangedEventArgs e) => Apply();
 
 		private void Apply()
@@ -94,7 +94,7 @@ namespace Anvil.Controls.Composites
 			return mapped;
 		}
 
-		// COMPUTED GEOMETRY (the allowed exception — the Paths are declared in XAML): one closed, filled polygon.
+		// COMPUTED GEOMETRY (the allowed exception - the Paths are declared in XAML): one closed, filled polygon.
 		private static PathGeometry Polygon((double X, double Y)[] points)
 		{
 			var figure = new PathFigure { StartPoint = new Point(points[0].X, points[0].Y), IsClosed = true, IsFilled = true };

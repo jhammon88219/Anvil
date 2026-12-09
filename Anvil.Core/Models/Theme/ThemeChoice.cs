@@ -1,7 +1,7 @@
 namespace Anvil.Models
 {
 	/// <summary>
-	/// One entry in Settings → Appearance → Theme: what the user CHOSE, which is not always what is DRAWN.
+	/// One entry in Settings -> Appearance -> Theme: what the user CHOSE, which is not always what is DRAWN.
 	/// </summary>
 	/// <remarks>
 	/// Two values, kept apart on purpose (2026-12-04). The CHOICE is saved (<c>AppSettings.ThemeId</c>) and is either

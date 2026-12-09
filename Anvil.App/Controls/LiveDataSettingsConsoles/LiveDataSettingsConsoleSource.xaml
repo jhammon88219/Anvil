@@ -1,26 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- LiveDataSettingsConsoleSource — Settings → Live Data's "Source" section, on a Primitives/SettingsConsolePlate: WHERE the
+<!-- LiveDataSettingsConsoleSource - Settings, Live Data's "Source" section, on a Primitives/SettingsConsolePlate: WHERE the
      NowCast feeds' live updates come from. ONE source at a time (NOAA Weather Wire REPLACES IEM, the user's call 2026-10-19).
 
-       Source  [Restore defaults]                                                                  DEFAULT
-       Updates from  [ IEM live feed | NOAA Weather Wire | Polling only ]   About 15–20 s after …   IEM live feed
-                   │ ● IEM LIVE FEED │ NOAA WEATHER WIRE │ POLLING ONLY     ← heads: overline, TERTIARY grey (never the cell
-       How fast    │ 15–20 s …       │ Fastest …         │ Up to each …       colour); the picked source's head = accent + dot
-     ┌ Account       None              Free NWS account …  None          ┐  ← each row = LiveDataSettingsConsoleSourceDetailRow,
-     └──────────────────────────────────────────────────────────────────────┘    lifted on hover, separators hidden there
-       Relies on   │ Iowa State …    │ The NWS itself    │ Only each …        (canvas artboards 31 + 33, 2026-11-18)
-       Best for    │ Most people     │ Storm days …      │ Fixing …
-       96 label col · three equal columns · │ = a separator before each source, heads to last row
-       ⭐ the two columns NOT picked grey to 45% (each row's PickedIndex ← SourceIndex, 2026-11-19)
-       ⚠️ Ends 172 short of the right edge: the rows' hover bleeds 8 px, and this keeps it 6 px clear of the DEFAULT well
-       (166 + 6 inset). On THIS plate only — other plates' rows lift across the well, by design.
+     The "Updates from" row (IEM live feed, NOAA Weather Wire, Polling only), then a details table (canvas artboards 31 +
+     33, 2026-11-18): a head row naming the three sources, then How fast, Account, Relies on and Best for, each row a
+     LiveDataSettingsConsoleSourceDetailRow (lifted on hover, separators hidden there).
+     - Columns: a 96 label column and three equal columns, a separator before each source, from the heads to the last row.
+     - Heads: overline in TERTIARY grey (never the cell colour); the picked source's head = accent + dot.
+     - The two columns NOT picked grey to 45% (each row's PickedIndex from SourceIndex, 2026-11-19).
+     - The table ends 172 short of the right edge: the rows' hover bleeds 8 px, and this keeps it 6 px clear of the
+       DEFAULT well (166 + 6 inset). On THIS plate only; other plates' rows lift across the well, by design.
 
-     ⚠️ PICKING HAPPENS ONLY ON THE UPDATES FROM LINE (user's call, 2026-11-18): the details table is reference — no cards, no
-     column lift, no clicks. A Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText "live.source":
-     Choices = the per-source HINTS, ChoiceAbouts = the per-source ABOUT texts — LiveDataViewModel.SourceHint / .SourceAbout).
-     The table's short cells are layout labels, declared here; keep its "How fast" cells in step with the catalog's hints.
-     ⚠️ Timings: IEM's 15–20 s is measured; Weather Wire's speed is NOT yet — no number until Dev → Live source timing has run.
-     Restore defaults = IEM; the Weather Wire account is KEPT. -->
+     Important: PICKING HAPPENS ONLY ON THE UPDATES FROM LINE (user's call, 2026-11-18): the details table is reference, no
+     cards, no column lift, no clicks. A Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText
+     "live.source": Choices = the per-source HINTS, ChoiceAbouts = the per-source ABOUT texts, LiveDataViewModel.SourceHint /
+     .SourceAbout). The table's short cells are layout labels, declared here; keep its "How fast" cells in step with the
+     catalog's hints.
+     Important: timings: IEM's 15-20 s is measured; Weather Wire's speed is NOT yet; no number until Dev, Live source
+     timing has run. Restore defaults = IEM; the Weather Wire account is KEPT. -->
 <UserControl x:Class="Anvil.Controls.LiveDataSettingsConsoles.LiveDataSettingsConsoleSource"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

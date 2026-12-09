@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- ============================================================================================
-     Styles.xaml — the app-wide shared resource dictionary. Merged in App.xaml, so anything in any
+     Styles.xaml - the app-wide shared resource dictionary. Merged in App.xaml, so anything in any
      control or window can reference these by key.
 
-     ORGANIZATION — three sections, in this order, and please keep it that way:
+     ORGANIZATION - three sections, in this order, and please keep it that way:
 
        1. THEME BRUSHES   the ThemeDictionaries block. Colors that must follow Win11 light/dark.
                           MUST come first: the styles below resolve these keys.
@@ -11,52 +11,52 @@
                           MUST precede the styles: StaticResource resolves at parse time, in
                           document order, and cannot look forward.
        3. STYLES          reusable Styles, grouped by the control they target. Within the section,
-                          a BASE style must appear ABOVE anything BasedOn it — XAML resolves
+                          a BASE style must appear ABOVE anything BasedOn it - XAML resolves
                           BasedOn at parse time and cannot look forward.
 
      WHAT BELONGS HERE: a brush or style used by MORE THAN ONE control, or one that must not drift
-     between controls (the overlay surfaces are the case in point — the bar and every floating window
+     between controls (the overlay surfaces are the case in point - the bar and every floating window
      share them so the app reads as one system). A look used by exactly ONE control belongs in that
      control's own Resources instead; this file is not a dumping ground.
 
-     …with one STANDING EXCEPTION, by decision: NavRailTabStyle (one consumer, TabStrip). It is here
+     ...with one STANDING EXCEPTION, by decision: NavRailTabStyle (one consumer, TabStrip). It is here
      because the tab look is hand-tuned often and needs to sit beside the bar-key chain it is
-     deliberately unlike, so the two stay in one voice. That is the bar for an exception — "I will be
-     editing this next to that" — not merely "it might get a second consumer one day".
+     deliberately unlike, so the two stay in one voice. That is the bar for an exception - "I will be
+     editing this next to that" - not merely "it might get a second consumer one day".
 
-     ⚠️ HISTORY, so it isn't repeated: two ComboBox styles used to live here, each carrying ~300 lines
+     Important: HISTORY, so it isn't repeated: two ComboBox styles used to live here, each carrying ~300 lines
      of ControlTemplate for a single consumer. Both were deleted and became the UserControl that was
-     their only user. A ControlTemplate here needs to earn its place — see the note on
+     their only user. A ControlTemplate here needs to earn its place - see the note on
      BarChromeButtonStyle, which does.
      ============================================================================================ -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:primitives="using:Microsoft.UI.Xaml.Controls.Primitives">
 
-    <!-- ══════════════════════════════ 1. THEME BRUSHES ══════════════════════════════
+    <!-- ============================== 1. THEME BRUSHES ==============================
          The opaque, theme-aware surfaces used by the bottom OverlayBar AND the floating app-wide
          windows over the map, so the two read as one system in Win11 light/dark. Defined app-wide
          (here) rather than inside a single control so every consumer references the SAME keys and
          they can't drift. (Moved out of OverlayBar.xaml's local ThemeDictionaries.)
 
-         The family, in three tiers — a RESTING surface and its hover, three times over:
+         The family, in three tiers - a RESTING surface and its hover, three times over:
            Surface / SurfaceHover                 the bar / window ground
            SurfaceRaised / SurfaceRaisedHover     a second resting tier sitting ON that ground
            SurfaceElevated / SurfaceElevatedHover a control that is ON / selected
 
-         ⚠️ "Elevated" is LIGHTER than the ground in dark theme and DARKER in light. Elevation is not
+         Important: "Elevated" is LIGHTER than the ground in dark theme and DARKER in light. Elevation is not
          a direction, it is a contrast step away from the ground: on the light ground (#F3F3F3) there
          is almost no headroom above, so going lighter would make a selected control invisible. The
          Raised pair follows the same rule, one smaller step.
 
-         ⚠️ RAISED IS A RESTING SURFACE, ELEVATED IS A STATE. The map-controls tier is raised because
+         Important: RAISED IS A RESTING SURFACE, ELEVATED IS A STATE. The map-controls tier is raised because
          it sits on the bar; a bar key is elevated because it is switched on. Don't borrow Elevated for
-         a tier — it is already spent on "this control is ON", and the bar reads accent + elevation as
+         a tier - it is already spent on "this control is ON", and the bar reads accent + elevation as
          that one meaning.
-         ⚠️ RAISED NEEDS ITS OWN HOVER, and that is not decoration. A control resting on the raised
+         Important: RAISED NEEDS ITS OWN HOVER, and that is not decoration. A control resting on the raised
          surface cannot hover to SurfaceHover: in dark the raised ground (#141414) is already past it
          (#1A1A1A), and in light (#EAEAEA vs #E4E4E4) the hover would be DARKER than a step that is
-         itself meant to read as darker — so the hover either vanishes or inverts. Each tier hovers one
+         itself meant to read as darker - so the hover either vanishes or inverts. Each tier hovers one
          step further from its own ground. -->
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Default">
@@ -68,14 +68,14 @@
             <SolidColorBrush x:Key="OverlayBarSurfaceElevatedBrush" Color="#FF2B2B2B"/>
             <SolidColorBrush x:Key="OverlayBarSurfaceElevatedHoverBrush" Color="#FF383838"/>
 
-            <!-- ⚠️ SHADOWS ARE LITERAL BLACK IN EVERY THEME (the same rule the map theme sheets state for the
+            <!-- Important: SHADOWS ARE LITERAL BLACK IN EVERY THEME (the same rule the map theme sheets state for the
                  map page's drop shadows), so the gradients live inline in OverlayBar.xaml and only
                  their STRENGTH is themed. A light ground needs far less of it before the shadow reads
                  as grime rather than as depth. 0 would disable shadows entirely. -->
             <x:Double x:Key="OverlayBarShadowOpacity">1</x:Double>
 
             <!-- EDGE-HATCH (bolt-on): the two surfaces as COLOURS (a hatch's fading gradient needs gradient stops), each with a
-                 clear twin — the same colour at alpha 0, so a fade never greys through black. ⚠️ Keep these equal to the
+                 clear twin - the same colour at alpha 0, so a fade never greys through black. Important: Keep these equal to the
                  OverlayBarSurface* brushes above. EdgeHatchOpacity = the hatch's themed strength (0 = off). -->
             <Color x:Key="OverlayBarSurfaceColor">#FF000000</Color>
             <Color x:Key="OverlayBarSurfaceClearColor">#00000000</Color>
@@ -98,12 +98,12 @@
                  almost white so the box stands off the black map (the user's call, 2026-11-11). -->
             <SolidColorBrush x:Key="FloatingHairlineBrush" Color="#FFC4C4C4"/> <!-- was E6E6E6; a step down, the user's call -->
 
-            <!-- SETTINGS CAUTION (2026-11-16): the amber of "this resets things" — the Reset all button's text + edge, its
+            <!-- SETTINGS CAUTION (2026-11-16): the amber of "this resets things" - the Reset all button's text + edge, its
                  tinted face, AND the DEFAULT column title on every Settings card (the column a reset writes). -->
             <SolidColorBrush x:Key="SettingsCautionForegroundBrush" Color="#FFFFC95C"/>
             <SolidColorBrush x:Key="SettingsCautionBackgroundBrush" Color="#FF3A2C10"/>
             <SolidColorBrush x:Key="SettingsCautionBorderBrush" Color="#FFC98F1C"/>
-            <!-- Primitives/CautionResetButton's states — the SAME amber family as the resting look: hover = a step brighter
+            <!-- Primitives/CautionResetButton's states - the SAME amber family as the resting look: hover = a step brighter
                  (face, edge, text), pressed = a step darker. -->
             <SolidColorBrush x:Key="SettingsCautionBackgroundPointerOverBrush" Color="#FF4A3814"/>
             <SolidColorBrush x:Key="SettingsCautionBorderPointerOverBrush" Color="#FFE0A52E"/>
@@ -119,7 +119,7 @@
             <SolidColorBrush x:Key="SettingsRowHoverBrush" Color="#0FFFFFFF"/>
             <SolidColorBrush x:Key="SettingsRowSelectedBrush" Color="#1CFFFFFF"/>
             <!-- THE DEFAULT WELL on every Settings plate (artboard 18, 2026-11-17): a very faint wash of the caution amber behind
-                 the DEFAULT column, and the column's values in a pale amber — "the defaults" at a glance. -->
+                 the DEFAULT column, and the column's values in a pale amber - "the defaults" at a glance. -->
             <SolidColorBrush x:Key="SettingsDefaultWellBrush" Color="#FF1A160E"/>
             <SolidColorBrush x:Key="SettingsDefaultValueForegroundBrush" Color="#FFD9C8A4"/>
 
@@ -135,14 +135,14 @@
 
             <x:Double x:Key="OverlayBarShadowOpacity">0.4</x:Double>
 
-            <!-- EDGE-HATCH — see the Default dictionary. -->
+            <!-- EDGE-HATCH - see the Default dictionary. -->
             <Color x:Key="OverlayBarSurfaceColor">#FFF3F3F3</Color>
             <Color x:Key="OverlayBarSurfaceClearColor">#00F3F3F3</Color>
             <Color x:Key="OverlayBarSurfaceRaisedColor">#FFEAEAEA</Color>
             <Color x:Key="OverlayBarSurfaceRaisedClearColor">#00EAEAEA</Color>
             <x:Double x:Key="EdgeHatchOpacity">1</x:Double>
 
-            <!-- DragMoveLayerExpander + SettingsExpander — see the Default dictionary. -->
+            <!-- DragMoveLayerExpander + SettingsExpander - see the Default dictionary. -->
             <SolidColorBrush x:Key="SectionHeaderBackground" Color="#FFE4E4E4"/>
             <SolidColorBrush x:Key="SectionHeaderPointerOverBackground" Color="#FFDCDCDC"/>
             <SolidColorBrush x:Key="SectionHeaderLiftedBackground" Color="#FFD0D0D0"/>
@@ -150,10 +150,10 @@
             <SolidColorBrush x:Key="SectionRowHoverBrush" Color="#FFEAEAEA"/>
             <StaticResource x:Key="SectionBorderBrush" ResourceKey="CardStrokeColorDefaultSolidBrush"/>
 
-            <!-- The floating boxes' outer hairline — the light mirror of the dark theme's near-white: near-black. -->
+            <!-- The floating boxes' outer hairline - the light mirror of the dark theme's near-white: near-black. -->
             <SolidColorBrush x:Key="FloatingHairlineBrush" Color="#FF3D3D3D"/>
 
-            <!-- SETTINGS CAUTION + locked segment — see the Default dictionary. -->
+            <!-- SETTINGS CAUTION + locked segment - see the Default dictionary. -->
             <SolidColorBrush x:Key="SettingsCautionForegroundBrush" Color="#FF8A5600"/>
             <SolidColorBrush x:Key="SettingsCautionBackgroundBrush" Color="#FFFFF1D6"/>
             <SolidColorBrush x:Key="SettingsCautionBorderBrush" Color="#FFC98F1C"/>
@@ -188,7 +188,7 @@
             <Color x:Key="OverlayBarSurfaceRaisedClearColor">#00000000</Color>
             <x:Double x:Key="EdgeHatchOpacity">0</x:Double>
 
-            <!-- DragMoveLayerExpander + SettingsExpander. ⚠️ Must exist here too: the controls read them by key, and a key
+            <!-- DragMoveLayerExpander + SettingsExpander. Important: Must exist here too: the controls read them by key, and a key
                  missing from the active theme dictionary is a XAML parse failure, not a fallback. -->
             <SolidColorBrush x:Key="SectionHeaderBackground" Color="{ThemeResource SystemColorButtonFaceColor}"/>
             <SolidColorBrush x:Key="SectionHeaderPointerOverBackground" Color="{ThemeResource SystemColorHighlightColor}"/>
@@ -214,9 +214,9 @@
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 
-    <!-- ══════════════════════════════ THE TYPE SCALE (2026-11-17, canvas artboards 12–13) ══════════════════════════════
-         EIGHT text roles, and NOTHING else: no text in XAML types a bare FontSize (TypeScaleTests fails on one — icons are
-         exempt, they aren't text). Built on WinUI's Fluent ramp (Caption 12 · Body 14 · Subtitle 20 · Title 28) plus Anvil's
+    <!-- ============================== THE TYPE SCALE (2026-11-17, canvas artboards 12-13) ==============================
+         EIGHT text roles, and NOTHING else: no text in XAML types a bare FontSize (TypeScaleTests fails on one - icons are
+         exempt, they aren't text). Built on WinUI's Fluent ramp (Caption 12, Body 14, Subtitle 20, Title 28) plus Anvil's
          own steps. Retune a role HERE and every text of that role follows.
 
            Display      40 / 48   SemiBold, tabular   the clocks, big live numbers
@@ -224,12 +224,12 @@
            Title        28 / 34   SemiBold            plate titles, temporal pane titles, big totals
            Subtitle     20 / 26   SemiBold            window band titles + values, discussion heads, setup steps
            Body large   16 / 22   (Strong: SemiBold)  rail names, page descriptions, About text, key readouts
-           Body         14 / 20   (Strong: SemiBold)  THE DEFAULT — labels, controls, rows, buttons, menus
+           Body         14 / 20   (Strong: SemiBold)  THE DEFAULT - labels, controls, rows, buttons, menus
            Caption      12 / 16                       hints, row defaults, secondary lines, timestamps, legends
            Overline     12 / 16   CAPS, tracking 80   every caps label: column heads, field labels, ABOUT, DEFAULT
 
-         Use: a plain TextBlock takes the role's STYLE (BodyTextStyle …). Anything else — a control, a Run, a TextBlock that
-         already wears another style, a Setter in another style — takes the role's SIZE (and LINE HEIGHT where it sets one):
+         Use: a plain TextBlock takes the role's STYLE (BodyTextStyle ...). Anything else - a control, a Run, a TextBlock that
+         already wears another style, a Setter in another style - takes the role's SIZE (and LINE HEIGHT where it sets one):
          FontSize="{StaticResource BodyFontSize}". Weight stays the element's own. -->
     <x:Double x:Key="DisplayFontSize">40</x:Double>
     <x:Double x:Key="DisplayLineHeight">48</x:Double>
@@ -294,9 +294,9 @@
         <Setter Property="CharacterSpacing" Value="{StaticResource OverlineCharacterSpacing}"/>
     </Style>
 
-    <!-- ⚠️ THE SHADOW GRADIENTS ARE LITERAL BLACK, NOT THEME BRUSHES, and that is deliberate: a shadow is the absence
+    <!-- Important: THE SHADOW GRADIENTS ARE LITERAL BLACK, NOT THEME BRUSHES, and that is deliberate: a shadow is the absence
          of light in any theme (the same rule the map theme sheets state for the map page's drop shadows). Only their
-         STRENGTH is themed, through OverlayBarShadowOpacity on each element — one number per theme instead of eight
+         STRENGTH is themed, through OverlayBarShadowOpacity on each element - one number per theme instead of eight
          gradients. Three stops, not two: a linear ramp reads as a grey band with an edge on it, and the whole point is
          that this edge has none. Shared by Primitives/OverlayBar (every bar and notch) and
          TemporalPanes/TemporalPaneActivityExpander (moved here from OverlayBar, 2026-10-17). -->
@@ -321,7 +321,7 @@
         <GradientStop Color="#00000000" Offset="1"/>
     </LinearGradientBrush>
 
-    <!-- DENSE SHADE (2026-10-19): a DENSER ShadowFadeUp — it gets dark fast (90% black HALF way in) and lands SOLID
+    <!-- DENSE SHADE (2026-10-19): a DENSER ShadowFadeUp - it gets dark fast (90% black HALF way in) and lands SOLID
          black at the edge, so text or map sliding under it can't be read. 36 deep wherever it's used (literal in each host):
          a pull tab rises 26 (its 28 less the 2 px lap), so the fade starts 10 above the tab and the tab stands in its
          dark part. Strength themed through OverlayBarShadowOpacity like the rest. Used by the bottom chrome's
@@ -333,7 +333,7 @@
         <GradientStop Color="#FF000000" Offset="1"/>
     </LinearGradientBrush>
 
-    <!-- SETTINGS → STORAGE kind colours (DATA, never themed): one per StorageKind, shared by the usage bar's segments +
+    <!-- SETTINGS -> STORAGE kind colours (DATA, never themed): one per StorageKind, shared by the usage bar's segments +
          legend and the data table's swatches (Controls/StorageManagers). Same hue order as the bar. -->
     <SolidColorBrush x:Key="StorageRadarVolumesBrush" Color="#FF4C9BE8"/>
     <SolidColorBrush x:Key="StorageRadarDiagnosticsBrush" Color="#FFE8954C"/>
@@ -348,8 +348,8 @@
     <Thickness x:Key="TemporalListEndClearance">0,0,0,44</Thickness>
 
     <!-- TABULAR DIGITS for any readout whose numbers change while you watch (counts, clocks, countdowns, %): every digit
-         the same width, so a line doesn't wobble as it ticks. Tabular digits fix DIGIT width only — a line that changes
-         its CHARACTER count ("9:59" → "10:00", a time → "Checking") still needs a reserved width. Not for wrapped prose. -->
+         the same width, so a line doesn't wobble as it ticks. Tabular digits fix DIGIT width only - a line that changes
+         its CHARACTER count ("9:59" -> "10:00", a time -> "Checking") still needs a reserved width. Not for wrapped prose. -->
     <Style x:Key="TabularNumberTextStyle" TargetType="TextBlock">
         <Setter Property="Typography.NumeralAlignment" Value="Tabular"/>
     </Style>
@@ -371,18 +371,18 @@
         <Setter Property="Foreground" Value="{ThemeResource SettingsDefaultValueForegroundBrush}"/>
     </Style>
     <!-- THE ROWS every console holds (docs/ui-patterns.md "The row"): a StackPanel of Primitives/SettingsConsoleRow, each
-         Label · Control · Hint (*) · Default on these widths (the row's own grid uses them; so does the Storage table's
+         Label, Control, Hint (*), Default on these widths (the row's own grid uses them; so does the Storage table's
          DEFAULT column):
            <StackPanel Style="{StaticResource SettingsConsoleRowsStyle}">
-             <prim:SettingsConsoleRow Label="Clock" AboutKey="units.clock" Default="…"> the control </prim:SettingsConsoleRow>
-             <Border Height="{StaticResource SettingsGroupBreakSpace}"/>      ← a GROUP BREAK inside a console
+             <prim:SettingsConsoleRow Label="Clock" AboutKey="units.clock" Default="..."> the control </prim:SettingsConsoleRow>
+             <Border Height="{StaticResource SettingsGroupBreakSpace}"/>      <- a GROUP BREAK inside a console
          A CHECKBOX sits in the Control column with its Label cell empty (Option A, the user's call 2026-11-17). -->
     <GridLength x:Key="SettingsLabelColumnWidth">96</GridLength>
     <GridLength x:Key="SettingsControlColumnWidth">420</GridLength>
     <GridLength x:Key="SettingsDefaultColumnWidth">150</GridLength>
     <!-- The plate's DEFAULT WELL: the column + 8 each side (a row's bleed), so it lines up with the row lifts. Keep = column + 16. -->
     <x:Double x:Key="SettingsDefaultWellWidth">166</x:Double>
-    <!-- Settings → About: every key at a plate's right edge (Copy details, Open, Read it) shares this width, so they stand
+    <!-- Settings -> About: every key at a plate's right edge (Copy details, Open, Read it) shares this width, so they stand
          in one column (canvas artboard 27, 2026-11-18). -->
     <x:Double x:Key="AboutKeyWidth">112</x:Double>
     <x:Double x:Key="SettingsGroupBreakSpace">12</x:Double>
@@ -390,21 +390,21 @@
         <Setter Property="Spacing" Value="2"/>
     </Style>
     <!-- A row's NAME (the Label column). -->
-    <!-- Label + Default WRAP (large-text audit §2, 2026-11-17): at a big Windows text size a long label ("Coordinates") or
-         default no longer clips in its fixed column — it takes a second line and the row (MinHeight 40) grows. Hints stay
+    <!-- Label + Default WRAP (large-text audit section 2, 2026-11-17): at a big Windows text size a long label ("Coordinates") or
+         default no longer clips in its fixed column - it takes a second line and the row (MinHeight 40) grows. Hints stay
          ONE line and trim, on purpose. -->
     <Style x:Key="SettingsConsoleLabelTextStyle" TargetType="TextBlock">
         <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
     <!-- CAUTION RESET: the amber key of a reset (Primitives/CautionResetButton wears it; so does Dialogs/ConfirmResetDialog's
-         Reset). Its OWN template, so every state stays in the amber family — the stock template's hover/pressed fell back to
+         Reset). Its OWN template, so every state stays in the amber family - the stock template's hover/pressed fell back to
          grey and white, which didn't go with the resting look:
-           rest     amber text · dark amber face · amber edge
+           rest     amber text, dark amber face, amber edge
            hover    each a step BRIGHTER        (SettingsCaution*PointerOverBrush)
            pressed  each a step DARKER          (SettingsCaution*PressedBrush)
            disabled stock disabled text + edge on the plain control face
-         ⚠️ The Width/Height are the HOST's (a page's Reset all stretches; the dialog's key is the dialog's). -->
+         Important: The Width/Height are the HOST's (a page's Reset all stretches; the dialog's key is the dialog's). -->
     <Style x:Key="CautionResetButtonStyle" TargetType="Button">
         <Setter Property="Foreground" Value="{ThemeResource SettingsCautionForegroundBrush}"/>
         <Setter Property="Background" Value="{ThemeResource SettingsCautionBackgroundBrush}"/>
@@ -468,90 +468,85 @@
         </Setter>
     </Style>
 
-    <!-- ══════════════════════════════ 2. SIZES ══════════════════════════════
+    <!-- ============================== 2. SIZES ==============================
          How big a key in the bottom bar is. THREE numbers, and they are here for exactly one reason:
          TWO clusters have to agree on them. The temporal keys sit at the bar's left edge and the
-         Atlas / Settings keys sit at its right edge, side by side in one strip — a local copy in
+         Atlas / Settings keys sit at its right edge, side by side in one strip - a local copy in
          either would let the two halves of one bar drift apart the first time either was tuned.
 
-         ⚠️ THESE ARE THE ONLY SIZES THAT ARE SHARED. Anything used by ONE key belongs to that key,
+         Important: THESE ARE THE ONLY SIZES THAT ARE SHARED. Anything used by ONE key belongs to that key,
          not here. Same rule as the styles below: more than one
          consumer, or it doesn't earn a place in this file.
 
-         ⚠️ HISTORY — THERE USED TO BE A WHOLE CLASS FOR THIS (Anvil.App/Layout/BarKeyMetrics), and
+         Important: HISTORY - THERE USED TO BE A WHOLE CLASS FOR THIS (Anvil.App/Layout/BarKeyMetrics), and
          it is GONE. It existed to COMPUTE: the bar's height was set by the per-pane product chips,
          which grew it in quad layout, so every key measured the row it was given and mirrored that
          onto its Width, with ratios and floors and a name-font probe on top. The chips moved to the
          pane notches, the bar's height stopped moving, and all that machinery was left reacting to
-         nothing — while leaving the keys at whatever size the radar console implied rather than a
+         nothing - while leaving the keys at whatever size the radar console implied rather than a
          size anyone chose. The keys declare a size now and the bar's Auto row sizes to THEM, so
          there is nothing to compute and no code to hold it: three numbers, applied by Setters and by
          XAML, and no code-behind sizing anywhere in the bar. Don't re-introduce the measuring.
 
-         ⚠️ ONE THING WAS LOST WITH IT, knowingly: the name font size used to be MEASURED against the
+         Important: ONE THING WAS LOST WITH IT, knowingly: the name font size used to be MEASURED against the
          longest label so a rename could never overflow its key. It is a chosen constant now
          (BarKeyNameSize). The labels are fixed strings and an overflow is visible the moment it
          happens, so the probe was paying for a problem nobody had. If a long name ever does land,
-         the fix is this number — not a return to measuring. -->
+         the fix is this number - not a return to measuring. -->
 
     <!-- The square every bar key is built on. THE knob: change this and both clusters follow. -->
     <x:Double x:Key="BarKeySide">72</x:Double>
 
-    <!-- The glyph in a key that also carries a NAME — small, because the name takes the rest of the
+    <!-- The glyph in a key that also carries a NAME - small, because the name takes the rest of the
          square. Roughly 0.30 of the side; a solo glyph would want more, but no key is solo now. -->
     <x:Double x:Key="BarKeyGlyphSize">21</x:Double>
 
     <!-- The name under the glyph. One size for every key in the bar, so the two clusters read as one
-         set rather than as keys with their own type sizes. ⚠️ Sized to fit the LONGEST name in the
-         bar ("PastCast" / "ForeCast" / "Settings") inside BarKeySide less its padding — check it
+         set rather than as keys with their own type sizes. Important: Sized to fit the LONGEST name in the
+         bar ("PastCast" / "ForeCast" / "Settings") inside BarKeySide less its padding - check it
          against this if you rename a key. -->
     <x:Double x:Key="BarKeyNameSize">13</x:Double>
 
-    <!-- (The temporal keys' SIDE CAR sizes — BarSideCarWidth / BarSideCarMarkHeight — are gone with the split key,
+    <!-- (The temporal keys' SIDE CAR sizes - BarSideCarWidth / BarSideCarMarkHeight - are gone with the split key,
          2026-10-29: the temporal keys are plain BarKeyToggleStyle squares now.) -->
 
-    <!-- ══════════════════════════════ 3. STYLES ══════════════════════════════ -->
+    <!-- ============================== 3. STYLES ============================== -->
 
-    <!-- ───────────────────── ButtonBase — the shared bar-chrome look ─────────────────────
+    <!-- ButtonBase: the shared bar-chrome look.
 
-         BarChromeButtonStyle — ONE definition of what an interactive key in the bottom bar looks
-         like, in every state. It carries the TEMPLATE and nothing that has a size:
+         BarChromeButtonStyle - ONE definition of what an interactive key in the bottom bar looks
+         like, in every state. It carries the TEMPLATE and nothing that has a size.
+         States: OFF = hairline border; HOVER = hover fill, hairline; ON (checked) = elevated surface, ACCENT border;
+         ON + HOVER = a step brighter, ACCENT border.
 
-           OFF            HOVER           ON (checked)     ON + HOVER
-          ┌────────┐     ┌────────┐      ┏━━━━━━━━┓       ┏━━━━━━━━┓     ━━ = accent border
-          │   ↺    │     │▒▒ ↺ ▒▒▒│      ┃▓▓ ↺ ▓▓▓┃       ┃██ ↺ ███┃     ▒  = hover fill
-          │PastCast│     │▒PastCast│     ┃▓PastCast┃      ┃█PastCast┃    ▓  = elevated surface
-          └────────┘     └────────┘      ┗━━━━━━━━┛       ┗━━━━━━━━┛
-           hairline       hairline        ACCENT           ACCENT
-
-         ⚠️ ON is carried by the BORDER, not by flooding the face with the accent color. The default
+         Important: ON is carried by the BORDER, not by flooding the face with the accent color. The default
          ToggleButton does the latter: checked = an accent-filled block. A row of those at this size is
          a wall of accent in the bar, it fights the map behind it, and it leaves the glyph and label
          sitting on a saturated ground. Here the border takes the accent and the face only steps up one
          surface level, so "which of these is on" still reads at a glance without the bar shouting.
 
-         ⚠️ IT TARGETS ButtonBase, AND IT IS A BASE ONLY — never applied directly. Two roles derive from
+         Important: IT TARGETS ButtonBase, AND IT IS A BASE ONLY; never applied directly. Two roles derive from
          it, and they differ only by CONTROL TYPE, not by look: BarKeyToggleStyle for the seven latching
          keys and BarIconButtonStyle for the one that acts. Both are empty derivations, which is the
-         point — every key in the bar is the same square holding a mark over a name.
+         point: every key in the bar is the same square holding a mark over a name.
 
-         ⚠️ THE SQUARE IS SET HERE, and that is a REVERSAL. Every bar key is BarKeySide on both sides,
+         Important: THE SQUARE IS SET HERE, and that is a REVERSAL. Every bar key is BarKeySide on both sides,
          applied by the two Setters below, and the bar's Auto content row sizes to the keys. It used to
-         be the other way round — the key stretched to the row and each cluster's code-behind measured
-         that height and mirrored it onto Width — because the per-pane product chips lived in the bar
-         and changed its height. They don't any more. See the ⚠️ history in section 2.
-         ⚠️ A key that needs a different WIDTH overrides it locally (the pane key, whose mark is a wide
+         be the other way round (the key stretched to the row and each cluster's code-behind measured
+         that height and mirrored it onto Width) because the per-pane product chips lived in the bar
+         and changed its height. They don't any more. See the history note in section 2.
+         Important: a key that needs a different WIDTH overrides it locally (the pane key, whose mark is a wide
          picture of the map band). Nothing should override the HEIGHT: one row of keys, one height.
 
          WHY A ControlTemplate (this file's default is: don't). The checked look is applied by the
-         default template's own visual states, so a Style full of Setters cannot reach it — a Setter
+         default template's own visual states, so a Style full of Setters cannot reach it: a Setter
          loses to a VisualState every time. The alternatives were overriding the ToggleButton* theme
          brushes app-wide, which would repaint every other toggle in the app, or repeating this look per
          control. A minimal template shared by every bar key is the contained option, and it is the same
          move OverlayBarTabStyle makes for the pull-tab.
 
-         ⚠️ The border lives on its OWN backdrop Border, a SIBLING of the content rather than its
-         parent. That is what lets the checked state thicken the stroke 1px → 2px without nudging the
+         Important: the border lives on its OWN backdrop Border, a SIBLING of the content rather than its
+         parent. That is what lets the checked state thicken the stroke 1px to 2px without nudging the
          content half a pixel as it lights up. Same trick as ProductComboBox.
 
          The Checked* states never fire on a plain Button (nothing calls GoToState for them), so this
@@ -637,7 +632,7 @@
                         </VisualStateManager.VisualStateGroups>
 
                         <!-- Backdrop pane: carries the fill AND the stroke, and holds no content, so the
-                             checked state's thicker border costs no layout (see the ⚠️ above). -->
+                             checked state's thicker border costs no layout (see the Important: above). -->
                         <Border x:Name="Surface"
                                 Background="Transparent"
                                 BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
@@ -657,11 +652,11 @@
         </Setter>
     </Style>
 
-    <!-- ───────────────────────────── Button ───────────────────────────── -->
+    <!-- ============================= Button ============================= -->
 
     <!-- Square transport button base: no min-size padding, centered glyph, rounded. Applied by the radar
          transport (prev / play-stop / next).
-         ⚠️ Deliberately NOT on BarChromeButtonStyle yet — the transport was left on the stock look when
+         Important: Deliberately NOT on BarChromeButtonStyle yet - the transport was left on the stock look when
          the rest of the bar chrome moved over, so it is the one cluster still speaking the old language.
          Rebasing it is a one-line change (BasedOn) when that is wanted. -->
     <Style x:Key="TransportButtonStyle" TargetType="Button">
@@ -673,39 +668,39 @@
         <Setter Property="VerticalContentAlignment" Value="Center"/>
     </Style>
 
-    <!-- A bar key that ACTS rather than latching — today just the pane-layout key, which cycles
-         Single → Two across → Quad and reports its state through its icon, not through being lit.
+    <!-- A bar key that ACTS rather than latching - today just the pane-layout key, which cycles
+         Single -> Two across -> Quad and reports its state through its icon, not through being lit.
          Same square and same rest/hover/pressed look as every other key; it simply never reaches the
          Checked states, which is why a Button is the honest control for it. -->
     <Style x:Key="BarIconButtonStyle" TargetType="Button" BasedOn="{StaticResource BarChromeButtonStyle}"/>
 
-    <!-- ───────────────────────────── ToggleButton ───────────────────────────── -->
+    <!-- ============================= ToggleButton ============================= -->
 
     <!-- EVERY latching bar-style key (the bar's own temporal / Atlas / Settings keys moved to the top menu bar,
          2026-11-03; the style still serves the other square keys).
          Its content is a glyph over a NAME, both sized by the hosting control's code-behind via
-         Layout/BarKeyMetrics — so there is nothing to add here beyond the base. The style exists to name
+         Layout/BarKeyMetrics - so there is nothing to add here beyond the base. The style exists to name
          the role and to keep one reference for both clusters if they ever need to diverge again.
 
-         ⚠️ It must NOT set the icon FontFamily. There used to be a second style, BarIconToggleStyle,
+         Important: It must NOT set the icon FontFamily. There used to be a second style, BarIconToggleStyle,
          that did exactly that for the then-glyph-only right cluster; naming those keys made it actively
          harmful, because a FontFamily on the BUTTON renders the name in the icon font too (the name comes
          out as boxes). The glyph now carries its own font on the FontIcon, where it belongs, and the two
          styles collapsed into this one. Don't re-add a font setter here. -->
     <Style x:Key="BarKeyToggleStyle" TargetType="ToggleButton" BasedOn="{StaticResource BarChromeButtonStyle}"/>
 
-    <!-- EVERY PULL-TAB IN THE APP — the bottom bar's and all four pane notches'. Sized rather than
+    <!-- EVERY PULL-TAB IN THE APP - the bottom bar's and all four pane notches'. Sized rather than
          content-sized, and it has to be, for two reasons. (1) MapControlsStrip cuts a NOTCH that traces
          the BAR's tab, offset a uniform 6px on every side, so the tab's width, height and corner radius
          are the strip's geometry too; a content-sized tab would make that trace approximate. (2) The
          label flips "Hide"/"Show", which would resize a content-sized tab under the notch every time you
          clicked it.
-         ⚠️ These used to apply ONLY to the bottom bar, the four notches being chevron-only islands left at
-         their content's size — which made the notch tab about a THIRD the bar tab's width and a few px
+         Important: These used to apply ONLY to the bottom bar, the four notches being chevron-only islands left at
+         their content's size - which made the notch tab about a THIRD the bar tab's width and a few px
          shorter, at the same 7px radius, so it read as a different tab. The notches are labelled now and
          take these numbers with everything else. OverlayBarTab's EdgeStates / LabelStates are the only place
          they are read.
-         ⚠️ So a change here now moves FIVE tabs and the strip's notch together — which is the point, but
+         Important: So a change here now moves FIVE tabs and the strip's notch together - which is the point, but
          check the quad layout: at 96 the tab is wider than a narrow notch island would be, and a tab wider
          than its island overhangs it. Change the tab's PADDING without changing these and the glyph
          crops. -->
@@ -715,14 +710,14 @@
     <CornerRadius x:Key="OverlayBarTabCornersBottomEdge">7,7,0,0</CornerRadius>
     <CornerRadius x:Key="OverlayBarTabCornersTopEdge">0,0,7,7</CornerRadius>
 
-    <!-- ───────────────────────────── A panel SECTION ─────────────────────────────
+    <!-- ============================= A panel SECTION =============================
          A temporal-pane section is a TemporalPanes/DragMoveLayerExpanders/DragMoveLayerExpander, a Settings-tab section a SettingsExpander
-         (together they REPLACED the WinUI Expander and its four-sided height pinning — see their headers).
-         ⚠️ ONE HEADER HEIGHT FOR THE WHOLE APP, and this is the only place it is set. 28, not the old 24:
+         (together they REPLACED the WinUI Expander and its four-sided height pinning - see their headers).
+         Important: ONE HEADER HEIGHT FOR THE WHOLE APP, and this is the only place it is set. 28, not the old 24:
          a layer section's header carries an opacity slider, whose 18 px thumb needs the room. -->
     <x:Double x:Key="SectionHeaderHeight">28</x:Double>
 
-    <!-- ───────────────────────────── Slider — a layer's OPACITY slider ─────────────────────────────
+    <!-- ============================= Slider - a layer's OPACITY slider =============================
          Every layer header's slider (DragMoveLayerExpander), a minimized pane key's opacity row
          (TemporalPaneKeyColumnKey) and the outlook legend's hatching slider. The stock Slider's look, cut down to
          what these use: HORIZONTAL ONLY, no tick bars, no header, and 18 px tall so its thumb centres in a 28 px
@@ -730,7 +725,7 @@
          WHY ITS OWN TEMPLATE (startup freeze hunt, 2026-12-03): the stock template also builds a vertical slider and
          six tick bars that never show, and binds each track's corners through a converter, eight bindings per
          slider. A launch builds about twenty of these, one per layer header.
-         ⚠️ The part names (HorizontalTemplate, HorizontalTrackRect, HorizontalDecreaseRect, HorizontalThumb) are
+         Important: The part names (HorizontalTemplate, HorizontalTrackRect, HorizontalDecreaseRect, HorizontalThumb) are
          what Slider's own code looks for. Keep them. The parts left out are optional; Slider skips them. -->
     <Style x:Key="LayerOpacitySliderStyle" TargetType="Slider" BasedOn="{StaticResource DefaultSliderStyle}">
         <Setter Property="Template">
@@ -882,13 +877,13 @@
         </Setter>
     </Style>
 
-    <!-- ───────────────────────────── CheckBox — EVERY CheckBox in the app (implicit) ─────────────────────────────
+    <!-- ============================= CheckBox - EVERY CheckBox in the app (implicit) =============================
          The stock CheckBox's look and colours, state for state (the same theme brushes), with ONE change: the tick
          is a plain font glyph, not the stock AnimatedIcon.
          WHY (pane-build hunt, 2026-12-04): the stock tick is a Lottie animation (AnimatedAcceptVisualSource) that
          builds its own composition tree in every box, and its square's corners bind through two converters. Every
          layer header carries a box, so a pane builds ten or more. What is lost: the tick drawing itself in.
-         ⚠️ Every state sets its brushes with Setters, so leaving a state falls back to the UNCHECKED brushes set on
+         Important: Every state sets its brushes with Setters, so leaving a state falls back to the UNCHECKED brushes set on
          the elements. Glyphs are the stock ones: E73E checked, E9AE indeterminate. -->
     <Style TargetType="CheckBox" BasedOn="{StaticResource DefaultCheckBoxStyle}">
         <Setter Property="Template">
@@ -1055,12 +1050,12 @@
         </Setter>
     </Style>
 
-    <!-- ───────────────────────────── ComboBox — EVERY ComboBox in the app (implicit) ─────────────────────────────
+    <!-- ============================= ComboBox - EVERY ComboBox in the app (implicit) =============================
          The stock template, copied, with ONE change: the drop-down chevron is a plain font glyph (E70D, the stock
          fallback), not the stock AnimatedIcon (a Lottie animation with its own composition tree per box).
          WHY (pane-build hunt, 2026-12-04): ForeCast's outlook section holds three of these and took ~100 ms to lay
          out the first time. What is lost: the chevron's little nudge on hover and press.
-         ⚠️ Every part name (Popup, PopupBorder, ScrollViewer, ContentPresenter, EditableText, DropDownOverlay,
+         Important: Every part name (Popup, PopupBorder, ScrollViewer, ContentPresenter, EditableText, DropDownOverlay,
          DropDownGlyph, HeaderContentPresenter, DescriptionPresenter, Background, HighlightBackground, Pill) is
          looked for by ComboBox's own code. Keep them. -->
     <Style TargetType="ComboBox" BasedOn="{StaticResource DefaultComboBoxStyle}">
@@ -1273,7 +1268,7 @@
         </Setter>
     </Style>
 
-    <!-- The FIXED block at the top of the PastCast (Timeframe) and NowCast (clock + warning tiles) windows —
+    <!-- The FIXED block at the top of the PastCast (Timeframe) and NowCast (clock + warning tiles) windows -
          one MinHeight so the two read as the same band. PastCast's pickers set its natural height; this is
          tuned to it. If the two differ on screen, change THIS value (NowCast's tiles absorb the slack). -->
     <x:Double x:Key="TemporalHeaderMinHeight">264</x:Double>
@@ -1285,19 +1280,19 @@
          gutter. Narrower and the header's slider is cut off. -->
     <x:Double x:Key="TemporalPaneWidth">388</x:Double>
 
-    <!-- The TIME STRIP's height (MainWindow.RadarStrip — the bottom of the rail's L). MainWindow.LayoutRadarStrip reads the
+    <!-- The TIME STRIP's height (MainWindow.RadarStrip - the bottom of the rail's L). MainWindow.LayoutRadarStrip reads the
          declared strip's Height for the rail's and the panes' bottom margins, so this is the one value. -->
     <x:Double x:Key="RadarStripHeight">40</x:Double>
 
-    <!-- ───────────────────────────── TextBlock — settings-body labels ─────────────────────────────
+    <!-- ============================= TextBlock - settings-body labels =============================
 
          The inline FIELD label ("State", "Spacing (mi)") inside a panel body. Shared because every Settings
-         tab and every temporal pane uses it — it was copied into the local Resources of all three windows
+         tab and every temporal pane uses it - it was copied into the local Resources of all three windows
          the tabs replaced, and the copies had already begun to drift.
 
-         ⚠️ THE SECTION HEADING RANK IS NOT A STYLE, AND IS NOT A CONTROL ANY MORE EITHER. It was
+         Important: THE SECTION HEADING RANK IS NOT A STYLE, AND IS NOT A CONTROL ANY MORE EITHER. It was
          SettingsSectionLabelStyle here, then Controls/Primitives/SectionHeading (a title + a hairline to
-         the panel's edge); both are DELETED. A section title is the Header of one of those two expanders now — see
+         the panel's edge); both are DELETED. A section title is the Header of one of those two expanders now - see
          SectionHeaderHeight above. -->
     <Style x:Key="SettingsFieldLabelStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}"/>
@@ -1305,31 +1300,27 @@
         <Setter Property="Foreground" Value="{ThemeResource TextFillColorTertiaryBrush}"/>
     </Style>
 
-    <!-- One tab in Controls/Primitives/TabStrip — the LEFT NAV RAIL of the Settings window AND the Anvil Atlas
+    <!-- One tab in Controls/Primitives/TabStrip - the LEFT NAV RAIL of the Settings window AND the Anvil Atlas
          (2026-11-11, the user's call: one look in both; it replaced Settings' top/side switch and the Atlas's
          seated top tabs). The rail sits on the RAISED tier, so hover is the RAISED hover.
+         States: OFF = plain; HOVER = raised hover fill; SELECTED = elevated face + the accent bar (the item template's);
+         SELECTED + HOVER = a step brighter face + the accent bar.
 
-           OFF                 HOVER               SELECTED              SELECTED + HOVER
-          ┌────────────────┐  ┌────────────────┐  ┌────────────────┐    ┌────────────────┐   ▒ = raised hover
-          │  ⛰  Map        │  │▒ ⛰  Map ▒▒▒▒▒▒▒│  │▌▓ ⛰  Map ▓▓▓▓▓▓│    │▌█ ⛰  Map ██████│   ▓ = elevated face
-          └────────────────┘  └────────────────┘  └────────────────┘    └────────────────┘   ▌ = accent bar
-                                                                                               (the item template's)
-
-         ⚠️ IT IS NOT BasedOn THE BAR-KEY CHAIN, and that is deliberate. A bar key is a bordered SQUARE
+         Important: IT IS NOT BasedOn THE BAR-KEY CHAIN, and that is deliberate. A bar key is a bordered SQUARE
          sized off the bar's height; a tab is content-width with no box at all, so a rail of them reads as
-         one strip instead of a row of loose keys. What the two share is the vocabulary — a mark over a
+         one strip instead of a row of loose keys. What the two share is the vocabulary (a mark over a
          name, hover/elevated faces from the same OverlayBarSurface* family, accent reserved for "this one
-         is on" — not a template. Deriving would mean unsetting the border, the square and the stretch.
+         is on"), not a template. Deriving would mean unsetting the border, the square and the stretch.
 
-         ⚠️ NO indicator lives here. The accent bar is drawn by the item template (it only shows on the
+         Important: NO indicator lives here. The accent bar is drawn by the item template (it only shows on the
          selected row). This style owns the face and the text; the template owns the mark.
 
-         ⚠️ It carries a ControlTemplate for the same reason BarChromeButtonStyle does: "selected" is
+         Important: it carries a ControlTemplate for the same reason BarChromeButtonStyle does: "selected" is
          applied by the default ToggleButton template's visual states, which a Setter cannot beat, and the
          default look is an accent-FILLED block.
 
-         ⚠️ HOUSE-RULE EXCEPTION: this file's rule is that a style earns its place here by having more than
-         one consumer, and today TabStrip is the only one. It lives here anyway, by decision — the tab look
+         Important: HOUSE-RULE EXCEPTION: this file's rule is that a style earns its place here by having more than
+         one consumer, and today TabStrip is the only one. It lives here anyway, by decision: the tab look
          is exactly the kind of thing that gets hand-tuned, and it wants to sit beside the bar-key chain it
          is deliberately unlike, so the two can be compared and kept in the same voice. -->
     <Style x:Key="NavRailTabStyle" TargetType="ToggleButton">
@@ -1421,7 +1412,7 @@
     </Style>
 
     <!-- NavRailTabStyle's twin for a TabStrip with JoinsBody (the Settings window, 2026-11-17): identical but SELECTED draws
-         NO face — the host's body outline (PlateOutline's JOIN) reaches out round the row in the page's own ground, and
+         NO face - the host's body outline (PlateOutline's JOIN) reaches out round the row in the page's own ground, and
          that IS the face. Selected = primary text only; hover / press lift only an UNSELECTED row (a lift on the join
          would cover the page's ground). Kept beside its twin so a change to one is seen against the other. -->
     <Style x:Key="NavRailJoinedTabStyle" TargetType="ToggleButton">
@@ -1498,7 +1489,7 @@
         </Setter>
     </Style>
 
-    <!-- The Anvil Atlas's small-caps field label + value (both tabs — shared, which is why they live here). -->
+    <!-- The Anvil Atlas's small-caps field label + value (both tabs - shared, which is why they live here). -->
     <Style x:Key="AtlasFieldLabelStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="{StaticResource OverlineFontSize}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
@@ -1511,16 +1502,16 @@
         <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
     </Style>
 
-    <!-- The Anvil Atlas's list rows (Radar sites AND Past events — shared, which is why it lives here).
-         ROWS ARE KEYS — each item is a small card in the map key's vocabulary: TRANSPARENT at
-         rest with NO stroke (only its square and bar show — filled, outlined cards read crowded),
+    <!-- The Anvil Atlas's list rows (Radar sites AND Past events - shared, which is why it lives here).
+         ROWS ARE KEYS - each item is a small card in the map key's vocabulary: TRANSPARENT at
+         rest with NO stroke (only its square and bar show - filled, outlined cards read crowded),
          LIFTED on hover (raised fill + 1 px rise), and a PERMANENT selected state.
-         ⚠️ The container is RETEMPLATED (no ListViewItemPresenter): the stock selection
-         wash + accent pill would fight the card. SELECTED is deliberately QUIET — the
+         Important: The container is RETEMPLATED (no ListViewItemPresenter): the stock selection
+         wash + accent pill would fight the card. SELECTED is deliberately QUIET - the
          elevated surface with a thin accent stroke (the bar's "lit" vocabulary), NOT the
          map key's bright inverted face, which reads as a flashlight in a list.
-         ⚠️ A Border doesn't clip its children to its corners, so the status bar and the
-         network bar carry their own inner radii (5 = card 6 − its 1 px stroke). -->
+         Important: A Border doesn't clip its children to its corners, so the status bar and the
+         network bar carry their own inner radii (5 = card 6 - its 1 px stroke). -->
     <Style x:Key="AtlasRowItemStyle" TargetType="ListViewItem">
         <Setter Property="Padding" Value="0"/>
         <Setter Property="Margin" Value="6,2"/>
@@ -1536,7 +1527,7 @@
                         </Grid.RenderTransform>
                         <VisualStateManager.VisualStateGroups>
                             <VisualStateGroup x:Name="CommonStates">
-                                <!-- RESTING: transparent centre, no stroke (the Card's own defaults) —
+                                <!-- RESTING: transparent centre, no stroke (the Card's own defaults) -
                                      only the status bar and the network bar read, so a long list
                                      stays light instead of a wall of filled cards. -->
                                 <VisualState x:Name="Normal"/>

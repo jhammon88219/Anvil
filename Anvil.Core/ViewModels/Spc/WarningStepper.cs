@@ -9,26 +9,26 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Anvil.ViewModels
 {
 	/// <summary>
-	/// ONE NowCast warning tile's map controls: the ‹ › arrows that step the map through that type's active
+	/// ONE NowCast warning tile's map controls: the < > arrows that step the map through that type's active
 	/// warnings one at a time, and the clickable STATE LINES under its count. Owned by
 	/// <see cref="WarningsViewModel"/> (one per tile); the fly itself is the delegate it is given.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ THE ARROW RULES (the user's, 2026-09-30 mockup):
-	/// • ORDER — worst first: tier 2 (Emergency / destructive), then 1 (PDS / considerable), then base; NEWEST
-	///   first within a tier. So the first › lands on what matters most.
-	/// • › (Forward) — the next in that order, WRAPPING after the last, so it is live whenever the type has any.
-	/// • ‹ (Back) — OFF until › has been used, then it retraces what you VISITED (a back stack, not "previous in
+	/// Important: THE ARROW RULES (the user's, 2026-09-30 mockup):
+	/// - ORDER - worst first: tier 2 (Emergency / destructive), then 1 (PDS / considerable), then base; NEWEST
+	///   first within a tier. So the first > lands on what matters most.
+	/// - > (Forward) - the next in that order, WRAPPING after the last, so it is live whenever the type has any.
+	/// - < (Back) - OFF until > has been used, then it retraces what you VISITED (a back stack, not "previous in
 	///   the list"). A visited warning that has since expired is skipped.
-	/// • A REFRESH re-sorts under you: if the warning you're on expires, › carries on from its SLOT (whatever
+	/// - A REFRESH re-sorts under you: if the warning you're on expires, > carries on from its SLOT (whatever
 	///   moved up into it), and the tile falls back to its threat tag until you step again.
-	/// • Each tile keeps its own stack; <see cref="Reset"/> (the tile's count, or NowCast turning off) clears it.
-	/// ⚠️ THE STATE LINES (the user's, 2026-09-30 mockup):
-	/// • A line per state, most first; a warning counts ONCE, in its first county's state
-	///   (<see cref="WarningTarget.StateName"/>), so the lines add up to the count. NO CAP — the tile grows.
-	/// • Clicking a line flies to ALL of that state's warnings at once (one frame, all flashing) and lights it.
-	///   It does NOT enter the ‹ stack and does NOT narrow the arrows: the next › carries on from where you were.
-	/// • The LIT line is the clicked state, else the state of the warning the arrows have you on.
+	/// - Each tile keeps its own stack; <see cref="Reset"/> (the tile's count, or NowCast turning off) clears it.
+	/// Important: THE STATE LINES (the user's, 2026-09-30 mockup):
+	/// - A line per state, most first; a warning counts ONCE, in its first county's state
+	///   (<see cref="WarningTarget.StateName"/>), so the lines add up to the count. NO CAP - the tile grows.
+	/// - Clicking a line flies to ALL of that state's warnings at once (one frame, all flashing) and lights it.
+	///   It does NOT enter the < stack and does NOT narrow the arrows: the next > carries on from where you were.
+	/// - The LIT line is the clicked state, else the state of the warning the arrows have you on.
 	/// </remarks>
 	public sealed class WarningStepper : ObservableObject
 	{
@@ -48,16 +48,16 @@ namespace Anvil.ViewModels
 			_fly = fly;
 		}
 
-		/// <summary>› is live whenever this type has any warning.</summary>
+		/// <summary>> is live whenever this type has any warning.</summary>
 		public bool CanForward => _ordered.Count > 0;
 
-		/// <summary>‹ is live once › has been used AND something visited is still active.</summary>
+		/// <summary>< is live once > has been used AND something visited is still active.</summary>
 		public bool CanBack => _back.Any(id => IndexOf(id) >= 0);
 
-		/// <summary>Whether the tile has you somewhere — on one warning, or on a clicked state (the tag line then says where).</summary>
+		/// <summary>Whether the tile has you somewhere - on one warning, or on a clicked state (the tag line then says where).</summary>
 		public bool IsActive => _focusedState is not null || Current is not null;
 
-		/// <summary>"2 of 3 · Cleveland, OK · PDS" on a warning, "All 3 in Oklahoma" on a state; empty otherwise.</summary>
+		/// <summary>"2 of 3, Cleveland, OK, PDS" on a warning, "All 3 in Oklahoma" on a state; empty otherwise.</summary>
 		public string PositionText
 		{
 			get
@@ -82,7 +82,7 @@ namespace Anvil.ViewModels
 		/// <summary>The tile's state lines, most warnings first, rebuilt on a refresh and when the lit line moves.</summary>
 		public IReadOnlyList<WarningStateLine> States => _states;
 
-		/// <summary>The latest active set (all types — this keeps its own phenom). Called on every refresh.</summary>
+		/// <summary>The latest active set (all types - this keeps its own phenom). Called on every refresh.</summary>
 		public void Update(IEnumerable<WarningTarget> all)
 		{
 			_ordered = Order(all.Where(t => t.Phenom == _phenom));
@@ -101,7 +101,7 @@ namespace Anvil.ViewModels
 				.OrderByDescending(s => s.Item2).ThenBy(s => s.Key, StringComparer.Ordinal)
 				.ToList();
 
-		/// <summary>›: the next warning (wrapping), remembering the one you leave for ‹.</summary>
+		/// <summary>>: the next warning (wrapping), remembering the one you leave for <.</summary>
 		public void Forward()
 		{
 			if (_ordered.Count == 0) { return; }
@@ -114,14 +114,14 @@ namespace Anvil.ViewModels
 			}
 			else
 			{
-				// Nothing visited yet → the first. The one you were on EXPIRED → its slot, which now holds the
+				// Nothing visited yet -> the first. The one you were on EXPIRED -> its slot, which now holds the
 				// warning that came after it.
 				next = _lastIndex < 0 ? 0 : _lastIndex % _ordered.Count;
 			}
 			Go(next);
 		}
 
-		/// <summary>‹: back to the last VISITED warning still active.</summary>
+		/// <summary><: back to the last VISITED warning still active.</summary>
 		public void Back()
 		{
 			while (_back.Count > 0)
@@ -135,7 +135,7 @@ namespace Anvil.ViewModels
 					return;
 				}
 			}
-			Raise(); // everything left was expired — ‹ goes dead
+			Raise(); // everything left was expired - < goes dead
 		}
 
 		/// <summary>A state line clicked: frame and flash every warning of this tile's type in <paramref name="state"/>.</summary>
@@ -179,7 +179,7 @@ namespace Anvil.ViewModels
 			return -1;
 		}
 
-		// The elevated tag in the tile's words — the same names WarningThreatCounts uses on the card.
+		// The elevated tag in the tile's words - the same names WarningThreatCounts uses on the card.
 		private static string TierTag(string phenom, int tier) => (phenom, tier) switch
 		{
 			("TO", 2) => "Emergency",

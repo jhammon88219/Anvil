@@ -17,16 +17,16 @@ namespace Anvil.Services
 		bool HasOfflineCatalog { get; }
 
 		/// <summary>Up to <paramref name="max"/> gazetteer matches for a partially-typed query, best first.
-		/// Accepts "Moore", "Moore, OK", "moore oklahoma". Synchronous and cheap — call it per keystroke.</summary>
+		/// Accepts "Moore", "Moore, OK", "moore oklahoma". Synchronous and cheap - call it per keystroke.</summary>
 		IReadOnlyList<PlaceResult> Suggest(string? query, int max = 8);
 
 		/// <summary>Asks the online geocoder (Nominatim / OpenStreetMap), US settlements only. Never throws for a
-		/// network failure — that is an empty list, logged.</summary>
-		/// <remarks>⚠️ SUBMIT ONLY, never per keystroke: Nominatim's usage policy forbids autocomplete and caps
+		/// network failure - that is an empty list, logged.</summary>
+		/// <remarks>Important: SUBMIT ONLY, never per keystroke: Nominatim's usage policy forbids autocomplete and caps
 		/// clients at one request a second. The service enforces the rate; the caller must keep it on Enter.</remarks>
 		Task<IReadOnlyList<PlaceResult>> SearchOnlineAsync(string? query, CancellationToken ct = default);
 
-		/// <summary>The bundled gazetteer's place nearest a point — offline, never the network. Null without a
+		/// <summary>The bundled gazetteer's place nearest a point - offline, never the network. Null without a
 		/// catalog. (Default null keeps test fakes compiling.)</summary>
 		PlaceResult? NearestPlace(double latitude, double longitude) => null;
 	}

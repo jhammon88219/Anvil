@@ -1,21 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- WindowCaptionKey — the MAIN window's minimize / maximize / close, at the RIGHT END OF THE TOP MENU BAR, where
+<!-- WindowCaptionKey - the MAIN window's minimize / maximize / close, at the RIGHT END OF THE TOP MENU BAR, where
      every Windows app has them (moved back up from the bottom bar's far right, the user's call 2026-11-01). The
      system caption buttons stay HIDDEN (MainWindow collapses the title bar's button strip): the top bar draws these.
 
-         ┌────┬────┬────┐   three 46-wide segments in a row, as tall as the bar (they stretch to it), NO FRAME AND
-         │ –  │ □  │ ✕  │   NO SEAMS: only hover/press paints a segment's surface. CLOSE LAST, in the window's
-         └────┴────┴────┘   top-right corner (the Windows convention). Square corners — the bar runs to the edge.
-                            maximize ⇄ restore: glyph + tooltip follow IsMaximized.
-                            close is NEUTRAL at rest like its neighbours; full Windows red only on hover/press
+     Three 46-wide segments in a row, as tall as the bar (they stretch to it), NO FRAME AND NO SEAMS: only hover/press
+     paints a segment's surface. CLOSE LAST, in the window's top-right corner (the Windows convention). Square corners:
+     the bar runs to the edge. Maximize/restore: glyph + tooltip follow IsMaximized. Close is NEUTRAL at rest like its
+     neighbours; full Windows red only on hover/press.
 
-     ⚠️ ONLY THE BUTTONS MOVED. The title band is still the window's caption — drag, double-click to
+     Important: ONLY THE BUTTONS MOVED. The title band is still the window's caption: drag, double-click to
      maximize/restore, Alt+Space and snap all live there (MainWindow's CAPTION BAND block). This control never
      touches the window itself: it raises three events and MainWindow drives the presenter.
-     ⚠️ ONE segment template, re-coloured by LIGHTWEIGHT STYLING: the template reads CaptionSegment* by
+     Important: ONE segment template, re-coloured by LIGHTWEIGHT STYLING: the template reads CaptionSegment* by
      ThemeResource, and the Close button redefines its hover/pressed keys in its OWN Resources, which the lookup
      reaches first (its rest keys fall through to the shared ones). Don't fork the template to recolour close.
-     ⚠️ No names under the glyphs: each segment carries a tooltip instead. -->
+     Important: no names under the glyphs: each segment carries a tooltip instead. -->
 <UserControl x:Class="Anvil.Controls.Primitives.WindowCaptionKey"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

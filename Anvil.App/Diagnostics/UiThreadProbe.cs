@@ -14,32 +14,32 @@ namespace Anvil
 	/// </summary>
 	/// <remarks>
 	/// <code>
-	///   UI thread:  tick ─50ms─ tick ─50ms─ tick ────── 180ms ────── tick     lateness = gap − 50
-	///   pool timer (1 s): read lateness + work cost + CPU → one perf.ui line
+	///   UI thread:  tick -50ms- tick -50ms- tick ------ 180ms ------ tick     lateness = gap - 50
+	///   pool timer (1 s): read lateness + work cost + CPU -> one perf.ui line
 	///
-	///   lateness HIGH + syncMs/map* HIGH   → our own UI-thread work
-	///   lateness HIGH + both LOW, cpu HIGH → CPU starvation
-	///   lateness LOW                       → input is not delayed here
+	///   lateness HIGH + syncMs/map* HIGH   -> our own UI-thread work
+	///   lateness HIGH + both LOW, cpu HIGH -> CPU starvation
+	///   lateness LOW                       -> input is not delayed here
 	///   svcHops = download chunks that resumed ON this thread (Level2RadarService.ReadBodyAsync)
 	///   readouts / readoutMs = radar readout refreshes and their cost, bindings included (RaiseRadarReadout)
-	///   feeds / feedMs = overlay-feed refreshes (warnings, …) and their parse/merge time ON this thread;
+	///   feeds / feedMs = overlay-feed refreshes (warnings, ...) and their parse/merge time ON this thread;
 	///   feedBy = the same per feed, "name:refreshes/ms" costliest first (outlookRead = the outlook VMs' cache reads)
 	///   scrubs / scrubMs = dot-matrix scrubber paints and their cost; scrubBy = per kind "paint|lit|relay:count/ms"
 	///   map* = the native map's draws ON this thread (NativeMaps MapDrawTimings): count, total and worst ms, and the
 	///          parts: tiles (incl. GPU copies, mapNewTiles of them), label placing, layers + labels, present
 	///   gz* = legacy .gz volumes streamed, completeness checks, their gunzip / tilt-walk CPU (pool threads, NOT this
-	///         thread — logged here only because this is the one per-second line) and the download's wait on them
+	///         thread - logged here only because this is the one per-second line) and the download's wait on them
 	///   diag* = RadarDiagnostics cost: radarLog lines, their debugger echo, Gate wait (+ worst) and hold; report rebuilds,
 	///         render ms under the Gate (+ worst), .md write ms, and the run-wide sample lists' length
 	///   gc* = .NET GC: collections per gen, total pause ms (a blocking GC stops the UI thread too), the latest GC's
 	///         gen / pause / concurrent / compacted, managed heap MB
 	///   cpuApp = this process, cpuSys = the whole machine (both as % of every core)
 	/// </code>
-	/// ⚠️ IT MUST NOT PERTURB WHAT IT MEASURES: the UI thread does one timestamp per tick; process CPU and the JSONL
+	/// Important: IT MUST NOT PERTURB WHAT IT MEASURES: the UI thread does one timestamp per tick; process CPU and the JSONL
 	/// write happen on the pool timer.
-	/// ⚠️ Quiet when idle: a window is written only when something happened (late tick, work cost, radar CPU jobs),
+	/// Important: Quiet when idle: a window is written only when something happened (late tick, work cost, radar CPU jobs),
 	/// else every 10th window as a baseline.
-	/// ⚠️ EXCISABLE: this file, its <c>#if DEBUG</c> start in MainWindow.NativeMap.cs and <see cref="RadarPerfCounters"/>.
+	/// Important: EXCISABLE: this file, its <c>#if DEBUG</c> start in MainWindow.NativeMap.cs and <see cref="RadarPerfCounters"/>.
 	/// Grep <c>perf.ui</c>. (The WebView page's message costs and its browser processes' CPU went with the page.)
 	/// </remarks>
 	internal sealed class UiThreadProbe
@@ -57,7 +57,7 @@ namespace Anvil
 		private readonly int _cores = Environment.ProcessorCount;
 		private readonly Process _self = Process.GetCurrentProcess();
 
-		// Window accumulators (UI thread writes, pool timer reads + resets) — all under _gate.
+		// Window accumulators (UI thread writes, pool timer reads + resets) - all under _gate.
 		private double _lastTickMs;
 		private int _ticks, _late50, _late100;
 		private double _lateMax;
@@ -66,7 +66,7 @@ namespace Anvil
 		private double _lastWall;
 		private long _lastSysIdle, _lastSysTotal;
 		private int _windowNo;
-		// .NET GC baselines as of the last WRITTEN window (pool timer only) — a quiet window's collections carry forward.
+		// .NET GC baselines as of the last WRITTEN window (pool timer only) - a quiet window's collections carry forward.
 		private int _gc0 = GC.CollectionCount(0), _gc1 = GC.CollectionCount(1), _gc2 = GC.CollectionCount(2);
 		private TimeSpan _gcPause = GC.GetTotalPauseDuration();
 		private long _gcLastIndex = GC.GetGCMemoryInfo(GCKind.Any).Index;
@@ -115,7 +115,7 @@ namespace Anvil
 				double lateMax;
 				using (_gate.Hold())
 				{
-					// A tick that is overdue RIGHT NOW (the UI thread is stuck) has not reported yet — count it.
+					// A tick that is overdue RIGHT NOW (the UI thread is stuck) has not reported yet - count it.
 					var pending = Math.Max(0, now - _lastTickMs - TickMs);
 					ticks = _ticks; late50 = _late50; late100 = _late100;
 					lateMax = Math.Max(_lateMax, pending);
@@ -133,7 +133,7 @@ namespace Anvil
 				var cpu = SampleCpu(now);
 
 				// .NET GC since the last written window: collections per generation, total pause (EVERY thread stops in a
-				// blocking GC — the UI thread included), and the latest GC's shape. Lead: the 1–3 s stall at a load's end.
+				// blocking GC - the UI thread included), and the latest GC's shape. Lead: the 1-3 s stall at a load's end.
 				int gc0 = GC.CollectionCount(0), gc1 = GC.CollectionCount(1), gc2 = GC.CollectionCount(2);
 				var gcPause = GC.GetTotalPauseDuration();
 				var gcPauseMs = (gcPause - _gcPause).TotalMilliseconds;
@@ -141,7 +141,7 @@ namespace Anvil
 				var gcNew = lastGc.Index != _gcLastIndex;
 
 				// A loop that is up refreshes its readout every second; only a readout second that COST something counts
-				// as busy (logging every one wrote ~50,000 lines over an idle overnight loop — 77% of a 38 MB file).
+				// as busy (logging every one wrote ~50,000 lines over an idle overnight loop - 77% of a 38 MB file).
 				// A feed refresh is logged too, so a fix that takes its cost to ~0 still shows the refresh it measured.
 				var busy = lateMax >= 40 || syncMs >= 5 || jobsPeak > 0 || svcHops > 0 || readoutMs >= 5 || feedBy is not null || scrubs > 0 || gz.Volumes > 0 || gz.Checks > 0
 					|| gc2 > _gc2 || gcPauseMs >= 20 || map.Ms >= 20;
@@ -180,7 +180,7 @@ namespace Anvil
 			finally { Volatile.Write(ref _emitting, 0); }
 		}
 
-		// CPU since the previous sample, as % of the WHOLE machine (100 = every core busy) — so the process
+		// CPU since the previous sample, as % of the WHOLE machine (100 = every core busy) - so the process
 		// columns and cpuSys add up on the same scale.
 		private (double App, double System) SampleCpu(double nowMs)
 		{

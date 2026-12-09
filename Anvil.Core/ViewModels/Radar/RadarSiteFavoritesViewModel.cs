@@ -14,14 +14,14 @@ namespace Anvil.ViewModels
 	/// (<c>IsHome</c>/<c>IsFavorite</c>, so the Atlas rows light without a lookup), and is the one place a
 	/// site gets LOADED from a list: the tools tier's site picker (<see cref="Pick"/>) and the Atlas's Load
 	/// button both funnel through <see cref="LoadOnMap"/> into <see cref="RadarViewModel.SelectedRadarOption"/>
-	/// — the same pipeline a marker click uses.
+	/// - the same pipeline a marker click uses.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ Home and favorite are INDEPENDENT flags. Home is never listed twice: <see cref="PinnedSites"/> puts
+	/// Important: Home and favorite are INDEPENDENT flags. Home is never listed twice: <see cref="PinnedSites"/> puts
 	/// it first and leaves it out of the favorites that follow, whether or not it is also starred.
-	/// ⚠️ PastCast: site-picker picks are OFF (<see cref="CanPickSites"/>) — a pick there would re-target the
+	/// Important: PastCast: site-picker picks are OFF (<see cref="CanPickSites"/>) - a pick there would re-target the
 	/// replay window at another site, which is not what "go home" means.
-	/// ⚠️ The map markers carry no favorite BADGE, by decision: the keys are too small. They can be FILTERED to home +
+	/// Important: The map markers carry no favorite BADGE, by decision: the keys are too small. They can be FILTERED to home +
 	/// favorites, though (<see cref="ShowOnlyFavoritesOnMap"/>).
 	/// </remarks>
 	public sealed class RadarSiteFavoritesViewModel : ObservableObject
@@ -65,7 +65,7 @@ namespace Anvil.ViewModels
 				else if (e.PropertyName is nameof(RadarViewModel.SiteEraKey))
 				{
 					// A retired site outside the era being viewed leaves the picker (RadarViewModel.IsInEra). The
-					// network marker toggles do NOT — they hide map keys only. The Atlas rebuilds
+					// network marker toggles do NOT - they hide map keys only. The Atlas rebuilds
 					// off the same radar change itself, so no PinnedChanged here.
 					RebuildPinned();
 				}
@@ -80,8 +80,8 @@ namespace Anvil.ViewModels
 		/// Atlas sections off it, and it is the site picker's scrolling section.</summary>
 		public ObservableCollection<RadarSiteRow> PinnedSites { get; }
 
-		/// <summary>The site on the map now (0 or 1 rows, = <see cref="LoadedSite"/>) — the site picker's PINNED
-		/// top section, so the picker doubles as "which radar is selected". ⚠️ A selected home/favorite stays in
+		/// <summary>The site on the map now (0 or 1 rows, = <see cref="LoadedSite"/>) - the site picker's PINNED
+		/// top section, so the picker doubles as "which radar is selected". Important: A selected home/favorite stays in
 		/// its place in <see cref="PinnedSites"/> too: removing it would reshuffle the list on every switch.</summary>
 		public ObservableCollection<RadarSiteRow> SelectedSites { get; }
 
@@ -92,32 +92,32 @@ namespace Anvil.ViewModels
 
 		public bool HasHome => HomeSite is not null;
 
-		/// <summary>The row for the radar site on the map right now, whether or not it is home or a favorite —
+		/// <summary>The row for the radar site on the map right now, whether or not it is home or a favorite -
 		/// the site picker's FACE. Null with no site loaded.</summary>
 		public RadarSiteRow? LoadedSite => _radar.SelectedRadarOption?.Site is { } site
 			? _radar.RadarSiteRows.FirstOrDefault(r => r.Site == site)
 			: null;
 
-		/// <summary>False in PastCast — see the class remarks.</summary>
+		/// <summary>False in PastCast - see the class remarks.</summary>
 		public bool CanPickSites => !_radar.IsPastEventMode;
 
 		/// <summary>Whether the home site existed in the era being viewed (a retired id drops out). The map's
 		/// network marker toggles don't affect the picker.</summary>
 		private bool IsHomeShown => HomeSite is { } home && _radar.IsInEra(home.Site);
 
-		/// <summary>Says WHY when the picker can't act — the host puts it on a wrapper so it shows while the
+		/// <summary>Says WHY when the picker can't act - the host puts it on a wrapper so it shows while the
 		/// picker is disabled.</summary>
 		public string PickerToolTip =>
 			!CanPickSites ? "Site picks are off in PastCast"
 			: IsEmpty ? "Your radar sites — set a home site or star favorites in the Radar Atlas"
 			: "Your radar sites — pick one to load it and fly there";
 
-		/// <summary>One line for Settings → Radar.</summary>
+		/// <summary>One line for Settings -> Radar.</summary>
 		public string HomeSiteSummary => HomeSite is { } home
 			? $"Home site: {home.Id} · {home.Name}"
 			: "No home site yet — set one from the Radar Atlas.";
 
-		/// <summary>Settings → General's Home site row: the site alone ("KTLX · Norman"), the row's label says the rest.</summary>
+		/// <summary>Settings -> General's Home site row: the site alone ("KTLX, Norman"), the row's label says the rest.</summary>
 		public string HomeSiteName => HomeSite is { } home ? $"{home.Id} · {home.Name}" : "None set";
 
 		/// <summary>Load the home site when the app opens. PERSISTED; default off.</summary>
@@ -136,8 +136,8 @@ namespace Anvil.ViewModels
 		/// Show only home + the favorites on the map (radar-sites.js's <c>favorites</c> rule; the loaded site always
 		/// shows). PERSISTED via <see cref="AppSettings.ShowOnlyFavoriteSites"/>, default off.
 		/// </summary>
-		/// <remarks>⚠️ TWO SWITCHES, ONE VALUE: Settings → Radar → Radar site keys AND the site picker's footer both
-		/// bind TwoWay to THIS property, so they can never disagree — don't give either its own copy.</remarks>
+		/// <remarks>Important: TWO SWITCHES, ONE VALUE: Settings -> Radar -> Radar site keys AND the site picker's footer both
+		/// bind TwoWay to THIS property, so they can never disagree - don't give either its own copy.</remarks>
 		public bool ShowOnlyFavoritesOnMap
 		{
 			get => _settings.Settings.ShowOnlyFavoriteSites;
@@ -151,7 +151,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>The line under the Settings switch — says so when there is nothing to show.</summary>
+		/// <summary>The line under the Settings switch - says so when there is nothing to show.</summary>
 		public string FavoritesOnlyNote => IsEmpty
 			? "You have no home site or favorites yet, so only a loaded site would show. Star sites in the Atlas."
 			: "Star sites in the Atlas. The loaded site always shows, and the site picker has the same switch.";
@@ -170,7 +170,7 @@ namespace Anvil.ViewModels
 		{
 			row.IsFavorite = !row.IsFavorite;
 
-			// A NEW list every time — see the ⚠️ on AppSettings.FavoriteSiteIds.
+			// A NEW list every time - see the Important: on AppSettings.FavoriteSiteIds.
 			var ids = _settings.Settings.FavoriteSiteIds
 				.Where(id => !string.Equals(id, row.Id, StringComparison.OrdinalIgnoreCase))
 				.ToList();
@@ -206,14 +206,14 @@ namespace Anvil.ViewModels
 			_ = PushFavoritesOnlyAsync();
 		}
 
-		/// <summary>No home site (Settings → General → Startup's Restore defaults / Reset all). Nothing if there is none.</summary>
+		/// <summary>No home site (Settings -> General -> Startup's Restore defaults / Reset all). Nothing if there is none.</summary>
 		public void ClearHome()
 		{
 			if (HomeSite is { } home) { ToggleHome(home); }
 		}
 
-		/// <summary>The site picker: load a home/favorite site and fly to it. ⚠️ Picking the site that is ALREADY
-		/// loaded still flies there — that is how you get back to it after panning away.</summary>
+		/// <summary>The site picker: load a home/favorite site and fly to it. Important: Picking the site that is ALREADY
+		/// loaded still flies there - that is how you get back to it after panning away.</summary>
 		public void Pick(RadarSiteRow row)
 		{
 			if (CanPickSites && _radar.IsInEra(row.Site))
@@ -222,7 +222,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>Load a site's radar loop (same pipeline a marker click uses) and fly to it — a site picked
+		/// <summary>Load a site's radar loop (same pipeline a marker click uses) and fly to it - a site picked
 		/// from a list isn't on screen the way a clicked marker is. Callers own their own gating.</summary>
 		public void LoadOnMap(RadarSiteRow row)
 		{
@@ -233,7 +233,7 @@ namespace Anvil.ViewModels
 			_ = _mapService.FlyToAsync(row.Site.Longitude, row.Site.Latitude, 7);
 		}
 
-		/// <summary>Launch behaviour. Once per app run — called last in <c>MapViewModel.OnMapsReadyAsync</c>, so
+		/// <summary>Launch behaviour. Once per app run - called last in <c>MapViewModel.OnMapsReadyAsync</c>, so
 		/// the markers exist and an isolation camera replay can't override the fly-to.</summary>
 		public async Task OnMapsReadyAsync()
 		{
@@ -246,7 +246,7 @@ namespace Anvil.ViewModels
 
 			// Not when PastCast came back from the last session: a live loop means nothing in replay, and
 			// starting one would only be torn down (MapViewModel restores the modes just before this). Nor while a
-			// restored forecast-model field draws — live radar is off then (MapViewModel's NowCast ⇄ MODEL rule).
+			// restored forecast-model field draws - live radar is off then (MapViewModel's NowCast <-> MODEL rule).
 			if (LoadHomeOnLaunch && IsHomeShown && CanPickSites && !_radar.IsPastEventMode && HoldLaunchLoad?.Invoke() != true)
 			{
 				LoadOnMap(HomeSite!);

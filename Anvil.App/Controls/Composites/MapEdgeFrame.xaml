@@ -1,25 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- MapEdgeFrame — the EDGE EFFECT traced ONCE round a map OPENING (2026-11-20, the user's call: "anything touching up
-     against the map should have the edge effect … it should always TURN with the corner"). It replaced each piece's own
+<!-- MapEdgeFrame - the EDGE EFFECT traced ONCE round a map OPENING (2026-11-20, the user's call: "anything touching up
+     against the map should have the edge effect ... it should always TURN with the corner"). It replaced each piece's own
      band (the rail's, the strip's, a pane header's, a temporal pane's map side and the top bar's cast shadow), which
      overlapped into doubled squares at the corners.
 
-          ┌ top side: a pane header's foot (raised), or the top bar's (ground) ──────────────┐
-          │╲░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░╱│
-          │░╲                                                                            ╱░│ ← each side's band is a
-          │░░                     …the map…                                              ░░│   TRAPEZOID: cut at 45°
-          │░╱                                                                            ╲░│   where it meets a
-          │╱░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░╲│   neighbour (a MITRE),
-          └ bottom side: the time strip's top (raised) ──────────────────────────────────────┘   so the effect TURNS
-            ↑ left side: the rail (raised) or a left pane (ground)    ↑ right side: the ForeCast pane (ground)
+     The four sides: top = a pane header's foot (raised) or the top bar's (ground); bottom = the time strip's top
+     (raised); left = the rail (raised) or a left pane (ground); right = the ForeCast pane (ground). Each side's band is a
+     TRAPEZOID, cut at 45 deg where it meets a neighbour (a MITRE), so the effect TURNS with the corner.
 
-     BLACK SHADOW style: four Paths, each a trapezoid (EdgeMitre.Trapezoid) filled with the side's ShadowFade* brush —
+     BLACK SHADOW style: four Paths, each a trapezoid (EdgeMitre.Trapezoid) filled with the side's ShadowFade* brush;
      the brush maps to the trapezoid's bounds, so it fades away from that side's edge. HATCH style: four EdgeHatch bands
      (Down / Right / Left / Up) with MitreStart / MitreEnd (EdgeMitre.Clip); each band's "surface" ink follows the chrome
      it hangs on (Raised). A side whose neighbour is the WINDOW's edge (no chrome) draws NOTHING, and the corners beside it
      stay square.
-     ⚠️ Sides + where the frame sits are the HOST's (MainWindow.LayoutMapEdges, SetSides): only it knows what is beyond
-     each edge. Click-through. Host contract: ViewModel (EdgeHatchViewModel — Settings → Appearance → Edges). -->
+     Important: sides + where the frame sits are the HOST's (MainWindow.LayoutMapEdges, SetSides): only it knows what is
+     beyond each edge. Click-through. Host contract: ViewModel (EdgeHatchViewModel, Settings, Appearance, Edges). -->
 <UserControl x:Class="Anvil.Controls.Composites.MapEdgeFrame"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

@@ -1,21 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TemporalPaneActivityExpanderLoadRow — ONE row of PastCast's LAYER · RESULT table (a PastLayerStatus: what the loaded
+<!-- TemporalPaneActivityExpanderLoadRow - ONE row of PastCast's LAYER / RESULT table (a PastLayerStatus: what the loaded
      event downloaded for that layer), or, with IsHeader, the table's fixed column labels. ONE control for both so the
      column widths are written ONCE. NowCast/ForeCast's sibling is TemporalPaneActivityExpanderFeedRow.
 
-        ┌───┬──────────────────────┬──────────────────────────┐
-        │   │ LAYER                │ RESULT                   │   ← IsHeader: 11 px small caps, never lifts
-        │ ● │ Storm reports        │ 214 reports that day     │   ← 26 tall, 13 px; HOVER lifts the row
-        │ ● │ Damage surveys       │ failed 3:12 PM  [Retry]  │   ← failed: RESULT red (tooltip = why) + Retry
-        │ ● │ Tropical             │ none in window           │      at the RESULT's right end
-        └───┴──────────────────────┴──────────────────────────┘
-          10          *                      160                 ColumnSpacing 12 · Padding 6,0 · CornerRadius 4
+     Columns: state dot 10, LAYER star, RESULT 160 (ColumnSpacing 12, Padding 6,0, CornerRadius 4). IsHeader: 11 px
+     small caps, never lifts. A row: 26 tall, 13 px; HOVER lifts the row. Failed: RESULT red (tooltip = why) + Retry at
+     the RESULT's right end.
      The SOURCE column went (2026-12-08, the narrower pane): the source ("SPC + IEM") is the row's tooltip.
 
-     ● = the layer's state (green loaded · blue loading · red failed · grey none / not shown / waiting) — DATA colours.
-     RESULT reads primary when it holds something, secondary when it doesn't ("none in window", "not shown", "—").
-     ⚠️ CLOCK TIMES ONLY ("failed 3:12 PM"). TABULAR digits so a count never shifts the row.
-     ⚠️ Brushes in VisualStates are {ThemeResource} (never resolved in C#); the red is a literal DATA colour. -->
+     The dot = the layer's state (green loaded, blue loading, red failed, grey none / not shown / waiting): DATA colours.
+     RESULT reads primary when it holds something, secondary when it doesn't ("none in window", "not shown", a dash).
+     Important: CLOCK TIMES ONLY ("failed 3:12 PM"). TABULAR digits so a count never shifts the row.
+     Important: brushes in VisualStates are {ThemeResource} (never resolved in C#); the red is a literal DATA colour. -->
 <UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPaneActivityExpanderLoadRow"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

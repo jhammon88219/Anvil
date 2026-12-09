@@ -19,7 +19,7 @@ namespace Anvil.Services
 	public sealed class LocationService : ILocationService
 	{
 		// Free, key-less, HTTPS IP-geolocation lookup. Returns { success, latitude, longitude,
-		// city, region, country }. Kept here (not in an editable catalog) — it's a single fallback
+		// city, region, country }. Kept here (not in an editable catalog) - it's a single fallback
 		// endpoint, swap-in-place if it ever goes away.
 		private const string IpLookupUrl = "https://ipwho.is/";
 
@@ -60,7 +60,7 @@ namespace Anvil.Services
 			}
 			catch
 			{
-				// No fix, consent revoked mid-call, location services off, etc. — fall back to IP.
+				// No fix, consent revoked mid-call, location services off, etc. - fall back to IP.
 				return null;
 			}
 		}
@@ -97,7 +97,7 @@ namespace Anvil.Services
 			}
 			catch
 			{
-				// Offline or the endpoint is unreachable / changed shape — no IP location.
+				// Offline or the endpoint is unreachable / changed shape - no IP location.
 				return null;
 			}
 		}

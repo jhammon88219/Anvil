@@ -3,10 +3,10 @@ using Anvil.Models;
 namespace Anvil.Services
 {
 	/// <summary>
-	/// The one-sentence hints behind the Outlook Discussion window's "?" marks — one per part
+	/// The one-sentence hints behind the Outlook Discussion window's "?" marks - one per part
 	/// (OutlookDiscussionParser). Same card shape as <see cref="RadarGlossary"/> so Primitives/GlossaryHint shows
 	/// them unchanged: Term = the label, Technical = SPC's own marker for that part, Definition = the sentence.
-	/// ⚠️ Plain-language wording lives HERE, never in XAML (the RadarGlossary rule).
+	/// Important: Plain-language wording lives HERE, never in XAML (the RadarGlossary rule).
 	/// The sentences are deliberately short for now (the user's call, 2026-10-02).
 	/// </summary>
 	public static class OutlookGlossary
@@ -67,7 +67,7 @@ namespace Anvil.Services
 			_ => Region,
 		};
 
-		/// <summary>The dimmed label a body section wears: "20Z UPDATE", "SYNOPSIS", "DAYS 4-6", "REGION"…</summary>
+		/// <summary>The dimmed label a body section wears: "20Z UPDATE", "SYNOPSIS", "DAYS 4-6", "REGION"...</summary>
 		public static string LabelFor(OutlookSection section) => section.Kind switch
 		{
 			OutlookSectionKind.Update when section.Title.EndsWith("update", System.StringComparison.OrdinalIgnoreCase)
@@ -82,7 +82,7 @@ namespace Anvil.Services
 			_ => "REGION",
 		};
 
-		// "Days 4-6/Fri-Sun - Mid/Lower MS Valley…" → "DAYS 4-6"; "Day 5/Tue - …" → "DAY 5".
+		// "Days 4-6/Fri-Sun - Mid/Lower MS Valley..." -> "DAYS 4-6"; "Day 5/Tue - ..." -> "DAY 5".
 		private static string DaysLabel(string title)
 		{
 			var cut = title.IndexOfAny(new[] { '/', ' ' }, title.IndexOf(' ') + 1);

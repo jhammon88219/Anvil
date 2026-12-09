@@ -15,14 +15,14 @@ namespace Anvil.Services
 		/// <summary>Which hours of <paramref name="runUtc"/> have landed (one bucket listing).</summary>
 		Task<HrrrRunStatus> GetRunStatusAsync(DateTimeOffset runUtc, CancellationToken cancellationToken = default);
 
-		/// <summary>One field at one lead: a range read of just its message (≈ 200 KB), cached on disk, decoded.</summary>
+		/// <summary>One field at one lead: a range read of just its message (~ 200 KB), cached on disk, decoded.</summary>
 		/// <exception cref="HrrrNotAvailableException">That hour or field hasn't been published yet.</exception>
 		Task<GribField> GetFieldAsync(DateTimeOffset runUtc, HrrrField field, int leadMinutes, CancellationToken cancellationToken = default);
 
 		/// <summary>
 		/// The page's frame for one field at one lead, built and cached on first ask; returns the DESCRIPTOR JSON
 		/// <c>window.setModelField</c> takes (<see cref="ModelFieldFrames"/>). <paramref name="runSoFar"/> (an hourly max
-		/// only): the max over every hour from f01 to this lead — the swath painted so far.
+		/// only): the max over every hour from f01 to this lead - the swath painted so far.
 		/// </summary>
 		/// <exception cref="HrrrNotAvailableException">An hour it needs hasn't been published yet.</exception>
 		Task<string> GetFrameAsync(DateTimeOffset runUtc, HrrrField field, int leadMinutes, bool runSoFar, CancellationToken cancellationToken = default);
@@ -39,6 +39,6 @@ namespace Anvil.Services
 		public bool IsComplete => HourlyIn.Count > 0 && HourlyIn[^1] >= LastHour;
 	}
 
-	/// <summary>The hour or field asked for hasn't been published (yet) — normal while a run is still landing.</summary>
+	/// <summary>The hour or field asked for hasn't been published (yet) - normal while a run is still landing.</summary>
 	public sealed class HrrrNotAvailableException(string message) : Exception(message);
 }

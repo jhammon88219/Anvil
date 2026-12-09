@@ -4,7 +4,7 @@ using Anvil.ViewModels;
 
 namespace Anvil.Controls.Composites
 {
-	/// <summary>Settings → General (see the XAML header): the Startup, Units and Window sections.</summary>
+	/// <summary>Settings -> General (see the XAML header): the Startup, Units and Window sections.</summary>
 	public sealed partial class GeneralSettingsTab : UserControl, Primitives.ISettingsPage
 	{
 		public GeneralSettingsTab()

@@ -160,7 +160,7 @@ namespace Anvil.Models
 			return sorted.Length == 0 ? double.NaN : sorted[sorted.Length >> 1];
 		}
 
-		// ── dealiasSweepCore ──────────────────────────────────────────────────────────────────────────────────────────
+		// -- dealiasSweepCore ------------------------------------------------------------------------------------------
 		private static (double[] Values, string Info) Dealias(RadarSweep sweep, double[] vel, IReadOnlyList<RadarWindPoint>? seed)
 		{
 			var med = SweepNyquist(sweep);
@@ -508,7 +508,7 @@ namespace Anvil.Models
 			return Dealias(sweep, raw, null).Values;
 		}
 
-		// ── vadFitFromRadials ─────────────────────────────────────────────────────────────────────────────────────────
+		// -- vadFitFromRadials -----------------------------------------------------------------------------------------
 		// Every accepted ring (with the cut's angle and the ring's range, which the storm motion's target-height pick reads),
 		// and the tally of why rings were thrown out (V1's points.rej, diagnostics only). Rejects is null where V1 returns
 		// before it makes one (no radial with data, unreadable geometry).
@@ -633,7 +633,7 @@ namespace Anvil.Models
 			return [x0, x1, x2];
 		}
 
-		// ── findPairCut + pairUnfold (VCP 112's two Doppler cuts) ────────────────────────────────────────────────────
+		// -- findPairCut + pairUnfold (VCP 112's two Doppler cuts) ----------------------------------------------------
 		private sealed record PairCut(RadarSweep B, double NyqA, double NyqB, double RangeKm);
 
 		private static PairCut? FindPairCut(RadarTilt tilt, int elev, RadarSweep a)

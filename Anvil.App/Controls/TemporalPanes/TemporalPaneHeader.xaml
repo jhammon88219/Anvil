@@ -1,38 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TemporalPaneHeader — the NAME ROW every temporal pane opens with (NowCast / PastCast / ForeCast). ONE
-     control, three uses (one per TemporalPane<Mode>Content): only the CONTENTS differ — the status colour,
+<!-- TemporalPaneHeader - the NAME ROW every temporal pane opens with (NowCast / PastCast / ForeCast). ONE
+     control, three uses (one per TemporalPane<Mode>Content): only the CONTENTS differ: the status colour,
      the title and what the band says.
 
      THE BAND (the user's design, 2026-12-08): the status block's foot grows to the right under the title, one
      solid shape in the block's colour with no seam, and carries the pane's subline and its minimize chevron.
+     Row 0 (40) = the status block + the title (30 SemiLight); row 1 (24) = the band.
+     - Left panes (NowCast, PastCast; the map is on their right): the band holds the subline, then minimize at its end.
+     - ForeCast (IsRightPane; the map is on its left): minimize sits in the block's foot, on the map side, before the
+       subline.
 
-      Left panes (NowCast, PastCast; the map is on their right):
-      ┌──┬────────────────────────────────────┐
-      │▓▓│ NowCast                            │  ← title 30 SemiLight, row 40
-      │▓▓▓▓ TUESDAY DEC 8               ‹ ▓▓▓│  ← the band, row 24: subline, then minimize at its end
-      └───────────────────────────────────────┘
+     - StatusFill is DATA (literal colours), never themed: NowCast's worst warning (else blue), PastCast's blue,
+       ForeCast's blue. The band's words and chevron are one dark ink that reads on all of them.
+     - The band's words: Subtitle (NowCast's date, ForeCast's outlook period), upper-cased here; or
+       SubtitleContent, a control (PastCast's mode chip,
+       TemporalPaneHeaderReadouts/TemporalPaneHeaderPastCastReadout). PastCast with nothing loaded shows an empty band;
+       the chevron is always there.
+     - Minimize: points the way the pane will MOVE; raises MinimizeClick (TemporalPane). TemporalPane lines the
+       minimized key column's expand button up with it through MinimizeCenterY.
+     - Readout (the old right-hand slot, hairline and all) is unused since 2026-12-08 (NowCast's clock and
+       ForeCast's risk readout came out) and stays hidden while empty; the controls are kept in
+       TemporalPaneHeaderReadouts for now.
 
-      ForeCast (IsRightPane; the map is on its left):
-      ┌──┬────────────────────────────────────┐
-      │▓▓│ ForeCast                           │
-      │›▓▓▓ DAY 1 · TUE DEC 8 ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│  ← minimize sits in the block's foot, on the map side
-      └───────────────────────────────────────┘
-
-       • StatusFill is DATA (literal colours), never themed: NowCast's worst warning (else blue), PastCast's blue,
-         ForeCast's blue. The band's words and chevron are one dark ink that reads on all of them.
-       • The band's words: Subtitle (NowCast's date, ForeCast's outlook period), upper-cased here; or
-         SubtitleContent, a control (PastCast's mode chip, TemporalPaneHeaderReadouts/TemporalPaneHeaderPastCastReadout).
-         PastCast with nothing loaded shows an empty band; the chevron is always there.
-       • Minimize: points the way the pane will MOVE; raises MinimizeClick (TemporalPane). TemporalPane lines the
-         minimized key column's expand button up with it through MinimizeCenterY.
-       • Readout (the old right-hand slot, hairline and all) is unused since 2026-12-08 (NowCast's clock and
-         ForeCast's risk readout came out) and stays hidden while empty; the controls are kept in
-         TemporalPaneHeaderReadouts for now.
-
-     ⚠️ THE HEIGHT IS THIS CONTROL'S (64 = title 40 + band 24, set on the root below) — never on a use, never a
+     Important: THE HEIGHT IS THIS CONTROL'S (64 = title 40 + band 24, set on the root below): never on a use, never a
      shared constant, so all three headers match by construction (the user's call, 2026-10-16). Not to be
      confused with Styles.xaml TemporalHeaderMinHeight, which sizes the Now/Past FIXED BLOCK around this.
-     ⚠️ The row's top/bottom spacing and its right 4 px inset belong to the HOST's layout grid, not here. -->
+     Important: the row's top/bottom spacing and its right 4 px inset belong to the HOST's layout grid, not here. -->
 
 <UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPaneHeader"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -78,7 +71,7 @@
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="22"/>   <!-- status block -->
             <ColumnDefinition Width="*"/>    <!-- title over the band -->
-            <ColumnDefinition Width="Auto"/> <!-- hairline · Readout (unused, hidden) -->
+            <ColumnDefinition Width="Auto"/> <!-- hairline, Readout (unused, hidden) -->
         </Grid.ColumnDefinitions>
 
         <!-- The status block: both rows, outer corners rounded. -->

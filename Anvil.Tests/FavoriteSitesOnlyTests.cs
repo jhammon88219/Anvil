@@ -10,8 +10,8 @@ using static Anvil.Tests.TemporalPanePersistenceTests;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// "Show only my home and favorite sites" (app note #1, 2026-10-10): ONE setting behind two switches (Settings →
-	/// Radar → Radar site keys and the site picker's footer), pushed to the page as the flag + the id list TOGETHER,
+	/// "Show only my home and favorite sites" (app note #1, 2026-10-10): ONE setting behind two switches (Settings ->
+	/// Radar -> Radar site keys and the site picker's footer), pushed to the page as the flag + the id list TOGETHER,
 	/// re-pushed whenever home or a star changes so the map never shows a stale set.
 	/// </summary>
 	public class FavoriteSitesOnlyTests

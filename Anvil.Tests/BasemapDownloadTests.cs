@@ -39,7 +39,7 @@ namespace Anvil.Tests
 			Assert.Equal("anvil-l48.pmtiles", Path.GetFileName(path));
 			Assert.Empty(Directory.GetFiles(_folder, "*.part*")); // the part + record are gone once finished
 
-			// The areas PLUS the whole-world overview (zooms 0-7 — all of this little zoom 0-4 planet).
+			// The areas PLUS the whole-world overview (zooms 0-7 - all of this little zoom 0-4 planet).
 			var wanted = await BasemapExtractPlanner.PlanAsync(planet, Area, 4, CancellationToken.None, null, BasemapAreas.WorldOverviewZoom);
 			var written = new MemorySource(File.ReadAllBytes(path));
 			var got = await BasemapExtractPlanner.PlanAsync(written, Area, 4, CancellationToken.None, null, BasemapAreas.WorldOverviewZoom);
@@ -107,7 +107,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void Many_entries_split_into_leaves_and_read_back()
 		{
-			// Irregular gaps and sizes (seeded), like a real map — a regular pattern gzips small enough to fit the root.
+			// Irregular gaps and sizes (seeded), like a real map - a regular pattern gzips small enough to fit the root.
 			var random = new Random(7);
 			var entries = new PmtilesEntry[60000];
 			ulong id = 0, offset = 0;
@@ -149,7 +149,7 @@ namespace Anvil.Tests
 		public async Task Bytes_still_arriving_move_the_bar_while_an_earlier_chunk_holds_the_line()
 		{
 			// The FIRST chunk streams its bytes, then holds; the rest arrive behind it. Nothing can be WRITTEN (strict
-			// order), yet the bar must move — that was the "stall" the user saw.
+			// order), yet the bar must move - that was the "stall" the user saw.
 			var source = new HoldFirstChunkSource(Planet.Make());
 			var seen = new List<BasemapDownloadProgress>();
 			var run = Service(source, report: TimeSpan.FromMilliseconds(1))

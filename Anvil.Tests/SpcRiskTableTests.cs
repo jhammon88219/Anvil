@@ -52,7 +52,7 @@ namespace Anvil.Tests
 			var vm = new OutlookDiscussionViewModel();
 			vm.Load(Discussion("d1_20250314_2000"), riskAreas: SpcRiskTableParser.Parse(Page("20250314_2000")));
 			Assert.True(vm.HasRiskCards);
-			Assert.False(vm.HighCard.IsPresent);           // no High that day → dimmed
+			Assert.False(vm.HighCard.IsPresent);           // no High that day -> dimmed
 			Assert.True(vm.ModerateCard.HasFigures);
 			Assert.Equal("13.0M", vm.ModerateCard.People);
 			Assert.Equal("171,638 sq mi", vm.ModerateCard.Area);

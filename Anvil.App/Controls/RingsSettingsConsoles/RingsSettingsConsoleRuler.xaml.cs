@@ -4,7 +4,7 @@ using Anvil.ViewModels;
 
 namespace Anvil.Controls.RingsSettingsConsoles
 {
-	/// <summary>Settings → Rings &amp; Ruler's Ruler section (see the XAML header): the ruler's anchor and the knob size.</summary>
+	/// <summary>Settings -> Rings &amp; Ruler's Ruler section (see the XAML header): the ruler's anchor and the knob size.</summary>
 	public sealed partial class RingsSettingsConsoleRuler : UserControl
 	{
 		public RingsSettingsConsoleRuler()

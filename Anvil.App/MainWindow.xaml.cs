@@ -33,7 +33,7 @@ namespace Anvil
 		/// <summary>DEV-ONLY load-time seeding run. Non-null only in Debug builds; handed to the Dev tab.</summary>
 		public LoadTimeSeedingViewModel? SeedVm { get; }
 
-		// NOTE: the floating console + selectors are GONE (2026-11-20, the user's call — canvas "Pane headers + L strip"): the
+		// NOTE: the floating console + selectors are GONE (2026-11-20, the user's call - canvas "Pane headers + L strip"): the
 		// time module is the docked TIME STRIP, joined to the MAP-TOOLS RAIL as one L (both in the TEMPORAL PANES layer), and
 		// each map pane wears a full-width HEADER (PANE HEADERS layer). The site picker is the top bar's Radar menu.
 
@@ -66,7 +66,7 @@ namespace Anvil
 			var stripLeft = leftFits ? leftPane : 0;
 			var stripRight = rightFits ? rightPane : 0;
 
-			// The strip's face spans its ends (its map-side effect is the MAP FRAME's — LayoutMapEdges).
+			// The strip's face spans its ends (its map-side effect is the MAP FRAME's - LayoutMapEdges).
 			RadarStripSurface.Margin = new Thickness(stripLeft, 0, stripRight, 0);
 			var insets = new Thickness(stripLeft, 0, stripRight, 0);
 			TimeModule.SideInsets = insets;
@@ -89,7 +89,7 @@ namespace Anvil
 
 		// ===== THE MAP FRAME (2026-11-20): the edge effect traced once round each map OPENING, turning at its corners =====
 		// The opening = the map you can see: right of a left pane, left of the ForeCast pane, under the pane
-		// headers (or the top bar), over the time strip. Each side says what is beyond it — RAISED chrome (header,
+		// headers (or the top bar), over the time strip. Each side says what is beyond it - RAISED chrome (header,
 		// strip), GROUND chrome (a temporal pane, the top bar) or the WINDOW's edge (no effect). Quad with headers shown
 		// has TWO openings, split by the bottom row's headers on the crossing. Called from LayoutRadarStrip and
 		// PlacePaneHeaders, which between them see every change that moves an edge.
@@ -118,7 +118,7 @@ namespace Anvil
 			var leftSide = leftPane > 0 ? MapEdgeSide.Ground : MapEdgeSide.None;
 			var rightSide = rightPane > 0 ? MapEdgeSide.Ground : MapEdgeSide.None;
 			var bottomSide = stripShown ? MapEdgeSide.Raised : MapEdgeSide.None;
-			// Under the headers: raised. No headers: the top bar's foot (ground) — or, full screen, the screen's top (none).
+			// Under the headers: raised. No headers: the top bar's foot (ground) - or, full screen, the screen's top (none).
 			var top = barBottom + TopPaneHeaderHeight();
 			var topSide = headersShown ? MapEdgeSide.Raised : IsTopBarOverlaid ? MapEdgeSide.None : MapEdgeSide.Ground;
 
@@ -153,7 +153,7 @@ namespace Anvil
 		private void OnTimeModuleSizeChanged(object sender, SizeChangedEventArgs e) => LayoutRadarStrip();
 
 		// The LEFT pane's width, read off the pane that shows (Past excludes Now): Styles.xaml TemporalPaneWidth, or 40 while
-		// it is MINIMIZED to its keys (TemporalPane owns its Width — so the two can't disagree).
+		// it is MINIMIZED to its keys (TemporalPane owns its Width - so the two can't disagree).
 		private double LeftPaneWidth =>
 			(ViewModel.IsPastPaneShown ? TemporalPanePastCast?.Width : TemporalPaneNowCast?.Width) ?? 388;
 
@@ -168,14 +168,14 @@ namespace Anvil
 
 
 		// ===== PANE MODE (top menu bar) =====
-		// Greyed while the PastCast loading screen is up (Radar.AreControlsLocked) — Isolation too.
+		// Greyed while the PastCast loading screen is up (Radar.AreControlsLocked) - Isolation too.
 		public bool Free(bool locked) => !locked;
 		public bool FreeAnd(bool can, bool locked) => can && !locked;
 
 		// x:Bind can't compare against an enum literal, so the XAML passes the member's ordinal.
 		public bool IsPaneLayout(PaneLayout layout, int ordinal) => (int)layout == ordinal;
 
-		// ⚠️ Re-assert all three items after the VM answers: a same or refused pick changes no property, so the one-way
+		// Important: Re-assert all three items after the VM answers: a same or refused pick changes no property, so the one-way
 		// IsChecked would leave the clicked item flipped.
 		private void OnPaneModeClick(object sender, RoutedEventArgs e)
 		{
@@ -189,7 +189,7 @@ namespace Anvil
 			PaneModeQuadItem.IsChecked = IsPaneLayout(now, 2);
 		}
 
-		// ── SITE MENU ── the menu a map site key's chevron opens. Its items are DECLARED in MainWindow.xaml
+		// -- SITE MENU -- the menu a map site key's chevron opens. Its items are DECLARED in MainWindow.xaml
 		// (SiteMenu); RadarSiteMenu describes one open (labels, icons, enabled) and does what the items do.
 		private readonly RadarSiteMenu _siteMenu;
 		private RadarSiteMenuState? _siteMenuState; // the site the open menu is about
@@ -242,7 +242,7 @@ namespace Anvil
 
 		// The temporal panes (and the map-tools rail in their layer) run from the TOP BAR's foot to the window bottom.
 		private void ApplyPaneLayerMargin() =>
-			// FULL-SCREEN (bolt-on): from the screen's top in full screen — the auto-hidden bar slides OVER the panes.
+			// FULL-SCREEN (bolt-on): from the screen's top in full screen - the auto-hidden bar slides OVER the panes.
 			TemporalPaneLayer.Margin = new Thickness(0, IsTopBarOverlaid ? 0 : TopChrome.SurfaceHeight, 0, 0);
 
 		// ===== TOP MENU BAR (2026-11-01) =====
@@ -257,8 +257,8 @@ namespace Anvil
 			UpdateNotchInputRegions();
 		}
 
-		// View menu → the pane items (ToggleMenuFlyoutItem IsChecked is ONE-WAY to the VM's "open" tick; the item has
-		// already flipped itself by Click, so it is re-asserted from the VM's answer — the bar keys' rule).
+		// View menu -> the pane items (ToggleMenuFlyoutItem IsChecked is ONE-WAY to the VM's "open" tick; the item has
+		// already flipped itself by Click, so it is re-asserted from the VM's answer - the bar keys' rule).
 		private void OnViewPastPaneClick(object sender, RoutedEventArgs e) => TogglePaneFromMenu(TemporalMode.Past, ViewPastPaneItem);
 		private void OnViewNowPaneClick(object sender, RoutedEventArgs e) => TogglePaneFromMenu(TemporalMode.Now, ViewNowPaneItem);
 		private void OnViewForePaneClick(object sender, RoutedEventArgs e) => TogglePaneFromMenu(TemporalMode.Fore, ViewForePaneItem);
@@ -284,16 +284,16 @@ namespace Anvil
 		public string ForePaneAccel(bool canPick) => canPick ? "Ctrl+3" : "Turn on ForeCast first";
 
 
-		// ===== PANE HEADERS — each across the top of its pane, BETWEEN the temporal panes (the user's call, 2026-11-20) =====
+		// ===== PANE HEADERS - each across the top of its pane, BETWEEN the temporal panes (the user's call, 2026-11-20) =====
 		// The top row sits under the top bar (its MEASURED height, or the screen top while full screen overlays the bar);
 		// the bottom row on the crossing. Each bar FLOWS INTO the temporal panes (the strip's rule: left pane's edge or the
-		// window's → ForeCast pane's edge or the window's). Its content centres on the
+		// window's -> ForeCast pane's edge or the window's). Its content centres on the
 		// PANE CELL's centre (Single = the window's, the scrubber's line) via ContentPadding, sliding only to stay on the
-		// visible map. The elements are declared in XAML (PaneHeaderPane0…3); this sets their margins + padding. Compare with
+		// visible map. The elements are declared in XAML (PaneHeaderPane0...3); this sets their margins + padding. Compare with
 		// radar's corner labels move under the headers here too.
 		private const double CompareLabelGap = 8;
 
-		// The top bar's PLACE SEARCH is as wide as pane 0's header CONTENT (the old selector's width rule, 2026-11-03) — and
+		// The top bar's PLACE SEARCH is as wide as pane 0's header CONTENT (the old selector's width rule, 2026-11-03) - and
 		// KEEPS it whether or not the header shows: a hidden header is invisible but still laid out (IsNotchShown). Only the
 		// FULL radar form counts (Single or two across; Quad is compact, a drawing model wears the model form).
 		private void OnPaneHeaderContentWidthChanged(object? sender, double width)
@@ -313,7 +313,7 @@ namespace Anvil
 
 		private PaneHeader[] PaneHeaders => new[] { PaneHeaderPane0, PaneHeaderPane1, PaneHeaderPane2, PaneHeaderPane3 };
 
-		// The headers show (one rule for all four — IsNotchShown, bound in XAML).
+		// The headers show (one rule for all four - IsNotchShown, bound in XAML).
 		private bool ArePaneHeadersShown => PaneHeaderPane0.IsHitTestVisible;
 
 		/// <summary>The TOP row's header height while the headers show (the tallest top-row one), else 0 - where the map frame's
@@ -377,7 +377,7 @@ namespace Anvil
 				{
 					centre = (seenLeft + barRight) / 2; // doesn't fit at all: the middle of what's seen
 				}
-				var skew = 2 * (centre - (barLeft + barRight) / 2); // + = pad left, − = pad right
+				var skew = 2 * (centre - (barLeft + barRight) / 2); // + = pad left, - = pad right
 				headers[i].ContentPadding = new Thickness(Math.Max(0, skew), 0, Math.Max(0, -skew), 0);
 			}
 
@@ -394,7 +394,7 @@ namespace Anvil
 		// AlignSideSections went with the strip.)
 
 		// NOTE: DevVisibility is gone. It existed to collapse the dev bar key in Release; there is no dev key
-		// any more — the dev tools are a tab of the Settings window, and SettingsWindow omits that tab from
+		// any more - the dev tools are a tab of the Settings window, and SettingsWindow omits that tab from
 		// its strip (and never constructs its body) in Release.
 
 		// ===== Pane notches =====
@@ -414,14 +414,14 @@ namespace Anvil
 		public int PaneColumnSpan(PaneLayout layout, int index) => layout.CellOf(index).ColumnSpan;
 
 		/// <summary>
-		/// A pane's selector shows while View → Pane selectors is on, its pane is up, AND a radar site is selected
-		/// (Now and Past alike) — or a ForeCast model draws (the selector's read-only model form needs no site).
+		/// A pane's selector shows while View -> Pane selectors is on, its pane is up, AND a radar site is selected
+		/// (Now and Past alike) - or a ForeCast model draws (the selector's read-only model form needs no site).
 		///
-		/// <para>⚠️ NO SITE, NO SELECTOR (the user's call, 2026-11-04, alongside the console's same rule). It used to
-		/// show from launch, DORMANT (dimmed, controls off — PaneNotchContent.IsDormant) as "yours once you pick a
+		/// <para>Important: NO SITE, NO SELECTOR (the user's call, 2026-11-04, alongside the console's same rule). It used to
+		/// show from launch, DORMANT (dimmed, controls off - PaneNotchContent.IsDormant) as "yours once you pick a
 		/// site"; now the map is bare until a site is picked, and the selector arrives with its loop.</para>
 		///
-		/// <para>⚠️ HIDDEN = INVISIBLE, NOT COLLAPSED (2026-11-04): a hidden selector stays LAID OUT (Opacity 0, not
+		/// <para>Important: HIDDEN = INVISIBLE, NOT COLLAPSED (2026-11-04): a hidden selector stays LAID OUT (Opacity 0, not
 		/// hit-testable), so its width is always measured and the top bar's place search keeps it whether or not the selector
 		/// shows (OnPaneHeaderContentWidthChanged). Only a pane that isn't in the layout collapses its selector (Visibility).</para>
 		/// </summary>
@@ -440,30 +440,30 @@ namespace Anvil
 		// up (the panes are too, MapViewModel.OnLoadingScreenChanged). The saved pick is never touched, so the tab comes back.
 		public Visibility RailVisibility(bool wanted, bool loading) => wanted && !loading ? Visibility.Visible : Visibility.Collapsed;
 
-		/// <summary>The floating console: View → Radar console on, AND a radar site selected (Now and Past alike, the
-		/// user's call 2026-11-04) — or a ForeCast model playing in it, which needs no site.</summary>
+		/// <summary>The floating console: View -> Radar console on, AND a radar site selected (Now and Past alike, the
+		/// user's call 2026-11-04) - or a ForeCast model playing in it, which needs no site.</summary>
 		public Visibility ConsoleVisibility(bool consoleOn, bool hasSite, bool modelConsole) =>
 			consoleOn && (hasSite || modelConsole) ? Visibility.Visible : Visibility.Collapsed;
 
 		/// <summary>MODEL MODE (the bar's console cell): RadarControls goes INVISIBLE, never Collapsed, while ModelConsole
-		/// plays over it — the tools tier's alignment keeps measuring it (see MainWindow.xaml at TimeModule). The argument is
+		/// plays over it - the tools tier's alignment keeps measuring it (see MainWindow.xaml at TimeModule). The argument is
 		/// ShortRange.IsModelConsoleShown (drawing and NOT comparing with radar).</summary>
 		public double RadarConsoleOpacity(bool modelConsole) => modelConsole ? 0 : 1;
 
 		public bool IsRadarConsoleLive(bool modelConsole) => !modelConsole;
 
-		// ⚠️ Visibility, not x:Load: x:Load in a Window's XAML generates a FindName call a Window doesn't have (CS1061).
+		// Important: Visibility, not x:Load: x:Load in a Window's XAML generates a FindName call a Window doesn't have (CS1061).
 		public Visibility ModelConsoleVisibility(bool modelConsole) => modelConsole ? Visibility.Visible : Visibility.Collapsed;
 
 		/// <summary>COMPARE WITH RADAR: the two panes' corner labels show only while comparing.</summary>
 		public Visibility CompareLabelVisibility(bool comparing) => comparing ? Visibility.Visible : Visibility.Collapsed;
 
-		/// <summary>The radar pane's corner label: "KTLX · live radar" ("Live radar" before a site is picked).</summary>
+		/// <summary>The radar pane's corner label: "KTLX, live radar" ("Live radar" before a site is picked).</summary>
 		public string RadarPaneLabel(RadarOption? site) =>
 			site?.Site is { } s ? $"{s.Id} · live radar" : "Live radar · pick a site";
 
 		// ===== Pane notches vs the TITLE BAR =====
-		// ⚠️ THE TOP-ROW NOTCHES SIT INSIDE THE WINDOW'S CAPTION. This window sets
+		// Important: THE TOP-ROW NOTCHES SIT INSIDE THE WINDOW'S CAPTION. This window sets
 		// ExtendsContentIntoTitleBar = true (so the map runs edge to edge) and never calls SetTitleBar, so
 		// WinUI applies a DEFAULT drag region across the whole top of the window. That band is NON-CLIENT:
 		// the system takes its input for dragging and double-click-to-maximize, and XAML controls inside it
@@ -476,11 +476,11 @@ namespace Anvil
 		// PASSTHROUGH non-client region, which hands its rect back to XAML. Everything around the notches
 		// stays draggable, so the window still behaves like a window.
 		//
-		// ⚠️ Rects are PHYSICAL pixels relative to the window, so they are scaled by RasterizationScale -
+		// Important: Rects are PHYSICAL pixels relative to the window, so they are scaled by RasterizationScale -
 		// pass logical units and the holes land in the wrong place on any display that is not 100%.
 		private RectInt32[] _notchRegions = Array.Empty<RectInt32>();
 
-		// ⚠️ SET ON Closed, AND EVERY NOTCH-REGION PATH MUST CHECK IT. A closing window still runs one or
+		// Important: SET ON Closed, AND EVERY NOTCH-REGION PATH MUST CHECK IT. A closing window still runs one or
 		// more layout passes as its content tears down, so LayoutUpdated fires AFTER the native window is
 		// gone - and every member this method touches (Content, AppWindow) is a projection over that dead
 		// object, so touching one throws COMException "The WinUI Desktop Window object has already been
@@ -501,14 +501,14 @@ namespace Anvil
 		// The system minimize/maximize/close stay HIDDEN (TitleBarHeightOption.Collapsed, set in the ctor): the top
 		// bar draws its own (Primitives/WindowCaptionKey, at its right end), and OnCaption* below drive the presenter.
 		//
-		// The window's caption — drag, double-click to maximize/restore, Alt+Space, snap — is declared EXPLICITLY
+		// The window's caption - drag, double-click to maximize/restore, Alt+Space, snap - is declared EXPLICITLY
 		// here as a Caption region: the top bar's whole surface (its View button and caption key are Passthrough
 		// holes, UpdateNotchInputRegions). Collapsing the title bar is not trusted to leave a default in place, so
 		// the band is re-asserted on every layout pass and size change (only written when the system's copy differs).
-		// ⚠️ TOP BAR HIDDEN = NO CAPTION BAND (accepted for now, the user's call): only the tab remains.
+		// Important: TOP BAR HIDDEN = NO CAPTION BAND (accepted for now, the user's call): only the tab remains.
 		private void UpdateCaptionBand()
 		{
-			// FULL-SCREEN (bolt-on): never written mid presenter switch (the first attempt's crash) — re-written after it.
+			// FULL-SCREEN (bolt-on): never written mid presenter switch (the first attempt's crash) - re-written after it.
 			if (_isClosed || _isSwitchingPresenter || Content?.XamlRoot is not { } root)
 			{
 				return;
@@ -567,7 +567,7 @@ namespace Anvil
 		private void OnCaptionClose(object? sender, EventArgs e) => Close();
 
 		// The menu bar's Atlas and Settings items: each closes its window if open, else opens it (Atlas on Radar sites).
-		// ── ATLAS + SETTINGS MENUS: one item per page, Tag = the page index (MainWindow.xaml) ──
+		// -- ATLAS + SETTINGS MENUS: one item per page, Tag = the page index (MainWindow.xaml) --
 		/// <summary>An item's tick: the window is open AND on this page.</summary>
 		public bool IsWindowPage(bool isOpen, int selected, int page) => isOpen && selected == page;
 
@@ -595,8 +595,8 @@ namespace Anvil
 
 		private void UpdateNotchInputRegions()
 		{
-			// FULL-SCREEN (bolt-on): never written mid presenter switch (the first attempt's crash) — re-written after it.
-			// FULL-SCREEN (bolt-on): in full screen the whole window is ONE passthrough rect (UpdateCaptionBand) — no holes.
+			// FULL-SCREEN (bolt-on): never written mid presenter switch (the first attempt's crash) - re-written after it.
+			// FULL-SCREEN (bolt-on): in full screen the whole window is ONE passthrough rect (UpdateCaptionBand) - no holes.
 			if (_isClosed || _isSwitchingPresenter || _isFullScreen)
 			{
 				return;
@@ -622,7 +622,7 @@ namespace Anvil
 				  PaneHeaderPane0, PaneHeaderPane1, PaneHeaderPane2, PaneHeaderPane3,
 				  TemporalPanePastCast, TemporalPaneNowCast, TemporalPaneForeCast })
 			{
-				// A hidden pane selector is invisible but laid out (IsNotchShown) — not hit-testable, so it is no hole either.
+				// A hidden pane selector is invisible but laid out (IsNotchShown) - not hit-testable, so it is no hole either.
 				if (notch.Visibility != Visibility.Visible || !notch.IsHitTestVisible || notch.ActualWidth <= 0 || notch.ActualHeight <= 0)
 				{
 					continue;
@@ -687,7 +687,7 @@ namespace Anvil
 		// (The Location key's tooltip + click handler moved with the key to MapControlsStrip.)
 
 		// (The Home key and the Atlas key's home/favorites flyout are gone: both became the tools tier's site
-		// picker — MapControlsStrip. The Atlas key is a plain TwoWay latch now, with no handler.)
+		// picker - MapControlsStrip. The Atlas key is a plain TwoWay latch now, with no handler.)
 
 		// A temporal pane's body drew for the first time: the LAUNCH WINDOWS show the next restored pane on it.
 		private void OnTemporalPaneShown(object? sender, EventArgs e)
@@ -699,8 +699,8 @@ namespace Anvil
 			}
 		}
 
-		// (The Map tab's offline-folder Browse… — and its FolderPicker here — went with that tab, 2026-11-16: the same
-		// choice lives on Settings → Basemap, whose own pickers are BasemapPickers.)
+		// (The Map tab's offline-folder Browse... - and its FolderPicker here - went with that tab, 2026-11-16: the same
+		// choice lives on Settings -> Basemap, whose own pickers are BasemapPickers.)
 
 		// Opens the site-sweep results pop-up (Save / Close). Raised by the dev window on run completion
 		// or its Report button.
@@ -732,7 +732,7 @@ namespace Anvil
 		// Level II radar data layer (fetch + cache of .V06 volumes); radar engine V2 reads its volumes from the cache.
 		private readonly ILevel2RadarService _radarService;
 
-		// App settings (the offline basemap folder and file the native map opens, …).
+		// App settings (the offline basemap folder and file the native map opens, ...).
 		private readonly ISettingsService _settingsService;
 
 		// Hosts each app-wide panel in its own OS window (multi-monitor). MainWindow registers each window
@@ -764,7 +764,7 @@ namespace Anvil
 		{
 			// The DI container (App.ConfigureServices) built the whole graph and injected it here; this
 			// window is just the composition ROOT that wires the view-coupled bits the container can't.
-			// ⚠️ ViewModel must be assigned BEFORE InitializeComponent — Maximize() below can make x:Bind
+			// Important: ViewModel must be assigned BEFORE InitializeComponent - Maximize() below can make x:Bind
 			// evaluate synchronously, and a null ViewModel then silently breaks every binding.
 			ViewModel = viewModel;
 			_mapService = mapService;
@@ -786,7 +786,7 @@ namespace Anvil
 			// Start the dedicated radar diagnostics for this run: a per-launch JSONL event stream +
 			// a derived markdown report under a package-local Diagnostics/ folder (kept ~6 months under a
 			// size cap; see RadarDiagnostics). This is the primary tool for chasing intermittent radar issues.
-			// RadarLevel2\Diagnostics — BESIDE the volume cache (RadarLevel2\Volumes = CacheDirectory), not inside it.
+			// RadarLevel2\Diagnostics - BESIDE the volume cache (RadarLevel2\Volumes = CacheDirectory), not inside it.
 			Services.RadarDiagnostics.Init(Services.Level2RadarService.DiagnosticsDirectory);
 
 #if DEBUG
@@ -795,11 +795,11 @@ namespace Anvil
 			// in Anvil.Core and ships with it, but is never constructed here in Release.)
 			SweepVm = new SiteSweepViewModel(ViewModel.Radar);
 
-			// DEV-ONLY load-time seeding run: every built-in event × window × cold/warm into the (Debug-only) load-time log.
+			// DEV-ONLY load-time seeding run: every built-in event x window x cold/warm into the (Debug-only) load-time log.
 			SeedVm = new LoadTimeSeedingViewModel(ViewModel.Radar, savedEventLibrary, _radarService, _mapService, ViewModel.LoadTimes);
 #endif
 
-			// A map site key's chevron → its WinUI menu (SiteMenu, declared in MainWindow.xaml), under the key.
+			// A map site key's chevron -> its WinUI menu (SiteMenu, declared in MainWindow.xaml), under the key.
 			_siteMenu = siteMenu;
 
 			ExtendsContentIntoTitleBar = true;
@@ -831,7 +831,7 @@ namespace Anvil
 				}
 			};
 
-			// PANE HEADERS: re-placed whenever the pane layout changes (and when the top bar does — its SizeChanged).
+			// PANE HEADERS: re-placed whenever the pane layout changes (and when the top bar does - its SizeChanged).
 			ViewModel.Radar.PropertyChanged += (_, e) =>
 			{
 				if (e.PropertyName == nameof(RadarViewModel.PaneLayout)) PlacePaneHeaders();
@@ -866,16 +866,16 @@ namespace Anvil
 			// NATIVE-MAP (bolt-on): the dev map-engine switch's hand-over (MainWindow.NativeMap.cs).
 			InitNativeMap();
 
-			// Hide the system caption buttons — they moved to the bar (see the CAPTION BAND block above).
+			// Hide the system caption buttons - they moved to the bar (see the CAPTION BAND block above).
 			AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Collapsed;
 
 			// App-wide windows: every panel that isn't the radar console or a temporal pane lives in its own native OS
 			// window (multi-monitor). The manager watches the coordinator VM's open flags and opens/closes a window
 			// to match; content is a fresh section instance bound to this same VM, rendered headerless (the
-			// window caption is the chrome). Each flag is INDEPENDENT — any combination may be open at once.
+			// window caption is the chrome). Each flag is INDEPENDENT - any combination may be open at once.
 			// The time strip is deliberately NOT here.
-			// ⚠️ The panels' usable band ends at the WINDOW BOTTOM: the bottom chrome is gone (2026-11-04) — the map tools
-			// are the left rail — so nothing opaque sits across the window's foot any more.
+			// Important: The panels' usable band ends at the WINDOW BOTTOM: the bottom chrome is gone (2026-11-04) - the map tools
+			// are the left rail - so nothing opaque sits across the window's foot any more.
 			_windows.Initialize(this, ViewModel,
 				availableBottom: () => ((FrameworkElement)Content).ActualHeight,
 				monitorMode: () => ViewModel.MonitorMode);
@@ -888,9 +888,9 @@ namespace Anvil
 				LaunchTiming.LogMoment(_logger, "home radar first frame");
 			};
 			ViewModel.Radar.FirstFrameShown += onFirstFrame;
-			// ONE settings window with a tab strip — it absorbed the former App Settings, Map Controls and Dev
+			// ONE settings window with a tab strip - it absorbed the former App Settings, Map Controls and Dev
 			// Tools windows, which is why the bar's right cluster is down to Panes / Atlas / Settings.
-			// ⚠️ Every panel's size AND spot come from its anchor (WindowManager's PLACEMENT block) — there
+			// Important: Every panel's size AND spot come from its anchor (WindowManager's PLACEMENT block) - there
 			// are no per-window sizes, and nothing sizes to its content any more.
 			// The dev VMs are handed over unconditionally; they are null in Release, where SettingsWindow
 			// omits the dev tab from its strip and never constructs its body.
@@ -946,15 +946,15 @@ namespace Anvil
 				buildContent: () => new Controls.Windows.MesoDiscussionWindow { ViewModel = ViewModel },
 				title: "Mesoscale Discussions", anchor: WindowAnchor.Center,
 				customChrome: true);
-			// (The dev tools no longer register a window of their own — they are the Settings window's
+			// (The dev tools no longer register a window of their own - they are the Settings window's
 			// Debug-only Dev tab, registered above with everything else.)
 
 			// Start maximized.
 			(AppWindow.Presenter as OverlappedPresenter)?.Maximize();
 
 			// The Atlas's site-hours clock PAUSES while the main window is minimized. Read the presenter state on
-			// EVERY change rather than trusting one flag — SetMinimized is idempotent, so the extra calls are free.
-			// The same read drives the bar's caption key (Maximize ⇄ Restore) and re-asserts the caption band.
+			// EVERY change rather than trusting one flag - SetMinimized is idempotent, so the extra calls are free.
+			// The same read drives the bar's caption key (Maximize <-> Restore) and re-asserts the caption band.
 			AppWindow.Changed += (_, args) =>
 			{
 				if (_isClosed) return;
@@ -971,7 +971,7 @@ namespace Anvil
 			// Start the SPC outlook + watch background refresh loops (each owned by its own subsystem VM):
 			// the app stays usable offline from the existing cache while fresh data downloads, then
 			// keeps refreshing on a timer so a long-running session doesn't sit on stale data.
-			// The live-update source FIRST, so the feeds' first cycles can already find it connected (Settings → Live Data).
+			// The live-update source FIRST, so the feeds' first cycles can already find it connected (Settings -> Live Data).
 			ViewModel.LiveFeed.Start();
 			ViewModel.Outlook.StartBackgroundRefresh();
 			ViewModel.Watches.StartBackgroundRefresh();
@@ -1014,7 +1014,7 @@ namespace Anvil
 				themeRoot.RequestedTheme = theme.Base == ThemeBase.Dark ? ElementTheme.Dark : ElementTheme.Light;
 			}
 
-			// ⚠️ A panel window is its own top-level XAML tree and takes its palette once, when it opens —
+			// Important: A panel window is its own top-level XAML tree and takes its palette once, when it opens -
 			// nothing propagates a later change, so open ones have to be told.
 			_windows.ApplyOwnerTheme();
 		}

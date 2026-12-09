@@ -25,7 +25,7 @@ namespace Anvil.Controls.Composites
 		public static readonly DependencyProperty ViewModelProperty =
 			DependencyProperty.Register(nameof(ViewModel), typeof(MapViewModel), typeof(RadarMenu), new PropertyMetadata(null));
 
-		// E80F Home / E735 FavoriteStarFill — ⚠️ unverified codepoints, see the XAML header.
+		// E80F Home / E735 FavoriteStarFill - Important: unverified codepoints, see the XAML header.
 		public static string PinGlyph(bool isHome, bool isFavorite) =>
 			isHome ? "" : isFavorite ? "" : string.Empty;
 
@@ -33,7 +33,7 @@ namespace Anvil.Controls.Composites
 
 		public Visibility UnloadVisibility(RadarSiteRow? loaded) => loaded is null ? Visibility.Collapsed : Visibility.Visible;
 
-		// ⚠️ Every click lands here, the already-loaded site included (that one re-flies). Then RE-ASSERT the selection: the
+		// Important: Every click lands here, the already-loaded site included (that one re-flies). Then RE-ASSERT the selection: the
 		// picker set SelectedItem itself, and a refused pick changes no property to put it back.
 		private void OnSitePicked(object? sender, object item)
 		{

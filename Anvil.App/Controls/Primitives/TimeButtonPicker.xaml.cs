@@ -15,7 +15,7 @@ namespace Anvil.Controls.Primitives
 	{
 		private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
-		// ⚠️ MIRRORS HourBox's items in the XAML (index 0 is 12) — maps the picked index back to an hour.
+		// Important: MIRRORS HourBox's items in the XAML (index 0 is 12) - maps the picked index back to an hour.
 		private static readonly int[] Hours = { 12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 };
 
 		// AmPm's segments, bound in the XAML.
@@ -51,14 +51,14 @@ namespace Anvil.Controls.Primitives
 			var hour = Time.Hours;
 			var minute = Time.Minutes;
 
-			// 00…55 by 5, plus the committed minute when it is off the 5s, so opening never moves it.
+			// 00...55 by 5, plus the committed minute when it is off the 5s, so opening never moves it.
 			_minutes.Clear();
 			for (var m = 0; m < 60; m += 5) { _minutes.Add(m); }
 			if (minute % 5 != 0) { _minutes.Add(minute); _minutes.Sort(); }
 			MinuteLabels.Clear();
 			foreach (var m in _minutes) { MinuteLabels.Add(m.ToString("00", Inv)); }
 
-			HourBox.SelectedIndex = hour % 12;          // 0 and 12 → index 0 ("12")
+			HourBox.SelectedIndex = hour % 12;          // 0 and 12 -> index 0 ("12")
 			MinuteBox.SelectedIndex = _minutes.IndexOf(minute);
 			AmPm.SelectedIndex = hour >= 12 ? 1 : 0;
 		}

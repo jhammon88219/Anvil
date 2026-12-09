@@ -11,13 +11,13 @@ namespace Anvil.ViewModels
 	/// <summary>
 	/// ONE temporal mode's ACTIVITY (the window's <c>TemporalPanes/TemporalPaneActivityExpander</c>): the radar's live
 	/// work (<see cref="Radar"/>, NowCast only), the mode's live feeds (<see cref="Feeds"/>, in the window's layer order),
-	/// the collapsed state's one-line feed summary, and the expander's state (Hidden ⇄ Full, persisted per window).
+	/// the collapsed state's one-line feed summary, and the expander's state (Hidden <-> Full, persisted per window).
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ ONLY THAT MODE'S WORK (the user's rule, 2026-10-16): NowCast = the live poll, the site check and its six live
-	/// feeds; ForeCast = the SPC outlooks (2026-10-19); PastCast has none yet (empty — the window shows a bare band, no
+	/// Important: ONLY THAT MODE'S WORK (the user's rule, 2026-10-16): NowCast = the live poll, the site check and its six live
+	/// feeds; ForeCast = the SPC outlooks (2026-10-19); PastCast has none yet (empty - the window shows a bare band, no
 	/// tab). Give a mode its own by building it with a radar activity and/or feeds in <c>MapViewModel</c>.
-	/// ⚠️ NOTHING TICKS: every row shows clock times (FeedStatus), so there is no timer here (removed 2026-10-19).
+	/// Important: NOTHING TICKS: every row shows clock times (FeedStatus), so there is no timer here (removed 2026-10-19).
 	/// </remarks>
 	public sealed class TemporalActivityViewModel : ObservableObject
 	{
@@ -29,7 +29,7 @@ namespace Anvil.ViewModels
 		/// <param name="readState">Reads the persisted state token (an <c>AppSettings</c> property).</param>
 		/// <param name="writeState">Writes it back.</param>
 		/// <param name="live">Where the feeds' updates come from (the Full table's SOURCE LINE); null = no line.</param>
-		/// <param name="pastLayers">PastCast's LAYER · RESULT · SOURCE rows (what the loaded event downloaded); null = none.</param>
+		/// <param name="pastLayers">PastCast's LAYER, RESULT, SOURCE rows (what the loaded event downloaded); null = none.</param>
 		public TemporalActivityViewModel(BarActivityViewModel? radar, IEnumerable<FeedStatus> feeds,
 			Func<string> readState, Action<string> writeState, LiveDataViewModel? live = null,
 			IEnumerable<PastLayerStatus>? pastLayers = null)
@@ -45,7 +45,7 @@ namespace Anvil.ViewModels
 			RefreshSummary();
 		}
 
-		// ── PastCast: what the loaded event downloaded ──
+		// -- PastCast: what the loaded event downloaded --
 
 		/// <summary>PastCast's rows, top first in the window's layer order (<see cref="ApplyLayerOrder"/>).</summary>
 		public ObservableCollection<PastLayerStatus> PastLayers { get; }
@@ -54,7 +54,7 @@ namespace Anvil.ViewModels
 
 		private string _eventLine = string.Empty;
 
-		/// <summary>The table's title: the loaded event's site and day ("KTLX · May 20, 13"), empty before a load.
+		/// <summary>The table's title: the loaded event's site and day ("KTLX, May 20, 13"), empty before a load.
 		/// (2026-12-08: the times and the "loaded 3:12 PM" on its right went, to fit the narrower pane.)</summary>
 		public string EventLine { get => _eventLine; private set => SetProperty(ref _eventLine, value); }
 
@@ -75,7 +75,7 @@ namespace Anvil.ViewModels
 		public ObservableCollection<FeedStatus> Feeds { get; }
 
 		/// <summary>
-		/// Adds or removes a feed's row — a feed that only works while its layer is on (ForeCast's HRRR, while Short Range
+		/// Adds or removes a feed's row - a feed that only works while its layer is on (ForeCast's HRRR, while Short Range
 		/// is ticked). Added at the END; <see cref="ApplyLayerOrder"/> then sorts it into place.
 		/// </summary>
 		internal void SetFeedShown(FeedStatus feed, bool shown)
@@ -100,21 +100,21 @@ namespace Anvil.ViewModels
 
 		public bool HasFeeds => Feeds.Count > 0;
 
-		/// <summary>The live source behind the feeds — the Full table's last line (NowCast only).</summary>
+		/// <summary>The live source behind the feeds - the Full table's last line (NowCast only).</summary>
 		public LiveDataViewModel? Live { get; }
 
 		public bool HasLive => Live is not null;
 
-		/// <summary>Anything to show at all — false = a bare band with no tab.</summary>
+		/// <summary>Anything to show at all - false = a bare band with no tab.</summary>
 		public bool HasContent => HasRadar || HasFeeds || HasPastLayers;
 
-		/// <summary>The FEED · EVERY · LAST · NEXT table shows (NowCast, ForeCast) — PastCast has its own.</summary>
+		/// <summary>The FEED, EVERY, LAST, NEXT table shows (NowCast, ForeCast) - PastCast has its own.</summary>
 		public bool HasFeedTable => HasRadar || HasFeeds;
 
 		/// <summary>There's a one-line <see cref="Summary"/> to show.</summary>
 		public bool HasSummary => HasFeeds || HasPastLayers;
 
-		// ── The expander's state (ActivityExpanderStates tokens) ──
+		// -- The expander's state (ActivityExpanderStates tokens) --
 
 		/// <summary>The current token. Setting it persists it.</summary>
 		public string State
@@ -135,19 +135,19 @@ namespace Anvil.ViewModels
 		public bool IsHidden => !IsFull;
 		public bool IsFull => ActivityExpanderStates.IsFull(_state);
 
-		/// <summary>The tab's next click opens (chevron up) — else it closes.</summary>
+		/// <summary>The tab's next click opens (chevron up) - else it closes.</summary>
 		public bool OpensMore => ActivityExpanderStates.OpensMore(_state);
 
-		/// <summary>"More" / "Less" — what the tab's click does.</summary>
+		/// <summary>"More" / "Less" - what the tab's click does.</summary>
 		public string TabLabel => OpensMore ? "More" : "Less";
 
-		/// <summary>The tab's click: Hidden ⇄ Full.</summary>
+		/// <summary>The tab's click: Hidden <-> Full.</summary>
 		public void Advance() => State = ActivityExpanderStates.Next(_state);
 
-		// ── The collapsed state's FEED SUMMARY: one line that names a feed only when it has a problem ──
+		// -- The collapsed state's FEED SUMMARY: one line that names a feed only when it has a problem --
 
-		/// <summary>"All 6 feeds current · last 12:04:31 PM" · "Tropical failed at 12:00 PM" · "2 feeds failed: …" ·
-		/// "4 of 6 feeds current · …" while some haven't reported yet · "Feeds starting" before any have.</summary>
+		/// <summary>"All 6 feeds current, last 12:04:31 PM", "Tropical failed at 12:00 PM", "2 feeds failed: ...",
+		/// "4 of 6 feeds current, ..." while some haven't reported yet, "Feeds starting" before any have.</summary>
 		public string Summary { get => _summary; private set => SetProperty(ref _summary, value); }
 
 		/// <summary>The summary is about a failure (the view gives it the failed dot).</summary>
@@ -181,7 +181,7 @@ namespace Anvil.ViewModels
 				Summary = $"{failed.Count} feeds failed: {string.Join(", ", failed.Select(f => f.Name))}";
 				return;
 			}
-			// A feed whose LAST is words (a model run's progress) LEADS the line in its own words — "HRRR 17Z · 7/18 · …" —
+			// A feed whose LAST is words (a model run's progress) LEADS the line in its own words - "HRRR 17Z, 7/18, ..." -
 			// and the rest are summed up after it as usual.
 			var noted = Feeds.Where(f => f.HasNote).ToList();
 			var lead = string.Join(" · ", noted.Select(f => $"{f.Name} {f.LastText}"));
@@ -193,7 +193,7 @@ namespace Anvil.ViewModels
 		private string SummaryOf(IReadOnlyList<FeedStatus> feeds)
 		{
 			var current = feeds.Where(f => f.LastUpdated is not null).ToList();
-			// ONE feed (ForeCast's outlooks) is named, not counted: "Outlooks current · last …", "Outlooks starting".
+			// ONE feed (ForeCast's outlooks) is named, not counted: "Outlooks current, last ...", "Outlooks starting".
 			var single = feeds.Count == 1 ? feeds[0].Name : null;
 			if (current.Count == 0)
 			{
@@ -206,8 +206,8 @@ namespace Anvil.ViewModels
 				: $"{current.Count} of {feeds.Count} feeds current · last {last}";
 		}
 
-		// PastCast's line (both states): "Load an event to see what it downloads" · "Loading · 6 of 9 layers in" ·
-		// "All 9 layers loaded" · "8 of 9 layers loaded · Damage surveys failed" · "7 of 9 … · 2 failed: a, b".
+		// PastCast's line (both states): "Load an event to see what it downloads", "Loading, 6 of 9 layers in",
+		// "All 9 layers loaded", "8 of 9 layers loaded, Damage surveys failed", "7 of 9 ..., 2 failed: a, b".
 		private void RefreshPastSummary()
 		{
 			var total = PastLayers.Count;
@@ -233,7 +233,7 @@ namespace Anvil.ViewModels
 			};
 		}
 
-		// ── Row order ──
+		// -- Row order --
 
 		/// <summary>Re-sort <see cref="Feeds"/> and <see cref="PastLayers"/> to the window's layer order (top first);
 		/// unknown ids keep their place at the end.</summary>

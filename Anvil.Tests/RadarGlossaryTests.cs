@@ -6,7 +6,7 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// The glossary's "now" lines — the only part of a hint computed from live data, and the part that can
+	/// The glossary's "now" lines - the only part of a hint computed from live data, and the part that can
 	/// quietly start lying. The freshness sentences must keep naming the SAME thresholds the app grades by
 	/// (<see cref="RadarSiteStatus.Staleness"/> and <see cref="RadarGlossary.RecentKnee"/>).
 	/// </summary>
@@ -53,7 +53,7 @@ namespace Anvil.Tests
 		[InlineData("VCP 212 · precip · MRLE ×4", "SZ-2 severe convective")]
 		[InlineData("VCP 80 · TDWR hazardous", "microbursts")]
 		[InlineData("VCP 21 · precip", "Retired")]
-		[InlineData("clear-air", "Clear-air mode")]   // no number → falls back to the regime word
+		[InlineData("clear-air", "Clear-air mode")]   // no number -> falls back to the regime word
 		[InlineData("—", "hasn't reported")]
 		[InlineData("", "hasn't reported")]
 		public void ScanPattern_ReadsTheRegime(string mode, string expected) =>

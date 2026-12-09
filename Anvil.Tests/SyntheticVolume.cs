@@ -10,7 +10,7 @@ namespace Anvil.Tests
 	/// <summary>
 	/// Builds structurally-valid Level II volumes in memory, so the tilt-extraction tests need no
 	/// checked-in ~20 MB .V06 fixture (and no network). We synthesize only the fields the extractor
-	/// actually reads — the Message-31 radial header and the moment-block markers — which is enough to
+	/// actually reads - the Message-31 radial header and the moment-block markers - which is enough to
 	/// drive every decision it makes.
 	/// </summary>
 	/// <remarks>
@@ -18,7 +18,7 @@ namespace Anvil.Tests
 	/// series of LDM records, each a 4-byte big-endian control word (the record's byte length; the sign
 	/// is ignored) followed by that many bytes of bzip2 data.
 	/// <para>
-	/// Radial block layout — only these offsets are load-bearing, all relative to the ICAO:
+	/// Radial block layout - only these offsets are load-bearing, all relative to the ICAO:
 	/// <c>+0</c> ICAO (4 ASCII), <c>+4</c> ms-of-day (u32, must be &lt;= 86_400_000), <c>+12</c> azimuth
 	/// (f32 BE, must be in [0,360)), <c>+22</c> elevation NUMBER (1..32), <c>+24</c> elevation ANGLE
 	/// (f32 BE, must be in [-2,75]). Then the moment blocks: a 4-char name (<c>DREF</c>/<c>DVEL</c>)
@@ -36,7 +36,7 @@ namespace Anvil.Tests
 
 		/// <summary>
 		/// One Message-31-shaped radial block. <paramref name="marker"/> is a 4-char LOWERCASE tag the
-		/// tests use to identify which blocks survived into the extracted output — lowercase because
+		/// tests use to identify which blocks survived into the extracted output - lowercase because
 		/// TryDetectIcao only considers A-Z/0-9, so a marker can never be mistaken for a callsign.
 		/// </summary>
 		public static byte[] Radial(
@@ -80,7 +80,7 @@ namespace Anvil.Tests
 
 		/// <summary>
 		/// A metadata block the way REAL volumes have it: it holds the ICAO, and the byte 22 after it reads as a plausible
-		/// elevation number — so ElevationOf calls it elevation 3 although it carries no moment. (bugs.md S25: every
+		/// elevation number - so ElevationOf calls it elevation 3 although it carries no moment. (bugs.md S25: every
 		/// whole-volume cut dropped such metadata.)
 		/// </summary>
 		public static byte[] MetadataWithStrayIcao(string marker, string icao = DefaultIcao)
@@ -95,7 +95,7 @@ namespace Anvil.Tests
 		public static byte[] Volume(params byte[][] blocks)
 		{
 			using var output = new MemoryStream();
-			output.Write(new byte[24]);                     // file header — content is never parsed, only copied
+			output.Write(new byte[24]);                     // file header - content is never parsed, only copied
 
 			var controlWord = new byte[4];
 			foreach (var block in blocks)
@@ -109,7 +109,7 @@ namespace Anvil.Tests
 			return output.ToArray();
 		}
 
-		/// <summary>How many times <paramref name="marker"/> appears in an extracted tilt — i.e. whether
+		/// <summary>How many times <paramref name="marker"/> appears in an extracted tilt - i.e. whether
 		/// (and how often) the block carrying it was kept.</summary>
 		public static int CountMarker(byte[] haystack, string marker)
 		{

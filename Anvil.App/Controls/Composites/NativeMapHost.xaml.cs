@@ -40,7 +40,7 @@ namespace Anvil.Controls.Composites
 		/// <summary>The NativeMaps view while it is built, otherwise null.</summary>
 		public MapView? View => NativeMapView;
 
-		// ── The panes ──
+		// -- The panes --
 
 		/// <summary>How the map is split into panes (the radar view model's layout).</summary>
 		public PaneLayout PaneLayout
@@ -80,7 +80,7 @@ namespace Anvil.Controls.Composites
 		/// <summary>The view is being dropped. Sender is the <see cref="MapView"/>.</summary>
 		public event RoutedEventHandler? MapViewUnloaded;
 
-		// ── The markers (reticle, search pin) ──
+		// -- The markers (reticle, search pin) --
 
 		/// <summary>What the markers show: the page's marker state, mirrored (MapService.Markers).</summary>
 		public MapMarkersMirror? Markers

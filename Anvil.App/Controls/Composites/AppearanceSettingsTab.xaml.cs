@@ -4,7 +4,7 @@ using Anvil.ViewModels;
 
 namespace Anvil.Controls.Composites
 {
-	/// <summary>Settings → Appearance (see the XAML header): the Theme and Edges sections.</summary>
+	/// <summary>Settings -> Appearance (see the XAML header): the Theme and Edges sections.</summary>
 	public sealed partial class AppearanceSettingsTab : UserControl, Primitives.ISettingsPage
 	{
 		public AppearanceSettingsTab()

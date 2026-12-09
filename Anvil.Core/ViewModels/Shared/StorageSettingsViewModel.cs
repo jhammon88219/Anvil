@@ -8,15 +8,15 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Anvil.ViewModels
 {
 	/// <summary>
-	/// Settings → Storage (<c>StorageManagerSettingsConsole</c>): what Anvil keeps on disk, as five
+	/// Settings -> Storage (<c>StorageManagerSettingsConsole</c>): what Anvil keeps on disk, as five
 	/// <see cref="StorageItemViewModel"/> rows in a FIXED order (= the XAML's declared rows and bar segments) plus the
 	/// total. Measuring and file work go through <see cref="IStorageService"/>; radar VOLUMES through
 	/// <see cref="ILevel2RadarService"/> (the sealed engine owns that cache, its clear and its sweep).
 	/// </summary>
 	/// <remarks>
-	/// A subsystem VM on <see cref="MapViewModel"/>. ⚠️ Its async methods drive WinUI-bound properties, so they are
-	/// awaited on the UI thread (no <c>ConfigureAwait(false)</c>) — the services do their own off-threading.
-	/// ⚠️ Limits are PERSISTED (<see cref="AppSettings"/>): radar volumes <c>RadarCache*</c> + diagnostics
+	/// A subsystem VM on <see cref="MapViewModel"/>. Important: Its async methods drive WinUI-bound properties, so they are
+	/// awaited on the UI thread (no <c>ConfigureAwait(false)</c>) - the services do their own off-threading.
+	/// Important: Limits are PERSISTED (<see cref="AppSettings"/>): radar volumes <c>RadarCache*</c> + diagnostics
 	/// <c>RadarDiagnostics*</c> are applied by the ENGINE (Level2RadarService reads them live and re-sweeps on change);
 	/// weather data + logs = <c>WeatherData*</c> / <c>Logs*</c>, applied here at launch (<see cref="SweepAtLaunch"/>) and
 	/// on every change.
@@ -36,7 +36,7 @@ namespace Anvil.ViewModels
 			_settings = settings.Settings;
 			var fresh = new AppSettings(); // the DEFAULT column = what a first run gets
 
-			// MAPS (2026-11-16): every map file Anvil knows (in use, downloaded, added from anywhere — AttachMaps). No Clear and no
+			// MAPS (2026-11-16): every map file Anvil knows (in use, downloaded, added from anywhere - AttachMaps). No Clear and no
 			// limits: maps are deleted one file at a time in Storage's Map card.
 			Maps = new StorageItemViewModel(StorageKind.Maps, "Maps", "Offline map files",
 				StorageService.AnvilRoot, clear: null, confirmClear: false,
@@ -82,7 +82,7 @@ namespace Anvil.ViewModels
 
 			Items = new[] { Maps, RadarVolumes, RadarDiagnostics, WeatherData, Logs, UsageHistory };
 
-			// BRUSHING (2026-11-18; flipped 2026-11-19, the user's call): the bar rests DULL — every segment dimmed — and only the
+			// BRUSHING (2026-11-18; flipped 2026-11-19, the user's call): the bar rests DULL - every segment dimmed - and only the
 			// kind whose table row is hovered lights up. A full-colour bar at rest read as "everything highlighted".
 			foreach (var item in Items)
 			{
@@ -116,13 +116,13 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>Usage history's clear also forgets the LIVE site-usage record (SiteUsageTracker owns it, built after
-		/// this VM) — MapViewModel hands it in.</summary>
+		/// this VM) - MapViewModel hands it in.</summary>
 		internal void AttachSiteUsage(Action clearAll) => _clearSiteUsage = clearAll;
 
 		private Func<IReadOnlyList<string>>? _mapFiles;
 		private Func<string>? _mapFolder;
 
-		/// <summary>The Maps row: the map files to measure + the folder its button opens (BasemapSetupViewModel owns both —
+		/// <summary>The Maps row: the map files to measure + the folder its button opens (BasemapSetupViewModel owns both -
 		/// MapViewModel hands them in, like <see cref="AttachSiteUsage"/>). Both re-read at every refresh (the folder can move).</summary>
 		internal void AttachMaps(Func<IReadOnlyList<string>> mapFiles, Func<string> folder)
 		{
@@ -199,12 +199,12 @@ namespace Anvil.ViewModels
 				? ((long)_settings.WeatherDataMaxMb * StorageLimits.MB, _settings.WeatherDataKeepDays)
 				: ((long)_settings.LogsMaxMb * StorageLimits.MB, _settings.LogsKeepDays);
 			try { await _storage.SweepAsync(kind, max, TimeSpan.FromDays(keep)); }
-			catch { /* best effort — the readout below still tells the truth */ }
+			catch { /* best effort - the readout below still tells the truth */ }
 			await RefreshAsync();
 		}
 
 		// The engine's sweep runs on its own thread with no completion signal (adding one = widening the sealed
-		// interface), so the readout re-measures once after a short wait — the colour updates at once anyway.
+		// interface), so the readout re-measures once after a short wait - the colour updates at once anyway.
 		private async Task RefreshAfterEngineSweepAsync()
 		{
 			await RefreshAsync();

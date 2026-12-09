@@ -8,8 +8,8 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// Which frames a PastCast window loads (<see cref="ReplayFramePlan"/>): every SAILS / MRLE 0.5° pass is a frame,
-	/// never thinned inside an event window — the span is shortened around the event instead (what a warning forecaster
+	/// Which frames a PastCast window loads (<see cref="ReplayFramePlan"/>): every SAILS / MRLE 0.5 deg pass is a frame,
+	/// never thinned inside an event window - the span is shortened around the event instead (what a warning forecaster
 	/// loops); only an overview window (&gt; 2 h) falls back to one frame per volume.
 	/// </summary>
 	public class ReplayFramePlanTests
@@ -34,7 +34,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void An_event_window_over_the_cap_keeps_every_pass_and_centres_on_the_key()
 		{
-			// 2 h of SAILS ×3 = 20 volumes × 4 passes = 80 frames; the key is the 01:30Z volume.
+			// 2 h of SAILS x3 = 20 volumes x 4 passes = 80 frames; the key is the 01:30Z volume.
 			var volumes = Volumes(20);
 			var focus = new DateTimeOffset(2026, 4, 24, 1, 30, 0, TimeSpan.Zero);
 			var (frames, choice) = ReplayFramePlan.Choose(volumes, Passes(volumes, 4), 120, focus, cap: 40);

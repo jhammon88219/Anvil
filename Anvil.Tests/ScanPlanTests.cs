@@ -6,7 +6,7 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// <see cref="ScanPlan"/> — the planned scan read from Message 5, the input to regime-aware polling. The azimuth-rate
+	/// <see cref="ScanPlan"/> - the planned scan read from Message 5, the input to regime-aware polling. The azimuth-rate
 	/// decode must equal the vendored nexrad-level-2-data decoder's ("me"), and a cut's flags and speed must land where
 	/// the 46-byte cut layout puts them.
 	/// </summary>
@@ -32,7 +32,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void TryRead_ReadsEachCutsAngleRateAndRescanFlags()
 		{
-			// One 2432-byte metadata record holding a Message 5 with two cuts: 0.5° (a SAILS cut, sequence 2) and 0.9° (MRLE).
+			// One 2432-byte metadata record holding a Message 5 with two cuts: 0.5 deg (a SAILS cut, sequence 2) and 0.9 deg (MRLE).
 			var block = new byte[Level2Format.RadarDataSize];
 			block[Level2Format.CtmHeaderSize + 3] = 5;
 			var body = Level2Format.CtmHeaderSize + Level2Format.MessageHeaderSize;
@@ -47,8 +47,8 @@ namespace Anvil.Tests
 				block[c + 8] = (byte)(rateCode >> 8); block[c + 9] = (byte)rateCode;
 				block[c + 28] = (byte)(supp >> 8); block[c + 29] = (byte)supp;
 			}
-			Cut(0, 0.5, 0x4000, 0b0101);  // 22.5°/s → 16 s; SAILS, sequence 2
-			Cut(1, 0.9, 0x2000, 0b1_0000); // 11.25°/s → 32 s; MRLE
+			Cut(0, 0.5, 0x4000, 0b0101);  // 22.5 deg/s -> 16 s; SAILS, sequence 2
+			Cut(1, 0.9, 0x2000, 0b1_0000); // 11.25 deg/s -> 32 s; MRLE
 
 			Assert.True(ScanPlan.TryRead(new List<(byte[], int)> { (block, 0) }, out var vcp, out var cuts));
 			Assert.Equal(212, vcp);

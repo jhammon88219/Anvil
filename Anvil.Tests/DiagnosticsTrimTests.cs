@@ -6,7 +6,7 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>Level2RadarService.TrimDiagnosticsFolder: keep diagnostics by AGE under a size cap, oldest out first,
-	/// never the files this run is writing. (It used to keep the newest 15 runs — about one development day.)</summary>
+	/// never the files this run is writing. (It used to keep the newest 15 runs - about one development day.)</summary>
 	public sealed class DiagnosticsTrimTests : IDisposable
 	{
 		private static readonly DateTime Now = new(2026, 10, 15, 12, 0, 0, DateTimeKind.Utc);

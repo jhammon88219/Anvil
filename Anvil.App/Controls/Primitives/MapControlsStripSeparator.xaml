@@ -1,28 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- MapControlsStripSeparator — the mark between tool GROUPS on the tools tier (MapControlsStrip): a small
+<!-- MapControlsStripSeparator - the mark between tool GROUPS on the tools tier (MapControlsStrip): a small
      GRID OF DOTS, centred in its slot. Every part of its shape is a DP so it can be re-tuned at the use site
      (or here, for all of them) without touching the strip.
 
-       (◗)(✈)(⚗)   ⁘   (⌕)   ⁘   (⌸)(◎)   · · · · · · · · · · ·   [KTLX Oklahoma City ˅]
-                   ↑                        · · · · · · · · · · ·
-                   Columns × Rows (3 × 3)   · · · · · · · · · · ·   ← FillWidth: Rows kept, as many columns as
+       (half circle)(airplane)(lab)   dots   (search)   dots   (box)(target)  ,,,,,,,,,,,   [KTLX Oklahoma City v]
+                   up                       ,,,,,,,,,,, 
+                   Columns x Rows (3 x 3)  ,,,,,,,,,,,   <- FillWidth: Rows kept, as many columns as
                                                                       the host-set Width holds, centred
-                   · · ·     DotSize 1.5 · DotGap 2.5  →  a 9.5 × 9.5 block at 3 × 3
-                   · · ·     MARGINS are the host's, and GENEROUS on purpose: the gap is what groups the tools
-                   · · ·
+                  ,,,     DotSize 1.5, DotGap 2.5  ->  a 9.5 x 9.5 block at 3 x 3
+                  ,,,     MARGINS are the host's, and GENEROUS on purpose: the gap is what groups the tools
+                  ,,, 
 
-     DPs: Columns (3) · Rows (3) · FillWidth · DotSize (1.5) · DotGap (2.5) · Brush. A host's measured fit goes through
+     DPs: Columns (3), Rows (3), FillWidth, DotSize (1.5), DotGap (2.5), Brush. A host's measured fit goes through
      SetFillWidth (floor + sub-pixel no-op). (It was also the GROUND bar's side-section spacers, 2026-10-22, until the
      temporal keys and the right cluster left that bar, 2026-11-03.)
-     THE DOTS ARE ONE DECLARED PATH (Dots, below) — never elements built in code. The code-behind only computes
+     THE DOTS ARE ONE DECLARED PATH (Dots, below) - never elements built in code. The code-behind only computes
      its geometry (one circle per dot at the pitch), and only when the SHAPE changes; a FillWidth separator re-lays
      out on every width change its host makes, and most of those don't change the count.
-     ⚠️ DELIBERATELY FAINT (~16% of the text colour — MapControlsStripSeparatorDotBrush below): it must read as
-     structure, never as one more tool. The two stock steps were both wrong — Tertiary sat too close to the
-     glyphs, Disabled (36%) still did. Picked from a mockup (2026-09-29), 2 px lines → dots.
-     ⚠️ Brush null = that THEME brush, applied through DotStyle — never resolved in C# (it would snapshot the OS
+     Important: DELIBERATELY FAINT (~16% of the text colour - MapControlsStripSeparatorDotBrush below): it must read as
+     structure, never as one more tool. The two stock steps were both wrong - Tertiary sat too close to the
+     glyphs, Disabled (36%) still did. Picked from a mockup (2026-09-29), 2 px lines -> dots.
+     Important: Brush null = that THEME brush, applied through DotStyle - never resolved in C# (it would snapshot the OS
      theme, not the app's). A set Brush is a LOCAL Fill on the path; clearing it hands the style back.
-     ⚠️ It is NOT a line across the tier: the tier has no seams (see MapControlsStrip's header). -->
+     Important: It is NOT a line across the tier: the tier has no seams (see MapControlsStrip's header). -->
 <UserControl x:Class="Anvil.Controls.Primitives.MapControlsStripSeparator"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -48,6 +48,6 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <!-- Every dot: Columns × Rows, or FillWidth's count, as one path (ApplyShape sets its circles). Centred. -->
+    <!-- Every dot: Columns x Rows, or FillWidth's count, as one path (ApplyShape sets its circles). Centred. -->
     <Path x:Name="Dots" Style="{StaticResource DotStyle}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
 </UserControl>

@@ -5,8 +5,8 @@ using Anvil.ViewModels;
 namespace Anvil.Controls.Composites
 {
 	/// <summary>
-	/// Settings → Live Data (see the XAML header): Source, Weather Wire account, Polling and Connection — each its own section
-	/// control — over <see cref="LiveDataViewModel"/>.
+	/// Settings -> Live Data (see the XAML header): Source, Weather Wire account, Polling and Connection - each its own section
+	/// control - over <see cref="LiveDataViewModel"/>.
 	/// </summary>
 	public sealed partial class LiveDataSettingsTab : UserControl, Primitives.ISettingsPage
 	{

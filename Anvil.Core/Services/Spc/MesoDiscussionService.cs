@@ -15,10 +15,10 @@ namespace Anvil.Services
 	/// (index + polygon, live AND archive) and <c>api/1/nwstext/{product_id}</c> (the text).
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ THE INDEX SELECTS BY ISSUE TIME (<c>valid</c> + <c>hours</c> = issued in [valid − hours, valid];
+	/// Important: THE INDEX SELECTS BY ISSUE TIME (<c>valid</c> + <c>hours</c> = issued in [valid - hours, valid];
 	/// checked on 2024-05-06), so each request reaches back <see cref="Lookback"/> before the window and
-	/// <see cref="Build"/> keeps what OVERLAPS it — the same rule as the PastCast alerts.
-	/// ⚠️ LIVE IS A WINDOW TOO, not "what is active": MDs are hours apart on a quiet day (one in the 36 h
+	/// <see cref="Build"/> keeps what OVERLAPS it - the same rule as the PastCast alerts.
+	/// Important: LIVE IS A WINDOW TOO, not "what is active": MDs are hours apart on a quiet day (one in the 36 h
 	/// before this was written), so NowCast lists the last day's and draws only the ones in effect.
 	/// </remarks>
 	public sealed class MesoDiscussionService : CachingHttpService, IMesoDiscussionService
@@ -28,7 +28,7 @@ namespace Anvil.Services
 		private const string ApiRoot = "https://mesonet.agron.iastate.edu/api/1/";
 
 		/// <summary>How long before the window a discussion may have been ISSUED and still be in effect in it.
-		/// MDs run 1–3 h, MPDs up to ~6.</summary>
+		/// MDs run 1-3 h, MPDs up to ~6.</summary>
 		internal static readonly TimeSpan Lookback = TimeSpan.FromHours(8);
 
 		// A window that ended this long ago will never gain another discussion.
@@ -123,7 +123,7 @@ namespace Anvil.Services
 		}
 
 		/// <summary>
-		/// The kinds' GeoJSON bodies → the page's FeatureCollection (<c>key</c>, <c>kind</c>, <c>label</c>,
+		/// The kinds' GeoJSON bodies -> the page's FeatureCollection (<c>key</c>, <c>kind</c>, <c>label</c>,
 		/// <c>t0</c>/<c>t1</c>, <c>prob</c>; the polygon as given) and the index, both limited to what OVERLAPS
 		/// [start, end] and ordered by issue time. Pure + internal for tests.
 		/// </summary>

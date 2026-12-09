@@ -4,7 +4,7 @@ using Anvil.ViewModels;
 
 namespace Anvil.Controls.StorageManagers
 {
-	/// <summary>Settings → Storage's one surface (see the XAML header): the usage bar over the data table.</summary>
+	/// <summary>Settings -> Storage's one surface (see the XAML header): the usage bar over the data table.</summary>
 	public sealed partial class StorageManagerSettingsConsole : UserControl
 	{
 		public StorageManagerSettingsConsole()

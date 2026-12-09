@@ -1,29 +1,24 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<!-- ============================================================================
-     MapControlsStripNetworkPicker - WHICH radar networks' site keys show on the map, as ONE square key at the LEFT end of
+<!-- MapControlsStripNetworkPicker - WHICH radar networks' site keys show on the map, as ONE square key at the LEFT end of
      the map-tools tab's row (Composites/MapControlsStrip, 2026-12-08; the top of the vertical rail from 2026-11-04, the
      console's top row before that). It replaced three side-by-side toggles (NEXRAD / TDWR / research): 32 px, not three keys.
 
-           +────────────────────────+
-           | [x] nexrad  Show NEXRAD |   the list opens UP (TopEdgeAlignedLeft), its left edge on the key's, so it stays
-           | [x] tdwr    Show TDWR   |   over the tab; each row = a CheckBox: box, the network's on-map glyph, name.
-           | [ ] lab     Show research |  The glyph wears its NETWORK HUE; an unticked row's glyph fades
-           +────────────────────────+
-           +──^-+   the face: the NEXRAD sweep + a small up caret (the way it opens) in the top-right corner;
-           |    |   primary ink while ANY network shows, secondary while none (ShownStates); Elevated while open
-           +────+   (FlyoutStates)
+     - THE LIST opens UP (TopEdgeAlignedLeft), its left edge on the key's, so it stays over the tab. Each row is a
+       CheckBox: box, the network's on-map glyph, name (Show NEXRAD, Show TDWR, Show research). The glyph wears its
+       NETWORK HUE; an unticked row's glyph fades.
+     - THE FACE: the NEXRAD sweep + a small up caret (the way it opens) in the top-right corner; primary ink while ANY
+       network shows, secondary while none (ShownStates); Elevated while open (FlyoutStates).
 
-     ⚠️ NOT a ComboBox: a closed ComboBox cycles its selection on the mousewheel over the map (the site picker's
-     trap). It is a Button + a windowed Flyout (ShouldConstrainToRootBounds=False — else the owned panel windows paint
+     Important: NOT a ComboBox: a closed ComboBox cycles its selection on the mousewheel over the map (the site picker's
+     trap). It is a Button + a windowed Flyout (ShouldConstrainToRootBounds=False, else the owned panel windows paint
      over it, like every flyout on the tier), and the list STAYS OPEN while you tick, so several can change in one go.
-     ⚠️ The three bools are TWO-WAY DPs; the host binds them to Radar.ShowNexradSites / ShowTdwrs / ShowResearchRadars.
-     MAP KEYS ONLY — they never remove a site from the Atlas or the site picker. No master: all three off = no keys.
-     ⚠️ The hues are DATA (same in both themes) and MIRROR radar-sites.js's k-ink (.radar-site-btn.nexrad / .tdwr /
-     .research) — change both. The glyphs are the on-map keys' (radar-sites.js CLASS_GLYPH), redrawn FILLED in the
+     Important: The three bools are TWO-WAY DPs; the host binds them to Radar.ShowNexradSites / ShowTdwrs / ShowResearchRadars.
+     MAP KEYS ONLY: they never remove a site from the Atlas or the site picker. No master: all three off = no keys.
+     Important: The hues are DATA (same in both themes) and MIRROR radar-sites.js's k-ink (.radar-site-btn.nexrad / .tdwr /
+     .research): change both. The glyphs are the on-map keys' (radar-sites.js CLASS_GLYPH), redrawn FILLED in the
      18-unit box (a PathIcon only fills).
-     ⚠️ The face's look copies MapControlsStrip's StripToolButtonStyle (32 × 32) and hovers on the RAISED pair, like the
-     tab's other keys (the tab is raised) — that style is local to the strip, so a tune there should come here too.
-     ============================================================================ -->
+     Important: The face's look copies MapControlsStrip's StripToolButtonStyle (32 x 32) and hovers on the RAISED pair, like
+     the tab's other keys (the tab is raised); that style is local to the strip, so a tune there should come here too. -->
 <UserControl x:Class="Anvil.Controls.Primitives.MapControlsStripNetworkPicker"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -33,12 +28,12 @@
 
     <UserControl.Resources>
         <ResourceDictionary>
-            <!-- Network hues — DATA, mirrored from radar-sites.js (see the header). -->
+            <!-- Network hues - DATA, mirrored from radar-sites.js (see the header). -->
             <SolidColorBrush x:Key="NexradHueBrush" Color="#FF6FDB7F"/>
             <SolidColorBrush x:Key="TdwrHueBrush" Color="#FF7AABFA"/>
             <SolidColorBrush x:Key="ResearchHueBrush" Color="#FFA893F5"/>
 
-            <!-- Every drawn mark gets its full 18 × 18 design box, so it centres as drawn (MapControlsStrip's rule). -->
+            <!-- Every drawn mark gets its full 18 x 18 design box, so it centres as drawn (MapControlsStrip's rule). -->
             <Style TargetType="PathIcon">
                 <Setter Property="Width" Value="18"/>
                 <Setter Property="Height" Value="18"/>
@@ -107,7 +102,7 @@
 
     <Grid x:Name="NetworkPickerRoot">
         <VisualStateManager.VisualStateGroups>
-            <!-- ANY network showing → primary ink; none → secondary (the toggles' off ink). -->
+            <!-- ANY network showing -> primary ink; none -> secondary (the toggles' off ink). -->
             <VisualStateGroup x:Name="ShownStates">
                 <VisualState x:Name="SomeShown"/>
                 <VisualState x:Name="NoneShown">

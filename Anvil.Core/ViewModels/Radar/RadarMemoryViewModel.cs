@@ -6,14 +6,14 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Anvil.ViewModels
 {
 	/// <summary>
-	/// Settings → Radar → "Radar memory": the RAM a PastCast loop may hold, as a slider over this PC's detected RAM, with
+	/// Settings -> Radar -> "Radar memory": the RAM a PastCast loop may hold, as a slider over this PC's detected RAM, with
 	/// what it buys per pane layout and one warning line. Sub-VM of <see cref="RadarViewModel"/> (<c>Radar.Memory</c>);
 	/// the math is <see cref="RadarMemoryBudget"/>, the persisted value <see cref="AppSettings.RadarMemoryGb"/>.
 	/// </summary>
 	/// <remarks>
 	/// The budget sizes the PastCast frame cap at each Load (RadarLoopEngine) from the panes' products AT LOAD. A pane or
-	/// layout change afterwards is only LOGGED when it puts the loop over budget (the user's call, 2026-10-08) — the next
-	/// Load plans for it. NowCast loops (≤ 30 frames) are untouched.
+	/// layout change afterwards is only LOGGED when it puts the loop over budget (the user's call, 2026-10-08) - the next
+	/// Load plans for it. NowCast loops (<= 30 frames) are untouched.
 	/// </remarks>
 	public sealed class RadarMemoryViewModel : ObservableObject
 	{
@@ -58,10 +58,10 @@ namespace Anvil.ViewModels
 
 		public bool IsRecommended => BudgetGb == RecommendedGb;
 
-		/// <summary>"4 GB" — the slider's value readout.</summary>
+		/// <summary>"4 GB" - the slider's value readout.</summary>
 		public string BudgetText => Gb(BudgetGb);
 
-		// The readout: frames per layout at its WORST cost (every pane a different dual-pol product) — "at least".
+		// The readout: frames per layout at its WORST cost (every pane a different dual-pol product) - "at least".
 		public string OnePaneText => LayoutText(1, "1 pane");
 		public string TwoPaneText => LayoutText(2, "2 panes");
 		public string FourPaneText => LayoutText(4, "4 panes");

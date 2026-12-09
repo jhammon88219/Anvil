@@ -10,8 +10,8 @@ namespace Anvil.Models
 	}
 
 	/// <summary>
-	/// A radar product's color ramp, pushed from the WebView's <c>radar-ramps.js</c> — the SINGLE
-	/// source of truth that also colors the gates — so the color-scale legend is generated from the
+	/// A radar product's color ramp, pushed from the WebView's <c>radar-ramps.js</c> - the SINGLE
+	/// source of truth that also colors the gates - so the color-scale legend is generated from the
 	/// exact same data the renderer uses (never a hand-maintained copy). <see cref="Interpolate"/>
 	/// false = discrete NWS bands (reflectivity), true = smooth gradient (velocity, CC).
 	/// </summary>

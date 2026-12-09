@@ -41,9 +41,9 @@ namespace Anvil.Tests
 		[Fact]
 		public void Frame_cap_matches_the_measured_cost_and_has_a_floor()
 		{
-			// 4 GB at the measured 4-product layout (Ref/Vel/SRV/CC): 4096 / (17.6 × 4) = 58.
+			// 4 GB at the measured 4-product layout (Ref/Vel/SRV/CC): 4096 / (17.6 x 4) = 58.
 			Assert.Equal(58, RadarMemoryBudget.FrameCap(4, 4));
-			// 8 GB holds a whole 2 h SAILS ×3 window (~76 frames) at the same layout.
+			// 8 GB holds a whole 2 h SAILS x3 window (~76 frames) at the same layout.
 			Assert.True(RadarMemoryBudget.FrameCap(8, 4) >= 76);
 			Assert.Equal(RadarMemoryBudget.MinFrames, RadarMemoryBudget.FrameCap(1, 7));
 		}

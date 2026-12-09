@@ -8,8 +8,8 @@ namespace Anvil.Models
 	/// live radar look identical. Colours are DATA, never themed.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ The page receives these stops in each frame's descriptor (<see cref="Services.ModelFieldFrames"/>), so this is
-	/// the ONE copy — the legend and the map draw from it.
+	/// Important: The page receives these stops in each frame's descriptor (<see cref="Services.ModelFieldFrames"/>), so this is
+	/// the ONE copy - the legend and the map draw from it.
 	/// </remarks>
 	public static class ModelRamps
 	{
@@ -19,7 +19,7 @@ namespace Anvil.Models
 		public const string UpdraftHelicity = "uh";
 
 		/// <summary>
-		/// 2–5 km updraft helicity, m²/s², banded. 25 is the floor of a mark, 75 the usual "rotating storm" line (SPC's
+		/// 2-5 km updraft helicity, m^2/s^2, banded. 25 is the floor of a mark, 75 the usual "rotating storm" line (SPC's
 		/// HREF uses it), 150+ strong, 250+ violent.
 		/// </summary>
 		public static RadarRampInfo UpdraftHelicityRamp { get; } = new()

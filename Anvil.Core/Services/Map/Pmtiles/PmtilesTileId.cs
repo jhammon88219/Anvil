@@ -3,7 +3,7 @@ using System;
 namespace Anvil.Services
 {
 	/// <summary>
-	/// PMTiles v3 tile ids: every tile of every zoom on ONE Hilbert curve — zoom z's ids start after all of zooms 0…z-1
+	/// PMTiles v3 tile ids: every tile of every zoom on ONE Hilbert curve - zoom z's ids start after all of zooms 0...z-1
 	/// (<see cref="ZoomBase"/>), then run in Hilbert order. The property the extractor leans on: a tile's descendants at a
 	/// deeper zoom are one CONTIGUOUS id block (<see cref="DescendantRange"/>). Port of go-pmtiles <c>ZxyToID</c>.
 	/// </summary>
@@ -12,7 +12,7 @@ namespace Anvil.Services
 		/// <summary>The deepest zoom an id can address here (4^27 fits a ulong with room); Protomaps stops at 15.</summary>
 		public const int MaxZoom = 26;
 
-		/// <summary>The first id of zoom <paramref name="z"/> = 4^0 + … + 4^(z-1).</summary>
+		/// <summary>The first id of zoom <paramref name="z"/> = 4^0 + ... + 4^(z-1).</summary>
 		public static ulong ZoomBase(int z)
 		{
 			if (z < 0 || z > MaxZoom) throw new ArgumentOutOfRangeException(nameof(z));

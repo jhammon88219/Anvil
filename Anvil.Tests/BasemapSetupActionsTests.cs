@@ -17,7 +17,7 @@ namespace Anvil.Tests
 {
 	/// <summary>
 	/// Map setup's actions past the download: the map key (test, save inside the tile URL), a file the user brings (the
-	/// three checks), and the file list (add, delete — the map in use is let go of first, a refused delete waits for the
+	/// three checks), and the file list (add, delete - the map in use is let go of first, a refused delete waits for the
 	/// next launch). Settings are a real <see cref="SettingsService"/> in a temp folder.
 	/// </summary>
 	public sealed class BasemapSetupActionsTests : IDisposable
@@ -31,7 +31,7 @@ namespace Anvil.Tests
 			try { Directory.Delete(_dir, recursive: true); } catch (IOException) { }
 		}
 
-		// ── the key ──
+		// -- the key --
 
 		[Fact]
 		public void The_key_goes_into_the_tile_url_and_back()
@@ -80,7 +80,7 @@ namespace Anvil.Tests
 			Assert.Equal("Online map · Protomaps", vm.ReadyMapText);
 		}
 
-		// ── a file the user brings ──
+		// -- a file the user brings --
 
 		[Fact]
 		public void A_protomaps_map_passes_the_checks_with_its_detail_and_cover()
@@ -122,7 +122,7 @@ namespace Anvil.Tests
 			Assert.Contains(vm.Files, r => r.Path == path && r.IsInUse);
 		}
 
-		// ── the list ──
+		// -- the list --
 
 		[Fact]
 		public async Task Add_lists_a_file_where_it_sits_and_refuses_a_bad_one()
@@ -158,7 +158,7 @@ namespace Anvil.Tests
 			await vm.AddFileAsync(second);
 			Assert.True(vm.CanUseOffline);
 
-			vm.UseOffline();                                       // none in use → the FIRST file
+			vm.UseOffline();                                       // none in use -> the FIRST file
 			Assert.True(vm.IsOfflineInUse);
 			Assert.Equal(vm.Files[0].Path, settings.Settings.BasemapFilePath);
 			var inUse = vm.Files.Single(r => r.IsInUse);
@@ -171,7 +171,7 @@ namespace Anvil.Tests
 			Assert.True(vm.IsOnlineInUse);
 			Assert.False(vm.IsOfflineInUse);
 
-			vm.UseOffline();                                       // back to offline → the file last used, not the first
+			vm.UseOffline();                                       // back to offline -> the file last used, not the first
 			Assert.True(vm.IsOfflineInUse);
 			Assert.Equal(second, settings.Settings.BasemapFilePath);
 		}
@@ -242,7 +242,7 @@ namespace Anvil.Tests
 			Assert.Equal("", settings.Settings.BasemapSaveFolder); // the default is stored as "use the default"
 		}
 
-		// ── helpers ──
+		// -- helpers --
 
 		private (SettingsService Settings, BasemapSetupViewModel Vm) Make(IMapKeyChecker? keys = null)
 		{

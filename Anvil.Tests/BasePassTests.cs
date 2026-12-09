@@ -8,14 +8,14 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// Every 0.5° PASS of a volume as its own frame — the SAILS / MRLE rescans the loop used to drop
+	/// Every 0.5 deg PASS of a volume as its own frame - the SAILS / MRLE rescans the loop used to drop
 	/// (<c>Level2Format.TryExtractBasePasses</c>, <c>PlannedBasePasses</c>, <see cref="RadarFrameKey"/>). Real-data proof
 	/// is <c>TiltCheck -- --sails KVNX 2026/04/24 01:20 2</c> (4 passes per volume, pass 1 byte-identical to the
 	/// volume-start extraction); these pin the rules on synthetic volumes.
 	/// </summary>
 	public class BasePassTests
 	{
-		// A SAILS ×1 split-cut volume: base surveillance + Doppler, a 0.9° tilt, the base RESCAN + its Doppler, a top tilt.
+		// A SAILS x1 split-cut volume: base surveillance + Doppler, a 0.9 deg tilt, the base RESCAN + its Doppler, a top tilt.
 		private static byte[] SailsVolume() => SyntheticVolume.Volume(
 			SyntheticVolume.Metadata("lead"),
 			SyntheticVolume.Radial(1, 0.48f, "sv01"),
@@ -35,7 +35,7 @@ namespace Anvil.Tests
 			Assert.Equal(1, SyntheticVolume.CountMarker(passes[0].Data, "sv01"));
 			Assert.Equal(1, SyntheticVolume.CountMarker(passes[0].Data, "dv01"));
 			Assert.Equal(0, SyntheticVolume.CountMarker(passes[0].Data, "sv02"));
-			// Pass 2 = the rescan with ITS Doppler — and nothing of the other tilts.
+			// Pass 2 = the rescan with ITS Doppler - and nothing of the other tilts.
 			Assert.Equal(1, SyntheticVolume.CountMarker(passes[1].Data, "sv02"));
 			Assert.Equal(1, SyntheticVolume.CountMarker(passes[1].Data, "dv02"));
 			Assert.Equal(0, SyntheticVolume.CountMarker(passes[1].Data, "sv01"));
@@ -45,7 +45,7 @@ namespace Anvil.Tests
 		}
 
 		// bugs.md S25: real metadata holds the ICAO with a plausible elevation byte after it, and `elev >= 1` alone took it for
-		// the first radial — every whole-volume cut (each rescan frame) shipped without its metadata, so no VCP / mode.
+		// the first radial - every whole-volume cut (each rescan frame) shipped without its metadata, so no VCP / mode.
 		[Fact]
 		public void EveryPassKeepsMetadataThatHoldsAStrayIcao()
 		{
@@ -106,7 +106,7 @@ namespace Anvil.Tests
 		public void AnUnfinishedLastPassIsNotAFrame()
 		{
 			// A rescan whose Doppler is the volume's LAST cut with no end-of-elevation status (a truncated volume) is not
-			// finished — the pass list stops at the last whole pair rather than serving a wedge.
+			// finished - the pass list stops at the last whole pair rather than serving a wedge.
 			var volume = SyntheticVolume.Volume(
 				SyntheticVolume.Metadata("lead"),
 				SyntheticVolume.Radial(1, 0.48f, "sv01"),
@@ -122,8 +122,8 @@ namespace Anvil.Tests
 		[Fact]
 		public void A_jittered_volume_start_pass_is_still_pass_one_by_the_plan()
 		{
-			// KTLH 2026-10-10 05:38:38 (TiltCheck -- --sails KTLH 2026/10/10 05:38 1): the volume-start pass MEASURED 0.57°
-			// and SAILS 1 0.44°, so "within 0.12° of the lowest measured angle" dropped pass 1 and SAILS 1 became #1 — every
+			// KTLH 2026-10-10 05:38:38 (TiltCheck -- --sails KTLH 2026/10/10 05:38 1): the volume-start pass MEASURED 0.57 deg
+			// and SAILS 1 0.44 deg, so "within 0.12 deg of the lowest measured angle" dropped pass 1 and SAILS 1 became #1 - every
 			// later frame showed the next scan and the planned last pass never filled. The plan's numbers (#1, #5) decide.
 			var volume = SyntheticVolume.Volume(
 				Message5((0.5, 1), (0.5, 2), (0.9, 1), (0.9, 2), (0.5, 1), (0.5, 2), (1.3, 2)),
@@ -147,7 +147,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void A_planned_pass_the_volume_lacks_leaves_its_number_empty()
 		{
-			// Planned passes at #1, #4, #7; the volume never scanned #4/#5. The rescan at #7 is PASS 3 — it must not slide
+			// Planned passes at #1, #4, #7; the volume never scanned #4/#5. The rescan at #7 is PASS 3 - it must not slide
 			// into #2's frame (that frame comes back empty, honestly, instead of showing the wrong scan).
 			var volume = SyntheticVolume.Volume(
 				Message5((0.5, 1), (0.5, 2), (0.9, 1), (0.5, 1), (0.5, 2), (1.3, 1), (0.5, 1), (0.5, 2), (1.8, 2)),
@@ -176,7 +176,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void PlannedBasePasses_CountsNonDopplerCutsAtTheLowestAngle()
 		{
-			// VCP 212 + SAILS ×2: 0.5 CS, 0.5 CD, 0.9, 0.5 CS (SAILS 1), 0.5 CD, 1.3, 0.5 CS (SAILS 2), 0.5 CD.
+			// VCP 212 + SAILS x2: 0.5 CS, 0.5 CD, 0.9, 0.5 CS (SAILS 1), 0.5 CD, 1.3, 0.5 CS (SAILS 2), 0.5 CD.
 			var meta = Message5((0.5, 1), (0.5, 2), (0.9, 1), (0.5, 1), (0.5, 2), (1.3, 1), (0.5, 1), (0.5, 2));
 			Assert.Equal(3, Level2Format.PlannedBasePasses(new List<(byte[], int)> { (meta, 0) }));
 
@@ -191,9 +191,9 @@ namespace Anvil.Tests
 		[Fact]
 		public void PlannedBasePasses_DoesNotCountANearbyHigherTiltAsARescan()
 		{
-			// KEVX VCP 112 (2026-10-08): base 0.31°, a 0.44° tilt next, SAILS rescan back at the base. The 0.44° tilt is
-			// within the old 0.25° window — it planned 3 passes for a volume that scans 2, and the phantom frames never
-			// arrived, so the loop never filled. The extractor's 0.12° window is the rule.
+			// KEVX VCP 112 (2026-10-08): base 0.31 deg, a 0.44 deg tilt next, SAILS rescan back at the base. The 0.44 deg tilt is
+			// within the old 0.25 deg window - it planned 3 passes for a volume that scans 2, and the phantom frames never
+			// arrived, so the loop never filled. The extractor's 0.12 deg window is the rule.
 			var meta = Message5((0.31, 1), (0.31, 2), (0.44, 1), (0.44, 2), (0.88, 1), (0.88, 2), (0.31, 1), (0.31, 2));
 			Assert.Equal(2, Level2Format.PlannedBasePasses(new List<(byte[], int)> { (meta, 0) }));
 		}
@@ -209,7 +209,7 @@ namespace Anvil.Tests
 			Assert.Equal(1, RadarFrameKey.Pass(key));
 
 			var frames = RadarFrameKey.Expand(new[] { "a", "b", "c" }, new Dictionary<string, int> { ["a"] = 2, ["b"] = 1 });
-			Assert.Equal(new[] { "a", "a#2", "b", "c" }, frames); // "c" has no count → one frame
+			Assert.Equal(new[] { "a", "a#2", "b", "c" }, frames); // "c" has no count -> one frame
 		}
 
 		[Fact]
@@ -226,7 +226,7 @@ namespace Anvil.Tests
 		}
 
 		// TDWR hazardous mode (VCP 80), shortened: the low-PRF surveillance cut (waveform 1, reflectivity only), then the
-		// surface scan repeated as reflectivity+velocity Doppler cuts between the aloft tilts — TOKC 2026-04-24 has six
+		// surface scan repeated as reflectivity+velocity Doppler cuts between the aloft tilts - TOKC 2026-04-24 has six
 		// (TiltCheck -- --passes TOKC 2026/04/24 00:02 2). A closing aloft tilt finishes the last surface scan.
 		private static byte[] TdwrHazardousVolume() => SyntheticVolume.Volume(
 			Message5Vcp(80, (0.48, 1), (0.48, 3), (1.0, 3), (0.48, 3), (2.0, 3), (0.48, 3), (3.0, 3)),
@@ -287,14 +287,14 @@ namespace Anvil.Tests
 		public void Tdwr_monitor_mode_plans_one_pass_not_a_phantom_second()
 		{
 			// VCP 90: low-PRF cut + one Doppler cut at the base angle. Counting both planned a second frame that was never
-			// cut — the loop waited for it forever (the KEVX phantom-frame shape).
+			// cut - the loop waited for it forever (the KEVX phantom-frame shape).
 			var meta = Message5Vcp(90, (0.48, 1), (0.48, 3), (1.0, 3), (2.0, 3));
 			Assert.Equal(new[] { 2 }, Level2Format.PlannedBasePassNumbers(new List<(byte[], int)> { (meta, 0) }));
 			Assert.Equal(1, Level2Format.PlannedBasePasses(new List<(byte[], int)> { (meta, 0) }));
 		}
 
 		// VCP 112 (dual-PRF), shortened: each base pass = surveillance + TWO Doppler cuts at different PRFs (KLIX 2021-08-29
-		// 18:59Z: cuts 1/2/3 and the SAILS rescan 11/12/13 — TiltCheck -- --passes KLIX 2021/08/29 18:59 1).
+		// 18:59Z: cuts 1/2/3 and the SAILS rescan 11/12/13 - TiltCheck -- --passes KLIX 2021/08/29 18:59 1).
 		private static byte[] DualPrfVolume(bool truncateLast = false)
 		{
 			var radials = new List<byte[]>
@@ -345,7 +345,7 @@ namespace Anvil.Tests
 		public void DualPrf_live_waits_for_the_second_doppler_cut()
 		{
 			// The rescan's second Doppler cut is still scanning (the volume's last cut, no end status): the newest pass is not
-			// complete yet, so live serves the previous whole pass — with BOTH its Doppler cuts — rather than a frame that
+			// complete yet, so live serves the previous whole pass - with BOTH its Doppler cuts - rather than a frame that
 			// would never get its pair.
 			var volume = DualPrfVolume(truncateLast: true);
 			var blocks = Level2Format.DecompressRecords(volume, SyntheticVolume.DefaultIcao, out var icao);

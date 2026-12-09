@@ -8,12 +8,12 @@ using Anvil.ViewModels;
 namespace Anvil.Controls.RadarSettingsConsoles
 {
 	/// <summary>
-	/// Settings → Radar's Scrubber section (see the XAML header): which loop scrubber the console draws, previewed LIVE by the
+	/// Settings -> Radar's Scrubber section (see the XAML header): which loop scrubber the console draws, previewed LIVE by the
 	/// console's own scrubber control. Moved from the retired Radar Console page (2026-11-16).
 	/// </summary>
 	public sealed partial class RadarSettingsConsoleScrubber : UserControl
 	{
-		// What the preview shows while no loop is loaded: a loop mid-load — a lit run, the frame on screen inside it, a few
+		// What the preview shows while no loop is loaded: a loop mid-load - a lit run, the frame on screen inside it, a few
 		// frames part-way, the rest empty.
 		private const double SampleIndex = 5;
 		private static readonly ObservableCollection<RadarFrameSegment> Sample = BuildSample();
@@ -24,7 +24,7 @@ namespace Anvil.Controls.RadarSettingsConsoles
 		{
 			InitializeComponent();
 			Loaded += (_, _) => Attach();
-			Unloaded += (_, _) => Detach(); // the VM outlives the Settings window — never leak into it
+			Unloaded += (_, _) => Detach(); // the VM outlives the Settings window - never leak into it
 		}
 
 		public MapViewModel ViewModel
@@ -83,7 +83,7 @@ namespace Anvil.Controls.RadarSettingsConsoles
 			var live = _radar.Segments.Count > 0;
 			var segments = live ? _radar.Segments : Sample;
 			var index = live ? _radar.CurrentFrameIndex : SampleIndex;
-			// A DP set to the SAME collection is a no-op, so flipping live ⇄ sample is the only re-attach.
+			// A DP set to the SAME collection is a no-op, so flipping live <-> sample is the only re-attach.
 			ClassicPreview.Segments = segments;
 			ClassicPreview.CurrentIndex = index;
 			DotMatrixPreview.Segments = segments;

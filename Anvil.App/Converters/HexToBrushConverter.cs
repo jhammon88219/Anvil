@@ -13,10 +13,10 @@ namespace Anvil.Converters
 	/// TWO consumers, and they are unrelated: the SPC outlook legend swatches (whose colors come straight
 	/// from the outlook GeoJSON's official SPC <c>fill</c>/<c>stroke</c> values - data), and the dev style
 	/// editor's colour swatches (basemap chrome being edited by hand). Both just need hex to brush.
-	/// ⚠️ A CONVERTER rather than an x:Bind function because both call sites are inside a
+	/// Important: A CONVERTER rather than an x:Bind function because both call sites are inside a
 	/// <c>DataTemplate</c>, where a function path resolves against the template's <c>x:DataType</c> rather
 	/// than the page - and the style editor's row type lives in Anvil.Core, which cannot return a WinUI
-	/// <c>Brush</c> at all. ⚠️ The XAML compiler reports that mistake as a generic internal error
+	/// <c>Brush</c> at all. Important: The XAML compiler reports that mistake as a generic internal error
 	/// ("Could not find any resources appropriate for the specified culture"), so it is worth recognising
 	/// rather than chasing elsewhere.
 	/// </remarks>

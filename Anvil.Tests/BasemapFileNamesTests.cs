@@ -8,7 +8,7 @@ namespace Anvil.Tests
 {
 	/// <summary>
 	/// Offline map naming (the user's calls, 2026-10-20): the name says the options, the same options again are ALWAYS kept
-	/// beside (-2, -3…, the next free number), and with every copy deleted the next one is the plain name again.
+	/// beside (-2, -3..., the next free number), and with every copy deleted the next one is the plain name again.
 	/// </summary>
 	public class BasemapFileNamesTests
 	{
@@ -122,7 +122,7 @@ namespace Anvil.Tests
 		[InlineData("anvil-map-standard.pmtiles")]          // no area
 		[InlineData("anvil-map-huge-l48.pmtiles")]           // no such detail
 		[InlineData("anvil-map-standard-l48-zz.pmtiles")]    // no such area
-		[InlineData("anvil-map-standard-ak-l48.pmtiles")]    // not list order — this rule never writes it
+		[InlineData("anvil-map-standard-ak-l48.pmtiles")]    // not list order - this rule never writes it
 		[InlineData("anvil-map-standard-l48-l48.pmtiles")]   // an area twice
 		[InlineData("anvil-map-standard-l48-1.pmtiles")]     // copy numbers start at 2
 		[InlineData("anvil-map-standard-l48.mbtiles")]

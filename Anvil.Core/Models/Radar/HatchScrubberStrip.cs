@@ -5,16 +5,16 @@ namespace Anvil.Models
 {
 	/// <summary>
 	/// The HATCH scrubber's lines (Primitives/HatchScrubber; pure, so it's tested): the EDGE HATCH itself
-	/// (<see cref="EdgeHatchGeometry.Build"/>, thinning on), laid along the scrubber as ONE unclipped pattern — the user's
+	/// (<see cref="EdgeHatchGeometry.Build"/>, thinning on), laid along the scrubber as ONE unclipped pattern - the user's
 	/// call 2026-11-01, "match the current edge and just place it horizontally". The strip is shallower than the edge band,
 	/// so the edge's spacing and weight are scaled by depth / <see cref="EdgeHatchSizes.DefaultWidth"/> (the edge's own
 	/// proportions at any height).
 	/// <para>PROGRESS: each line belongs to the frame its BASE point falls in (equal slots, the host's pointer rule) and
-	/// reaches its edge share × that frame's fill (<c>RadarFrameSegment.Fill</c>, 1 only when lit) — a loading frame's
+	/// reaches its edge share x that frame's fill (<c>RadarFrameSegment.Fill</c>, 1 only when lit) - a loading frame's
 	/// lines grow out of the edge. The frame ON SCREEN's lines come back apart, so the scrubber draws them bolder.</para>
 	/// </summary>
 	/// <summary>
-	/// The hatch scrubber's OWN look (Settings → Radar Console; separate from Settings → Edges — the user's call,
+	/// The hatch scrubber's OWN look (Settings -> Radar Console; separate from Settings -> Edges - the user's call,
 	/// 2026-11-01). Defaults = the user's picks from the mock-up: accent, 5 px spacing, 1.0 px lines, 60%. Ranges = the edge's
 	/// (<see cref="EdgeHatchSizes"/>), since both are measured at the edge's 35 px and scaled to the strip.
 	/// </summary>
@@ -74,8 +74,8 @@ namespace Anvil.Models
 
 		/// <summary>
 		/// The strip's lines in band coordinates (edge along y = 0, as <see cref="EdgeHatchGeometry.Build"/>):
-		/// <paramref name="fills"/> = each frame's fill, 0–1; <paramref name="current"/> = the frame on screen (-1 = none).
-		/// <paramref name="edgeSpacing"/> is the EDGE's (Settings → Edges) — scaled here. With every fill 1 the two lists
+		/// <paramref name="fills"/> = each frame's fill, 0-1; <paramref name="current"/> = the frame on screen (-1 = none).
+		/// <paramref name="edgeSpacing"/> is the EDGE's (Settings -> Edges) - scaled here. With every fill 1 the two lists
 		/// together are exactly the edge's lines.
 		/// </summary>
 		public static (List<HatchSegment> Lines, List<HatchSegment> Current) Build(
@@ -88,7 +88,7 @@ namespace Anvil.Models
 			double spacing = Math.Max(1, Scaled(double.IsFinite(edgeSpacing) ? edgeSpacing : EdgeHatchSizes.DefaultSpacing, depth));
 			double slot = length / count;
 
-			// The edge's loop (EdgeHatchGeometry.Build) — same base points, same reach ladder, same clip to [0, length].
+			// The edge's loop (EdgeHatchGeometry.Build) - same base points, same reach ladder, same clip to [0, length].
 			int first = -(int)Math.Ceiling(depth / spacing) - 1;
 			int last = (int)Math.Ceiling(length / spacing) + 1;
 			for (int k = first; k <= last; k++)

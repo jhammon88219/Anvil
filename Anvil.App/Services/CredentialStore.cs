@@ -5,10 +5,10 @@ using Windows.Security.Credentials;
 namespace Anvil.Services
 {
 	/// <summary>
-	/// <see cref="ICredentialStore"/> over Windows Credential Manager (<see cref="PasswordVault"/>, the user's own vault —
-	/// visible under Control Panel → Credential Manager → Web Credentials). Holds the NOAA Weather Wire password only.
+	/// <see cref="ICredentialStore"/> over Windows Credential Manager (<see cref="PasswordVault"/>, the user's own vault -
+	/// visible under Control Panel -> Credential Manager -> Web Credentials). Holds the NOAA Weather Wire password only.
 	/// </summary>
-	/// <remarks>⚠️ <see cref="PasswordVault"/> throws for a resource it doesn't hold — every call swallows that into
+	/// <remarks>Important: <see cref="PasswordVault"/> throws for a resource it doesn't hold - every call swallows that into
 	/// "nothing saved", as the interface promises.</remarks>
 	public sealed class CredentialStore : ICredentialStore
 	{
@@ -48,7 +48,7 @@ namespace Anvil.Services
 			}
 			catch (Exception)
 			{
-				// Nothing saved under it — nothing to forget.
+				// Nothing saved under it - nothing to forget.
 			}
 		}
 	}

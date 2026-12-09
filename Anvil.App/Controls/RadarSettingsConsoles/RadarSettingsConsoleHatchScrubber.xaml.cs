@@ -4,7 +4,7 @@ using Anvil.ViewModels;
 
 namespace Anvil.Controls.RadarSettingsConsoles
 {
-	/// <summary>Settings → Radar's Hatch scrubber section (see the XAML header): the hatch scrubber's own look.</summary>
+	/// <summary>Settings -> Radar's Hatch scrubber section (see the XAML header): the hatch scrubber's own look.</summary>
 	public sealed partial class RadarSettingsConsoleHatchScrubber : UserControl
 	{
 		public RadarSettingsConsoleHatchScrubber()
@@ -25,7 +25,7 @@ namespace Anvil.Controls.RadarSettingsConsoles
 		/// <summary>Shown while the value is FALSE (the "only with the Hatch style" hint).</summary>
 		public Visibility Hidden(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
 
-		/// <summary>Line color's hint — what "A" is, or (greyed) what turns the row on.</summary>
+		/// <summary>Line color's hint - what "A" is, or (greyed) what turns the row on.</summary>
 		public string ColorHint(bool isHatch) => Anvil.Services.SettingsText.HintFor("hatch.color", isHatch);
 
 		private async void OnRestoreDefaults(object sender, RoutedEventArgs e)

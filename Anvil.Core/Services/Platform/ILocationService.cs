@@ -5,9 +5,9 @@ using Anvil.Models;
 namespace Anvil.Services
 {
 	/// <summary>
-	/// Resolves the user's current location. Two independent methods are exposed — OS geolocation
+	/// Resolves the user's current location. Two independent methods are exposed - OS geolocation
 	/// (accurate, needs the location capability + consent) and an IP-based lookup (approximate,
-	/// needs network) — plus <see cref="ResolveAsync"/> which tries the OS first and falls back to
+	/// needs network) - plus <see cref="ResolveAsync"/> which tries the OS first and falls back to
 	/// IP. Each method returns <c>null</c> on failure (denied consent, no fix, offline) rather than
 	/// throwing, so callers can simply chain to the next method.
 	/// </summary>

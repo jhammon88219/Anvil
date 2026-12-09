@@ -108,7 +108,7 @@ namespace Anvil.Tests
 			var known = AllKnown();
 			known.Remove(missing);
 			var dayStart = new DateTimeOffset(2026, 9, 10, 0, 0, 0, TimeSpan.Zero);
-			// The day's volumes are absent because we never listed it — not because the radar was down.
+			// The day's volumes are absent because we never listed it - not because the radar was down.
 			var r = Run(Volumes(TimeSpan.FromMinutes(5), Now.AddMinutes(-3), dayStart, dayStart.AddDays(1)), known);
 			Assert.Empty(r.Holes);
 			Assert.Null(r.Days.Single(d => d.Day == missing).UpFraction);
@@ -133,7 +133,7 @@ namespace Anvil.Tests
 			Assert.Equal(0.0, r.UpFraction);
 		}
 
-		// ── the service's day cache ──
+		// -- the service's day cache --
 
 		private sealed class FakeLister : IArchiveVolumeLister
 		{

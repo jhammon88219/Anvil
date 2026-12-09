@@ -9,7 +9,7 @@ namespace Anvil.Tests
 {
 	/// <summary>
 	/// The Settings wording rules (docs/ui-patterns.md "Hints") held by the ONE catalog, Services/Settings/SettingsText, and the
-	/// XAML's keys checked against it — a typo'd AboutKey would otherwise show an empty About box with no error anywhere.
+	/// XAML's keys checked against it - a typo'd AboutKey would otherwise show an empty About box with no error anywhere.
 	/// </summary>
 	public class SettingsTextTests
 	{
@@ -46,7 +46,7 @@ namespace Anvil.Tests
 				}
 			}
 			Assert.Equal(SettingsText.Get("live.source")!.ChoiceAbouts![1], SettingsText.ChoiceAboutOf("live.source", 1));
-			Assert.Equal(SettingsText.Get("live.source")!.About, SettingsText.ChoiceAboutOf("live.source", 9)); // out of range → plain About
+			Assert.Equal(SettingsText.Get("live.source")!.About, SettingsText.ChoiceAboutOf("live.source", 9)); // out of range -> plain About
 		}
 
 		[Fact]
@@ -56,7 +56,7 @@ namespace Anvil.Tests
 			{
 				Assert.True(hint.Length <= SettingsText.HintMaxLength, $"{key}: hint \"{hint}\" is over {SettingsText.HintMaxLength} characters");
 				Assert.False(hint.EndsWith('.'), $"{key}: hint \"{hint}\" ends with a full stop");
-				Assert.DoesNotContain(" — ", hint);   // two facts join with " · ", never a dash
+				Assert.DoesNotContain(" — ", hint);   // two facts join with ", ", never a dash
 				Assert.DoesNotContain('\n', hint);
 			}
 		}
@@ -92,7 +92,7 @@ namespace Anvil.Tests
 			Assert.Equal("Only with Fixed time", SettingsText.HintFor("poll.every", on: false));
 		}
 
-		// Every key the App's XAML names — AboutKey="…" on a row and the 'key' literals passed to SettingsText from x:Bind —
+		// Every key the App's XAML names - AboutKey="..." on a row and the 'key' literals passed to SettingsText from x:Bind -
 		// must be in the catalog.
 		[Fact]
 		public void Every_key_the_xaml_names_is_in_the_catalog()

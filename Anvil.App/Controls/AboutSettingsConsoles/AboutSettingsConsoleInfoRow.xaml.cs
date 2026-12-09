@@ -3,7 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Anvil.Controls.AboutSettingsConsoles
 {
-	/// <summary>One fact on Settings → About (see the XAML header): Label · Value · an optional Action key.</summary>
+	/// <summary>One fact on Settings -> About (see the XAML header): Label, Value, an optional Action key.</summary>
 	public sealed partial class AboutSettingsConsoleInfoRow : UserControl
 	{
 		public AboutSettingsConsoleInfoRow()
@@ -39,7 +39,7 @@ namespace Anvil.Controls.AboutSettingsConsoles
 		public static readonly DependencyProperty IsQuietProperty =
 			DependencyProperty.Register(nameof(IsQuiet), typeof(bool), typeof(AboutSettingsConsoleInfoRow), new PropertyMetadata(false));
 
-		/// <summary>A key at the far right (Open, Read it…). Null = none.</summary>
+		/// <summary>A key at the far right (Open, Read it...). Null = none.</summary>
 		public object? Action
 		{
 			get => GetValue(ActionProperty);

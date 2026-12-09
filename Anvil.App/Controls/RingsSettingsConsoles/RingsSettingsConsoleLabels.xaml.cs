@@ -5,7 +5,7 @@ using Anvil.ViewModels;
 
 namespace Anvil.Controls.RingsSettingsConsoles
 {
-	/// <summary>Settings → Rings &amp; Ruler's Distance labels section (see the XAML header).</summary>
+	/// <summary>Settings -> Rings &amp; Ruler's Distance labels section (see the XAML header).</summary>
 	public sealed partial class RingsSettingsConsoleLabels : UserControl
 	{
 		public RingsSettingsConsoleLabels()

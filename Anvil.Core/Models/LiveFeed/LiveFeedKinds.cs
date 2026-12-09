@@ -3,19 +3,19 @@ using System.Collections.Generic;
 
 namespace Anvil.Models
 {
-	/// <summary>The feeds whose refresh the live-feed hub schedules — NowCast's six, then ForeCast's SPC outlooks and the
+	/// <summary>The feeds whose refresh the live-feed hub schedules - NowCast's six, then ForeCast's SPC outlooks and the
 	/// HRRR (the radar keeps its own scan schedule).</summary>
 	public enum LiveFeedKind { Warnings, Discussions, StormReports, Watches, Tropical, StormCells, Outlooks, Hrrr }
 
 	/// <summary>
 	/// The ONE table of each live feed's facts: whether a live source carries it, which products wake it, and its
-	/// polling interval's default and floor (Settings → Live Data → Polling, the user's numbers, 2026-10-19).
+	/// polling interval's default and floor (Settings -> Live Data -> Polling, the user's numbers, 2026-10-19).
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ A PRODUCT IS A TRIGGER, NEVER THE DATA: a matching product makes the feed run its OWN fetch at once (then a
-	/// few re-checks while that source catches up — <see cref="ChaseDelays"/>), so every feed keeps ONE data path and its
-	/// merge rules. Products are told apart by the AWIPS id's first three letters (PIL "SVROUN" → "SVR").
-	/// ⚠️ Storm cells are on no push feed (IEM's storm attributes come from radar volumes) — always polled. So is the HRRR:
+	/// Important: A PRODUCT IS A TRIGGER, NEVER THE DATA: a matching product makes the feed run its OWN fetch at once (then a
+	/// few re-checks while that source catches up - <see cref="ChaseDelays"/>), so every feed keeps ONE data path and its
+	/// merge rules. Products are told apart by the AWIPS id's first three letters (PIL "SVROUN" -> "SVR").
+	/// Important: Storm cells are on no push feed (IEM's storm attributes come from radar volumes) - always polled. So is the HRRR:
 	/// a model run is no NWS text product, so nothing announces an hour landing (its poll is ONE bucket listing).
 	/// </remarks>
 	public static class LiveFeedKinds
@@ -83,7 +83,7 @@ namespace Anvil.Models
 		}
 
 		/// <summary>
-		/// After a trigger's own fetch, the feed re-checks after each of these gaps (≈ +10 s, +30 s, +1 min, +2 min):
+		/// After a trigger's own fetch, the feed re-checks after each of these gaps (~ +10 s, +30 s, +1 min, +2 min):
 		/// a product reaches the push feed before it reaches every DATA endpoint (api.weather.gov's CAP, the WWA map
 		/// service), so one fetch at the trigger can come back without it. A new trigger restarts the run.
 		/// </summary>
@@ -93,8 +93,8 @@ namespace Anvil.Models
 		};
 
 		/// <summary>
-		/// The OUTLOOKS' longer run (≈ +15 s … +20 min): SPC's map files land well after the text product — measured
-		/// 2026-10-19, convective GeoJSON 4–6 min after the SWODY*/SWOD48 time, the fire MapServer ~11½ min after FWDDY1.
+		/// The OUTLOOKS' longer run (~ +15 s ... +20 min): SPC's map files land well after the text product - measured
+		/// 2026-10-19, convective GeoJSON 4-6 min after the SWODY*/SWOD48 time, the fire MapServer ~111/2 min after FWDDY1.
 		/// The run stops early per file: the outlook VM reports each file that changed (<c>LiveFeedChannel.Caught</c>).
 		/// </summary>
 		public static IReadOnlyList<TimeSpan> OutlookChaseDelays { get; } = new[]
@@ -108,7 +108,7 @@ namespace Anvil.Models
 		public static IReadOnlyList<TimeSpan> ChaseDelaysOf(LiveFeedKind kind) =>
 			kind == LiveFeedKind.Outlooks ? OutlookChaseDelays : ChaseDelays;
 
-		/// <summary>SPC's outlook text products (AWIPS ids) — each wakes the outlooks, for its own files only
+		/// <summary>SPC's outlook text products (AWIPS ids) - each wakes the outlooks, for its own files only
 		/// (<c>Services.SpcOutlookCatalog.IdsForProduct</c>).</summary>
 		public static IReadOnlyList<string> OutlookProducts { get; } = new[]
 		{
@@ -116,12 +116,12 @@ namespace Anvil.Models
 		};
 
 		/// <summary>
-		/// While a live source is connected a pushed feed still re-checks this often — a SAFETY net for what no product
+		/// While a live source is connected a pushed feed still re-checks this often - a SAFETY net for what no product
 		/// announces (a warning that lapses on its own clock, a product the source never relayed). Not user-set.
 		/// </summary>
 		public static readonly TimeSpan LiveSafetyInterval = TimeSpan.FromMinutes(10);
 
-		/// <summary>A product in words for Settings' "Last product" — "Severe thunderstorm warning" — from its AWIPS id.</summary>
+		/// <summary>A product in words for Settings' "Last product" - "Severe thunderstorm warning" - from its AWIPS id.</summary>
 		public static string DescribeProduct(string awipsId)
 		{
 			var pil = (awipsId ?? "").Trim().ToUpperInvariant();
@@ -168,7 +168,7 @@ namespace Anvil.Models
 			{
 				return LiveFeedKind.Discussions;
 			}
-			// SPC's outlooks: whole ids (SWODY1…FWDD38) — never the "SWO" prefix, which SWOMCD shares.
+			// SPC's outlooks: whole ids (SWODY1...FWDD38) - never the "SWO" prefix, which SWOMCD shares.
 			foreach (var outlook in OutlookProducts)
 			{
 				if (pil == outlook) { return LiveFeedKind.Outlooks; }
@@ -177,7 +177,7 @@ namespace Anvil.Models
 			return pil[..3] switch
 			{
 				// Tornado / severe thunderstorm / flash flood / special marine warnings and their statements (updates,
-				// cancels, expiries). ⚠️ MWS also carries plain marine statements with no warning — a spare re-check, harmless.
+				// cancels, expiries). Important: MWS also carries plain marine statements with no warning - a spare re-check, harmless.
 				"TOR" or "SVR" or "SVS" or "FFW" or "FFS" or "SMW" or "MWS" => LiveFeedKind.Warnings,
 				// SPC watch (SEL), its outline + county updates (WOU, WCN), watch probabilities (WWP); flood watches (FFA).
 				"SEL" or "WOU" or "WCN" or "WWP" or "FFA" => LiveFeedKind.Watches,

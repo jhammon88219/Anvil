@@ -3,8 +3,8 @@ using System.Threading.Tasks;
 
 namespace Anvil.ViewModels
 {
-	/// <summary>The flood row of BOTH watch overlays (NowCast + PastCast). ⚠️ The colour is mirrored in
-	/// watches.js STYLE (FA/FL/FF) — NWS's own Flood Watch SeaGreen; change both.</summary>
+	/// <summary>The flood row of BOTH watch overlays (NowCast + PastCast). Important: The colour is mirrored in
+	/// watches.js STYLE (FA/FL/FF) - NWS's own Flood Watch SeaGreen; change both.</summary>
 	public static class WatchFlood
 	{
 		public const string Label = "Flood";
@@ -13,27 +13,27 @@ namespace Anvil.ViewModels
 
 	/// <summary>
 	/// Base for a CONVECTIVE ALERT overlay whose features carry a `phenom` of TO (tornado) or SV (severe
-	/// thunderstorm) — the SPC watch boxes and the storm-based warning polygons, plus an optional third
+	/// thunderstorm) - the SPC watch boxes and the storm-based warning polygons, plus an optional third
 	/// flood type (<see cref="SupportsFlashFlood"/>) and, warnings only, a fourth MA (special marine) type
 	/// (<see cref="SupportsMarine"/>). Sits between
 	/// <see cref="MapOverlayViewModel"/> (source / visibility / opacity / map-ready latch) and the two
 	/// concrete VMs, and adds everything the NowCast window's two alert sections need: one toggle per
 	/// phenomenon, that phenomenon's live count, and the section's summary card.
 	///
-	/// <para>⚠️ IT EXISTS FOR THE SAME REASON <c>geojson-overlay.js</c> DOES. Watches and warnings render
+	/// <para>Important: IT EXISTS FOR THE SAME REASON <c>geojson-overlay.js</c> DOES. Watches and warnings render
 	/// through one shared JS factory because their map layers are the same shape; their view models are
 	/// the same shape too, and this is where that lives. A third TO/SV overlay should derive from this,
 	/// not copy it.</para>
 	///
-	/// <para>⚠️ THERE IS NO MASTER SHOW/HIDE ROW. The section used to carry one checkbox reading
+	/// <para>Important: THERE IS NO MASTER SHOW/HIDE ROW. The section used to carry one checkbox reading
 	/// "Tornado / Severe Thunderstorm"; it is now one checkbox per type, plus a select-all in the section
 	/// HEADER (<see cref="AllShown"/> / <see cref="ToggleAll"/>) that only writes the type ticks.
 	/// <see cref="MapOverlayViewModel.IsVisible"/> is still the base's visibility gate, but it is DERIVED
-	/// here (ticks AND <see cref="IsModeActive"/>) — the view never binds it.</para>
+	/// here (ticks AND <see cref="IsModeActive"/>) - the view never binds it.</para>
 	/// </summary>
 	public abstract class PhenomOverlayViewModel : MapOverlayViewModel
 	{
-		// Settings → Units: the card's clock and the list rows re-word in place (every instance lives as long as the app).
+		// Settings -> Units: the card's clock and the list rows re-word in place (every instance lives as long as the app).
 		protected PhenomOverlayViewModel()
 		{
 			Anvil.Models.UnitFormat.Changed += (_, _) => OnUnitsChanged();
@@ -47,9 +47,9 @@ namespace Anvil.ViewModels
 			foreach (var row in EndedAlerts) { row.RefreshUnits(); }
 		}
 
-		// ── What the map draws ──
+		// -- What the map draws --
 
-		// ⚠️ BOTH TICKED BY DEFAULT, and that does NOT mean drawn at launch: a tick means "show this while
+		// Important: BOTH TICKED BY DEFAULT, and that does NOT mean drawn at launch: a tick means "show this while
 		// NowCast is on" (see IsModeActive). The map still starts clean; arming NowCast brings them up.
 		private bool _showTornado = true;
 		private bool _showSevere = true;
@@ -73,16 +73,16 @@ namespace Anvil.ViewModels
 
 		/// <summary>
 		/// Whether this overlay HAS a third, flood type. Warnings (Flash Flood Warning, FF) and watches (Flood
-		/// Watch — FA zones, FL river points, and pre-2023 Flash Flood Watch FF) both do now. ⚠️ When false
+		/// Watch - FA zones, FL river points, and pre-2023 Flash Flood Watch FF) both do now. Important: When false
 		/// the tick is ignored by every aggregate below, so an overlay behaves exactly as it did with two types.
 		/// </summary>
 		public virtual bool SupportsFlashFlood => false;
 
-		/// <summary>The flood row's name — "Flash flood" on warnings, "Flood" on watches (the NWS product
+		/// <summary>The flood row's name - "Flash flood" on warnings, "Flood" on watches (the NWS product
 		/// names: a Flood Watch replaced the Flash Flood Watch in 2023).</summary>
 		public virtual string FloodLabel => "Flash flood";
 
-		/// <summary>The flood row's swatch — the literal the map draws (warnings.js FF / watches.js FA). DATA,
+		/// <summary>The flood row's swatch - the literal the map draws (warnings.js FF / watches.js FA). DATA,
 		/// never themed.</summary>
 		public virtual string FloodColor => "#2EE05A";
 
@@ -98,15 +98,15 @@ namespace Anvil.ViewModels
 			set { if (SetProperty(ref _showFlashFlood, value)) { OnKindsChanged(); } }
 		}
 
-		// The FF tick as it counts toward the aggregates — always false on an overlay without an FF type.
+		// The FF tick as it counts toward the aggregates - always false on an overlay without an FF type.
 		private bool FlashFloodOn => SupportsFlashFlood && _showFlashFlood;
 
 		private bool _showMarine = true;
 
 		/// <summary>
-		/// Whether this overlay HAS a fourth, MARINE type — the Special Marine Warning (MA.W), a storm-based polygon
+		/// Whether this overlay HAS a fourth, MARINE type - the Special Marine Warning (MA.W), a storm-based polygon
 		/// over coastal waters and the Great Lakes. Warnings only (NowCast + PastCast): there is no marine WATCH.
-		/// ⚠️ When false the tick is ignored by every aggregate below, exactly like <see cref="SupportsFlashFlood"/>.
+		/// Important: When false the tick is ignored by every aggregate below, exactly like <see cref="SupportsFlashFlood"/>.
 		/// </summary>
 		public virtual bool SupportsMarine => false;
 
@@ -118,10 +118,10 @@ namespace Anvil.ViewModels
 			set { if (SetProperty(ref _showMarine, value)) { OnKindsChanged(); } }
 		}
 
-		// The MA tick as it counts toward the aggregates — always false on an overlay without a marine type.
+		// The MA tick as it counts toward the aggregates - always false on an overlay without a marine type.
 		private bool MarineOn => SupportsMarine && _showMarine;
 
-		/// <summary>Whether any type is ticked — the gate on the opacity slider and the card's footer.
+		/// <summary>Whether any type is ticked - the gate on the opacity slider and the card's footer.
 		/// NOT the same as "on the map": that also needs <see cref="IsModeActive"/>.</summary>
 		public bool AnyShown => _showTornado || _showSevere || FlashFloodOn || MarineOn;
 
@@ -137,7 +137,7 @@ namespace Anvil.ViewModels
 		public void ToggleAll()
 		{
 			var on = AllShown != true;
-			// Fields, then ONE OnKindsChanged — going through the setters would push a half-applied filter.
+			// Fields, then ONE OnKindsChanged - going through the setters would push a half-applied filter.
 			var ffSame = !SupportsFlashFlood || _showFlashFlood == on;
 			var maSame = !SupportsMarine || _showMarine == on;
 			if (_showTornado == on && _showSevere == on && ffSame && maSame) { return; }
@@ -153,11 +153,11 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>
-		/// Whether the mode that owns this overlay is running (NowCast) — set by <c>MapViewModel</c>. The
+		/// Whether the mode that owns this overlay is running (NowCast) - set by <c>MapViewModel</c>. The
 		/// layer is drawn only while this is on AND a type is ticked.
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ This REPLACED a HideAll() that cleared both ticks on entering replay and never restored them.
+		/// Important: This REPLACED a HideAll() that cleared both ticks on entering replay and never restored them.
 		/// Gating on the mode hides current-conditions alerts over historical radar just the same, and the
 		/// ticks survive the round trip.
 		/// </remarks>
@@ -169,10 +169,10 @@ namespace Anvil.ViewModels
 
 		private bool ShouldDraw => AnyShown && _isModeActive;
 
-		// ⚠️ Raised from ONE place because both setters land here and AnyShown (and the card's footer,
-		// which reads it) depend on both — the same reason StormReportsViewModel funnels its three.
-		// ⚠️ KINDS BEFORE VISIBILITY: turning the first type on makes the overlay visible, which is what
-		// triggers the page's lazy fetch and layer add — and that add reads the current filter. Push the
+		// Important: Raised from ONE place because both setters land here and AnyShown (and the card's footer,
+		// which reads it) depend on both - the same reason StormReportsViewModel funnels its three.
+		// Important: KINDS BEFORE VISIBILITY: turning the first type on makes the overlay visible, which is what
+		// triggers the page's lazy fetch and layer add - and that add reads the current filter. Push the
 		// filter second and the layers appear for one frame carrying the PREVIOUS selection.
 		private void OnKindsChanged()
 		{
@@ -189,10 +189,10 @@ namespace Anvil.ViewModels
 
 		private void ApplyVisibility() => IsVisible = ShouldDraw;
 
-		// ── The section's LIST (NowCast warnings only for now: WarningsViewModel fills it; empty = collapsed) ──
+		// -- The section's LIST (NowCast warnings only for now: WarningsViewModel fills it; empty = collapsed) --
 
 		// TWO lists (user's call, 2026-10-22): IN EFFECT on top, ENDED below behind a fold. A warning that ends MOVES
-		// from one to the other. ⚠️ Both are edited IN PLACE (RowSync) — never replaced, or they flash on every refresh.
+		// from one to the other. Important: Both are edited IN PLACE (RowSync) - never replaced, or they flash on every refresh.
 
 		/// <summary>The alerts in effect, newest issued first.</summary>
 		public System.Collections.ObjectModel.ObservableCollection<WarningListRow> ActiveAlerts { get; } = new();
@@ -207,10 +207,10 @@ namespace Anvil.ViewModels
 
 		public bool HasEndedAlerts => EndedAlerts.Count > 0;
 
-		/// <summary>"6" — the IN EFFECT header's count.</summary>
+		/// <summary>"6" - the IN EFFECT header's count.</summary>
 		public string ActiveAlertCount => ActiveAlerts.Count.ToString(System.Globalization.CultureInfo.CurrentCulture);
 
-		/// <summary>"11" — the ENDED header's count (shown while folded too).</summary>
+		/// <summary>"11" - the ENDED header's count (shown while folded too).</summary>
 		public string EndedAlertCount => EndedAlerts.Count.ToString(System.Globalization.CultureInfo.CurrentCulture);
 
 		private bool _showEndedList;
@@ -232,7 +232,7 @@ namespace Anvil.ViewModels
 			OnPropertyChanged(nameof(EndedAlertCount));
 		}
 
-		/// <summary>Whether a phenom's row is ticked (drawn) — a list row dims otherwise.</summary>
+		/// <summary>Whether a phenom's row is ticked (drawn) - a list row dims otherwise.</summary>
 		protected bool IsTicked(string phenom) => phenom switch
 		{
 			"TO" => _showTornado,
@@ -251,34 +251,34 @@ namespace Anvil.ViewModels
 		public override async Task OnMapsReadyAsync()
 		{
 			// Kinds FIRST (the page keeps the filter and applies it at layer-add), then the base pushes
-			// visibility — same ordering rule as OnKindsChanged. IsVisible is written before the base sets
+			// visibility - same ordering rule as OnKindsChanged. IsVisible is written before the base sets
 			// IsMapReady, so this assignment pushes nothing on its own.
 			await SetKindsAsync(_showTornado, _showSevere, FlashFloodOn, MarineOn);
 			IsVisible = ShouldDraw;
 			await base.OnMapsReadyAsync();
 		}
 
-		// ── Live counts ──
+		// -- Live counts --
 
 		private int _activeCount;
 		private int _tornadoCount;
 		private int _severeCount;
 
-		/// <summary>Total active features in the latest fetch — the card's headline number.</summary>
+		/// <summary>Total active features in the latest fetch - the card's headline number.</summary>
 		public int ActiveCount
 		{
 			get => _activeCount;
 			private set { if (SetProperty(ref _activeCount, value)) { RaiseCard(); } }
 		}
 
-		/// <summary>Active tornado (TO) features — the count on the tornado row.</summary>
+		/// <summary>Active tornado (TO) features - the count on the tornado row.</summary>
 		public int TornadoCount
 		{
 			get => _tornadoCount;
 			private set => SetProperty(ref _tornadoCount, value);
 		}
 
-		/// <summary>Active severe-thunderstorm (SV) features — the count on the severe row.</summary>
+		/// <summary>Active severe-thunderstorm (SV) features - the count on the severe row.</summary>
 		public int SevereCount
 		{
 			get => _severeCount;
@@ -287,7 +287,7 @@ namespace Anvil.ViewModels
 
 		private int _flashFloodCount;
 
-		/// <summary>Active flash-flood (FF) features — the count on the flash-flood row.</summary>
+		/// <summary>Active flash-flood (FF) features - the count on the flash-flood row.</summary>
 		public int FlashFloodCount
 		{
 			get => _flashFloodCount;
@@ -296,14 +296,14 @@ namespace Anvil.ViewModels
 
 		private int _marineCount;
 
-		/// <summary>Active special-marine (MA) features — the count on the marine row.</summary>
+		/// <summary>Active special-marine (MA) features - the count on the marine row.</summary>
 		public int MarineCount
 		{
 			get => _marineCount;
 			private set => SetProperty(ref _marineCount, value);
 		}
 
-		// ── The card ──
+		// -- The card --
 
 		private DateTimeOffset? _lastUpdated;
 		private string _errorMessage = string.Empty;
@@ -314,7 +314,7 @@ namespace Anvil.ViewModels
 
 		/// <summary>
 		/// A cycle that actually pulled data: the counts, the "updated" stamp, and a cleared error.
-		/// ⚠️ Call on the UI thread — the refresh loops run on background timers.
+		/// Important: Call on the UI thread - the refresh loops run on background timers.
 		/// </summary>
 		protected void ApplyRefreshed(int activeCount, int tornadoCount, int severeCount, int flashFloodCount = 0, int marineCount = 0)
 		{
@@ -330,7 +330,7 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>
-		/// A cycle that failed. The counts and the stamp are LEFT ALONE — the service keeps its
+		/// A cycle that failed. The counts and the stamp are LEFT ALONE - the service keeps its
 		/// last-known-good file on disk and the map keeps drawing it, so blanking the numbers would
 		/// describe a state neither the cache nor the map is in. Only the footer changes.
 		/// </summary>
@@ -357,9 +357,9 @@ namespace Anvil.ViewModels
 
 		/// <summary>The card's footer: a failure, else nothing.</summary>
 		/// <remarks>
-		/// ⚠️ NO LINE ABOUT THE TICKED ROWS ("None shown — pick a type below", "Tornado only"), by the user's call
+		/// Important: NO LINE ABOUT THE TICKED ROWS ("None shown - pick a type below", "Tornado only"), by the user's call
 		/// (2026-10-10): it came and went as boxes were ticked, so the whole window jumped. A section's height must
-		/// not change with what you tick — don't re-add a tick-driven card line.
+		/// not change with what you tick - don't re-add a tick-driven card line.
 		/// </remarks>
 		public string CardFooter => _errorMessage;
 
@@ -370,13 +370,13 @@ namespace Anvil.ViewModels
 		protected abstract string ItemNounPlural { get; }
 
 		/// <summary>
-		/// Appended to the "Updated …" line — how often this overlay re-checks. Empty by default; a feed
+		/// Appended to the "Updated ..." line - how often this overlay re-checks. Empty by default; a feed
 		/// whose cadence is worth stating (warnings poll adaptively) overrides it.
 		/// </summary>
 		protected virtual string CadenceSuffix => string.Empty;
 
-		/// <summary>Re-raises all three card lines. They are computed, and every input to them —
-		/// counts, the stamp, an error, the toggles — changes at a different moment.</summary>
+		/// <summary>Re-raises all three card lines. They are computed, and every input to them -
+		/// counts, the stamp, an error, the toggles - changes at a different moment.</summary>
 		protected void RaiseCard()
 		{
 			OnPropertyChanged(nameof(CardHeadline));

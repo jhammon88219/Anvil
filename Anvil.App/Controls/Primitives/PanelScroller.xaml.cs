@@ -9,17 +9,17 @@ namespace Anvil.Controls.Primitives
 {
 	/// <summary>
 	/// The hand-rolled vertical scroller for panel windows (see the XAML header): a ScrollViewer with its own
-	/// bar hidden, plus a thumb in a FIXED gutter that never collapses. The math is all here — thumb size
+	/// bar hidden, plus a thumb in a FIXED gutter that never collapses. The math is all here - thumb size
 	/// and position from the viewer's viewport / extent / offset, and the reverse for a drag.
 	/// </summary>
 	[ContentProperty(Name = nameof(Body))]
 	public sealed partial class PanelScroller : UserControl
 	{
-		/// <summary>The gutter's width in px — ALWAYS claimed, thumb or not. Anything outside the scroller
+		/// <summary>The gutter's width in px - ALWAYS claimed, thumb or not. Anything outside the scroller
 		/// that must line up with its content reserves this much on its right.</summary>
 		public const double GutterWidth = 16;
 
-		/// <summary>The LIST LANE's width (<see cref="LaneOnLeft"/>) — narrower than a panel's gutter.</summary>
+		/// <summary>The LIST LANE's width (<see cref="LaneOnLeft"/>) - narrower than a panel's gutter.</summary>
 		public const double ListLaneWidth = 12;
 
 		private const double MinThumbHeight = 32;
@@ -60,7 +60,7 @@ namespace Anvil.Controls.Primitives
 			DependencyProperty.Register(nameof(Body), typeof(object), typeof(PanelScroller),
 				new PropertyMetadata(null, (d, _) => ((PanelScroller)d).ApplyBody()));
 
-		/// <summary>The gutter sits on the LEFT, <see cref="ListLaneWidth"/> wide — the expander lists' lane.</summary>
+		/// <summary>The gutter sits on the LEFT, <see cref="ListLaneWidth"/> wide - the expander lists' lane.</summary>
 		public bool LaneOnLeft
 		{
 			get => (bool)GetValue(LaneOnLeftProperty);
@@ -80,7 +80,7 @@ namespace Anvil.Controls.Primitives
 			DependencyProperty.Register(nameof(MaxRows), typeof(int), typeof(PanelScroller),
 				new PropertyMetadata(0, (d, _) => ((PanelScroller)d).ApplyRowCap()));
 
-		// Geometry only (columns + the thumb's inset) — the lane's look stays the XAML thumb's.
+		// Geometry only (columns + the thumb's inset) - the lane's look stays the XAML thumb's.
 		private void ApplyLane()
 		{
 			if (Track is null) { return; }
@@ -91,7 +91,7 @@ namespace Anvil.Controls.Primitives
 			Thumb.Margin = left ? new Thickness(2, 0, 4, 0) : new Thickness(4, 0, 0, 0);
 		}
 
-		// MaxRows × the first row's REAL height: rows are sized by their container style, so the cap follows it.
+		// MaxRows x the first row's REAL height: rows are sized by their container style, so the cap follows it.
 		private void ApplyRowCap()
 		{
 			if (MaxRows <= 0 || Body is not ListViewBase list) { return; }
@@ -102,7 +102,7 @@ namespace Anvil.Controls.Primitives
 			}
 		}
 
-		// ── Body: which viewer the thumb drives ──
+		// -- Body: which viewer the thumb drives --
 
 		private void ApplyBody()
 		{
@@ -151,7 +151,7 @@ namespace Anvil.Controls.Primitives
 			{
 				_viewer.ViewChanged += OnViewChanged;
 				_viewer.SizeChanged += OnGeometryChanged;
-				// A list's extent grows as rows arrive/filter without a ViewChanged — follow it directly (and re-read
+				// A list's extent grows as rows arrive/filter without a ViewChanged - follow it directly (and re-read
 				// the row cap: the first row only has a height once it is realized).
 				_extentToken = _viewer.RegisterPropertyChangedCallback(ScrollViewer.ExtentHeightProperty, (_, _) =>
 				{
@@ -173,18 +173,18 @@ namespace Anvil.Controls.Primitives
 			return null;
 		}
 
-		/// <summary>Jump to the top, no animation — for a host that swaps what the body shows (Settings' page switch:
+		/// <summary>Jump to the top, no animation - for a host that swaps what the body shows (Settings' page switch:
 		/// every page shares ONE scroller, so the last page's offset would otherwise carry over).</summary>
 		public void ScrollToTop() => _viewer?.ChangeView(null, 0, null, disableAnimation: true);
 
-		// ── Geometry: viewer → thumb ──
+		// -- Geometry: viewer -> thumb --
 
 		private double Scrollable => _viewer is null ? 0 : Math.Max(0, _viewer.ExtentHeight - _viewer.ViewportHeight);
 
-		/// <summary>The content moved (any scroll) — for a host that draws something tied to a row inside (Settings' rail join).</summary>
+		/// <summary>The content moved (any scroll) - for a host that draws something tied to a row inside (Settings' rail join).</summary>
 		public event EventHandler? Scrolled;
 
-		/// <summary>A scroll FINISHED (the last ViewChanged of a move, animated or not) — Settings' search waits for it to flash
+		/// <summary>A scroll FINISHED (the last ViewChanged of a move, animated or not) - Settings' search waits for it to flash
 		/// the row it scrolled to.</summary>
 		public event EventHandler? ScrollSettled;
 
@@ -208,7 +208,7 @@ namespace Anvil.Controls.Primitives
 			var extent = _viewer.ExtentHeight;
 			var viewport = _viewer.ViewportHeight;
 
-			// Fits (or not measured yet): no thumb. ⚠️ Only the THUMB goes — the gutter keeps its width.
+			// Fits (or not measured yet): no thumb. Important: Only the THUMB goes - the gutter keeps its width.
 			if (track <= 0 || extent <= 0 || viewport <= 0 || extent <= viewport + 0.5)
 			{
 				Thumb.Visibility = Visibility.Collapsed;
@@ -223,7 +223,7 @@ namespace Anvil.Controls.Primitives
 			Thumb.Visibility = Visibility.Visible;
 		}
 
-		// ── Thumb drag: thumb → viewer ──
+		// -- Thumb drag: thumb -> viewer --
 
 		private void OnThumbPressed(object sender, PointerRoutedEventArgs e)
 		{
@@ -261,7 +261,7 @@ namespace Anvil.Controls.Primitives
 			ApplyOpacity();
 		}
 
-		// ── Track click: page toward the click ──
+		// -- Track click: page toward the click --
 
 		private void OnTrackPressed(object sender, PointerRoutedEventArgs e)
 		{
@@ -273,7 +273,7 @@ namespace Anvil.Controls.Primitives
 			e.Handled = true;
 		}
 
-		// ── Hover ──
+		// -- Hover --
 
 		private void OnThumbEntered(object sender, PointerRoutedEventArgs e)
 		{

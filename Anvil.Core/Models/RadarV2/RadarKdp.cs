@@ -2,7 +2,7 @@ using System;
 
 namespace Anvil.Models
 {
-	/// <summary>RADAR ENGINE V2: a cut's KDP (specific differential phase, deg/km), gate by gate on its ΦDP radials.</summary>
+	/// <summary>RADAR ENGINE V2: a cut's KDP (specific differential phase, deg/km), gate by gate on its PhiDP radials.</summary>
 	public sealed class RadarKdpField
 	{
 		internal RadarKdpField(RadarSweep phi, double[] values)
@@ -11,7 +11,7 @@ namespace Anvil.Models
 			Values = values;
 		}
 
-		/// <summary>The ΦDP sweep the KDP was derived from: its radials and gate geometry.</summary>
+		/// <summary>The PhiDP sweep the KDP was derived from: its radials and gate geometry.</summary>
 		public RadarSweep Sweep { get; }
 
 		/// <summary>KDP in deg/km, radial by radial, <see cref="RadarSweep.Gates"/> to a radial; NaN where there is none.</summary>
@@ -21,10 +21,10 @@ namespace Anvil.Models
 	/// <summary>
 	/// RADAR ENGINE V2: KDP as V1 derives it (radar-decode.js buildKdp / kdpFromPhi), PORTED LINE FOR LINE so the values
 	/// are identical to V1's (the user's bar; RadarV2KdpTests against V1's own JS). Per radial of the surveillance cut:
-	/// keep gates with ρHV of at least 0.90 and reflectivity of at least 10 dBZ (matched by range), unwrap ΦDP's 360-degree
+	/// keep gates with rhoHV of at least 0.90 and reflectivity of at least 10 dBZ (matched by range), unwrap PhiDP's 360-degree
 	/// fold, a 5-gate median, then the operational two-window scheme (Ryzhkov et al. 2005): a short (1 km) or long (3 km)
 	/// moving average and least-squares slope, short from 40 dBZ up, halved; values past 15 deg/km and gates whose 5-gate
-	/// mean ρHV is under 0.90 blanked. See docs/radar-products-history.md for why each step is there.
+	/// mean rhoHV is under 0.90 blanked. See docs/radar-products-history.md for why each step is there.
 	/// </summary>
 	public static class RadarKdp
 	{
@@ -37,7 +37,7 @@ namespace Anvil.Models
 
 		/// <summary>
 		/// The surveillance cut's KDP, with gates under <paramref name="minDbz"/> (radar.js MIN_DBZ, 10) left out of the
-		/// fit. Null when the file has no ΦDP (a legacy single-pol volume).
+		/// fit. Null when the file has no PhiDP (a legacy single-pol volume).
 		/// </summary>
 		public static RadarKdpField? Decode(RadarTilt tilt, double minDbz = RadarRamps.MinReflectivity)
 		{
@@ -141,7 +141,7 @@ namespace Anvil.Models
 				}
 			}
 
-			// 5-gate median of the unwrapped ΦDP (valid gates within +-2; fewer than 3 keeps the gate's own value).
+			// 5-gate median of the unwrapped PhiDP (valid gates within +-2; fewer than 3 keeps the gate's own value).
 			{
 				var src = work.Src;
 				Array.Copy(ph, src, n);
@@ -192,7 +192,7 @@ namespace Anvil.Models
 				output[i] = value > AbsMax || value < -AbsMax ? double.NaN : value;
 			}
 
-			// Blank where the 5-gate mean ρHV is below the minimum.
+			// Blank where the 5-gate mean rhoHV is below the minimum.
 			if (hasRho)
 			{
 				var rn = rho!.Gates;

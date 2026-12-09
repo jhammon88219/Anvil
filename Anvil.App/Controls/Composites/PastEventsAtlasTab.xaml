@@ -1,34 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- PastEventsAtlasTab — the Anvil Atlas's PAST EVENTS tab: the saved-event library (ViewModel.SavedEvents)
-     as a master–detail browser, the same frame as the Radar sites tab beside it (list 360 | 32 gutter | detail).
+<!-- PastEventsAtlasTab - the Anvil Atlas's PAST EVENTS tab: the saved-event library (ViewModel.SavedEvents)
+     as a master-detail browser, the same frame as the Radar sites tab beside it (list 360, a 32 gutter, then detail).
 
-       ┌── list column (360) ──────────┐←32→ detail (scrolls, FULL WIDTH, left-aligned)
-       │ [ Joplin, KTLX or 2011       ] │   Bridge Creek-Moore, OK (● Tornado) [Custom]   [Edit] [▶ Play in PastCast]
-       │ [All|Tornado|Hurricane|Derecho|Custom]  May 3, 1999 · F5, May 3 1999 outbreak…      ← DetailLine
-       │ Tornado · 10                   │   ┌ 6:23–7:48 PM ┐ ┌ 6:00 PM · 2 hr ┐ ┌ KTLX            ┐
-       │▌Sulphur, OK [Custom]     2024  │   │ ON THE GROUND │ │ REPLAY WINDOW · │ │ RADAR · LEG 1 OF 1
-       │▌El Reno, OK              2013  │   └───────────────┘ └ MAY 3, 1999 ───┘ └─────────────────┘
-       │ Hurricane · 5                  │   ⚠ PastCast is playing Joplin, MO (…). Replace it? [Replace and play] [Keep Joplin, MO]
-       │▌Hurricane Ian            2022  │   ┌ Legs  click one to show it · Play loads the shown leg ┐ ← PLATES
-       └────────────────────────────────┘   │ ▌KTLX  Norman · OK            On the ground 6:23 PM   │   (Primitives/
-                                            └───────────────────────────────────────────────────────┘   SettingsConsolePlate,
-                                            ┌ Source ────────────────────────────────────────────────┐   Settings' casing,
-                                            │ NWS Norman event summary: tornado 6:23-7:48 PM CDT …   │   2026-11-19), 12 apart
-                                            └────────────────────────────────────────────────────────┘
+     List column: search box, type filter (All, Tornado, Hurricane, Derecho, Custom), then rows grouped by type.
+     Detail (scrolls, full width, left-aligned): title with type and Custom tag, Edit and "Play in PastCast", the
+     DetailLine, three tiles (key time, replay window, radar leg), the replace question when needed, then PLATES
+     (Primitives/SettingsConsolePlate, Settings' casing, 2026-11-19, 12 apart): Legs (click one to show it; Play loads
+     the shown leg) and Source.
 
-     ⚠️ SELECTING A ROW DOES NOT LOAD. The Atlas browses; "Play in PastCast" is the ONE thing that loads
-     (MapViewModel.PlayAtlasEvent: PastCast on — which shuts Now + Fore — then the same Apply a PastCast pick
+     Important: SELECTING A ROW DOES NOT LOAD. The Atlas browses; "Play in PastCast" is the ONE thing that loads
+     (MapViewModel.PlayAtlasEvent: PastCast on, which shuts Now + Fore, then the same Apply a PastCast pick
      uses, then the Atlas closes). The selection is ViewModel.SavedEvents.AtlasSelection, NOT the PastCast
      list's "picked" highlight.
-     ⚠️ PLAY ASKS FIRST when PastCast already holds a DIFFERENT replay: the question REPLACES the Play button
-     in place (no ContentDialog — this is an owned OS window, and a dialog over it is a third layer).
-     ⚠️ THE TILES FOLLOW THE SELECTED LEG (SavedEventRow.DetailLegIndex): clicking a leg row shows that leg; it
+     Important: PLAY ASKS FIRST when PastCast already holds a DIFFERENT replay: the question REPLACES the Play button
+     in place (no ContentDialog: this is an owned OS window, and a dialog over it is a third layer).
+     Important: THE TILES FOLLOW THE SELECTED LEG (SavedEventRow.DetailLegIndex): clicking a leg row shows that leg; it
      never loads. The KEY tile's label comes from the event's TYPE (On the ground / Landfall / Across), never data.
-     ⚠️ ROWS: the type bar on the left is a STAND-IN for per-type icons (red tornado / blue hurricane / amber
-     derecho — DATA colours, literal, never themed). Custom events carry the accent "Custom" tag everywhere.
-     ⚠️ EDIT is custom-only: the type + the SHOWN leg's key time (local wall clock, end optional). The library
+     Important: ROWS: the type bar on the left is a STAND-IN for per-type icons (red tornado / blue hurricane / amber
+     derecho: DATA colours, literal, never themed). Custom events carry the accent "Custom" tag everywhere.
+     Important: EDIT is custom-only: the type + the SHOWN leg's key time (local wall clock, end optional). The library
      re-checks it (it must overlap the leg's window) and the editor shows the refusal in words.
-     The list is a grouped CollectionViewSource over SavedEvents.Groups (Source set in code — a CVS can't
+     The list is a grouped CollectionViewSource over SavedEvents.Groups (Source set in code: a CVS can't
      x:Bind), same as the sites tab. Search + filter are the SAME ones the PastCast section's list uses. -->
 <UserControl x:Class="Anvil.Controls.Composites.PastEventsAtlasTab"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -67,7 +59,7 @@
                                   SelectedIndex="{x:Bind ViewModel.SavedEvents.FilterIndex, Mode=TwoWay}"/>
 
             <!-- Scrolled by Primitives/PanelScroller (it drives the list's OWN viewer); Margin right -16 bleeds the
-                 gutter into the 32 column gap so the rows keep the full 360 — same as the sites list. -->
+                 gutter into the 32 column gap so the rows keep the full 360 - same as the sites list. -->
             <prim:PanelScroller Grid.Row="2" Margin="0,0,-16,0"
                                 Visibility="{x:Bind VisibleWhen(ViewModel.SavedEvents.HasRows), Mode=OneWay}">
             <ListView ItemsSource="{Binding Source={StaticResource EventGroupsSource}}"
@@ -93,7 +85,7 @@
                 </ListView.GroupStyle>
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="vm:SavedEventRow">
-                        <!-- A slim 12 px type bar — a STAND-IN until the rows get type icons (then it can become
+                        <!-- A slim 12 px type bar - a STAND-IN until the rows get type icons (then it can become
                              the site rows' 2:1 icon block). -->
                         <Grid MinHeight="44" ToolTipService.ToolTip="{x:Bind ToolTip}">
                             <Grid.ColumnDefinitions>
@@ -150,14 +142,14 @@
                     </Grid.ColumnDefinitions>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/> <!-- header: name | badges | actions (or the replace question) -->
-                        <RowDefinition Height="Auto"/> <!-- the line: date · notes -->
+                        <RowDefinition Height="Auto"/> <!-- the line: date, notes -->
                         <RowDefinition Height="Auto"/> <!-- tiles (or the custom editor) -->
                         <RowDefinition Height="Auto"/> <!-- legs -->
                         <RowDefinition Height="Auto"/> <!-- source -->
                         <RowDefinition Height="Auto"/> <!-- a play that only partly applied -->
                     </Grid.RowDefinitions>
 
-                    <!-- HEADER — the same grammar as the sites detail: name, small badges, actions right. -->
+                    <!-- HEADER - the same grammar as the sites detail: name, small badges, actions right. -->
                     <Grid Grid.Row="0" ColumnSpacing="8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -216,7 +208,7 @@
                                Text="{x:Bind ViewModel.SavedEvents.AtlasSelection.DetailLine, Mode=OneWay}"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
 
-                    <!-- THE REPLACE QUESTION — in place of Play, spanning the header's width, under it. -->
+                    <!-- THE REPLACE QUESTION - in place of Play, spanning the header's width, under it. -->
                     <Border Grid.Row="2" CornerRadius="8" Padding="14,10" BorderThickness="1"
                             Background="{ThemeResource SystemFillColorCautionBackgroundBrush}"
                             BorderBrush="{ThemeResource SystemFillColorCautionBrush}"
@@ -239,7 +231,7 @@
                         </Grid>
                     </Border>
 
-                    <!-- TILES — the SHOWN leg's key time · replay window · radar. -->
+                    <!-- TILES - the SHOWN leg's key time, replay window, radar. -->
                     <Grid Grid.Row="2" ColumnSpacing="12"
                           Visibility="{x:Bind TilesVisible(ViewModel.SavedEvents.IsConfirmingReplace, ViewModel.SavedEvents.IsEditing), Mode=OneWay}">
                         <Grid.ColumnDefinitions>
@@ -279,7 +271,7 @@
                         </Border>
                     </Grid>
 
-                    <!-- THE EDITOR (custom only) — replaces the tiles while open. -->
+                    <!-- THE EDITOR (custom only) - replaces the tiles while open. -->
                     <Border Grid.Row="2" CornerRadius="8" Padding="14,12" BorderThickness="1"
                             Background="{ThemeResource SubtleFillColorSecondaryBrush}"
                             BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
@@ -317,7 +309,7 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- LEGS plate (Settings' casing, 2026-11-19) — one row per radar; clicking one SHOWS it (the tiles
+                    <!-- LEGS plate (Settings' casing, 2026-11-19) - one row per radar; clicking one SHOWS it (the tiles
                          follow), never loads it. -->
                     <prim:SettingsConsolePlate x:Name="PastEventsAtlasTabLegsPlate" Grid.Row="3" Title="Legs">
                         <prim:SettingsConsolePlate.HeaderContent>

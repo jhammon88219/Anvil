@@ -1,26 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- StorageSettingsTab — Settings → Storage (2026-11-16: + the whole Basemap page): what Anvil keeps on disk and its limits, the
-     map in use and your map files, getting an offline map, and the online map.
+<!-- StorageSettingsTab - Settings, Storage (2026-11-16: + the whole Basemap page): what Anvil keeps on disk and its limits,
+     the map in use and your map files, getting an offline map, and the online map.
 
-       ┌ Disk usage  [Restore defaults] ──────────────────────────── DEFAULT ┐  StorageManagers/StorageManagerSettingsConsole
-       │ 39.9 GB [📁 Open folder] · the bar (Maps first) · the table (Maps ·    │  (Maps = every map file Anvil knows; no Clear,
-       │ Radar volumes · Radar diagnostics · Weather data · Logs · Your usage)  │   no limits)
-       └────────────────────────────────────────────────────────────────────────┘
-          12 px of the body's darker ground
-       ┌ Which map to use ──────────────────────────────────────────────────── ┐  StorageSettingsConsoles/StorageSettingsConsoleMap
-       │ (•) Online map [Full] [Set up…]                                        │  Set up… → Dialogs/OnlineMapDialog
-       │ ( ) Offline map [Standard] [Map files…] — names its file (+ dl bar)    │  Map files… → Dialogs/MapFilesDialog
-       └────────────────────────────────────────────────────────────────────────┘     (files + the download form, one dialog)
-       TWO plates since 2026-11-19 (the user's call, canvas "Storage page — fewer plates" A): the Offline map + Online map
-       plates were REMOVED — their options open only when you download or set up; layout C (same day) moved the
-       file list off the plate into Map files… too.
-       (Reset all Storage settings = the window's page header, beside the title — this page's ResetAll, ISettingsPage)
+     Two plates, 12 px apart:
+     - Disk usage (StorageManagers/StorageManagerSettingsConsole): the total with an Open folder button, the bar (Maps
+       first) and the table (Maps, Radar volumes, Radar diagnostics, Weather data, Logs, Your usage). Maps = every map
+       file Anvil knows; no Clear, no limits.
+     - Which map to use (StorageSettingsConsoles/StorageSettingsConsoleMap): Online map with "Set up..."
+       (Dialogs/OnlineMapDialog), or Offline map naming its file (+ download bar) with "Map files..."
+       (Dialogs/MapFilesDialog: files + the download form, one dialog).
+     TWO plates since 2026-11-19 (the user's call, canvas "Storage page - fewer plates" A): the Offline map + Online map
+     plates were REMOVED; their options open only when you download or set up; layout C (same day) moved the file list
+     off the plate into Map files... too.
+     Reset all Storage settings = the window's page header, beside the title (this page's ResetAll, ISettingsPage).
 
-     ⚠️ Every reset ASKS first. Reset all = every limit + the download dialog's picks; it deletes no map file and keeps the map key.
-     ⚠️ The sizes are only re-measured when this page becomes VISIBLE (MapViewModel.RefreshForSettingsTab) — it walks several
-     folders, so it must not run on every Settings open. The map files are re-read on show too (BasemapSetupViewModel.Refresh:
-     the folder can change from the setup window or Explorer).
-     ⚠️ "Show map setup at launch" moved to General → Startup (a launch preference). The Basemap page's enum slot redirects here. -->
+     Important: every reset ASKS first. Reset all = every limit + the download dialog's picks; it deletes no map file and
+     keeps the map key.
+     Important: the sizes are only re-measured when this page becomes VISIBLE (MapViewModel.RefreshForSettingsTab); it
+     walks several folders, so it must not run on every Settings open. The map files are re-read on show too
+     (BasemapSetupViewModel.Refresh: the folder can change from the setup window or Explorer).
+     Important: "Show map setup at launch" moved to General, Startup (a launch preference). The Basemap page's enum slot
+     redirects here. -->
 <UserControl x:Class="Anvil.Controls.Composites.StorageSettingsTab"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

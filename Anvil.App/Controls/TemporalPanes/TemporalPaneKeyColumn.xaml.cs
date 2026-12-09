@@ -35,7 +35,7 @@ namespace Anvil.Controls.TemporalPanes
 		public static readonly DependencyProperty KeysTopProperty =
 			DependencyProperty.Register(nameof(KeysTop), typeof(double), typeof(TemporalPaneKeyColumn), new PropertyMetadata(0.0));
 
-		/// <summary>The expand chevron's top, px from the pane's top (level with the full pane's ‹).</summary>
+		/// <summary>The expand chevron's top, px from the pane's top (level with the full pane's <).</summary>
 		public double ExpandTop
 		{
 			get => (double)GetValue(ExpandTopProperty);
@@ -60,7 +60,7 @@ namespace Anvil.Controls.TemporalPanes
 
 		public Thickness TopMargin(double top) => new(0, Math.Max(0, top), 0, 0);
 
-		// The chevron points the way the pane will MOVE (the bar tabs' rule): a left pane grows rightward (›), ForeCast leftward (‹).
+		// The chevron points the way the pane will MOVE (the bar tabs' rule): a left pane grows rightward (>), ForeCast leftward (<).
 		public string ExpandGlyph(bool rightPane) => rightPane ? "" : "";
 	}
 }

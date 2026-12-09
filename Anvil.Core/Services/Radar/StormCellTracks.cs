@@ -10,7 +10,7 @@ namespace Anvil.Services
 {
 	/// <summary>
 	/// The pure half of the storm-cell overlay: parse IEM's storm-attribute CSV into scans, pick the scan a
-	/// radar frame should show, and build each cell's past track and forecast. No I/O, no clock — the
+	/// radar frame should show, and build each cell's past track and forecast. No I/O, no clock - the
 	/// service fetches and caches, the view model decides WHEN, this decides WHAT.
 	/// </summary>
 	public static class StormCellTracks
@@ -23,7 +23,7 @@ namespace Anvil.Services
 		private const double MaxCellSpeedKmPerMin = 2.5;
 		private const double JumpSlackKm = 5.0;
 
-		// Two sightings further apart than this are not one continuous track (a volume is ~4–10 min; one
+		// Two sightings further apart than this are not one continuous track (a volume is ~4-10 min; one
 		// missed detection is tolerated).
 		private static readonly TimeSpan MaxTrackGap = TimeSpan.FromMinutes(12);
 
@@ -134,7 +134,7 @@ namespace Anvil.Services
 			return track;
 		}
 
-		/// <summary>Where the cell is forecast at +15/30/45/60 min, moving TOWARD its from-direction + 180°.
+		/// <summary>Where the cell is forecast at +15/30/45/60 min, moving TOWARD its from-direction + 180 deg.
 		/// Empty for a cell with no motion (a new cell: speed 0).</summary>
 		public static List<(double Lat, double Lon)> Forecast(StormCell cell)
 		{
@@ -209,7 +209,7 @@ namespace Anvil.Services
 			w.WriteEndArray();
 		}
 
-		// ── Geometry (spherical earth; plenty for tens of km) ──
+		// -- Geometry (spherical earth; plenty for tens of km) --
 
 		internal static double DistanceKm(double lat1, double lon1, double lat2, double lon2)
 		{
@@ -234,7 +234,7 @@ namespace Anvil.Services
 
 		private static double Rad(double deg) => deg * Math.PI / 180;
 
-		// ── Field parsing: IEM writes "NONE" (and occasionally blanks) for an absent value; that is 0. ──
+		// -- Field parsing: IEM writes "NONE" (and occasionally blanks) for an absent value; that is 0. --
 
 		private static string At(string[] f, int i) => i >= 0 && i < f.Length ? f[i].Trim() : string.Empty;
 

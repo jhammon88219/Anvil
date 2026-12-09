@@ -5,7 +5,7 @@ using System.IO;
 namespace Anvil.Services
 {
 	/// <summary>
-	/// One directory entry. <see cref="RunLength"/> ≥ 1 = that many CONSECUTIVE tile ids sharing one piece of tile data at
+	/// One directory entry. <see cref="RunLength"/> >= 1 = that many CONSECUTIVE tile ids sharing one piece of tile data at
 	/// <see cref="Offset"/> (from the tile data section); 0 = a pointer to a LEAF directory at <see cref="Offset"/> (from the
 	/// leaf directories section) holding the entries from <see cref="TileId"/> up to the next entry's id.
 	/// </summary>

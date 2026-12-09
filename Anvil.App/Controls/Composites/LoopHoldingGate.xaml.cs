@@ -52,8 +52,8 @@ namespace Anvil.Controls.Composites
 
 		public Thickness BottomInset(double inset) => new(0, 0, 0, System.Math.Max(0, inset));
 
-		// The event band: the type pill's PAIR (DATA colours — PastEventsAtlasTab.KindInkBrush / KindBandBrush) — the
-		// picture + words in the ink, on the deep shade — and which drawing.
+		// The event band: the type pill's PAIR (DATA colours - PastEventsAtlasTab.KindInkBrush / KindBandBrush) - the
+		// picture + words in the ink, on the deep shade - and which drawing.
 		public Microsoft.UI.Xaml.Media.Brush KindInk(Anvil.Models.SavedEventKind kind) => PastEventsAtlasTab.KindInkBrush(kind);
 
 		public Microsoft.UI.Xaml.Media.Brush KindBand(Anvil.Models.SavedEventKind kind) => PastEventsAtlasTab.KindBandBrush(kind);

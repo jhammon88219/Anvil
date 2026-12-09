@@ -5,8 +5,8 @@ using Anvil.ViewModels;
 namespace Anvil.Controls.Composites
 {
 	/// <summary>
-	/// Settings → Rings &amp; Ruler (see the XAML header): which range rings are drawn, how each looks, the distance labels and
-	/// the ruler — each its own section control — over the coordinator <see cref="MapViewModel"/>; the state lives on
+	/// Settings -> Rings &amp; Ruler (see the XAML header): which range rings are drawn, how each looks, the distance labels and
+	/// the ruler - each its own section control - over the coordinator <see cref="MapViewModel"/>; the state lives on
 	/// <see cref="RadarViewModel.RangeRings"/>.
 	/// </summary>
 	public sealed partial class RangeRingSettingsTab : UserControl, Primitives.ISettingsPage

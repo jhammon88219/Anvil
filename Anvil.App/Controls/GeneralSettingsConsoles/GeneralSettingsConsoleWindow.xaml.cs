@@ -4,7 +4,7 @@ using Anvil.ViewModels;
 
 namespace Anvil.Controls.GeneralSettingsConsoles
 {
-	/// <summary>Settings → General's Window section (see the XAML header): single- or multi-monitor layout.</summary>
+	/// <summary>Settings -> General's Window section (see the XAML header): single- or multi-monitor layout.</summary>
 	public sealed partial class GeneralSettingsConsoleWindow : UserControl
 	{
 		public GeneralSettingsConsoleWindow()

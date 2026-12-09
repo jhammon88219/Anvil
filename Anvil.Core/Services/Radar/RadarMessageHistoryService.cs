@@ -15,7 +15,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Anvil.Services
 {
-	/// <summary>Every radar outage notice (FTM) for our sites over the uptime window — the Atlas's message history.</summary>
+	/// <summary>Every radar outage notice (FTM) for our sites over the uptime window - the Atlas's message history.</summary>
 	public interface IRadarMessageHistoryService
 	{
 		/// <summary>All FTMs for the given sites issued in the last <see cref="RadarUptimeService.HistoryDays"/>
@@ -26,22 +26,22 @@ namespace Anvil.Services
 
 	/// <summary>One historical FTM and the site it's listed under.</summary>
 	/// <param name="FiledUnderSiteId">Null when the message is this site's own product. Set when it was filed
-	/// under ANOTHER site but names this one — OUN posted the Sep 26 2026 KTLX 3° offset note as FTMOKC (TOKC).</param>
+	/// under ANOTHER site but names this one - OUN posted the Sep 26 2026 KTLX 3 deg offset note as FTMOKC (TOKC).</param>
 	public sealed record SiteMessage(string SiteId, RadarNwsMessage Message, string? FiledUnderSiteId = null);
 
 	/// <summary>
 	/// Message history from the Iowa Environmental Mesonet's text-product archive (IEM AFOS, <c>retrieve.py</c>),
-	/// which keeps every FTM ever issued. ONE request per calendar month covers every site (208 codes ≈ 1.5 KB of
+	/// which keeps every FTM ever issued. ONE request per calendar month covers every site (208 codes ~ 1.5 KB of
 	/// URL; Sep 2026 = 758 messages, 124 KB, 0.3 s).
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ WHY PER CALENDAR MONTH: a message's time is its WMO header's ddhhmm (the rule the live service already
-	/// follows — the free-text "Message Date:" line is unreliable), which has no month. Asking for exactly one
+	/// Important: WHY PER CALENDAR MONTH: a message's time is its WMO header's ddhhmm (the rule the live service already
+	/// follows - the free-text "Message Date:" line is unreliable), which has no month. Asking for exactly one
 	/// month makes the month KNOWN, so the header dates are exact. Verified 2026-09-26: <c>edate</c> is EXCLUSIVE
 	/// (sdate=09-24&amp;edate=09-25 returns only the 24th), so a month query can never pull in the 1st of the next.
-	/// ⚠️ IEM's no-match answer is HTTP 200 "ERROR: Could not Find: …" — a real "no messages", not a failure.
-	/// Products are SOH (\x01) … ETX (\x03) blocks, newest first: a sequence number, the WMO header, FTMxxx, text.
-	/// CACHE: a month is FINAL a day after it ends → raw text on disk at
+	/// Important: IEM's no-match answer is HTTP 200 "ERROR: Could not Find: ..." - a real "no messages", not a failure.
+	/// Products are SOH (\x01) ... ETX (\x03) blocks, newest first: a sequence number, the WMO header, FTMxxx, text.
+	/// CACHE: a month is FINAL a day after it ends -> raw text on disk at
 	/// <c>%LocalAppData%\Anvil\Network\Messages\{yyyyMM}-{codes hash}.txt</c> (the hash re-fetches if our site list
 	/// changes). The current month is held in memory for <see cref="CurrentMonthTtl"/>.
 	/// </remarks>
@@ -58,8 +58,8 @@ namespace Anvil.Services
 
 		public RadarMessageHistoryService(ILogger<RadarMessageHistoryService> logger) : this(logger, null, null, null) { }
 
-		/// <param name="http">TESTS — a stubbed client. Null = a real one.</param>
-		/// <param name="directory">TESTS/TOOLS — cache root. Null = <c>%LocalAppData%\Anvil\Network\Messages</c>.</param>
+		/// <param name="http">TESTS - a stubbed client. Null = a real one.</param>
+		/// <param name="directory">TESTS/TOOLS - cache root. Null = <c>%LocalAppData%\Anvil\Network\Messages</c>.</param>
 		internal RadarMessageHistoryService(ILogger<RadarMessageHistoryService> logger, HttpClient? http, string? directory, Func<DateTimeOffset>? clock)
 		{
 			_logger = logger;

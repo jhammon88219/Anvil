@@ -1,23 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- StorageManagerSettingsConsoleDataTable — Settings → Storage's table: ONE header row, then the five kinds as
-     declared StorageManagerSettingsConsoleDataTableRow s (StorageKind order — the usage bar's order too).
+<!-- StorageManagerSettingsConsoleDataTable - Settings, Storage's table: ONE header row, then the five kinds as
+     declared StorageManagerSettingsConsoleDataTableRow s (StorageKind order, the usage bar's order too).
 
-       DATA                                    SIZE (?)                         MAX SIZE (?)  KEEP FOR (?)
-       ─────────────────────────────────────────────────────────────────────────────────────────────────────
-       ■ Maps                Offline map files       33.8 GB            [📁]   ────────    ────────     (Maps: 2026-11-16)
-       ■ Radar volumes       Loops you've loaded      1.8 GB  [ Clear ] [📁]  [ 5 GB  ⌄]  [ 5 days  ⌄]   5 GB · 5 days
-       ■ Radar diagnostics   Troubleshooting records  242 MB  [ Clear ] [📁]  [ 2 GB  ⌄]  [180 days ⌄]
-       ■ Weather data        Outlooks, warnings, r…    68 MB  [ Clear ] [📁]  [500 MB ⌄]  [ 30 days ⌄]
-       ■ Logs                                         4.7 MB  [ Clear ] [📁]  [100 MB ⌄]  [ 90 days ⌄]
-       ■ Your usage history  Atlas "Your use"         2.6 MB  [Clear…] [📁]   ────────    Always kept
-       16 NAME (widest)      *                         80 ←R    96      36     104          112   (ColumnSpacing 10)
+     Header: DATA, SIZE (?), MAX SIZE (?), KEEP FOR (?). Each row: swatch, name, grey hint, size, Clear, open-folder,
+     Max size dropdown, Keep for dropdown, default. Maps (2026-11-16) has no Clear and no limits; Your usage history
+     has "Clear..." (asks first) and is "Always kept".
+     Column widths: swatch 16, NAME (widest), hint star, size 80 right-aligned, Clear 96, folder 36, Max size 104,
+     Keep for 112 (ColumnSpacing 10).
 
-     ⚠️ THE HEADER'S NINE COLUMNS (the 9th = DEFAULT, titled by the card) = THE ROW'S (StorageManagerSettingsConsoleDataTableRow). Change both. "DATA" spans
-     NAME + hint. ⚠️ NAME is sized HERE (AlignNames): once every row has laid out, the widest name's width is handed to
+     Important: THE HEADER'S NINE COLUMNS (the 9th = DEFAULT, titled by the card) = THE ROW'S
+     (StorageManagerSettingsConsoleDataTableRow). Change both. "DATA" spans NAME + hint.
+     Important: NAME is sized HERE (AlignNames): once every row has laid out, the widest name's width is handed to
      all five rows, so every grey hint starts on the same edge. Retried on SizeChanged while the tab is still hidden
      (a hidden page lays out to 0).
      The Clear and folder columns have no title (the buttons say what they do). Each "?" is a Primitives/GlossaryHint
-     over a Services/StorageGlossary card — the Size one carries the white/yellow/red key, so there is no footnote.
+     over a Services/StorageGlossary card; the Size one carries the white/yellow/red key, so there is no footnote.
      Row swatches are the Storage*Brush DATA colours (Styles.xaml), the same as the usage bar. -->
 <UserControl x:Class="Anvil.Controls.StorageManagers.StorageManagerSettingsConsoleDataTable"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -67,7 +64,7 @@
             </StackPanel>
         </Grid>
 
-        <!-- MAPS first — the biggest (2026-11-16). No Clear, no limits: maps are deleted one file at a time in the Which map to use card. -->
+        <!-- MAPS first - the biggest (2026-11-16). No Clear, no limits: maps are deleted one file at a time in the Which map to use card. -->
         <storageManagers:StorageManagerSettingsConsoleDataTableRow x:Name="StorageManagerSettingsConsoleDataTableRowMaps"
             AboutKey="storage.maps" Item="{x:Bind ViewModel.Maps, Mode=OneWay}" Swatch="{StaticResource StorageMapsBrush}"/>
         <storageManagers:StorageManagerSettingsConsoleDataTableRow x:Name="StorageManagerSettingsConsoleDataTableRowRadarVolumes"

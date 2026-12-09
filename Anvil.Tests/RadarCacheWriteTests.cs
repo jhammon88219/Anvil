@@ -55,7 +55,7 @@ namespace Anvil.Tests
 			Assert.Empty(Directory.GetFiles(dir, "*.tmp"));
 		}
 
-		// ── Streamed bodies (Level2RadarService.ReadBodyAsync) ─────────────────────────────────────────────────────
+		// -- Streamed bodies (Level2RadarService.ReadBodyAsync) -----------------------------------------------------
 		// The loading screen's per-download fill needs bytes counted AS THEY LAND; reading the body in one gulp
 		// counted it all at the end, so the fill could only jump from empty to full (2026-10-04).
 
@@ -103,8 +103,8 @@ namespace Anvil.Tests
 			{
 				await Task.Delay(10);
 			}
-			Assert.False(read.IsCompleted);                                                // still waiting on the rest …
-			Assert.True(Level2RadarService.TotalBytesDownloaded - before >= data.Length / 2); // … the first half already counted
+			Assert.False(read.IsCompleted);                                                // still waiting on the rest ...
+			Assert.True(Level2RadarService.TotalBytesDownloaded - before >= data.Length / 2); // ... the first half already counted
 
 			stream.Release();
 			Assert.Equal(data, await read);
@@ -119,7 +119,7 @@ namespace Anvil.Tests
 			Assert.Equal(data, await Level2RadarService.ReadBodyAsync(content, default));
 		}
 
-		// ── Transient fetch failures (Level2RadarService.RetryTransientAsync) ─────────────────────────────────────
+		// -- Transient fetch failures (Level2RadarService.RetryTransientAsync) -------------------------------------
 		// One connection reset by S3 lost a frame for good (Rainsville 3 h cold seeding load, 2026-10-02: 38 of 39).
 
 		private static Task<string> Retry(Func<int, string> attempt, List<int>? retried = null, CancellationToken ct = default)

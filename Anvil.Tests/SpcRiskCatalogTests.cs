@@ -12,18 +12,18 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// Guards the offline SPC risk catalog — the embedded table of NOAA's published risk levels and
+	/// Guards the offline SPC risk catalog - the embedded table of NOAA's published risk levels and
 	/// colours that replaced three hand-typed C# tables.
 	///
 	/// <para>TWO KINDS of test here, and the split is deliberate:</para>
 	/// <list type="number">
 	/// <item><b>Shape invariants</b> (always run, no network). They assert the things a corrupt or
-	/// half-regenerated catalog would break — ordering, the per-hazard CIG counts SPC defines, parseable
-	/// hexes — and they are what make a bad regeneration fail fast.</item>
+	/// half-regenerated catalog would break - ordering, the per-hazard CIG counts SPC defines, parseable
+	/// hexes - and they are what make a bad regeneration fail fast.</item>
 	/// <item><b>The live diff</b> (opt-in, <c>Trait("Category","Network")</c>). It re-fetches NOAA's
 	/// symbology and diffs it against the embedded catalog. This is the ONLY mechanism that can notice
 	/// SPC changing something: the catalog is frozen at build time by design, so without it a service
-	/// change goes unnoticed — which is exactly what happened with the conditional-intensity change of
+	/// change goes unnoticed - which is exactly what happened with the conditional-intensity change of
 	/// 2026-03-02, still undetected here six months later.</item>
 	/// </list>
 	///
@@ -43,7 +43,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void Catalog_LoadsFromEmbeddedResource()
 		{
-			// The whole offline premise: no file, no network, no cache — it is in the assembly.
+			// The whole offline premise: no file, no network, no cache - it is in the assembly.
 			Assert.False(string.IsNullOrWhiteSpace(SpcRiskCatalog.GeneratedUtc));
 			Assert.Contains("26-11", SpcRiskCatalog.ServiceChange);
 			Assert.NotEmpty(SpcRiskCatalog.Products);
@@ -60,7 +60,7 @@ namespace Anvil.Tests
 		[MemberData(nameof(AllProducts))]
 		public void SolidLevels_AreOrderedLeastSevereFirst(SpcOutlookType type)
 		{
-			// Ordering is SPC's `dn` ordinal, not the order someone typed the rows in — that is the
+			// Ordering is SPC's `dn` ordinal, not the order someone typed the rows in - that is the
 			// point of carrying dn at all.
 			var solid = SpcRiskCatalog.ScaleFor(type).SolidLevels.ToArray();
 			for (var i = 1; i < solid.Length; i++)
@@ -117,7 +117,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void IntensityGroups_EachHaveADistinctHatchPattern()
 		{
-			// The pattern is the ONLY thing telling the groups apart — every CIG level is black — so two
+			// The pattern is the ONLY thing telling the groups apart - every CIG level is black - so two
 			// groups sharing a pattern makes them indistinguishable on the map.
 			foreach (var type in Enum.GetValues<SpcOutlookType>())
 			{
@@ -184,7 +184,7 @@ namespace Anvil.Tests
 			Assert.Null(SpcRiskCatalog.Level(SpcOutlookType.Hail, "0.75"));
 		}
 
-		// ── The live diff ───────────────────────────────────────────────────────────────────────────
+		// -- The live diff ---------------------------------------------------------------------------
 
 		[Fact]
 		[Trait("Category", "Network")]

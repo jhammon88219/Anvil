@@ -9,20 +9,10 @@ namespace Anvil.Models
 	/// tropical to follow), so they all read alike.
 	/// </summary>
 	/// <remarks>
-	///   ┌────────────────────────────────────────┐
-	///   │ o Title                            [x] │   chip = the feature's own DATA colour (round for a dot)
-	///   │ plain fact                             │   facts: plain lines (secondary text), or
-	///   │ Label   labelled fact                  │          label + text rows
-	///   ├────────────────────────────────────────┤
-	///   │ Body text (scrolls when long)          │   optional
-	///   │ Source line                            │   optional
-	///   └───────────────────┬────────────────────┘
-	///                       v  the tip points at the clicked feature
+	/// The card, top to bottom: a chip (the feature's own DATA colour, round for a dot), the Title and a close button;
+	/// the facts (plain lines in secondary text, or label + text rows); then, both optional, the Body text (scrolls when
+	/// long) and a Source line. Its tip points at the clicked feature.
 	/// </remarks>
-	/// <param name="ChipColor">"#RRGGBB": the feature's colour on the map.</param>
-	/// <param name="ChipIsRound">Round for a dot on the map, square for an area or a rating.</param>
-	/// <param name="Body">Free text under the facts; empty for none.</param>
-	/// <param name="Source">Where the data comes from, in small text at the bottom; empty for none.</param>
 	public sealed record MapPopup(string Title, string ChipColor, bool ChipIsRound, IReadOnlyList<MapPopupFact> Facts,
 		string Body = "", string Source = "")
 	{

@@ -14,25 +14,25 @@ namespace Anvil.Services
 	/// Conditional Intensity Group, with the colours and names NOAA publishes.
 	///
 	/// <para>
-	/// ⚠️⚠️ <b>Nothing in here is authored.</b> The data is harvested by
+	/// Important:Important: <b>Nothing in here is authored.</b> The data is harvested by
 	/// <c>tools/make_spc_catalog.py</c> from NOAA's own ArcGIS layer symbology into the embedded
-	/// <c>Assets/spc-risk-catalog.json</c>. It replaced three hand-typed tables that had drifted badly —
+	/// <c>Assets/spc-risk-catalog.json</c>. It replaced three hand-typed tables that had drifted badly -
 	/// a 15% wind risk rendered RED where SPC renders it yellow, fire weather matched nothing at all and
 	/// drew flat grey, and the days 4-8 products reused a palette that is not theirs. Re-run the
 	/// generator after an NWS service change and commit the diff; never hand-edit a hex.
 	/// </para>
 	///
 	/// <para>
-	/// ⚠️ <b>THE PRECEDENCE RULE: the FEED wins, this is the FALLBACK.</b> Where a feature carries its
+	/// Important: <b>THE PRECEDENCE RULE: the FEED wins, this is the FALLBACK.</b> Where a feature carries its
 	/// own <c>fill</c>/<c>stroke</c> (the live convective <c>.lyr.geojson</c>), render those. This
 	/// catalog supplies (a) legend rows for levels not issued today, (b) colours for the two feeds that
-	/// publish none — fire weather (keyed on <c>dn</c>) and the IEM past-outlook archive (keyed on a
+	/// publish none - fire weather (keyed on <c>dn</c>) and the IEM past-outlook archive (keyed on a
 	/// threshold string). Inverting that is how a stale local table came to override published truth.
 	/// </para>
 	///
 	/// <para>
-	/// ⚠️ <b>Offline by construction.</b> The JSON is an <c>EmbeddedResource</c> compiled into
-	/// Anvil.Core, so there is no file to locate, no network call and no cache to warm — it is present
+	/// Important: <b>Offline by construction.</b> The JSON is an <c>EmbeddedResource</c> compiled into
+	/// Anvil.Core, so there is no file to locate, no network call and no cache to warm - it is present
 	/// on a machine that has never been online, which is the point of the app. The cost is that it is
 	/// frozen at build time; <c>SpcRiskCatalogTests</c> carries the opt-in live diff that catches a
 	/// service change in development instead of leaving it to be noticed months later (SPC's
@@ -53,7 +53,7 @@ namespace Anvil.Services
 		public static string ServiceChange => Document.Value.ServiceChange;
 
 		/// <summary>
-		/// The full official scale for a product family, least severe first. Never null — a product with
+		/// The full official scale for a product family, least severe first. Never null - a product with
 		/// no published scale returns an empty one rather than making every caller null-check.
 		/// </summary>
 		public static SpcProductScale ScaleFor(SpcOutlookType type) =>
@@ -62,12 +62,12 @@ namespace Anvil.Services
 				: new SpcProductScale(type, Array.Empty<SpcRiskLevel>());
 
 		/// <summary>
-		/// The level a feature's short code names — the feed's <c>LABEL</c> or IEM's <c>threshold</c>
+		/// The level a feature's short code names - the feed's <c>LABEL</c> or IEM's <c>threshold</c>
 		/// ("MRGL", "0.15", "CIG1", "ELEV"). Null when the product has no such level.
 		/// <para>
-		/// ⚠️ Legacy <c>"SIGN"</c> maps to CIG1. Before NWS service change 26-11 (2026-03-02) SPC drew a
-		/// single significant-severe area under that label; every archived outlook older than that — i.e.
-		/// everything PastCast can replay — still carries it, so dropping the alias would silently stop
+		/// Important: Legacy <c>"SIGN"</c> maps to CIG1. Before NWS service change 26-11 (2026-03-02) SPC drew a
+		/// single significant-severe area under that label; every archived outlook older than that - i.e.
+		/// everything PastCast can replay - still carries it, so dropping the alias would silently stop
 		/// hatching historical outlooks.
 		/// </para>
 		/// </summary>
@@ -113,10 +113,10 @@ namespace Anvil.Services
 		}
 
 		/// <summary>
-		/// The SOLID level carrying this <c>dn</c> ordinal — the join for the two feeds that ship an
+		/// The SOLID level carrying this <c>dn</c> ordinal - the join for the two feeds that ship an
 		/// ordinal and no colours (fire weather, and the days 4-8 outlooks).
 		/// <para>
-		/// ⚠️ Solid levels only, deliberately. <see cref="SpcRiskLevel.Dn"/> is unique within a kind, not
+		/// Important: Solid levels only, deliberately. <see cref="SpcRiskLevel.Dn"/> is unique within a kind, not
 		/// within a product: the tornado outlook has both a 2% level and CIG2 at <c>dn == 2</c>, so an
 		/// unscoped lookup could colour a probability area as an intensity group.
 		/// </para>
@@ -140,7 +140,7 @@ namespace Anvil.Services
 		/// <summary>Every product family the catalog carries a scale for.</summary>
 		public static IEnumerable<SpcOutlookType> Products => Document.Value.Scales.Keys;
 
-		// ── Loading ─────────────────────────────────────────────────────────────────────────────────
+		// -- Loading ---------------------------------------------------------------------------------
 
 		private sealed record CatalogDocument(
 			string GeneratedUtc,

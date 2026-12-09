@@ -42,18 +42,18 @@ namespace Anvil.Controls.Primitives
 		public static readonly DependencyProperty CaptionProperty =
 			DependencyProperty.Register(nameof(Caption), typeof(string), typeof(LoopLoadProgressBar), new PropertyMetadata(string.Empty));
 
-		/// <summary>Right of the caption line ("12 at once · 61 MB").</summary>
+		/// <summary>Right of the caption line ("12 at once, 61 MB").</summary>
 		public string Detail { get => (string)GetValue(DetailProperty); set => SetValue(DetailProperty, value); }
 		public static readonly DependencyProperty DetailProperty =
 			DependencyProperty.Register(nameof(Detail), typeof(string), typeof(LoopLoadProgressBar), new PropertyMetadata(string.Empty));
 
-		/// <summary>Per frame, 0–1. A new list re-fills the cells; a different length re-lists them.</summary>
+		/// <summary>Per frame, 0-1. A new list re-fills the cells; a different length re-lists them.</summary>
 		public IReadOnlyList<double>? Cells { get => (IReadOnlyList<double>?)GetValue(CellsProperty); set => SetValue(CellsProperty, value); }
 		public static readonly DependencyProperty CellsProperty =
 			DependencyProperty.Register(nameof(Cells), typeof(IReadOnlyList<double>), typeof(LoopLoadProgressBar),
 				new PropertyMetadata(null, (d, _) => ((LoopLoadProgressBar)d).UpdateCells()));
 
-		/// <summary>The cells' colour — a DATA literal ("#FF9AA4B2"), never a theme brush (the gate is never themed).</summary>
+		/// <summary>The cells' colour - a DATA literal ("#FF9AA4B2"), never a theme brush (the gate is never themed).</summary>
 		public Color Fill { get => (Color)GetValue(FillProperty); set => SetValue(FillProperty, value); }
 		public static readonly DependencyProperty FillProperty =
 			DependencyProperty.Register(nameof(Fill), typeof(Color), typeof(LoopLoadProgressBar),
@@ -69,7 +69,7 @@ namespace Anvil.Controls.Primitives
 		private void UpdateCells()
 		{
 			var cells = Cells ?? Array.Empty<double>();
-			var n = Math.Max(1, cells.Count); // no cells yet → one empty track across the row
+			var n = Math.Max(1, cells.Count); // no cells yet -> one empty track across the row
 			if (_cells.Count != n)
 			{
 				_cells = new List<LoopLoadCell>(n);
@@ -86,7 +86,7 @@ namespace Anvil.Controls.Primitives
 
 namespace Anvil.Controls.Primitives
 {
-	/// <summary>One frame's cell in a <see cref="LoopLoadProgressBar"/>: how far that frame has got (0–1), as the
+	/// <summary>One frame's cell in a <see cref="LoopLoadProgressBar"/>: how far that frame has got (0-1), as the
 	/// height and brightness its declared template draws.</summary>
 	public sealed class LoopLoadCell : INotifyPropertyChanged
 	{

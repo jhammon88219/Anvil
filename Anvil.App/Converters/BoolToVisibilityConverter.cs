@@ -5,7 +5,7 @@ using Microsoft.UI.Xaml.Data;
 namespace Anvil.Converters
 {
 	/// <summary>
-	/// Maps a bool to <see cref="Visibility"/> (true ⇒ Visible, false ⇒ Collapsed). Pass the string
+	/// Maps a bool to <see cref="Visibility"/> (true => Visible, false => Collapsed). Pass the string
 	/// parameter "invert" to flip the mapping. Used for DataTemplate visibility where an x:Bind function
 	/// isn't available (loose <see cref="ResourceDictionary"/> / item templates).
 	/// </summary>

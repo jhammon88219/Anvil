@@ -1,49 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- DragMoveLayerExpanderStormReportsBody — the SPC storm-reports verification controls: a card, one row per report type, and
+<!-- DragMoveLayerExpanderStormReportsBody - the SPC storm-reports verification controls: a card, one row per report type, and
      fill opacity. Reused in BOTH temporal panes: in the Past window it shows the replay day's reports, in
-     the Now window today's — the VM keys the overlay to the active convective day, so the same controls
+     the Now window today's - the VM keys the overlay to the active convective day, so the same controls
      serve both.
 
-     ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓   the card (DragMoveLayerExpanderHeaderCard, FLUSH
-     ▓  448 reports  May 20, 2013 · 7:00 AM–7:00 AM ▓   under the header, ONE line): total left, which
-                                                            convective day right (loading/failure take that slot);
-                                                            its 12Z ends follow Settings → Units (UTC: 12:00Z–12:00Z)
-     ──────────────────────────────────────────────────────
-       [x] ■ Tornado                                42  ← one DragMoveLayerExpanderCountRow per type: the toggle,
-       [x] ■ Wind                                  310    the SPC colour (a rounded square, like the warnings'),
-       [x] ■ Hail                                   96    the name and that type's count at the FAR RIGHT
-       ────────────────────────────────────────────────
-     █ ● 3:49 PM 3 SSW Ash Valley, KS            EF2    ← THE LIST: EVERY report of the day, newest first —
-     █ ░ 18:12Z  Wichita, KS                  65 mph      an UNTICKED type's rows dim to 45% (still listed:
-       ● 16:00Z  2 SW Rock Harbor, FL       1.75 in       the list describes the DAY, like the counts —
-     ↑                                                    2026-10-21). Click → fly there + the dot's popup.
-     the LEFT lane (PanelScroller LaneOnLeft):            8 rows, then it scrolls. Edited IN PLACE (RowSync),
-     12 px, always claimed; a thumb only past 8 rows      never rebuilt — a rebuilt list flashed on every poll.
+     Top to bottom:
+     - THE CARD (DragMoveLayerExpanderHeaderCard, FLUSH under the header, ONE line): the total left (e.g. "448
+       reports"), which convective day right (loading/failure take that slot); its 12Z ends follow Settings, Units
+       (UTC: 12:00Z-12:00Z).
+     - One DragMoveLayerExpanderCountRow per type (Tornado, Wind, Hail): the toggle, the SPC colour (a rounded square,
+       like the warnings'), the name and that type's count at the FAR RIGHT.
+     - THE LIST: EVERY report of the day, newest first (time, place, magnitude such as EF2 / 65 mph / 1.75 in). An
+       UNTICKED type's rows dim to 45% but stay listed: the list describes the DAY, like the counts (2026-10-21).
+       Click = fly there + the dot's popup. 8 rows, then it scrolls, in the LEFT lane (PanelScroller LaneOnLeft: 12 px,
+       always claimed; a thumb only past 8 rows). Edited IN PLACE (RowSync), never rebuilt: a rebuilt list flashed on
+       every poll.
 
-     ⚠️ OPACITY IS NOT HERE — it lives in the host's section header (DragMoveLayerExpander ShowOpacity), so it can be
+     Important: OPACITY IS NOT HERE - it lives in the host's section header (DragMoveLayerExpander ShowOpacity), so it can be
      set with the section closed.
 
-     ⚠️ THE SWATCHES USED TO BE DRAWN TWICE. There was a toggle row (three checkboxes, each with a coloured
-     dot and a name) and a separate Count row that repeated all three dots with numbers beside them — the
+     Important: THE SWATCHES USED TO BE DRAWN TWICE. There was a toggle row (three checkboxes, each with a coloured
+     dot and a name) and a separate Count row that repeated all three dots with numbers beside them - the
      same three colours and the same three types, listed twice, one row apart. Merging them is most of what
      this layout is: a type is one line, and its count sits on the line that switches it.
 
-     ⚠️ THE CARD'S HEADLINE IS A TOTAL THE ROWS BELOW ALSO BREAK DOWN, which is a genuine redundancy and was
-     chosen anyway — see the ⚠️ on the card region in StormReportsViewModel. If it ever reads as noise the
+     Important: THE CARD'S HEADLINE IS A TOTAL THE ROWS BELOW ALSO BREAK DOWN, which is a genuine redundancy and was
+     chosen anyway - see the Important: on the card region in StormReportsViewModel. If it ever reads as noise the
      honest fix is to drop the card, not to invent a different number for it.
 
-     ⚠️ THE SECTION HEADING IS NOT HERE — each host window draws its own (TemporalPanePastCastContent / TemporalPaneNowCastContent) above
+     Important: THE SECTION HEADING IS NOT HERE - each host window draws its own (TemporalPanePastCastContent / TemporalPaneNowCastContent) above
      this control. The window owns its section structure; this is content. That is also why there is no
      divider in here.
 
-     ⚠️ THE COUNTS POPULATE WITH EVERY BOX UNCHECKED, which is the whole reason the card is worth having.
+     Important: THE COUNTS POPULATE WITH EVERY BOX UNCHECKED, which is the whole reason the card is worth having.
      The fetch used to be gated on something being shown, so the numbers sat at zero until you ticked a box
-     — they read as broken data rather than as an empty filter. They describe the DAY now; the checkboxes
+     - they read as broken data rather than as an empty filter. They describe the DAY now; the checkboxes
      only decide what is drawn. (The card's "None shown" footer was REMOVED 2026-10-10, the user's call: a
-     section's height must not change with what you tick — the unticked boxes say it instead.)
+     section's height must not change with what you tick - the unticked boxes say it instead.)
 
-     ⚠️ IN PASTCAST THEY POPULATE AFTER *LOAD*, NOT ON A DATE CHANGE. The VM keys off the LOADED replay
-     window, not the pickers — between editing a date and pressing Load the two describe different days, and
+     Important: IN PASTCAST THEY POPULATE AFTER *LOAD*, NOT ON A DATE CHANGE. The VM keys off the LOADED replay
+     window, not the pickers - between editing a date and pressing Load the two describe different days, and
      counting the pending one meant the card reported a day that was not on the map.
 
      A [label | control] grid, one row per field, matching the picker rows in the sections above. Bound to
@@ -76,9 +72,9 @@
             <RowDefinition Height="Auto"/> <!-- the report list -->
         </Grid.RowDefinitions>
 
-        <!-- THE CARD, flush under the section header (DragMoveLayerExpanderHeaderCard — every expander's top
+        <!-- THE CARD, flush under the section header (DragMoveLayerExpanderHeaderCard - every expander's top
              card; its bottom edge is the rule). Like the outlook's
-             it is a RESULT — there is no action here, the dots appear as you switch types on — so it
+             it is a RESULT - there is no action here, the dots appear as you switch types on - so it
              carries no button. -->
         <dragMoveLayerExpanders:DragMoveLayerExpanderHeaderCard Grid.Row="0"
                 Headline="{x:Bind ViewModel.CardHeadline, Mode=OneWay}"
@@ -86,9 +82,9 @@
                 Footer="{x:Bind ViewModel.CardFooter, Mode=OneWay}"/>
 
         <!-- One DragMoveLayerExpanderCountRow per type (every expander's row: count at the far right, hover lift).
-             The swatch is the warnings' rounded square (the user's call, 2026-10-21 — was a round dot).
-             ⚠️ The swatch colours are the SPC report colours the map draws (storm-reports.js): tornado red,
-             wind blue, hail green. They are literals in both places — change one, change the other. -->
+             The swatch is the warnings' rounded square (the user's call, 2026-10-21 - was a round dot).
+             Important: The swatch colours are the SPC report colours the map draws (storm-reports.js): tornado red,
+             wind blue, hail green. They are literals in both places - change one, change the other. -->
         <StackPanel Grid.Row="1" Spacing="4">
             <dragMoveLayerExpanders:DragMoveLayerExpanderCountRow Label="Tornado"
                     IsChecked="{x:Bind ViewModel.ShowTornado, Mode=TwoWay}"
@@ -111,12 +107,12 @@
         </StackPanel>
 
         <!-- THE REPORT LIST: every report of the day, newest first (Reports); an unticked type's rows dim (IsDrawn).
-             Click a row → the map flies there and opens that dot's popup (ViewModel.FlyTo). Collapses when empty.
-             ⚠️ A ListView with a MaxHeight: bounded, so it virtualizes even inside the window's PanelScroller (an
-             UNBOUNDED list nested in a ScrollViewer un-virtualizes — a 400-report day would build 400 rows).
-             ⚠️ Its scroll is a PanelScroller LIST LANE: bar on the LEFT in its own gutter, 8 rows then it scrolls
-             (MaxRows re-derives the MaxHeight from the real row height; 208 = 8 × 26 is only the first frame's).
-             ⚠️ SelectionMode None + ItemClick: a click ACTS (flies), it isn't a selection to keep in step. -->
+             Click a row -> the map flies there and opens that dot's popup (ViewModel.FlyTo). Collapses when empty.
+             Important: A ListView with a MaxHeight: bounded, so it virtualizes even inside the window's PanelScroller (an
+             UNBOUNDED list nested in a ScrollViewer un-virtualizes - a 400-report day would build 400 rows).
+             Important: Its scroll is a PanelScroller LIST LANE: bar on the LEFT in its own gutter, 8 rows then it scrolls
+             (MaxRows re-derives the MaxHeight from the real row height; 208 = 8 x 26 is only the first frame's).
+             Important: SelectionMode None + ItemClick: a click ACTS (flies), it isn't a selection to keep in step. -->
         <StackPanel Grid.Row="2" Margin="0,14,0,0"
                     Visibility="{x:Bind Shown(ViewModel.HasReports), Mode=OneWay}">
             <Border Height="1" Margin="0,0,0,8"
@@ -132,7 +128,7 @@
                               Opacity="{x:Bind dragMoveLayerExpanders:DragMoveLayerExpanderStormReportsBody.RowOpacity(IsDrawn), Mode=OneWay}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>  <!-- the type dot -->
-                                <ColumnDefinition Width="58"/>    <!-- 3:49 PM / 15:49 / 20:49Z (Settings → Units) -->
+                                <ColumnDefinition Width="58"/>    <!-- 3:49 PM / 15:49 / 20:49Z (Settings -> Units) -->
                                 <ColumnDefinition Width="*"/>     <!-- 3 SSW Ash Valley, KS -->
                                 <ColumnDefinition Width="Auto"/>  <!-- EF2 / 65 mph / 1.75 in -->
                             </Grid.ColumnDefinitions>

@@ -7,7 +7,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 	/// <summary>
 	/// The controls for one convective-alert overlay (see the XAML header): a summary card, a Tornado and a
 	/// Severe thunderstorm toggle carrying that type's live count, and overlay opacity. Bound to a
-	/// <see cref="PhenomOverlayViewModel"/> — the NowCast window shows one instance for the watch boxes and
+	/// <see cref="PhenomOverlayViewModel"/> - the NowCast window shows one instance for the watch boxes and
 	/// one for the storm-based warnings.
 	/// </summary>
 	public sealed partial class DragMoveLayerExpanderAlertsBody : UserControl
@@ -23,7 +23,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 			PartMeasureProbe.First(ref _measured, "AlertsBody " + AlertNoun, () => base.MeasureOverride(availableSize),
 				("rows", (ViewModel?.ActiveAlerts as System.Collections.ICollection)?.Count));
 
-		/// <summary>x:Bind formatter for the per-type counts (int → display string). Re-evaluates when the
+		/// <summary>x:Bind formatter for the per-type counts (int -> display string). Re-evaluates when the
 		/// bound count property raises PropertyChanged.</summary>
 		public string Fmt(int count) => count.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
@@ -42,12 +42,12 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 		// x:Bind helper: the flood row exists only on an overlay that has that type.
 		public Visibility Shown(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
 
-		// x:Bind helper: the flood swatch — a DATA colour (the map's literal), so a plain brush, never a theme one.
+		// x:Bind helper: the flood swatch - a DATA colour (the map's literal), so a plain brush, never a theme one.
 		public Microsoft.UI.Xaml.Media.Brush Swatch(string hex) =>
 			new Microsoft.UI.Xaml.Media.SolidColorBrush(Anvil.Converters.ColorUtil.FromHex(hex));
 
-		// The list's type square. ⚠️ DATA colours = the type rows' literals + warnings.js (via WarningsViewModel's
-		// header fills); a NEW brush per row — this control lives in two OS windows, and a brush is a UI object.
+		// The list's type square. Important: DATA colours = the type rows' literals + warnings.js (via WarningsViewModel's
+		// header fills); a NEW brush per row - this control lives in two OS windows, and a brush is a UI object.
 		public static Microsoft.UI.Xaml.Media.Brush PhenomBrush(string phenom) =>
 			new Microsoft.UI.Xaml.Media.SolidColorBrush(Anvil.Converters.ColorUtil.FromHex(phenom switch
 			{
@@ -60,7 +60,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 		// x:Bind helper: the ENDED list shows only when it has rows AND is unfolded.
 		public Visibility ShownBoth(bool has, bool open) => has && open ? Visibility.Visible : Visibility.Collapsed;
 
-		// The fold's chevron: ▸ folded, ▾ open (DragMoveLayerExpander's angles).
+		// The fold's chevron: > folded, v open (DragMoveLayerExpander's angles).
 		public double ChevronAngle(bool open) => open ? 90 : 0;
 
 		public string EndedFoldName(bool open) => open ? "Hide ended warnings" : "Show ended warnings";
@@ -73,7 +73,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 		/// <summary>An ended warning, or one whose type isn't drawn, dims (the reports list's 45%).</summary>
 		public static double RowOpacity(bool dim) => dim ? 0.45 : 1.0;
 
-		// A row click ACTS — fly there + flash the polygon (the tiles' arrows' focus); the list keeps no selection.
+		// A row click ACTS - fly there + flash the polygon (the tiles' arrows' focus); the list keeps no selection.
 		private void OnAlertClick(object sender, ItemClickEventArgs e)
 		{
 			if (e.ClickedItem is WarningListRow row)
@@ -83,7 +83,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 		}
 
 		/// <summary>
-		/// Plural noun for what this instance draws — "watches" or "warnings". The rows are labelled by
+		/// Plural noun for what this instance draws - "watches" or "warnings". The rows are labelled by
 		/// PHENOMENON ("Tornado", "Severe thunderstorm") because the section heading already says which
 		/// alert they are; this is what puts the missing half back into their tooltips.
 		/// </summary>
@@ -96,7 +96,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 		public static readonly DependencyProperty AlertNounProperty =
 			DependencyProperty.Register(nameof(AlertNoun), typeof(string), typeof(DragMoveLayerExpanderAlertsBody), new PropertyMetadata("alerts"));
 
-		/// <summary>The overlay's view model; bound from the host (TemporalPaneNowCastContent → ViewModel.Watches / .Warnings).</summary>
+		/// <summary>The overlay's view model; bound from the host (TemporalPaneNowCastContent -> ViewModel.Watches / .Warnings).</summary>
 		public PhenomOverlayViewModel ViewModel
 		{
 			get => (PhenomOverlayViewModel)GetValue(ViewModelProperty);

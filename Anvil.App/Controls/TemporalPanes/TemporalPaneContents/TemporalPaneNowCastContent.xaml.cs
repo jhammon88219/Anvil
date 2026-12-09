@@ -11,7 +11,7 @@ using Anvil.ViewModels;
 namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 {
 	/// <summary>
-	/// The NowCast window body (see the XAML header) — watch boxes, storm-based warnings and today's storm
+	/// The NowCast window body (see the XAML header) - watch boxes, storm-based warnings and today's storm
 	/// reports, one section each. Bound to the coordinator <see cref="MapViewModel"/>.
 	/// <para>No formatting helpers here: every section is a shared control that owns its own. The code is
 	/// the four header select-all clicks, which hand the decision to the VM, and the layer ORDER: the saved
@@ -21,7 +21,7 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 	{
 		private bool _orderApplied;
 
-		// The header clock. Ticks 4×/s but only WRITES when the shown second changes, so a timer that drifts
+		// The header clock. Ticks 4x/s but only WRITES when the shown second changes, so a timer that drifts
 		// against the wall clock never skips or doubles a second. Runs only while this body is loaded.
 		private readonly DispatcherTimer _clock = new() { Interval = System.TimeSpan.FromMilliseconds(250) };
 		private long _shownSecond = -1;
@@ -51,7 +51,7 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 		private void OnLayersReordered(object? sender, System.EventArgs e) =>
 			ViewModel.SetLayerOrder(TemporalMode.Now, DragMoveLayerExpanderHost.LayerOrder);
 
-		// Re-apply the shared order (a no-op when this window made the change — it is already in that order).
+		// Re-apply the shared order (a no-op when this window made the change - it is already in that order).
 		private void OnLayerOrderChanged(object? sender, TemporalMode mode)
 		{
 			if (mode == TemporalMode.Now) { DragMoveLayerExpanderHost.ApplyLayerOrder(ViewModel.LayerOrderFor(TemporalMode.Now)); }
@@ -77,7 +77,7 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 
 		private void OnTropicalHeaderClick(object sender, RoutedEventArgs e) => ViewModel.Tropical.ToggleAll();
 
-		// ── Header (the tiles are TemporalPaneNowCastWarningTile; their helpers live there) ──
+		// -- Header (the tiles are TemporalPaneNowCastWarningTile; their helpers live there) --
 
 		private void UpdateClock()
 		{
@@ -88,14 +88,14 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 
 			// The date goes in the header's band (no clock since 2026-12-08). The status colour is bound in XAML
 			// (WarningsViewModel.HeaderSquareFill).
-			// Full weekday + the date part per Settings → Units → Date ("Sunday Nov 16" · "Sunday 11/16" …), in the display zone.
+			// Full weekday + the date part per Settings -> Units -> Date ("Sunday Nov 16", "Sunday 11/16" ...), in the display zone.
 			TemporalPaneHeader.Subtitle = Anvil.Models.UnitFormat.Date(now, "dddd") + " " + Anvil.Models.UnitFormat.DateShort(now);
 		}
 
-		/// <summary>The layer list — the MINIMIZED pane's keys are its layers (TemporalPane).</summary>
+		/// <summary>The layer list - the MINIMIZED pane's keys are its layers (TemporalPane).</summary>
 		internal DragMoveLayerExpanders.DragMoveLayerExpanderHost LayerHost => DragMoveLayerExpanderHost;
 
-		/// <summary>The name row — its ‹ minimizes the pane, and the key column's › stands level with it.</summary>
+		/// <summary>The name row - its < minimizes the pane, and the key column's > stands level with it.</summary>
 		internal TemporalPaneHeader HeaderRow => TemporalPaneHeader;
 
 		/// <summary>The coordinator view model; bound from the host.</summary>

@@ -11,7 +11,7 @@ namespace Anvil.Controls.Basemaps
 		public BasemapSetupWindowDownloadStep()
 		{
 			InitializeComponent();
-			Loaded += (_, _) => ApplyState(); // GoToState before the first layout can be a no-op — re-apply once loaded
+			Loaded += (_, _) => ApplyState(); // GoToState before the first layout can be a no-op - re-apply once loaded
 		}
 
 		public BasemapDownloadStep Step

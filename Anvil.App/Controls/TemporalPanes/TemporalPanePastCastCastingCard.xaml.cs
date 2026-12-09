@@ -90,7 +90,7 @@ namespace Anvil.Controls.TemporalPanes
 		public string TimeframeDoorText(bool loaded, bool reportsOnly) => loaded || reportsOnly ? "Change timeframe…" : "Your own timeframe…";
 		public string AtlasDoorText(bool playing) => playing ? "Another event…" : "An Atlas event…";
 
-		// "10:30 PM → 12:30 AM · 2 hours".
+		// "10:30 PM -> 12:30 AM, 2 hours".
 		public string RangeLine(string range, int durationIndex)
 		{
 			var options = ViewModel?.Radar?.PastEventDurationOptions;

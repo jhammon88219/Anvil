@@ -14,23 +14,23 @@ namespace Anvil.Services
 	/// <summary>
 	/// Default <see cref="IDamageSurveyService"/>. Queries the NWS Damage Assessment Toolkit's public
 	/// ArcGIS FeatureServer (the service behind the DAT "Damage Viewer"), caches each UTC day's raw layers,
-	/// and writes one normalized GeoJSON per replay window. No WebView2 here — MainWindow maps the cache
-	/// folder to the "damagesurveys" virtual host so the page can fetch https://damagesurveys/dat-….geojson.
+	/// and writes one normalized GeoJSON per replay window. No WebView2 here - MainWindow maps the cache
+	/// folder to the "damagesurveys" virtual host so the page can fetch https://damagesurveys/dat-....geojson.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ THE THREE DAT LAYERS ARE NOT LINKED. Polygons carry a <c>path_guid</c> field, but it is null in
+	/// Important: THE THREE DAT LAYERS ARE NOT LINKED. Polygons carry a <c>path_guid</c> field, but it is null in
 	/// the published data (checked 2026-09-24), so a damage polygon cannot be joined to its track by id.
 	/// <see cref="BuildWindow"/> links them by TIME + PLACE instead (the polygon's time inside the track's
-	/// start→end, bounding boxes overlapping) — and a polygon's own <c>stormdate</c> is the time of THAT
+	/// start->end, bounding boxes overlapping) - and a polygon's own <c>stormdate</c> is the time of THAT
 	/// contour, not the tornado's start, which is why the link is needed at all: filtering polygons by their
 	/// own time would drop a tornado's outer EF0 contour from a window that caught only its later half.
-	/// ⚠️ ONLY SOME OFFICES DRAW POLYGONS. On 2024-05-06 there were 58 surveyed tracks and 21 polygons, all
+	/// Important: ONLY SOME OFFICES DRAW POLYGONS. On 2024-05-06 there were 58 surveyed tracks and 21 polygons, all
 	/// from a handful of WFOs. The polygon layer is the default view by choice, so the VM's card says so
 	/// when a window has tracks but no polygons.
-	/// ⚠️ THE DAT ALONE CANNOT DO PRE-2012 — no tracks before an office adopted it, and retro-entered
+	/// Important: THE DAT ALONE CANNOT DO PRE-2012 - no tracks before an office adopted it, and retro-entered
 	/// features stamped in local standard time as UTC. NCEI Storm Events (the partial file beside this one)
 	/// supplies those tracks and every link's times; see <see cref="BuildWindow"/>.
-	/// ⚠️ <c>qc</c> is "Y" on every published feature (the public service serves QC'd surveys only), so
+	/// Important: <c>qc</c> is "Y" on every published feature (the public service serves QC'd surveys only), so
 	/// there is no preliminary/final distinction to show.
 	/// </remarks>
 	public sealed partial class DamageSurveyService : CachingHttpService, IDamageSurveyService
@@ -44,15 +44,15 @@ namespace Anvil.Services
 
 		// The service's maxRecordCount. 2011-04-27 alone has ~1,400 damage points, so paging is real.
 		private const int PageSize = 2000;
-		private const int MaxPages = 50; // runaway guard — 100k features in one day is not a real answer
+		private const int MaxPages = 50; // runaway guard - 100k features in one day is not a real answer
 
-		// Cache schema version — bump when the window file's shape changes, so stale files are ignored.
+		// Cache schema version - bump when the window file's shape changes, so stale files are ignored.
 		private const string CacheVersion = "v1";
 
 		/// <summary>
 		/// How far BEFORE the window the day fetch reaches. A track is filed under its START time, so one that
 		/// began before midnight UTC and is still on the ground inside the window lives in the previous day's
-		/// file — 3 h covers any modern track. The other 6 h is the retro-entered DAT features stamped in
+		/// file - 3 h covers any modern track. The other 6 h is the retro-entered DAT features stamped in
 		/// local standard time as if it were UTC (up to 6 h EARLY in CONUS), which Storm Events re-times.
 		/// </summary>
 		internal static readonly TimeSpan TrackLookback = TimeSpan.FromHours(9);
@@ -93,7 +93,7 @@ namespace Anvil.Services
 					var file = await EnsureDayAsync(day, layer, cancellationToken);
 					if (file is null)
 					{
-						// ⚠️ ALL OR NOTHING. A window missing one day's tracks would quietly draw half an
+						// Important: ALL OR NOTHING. A window missing one day's tracks would quietly draw half an
 						// outbreak and call it the whole thing.
 						return new DamageSurveyResult(false, 0, 0, 0, "NWS damage surveys unavailable.");
 					}
@@ -101,7 +101,7 @@ namespace Anvil.Services
 				}
 			}
 
-			// Storm Events rows near the window (±1 day, enough to chain and to re-time what was fetched).
+			// Storm Events rows near the window (+/-1 day, enough to chain and to re-time what was fetched).
 			var margin = TimeSpan.FromDays(1);
 			var fromMs = (startUtc - margin).ToUnixTimeMilliseconds();
 			var toMs = (endUtc + margin).ToUnixTimeMilliseconds();
@@ -130,7 +130,7 @@ namespace Anvil.Services
 			for (var d = first; d <= last; d = d.AddDays(1)) { yield return d; }
 		}
 
-		// ── Day cache ────────────────────────────────────────────────────────────────────────────────
+		// -- Day cache --------------------------------------------------------------------------------
 
 		// Returns the path of a usable day file (fresh, settled, or last-known-good), or null if there is none.
 		private async Task<string?> EnsureDayAsync(DateOnly day, DatLayer layer, CancellationToken ct)
@@ -172,7 +172,7 @@ namespace Anvil.Services
 		}
 
 		// One UTC day of one layer, paged. Returns each feature's raw GeoJSON text.
-		// ⚠️ A WHERE on stormdate, not the layer's `time=` extent: the extent is inclusive at both ends, so
+		// Important: A WHERE on stormdate, not the layer's `time=` extent: the extent is inclusive at both ends, so
 		// a feature stamped exactly 00:00Z would land in two day files. TIMESTAMP literals are UTC here
 		// (verified: the where and time= counts agree for 2024-05-06).
 		private async Task<List<string>> FetchDayAsync(DateOnly day, DatLayer layer, CancellationToken ct)
@@ -192,7 +192,7 @@ namespace Anvil.Services
 				using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
 				var root = doc.RootElement;
 
-				// ArcGIS reports a failed query as HTTP 200 with an {"error": …} body.
+				// ArcGIS reports a failed query as HTTP 200 with an {"error": ...} body.
 				if (root.TryGetProperty("error", out var err))
 				{
 					throw new InvalidOperationException("DAT query error: " + err.GetRawText());
@@ -214,7 +214,7 @@ namespace Anvil.Services
 			return list;
 		}
 
-		// ── Parse ────────────────────────────────────────────────────────────────────────────────────
+		// -- Parse ------------------------------------------------------------------------------------
 
 		private void ParseDayFile(string path, DatLayer layer, List<DatFeature> into)
 		{
@@ -233,7 +233,7 @@ namespace Anvil.Services
 			}
 		}
 
-		// One raw DAT feature → the normalized record, or null when it is not a tornado feature or has no
+		// One raw DAT feature -> the normalized record, or null when it is not a tornado feature or has no
 		// usable geometry/time. Field names are the service's (lowercase); tracks carry start/end times,
 		// polygons and points only stormdate.
 		internal static DatFeature? TryParseFeature(JsonElement f, DatLayer layer)
@@ -244,7 +244,7 @@ namespace Anvil.Services
 			if (!TryBounds(geom, out var box, vertices)) { return null; }
 
 			var ef = NormalizeEf(Str(p, "efscale"));
-			if (ef is null) { return null; } // wind / tropical — not a tornado survey
+			if (ef is null) { return null; } // wind / tropical - not a tornado survey
 
 			var stormdate = Long(p, "stormdate");
 			long t0, t1;
@@ -282,9 +282,9 @@ namespace Anvil.Services
 		}
 
 		/// <summary>
-		/// The DAT's <c>efscale</c> → the rating the overlay colours by, or null for a non-tornado entry
+		/// The DAT's <c>efscale</c> -> the rating the overlay colours by, or null for a non-tornado entry
 		/// (dropped). The DAT's own renderer groups the same way: "EF3+" is its own class, lowercase "ef0" is
-		/// EF0, and anything unrated or junk ("UNKNOWN", "N/A", "Correction", …) is "N/A".
+		/// EF0, and anything unrated or junk ("UNKNOWN", "N/A", "Correction", ...) is "N/A".
 		/// </summary>
 		internal static string? NormalizeEf(string? raw)
 		{
@@ -305,15 +305,15 @@ namespace Anvil.Services
 			_ => -2,
 		};
 
-		// ── Link + window ────────────────────────────────────────────────────────────────────────────
+		// -- Link + window ----------------------------------------------------------------------------
 
 		// Bounding-box slack for every link, in degrees (~3 km): a Storm Events path is straight within each
 		// county, so a curved DAT track or swath can sit a little off its box.
 		private const double LinkSlackDeg = 0.03;
 
 		/// <summary>
-		/// The largest time gap a link bridges — between a feature's own time and a track's start→end.
-		/// ⚠️ 7 h, not minutes, ON PURPOSE: retro-entered DAT features are stamped in local STANDARD time as
+		/// The largest time gap a link bridges - between a feature's own time and a track's start->end.
+		/// Important: 7 h, not minutes, ON PURPOSE: retro-entered DAT features are stamped in local STANDARD time as
 		/// if it were UTC (May 24 2011: 14:50Z for a 20:50Z tornado), so the true match is up to 6 h away. The
 		/// closest-in-time candidate wins, so a correctly stamped feature (gap 0) is never pulled elsewhere.
 		/// </summary>
@@ -323,9 +323,9 @@ namespace Anvil.Services
 		private const long MaxPointLinkGapMs = 24 * 3_600_000L;
 
 		/// <summary>
-		/// The span an UNLINKED polygon is assumed to cover, from its own time. ⚠️ Measured, not guessed:
+		/// The span an UNLINKED polygon is assumed to cover, from its own time. Important: Measured, not guessed:
 		/// on 2011-04-27 only 4 of 186 polygons link (most of that day's polygons have no DAT track at all),
-		/// and every contour of one tornado carries the SAME stormdate — so with no span, a window starting a
+		/// and every contour of one tornado carries the SAME stormdate - so with no span, a window starting a
 		/// few minutes into that tornado dropped all of its damage. 30 min errs toward showing a tornado that
 		/// ended shortly before the window over hiding one still on the ground. (Linked: 24/28 on
 		/// 2024-05-06, 16/29 on 2013-05-20.)
@@ -339,7 +339,7 @@ namespace Anvil.Services
 		/// </summary>
 		/// <remarks>
 		/// 1. TRACKS. A DAT track that matches a Storm Events path (same place, within
-		///    <see cref="MaxLinkGapMs"/>) keeps its curved geometry but takes Storm Events' TIMES — the official
+		///    <see cref="MaxLinkGapMs"/>) keeps its curved geometry but takes Storm Events' TIMES - the official
 		///    record, and the fix for the retro-entered DAT times. That path is then dropped as a duplicate;
 		///    every other Storm Events path is a track of its own.
 		/// 2. POLYGONS and POINTS take the span (and name, office, rating, numbers) of the track they lie on,
@@ -400,12 +400,12 @@ namespace Anvil.Services
 
 		/// <summary>
 		/// The whole-hour shifts a retro-entered DAT stamp may carry: 0 (right), or local STANDARD time
-		/// written as UTC — EST 5 h, CST 6, MST 7, PST 8, AKST 9, HST 10, and AST 4.
+		/// written as UTC - EST 5 h, CST 6, MST 7, PST 8, AKST 9, HST 10, and AST 4.
 		/// </summary>
 		private const long HourMs = 3_600_000L;
 		private static readonly long[] LegacyShiftsMs = { 0, 4 * HourMs, 5 * HourMs, 6 * HourMs, 7 * HourMs, 8 * HourMs, 9 * HourMs, 10 * HourMs };
 
-		// How far an instant lies outside a track's start→end (0 when inside).
+		// How far an instant lies outside a track's start->end (0 when inside).
 		private static long IntervalGap(long at, DatFeature t) => at < t.T0 ? t.T0 - at : at > t.T1 ? at - t.T1 : 0;
 
 		/// <summary>
@@ -413,9 +413,9 @@ namespace Anvil.Services
 		/// fit in time allowing the legacy local-time shift; then the nearest LINE to the feature's centre.
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ The shift matters when two tornadoes overlap in time AND place. May 24 2011: the Chickasha EF4
-		/// (22:06Z) and the Bridge Creek–Goldsby EF4 (22:26Z) ran side by side, and their DAT polygons are
-		/// stamped 16:06Z and 16:26Z — CST written as UTC. By raw gap both are ~6 h from either track, so
+		/// Important: The shift matters when two tornadoes overlap in time AND place. May 24 2011: the Chickasha EF4
+		/// (22:06Z) and the Bridge Creek-Goldsby EF4 (22:26Z) ran side by side, and their DAT polygons are
+		/// stamped 16:06Z and 16:26Z - CST written as UTC. By raw gap both are ~6 h from either track, so
 		/// "nearest in time" picked the wrong one; shifted by 6 h each lands on its own start. Then distance
 		/// to the track's LINE (not its box) separates two tracks the shifted time can't.
 		/// </remarks>
@@ -457,9 +457,9 @@ namespace Anvil.Services
 			static double Sq(double v) => v * v;
 		}
 
-		// ── Write ────────────────────────────────────────────────────────────────────────────────────
+		// -- Write ------------------------------------------------------------------------------------
 
-		// The window file the page draws. Property names are short and fixed — damage-surveys.js reads them.
+		// The window file the page draws. Property names are short and fixed - damage-surveys.js reads them.
 		private static Task WriteWindowAsync(string path, List<DatFeature> features, CancellationToken ct) =>
 			AtomicWriteAsync(path, async stream =>
 			{
@@ -501,7 +501,7 @@ namespace Anvil.Services
 				await w.FlushAsync(ct);
 			}, ct);
 
-		// ── Helpers ──────────────────────────────────────────────────────────────────────────────────
+		// -- Helpers ----------------------------------------------------------------------------------
 
 		internal static string LayerSlug(DatLayer layer) => layer switch
 		{
@@ -611,7 +611,7 @@ namespace Anvil.Services
 		/// <summary>The linked track's display label when it differs from its colour class (old "F3").</summary>
 		public string? TrackLabel { get; init; }
 
-		/// <summary>The rating as published when it differs from <see cref="Ef"/> — a pre-2007 "F3" is
+		/// <summary>The rating as published when it differs from <see cref="Ef"/> - a pre-2007 "F3" is
 		/// coloured as EF3 but shown as F3.</summary>
 		public string? Label { get; init; }
 

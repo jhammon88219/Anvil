@@ -28,27 +28,27 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>Marks the map page ready (markers are user-action-driven, so there is no startup
-		/// work — this just enables the JS pushes).</summary>
+		/// work - this just enables the JS pushes).</summary>
 		public void SetMapReady() => _isMapReady = true;
 
-		// ════════════════════════════════════════════════════════════════════════════════════════
+		// ========================================================================================
 		//  MAP MARKERS + USER LOCATION
-		//  Self-contained block — the whole feature can be peeled out by deleting this region, the
+		//  Self-contained block - the whole feature can be peeled out by deleting this region, the
 		//  MapMarker/MarkerKind models, the map.js marker shims, and the "Selected Marker" tool
 		//  window. Two concerns, kept separate on purpose:
 		//    1. The "My Location" button: a transient locate ACTION + its in-progress/failure text
-		//       (the Map card shows nothing persistent on success — see #2).
+		//       (the Map card shows nothing persistent on success - see #2).
 		//    2. The marker ENTITY: a MapMarker placed on the map, selectable + draggable, whose
 		//       standing readout (coords + how its position was set) lives in the Selected Marker
-		//       tool window. Drag updates flow JS → C# only (drag-only); manual coordinate entry /
-		//       address search would add the C# → JS push (window.moveMarker) + a sync guard later.
-		// ════════════════════════════════════════════════════════════════════════════════════════
+		//       tool window. Drag updates flow JS -> C# only (drag-only); manual coordinate entry /
+		//       address search would add the C# -> JS push (window.moveMarker) + a sync guard later.
+		// ========================================================================================
 
 		// Stable id shared with the JS marker (window.showUserLocation tags drag/click messages with it).
 		private const string UserMarkerId = "user";
 
 		// All markers currently on the map (today only the singleton user-location marker). A plain
-		// list — nothing binds to it yet; the UI works off SelectedMarker. Promote to an observable
+		// list - nothing binds to it yet; the UI works off SelectedMarker. Promote to an observable
 		// collection if/when a marker list view is added.
 		private readonly List<MapMarker> _markers = new();
 
@@ -61,9 +61,9 @@ namespace Anvil.ViewModels
 		/// that accent means "this is on". Raised by every path that adds or drops the marker.</summary>
 		public bool HasUserLocationMarker => UserLocationMarker is not null;
 
-		// ── 1. Locate action (Map card) ──
+		// -- 1. Locate action (Map card) --
 		private bool _isLocating;
-		private string _locateStatus = string.Empty; // transient only: "Locating…" / "Location unavailable"
+		private string _locateStatus = string.Empty; // transient only: "Locating..." / "Location unavailable"
 
 		/// <summary>Whether a location resolve is in flight (drives the button spinner + disabled state).</summary>
 		public bool IsLocating
@@ -78,10 +78,10 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>Inverse of <see cref="IsLocating"/> — the My Location button is enabled when idle.</summary>
+		/// <summary>Inverse of <see cref="IsLocating"/> - the My Location button is enabled when idle.</summary>
 		public bool CanLocate => !_isLocating;
 
-		/// <summary>Transient locate status: "Locating…" while running, "Location unavailable" on
+		/// <summary>Transient locate status: "Locating..." while running, "Location unavailable" on
 		/// failure, empty on success (the Selected Marker window owns the standing readout).</summary>
 		public string LocateStatusText => _locateStatus;
 
@@ -97,7 +97,7 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>
-		/// Resolves the user's location (OS → IP fallback), drops/refreshes the singleton user-location
+		/// Resolves the user's location (OS -> IP fallback), drops/refreshes the singleton user-location
 		/// marker, recenters on it, and selects it (so the Selected Marker window appears). No-op while
 		/// already locating. On success the Map card status clears; the source readout is on the marker.
 		/// </summary>
@@ -140,10 +140,10 @@ namespace Anvil.ViewModels
 
 		/// <summary>
 		/// The Location key's ONE action: drop the marker when there is none, remove it when there is.
-		/// ⚠️ Deliberately a toggle rather than a re-locate: without it there is no way to take the
+		/// Important: Deliberately a toggle rather than a re-locate: without it there is no way to take the
 		/// marker back off the map (RemoveSelectedMarker needs the Selected Marker window, which is
 		/// still pending re-add), and a key that can only ever add is a one-way door. Re-locating is
-		/// off-then-on — two clicks for the rarer action, none for the common one.
+		/// off-then-on - two clicks for the rarer action, none for the common one.
 		/// </summary>
 		public async Task ToggleUserLocationAsync()
 		{
@@ -157,7 +157,7 @@ namespace Anvil.ViewModels
 
 		/// <summary>Takes the user-location marker off the map and out of the model, whether or not it is
 		/// the selected one. Separate from <see cref="RemoveSelectedMarker"/> because the Location key acts
-		/// on the marker by KIND — it has no idea what happens to be selected.</summary>
+		/// on the marker by KIND - it has no idea what happens to be selected.</summary>
 		public void RemoveUserLocationMarker()
 		{
 			if (UserLocationMarker is not { } marker)
@@ -176,7 +176,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ── Search-result pin (PlaceSearchViewModel) ──
+		// -- Search-result pin (PlaceSearchViewModel) --
 		// A singleton like the user marker, but FIXED: it marks where a named place is, so there is nothing to
 		// refine by dragging. A new search replaces it; clearing the search box removes it.
 		private const string PlaceMarkerId = "place";
@@ -184,7 +184,7 @@ namespace Anvil.ViewModels
 		/// <summary>The pin for the last place found by the search box, if any.</summary>
 		public MapMarker? PlaceMarker => _markers.FirstOrDefault(m => m.Kind == MarkerKind.SearchResult);
 
-		/// <summary>Drops (or moves) the search-result pin on <paramref name="place"/> and flies there — at
+		/// <summary>Drops (or moves) the search-result pin on <paramref name="place"/> and flies there - at
 		/// <paramref name="zoom"/> when given (a saved event frames the storm, not the town), else the place's own.</summary>
 		public async Task ShowPlaceAsync(PlaceResult place, double? zoom = null)
 		{
@@ -229,7 +229,7 @@ namespace Anvil.ViewModels
 			return marker;
 		}
 
-		// ── 2. Marker entity (Selected Marker tool window) ──
+		// -- 2. Marker entity (Selected Marker tool window) --
 		private MapMarker? _selectedMarker;
 
 		/// <summary>The marker whose editor is shown (null = none). Set by a locate, a marker click,
@@ -263,10 +263,10 @@ namespace Anvil.ViewModels
 
 		/// <summary>The selected marker's coordinates, formatted (or empty).</summary>
 		public string SelectedMarkerCoords => _selectedMarker is { } m
-			? UnitFormat.LatLon(m.Latitude, m.Longitude, digits: 4) // Settings → Units → Coordinates
+			? UnitFormat.LatLon(m.Latitude, m.Longitude, digits: 4) // Settings -> Units -> Coordinates
 			: string.Empty;
 
-		/// <summary>How the selected marker's position was set — drives the editor's source icon/color.</summary>
+		/// <summary>How the selected marker's position was set - drives the editor's source icon/color.</summary>
 		public LocationSource SelectedMarkerSource => _selectedMarker?.PositionSource ?? LocationSource.None;
 
 		/// <summary>Friendly source label for the editor, e.g. "Device GPS" / "Manually adjusted".</summary>
@@ -281,7 +281,7 @@ namespace Anvil.ViewModels
 		/// <summary>Whether the selected marker can be dragged (shows the "drag to refine" hint).</summary>
 		public bool CanDragSelectedMarker => _selectedMarker?.CanDrag ?? false;
 
-		/// <summary>Whether the selected marker is the singleton user-location marker — drives the
+		/// <summary>Whether the selected marker is the singleton user-location marker - drives the
 		/// "Your location" badge + the re-detect/reset note in the editor.</summary>
 		public bool SelectedMarkerIsUserLocation => _selectedMarker?.Kind == MarkerKind.UserLocation;
 
@@ -316,10 +316,10 @@ namespace Anvil.ViewModels
 			}
 			marker.Latitude = latitude;
 			marker.Longitude = longitude;
-			marker.PositionSource = LocationSource.Manual; // dragged → no longer the GPS/IP fix
+			marker.PositionSource = LocationSource.Manual; // dragged -> no longer the GPS/IP fix
 			if (marker.Kind == MarkerKind.UserLocation)
 			{
-				// The marker object is mutated in place, so nothing about HasUserLocationMarker changed — raise
+				// The marker object is mutated in place, so nothing about HasUserLocationMarker changed - raise
 				// the position itself for the consumers that measure FROM it (the range ruler's anchor).
 				OnPropertyChanged(nameof(UserLocationMarker));
 			}

@@ -1,30 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- RangeRingSettingsTab — Settings → Rings & Ruler (was "Radar Range Ring"; redone on the section casing 2026-11-16): WHICH range
-     rings are drawn around the loaded site, how each LOOKS, the distance labels, and the range ruler.
+<!-- RangeRingSettingsTab - Settings, Rings & Ruler (was "Radar Range Ring"; redone on the section casing 2026-11-16): WHICH
+     range rings are drawn around the loaded site, how each LOOKS, the distance labels, and the range ruler.
 
-       ┌ Rings  [Restore defaults] ────────────────────────────────── DEFAULT ┐  RingsSettingsConsoleRings
-       │ Site ring · Reflectivity reach · Velocity reach · Distance rings ·    │
-       │ Spacing (greyed unless Distance rings)                                │
-       └────────────────────────────────────────────────────────────────────────┘
-          12 px of the body's darker ground
-       ┌ Reflectivity reach  [Restore defaults] ───────────────────── DEFAULT ┐  RingsSettingsConsoleRingStyle ×3 (ONE control:
-       │ Colour · Opacity · Thickness · Line                                    │  Reflectivity · Velocity · Distance; the
-       └────────────────────────────────────────────────────────────────────────┘  Distance card greys while that ring is off)
-       ┌ Velocity reach … ┐  ┌ Distance rings … ┐
-       ┌ Distance labels  [Restore defaults] ──────────────────────── DEFAULT ┐  RingsSettingsConsoleLabels (greyed while the
-       │ Colour · Opacity · Font · Size · Spacing · Halo · Halo colour ·        │  distance rings are off)
-       │ Placement · Lines · Position · Show the unit · Show the drag knob      │
-       └────────────────────────────────────────────────────────────────────────┘
-       ┌ Ruler  [Restore defaults] ────────────────────────────────── DEFAULT ┐  RingsSettingsConsoleRuler (Range ruler + Knobs)
-       │ Ruler from · Knob size                                                 │
-       └────────────────────────────────────────────────────────────────────────┘
-       (Reset all Rings & Ruler settings = the window's page header, beside the title — this page's ResetAll, ISettingsPage)
+     Plates, 12 px apart: Rings (RingsSettingsConsoleRings; Spacing greyed unless Distance rings); three ring-style cards
+     (RingsSettingsConsoleRingStyle x3, ONE control for Reflectivity, Velocity and Distance; the Distance card greys while
+     that ring is off); Distance labels (RingsSettingsConsoleLabels, greyed while the distance rings are off); Ruler
+     (RingsSettingsConsoleRuler: range ruler + knobs).
+     Reset all Rings & Ruler settings = the window's page header, beside the title (this page's ResetAll, ISettingsPage).
 
-     ⚠️ Every reset ASKS first (Dialogs/ConfirmResetDialog). The old single "Restore default look" (looks only) became a
-     Restore defaults per card + Reset all. Everything applies LIVE to the main map and persists by itself.
-     ⚠️ The DISTANCE UNIT lives on General → Units: it is app-wide, not a ring setting. The RULER is here because it ends ON the
-     reflectivity ring and wears its colour (one object). The label knob (radar-scope.js, primary pane) writes the same
-     bearing the Position slider does. -->
+     Important: every reset ASKS first (Dialogs/ConfirmResetDialog). The old single "Restore default look" (looks only)
+     became a Restore defaults per card + Reset all. Everything applies LIVE to the main map and persists by itself.
+     Important: the DISTANCE UNIT lives on General, Units: it is app-wide, not a ring setting. The RULER is here because it
+     ends ON the reflectivity ring and wears its colour (one object). The label knob (radar-scope.js, primary pane) writes
+     the same bearing the Position slider does. -->
 <UserControl x:Class="Anvil.Controls.Composites.RangeRingSettingsTab"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -37,7 +25,7 @@
     <StackPanel Spacing="12" VerticalAlignment="Top">
         <ringsSettingsConsoles:RingsSettingsConsoleRings x:Name="RingsSettingsConsoleRings" ViewModel="{x:Bind ViewModel}"/>
 
-        <!-- ⚠️ This ring's color is AppSettings.ScopeColor — the range ruler wears it too (its ColorKey's hint says so). -->
+        <!-- Important: This ring's color is AppSettings.ScopeColor - the range ruler wears it too (its ColorKey's hint says so). -->
         <ringsSettingsConsoles:RingsSettingsConsoleRingStyle x:Name="RingsSettingsConsoleRingStyleReflectivity"
                                                              Title="Reflectivity reach"
                                                              Ring="{x:Bind ViewModel.Radar.RangeRings.Outline}"

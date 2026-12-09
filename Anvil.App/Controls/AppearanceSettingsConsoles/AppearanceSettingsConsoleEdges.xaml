@@ -1,22 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- AppearanceSettingsConsoleEdges — Settings → Appearance's "Edges" section (EDGE-HATCH, experimental bolt-on — grep
-     EDGE-HATCH), on a Primitives/SettingsConsolePlate. Was the whole Settings → Edges page (retired 2026-11-16).
+<!-- AppearanceSettingsConsoleEdges - Settings, Appearance, the "Edges" section (EDGE-HATCH, experimental bolt-on: grep
+     EDGE-HATCH), on a Primitives/SettingsConsolePlate. Was the whole Settings Edges page (retired 2026-11-16).
 
-       Edges  [Restore defaults]                                                                  DEFAULT
-       Pattern       [Hatch|Dots]                                    Crossing lines or a dot screen     Hatch
-       Style         [Thinning | Fading | Both | Black shadow]       Black shadow = the old plain shade  Both
-       Line color    (A)● ● ● ● ● (+)                                A = the bar surface      (A) Bar surface
-       Band width    ─────●──────────────────────────────  35 px     Off with Black shadow (only then)  35 px
-       Line spacing  ──●─────────────────────────────────   5 px                                      5 px
-       Line weight   ────────────────────────────────────● 2.0 px                                    2.0 px
-       Line opacity  ────────────────────────────────────●  100%                                       100%
-                     ☑ Hatch the panes' map-side edges               Where an open pane meets the map     On
-       96            420 (slider * + value 56)                       hint (one line)              150, right
+     Rows, top to bottom: Pattern (Hatch | Dots), Style (Thinning | Fading | Both | Black shadow), Line color (swatches,
+     A = the bar surface), then four sliders (Band width, Line spacing, Line weight, Line opacity) and the "Hatch the
+     panes' map-side edges" checkbox. Band width is off with Black shadow (only then).
 
      Every control writes ONE AppSettings value through EdgeHatchViewModel; the bands follow live.
-     ⚠️ Every row is a Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText by AboutKey).
-     ⚠️ THE DEFAULT COLUMN reads EdgeHatchViewModel's Default* texts — the SAME constants Restore defaults writes, so it
-     always says what the button will do. Restore defaults ASKS first (OnRestoreDefaults → ConfirmResetDialog).
+     Important: every row is a Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText by AboutKey).
+     Important: THE DEFAULT COLUMN reads EdgeHatchViewModel's Default* texts, the SAME constants Restore defaults writes,
+     so it always says what the button will do. Restore defaults ASKS first (OnRestoreDefaults -> ConfirmResetDialog).
      Spacing/weight labels follow the pattern ("Dot pitch"/"Dot size" with Dots). -->
 <UserControl x:Class="Anvil.Controls.AppearanceSettingsConsoles.AppearanceSettingsConsoleEdges"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -42,7 +35,7 @@
                                       SelectedIndex="{x:Bind ViewModel.PatternIndex, Mode=TwoWay}"/>
             </prim:SettingsConsoleRow>
 
-            <!-- Style: the WIDEST control — it fills the 420 Control column. -->
+            <!-- Style: the WIDEST control - it fills the 420 Control column. -->
             <prim:SettingsConsoleRow Label="Style" AboutKey="edges.style" Default="{x:Bind ViewModel.DefaultStyleText}">
                 <prim:SegmentedPicker x:Name="EdgeHatchStylePicker"
                                       ItemsSource="{x:Bind ViewModel.StyleLabels}"

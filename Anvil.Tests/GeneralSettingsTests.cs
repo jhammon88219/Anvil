@@ -9,9 +9,9 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// Settings → General, General B (2026-11-16): the Unit set (a preset LOCKS the units; Custom brings back the LAST custom
+	/// Settings -> General, General B (2026-11-16): the Unit set (a preset LOCKS the units; Custom brings back the LAST custom
 	/// picks), the ForeCast-only start, and the resets the page's DEFAULT column promises.
-	/// ⚠️ These touch UnitFormat.Current (global) through the view model — every test ends on the defaults again.
+	/// Important: These touch UnitFormat.Current (global) through the view model - every test ends on the defaults again.
 	/// </summary>
 	[Collection(UnitFormatCollection.Name)]
 	public class GeneralSettingsTests
@@ -124,7 +124,7 @@ namespace Anvil.Tests
 			Assert.Equal(vm.DefaultStartInFullScreenText, s.StartInFullScreen ? "On" : "Off");
 		}
 
-		// docs/bugs.md S33: Map only + Load home site on launch brought NowCast and its pane up — the home site's live loop
+		// docs/bugs.md S33: Map only + Load home site on launch brought NowCast and its pane up - the home site's live loop
 		// arms NowCast. The launch load is held unless the start has NowCast.
 		[Theory]
 		[InlineData(StartupModes.MapOnly, true)]

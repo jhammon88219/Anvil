@@ -5,13 +5,13 @@ using Windows.Foundation;
 namespace Anvil.Layout
 {
 	/// <summary>
-	/// Lays its children out left-to-right, starting a new line whenever the next child wouldn't fit —
+	/// Lays its children out left-to-right, starting a new line whenever the next child wouldn't fit -
 	/// WinUI 3 ships no WrapPanel, and a horizontal StackPanel just runs off the edge. Used as the ItemsPanel
 	/// for the Radar Atlas's active-filter chips, which sit in a 360 px column where three or four chips of
 	/// unpredictable width have to go somewhere.
 	///
-	/// ⚠️ Domain-free, like <see cref="EqualCellsPanel"/>: it knows nothing about chips or filters, only
-	/// "flow these children and wrap". Each child keeps its own desired size — this panel never stretches
+	/// Important: Domain-free, like <see cref="EqualCellsPanel"/>: it knows nothing about chips or filters, only
+	/// "flow these children and wrap". Each child keeps its own desired size - this panel never stretches
 	/// one, so a chip is exactly as wide as its label.
 	/// </summary>
 	public sealed partial class WrapPanel : Panel
@@ -43,7 +43,7 @@ namespace Anvil.Layout
 
 		protected override Size MeasureOverride(Size availableSize)
 		{
-			// An infinite width (inside a StackPanel, say) means "never wrap" — one line, measured to content.
+			// An infinite width (inside a StackPanel, say) means "never wrap" - one line, measured to content.
 			var limit = double.IsInfinity(availableSize.Width) ? double.MaxValue : availableSize.Width;
 			double lineWidth = 0, lineHeight = 0, totalWidth = 0, totalHeight = 0;
 
@@ -80,7 +80,7 @@ namespace Anvil.Layout
 				var size = child.DesiredSize;
 				var advance = x > 0 ? HorizontalSpacing + size.Width : size.Width;
 
-				// ⚠️ Same wrap test as MeasureOverride, or a child measured onto line 2 gets arranged onto
+				// Important: Same wrap test as MeasureOverride, or a child measured onto line 2 gets arranged onto
 				// line 1 and overflows the panel.
 				if (x > 0 && x + advance > finalSize.Width)
 				{

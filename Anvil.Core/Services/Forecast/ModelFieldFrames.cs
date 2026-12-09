@@ -12,7 +12,7 @@ namespace Anvil.Services
 	/// What <c>model-field.js</c> draws a model field FROM, built from decoded GRIB. Pure (no I/O): the service writes
 	/// the bytes these return.
 	/// <list type="bullet">
-	/// <item>A FRAME: one byte per grid cell in the model's OWN grid (row 0 = south), gzip'd —
+	/// <item>A FRAME: one byte per grid cell in the model's OWN grid (row 0 = south), gzip'd -
 	/// <see cref="ModelFieldEncoding"/> says what a byte means.</item>
 	/// <item>The MESH: a lat/lon lattice over the grid; the page places each point on the map and stretches the frame
 	/// between them, so it never does map projection maths per pixel.</item>
@@ -20,11 +20,11 @@ namespace Anvil.Services
 	/// </list>
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ MESH SIZE IS MEASURED, not guessed: the page interpolates LINEARLY in Web Mercator between mesh points, and the
-	/// HRRR grid's worst-case error (far north, where Mercator stretches most) was 3.9 km at 16×10, 990 m at 32×20, 244 m at
-	/// 64×40 and 59 m at 128×80 (2026-10-21, a scratch script against this projection). 59 m is under a screen pixel until
+	/// Important: MESH SIZE IS MEASURED, not guessed: the page interpolates LINEARLY in Web Mercator between mesh points, and the
+	/// HRRR grid's worst-case error (far north, where Mercator stretches most) was 3.9 km at 16x10, 990 m at 32x20, 244 m at
+	/// 64x40 and 59 m at 128x80 (2026-10-21, a scratch script against this projection). 59 m is under a screen pixel until
 	/// town zoom; 10 k points cost the GPU nothing.
-	/// ⚠️ Frames are gzip'd but served as plain bytes (<c>.bin</c>): the page checks the gzip magic and inflates itself
+	/// Important: Frames are gzip'd but served as plain bytes (<c>.bin</c>): the page checks the gzip magic and inflates itself
 	/// (DecompressionStream), so it never depends on how the virtual host labels the file.
 	/// </remarks>
 	public static class ModelFieldFrames
@@ -42,7 +42,7 @@ namespace Anvil.Services
 			return ms.ToArray();
 		}
 
-		/// <summary>Cell-by-cell max of same-grid fields — "Run so far" tracks (the max of every hour up to now).
+		/// <summary>Cell-by-cell max of same-grid fields - "Run so far" tracks (the max of every hour up to now).
 		/// NaN loses to any value.</summary>
 		public static float[] MaxOf(IReadOnlyList<float[]> fields)
 		{
@@ -59,8 +59,8 @@ namespace Anvil.Services
 		}
 
 		/// <summary>
-		/// The mesh: (<see cref="MeshColumns"/>+1) × (<see cref="MeshRows"/>+1) points on an even (i, j) lattice from grid
-		/// point (0, 0) to (Nx−1, Ny−1), row by row from the south, as <c>[lon, lat, lon, lat…]</c>.
+		/// The mesh: (<see cref="MeshColumns"/>+1) x (<see cref="MeshRows"/>+1) points on an even (i, j) lattice from grid
+		/// point (0, 0) to (Nx-1, Ny-1), row by row from the south, as <c>[lon, lat, lon, lat...]</c>.
 		/// </summary>
 		public static string MeshJson(LambertConformalGrid grid)
 		{

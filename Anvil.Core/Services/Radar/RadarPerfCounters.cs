@@ -6,24 +6,24 @@ using System.Threading.Tasks;
 namespace Anvil.Services
 {
 	/// <summary>
-	/// PERF PROBE (perf.ui) — two counters the UI-thread probe reads once a second to say WHY the UI thread
+	/// PERF PROBE (perf.ui) - two counters the UI-thread probe reads once a second to say WHY the UI thread
 	/// was late while a loop loaded: how much CPU-bound radar work was running in the background, and how
 	/// much of the service's work ran synchronously ON the caller's (UI) context.
 	/// </summary>
 	/// <remarks>
 	/// <code>
-	///   RadarCpuWork job  jobs ▲ ─── work on a radar CPU thread ─── jobs ▼ → "jobs" / "jobsPeak"
-	///   BeginSync … EndSync  (only timed when a SynchronizationContext is
-	///                         present, i.e. the await resumed on the UI)  → "syncMs"
-	///   NoteHop              (a download chunk resumed on the UI)        → "svcHops"
-	///   Begin/EndReadout     (RaiseRadarReadout + the bindings it runs)  → "readouts" / "readoutMs"
-	///   Begin/EndFeed, TimeFeed (a feed's parse/merge ON the UI thread) → "feeds" / "feedMs" / "feedBy"
-	///   Begin/EndScrub       (a dot-matrix scrubber paint)               → "scrubs" / "scrubMs"
-	///   NoteGz*              (legacy .gz streaming: checks + their cost) → "gzVols" / "gzChecks" / "gzInflateMs" / "gzWalkMs" / "gzWaitMs"
-	///   NoteDiag*            (radarLog echo + Gate wait/hold, report render) → "diagLogs" / "diagEchoMs" / "diagWaitMs" / …
+	///   RadarCpuWork job  jobs up --- work on a radar CPU thread --- jobs down -> "jobs" / "jobsPeak"
+	///   BeginSync ... EndSync  (only timed when a SynchronizationContext is
+	///                         present, i.e. the await resumed on the UI)  -> "syncMs"
+	///   NoteHop              (a download chunk resumed on the UI)        -> "svcHops"
+	///   Begin/EndReadout     (RaiseRadarReadout + the bindings it runs)  -> "readouts" / "readoutMs"
+	///   Begin/EndFeed, TimeFeed (a feed's parse/merge ON the UI thread) -> "feeds" / "feedMs" / "feedBy"
+	///   Begin/EndScrub       (a dot-matrix scrubber paint)               -> "scrubs" / "scrubMs"
+	///   NoteGz*              (legacy .gz streaming: checks + their cost) -> "gzVols" / "gzChecks" / "gzInflateMs" / "gzWalkMs" / "gzWaitMs"
+	///   NoteDiag*            (radarLog echo + Gate wait/hold, report render) -> "diagLogs" / "diagEchoMs" / "diagWaitMs" / ...
 	/// </code>
 	/// Always on (a pair of Interlocked ops per extraction is free); only <c>UiThreadProbe</c> (App, Debug)
-	/// ever reads it. ⚠️ EXCISABLE: this file, its call sites in <see cref="Level2RadarService"/> and
+	/// ever reads it. Important: EXCISABLE: this file, its call sites in <see cref="Level2RadarService"/> and
 	/// <see cref="RadarCpuWork"/> (grep <c>RadarPerfCounters</c>) and the App's <c>UiThreadProbe</c> are the whole
 	/// feature. Grep <c>perf.ui</c>.
 	/// </remarks>
@@ -64,7 +64,7 @@ namespace Anvil.Services
 
 		private static int _hops;
 
-		/// <summary>A download continuation just resumed — counted only when it landed on a sync context (the UI
+		/// <summary>A download continuation just resumed - counted only when it landed on a sync context (the UI
 		/// thread). Called once per body chunk, so the count is how many times a download woke the UI thread.</summary>
 		public static void NoteHop()
 		{
@@ -124,7 +124,7 @@ namespace Anvil.Services
 		private static readonly int[] _scrubs = new int[3];
 		private static readonly long[] _scrubTicks = new long[3];
 
-		/// <summary>Start timing one scrubber paint (DotMatrixScrubber) — UI thread.</summary>
+		/// <summary>Start timing one scrubber paint (DotMatrixScrubber) - UI thread.</summary>
 		public static long BeginScrub() => Stopwatch.GetTimestamp();
 
 		/// <summary><paramref name="kind"/> = <see cref="ScrubPaint"/> / <see cref="ScrubLit"/> / <see cref="ScrubRelay"/>.</summary>
@@ -201,12 +201,12 @@ namespace Anvil.Services
 				Volatile.Read(ref _diagLists));
 		}
 
-		// Overlay feeds (warnings, watches, outlook, …), PER FEED so a total can be traced to its source. Rare calls
+		// Overlay feeds (warnings, watches, outlook, ...), PER FEED so a total can be traced to its source. Rare calls
 		// (a few per refresh), so a plain lock.
 		private static readonly NoPumpLock _feedGate = new(); // EndFeed runs on the UI thread: see NoPumpLock
 		private static readonly System.Collections.Generic.Dictionary<string, (int N, long Ticks)> _feedBy = new(StringComparer.Ordinal);
 
-		/// <summary>One refresh of <paramref name="feed"/> got its data — the denominator for "feed ms per refresh".</summary>
+		/// <summary>One refresh of <paramref name="feed"/> got its data - the denominator for "feed ms per refresh".</summary>
 		public static void NoteFeedRefresh(string feed)
 		{
 			using (_feedGate.Hold())
@@ -217,7 +217,7 @@ namespace Anvil.Services
 		}
 
 		/// <summary>Start timing a feed's parse/merge/serialize stretch. Like <see cref="BeginSync"/>: 0 (= not timed) off
-		/// a sync context, so only the part that ran ON the UI thread counts — after the off-thread fix it reads ~0.</summary>
+		/// a sync context, so only the part that ran ON the UI thread counts - after the off-thread fix it reads ~0.</summary>
 		public static long BeginFeed() => SynchronizationContext.Current is null ? 0 : Stopwatch.GetTimestamp();
 
 		public static void EndFeed(long started, string feed)

@@ -8,7 +8,7 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// The RMS quality gate on NVW levels (doc 01 §2: "drop levels whose RMS exceeds your threshold before
+	/// The RMS quality gate on NVW levels (doc 01 section 2: "drop levels whose RMS exceeds your threshold before
 	/// fitting"). The product reports a per-level fit residual in knots and it was previously parsed and
 	/// ignored.
 	/// </summary>
@@ -23,7 +23,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void KeepsLevelsAtTypicalRealWorldRms()
 		{
-			// ⚠️ Measured on a real product: NVW levels routinely sit at 4.5–8.1 kt. If a change to the
+			// Important: Measured on a real product: NVW levels routinely sit at 4.5-8.1 kt. If a change to the
 			// threshold starts discarding these, it is the threshold that is wrong, not the data.
 			var p = Level3NvwProvider.ApplyRmsGate(Profile(4.5, 5.2, 6.4, 7.2, 8.1));
 			Assert.NotNull(p);

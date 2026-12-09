@@ -1,19 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- MapPopupCard — the card that opens where a map feature was clicked (the user's pick, option B "WinUI flyout", from
+<!-- MapPopupCard - the card that opens where a map feature was clicked (the user's pick, option B "WinUI flyout", from
      the 2026-11-30 mock-up). One card for every overlay with a popup; what it says is a MapPopup (Anvil.Core).
 
-       ┌──────────────────────────────────────┐
-       │ o  Tornado · EF2                [x]  │   chip: the feature's DATA colour, round for a dot
-       │    3 NE Norman, Cleveland Co., OK    │   facts: plain lines in secondary text, or
-       │    3:14 PM · May 20, 2013            │          Label  text rows (a 64 px label column), or
-       │                                      │          [] text rows led by a colour chip
-       ├──────────────────────────────────────┤
-       │ TORNADO CROSSED I-35 ...             │   body: scrolls past 120 px
-       │ Source line                          │
-       ├──────────────────────────────────────┤
-       │ [ Load radar here ]                  │   action: only when the popup has one
-       └─────────────────┬────────────────────┘
-                         v   the tip: its point is the card's BottomCenter, where the host places the feature
+     Parts, top to bottom:
+     - Header: a chip in the feature's DATA colour (round for a dot), the title, and a close button.
+     - Facts: plain lines in secondary text, or Label + text rows (a 64 px label column), or text rows led by a colour chip.
+     - Body: scrolls past 120 px; then the source line.
+     - Action: only when the popup has one (e.g. "Load radar here").
+     - The tip under the card: its point is the card's BottomCenter, where the host places the feature.
 
      Placement over the map is the host's (NativeMapHost); this control only draws the card and asks to be closed. -->
 <UserControl x:Class="Anvil.Controls.Composites.MapPopupCard"

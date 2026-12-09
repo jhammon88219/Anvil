@@ -15,7 +15,7 @@ namespace Anvil.Controls.Primitives
 		public MapControlsStripNetworkPicker()
 		{
 			InitializeComponent();
-			// GoToState before Loaded can be a no-op — re-apply once the tree is up.
+			// GoToState before Loaded can be a no-op - re-apply once the tree is up.
 			Loaded += (_, _) => ApplyStates();
 		}
 

@@ -5,8 +5,8 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// Settings → Units: the formatter every readout goes through (Models/Map/UnitFormat). ⚠️ Only the PURE overloads
-	/// (an explicit UnitSet) — never UnitFormat.Apply, which is global and would leak into tests running beside these.
+	/// Settings -> Units: the formatter every readout goes through (Models/Map/UnitFormat). Important: Only the PURE overloads
+	/// (an explicit UnitSet) - never UnitFormat.Apply, which is global and would leak into tests running beside these.
 	/// </summary>
 	public class UnitFormatTests
 	{
@@ -87,7 +87,7 @@ namespace Anvil.Tests
 				UnitFormat.PageJson(Utc));
 		}
 
-		// ── Date (General B, 2026-11-16) ──
+		// -- Date (General B, 2026-11-16) --
 
 		[Theory]
 		[InlineData("written", "May 20, 2024", "May 20")]
@@ -111,12 +111,12 @@ namespace Anvil.Tests
 		[Fact]
 		public void Date_Utc_TheDateIsTheUtcDate()
 		{
-			// 23:30Z on May 20 is May 21 or 20 locally depending on the PC — in UTC it is always the 20th.
+			// 23:30Z on May 20 is May 21 or 20 locally depending on the PC - in UTC it is always the 20th.
 			var late = new DateTimeOffset(2024, 5, 20, 23, 30, 0, TimeSpan.Zero);
 			Assert.Equal("2024-05-20", UnitFormat.DateFull(late, Utc with { Date = "iso" }));
 		}
 
-		// ── Coordinates ──
+		// -- Coordinates --
 
 		[Fact]
 		public void Coordinates_Decimal_NamesTheHemispheres()
@@ -130,7 +130,7 @@ namespace Anvil.Tests
 		{
 			var dms = UnitSet.Default with { Coords = "dms" };
 			Assert.Equal("35°19′59″ N, 97°16′41″ W", UnitFormat.LatLon(35.333, -97.278, dms));
-			Assert.Equal("36°00′00″ N, 97°00′00″ W", UnitFormat.LatLon(35.99999, -96.99999, dms)); // 59.99″ rounds UP
+			Assert.Equal("36°00′00″ N, 97°00′00″ W", UnitFormat.LatLon(35.99999, -96.99999, dms)); // 59.99" rounds UP
 		}
 
 		[Fact]
@@ -143,7 +143,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void StormReport_TimeOn_UsesTheConvectiveDay()
 		{
-			// 0130 belongs to the NEXT morning of the 12Z→12Z day that started May 20.
+			// 0130 belongs to the NEXT morning of the 12Z->12Z day that started May 20.
 			var r = new StormReportItem("hail", 35, -97, "0130", "175", "Norman", "Cleveland", "OK");
 			Assert.Equal(new DateTimeOffset(2024, 5, 21, 1, 30, 0, TimeSpan.Zero), r.TimeOn(new DateOnly(2024, 5, 20)));
 			var bad = r with { Time = "UNK" };

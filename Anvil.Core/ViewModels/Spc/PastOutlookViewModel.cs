@@ -10,7 +10,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Anvil.ViewModels
 {
 	/// <summary>
-	/// The HISTORICAL SPC outlook overlay for the PastCast window — an independent overlay (like the live
+	/// The HISTORICAL SPC outlook overlay for the PastCast window - an independent overlay (like the live
 	/// outlook in NowCast) keyed to the replay date/time held by <see cref="RadarViewModel"/>. Selecting a
 	/// product fetches that day's archived issuance (via <see cref="ISpcOutlookService.EnsurePastOutlookAsync"/>,
 	/// IEM archive back to ~2002) and shows it through the SAME map layer the live outlook uses. The map has
@@ -53,7 +53,7 @@ namespace Anvil.ViewModels
 			_radar.PropertyChanged += OnRadarChanged;
 		}
 
-		// ── Day (1-3) ──
+		// -- Day (1-3) --
 
 		public IReadOnlyList<DayOption> Days { get; }
 
@@ -88,7 +88,7 @@ namespace Anvil.ViewModels
 		/// Routes through <see cref="SelectedDayOption"/> so the product/cycle cascade still runs.</summary>
 		public int SelectedDayIndex
 		{
-			// Days are 1-3 in order, so the number IS the position — and IReadOnlyList has no IndexOf.
+			// Days are 1-3 in order, so the number IS the position - and IReadOnlyList has no IndexOf.
 			get => _selectedDayOption.Day - 1;
 			set
 			{
@@ -99,7 +99,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ── Product (None + the day's products) ──
+		// -- Product (None + the day's products) --
 
 		private IReadOnlyList<PastOutlookOption> _productOptions = Array.Empty<PastOutlookOption>();
 		public IReadOnlyList<PastOutlookOption> ProductOptions => _productOptions;
@@ -139,7 +139,7 @@ namespace Anvil.ViewModels
 			OnPropertyChanged(nameof(ProductOptions));
 		}
 
-		// ── Issuance cycle (Auto + the day's issuances) ──
+		// -- Issuance cycle (Auto + the day's issuances) --
 
 		private IReadOnlyList<PastCycleOption> _cycleOptions = Array.Empty<PastCycleOption>();
 		public IReadOnlyList<PastCycleOption> CycleOptions => _cycleOptions;
@@ -166,9 +166,9 @@ namespace Anvil.ViewModels
 			RaiseCycleStep();
 		}
 
-		// ── Cycle STEPPER + PREVIOUS-ISSUANCE OUTLINE — ForeCast's exactly (the user's call, 2026-10-28: "match exactly").
+		// -- Cycle STEPPER + PREVIOUS-ISSUANCE OUTLINE - ForeCast's exactly (the user's call, 2026-10-28: "match exactly").
 		//    Steps the day's ISSUANCES (never Auto): from Auto it steps from the cycle Auto DREW. A step selects that
-		//    cycle's own row, so it is exactly a pick. The outline = the issuance before the drawn one, dashed. ──
+		//    cycle's own row, so it is exactly a pick. The outline = the issuance before the drawn one, dashed. --
 
 		// What is on the map now (null = nothing drawn): set on a successful show, cleared with the layer.
 		private (DateOnly Date, int Day, SpcOutlookType Type, int Cycle)? _drawn;
@@ -182,13 +182,13 @@ namespace Anvil.ViewModels
 
 		private bool CanStepCycle => HasOutlook && _radar.LoadedReplayStartUtc is not null;
 
-		/// <summary>‹ — an earlier issuance of the replay day to step to.</summary>
+		/// <summary>< - an earlier issuance of the replay day to step to.</summary>
 		public bool CanStepCycleBack => CanStepCycle && StepIndex > 0;
 
-		/// <summary>› — a later issuance to step to.</summary>
+		/// <summary>> - a later issuance to step to.</summary>
 		public bool CanStepCycleForward => CanStepCycle && StepIndex is var i && i >= 0 && i < Issuances.Count - 1;
 
-		/// <summary>"2 of 5 · 06Z · 13Z · 1630Z · 20Z · 01Z" under the Cycle row; empty when there is nothing to step.</summary>
+		/// <summary>"2 of 5, 06Z, 13Z, 1630Z, 20Z, 01Z" under the Cycle row; empty when there is nothing to step.</summary>
 		public string CyclePositionText => CanStepCycle && StepIndex >= 0
 			? $"{StepIndex + 1} of {Issuances.Count} · " + string.Join(" · ", Issuances.Select(o => o.Label))
 			: string.Empty;
@@ -240,9 +240,9 @@ namespace Anvil.ViewModels
 			await _mapService.ShowOutlookPreviousAsync(url);
 		}
 
-		// ── Show / hide (the section header's box) ──
-		// ⚠️ SEPARATE FROM THE PRODUCT PICK on purpose: hiding keeps Day / Product / Cycle as they are, so
-		// ticking the box back brings the SAME outlook back (the fetch is cached — no re-download). "None"
+		// -- Show / hide (the section header's box) --
+		// Important: SEPARATE FROM THE PRODUCT PICK on purpose: hiding keeps Day / Product / Cycle as they are, so
+		// ticking the box back brings the SAME outlook back (the fetch is cached - no re-download). "None"
 		// is still "no product"; this is "a product, not drawn right now".
 
 		private bool _isShown = true;
@@ -264,12 +264,12 @@ namespace Anvil.ViewModels
 		/// opacity slider; the header BOX binds <see cref="IsShown"/> alone.</summary>
 		public bool ShownOnMap => _isShown && HasOutlook;
 
-		/// <summary>The header box's click. ⚠️ Works whatever the product, None included (the user's call,
+		/// <summary>The header box's click. Important: Works whatever the product, None included (the user's call,
 		/// 2026-09-27): the box is the section's show/hide, and hiding with None picked means a product
 		/// chosen later arrives hidden.</summary>
 		public void ToggleShown() => IsShown = !_isShown;
 
-		// ── Opacity ──
+		// -- Opacity --
 
 		private double _opacity = 0.15;
 		public double Opacity
@@ -284,19 +284,19 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ── The outlook card ──────────────────────────────────────────────────────────────────────
+		// -- The outlook card ----------------------------------------------------------------------
 		// The section shows a CARD above its pickers, mirroring the Timeframe card in the same window: a
 		// headline, a line of context, and a footer. Three properties rather than one status string, and
 		// they are only ever written together (SetCard) so the card can never be half-updated.
 		//
-		// ⚠️ THE FOOTER IS THE ERROR CHANNEL AS WELL AS THE TIMES SLOT, and that is what makes a two-tier
+		// Important: THE FOOTER IS THE ERROR CHANNEL AS WELL AS THE TIMES SLOT, and that is what makes a two-tier
 		// card survive a failure. This used to be ONE composed StatusText that carried the product line AND
-		// every error ("Outlook fetch failed", "No Categorical in the 20Z issuance…"), which a headline /
-		// sub-line split cannot represent — there is no sensible HEADLINE for a failure. Keeping the
+		// every error ("Outlook fetch failed", "No Categorical in the 20Z issuance..."), which a headline /
+		// sub-line split cannot represent - there is no sensible HEADLINE for a failure. Keeping the
 		// headline as "what you asked for" and letting the footer say "and here is what came back" works for
 		// both outcomes. Don't move an error into the headline.
 		//
-		// ⚠️ THE CONTEXT LINE GAINS THE CYCLE ONLY ONCE IT IS KNOWN. With Auto the cycle is resolved by
+		// Important: THE CONTEXT LINE GAINS THE CYCLE ONLY ONCE IT IS KNOWN. With Auto the cycle is resolved by
 		// falling back through the day's issuances, so while loading there is no cycle to name yet.
 
 		private string _cardHeadline = NoOutlookHeadline;
@@ -325,8 +325,8 @@ namespace Anvil.ViewModels
 			private set => SetProperty(ref _cardFooter, value);
 		}
 
-		// ── The forecast DISCUSSION of the issuance on the map (the Outlook Discussion window reads it) ──
-		// ⚠️ It follows what ApplyAsync DREW — the same date, day and resolved cycle — never the pickers, and it
+		// -- The forecast DISCUSSION of the issuance on the map (the Outlook Discussion window reads it) --
+		// Important: It follows what ApplyAsync DREW - the same date, day and resolved cycle - never the pickers, and it
 		// is set on every ApplyAsync branch, so it can't describe a previous selection. Fetched from SPC's
 		// per-issuance archive (ISpcOutlookService.GetPastNarrativeAsync), cached on disk forever.
 
@@ -354,7 +354,7 @@ namespace Anvil.ViewModels
 				System.Diagnostics.Debug.WriteLine($"past narrative failed: {ex.Message}");
 			}
 			if (token != _applyToken) return; // a newer selection won
-			// ⚠️ The source BEFORE the text: MapViewModel re-reads both when NarrativeText changes.
+			// Important: The source BEFORE the text: MapViewModel re-reads both when NarrativeText changes.
 			NarrativeSourceUrl = text is null ? null : _outlookService.PastNarrativePageUrl(date, day, cycle);
 			NarrativeRiskAreas = text is null ? Array.Empty<OutlookRiskArea>() : _outlookService.PastNarrativeRiskAreas(date, day, cycle);
 			NarrativeAreasFile = text is null ? null : _outlookService.PastCategoricalFile(date, day, cycle);
@@ -371,10 +371,10 @@ namespace Anvil.ViewModels
 		/// <summary>The same issuance's categorical GeoJSON on disk (the "are you in the risk area" check); null when none.</summary>
 		public string? NarrativeAreasFile { get; private set; }
 
-		// ⚠️ HIDDEN STOPS THE MAP LAYER, NOT THE DISCUSSION (fixed 2026-10-02: the Outlook Discussion window sat on
+		// Important: HIDDEN STOPS THE MAP LAYER, NOT THE DISCUSSION (fixed 2026-10-02: the Outlook Discussion window sat on
 		// NoNarrative for a played event whose outlook box was unticked, while its Discussion button stayed live).
-		// The discussion is the issuance's text, so it is resolved exactly as a show would — the LOADED window's
-		// convective day + the cycle EnsureWithFallbackAsync settles on — just without drawing anything. ForeCast's
+		// The discussion is the issuance's text, so it is resolved exactly as a show would - the LOADED window's
+		// convective day + the cycle EnsureWithFallbackAsync settles on - just without drawing anything. ForeCast's
 		// live outlook already fetched its discussion whatever the box said.
 		private async Task RefreshHiddenNarrativeAsync(int day, int token)
 		{
@@ -394,13 +394,13 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>Whether a product is selected at all. False = "None", which is this section's off
-		/// switch — Cycle and Opacity have nothing to act on and are disabled.</summary>
+		/// switch - Cycle and Opacity have nothing to act on and are disabled.</summary>
 		public bool HasOutlook => _selectedProductOption.Type is not null;
 
 		private const string NoOutlookHeadline = "No outlook drawn";
 
-		// ── The legend (mirrors OutlookViewModel's; the section hosts the shared Primitives/OutlookLegend) ──
-		// ⚠️ Set ONLY from a successful show and cleared on every path that clears the layer, so the key can
+		// -- The legend (mirrors OutlookViewModel's; the section hosts the shared Primitives/OutlookLegend) --
+		// Important: Set ONLY from a successful show and cleared on every path that clears the layer, so the key can
 		// never describe an outlook that is not on the map (None, hidden, failed fetch, leaving PastCast).
 
 		private IReadOnlyList<SpcRiskLevel> _legendEntries = Array.Empty<SpcRiskLevel>();
@@ -415,7 +415,7 @@ namespace Anvil.ViewModels
 		/// outlook contains it. Empty for products with none.</summary>
 		public IReadOnlyList<OutlookHatchLegendRow> HatchLegendRows => _hatchLegendRows;
 
-		/// <summary>Whether there is anything to key — gates the legend's visibility.</summary>
+		/// <summary>Whether there is anything to key - gates the legend's visibility.</summary>
 		public bool HasLegend => _legendEntries.Count > 0 || _hatchLegendRows.Count > 0;
 
 		/// <summary>Draws or hides the CIG hatching on the map (fills and outlines stay). Session-only, like
@@ -432,7 +432,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>Opacity (0-1) of the CIG hatch lines and their outline — the legend's slider. Session-only,
+		/// <summary>Opacity (0-1) of the CIG hatch lines and their outline - the legend's slider. Session-only,
 		/// like <see cref="ShowHatching"/>.</summary>
 		public double HatchOpacity
 		{
@@ -465,7 +465,7 @@ namespace Anvil.ViewModels
 		{
 			await _mapService.ClearOutlookAsync();
 			SetLegend(null);
-			// …and the previous-issuance outline with it (it describes the drawn one). ⚠️ The outline isn't touched
+			// ...and the previous-issuance outline with it (it describes the drawn one). Important: The outline isn't touched
 			// by the page's clear (ForeCast's held steps rely on that), so it is cleared here explicitly.
 			_drawn = null;
 			++_previousToken;
@@ -482,13 +482,13 @@ namespace Anvil.ViewModels
 			CardFooter = footer;
 		}
 
-		// "Day 1 · May 24, 2011", plus the issuance once it is known.
+		// "Day 1, May 24, 2011", plus the issuance once it is known.
 		private static string ContextFor(int day, DateOnly date, int? cycle) =>
 			cycle is { } c
 				? $"Day {day} · {SpcIssuanceCycles.Label(c)} issuance · {UnitFormat.Day(date.ToDateTime(TimeOnly.MinValue))}"
 				: $"Day {day} · {UnitFormat.Day(date.ToDateTime(TimeOnly.MinValue))}";
 
-		// ── Lifecycle / coordination (called by MapViewModel) ──
+		// -- Lifecycle / coordination (called by MapViewModel) --
 
 		/// <summary>Called once the map page is ready.</summary>
 		public Task OnMapsReadyAsync()
@@ -509,7 +509,7 @@ namespace Anvil.ViewModels
 		{
 			// A replay date/time change should move the outlook with it, but only when we own the layer
 			// (past mode) and a product is actually shown.
-			// ⚠️ A LOAD, not a picker move — HasLoadedReplayWindow is re-raised by every successful load. The
+			// Important: A LOAD, not a picker move - HasLoadedReplayWindow is re-raised by every successful load. The
 			// date/time properties are deliberately not watched: they describe the window Load would set up
 			// next, so reacting to them re-fetched for a day the user had not committed to.
 			if (e.PropertyName is nameof(RadarViewModel.HasLoadedReplayWindow))
@@ -549,7 +549,7 @@ namespace Anvil.ViewModels
 				await RefreshHiddenNarrativeAsync(day, token);
 				return;
 			}
-			// ⚠️ THE LOADED WINDOW, NOT THE PICKERS. Between editing a date and pressing Load the two describe
+			// Important: THE LOADED WINDOW, NOT THE PICKERS. Between editing a date and pressing Load the two describe
 			// different days, and following the pickers fetched an outlook for a day that was not on the map.
 			// Same rule the storm reports follow; both overlays key to what is actually loaded.
 			if (_radar.LoadedReplayStartUtc is not { } replayStart)
@@ -594,8 +594,8 @@ namespace Anvil.ViewModels
 				CacheFileName: SpcOutlookService.PastCacheName(date, day, cycleUsed, type.Value),
 				LocalUrl: url);
 
-			// ⚠️ ORDERED BEFORE the show: the page keeps the LAST pushed look (the layer is shared with the live
-			// outlook) and draws the new file the moment its fetch lands — which can beat a push sent after the
+			// Important: ORDERED BEFORE the show: the page keeps the LAST pushed look (the layer is shared with the live
+			// outlook) and draws the new file the moment its fetch lands - which can beat a push sent after the
 			// show, flashing the old look first. Same rule as OutlookViewModel.ShowWithHatchingAsync.
 			await _mapService.SetOutlookOpacityAsync(_opacity);
 			await _mapService.SetOutlookHatchingAsync(_showHatching, _hatchOpacity);
@@ -639,14 +639,14 @@ namespace Anvil.ViewModels
 			return (last, order.Length > 0 ? order[0] : 0);
 		}
 
-		// ── Replay-date + issuance-cycle resolution (the cycle TABLE is Models/Spc/SpcIssuanceCycles) ──
+		// -- Replay-date + issuance-cycle resolution (the cycle TABLE is Models/Spc/SpcIssuanceCycles) --
 
-		// The SPC "convective day" (12Z→12Z) containing the replay start = the IEM `valid` date.
+		// The SPC "convective day" (12Z->12Z) containing the replay start = the IEM `valid` date.
 		private static DateOnly ConvectiveDay(DateTimeOffset startUtc) => SpcIssuanceCycles.ConvectiveDay(startUtc);
 
 		// Auto order: the LATEST issuance out by the replay time first (for Day 1 that is the one in effect;
 		// every Day 2/3 issuance precedes its valid day, so that is simply the last one), then the rest, latest
-		// first, as fallback — historical days vary in which cycles exist.
+		// first, as fallback - historical days vary in which cycles exist.
 		internal static int[] OrderedAutoCycles(int day, DateTimeOffset startUtc)
 		{
 			var valid = ConvectiveDay(startUtc);

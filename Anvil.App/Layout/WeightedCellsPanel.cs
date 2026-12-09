@@ -8,11 +8,11 @@ namespace Anvil.Layout
 {
 	/// <summary>
 	/// Lays its children out left-to-right in ONE row, each as wide as its share of the total <see cref="WeightProperty">Weight</see>
-	/// — what a Grid of weighted star columns does, for an ItemsControl (a Grid's columns can't be bound, and building
+	/// - what a Grid of weighted star columns does, for an ItemsControl (a Grid's columns can't be bound, and building
 	/// them in code is UI defined at runtime). Used for the Radar Atlas's scan-pattern bar, one cell per VCP sized by
 	/// its share of the sampled hours.
 	///
-	/// ⚠️ Domain-free, like <see cref="EqualCellsPanel"/>. The weight is an attached property set on the item
+	/// Important: Domain-free, like <see cref="EqualCellsPanel"/>. The weight is an attached property set on the item
 	/// template's ROOT (<c>layout:WeightedCellsPanel.Weight="{x:Bind Share}"</c>); under an ItemsControl that root
 	/// sits inside a ContentPresenter, so the panel reads the property from the child OR its first visual child.
 	/// </summary>

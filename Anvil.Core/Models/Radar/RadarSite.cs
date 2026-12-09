@@ -4,7 +4,7 @@ namespace Anvil.Models
 {
 	/// <summary>
 	/// The network a radar site belongs to. These are mutually exclusive, so the category is one enum
-	/// rather than independent flags (a site can't be both research and TDWR) — the type makes the
+	/// rather than independent flags (a site can't be both research and TDWR) - the type makes the
 	/// invalid combination unrepresentable.
 	/// </summary>
 	public enum RadarSiteClass
@@ -26,13 +26,13 @@ namespace Anvil.Models
 	/// style of <see cref="MapRegion"/> / <see cref="MapStyle"/>.
 	/// </summary>
 	/// <param name="State">USPS state / territory code ("OK", "PR", "GU"), or the HOST country's ISO code
-	/// for the overseas military sites ("JP", "KR", "PT"). ⚠️ GENERATED — <c>tools/make_site_states.py</c>
+	/// for the overseas military sites ("JP", "KR", "PT"). Important: GENERATED - <c>tools/make_site_states.py</c>
 	/// point-in-polygons each antenna against the basemap's own state layer and writes it into the bundled
 	/// site files; regenerate, never hand-edit. Null only if a future site resolves to nothing, which
 	/// simply leaves it out of the Atlas's state and region filters.</param>
 	/// <param name="RetiredOn">The last UTC day this id has archive data, for a radar that was moved or renamed
-	/// (KLIX → KHDC, TPBI → TDJT); null for a working site. A retired site is kept ONLY for PastCast: it is
-	/// hidden live, and shown in replay while the window starts on or before this day — see
+	/// (KLIX -> KHDC, TPBI -> TDJT); null for a working site. A retired site is kept ONLY for PastCast: it is
+	/// hidden live, and shown in replay while the window starts on or before this day - see
 	/// <c>RadarViewModel.IsInEra</c>. Read from the site file's <c>"retired": "yyyy-MM-dd"</c>.</param>
 	public record RadarSite(string Id, string Name, double Latitude, double Longitude,
 		RadarSiteClass Class = RadarSiteClass.Operational, string? State = null, DateOnly? RetiredOn = null);

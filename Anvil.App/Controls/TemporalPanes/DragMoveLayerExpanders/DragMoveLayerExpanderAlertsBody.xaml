@@ -1,54 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- DragMoveLayerExpanderAlertsBody — the controls for ONE convective-alert overlay: a card, one row per phenomenon
-     (Tornado / Severe thunderstorm), and overlay opacity. Used TWICE in the NowCast window — once for the
-     watch boxes, once for the storm-based warnings — bound to a PhenomOverlayViewModel each time.
+<!-- DragMoveLayerExpanderAlertsBody - the controls for ONE convective-alert overlay: a card, one row per phenomenon
+     (Tornado / Severe thunderstorm), and overlay opacity. Used TWICE in the NowCast window, once for the
+     watch boxes, once for the storm-based warnings, bound to a PhenomOverlayViewModel each time.
 
-     ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓   the card (DragMoveLayerExpanderHeaderCard, FLUSH
-     ▓  9 active warnings   Updated 12:04 PM · every 15s▓   under the header, ONE line): the total in effect
-     ──────────────────────────────────────────────────────  left, when it was last confirmed right (a failure
-                                                             takes that slot) — ⚠️ never a line about the ticked
-                                                             rows. The elevated-tag line ("1 tornado emergency")
-                                                             was removed 2026-10-21.
-       [ ] ■ Tornado                                  2  ← one DragMoveLayerExpanderCountRow per phenomenon: the
-       [x] ■ Severe thunderstorm                      5    toggle, the map colour, the name, that type's count at the
-       [x] ■ Flash flood                              2    FAR RIGHT (hover lifts the row); the flood row: "Flash
-       [x] ■ Special marine                           1    flood" (warnings, FF) or "Flood" (watches, FA/FL/FF, sea
-                                                           green) — FloodLabel/FloodColor from the VM; the marine row
-                                                           (MA, orange) is warnings only (SupportsMarine)
-       ────────────────────────────────────────────────
-         IN EFFECT 2                                     ← THE DAY LIST, TWO LISTS (NowCast warnings only — watches
-     █ ■ 11:52 AM  Cleveland, OK      PDS  until 12:30 PM  and PastCast leave both empty → collapsed). IN EFFECT
-     █ ■ 11:40 AM  Sedgwick, KS            until 12:15 PM  (ActiveAlerts) = CAP, the map's set, newest issued first;
-       ▸ ENDED 11                                          click → fly + flash (FlyTo). ENDED (EndedAlerts) = IEM +
-     █ ░  9:05 AM  Tulsa, OK                ended 9:45 AM  what this session saw end (WarningDayList), newest ENDED
-     ↑                                    ↑                first, FOLDED by default (ShowEndedList, persisted), INERT
-     left lane: PanelScroller LaneOnLeft  the status column (no click, no tooltip, no hover), dimmed 45%. An unticked
-     (12 px, always claimed); 8 rows,     is FIXED + RIGHT-   type's live row dims too but still flies. Rows edited IN
-     then it scrolls                      aligned             PLACE (RowSync) — never a rebuilt list.
+     Top to bottom:
+     - The card (DragMoveLayerExpanderHeaderCard, FLUSH under the header, ONE line): the total in effect on the left,
+       when it was last confirmed on the right (a failure takes that slot). Important: never a line about the ticked
+       rows. The elevated-tag line ("1 tornado emergency") was removed 2026-10-21.
+     - One DragMoveLayerExpanderCountRow per phenomenon: the toggle, the map colour, the name, that type's count at the
+       FAR RIGHT (hover lifts the row). The flood row reads "Flash flood" (warnings, FF) or "Flood" (watches, FA/FL/FF,
+       sea green): FloodLabel/FloodColor from the VM. The marine row (MA, orange) is warnings only (SupportsMarine).
+     - THE DAY LIST, TWO LISTS (NowCast warnings only; watches and PastCast leave both empty, so collapsed).
+       IN EFFECT (ActiveAlerts) = CAP, the map's set, newest issued first; a click flies + flashes (FlyTo).
+       ENDED (EndedAlerts) = IEM + what this session saw end (WarningDayList), newest ENDED first, FOLDED by default
+       (ShowEndedList, persisted), INERT (no click, no tooltip, no hover), dimmed 45%. An unticked type's live row dims
+       too but still flies. Each list has a left lane (PanelScroller LaneOnLeft, 12 px, always claimed): 8 rows, then it
+       scrolls; the status column is FIXED + RIGHT-aligned. Rows are edited IN PLACE (RowSync), never a rebuilt list.
 
-     ⚠️ OPACITY IS NOT HERE — it lives in the host's section header (DragMoveLayerExpander ShowOpacity), so it can be
-     set with the section closed.
+     Important: OPACITY IS NOT HERE; it lives in the host's section header (DragMoveLayerExpander ShowOpacity), so it can
+     be set with the section closed.
 
-     ⚠️ IT IS THE STORM-REPORT ROWS, DELIBERATELY. DragMoveLayerExpanderStormReportsBody draws the same card over the same
-     kind of type rows one section below, so the two read as one control used three times rather than as
-     three separate forms. The swatch is the SAME rounded square in both (the user's call, 2026-10-21 — reports were
+     Important: IT IS THE STORM-REPORT ROWS, DELIBERATELY. DragMoveLayerExpanderStormReportsBody draws the same card over
+     the same kind of type rows one section below, so the two read as one control used three times rather than as
+     three separate forms. The swatch is the SAME rounded square in both (the user's call, 2026-10-21; reports were
      round dots until then).
 
-     ⚠️ THERE IS NO MASTER SHOW/HIDE ROW. It used to be one checkbox reading "Tornado / Severe
+     Important: THERE IS NO MASTER SHOW/HIDE ROW. It used to be one checkbox reading "Tornado / Severe
      Thunderstorm" with the counts stranded on a separate "Active" line below it; splitting the checkbox
      in two put the count on the line that switches it and left nothing for a master to do. The layer is
      on when either type is on AND its mode runs (PhenomOverlayViewModel.AnyShown + IsModeActive). The
      select-all lives in the HOST's section header (TemporalPaneNowCastContent), not here.
 
-     ⚠️ The swatch colours are the phenom colours the map draws (watches.js / warnings.js, both TO red /
+     Important: the swatch colours are the phenom colours the map draws (watches.js / warnings.js, both TO red /
      SV yellow; warnings.js FF green; watches.js FA sea green = WatchFlood.Color). They are literals in both
-     places — change one, change the other.
+     places: change one, change the other.
 
-     ⚠️ THE SECTION HEADING IS NOT HERE — the host draws its own above this control (TemporalPaneNowCastContent writes
-     "Watches" over one instance and "Warnings" over the other). The window owns its section structure;
-     this is content. Same rule as DragMoveLayerExpanderStormReportsBody, and the reason there is no divider in here either.
+     Important: THE SECTION HEADING IS NOT HERE; the host draws its own above this control (TemporalPaneNowCastContent
+     writes "Watches" over one instance and "Warnings" over the other). The window owns its section structure;
+     this is content. Same rule as DragMoveLayerExpanderStormReportsBody, and the reason there is no divider in here
+     either.
 
-     ⚠️ The two instances are IDENTICAL on screen — same two names, same two colours, one section apart —
+     Important: the two instances are IDENTICAL on screen (same two names, same two colours, one section apart)
      so the headings carry the whole distinction between them. That is exactly why the old shared
      "Watches and warnings" heading had to become two. -->
 <UserControl x:Class="Anvil.Controls.TemporalPanes.DragMoveLayerExpanders.DragMoveLayerExpanderAlertsBody"
@@ -63,7 +55,7 @@
              mc:Ignorable="d">
 
     <UserControl.Resources>
-        <!-- A list row: tight, full-width — the storm-reports list's container style. -->
+        <!-- A list row: tight, full-width - the storm-reports list's container style. -->
         <Style x:Key="AlertRowContainerStyle" TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
             <Setter Property="MinHeight" Value="26"/>
             <Setter Property="Padding" Value="6,0"/>
@@ -83,9 +75,9 @@
             <Setter Property="Foreground" Value="{ThemeResource TextFillColorTertiaryBrush}"/>
         </Style>
 
-        <!-- A ROW: ■ issued · place · tag · until/ended. ⚠️ The status is its OWN fixed column, RIGHT-aligned, so every
+        <!-- A ROW: square issued, place, tag, until/ended. Important: The status is its OWN fixed column, RIGHT-aligned, so every
              "until 12:30 PM" / "ended 9:45 AM" ends on the same edge (user's call, 2026-10-22). The two templates
-             differ only in the tooltip — an ended row offers no fly-to. Change both. -->
+             differ only in the tooltip - an ended row offers no fly-to. Change both. -->
         <DataTemplate x:Key="ActiveAlertRowTemplate" x:DataType="vm:WarningListRow">
             <Grid ColumnSpacing="8" ToolTipService.ToolTip="Fly to this warning"
                   Opacity="{x:Bind dragMoveLayerExpanders:DragMoveLayerExpanderAlertsBody.RowOpacity(Dim), Mode=OneWay}">
@@ -93,7 +85,7 @@
                     <ColumnDefinition Width="Auto"/>  <!-- the type square -->
                     <ColumnDefinition Width="58"/>    <!-- 11:52 AM (issued) -->
                     <ColumnDefinition Width="*"/>     <!-- Cleveland, OK -->
-                    <ColumnDefinition Width="Auto"/>  <!-- PDS / Emergency / … -->
+                    <ColumnDefinition Width="Auto"/>  <!-- PDS / Emergency / ... -->
                     <ColumnDefinition Width="100"/>   <!-- until 12:30 PM (right-aligned) -->
                 </Grid.ColumnDefinitions>
                 <Border Width="9" Height="9" CornerRadius="2" VerticalAlignment="Center"
@@ -145,16 +137,16 @@
             <RowDefinition Height="Auto"/> <!-- the day list -->
         </Grid.RowDefinitions>
 
-        <!-- THE CARD, flush under the section header (DragMoveLayerExpanderHeaderCard — every expander's top
+        <!-- THE CARD, flush under the section header (DragMoveLayerExpanderHeaderCard - every expander's top
              card; its bottom edge is the rule). Like the storm
-             reports' and the outlook's it is a RESULT — the polygons appear as you switch types on — so
+             reports' and the outlook's it is a RESULT - the polygons appear as you switch types on - so
              it carries no button. -->
         <dragMoveLayerExpanders:DragMoveLayerExpanderHeaderCard Grid.Row="0"
                 Headline="{x:Bind ViewModel.CardHeadline, Mode=OneWay}"
                 Context="{x:Bind ViewModel.CardContext, Mode=OneWay}"
                 Footer="{x:Bind ViewModel.CardFooter, Mode=OneWay}"/>
 
-        <!-- THE TYPE ROWS (DragMoveLayerExpanderCountRow — every expander's). A StackPanel: its Spacing skips the
+        <!-- THE TYPE ROWS (DragMoveLayerExpanderCountRow - every expander's). A StackPanel: its Spacing skips the
              watches instance's COLLAPSED flood row, so no gap is left where it would be. -->
         <StackPanel Grid.Row="1" Spacing="4">
             <dragMoveLayerExpanders:DragMoveLayerExpanderCountRow Label="Tornado"
@@ -171,7 +163,7 @@
                 <Border Width="11" Height="11" CornerRadius="2" Background="#FFD21A"/>
             </dragMoveLayerExpanders:DragMoveLayerExpanderCountRow>
 
-            <!-- The flood row: "Flash flood" on warnings, "Flood" on watches — name + swatch from the VM
+            <!-- The flood row: "Flash flood" on warnings, "Flood" on watches - name + swatch from the VM
                  (FloodLabel / FloodColor). Collapses on an overlay without the type (SupportsFlashFlood). -->
             <dragMoveLayerExpanders:DragMoveLayerExpanderCountRow Label="{x:Bind ViewModel.FloodLabel, Mode=OneWay}"
                     Visibility="{x:Bind Shown(ViewModel.SupportsFlashFlood), Mode=OneWay}"
@@ -181,7 +173,7 @@
                 <Border Width="11" Height="11" CornerRadius="2" Background="{x:Bind Swatch(ViewModel.FloodColor), Mode=OneWay}"/>
             </dragMoveLayerExpanders:DragMoveLayerExpanderCountRow>
 
-            <!-- The marine row (MA, Special Marine Warning): warnings only — collapses on watches (SupportsMarine).
+            <!-- The marine row (MA, Special Marine Warning): warnings only - collapses on watches (SupportsMarine).
                  NWS's own SMW orange = WarningsViewModel.MarineFill = warnings.js MA. -->
             <dragMoveLayerExpanders:DragMoveLayerExpanderCountRow Label="Special marine"
                     Visibility="{x:Bind Shown(ViewModel.SupportsMarine), Mode=OneWay}"
@@ -192,16 +184,16 @@
             </dragMoveLayerExpanders:DragMoveLayerExpanderCountRow>
         </StackPanel>
 
-        <!-- THE DAY LIST = TWO LISTS (the storm-reports list's shape): IN EFFECT (newest issued first, click → fly) over
+        <!-- THE DAY LIST = TWO LISTS (the storm-reports list's shape): IN EFFECT (newest issued first, click -> fly) over
              ENDED (newest ended first, folded by default, INERT). Each is a PanelScroller LIST LANE: bar on the LEFT in
              its own 12 px gutter, 8 rows then it scrolls. The headers start past that lane (Margin 12) so they line up
-             with the rows. ⚠️ ItemsSources are the VM's collections, edited in place — don't swap them for fresh lists. -->
+             with the rows. Important: ItemsSources are the VM's collections, edited in place - don't swap them for fresh lists. -->
         <StackPanel Grid.Row="2" Margin="0,14,0,0"
                     Visibility="{x:Bind Shown(ViewModel.HasAlertList), Mode=OneWay}">
             <Border Height="1" Margin="0,0,0,8"
                     Background="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
 
-            <!-- IN EFFECT · 6 -->
+            <!-- IN EFFECT, 6 -->
             <StackPanel Orientation="Horizontal" Spacing="8" Margin="18,0,0,4">
                 <TextBlock Text="IN EFFECT" Style="{StaticResource AlertListHeaderTextStyle}"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
@@ -216,7 +208,7 @@
                           ItemTemplate="{StaticResource ActiveAlertRowTemplate}"/>
             </prim:PanelScroller>
 
-            <!-- ▸ ENDED · 11 — the fold. The whole line is the button; the count shows while folded. -->
+            <!-- > ENDED, 11 - the fold. The whole line is the button; the count shows while folded. -->
             <Button x:Name="EndedAlertsFoldButton" Margin="12,10,0,0" Padding="6,0" MinHeight="26"
                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                     Background="Transparent" BorderThickness="0" CornerRadius="4"
@@ -235,8 +227,8 @@
                     <TextBlock Text="{x:Bind ViewModel.EndedAlertCount, Mode=OneWay}" Style="{StaticResource AlertListHeaderCountStyle}"/>
                 </StackPanel>
             </Button>
-            <!-- ⚠️ ENDED ROWS ARE INERT (user's call): no ItemClick, no tooltip, and the hover/press lift is blanked by
-                 the lightweight brushes below — so nothing on them looks clickable. -->
+            <!-- Important: ENDED ROWS ARE INERT (user's call): no ItemClick, no tooltip, and the hover/press lift is blanked by
+                 the lightweight brushes below - so nothing on them looks clickable. -->
             <prim:PanelScroller LaneOnLeft="True" MaxRows="8" Margin="0,2,0,0"
                                 Visibility="{x:Bind ShownBoth(ViewModel.HasEndedAlerts, ViewModel.ShowEndedList), Mode=OneWay}">
                 <ListView MaxHeight="208"

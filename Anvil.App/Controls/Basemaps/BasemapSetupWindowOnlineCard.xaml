@@ -1,20 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- BasemapSetupWindowOnlineCard — the map setup window's ONLINE choice: a free Protomaps key, pasted and tested.
-
-       ┌─────────────────────────────────┐
-       │ ◍  Online map                   │   ← click anywhere on the card = choose it (2 px outline when chosen)
-       │    Ready in a minute. Needs     │
-       │    internet.                    │
-       │ 1. Get a free map key           │
-       │    [ Open protomaps.com ↗ ]     │
-       │ 2. Paste it here                │
-       │    [a1b2c3d4e5f6…     ] [ Test ]│
-       │    Free for personal use.       │   ← KeyMessage: Test's answer; a failure says check the key OR
-       └─────────────────────────────────┘     try the offline map (the user's call, 2026-10-20)
+<!-- BasemapSetupWindowOnlineCard - the map setup window's ONLINE choice: a free Protomaps key, pasted and tested.
+     Top to bottom: a circle mark and "Online map"; "Ready in a minute. Needs internet."; step 1 "Get a free map key"
+     with an "Open protomaps.com" button; step 2 "Paste it here" with the key box and Test; then KeyMessage ("Free for
+     personal use.", or Test's answer: a failure says check the key OR try the offline map, the user's call,
+     2026-10-20). Clicking anywhere on the card chooses it (a 2 px outline when chosen).
 
      Plain words only: "map key", never "API key" / "tiles". Test fetches one tile with the key (ProtomapsKeys); the
      window's "Use online map" tests, saves the key into the tile URL and goes to Ready. The chosen outline is a second
-     Border shown by IsOnlineChosen — no brush in C#. -->
+     Border shown by IsOnlineChosen, no brush in C#. -->
 <UserControl x:Class="Anvil.Controls.Basemaps.BasemapSetupWindowOnlineCard"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

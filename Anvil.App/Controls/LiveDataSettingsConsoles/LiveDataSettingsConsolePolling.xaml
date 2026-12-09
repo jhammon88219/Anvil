@@ -1,25 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- LiveDataSettingsConsolePolling — Settings → Live Data's "Polling" section, on a Primitives/SettingsConsolePlate: how often each
-     feed is checked when no live source carries it. Mock-up: the "Polling plate — live tags" Design canvas (2026-11-18).
+<!-- LiveDataSettingsConsolePolling - Settings -> Live Data's "Polling" section, on a Primitives/SettingsConsolePlate: how often each
+     feed is checked when no live source carries it. Mock-up: the "Polling plate - live tags" Design canvas (2026-11-18).
 
-       Polling  [Restore defaults]                                                                       DEFAULT
-       These intervals run when Polling only is the source, or while the live source is down. …   ← a FIXED note (the link's
-                                                                       state is the Connection plate's Status row — never repeat it)
-       Warnings      [ 30 ⌃⌄]  seconds when IEM is down · min 15 s   [Live]    Waits for IEM · safety check every 10 min  30 s
-       …             (one row per feed, LiveDataViewModel.Polling)
-       Storm cells   [ 60 ⌃⌄]  seconds · min 30 s                     [Polling] Every 1 min · no live feed carries it     1 min
-       Radar         Follows the radar's scan pattern                 Set in Radar → Live polling
-       96            420 (NumberBox 96 · unit text)                   hint: tag + words (one line)                 150, right
+     - Title row: Polling, Restore defaults, DEFAULT.
+     - A FIXED note: "These intervals run when Polling only is the source, or while the live source is down. ..." (the
+       link's state is the Connection plate's Status row; never repeat it).
+     - One row per feed (LiveDataViewModel.Polling), e.g. Warnings: a NumberBox (30) + "seconds when IEM is down, min
+       15 s", then the tag (Live) and its words ("Waits for IEM, safety check every 10 min"), DEFAULT 30 s; Storm cells:
+       60, "seconds, min 30 s", tag Polling ("Every 1 min, no live feed carries it"), DEFAULT 1 min.
+     - Radar: no box, "Follows the radar's scan pattern", set in Radar, Live polling.
+     Columns: label 96, control 420 (NumberBox 96, unit text), hint (tag + words, one line), DEFAULT 150 right-aligned.
 
-     ⭐ THE TAG FOLLOWS THE LINK (LivePollRow.SetLink ← LiveDataViewModel.Refresh), what the row is doing NOW:
-       connected       → a pushed feed: green Live, its number is the OUTAGE interval ("seconds when IEM is down")
-       live source not connected (connecting / lost / needs an account) → a pushed feed: AMBER Polling ("Every 30 s until IEM is back")
-       Polling only, and storm cells / HRRR always → plain grey Polling ("Every 1 min")
-     ⚠️ NEVER greyed: every number stays editable in every state — the outage interval is set BEFORE the outage.
-     ⚠️ Every row is a Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText). Each NumberBox is clamped to
-     the feed's minimum … 30 min (LivePollRow.Seconds). "Live" = no schedule while connected: the feed fetches when the NWS issues
-     one of its products (+ a few re-checks and a 10-min safety — LiveFeedChannel).
-     ⚠️ Tag colours are THEME brushes (SystemFillColorSuccess* / Caution* / ControlFill*) — chrome, not data; three
+     Note: THE TAG FOLLOWS THE LINK (LivePollRow.SetLink <- LiveDataViewModel.Refresh), what the row is doing NOW:
+       connected       -> a pushed feed: green Live, its number is the OUTAGE interval ("seconds when IEM is down")
+       live source not connected (connecting / lost / needs an account) -> a pushed feed: AMBER Polling ("Every 30 s until IEM is back")
+       Polling only, and storm cells / HRRR always -> plain grey Polling ("Every 1 min")
+     Important: NEVER greyed: every number stays editable in every state - the outage interval is set BEFORE the outage.
+     Important: Every row is a Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText). Each NumberBox is clamped to
+     the feed's minimum ... 30 min (LivePollRow.Seconds). "Live" = no schedule while connected: the feed fetches when the NWS issues
+     one of its products (+ a few re-checks and a 10-min safety - LiveFeedChannel).
+     Important: Tag colours are THEME brushes (SystemFillColorSuccess* / Caution* / ControlFill*) - chrome, not data; three
      declared Borders, one shown by the row's IsTag* bools. -->
 <UserControl x:Class="Anvil.Controls.LiveDataSettingsConsoles.LiveDataSettingsConsolePolling"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -75,14 +75,14 @@
         </prim:SettingsConsolePlate.HeaderContent>
 
         <StackPanel>
-            <!-- WHEN these intervals run — a fixed note. The link's state lives on the Connection plate's Status row
+            <!-- WHEN these intervals run - a fixed note. The link's state lives on the Connection plate's Status row
                  (it was repeated here until 2026-11-19); each row's tag still says what THAT layer is doing now. -->
             <TextBlock x:Name="PollingWhenNote" Style="{StaticResource SettingsConsoleHintTextStyle}" Margin="0,0,0,8" TextWrapping="Wrap"
                        Text="These intervals run when Polling only is the source, or while the live source is down. Storm cells and HRRR always poll."/>
 
             <ItemsControl x:Name="PollRows" IsTabStop="False" ItemsSource="{x:Bind ViewModel.Polling}" ItemTemplate="{StaticResource PollRowTemplate}"/>
 
-            <!-- The radar keeps its own scan schedule — shown so the list reads as every NowCast feed. -->
+            <!-- The radar keeps its own scan schedule - shown so the list reads as every NowCast feed. -->
             <prim:SettingsConsoleRow Label="Radar" AboutKey="polling.radar" IsLabelDimmed="True">
                 <TextBlock Text="Follows the radar's scan pattern" VerticalAlignment="Center"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>

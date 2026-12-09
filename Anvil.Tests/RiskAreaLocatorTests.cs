@@ -8,8 +8,8 @@ namespace Anvil.Tests
 {
 	/// <summary>
 	/// <see cref="RiskAreaLocator"/> + the Outlook Discussion's "are you in the risk area" line. Synthetic categorical
-	/// GeoJSON in our cache's shape (LABEL per feature): nested squares around 35°N 97°W — TSTM 4°, MRGL 2°, SLGT 1°
-	/// (with a 0.2° hole), HIGH 0.2° off to the east.
+	/// GeoJSON in our cache's shape (LABEL per feature): nested squares around 35 degN 97 degW - TSTM 4 deg, MRGL 2 deg, SLGT 1 deg
+	/// (with a 0.2 deg hole), HIGH 0.2 deg off to the east.
 	/// </summary>
 	public class RiskAreaLocatorTests
 	{
@@ -42,7 +42,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void Outside_GivesTheNearestEdge_AndItsDirection()
 		{
-			var fix = RiskAreaLocator.Locate(Areas, 38, -97)!; // 1° north of MRGL's top edge (37°N)
+			var fix = RiskAreaLocator.Locate(Areas, 38, -97)!; // 1 deg north of MRGL's top edge (37 degN)
 			Assert.False(fix.IsInside);
 			Assert.InRange(fix.NearestEdgeMeters!.Value, 110_000, 112_500); // ~111 km
 			Assert.Equal("south", fix.Bearing);
@@ -55,7 +55,7 @@ namespace Anvil.Tests
 			Assert.Null(RiskAreaLocator.Locate("not json", 35, -97));
 		}
 
-		// A REAL past (IEM) file — the Atlas "Outlook Test" event's 01Z issuance, May 6 2024. Its LABEL is blank and the
+		// A REAL past (IEM) file - the Atlas "Outlook Test" event's 01Z issuance, May 6 2024. Its LABEL is blank and the
 		// category is "threshold" (the live feed uses LABEL); reading LABEL alone found no areas ("Can't check").
 		[Fact]
 		public void PastFile_ReadsTheCategoryFromThreshold()
@@ -72,7 +72,7 @@ namespace Anvil.Tests
 		[InlineData(359, "north")]
 		public void Compass_Points(double degrees, string expected) => Assert.Equal(expected, RiskAreaLocator.Compass(degrees));
 
-		// ── The window's line ──
+		// -- The window's line --
 
 		private static string Disc(string name = "d1_20250314_2000") =>
 			File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", $"spc-disc-{name}.txt"));

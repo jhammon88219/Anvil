@@ -55,7 +55,7 @@ namespace Anvil.Services
 		/// <summary>The search pin, or null when there is none.</summary>
 		public MapMarkerPoint? Place { get => _place; private set => SetProperty(ref _place, value); }
 
-		// ── What MapService tells it (the page's commands, same arguments) ──
+		// -- What MapService tells it (the page's commands, same arguments) --
 
 		public void ShowSites(string sitesJson) => Run(() =>
 		{
@@ -154,7 +154,7 @@ namespace Anvil.Services
 			ApplyRules();
 		});
 
-		// ── The rules ──
+		// -- The rules --
 
 		/// <summary>
 		/// radar-sites.js's VISIBILITY RULES for one key. What exists (network toggle, era) binds every key; the declutter

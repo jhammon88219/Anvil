@@ -33,14 +33,14 @@ namespace Anvil.Services
 		// comes from NOAA's ArcGIS SPC_firewx MapServer as a per-layer GeoJSON query.
 		// Each day is a group layer. outSR=4326 forces WGS84 lon/lat for MapLibre.
 		//
-		// ⚠️⚠️ THE SUB-LAYER ORDER FLIPS AFTER DAY 2, and reading it wrong is silent — you get real
+		// Important:Important: THE SUB-LAYER ORDER FLIPS AFTER DAY 2, and reading it wrong is silent - you get real
 		// polygons for the wrong product. Days 1-2 are [outlook, dry thunderstorm], so the outlook is
 		// the FIRST sub-layer (1, 4). Days 3-8 are [dry thunderstorm, winds and low humidity], so the
 		// outlook is the SECOND (8, 11, 14, 17, 20, 23). This list read 7, 10, 13, ... until 2026-09
 		// and was therefore serving DRY-THUNDERSTORM areas as the days 3-8 fire outlook.
-		// ⚠️ The two are also different PRODUCTS, not one scale over more days: days 1-2 are categorical
+		// Important: The two are also different PRODUCTS, not one scale over more days: days 1-2 are categorical
 		// (Elevated / Critical / Extreme, keyed on dn), days 3-8 are probabilistic (Marginal 40% /
-		// Critical 70%, keyed on a label string) — which is why SpcOutlookType keeps them apart and
+		// Critical 70%, keyed on a label string) - which is why SpcOutlookType keeps them apart and
 		// SpcRiskCatalog carries a separate scale for each.
 		private const string ArcFire = "https://mapservices.weather.noaa.gov/vector/rest/services/fire_weather/SPC_firewx/MapServer/";
 		private const string ArcQuery = "/query?where=1%3D1&outFields=*&outSR=4326&f=geojson";
@@ -70,11 +70,11 @@ namespace Anvil.Services
 			new SpcOutlookEndpoint("day7-probabilistic", 7, SpcOutlookType.ExtendedProbabilistic, "Day 7 Probabilistic", SpcExp + "day7prob.lyr.geojson", null),
 			new SpcOutlookEndpoint("day8-probabilistic", 8, SpcOutlookType.ExtendedProbabilistic, "Day 8 Probabilistic", SpcExp + "day8prob.lyr.geojson", null),
 
-			// ---- Fire weather (Day 1-2) — NOAA ArcGIS SPC_firewx MapServer (GeoJSON)
+			// ---- Fire weather (Day 1-2) - NOAA ArcGIS SPC_firewx MapServer (GeoJSON)
 			new SpcOutlookEndpoint("day1-fire", 1, SpcOutlookType.FireWeather, "Day 1 Fire Weather", ArcFire + "1" + ArcQuery, null),
 			new SpcOutlookEndpoint("day2-fire", 2, SpcOutlookType.FireWeather, "Day 2 Fire Weather", ArcFire + "4" + ArcQuery, null),
 
-			// ---- Extended fire weather (Day 3-8) — same MapServer, later layers ----
+			// ---- Extended fire weather (Day 3-8) - same MapServer, later layers ----
 			new SpcOutlookEndpoint("day3-fire", 3, SpcOutlookType.ExtendedFireWeather, "Day 3 Fire Weather", ArcFire + "8" + ArcQuery, null),
 			new SpcOutlookEndpoint("day4-fire", 4, SpcOutlookType.ExtendedFireWeather, "Day 4 Fire Weather", ArcFire + "11" + ArcQuery, null),
 			new SpcOutlookEndpoint("day5-fire", 5, SpcOutlookType.ExtendedFireWeather, "Day 5 Fire Weather", ArcFire + "14" + ArcQuery, null),
@@ -85,7 +85,7 @@ namespace Anvil.Services
 
 		/// <summary>
 		/// The endpoints an SPC outlook TEXT product announces (live data: a SWODY1 wakes only Day 1's convective files).
-		/// Empty for anything else. ⚠️ Convective vs fire by type: a SWODY* never wakes a fire file, nor FWD* a convective one.
+		/// Empty for anything else. Important: Convective vs fire by type: a SWODY* never wakes a fire file, nor FWD* a convective one.
 		/// </summary>
 		public static IReadOnlyList<string> IdsForProduct(string? awipsId)
 		{

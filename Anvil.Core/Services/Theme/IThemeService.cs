@@ -10,7 +10,7 @@ namespace Anvil.Services
 	/// dark, and the backdrop behind the map. Saves the choice and the backdrop; never saves the drawn theme.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ Two values, never one: <see cref="SelectedChoice"/> is what is saved (<c>AppSettings.ThemeId</c>);
+	/// Important: Two values, never one: <see cref="SelectedChoice"/> is what is saved (<c>AppSettings.ThemeId</c>);
 	/// <see cref="DrawnTheme"/> is what everything light-or-dark reads. With System chosen the drawn theme follows
 	/// <see cref="SystemBase"/>, which the VIEW sets (Core has no Windows dependency).
 	/// The BASEMAP is not here: it is map state (MapViewModel), which reacts to <see cref="DrawnThemeChanged"/>.
@@ -20,7 +20,7 @@ namespace Anvil.Services
 		/// <summary>Every fixed theme, in picker order.</summary>
 		IReadOnlyList<AppTheme> Themes { get; }
 
-		/// <summary>Settings → Appearance → Theme's rows: System first, then one per fixed theme.</summary>
+		/// <summary>Settings -> Appearance -> Theme's rows: System first, then one per fixed theme.</summary>
 		IReadOnlyList<ThemeChoice> Choices { get; }
 
 		/// <summary>What the user chose (saved). Setting it draws its theme and raises <see cref="DrawnThemeChanged"/>

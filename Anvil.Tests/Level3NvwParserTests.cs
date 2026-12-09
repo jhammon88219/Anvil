@@ -12,14 +12,14 @@ namespace Anvil.Tests
 	/// <summary>
 	/// Pins <see cref="Level3NvwParser"/> against a REAL NEXRAD Level III product 48 file.
 	///
-	/// <para>⚠️ This is the only test in the project backed by a checked-in binary. Everything else here is
+	/// <para>Important: This is the only test in the project backed by a checked-in binary. Everything else here is
 	/// synthesized (see <c>SyntheticVolume</c>), deliberately. The exception is made because a synthetic NVW
 	/// stream would be written from the same understanding of the format as the parser, so it could only ever
-	/// confirm our own assumptions — the format is exactly the thing under test.</para>
+	/// confirm our own assumptions - the format is exactly the thing under test.</para>
 	///
 	/// <para>The strongest assertion here is <see cref="AltitudeColumnIsMsl_ProvenAgainstBeamGeometry"/>,
 	/// which needs no external ground truth: beam height is fully determined by slant range and elevation
-	/// angle, so ALT×100 minus the computed beam height must equal the radar's own height for every level.
+	/// angle, so ALTx100 minus the computed beam height must equal the radar's own height for every level.
 	/// That single check catches byte-offset errors, unit errors and datum errors at once.</para>
 	/// </summary>
 	public class Level3NvwParserTests
@@ -167,7 +167,7 @@ namespace Anvil.Tests
 		/// parser, so the geometry proof above cannot be satisfied by a parser bug.</summary>
 		private static List<(int AltHundredsFt, double SrngNm, double ElevDeg)> ReadRawTableRows()
 		{
-			// ⚠️ Tabular rows are LENGTH-PREFIXED records, not newline-separated text, so the inflated bytes
+			// Important: Tabular rows are LENGTH-PREFIXED records, not newline-separated text, so the inflated bytes
 			// contain no line breaks to split on. Match the row's shape instead. W and DIV read "NA" when
 			// absent, which is why those two groups are alternations.
 			var text = System.Text.Encoding.ASCII.GetString(Inflate(LoadFixture()));
@@ -187,7 +187,7 @@ namespace Anvil.Tests
 			return rows;
 		}
 
-		/// <summary>Minimal local inflate for the raw-table reader — deliberately not the parser's.</summary>
+		/// <summary>Minimal local inflate for the raw-table reader - deliberately not the parser's.</summary>
 		private static byte[] Inflate(byte[] file)
 		{
 			var output = new MemoryStream();

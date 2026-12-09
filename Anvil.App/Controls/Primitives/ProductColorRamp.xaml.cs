@@ -20,7 +20,7 @@ namespace Anvil.Controls.Primitives
 		public ProductColorRamp()
 		{
 			InitializeComponent();
-			// Settings → Units (speed) re-labels a velocity scale. Subscribed only while loaded: the event is static.
+			// Settings -> Units (speed) re-labels a velocity scale. Subscribed only while loaded: the event is static.
 			Loaded += (_, _) => UnitFormat.Changed += OnUnitsChanged;
 			Unloaded += (_, _) => UnitFormat.Changed -= OnUnitsChanged;
 		}
@@ -68,9 +68,9 @@ namespace Anvil.Controls.Primitives
 		/// <summary>
 		/// The <c>Margin</c> a SIBLING needs so that centering it lands on the RAMP STRIP's centre rather than
 		/// on this control's overall centre. With <see cref="ShowScale"/> on, the min/unit/max row sits ABOVE the
-		/// strip (since 2026-10-21; it hung below before) and lifts the shared centre — so a positive TOP inset
+		/// strip (since 2026-10-21; it hung below before) and lifts the shared centre - so a positive TOP inset
 		/// shifts a centred sibling down by half its magnitude, which is exactly the strip's offset from centre.
-		/// Measured from live layout — font metrics, DPI and ShowScale all land in it — so a
+		/// Measured from live layout - font metrics, DPI and ShowScale all land in it - so a
 		/// host never hardcodes a guess at this control's internals. It's 0 when ShowScale is off (the
 		/// compact dropdown rows), where the strip already IS the whole control.
 		/// </summary>
@@ -99,7 +99,7 @@ namespace Anvil.Controls.Primitives
 		public static readonly DependencyProperty IsInspectVisibleProperty =
 			DependencyProperty.Register(nameof(IsInspectVisible), typeof(bool), typeof(ProductColorRamp), new PropertyMetadata(false));
 
-		// ── x:Bind helpers ───────────────────────────────────────────────────────────────────────
+		// -- x:Bind helpers -----------------------------------------------------------------------
 		public Visibility VisibleWhen(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
 
 		public Visibility GhostVisibility(RadarRampInfo? ramp) =>
@@ -116,10 +116,10 @@ namespace Anvil.Controls.Primitives
 		public string ScaleMin(RadarRampInfo? ramp) => ValueText(ramp, 0, withUnit: false);
 		public string ScaleMax(RadarRampInfo? ramp) => ValueText(ramp, 1, withUnit: false);
 
-		/// <summary>The scale row's centred unit ("dBZ", "mph", "m²/s²") — the same conversion as the values.</summary>
+		/// <summary>The scale row's centred unit ("dBZ", "mph", "m^2/s^2") - the same conversion as the values.</summary>
 		public string ScaleUnit(RadarRampInfo? ramp) => ramp is null ? string.Empty : DisplayUnit(ramp.Unit);
 
-		// ── Hover read-out ───────────────────────────────────────────────────────────────────────
+		// -- Hover read-out -----------------------------------------------------------------------
 		// Reading the value under the pointer is why this is a control: a Style can't carry pointer logic.
 		// The tooltip content is rewritten as the pointer moves, so it tracks the position along the ramp.
 		private void OnBarPointerMoved(object sender, PointerRoutedEventArgs e)
@@ -137,8 +137,8 @@ namespace Anvil.Controls.Primitives
 		private void OnBarPointerExited(object sender, PointerRoutedEventArgs e) =>
 			ToolTipService.SetToolTip(BarHost, null);
 
-		// The ramp value at `fraction` (0-1). Velocity is shown in the Settings → Units speed (converted from the
-		// ramp's native m/s, matching the inspector); other products keep their native unit (dBZ, ρHV, °/km, dB).
+		// The ramp value at `fraction` (0-1). Velocity is shown in the Settings -> Units speed (converted from the
+		// ramp's native m/s, matching the inspector); other products keep their native unit (dBZ, rhoHV, deg/km, dB).
 		private static string ValueText(RadarRampInfo? ramp, double fraction, bool withUnit)
 		{
 			if (ramp is null)

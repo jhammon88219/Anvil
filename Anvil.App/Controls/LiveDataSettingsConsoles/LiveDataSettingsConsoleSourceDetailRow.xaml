@@ -1,19 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- LiveDataSettingsConsoleSourceDetailRow — ONE row of the Source plate's details table (canvas artboard 31, 2026-11-18):
-     a trait (label) and its value for each of the three sources.
+<!-- LiveDataSettingsConsoleSourceDetailRow - ONE row of the Source plate's details table (canvas artboards 31 and 33,
+     2026-11-18): a trait (label) and its value for each of the three sources.
 
-         How fast     │ 15–20 s …          │ Fastest …                        │ Up to each …          ← │ = a separator in the
-       ┌──────────────────────────────────────────────────────────────────────────────────────────────┐   gap BEFORE each source
-       │ Account        None                  Free NWS account · one computer    None                   │ ← hover = the Settings
-       └──────────────────────────────────────────────────────────────────────────────────────────────┘   row hover lift; the label
-         96 label     │  *  IEM            │  *  Weather Wire                 │  *  Polling             brightens, separators hide
-     (canvas artboard 33, 2026-11-18)
+     A 96 label column, then three equal columns (IEM, Weather Wire, Polling), each with a separator in the gap BEFORE it.
+     Hover = the Settings row hover lift; the label brightens and the separators hide.
 
-     ⚠️ The columns MUST match the head row in LiveDataSettingsConsoleSource (96 · * · * · *, ColumnSpacing 12, the -8 bleed +
-     8 padding that lets the lift reach past the text the way a SettingsConsoleRow's does).
+     Important: the columns MUST match the head row in LiveDataSettingsConsoleSource (96, then three star columns,
+     ColumnSpacing 12, the -8 bleed + 8 padding that lets the lift reach past the text the way a SettingsConsoleRow's does).
      Not clickable: picking a source happens ONLY on the Updates from line (user's call, 2026-11-18).
-     ⭐ The two sources NOT picked grey to 45% (PickedIndex ← the plate's SourceIndex, 2026-11-19): the picked column reads
-     at full strength, so the table says "this is what you chose" without another mark. -->
+     Note: the two sources NOT picked grey to 45% (PickedIndex from the plate's SourceIndex, 2026-11-19): the picked column
+     reads at full strength, so the table says "this is what you chose" without another mark. -->
 
 <UserControl x:Class="Anvil.Controls.LiveDataSettingsConsoles.LiveDataSettingsConsoleSourceDetailRow"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"

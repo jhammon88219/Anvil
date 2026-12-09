@@ -8,24 +8,19 @@ namespace Anvil
 	/// <summary>
 	/// What the menu a map site key's CHEVRON opens SAYS and DOES (the native site keys,
 	/// Map/MapOverlays/MapOverlaySiteKeys.cs, open it through <see cref="MainWindow"/>). The menu ITSELF is
-	/// declared in MainWindow.xaml (<c>SiteMenu</c>, shown over the native map) — UI is defined before runtime,
-	/// never built during it — so this class holds no UI: <see cref="Describe"/> reads a site's state into a
+	/// declared in MainWindow.xaml (<c>SiteMenu</c>, shown over the native map): UI is defined before runtime,
+	/// never built during it, so this class holds no UI: <see cref="Describe"/> reads a site's state into a
 	/// <see cref="RadarSiteMenuState"/> for MainWindow to show, and the four actions are what its items do.
 	/// A real WinUI <see cref="MenuFlyout"/>: a menu opens once and doesn't follow the map.
 	/// </summary>
 	/// <remarks>
-	/// <code>
-	///   ╭──────────────────────────────────────────────╮
-	///   │ KTLX · Oklahoma City, OK      Online · NEXRAD │  ← header (disabled item; status words right)
-	///   │ ──────────────────────────────────────────── │
-	///   │ ▶  Load radar                   No recent data │  ← greyed when OFFLINE (reason on the right);
-	///   │ ⧉  Open in Atlas                               │    "Unload radar" when it's the loaded site
-	///   │ ──────────────────────────────────────────── │
-	///   │ ⌂  Set as home                                 │  ← "Clear home site" when it is home
-	///   │ ☆  Add to favorites                            │  ← "Remove from favorites" when starred
-	///   ╰──────────────────────────────────────────────╯
-	/// </code>
-	/// Described fresh per open, so every label reads the row's state at that moment — nothing to keep in sync.
+	/// The menu, top to bottom:
+	/// - a header (a disabled item): the site and place, status words on the right;
+	/// - "Load radar": greyed when OFFLINE (the reason on the right); "Unload radar" when it's the loaded site;
+	/// - "Open in Atlas";
+	/// - "Set as home", or "Clear home site" when it is home;
+	/// - "Add to favorites", or "Remove from favorites" when starred.
+	/// Described fresh per open, so every label reads the row's state at that moment: nothing to keep in sync.
 	/// "Load radar" is the SAME path a key's name click takes (<see cref="RadarViewModel.OnRadarSiteClicked"/>,
 	/// which toggles), so the menu can't load a site any differently than the map does.
 	/// </remarks>

@@ -4,26 +4,26 @@ using Anvil.Models;
 namespace Anvil.Services
 {
 	/// <summary>
-	/// THE plain-language glossary for radar readouts — the words behind the Radar Atlas's "?" hints. One
+	/// THE plain-language glossary for radar readouts - the words behind the Radar Atlas's "?" hints. One
 	/// entry per thing the UI shows, each returning a <see cref="RadarGlossaryCard"/> whose "now" line reads
 	/// the site's actual value back in words.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ ONE PLACE FOR THE WORDS. Anything that explains a radar concept to the user reads from here rather
+	/// Important: ONE PLACE FOR THE WORDS. Anything that explains a radar concept to the user reads from here rather
 	/// than hard-coding a sentence at the call site, so a correction lands everywhere at once (and so a second
-	/// surface — an explain mode, a first-run tour — costs no new prose).
-	/// ⚠️ The freshness sentences are pinned to the REAL thresholds: <see cref="RadarSiteStatus.Staleness"/>
+	/// surface - an explain mode, a first-run tour - costs no new prose).
+	/// Important: The freshness sentences are pinned to the REAL thresholds: <see cref="RadarSiteStatus.Staleness"/>
 	/// decides online/offline, and <see cref="RecentKnee"/> mirrors the bar's amber knee. Retune a threshold
 	/// and these sentences must move with it, or the app will explain a rule it no longer follows.
-	/// ⚠️ No jargon in Definition; the acronym belongs on the Technical line. Every sentence is written for
+	/// Important: No jargon in Definition; the acronym belongs on the Technical line. Every sentence is written for
 	/// someone who has never heard of a VCP.
 	/// </remarks>
 	public static class RadarGlossary
 	{
-		/// <summary>Where the age readout leaves green — the bar's amber knee (RadarControls.AgeBrush).</summary>
+		/// <summary>Where the age readout leaves green - the bar's amber knee (RadarControls.AgeBrush).</summary>
 		public static readonly TimeSpan RecentKnee = TimeSpan.FromMinutes(12);
 
-		// ── Data age ─────────────────────────────────────────────────────────────────────────────
+		// -- Data age -----------------------------------------------------------------------------
 		public static RadarGlossaryCard DataAge(TimeSpan? age) => new(
 			"Data age",
 			"Time since this site finished a volume",
@@ -42,8 +42,8 @@ namespace Anvil.Services
 			return $"{said} old — past the {RadarSiteStatus.Staleness.TotalMinutes:0} minute mark, so this site reads offline until a new volume lands.";
 		}
 
-		// ── Scan pattern ─────────────────────────────────────────────────────────────────────────
-		/// <summary>Takes the formatted mode line ("VCP 35 · clear-air"), since that's all any caller holds.</summary>
+		// -- Scan pattern -------------------------------------------------------------------------
+		/// <summary>Takes the formatted mode line ("VCP 35, clear-air"), since that's all any caller holds.</summary>
 		public static RadarGlossaryCard ScanPattern(string? modeText)
 		{
 			var vcp = VcpNumber(modeText);
@@ -83,8 +83,8 @@ namespace Anvil.Services
 			return $"{card.Technical}\n\n{card.Definition}\n\n{card.Now}{sails}\n\n{card.Context}";
 		}
 
-		// N from the mode line's "{scheme} ×N" part (Level2Format.DescribeMode), matched part-wise so "SAILS ×" never
-		// matches inside "MESO-SAILS ×"; null when the line has no such part.
+		// N from the mode line's "{scheme} xN" part (Level2Format.DescribeMode), matched part-wise so "SAILS x" never
+		// matches inside "MESO-SAILS x"; null when the line has no such part.
 		private static int? RescanCount(string modeText, string scheme)
 		{
 			foreach (var part in modeText.Split(" · "))
@@ -99,7 +99,7 @@ namespace Anvil.Services
 		}
 
 		// The scale sentence is BUILT from VcpCatalog so it can never list a pattern the app doesn't know
-		// (it once said "31, 32, 35" — missing 34, and 32 long retired).
+		// (it once said "31, 32, 35" - missing 34, and 32 long retired).
 		private static string ScanPatternScale(int? vcp)
 		{
 			if (vcp is int n && VcpCatalog.Find(n) is { Network: VcpNetwork.Tdwr })
@@ -145,8 +145,8 @@ namespace Anvil.Services
 			return "An unrecognized pattern, so the app is showing the number the volume reported.";
 		}
 
-		// ── Data uptime (the Atlas's DATA UPTIME section) ─────────────────────────────────────────
-		// ⚠️ The Context sentence states UptimeCalculator's rules — move them together.
+		// -- Data uptime (the Atlas's DATA UPTIME section) -----------------------------------------
+		// Important: The Context sentence states UptimeCalculator's rules - move them together.
 		public static RadarGlossaryCard DataUptime(double? upFraction) => new(
 			"Data uptime",
 			$"Share of the last {RadarUptimeService.HistoryDays} days with this radar's data reaching the public archive",
@@ -160,7 +160,7 @@ namespace Anvil.Services
 			"counted. The NEXRAD program's own goal is 96% availability, measured from maintenance records " +
 			"rather than the archive.");
 
-		// ── Distance ─────────────────────────────────────────────────────────────────────────────
+		// -- Distance -----------------------------------------------------------------------------
 		public static RadarGlossaryCard Distance(double? miles) => new(
 			"Distance",
 			"Straight-line distance from your location marker",
@@ -177,7 +177,7 @@ namespace Anvil.Services
 			return $"{mi:0} miles out — near the edge of useful range; a nearer site would see your area lower.";
 		}
 
-		// ── Antenna position ─────────────────────────────────────────────────────────────────────
+		// -- Antenna position ---------------------------------------------------------------------
 		public static RadarGlossaryCard Coordinates() => new(
 			"Antenna position",
 			"Latitude and longitude of the tower",
@@ -185,7 +185,7 @@ namespace Anvil.Services
 			string.Empty,
 			"N / S of the equator, E / W of Greenwich. Shown as decimal degrees or degrees · minutes · seconds (Settings → General → Units).");
 
-		// ── Site status ──────────────────────────────────────────────────────────────────────────
+		// -- Site status --------------------------------------------------------------------------
 		public static RadarGlossaryCard Status(SiteAvailability availability, bool replayDay) => new(
 			"Site status",
 			"Availability from the last check",
@@ -207,7 +207,7 @@ namespace Anvil.Services
 				: "Not checked yet. The app checks every site shortly after it starts.",
 		};
 
-		// ── Network ──────────────────────────────────────────────────────────────────────────────
+		// -- Network ------------------------------------------------------------------------------
 		public static RadarGlossaryCard Network(RadarSiteClass siteClass) => siteClass switch
 		{
 			RadarSiteClass.Tdwr => new RadarGlossaryCard(
@@ -233,8 +233,8 @@ namespace Anvil.Services
 				"Operated by the NWS, the Air Force and the FAA together."),
 		};
 
-		// ── Site load time (the Atlas's "Your use" strip) ────────────────────────────────────────
-		// ⚠️ The Context sentence states SiteUsageTracker's clock rule — move them together.
+		// -- Site load time (the Atlas's "Your use" strip) ----------------------------------------
+		// Important: The Context sentence states SiteUsageTracker's clock rule - move them together.
 		public static RadarGlossaryCard SiteLoadTime(string siteId, double nowCastSeconds, double pastCastSeconds, int loads) => new(
 			"Site load time",
 			"Total time this site has been your loaded radar",
@@ -248,7 +248,7 @@ namespace Anvil.Services
 			var seconds = nowCast + pastCast;
 			if (seconds < 60) return loads == 0 ? string.Empty : "Under a minute so far.";
 
-			// Which modes it came from — "all in NowCast" beats "0 minutes in PastCast".
+			// Which modes it came from - "all in NowCast" beats "0 minutes in PastCast".
 			var split = pastCast < 60 ? "all in NowCast"
 				: nowCast < 60 ? "all in PastCast"
 				: $"{LoadTimeWords(nowCast)} in NowCast, {LoadTimeWords(pastCast)} in PastCast";
@@ -263,7 +263,7 @@ namespace Anvil.Services
 			? SpokenAge(TimeSpan.FromSeconds(seconds)).ToLowerInvariant()
 			: $"{seconds / 3600:0.#} hour{(Math.Round(seconds / 3600, 1) == 1 ? string.Empty : "s")}";
 
-		// Age in words for a sentence ("4 minutes", "2 hours") — the tile shows the compact form instead.
+		// Age in words for a sentence ("4 minutes", "2 hours") - the tile shows the compact form instead.
 		private static string SpokenAge(TimeSpan span)
 		{
 			if (span.TotalMinutes < 1) return "Less than a minute";
@@ -274,7 +274,7 @@ namespace Anvil.Services
 
 		private static string Plural(double value) => Math.Round(value) == 1 ? string.Empty : "s";
 
-		// "VCP 212 · precip" → 212. Null when the line has no number (archive placeholder, "—", "loading…").
+		// "VCP 212, precip" -> 212. Null when the line has no number (archive placeholder, "-", "loading...").
 		private static int? VcpNumber(string? modeText)
 		{
 			if (string.IsNullOrEmpty(modeText)) return null;

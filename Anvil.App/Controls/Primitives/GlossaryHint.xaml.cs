@@ -6,7 +6,7 @@ namespace Anvil.Controls.Primitives
 {
 	/// <summary>
 	/// The "?" hint button (see the XAML header): one <see cref="RadarGlossaryCard"/> rendered as a rich
-	/// tooltip. No click behaviour — hovering or focusing the button IS the interaction.
+	/// tooltip. No click behaviour - hovering or focusing the button IS the interaction.
 	/// </summary>
 	public sealed partial class GlossaryHint : UserControl
 	{
@@ -26,7 +26,7 @@ namespace Anvil.Controls.Primitives
 			DependencyProperty.Register(nameof(Card), typeof(RadarGlossaryCard), typeof(GlossaryHint),
 				new PropertyMetadata(null));
 
-		// Screen readers get the term, not a bare "?" — the button has no label of its own.
+		// Screen readers get the term, not a bare "?" - the button has no label of its own.
 		public string HintName(RadarGlossaryCard? card) =>
 			card is null ? "What is this?" : $"What is this? {card.Term}";
 

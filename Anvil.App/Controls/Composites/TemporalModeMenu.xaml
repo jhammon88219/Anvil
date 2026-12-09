@@ -1,21 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TemporalModeMenu — the BODY of the top bar's Temporal Mode menu (MainWindow.xaml, a windowed Flyout). The user's
+<!-- TemporalModeMenu - the BODY of the top bar's Temporal Mode menu (MainWindow.xaml, a windowed Flyout). The user's
      call, 2026-11-11 (mock-up 6A, one line per mode): each row is TWO click targets, 16 px apart, that light up apart.
 
-       ┌───────────────────────────────────────────┐
-       │ ✓ NowCast             │ 👁  Pane   Ctrl+2 │   LEFT  = the MODE: on/off (MapViewModel.ToggleTemporalMode)
-       │ ✓ ForeCast            │ ◡  Pane   Ctrl+3 │   RIGHT = its PANE: open eye shown / shut eye hidden
-       │ ───────────────────────────────────────── │           (MapViewModel.TogglePane — the SAME value View's pane
-       │   PastCast  (dimmed)  │ ◡  Pane   Ctrl+1 │            items tick, so either one updates the other)
-       │   Turns NowCast and ForeCast off          │   the greyed hint: what a click on the dimmed side turns off
-       └───────────────────────────────────────────┘
-     The rule: Now + Fore together, Past ALONE. The side that's OFF dims (45%) while the other runs — it warns, never
-     blocks — and LIFTS to full strength under the pointer / keyboard focus so it reads as clickable.
+     Rows: NowCast, ForeCast, a rule, PastCast, then a greyed hint saying what a click on the dimmed side turns off.
+     - LEFT target = the MODE: on/off with a check (MapViewModel.ToggleTemporalMode).
+     - RIGHT target = its PANE: open eye shown, shut eye hidden, plus the shortcut (MapViewModel.TogglePane, the SAME
+       value View's pane items tick, so either one updates the other).
+
+     The rule: Now + Fore together, Past ALONE. The side that's OFF dims (45%) while the other runs (it warns, never
+     blocks) and LIFTS to full strength under the pointer / keyboard focus so it reads as clickable.
      A Pane target is greyed by the SAME gate as View's item (CanPick*Pane: Past needs Past on; Now/Fore need Now OR
-     Fore on, and then turn that mode on). The shortcuts belong to View's items — shown here as a reminder only.
-     ⚠️ Not a MenuFlyout: a menu row is ONE click target, so the rows are Buttons dressed as menu rows (lightweight
-     styling below). Every click raises Acted, and the host closes the flyout — a menu's behaviour.
-     ⚠️ Glyphs: E73E CheckMark, E890 View (open eye), ED1A Hide — ED1A is UNVERIFIED, check it renders.
+     Fore on, and then turn that mode on). The shortcuts belong to View's items, shown here as a reminder only.
+     Important: not a MenuFlyout: a menu row is ONE click target, so the rows are Buttons dressed as menu rows (lightweight
+     styling below). Every click raises Acted, and the host closes the flyout, a menu's behaviour.
+     Important: glyphs: E73E CheckMark, E890 View (open eye), ED1A Hide; ED1A is UNVERIFIED, check it renders.
      Host contract: ViewModel (MapViewModel); handle Acted. -->
 <UserControl x:Class="Anvil.Controls.Composites.TemporalModeMenu"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -51,7 +49,7 @@
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
 
-            <!-- A MODE target: ✓ (only while on) + the mode's name. -->
+            <!-- A MODE target: tick (only while on) + the mode's name. -->
             <Style x:Key="TemporalModeMenuModeButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
                 <Setter Property="Height" Value="32"/>
                 <Setter Property="HorizontalAlignment" Value="Stretch"/>
@@ -75,7 +73,7 @@
     </UserControl.Resources>
 
     <StackPanel Width="300" Spacing="2">
-        <!-- ── NowCast ── -->
+        <!-- - NowCast - -->
         <Grid ColumnSpacing="16">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
@@ -109,7 +107,7 @@
             </Button>
         </Grid>
 
-        <!-- ── ForeCast ── -->
+        <!-- - ForeCast - -->
         <Grid ColumnSpacing="16">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
@@ -147,7 +145,7 @@
         <Rectangle x:Name="TemporalModeMenuRule" Height="1" Margin="-4,2,-4,2"
                    Fill="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
 
-        <!-- ── PastCast ── -->
+        <!-- - PastCast - -->
         <Grid ColumnSpacing="16">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>

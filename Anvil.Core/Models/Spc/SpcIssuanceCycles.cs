@@ -6,15 +6,15 @@ namespace Anvil.Models
 {
 	/// <summary>
 	/// SPC's convective-outlook ISSUANCE CYCLES as IEM's archive names them (the <c>cycle</c> query value, a UTC
-	/// hour), and when each one is issued — the ONE table both outlook sections' Cycle pickers read (PastCast's
+	/// hour), and when each one is issued - the ONE table both outlook sections' Cycle pickers read (PastCast's
 	/// historical outlook and ForeCast's live one).
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ MEASURED against IEM's <c>spc_outlook.geojson</c>, not taken from SPC's schedule page (2026-09-30):
-	/// Day 1 = 06 · 13 · 16 (the 1630Z) · 20 · 01; Day 2 = 07 · 17; Day 3 = 08 · 20. Days 4-8 have one daily
-	/// issuance and no cycle choice. The Day 2 overnight cycle is 07, NOT 06 — the old PastCast list asked for 06,
+	/// Important: MEASURED against IEM's <c>spc_outlook.geojson</c>, not taken from SPC's schedule page (2026-09-30):
+	/// Day 1 = 06, 13, 16 (the 1630Z), 20, 01; Day 2 = 07, 17; Day 3 = 08, 20. Days 4-8 have one daily
+	/// issuance and no cycle choice. The Day 2 overnight cycle is 07, NOT 06 - the old PastCast list asked for 06,
 	/// which IEM never has, so that option could never draw.
-	/// ⚠️ <c>valid</c> IS THE DAY THE OUTLOOK IS FOR (its 12Z→12Z convective day), not the day it was issued:
+	/// Important: <c>valid</c> IS THE DAY THE OUTLOOK IS FOR (its 12Z->12Z convective day), not the day it was issued:
 	/// today's Day 2 is <c>valid=tomorrow</c>. <see cref="IssuedAtUtc"/> is relative to that valid day, so a Day 1
 	/// 06Z is issued ON the valid day (before its 12Z start) and a Day 2 17Z the day BEFORE it.
 	/// </remarks>
@@ -47,7 +47,7 @@ namespace Anvil.Models
 		/// <summary>The picker's name for a cycle: "06Z", "1630Z" (IEM's 16 is SPC's 1630Z update), "20Z".</summary>
 		public static string Label(int cycle) => cycle == 16 ? "1630Z" : $"{cycle:D2}Z";
 
-		/// <summary>The SPC convective day (12Z→12Z) containing <paramref name="utc"/> — IEM's <c>valid</c> for its Day 1.</summary>
+		/// <summary>The SPC convective day (12Z->12Z) containing <paramref name="utc"/> - IEM's <c>valid</c> for its Day 1.</summary>
 		public static DateOnly ConvectiveDay(DateTimeOffset utc)
 		{
 			var d = utc.UtcDateTime;

@@ -9,7 +9,7 @@ namespace Anvil.Services
 {
 	/// <summary>
 	/// Splits SPC's convective outlook discussion (the &lt;pre&gt; text, Day 1-3 and 4-8, 2004 to now) into an
-	/// <see cref="OutlookDiscussion"/>. Pure: text in, parts out — no I/O.
+	/// <see cref="OutlookDiscussion"/>. Pure: text in, parts out - no I/O.
 	/// </summary>
 	/// <remarks>
 	/// The rules come from a line-by-line study of 26 real issuances (2026-10-02; every cycle, quiet days to High
@@ -21,12 +21,12 @@ namespace Anvil.Services
 	/// emphasis line), split only where a line ending "..." is followed by one starting "..." (Day 4-8's
 	/// "...DISCUSSION..." directly over "...Days 4-6/..."). Otherwise the header ends at the first line ending
 	/// "..." and the rest of the block is body.</item>
-	/// <item>An update's SIGNATURE sits mid-text: what follows ".PREV DISCUSSION... /ISSUED …/" is the earlier
+	/// <item>An update's SIGNATURE sits mid-text: what follows ".PREV DISCUSSION... /ISSUED .../" is the earlier
 	/// issuance, repeated, and it has NO signature of its own.</item>
-	/// <item>The EMPHASIS headline has no fixed wording ("...MAJOR TORNADO OUTBREAK…", "--DANGEROUS…--"). It is a
+	/// <item>The EMPHASIS headline has no fixed wording ("...MAJOR TORNADO OUTBREAK...", "--DANGEROUS...--"). It is a
 	/// header with no body that is either followed straight by another header, or met before any summary or
 	/// non-update section.</item>
-	/// <item>Legacy (2004-era) points paragraphs ("… TO THE RIGHT OF A LINE FROM 25 NNW OMA …") and the NOTICE
+	/// <item>Legacy (2004-era) points paragraphs ("... TO THE RIGHT OF A LINE FROM 25 NNW OMA ...") and the NOTICE
 	/// about them are dropped; so are the link line and the wire-routing header.</item>
 	/// </list>
 	/// </remarks>
@@ -36,14 +36,14 @@ namespace Anvil.Services
 
 		private static readonly Regex ProductIdRx = new(@"^SPC AC (\d{6})$", Ci);
 		private static readonly Regex WireRx = new(@"^(ZCZC\b.*|[A-Z]{4}\d{2} [A-Z]{4} \d{6})$", Ci);
-		// ⚠️ The title can carry an AMENDMENT or CORRECTION after it ("DAY 1 CONVECTIVE OUTLOOK AMEND 1", 2011-05-24
-		// 2040Z). A bare-title-only rule misfiled the whole heading into the body — so anything after "OUTLOOK" is kept.
+		// Important: The title can carry an AMENDMENT or CORRECTION after it ("DAY 1 CONVECTIVE OUTLOOK AMEND 1", 2011-05-24
+		// 2040Z). A bare-title-only rule misfiled the whole heading into the body - so anything after "OUTLOOK" is kept.
 		private static readonly Regex TitleRx = new(@"^DAY (\d(?:-\d)?) CONVECTIVE OUTLOOK\b[\s.]*(.*)$", Ci);
 		private static readonly Regex IssuerRx = new(@"^NWS STORM PREDICTION CENTER\b", Ci);
 		private static readonly Regex IssuedRx = new(@"^(\d{1,2}?)(\d{2}) (AM|PM) ([A-Z]{3}) ([A-Z]{3}) ([A-Z]{3}) (\d{1,2}) (\d{4})$", Ci);
 		private static readonly Regex ValidRx = new(@"^VALID (\d{2})(\d{2})(\d{2})Z - (\d{2})(\d{2})(\d{2})Z$", Ci);
 
-		// "A" or "AN": SPC writes "THERE IS AN ENHANCED RISK" (Day 2, 2026-10-20) — "A" alone filed it as an ALERT, no cards.
+		// "A" or "AN": SPC writes "THERE IS AN ENHANCED RISK" (Day 2, 2026-10-20) - "A" alone filed it as an ALERT, no cards.
 		private static readonly Regex HeadlineRx = new(
 			@"^THERE IS AN? (HIGH|MDT|MODERATE|ENH|ENHANCED|SLGT|SLIGHT|MRGL|MARGINAL) RISK OF (?:SEVERE THUNDERSTORMS|SVR TSTMS)\s*(.*)$", Ci);
 		private static readonly Regex NoSevereRx = new(@"^NO SEVERE THUNDERSTORM AREAS FORECAST$", Ci);
@@ -70,12 +70,12 @@ namespace Anvil.Services
 			raw ??= string.Empty;
 			var blocks = Blocks(raw);
 
-			// ── The heading blocks: ID, title, issued, valid (+ Day 4-8's wire routing) ──
+			// -- The heading blocks: ID, title, issued, valid (+ Day 4-8's wire routing) --
 			string title = "Convective Outlook";
 			string? productId = null, validRaw = null, amendment = null;
 			SpcClock? clock = null;
-			// ⚠️ The heading is every block up to and INCLUDING the one holding the VALID line (always within the
-			// first few) — so a heading line no rule knows can't push the rest of the heading into the body. Only
+			// Important: The heading is every block up to and INCLUDING the one holding the VALID line (always within the
+			// first few) - so a heading line no rule knows can't push the rest of the heading into the body. Only
 			// without a VALID line does it fall back to "leading blocks of known heading lines".
 			var validBlock = blocks.Take(6).ToList().FindIndex(b => b.Any(l => ValidRx.IsMatch(l)));
 			var bi = 0;
@@ -96,7 +96,7 @@ namespace Anvil.Services
 				}
 			}
 
-			// ── The body ──
+			// -- The body --
 			var headlines = new List<OutlookHeadline>();
 			string? alert = null, forecaster = null, previousIssued = null, previousIssuedTime = null, next = null;
 			var summary = new List<string>();
@@ -146,7 +146,7 @@ namespace Anvil.Services
 				if ((m = UpdateRx.Match(text)).Success) { target = Open(OutlookSectionKind.Update, $"{m.Groups[1].Value}Z update"); return; }
 				if (upper == "DISCUSSION")
 				{
-					// Day 4-8's group header directly over a "...Days…" header is a wrapper, not a section.
+					// Day 4-8's group header directly over a "...Days..." header is a wrapper, not a section.
 					target = !hasBody && nextIsHeader ? null : Open(OutlookSectionKind.Discussion, "Discussion");
 					return;
 				}
@@ -156,7 +156,7 @@ namespace Anvil.Services
 				var beforeContent = !summarySeen && Current().All(s => s.Kind == OutlookSectionKind.Update);
 				if (!hasBody && (nextIsHeader || beforeContent))
 				{
-					// The emphasis headline. ⚠️ `target` is left alone: in 2011's 20Z the update's text
+					// The emphasis headline. Important: `target` is left alone: in 2011's 20Z the update's text
 					// continues straight after it, with no header of its own.
 					if (inPrevious) Open(OutlookSectionKind.Alert, text);
 					else alert = alert is null ? text : $"{alert} {text}";
@@ -251,7 +251,7 @@ namespace Anvil.Services
 					if (body.Count == 0) continue;
 				}
 				// Headerless text with nowhere to go. On an AMENDED issuance, the first such text before any section is
-				// the amendment's own note ("AMENDED FOR INCREASED TORNADO PROBS…"), so it is that update's section.
+				// the amendment's own note ("AMENDED FOR INCREASED TORNADO PROBS..."), so it is that update's section.
 				target ??= amendment is not null && !inPrevious && sections.Count == 0
 					? Open(OutlookSectionKind.Update, amendment)
 					: Open(OutlookSectionKind.Discussion, string.Empty);
@@ -267,7 +267,7 @@ namespace Anvil.Services
 				next, raw);
 		}
 
-		// ── Pieces ──
+		// -- Pieces --
 
 		private static List<List<string>> Blocks(string raw)
 		{
@@ -304,8 +304,8 @@ namespace Anvil.Services
 			|| SignatureRx.IsMatch(line) || PrevRx.IsMatch(line)
 			|| line.StartsWith("CLICK TO GET", StringComparison.OrdinalIgnoreCase) || NoteRx.IsMatch(line);
 
-		// A block's lines → paragraphs. In a block that OPENS as a list ("1/ …", "- …"), every item starts a
-		// paragraph of its own. ⚠️ Only then: a wrapped line can begin "2312. " (a time) mid-paragraph.
+		// A block's lines -> paragraphs. In a block that OPENS as a list ("1/ ...", "- ..."), every item starts a
+		// paragraph of its own. Important: Only then: a wrapped line can begin "2312. " (a time) mid-paragraph.
 		private static IEnumerable<string> Paragraphs(List<string> lines)
 		{
 			var isList = ListItemRx.IsMatch(lines[0]);
@@ -322,7 +322,7 @@ namespace Anvil.Services
 			if (current.Count > 0) yield return Join(current);
 		}
 
-		// Wrapped lines → one line. A line ending in "..." joins with NO space: SPC uses "..." as a separator
+		// Wrapped lines -> one line. A line ending in "..." joins with NO space: SPC uses "..." as a separator
 		// ("NEB...NERN KS"), and a wrap right after one would otherwise read "NEB... NERN".
 		private static string Join(IEnumerable<string> lines)
 		{
@@ -337,8 +337,8 @@ namespace Anvil.Services
 
 		private static string Clean(string s) => Spaces.Replace(s, " ").Trim();
 
-		// What follows "CONVECTIVE OUTLOOK" on the title line: "AMEND 1" → "Amendment 1", "CORRECTED" → "Correction";
-		// anything else is kept as SPC wrote it; nothing → null.
+		// What follows "CONVECTIVE OUTLOOK" on the title line: "AMEND 1" -> "Amendment 1", "CORRECTED" -> "Correction";
+		// anything else is kept as SPC wrote it; nothing -> null.
 		internal static string? Amendment(string suffix)
 		{
 			var s = Clean(suffix.Trim('.', ' '));
@@ -358,7 +358,7 @@ namespace Anvil.Services
 			_ => ("MRGL", "MARGINAL RISK"),
 		};
 
-		// ── Times: Zulu first, then AM/PM in SPC's own zone ──
+		// -- Times: Zulu first, then AM/PM in SPC's own zone --
 
 		private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
@@ -370,17 +370,17 @@ namespace Anvil.Services
 		};
 
 		/// <summary>
-		/// One issued line ("0258 PM CDT Fri Mar 14 2025") as an instant in SPC's zone. ⚠️ Every converted time in
+		/// One issued line ("0258 PM CDT Fri Mar 14 2025") as an instant in SPC's zone. Important: Every converted time in
 		/// a discussion uses the ISSUED line's zone, so the window's AM/PM times agree with SPC's own text.
 		/// </summary>
 		internal sealed record SpcClock(DateTime Local, string Zone, int OffsetHours)
 		{
 			public DateTime Utc => Local.AddHours(-OffsetHours);
 
-			/// <summary>"1958Z · 2:58 PM CDT Fri Mar 14, 2025".</summary>
+			/// <summary>"1958Z, 2:58 PM CDT Fri Mar 14, 2025".</summary>
 			public string Both => $"{Utc.ToString("HHmm", Inv)}Z · {Local.ToString("h:mm tt", Inv)} {Zone} {Local.ToString("ddd MMM d, yyyy", Inv)}";
 
-			/// <summary>"1630Z · 11:30 AM CDT".</summary>
+			/// <summary>"1630Z, 11:30 AM CDT".</summary>
 			public string BothTimeOnly => $"{Utc.ToString("HHmm", Inv)}Z · {Local.ToString("h:mm tt", Inv)} {Zone}";
 
 			/// <summary>A UTC instant as "3:00 PM CDT" in this zone.</summary>
@@ -405,7 +405,7 @@ namespace Anvil.Services
 		// SPC's Zulu label: "20Z" on the hour, "1630Z" otherwise.
 		private static string Zulu(int hh, int mm) => mm == 0 ? $"{hh:00}Z" : $"{hh:00}{mm:00}Z";
 
-		// The NOTE's "0100Z" → "01Z (8:00 PM CDT)". A time of day only — the note names no date.
+		// The NOTE's "0100Z" -> "01Z (8:00 PM CDT)". A time of day only - the note names no date.
 		internal static string FormatZuluOfDay(string token, SpcClock? clock)
 		{
 			var m = Regex.Match(token, @"^(\d{2})(\d{2})Z$", RegexOptions.IgnoreCase);
@@ -416,10 +416,10 @@ namespace Anvil.Services
 			return clock is null ? zulu : $"{zulu} ({clock.LocalTimeOf(new DateTime(2000, 1, 1, hh, mm, 0))})";
 		}
 
-		// "Valid 142000Z - 151200Z" → "20Z (3:00 PM CDT) Fri Mar 14 → 12Z (7:00 AM CDT) Sat Mar 15". The date shown is
+		// "Valid 142000Z - 151200Z" -> "20Z (3:00 PM CDT) Fri Mar 14 -> 12Z (7:00 AM CDT) Sat Mar 15". The date shown is
 		// the UTC one; when the AM/PM time falls on the day before, its weekday rides inside the brackets
 		// ("01Z (8:00 PM CDT Fri) Sat Mar 15"). The line carries only day-of-month, so each day is the first date from
-		// issued−2 to issued+8 (UTC) with that number; without an issued line the days stay bare numbers.
+		// issued-2 to issued+8 (UTC) with that number; without an issued line the days stay bare numbers.
 		internal static string? FormatValid(string? line, SpcClock? clock)
 		{
 			if (line is null) return null;

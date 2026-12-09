@@ -4,7 +4,7 @@ using Anvil.ViewModels;
 
 namespace Anvil.Controls.TemporalPanes.TemporalPaneHeaderReadouts
 {
-	/// <summary>The ForeCast header's Readout — highest risk over the refresh countdown (see the XAML header).</summary>
+	/// <summary>The ForeCast header's Readout - highest risk over the refresh countdown (see the XAML header).</summary>
 	public sealed partial class TemporalPaneHeaderForeCastReadout : UserControl
 	{
 		public TemporalPaneHeaderForeCastReadout()

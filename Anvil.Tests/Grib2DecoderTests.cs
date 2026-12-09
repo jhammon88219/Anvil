@@ -10,7 +10,7 @@ namespace Anvil.Tests
 {
 	/// <summary>
 	/// Pins <see cref="Grib2Decoder"/> + <see cref="LambertConformalGrid"/> against a REAL HRRR message (composite
-	/// reflectivity, 15Z run 2026-10-21, f01 — 5.3 complex packing + 2nd-order spatial differencing), and the paths
+	/// reflectivity, 15Z run 2026-10-21, f01 - 5.3 complex packing + 2nd-order spatial differencing), and the paths
 	/// the real file doesn't take (simple packing, a bitmap) against a hand-built message.
 	/// </summary>
 	/// <remarks>
@@ -78,12 +78,12 @@ namespace Anvil.Tests
 		private static readonly (int, int) PinnedMaxCell = (941, 132);
 		private const int PinnedAtLeast40 = 2483;
 
-		// ── simple packing + bitmap, hand-built ─────────────────────────────────────────────────────────────
+		// -- simple packing + bitmap, hand-built -------------------------------------------------------------
 
 		[Fact]
 		public void Simple_packing_with_a_bitmap_scatters_and_scales()
 		{
-			// 3 × 2 grid, point 4 missing; five packed 8-bit values 0,10,20,30,40 with R = 5, E = 1 (×2), D = 1 (÷10).
+			// 3 x 2 grid, point 4 missing; five packed 8-bit values 0,10,20,30,40 with R = 5, E = 1 (x2), D = 1 (/10).
 			var f = Grib2Decoder.Decode(BuildSimple(new byte[] { 0, 10, 20, 30, 40 }, bitmap: 0b1110_1100));
 			Assert.Equal(new[] { 0.5f, 2.5f, 4.5f, float.NaN, 6.5f, 8.5f }, f.Values);
 			Assert.Equal(new DateTimeOffset(2026, 5, 20, 18, 0, 0, TimeSpan.Zero) + TimeSpan.FromMinutes(45), f.ValidUtc);

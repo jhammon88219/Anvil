@@ -1,29 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- StorageManagerSettingsConsoleDataTableRow — ONE kind of data in Settings → Storage's table (declared ×5 in
+<!-- StorageManagerSettingsConsoleDataTableRow - ONE kind of data in Settings, Storage's table (declared x5 in
      StorageManagerSettingsConsoleDataTable, in StorageKind order).
 
-       ──────────────────────────────────────────────────────────────────────────────────────────────── ← hairline (top)
-       ■  Radar volumes        Loops you've loaded    1.8 GB  [  Clear  ]  [📁]  [ 5 GB   ⌄]  [ 5 days ⌄]   5 GB · 5 days
-       ■  Maps                 Offline map files     33.8 GB              [📁]   ─────────    ─────────   (no Clear, no limits)
-       16 NAME (= widest name)  * grey hint (trims)   80 ←R   96          36    104          112           150 DEFAULT, right
-       ■ = 14 × 14 (the usage bar's height) · NAME 16 Medium · hint 12 regular, secondary
-                                                      ↑ Low = normal text · Medium = caution · High = critical (bold)
+     A hairline on top, then: swatch (14 x 14, the usage bar's height), NAME (16 Medium; = widest name), grey hint (12
+     regular, secondary; trims), Size (80, right-aligned), Clear (96), folder (36), Max size (104), Keep for (112),
+     DEFAULT (150, right). Size colour: Low = normal text, Medium = caution, High = critical (bold).
 
-     ⭐ PICKABLE like every Settings row (2026-11-17): HOVER + SELECTED lifts (SettingsRowHoverBrush / …SelectedBrush, bled
+     PICKABLE like every Settings row (2026-11-17): HOVER + SELECTED lifts (SettingsRowHoverBrush / ...SelectedBrush, bled
      8 px past the cells), picked by a click anywhere on the row (its buttons and dropdowns too) or by focus moving in; the
      page's About box then shows the kind: title = its name, text = Services/Settings/SettingsText by AboutKey
-     ("storage.<kind>"), default = its DEFAULT limits. It is an ISettingsPickableRow, not a SettingsConsoleRow — its nine
+     ("storage.<kind>"), default = its DEFAULT limits. It is an ISettingsPickableRow, not a SettingsConsoleRow; its nine
      columns are the table's.
-     ⚠️ THE COLUMNS ARE THE TABLE'S — the same nine columns + ColumnSpacing 10 as the header row in
+     Important: THE COLUMNS ARE THE TABLE'S: the same nine columns + ColumnSpacing 10 as the header row in
      StorageManagerSettingsConsoleDataTable. Change both, or the controls stop lining up down the table.
-     ⚠️ NAME is Auto until the table measures every row's name (NaturalNameWidth) and hands the WIDEST back
-     (SetNameColumnWidth) — so the grey hints all start on one edge. The names never change, so it runs once.
-     ⚠️ Every value with a changing width sits in a FIXED slot (Size 80 right-aligned, tabular digits; the button 96;
-     each dropdown fills its column), so a new size or choice never moves anything.
-     ⚠️ The Size colour is a VisualState (FillStates ← Item.Fill) with {ThemeResource} brushes — never a brush picked in C#.
+     Important: NAME is Auto until the table measures every row's name (NaturalNameWidth) and hands the WIDEST back
+     (SetNameColumnWidth), so the grey hints all start on one edge. The names never change, so it runs once.
+     Important: every value with a changing width sits in a FIXED slot (Size 80 right-aligned, tabular digits; the button
+     96; each dropdown fills its column), so a new size or choice never moves anything.
+     Important: the Size colour is a VisualState (FillStates from Item.Fill) with {ThemeResource} brushes, never a brush
+     picked in C#.
      A kind with no Max size shows a hairline across that column (12 px in each side); usage history's Keep for is
      "Always kept", its text starting where the dropdowns' text does. A dropdown greys only when its item
-     has no setter (IsMaxEditable / IsKeepEditable — none today). Usage history's button asks first (a flyout); the rest clear at once. -->
+     has no setter (IsMaxEditable / IsKeepEditable; none today). Usage history's button asks first (a flyout); the rest
+     clear at once. -->
 <UserControl x:Class="Anvil.Controls.StorageManagers.StorageManagerSettingsConsoleDataTableRow"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -36,7 +35,7 @@
     <Grid x:Name="DataTableRowRoot" Margin="-8,0" Background="Transparent"
           PointerEntered="OnPointerEntered" PointerExited="OnPointerExited" PointerCanceled="OnPointerExited">
         <Grid.Resources>
-            <!-- FOUND: "Find a setting" landed here — SettingsConsoleRow's flash, the SAME timing (change both). -->
+            <!-- FOUND: "Find a setting" landed here - SettingsConsoleRow's flash, the SAME timing (change both). -->
             <Storyboard x:Name="DataTableRowFoundFlash">
                 <DoubleAnimationUsingKeyFrames Storyboard.TargetName="DataTableRowFoundRing" Storyboard.TargetProperty="Opacity">
                     <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="1"/>
@@ -111,7 +110,7 @@
         <Rectangle x:Name="RowRule" Grid.ColumnSpan="9" Height="1" VerticalAlignment="Top"
                    Fill="{ThemeResource CardStrokeColorDefaultBrush}"/>
 
-        <!-- 14 × 14 = the usage bar's height (StorageManagerSettingsConsoleUsageBar's segments) — change both. -->
+        <!-- 14 x 14 = the usage bar's height (StorageManagerSettingsConsoleUsageBar's segments) - change both. -->
         <Rectangle x:Name="KindSwatch" Grid.Column="0" Width="14" Height="14" RadiusX="2" RadiusY="2"
                    HorizontalAlignment="Left" Fill="{x:Bind Swatch, Mode=OneWay}"/>
 
@@ -156,7 +155,7 @@
         </Button>
 
         <!-- Max size -->
-        <!-- ⚠️ VerticalAlignment="Center" on BOTH dropdowns: WinUI's ComboBox style defaults to Top (buttons to Center),
+        <!-- Important: VerticalAlignment="Center" on BOTH dropdowns: WinUI's ComboBox style defaults to Top (buttons to Center),
              so without it the dropdowns sit higher than the Size text and the buttons. -->
         <ComboBox x:Name="MaxSizeComboBox" Grid.Column="6" HorizontalAlignment="Stretch" VerticalAlignment="Center"
                   Visibility="{x:Bind Show(Item.HasMax, x:True), Mode=OneWay}"
@@ -184,7 +183,7 @@
                    HorizontalAlignment="Stretch" Fill="{ThemeResource TextFillColorTertiaryBrush}"
                    Visibility="{x:Bind ShowNoKeep(Item.HasKeep, Item.NoKeepText, x:False), Mode=OneWay}"/>
 
-        <!-- DEFAULT: the limits a first run gets ("5 GB · 5 days"), right-aligned under the card's DEFAULT title. -->
+        <!-- DEFAULT: the limits a first run gets ("5 GB, 5 days"), right-aligned under the card's DEFAULT title. -->
         <TextBlock x:Name="DefaultLimitsText" Grid.Column="8" Style="{StaticResource SettingsConsoleDefaultTextStyle}"
                    Text="{x:Bind Item.DefaultText, Mode=OneWay}"/>
     </Grid>

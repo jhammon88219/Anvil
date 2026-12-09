@@ -6,7 +6,7 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// Retired radar ids (moved/renamed: KLIX → KHDC on 2023-11-27) — hidden live, replayable only for windows
+	/// Retired radar ids (moved/renamed: KLIX -> KHDC on 2023-11-27) - hidden live, replayable only for windows
 	/// that start on or before the last day the id has data. <see cref="RadarSiteEra"/> is the one rule.
 	/// </summary>
 	public class RadarSiteEraTests
@@ -26,7 +26,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void Retired_HiddenLive() => Assert.False(RadarSiteEra.IsInEra(Klix, null));
 
-		// Hurricane Ida's landfall, 2021-08-29 — KLIX's data exists, so it must be pickable.
+		// Hurricane Ida's landfall, 2021-08-29 - KLIX's data exists, so it must be pickable.
 		[Fact]
 		public void Retired_ShownForAnOlderReplay() => Assert.True(RadarSiteEra.IsInEra(Klix, Utc(2021, 8, 29, 16)));
 

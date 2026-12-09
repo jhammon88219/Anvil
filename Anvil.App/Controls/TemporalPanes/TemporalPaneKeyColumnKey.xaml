@@ -1,26 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TemporalPaneKeyColumnKey — ONE LAYER KEY of a minimized temporal pane (TemporalPaneKeyColumn): an ICON ONLY, no text.
+<!-- TemporalPaneKeyColumnKey - ONE LAYER KEY of a minimized temporal pane (TemporalPaneKeyColumn): an ICON ONLY, no text.
 
-      ┌────┐
-      │ ◇  │  32 × 30 — exactly an expander header's frame (SectionHeaderHeight 28 + its 1 px border × 2), so the keys
-      └────┘  stand on the rows' pitch (Spacing 8 in the column)
-        ON      = raised face (SectionHeaderBackground) + accent icon
-        PARTIAL = ON with the icon at 55% — some of the section's types (the header box's [-])
-        OFF     = no face, secondary icon
-        hover   = the header's PointerOver wash; pressed = its Lifted wash
+     32 x 30: exactly an expander header's frame (SectionHeaderHeight 28 + its 1 px border x 2), so the keys stand on
+     the rows' pitch (Spacing 8 in the column).
+     - ON = raised face (SectionHeaderBackground) + accent icon.
+     - PARTIAL = ON with the icon at 55%: some of the section's types (the header box's partial state).
+     - OFF = no face, secondary icon.
+     - hover = the header's PointerOver wash; pressed = its Lifted wash.
 
-     CLICK (or Enter / Space) = the layer's show/hide — the HEADER BOX's own click (TemporalPaneKeyColumnItem.Toggle).
-     RIGHT-CLICK (or Shift+F10 / the Menu key — ContextRequested) = the OPACITY ROW, a windowed flyout to the key's right:
+     CLICK (or Enter / Space) = the layer's show/hide, the HEADER BOX's own click (TemporalPaneKeyColumnItem.Toggle).
+     RIGHT-CLICK (or Shift+F10 / the Menu key; ContextRequested) = the OPACITY ROW, a windowed flyout to the key's
+     right: one 28 px row on the header's columns: name 122, slider, percent 40.
 
-      ┌────┬──────────────────────────────────────────┐
-      │ ◇  │ Radar            ─────────●──────   85%  │  ← one 28 px row, the header's columns: name 122 · slider · % 40
-      └────┴──────────────────────────────────────────┘
-
-     ⚠️ AUTO-HIDE (the user's call, 2026-11-21): the row closes 3 s after it opens, or 3 s after the pointer AND focus
-     leave it; while either is in it, it stays. A click elsewhere still closes it at once (light dismiss).
-     ⚠️ The slider is the header slider's VALUE (Item.Opacity → DragMoveLayerExpander.OpacityValue, two-way to the VM) —
-     never a second copy of the number.
-     ⚠️ Brushes are {ThemeResource} in VISUAL STATES (LayerStates / PointerStates), never resolved in code. -->
+     Important: AUTO-HIDE (the user's call, 2026-11-21): the row closes 3 s after it opens, or 3 s after the pointer AND
+     focus leave it; while either is in it, it stays. A click elsewhere still closes it at once (light dismiss).
+     Important: the slider is the header slider's VALUE (Item.Opacity to DragMoveLayerExpander.OpacityValue, two-way to
+     the VM), never a second copy of the number.
+     Important: brushes are {ThemeResource} in VISUAL STATES (LayerStates / PointerStates), never resolved in code. -->
 <UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPaneKeyColumnKey"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -35,7 +31,7 @@
              PointerCanceled="OnPointerExited" PointerCaptureLost="OnPointerExited">
 
     <UserControl.Resources>
-        <!-- THE OPACITY ROW (right-click). Windowed (ShouldConstrainToRootBounds false), like every flyout over the map —
+        <!-- THE OPACITY ROW (right-click). Windowed (ShouldConstrainToRootBounds false), like every flyout over the map -
              else the owned panel windows paint over it. Opaque raised face, the header's corner and hairline. -->
         <Flyout x:Name="OpacityFlyout" ShouldConstrainToRootBounds="False" Placement="RightEdgeAlignedTop"
                 Opened="OnFlyoutOpened" Closed="OnFlyoutClosed">
@@ -66,7 +62,7 @@
                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
                            Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
 
-                <!-- ⚠️ The header slider's style (Styles.xaml LayerOpacitySliderStyle): 18 px tall, so it centres. -->
+                <!-- Important: The header slider's style (Styles.xaml LayerOpacitySliderStyle): 18 px tall, so it centres. -->
                 <Slider x:Name="OpacityRowSlider" Grid.Column="1" Style="{StaticResource LayerOpacitySliderStyle}"
                         HorizontalAlignment="Stretch" VerticalAlignment="Center"
                         Minimum="0" Maximum="1" StepFrequency="0.05" SmallChange="0.05" LargeChange="0.1"
@@ -121,7 +117,7 @@
         <!-- Hover / press wash OVER the layer face (two groups can't both set one Background). -->
         <Border x:Name="KeyWash" CornerRadius="4" Opacity="0" Background="{ThemeResource SectionHeaderPointerOverBackground}"/>
 
-        <!-- The icon: a stroked path on a 24 × 24 grid, drawn 16 px. Its DATA is the layer's (code-behind sets Path.Data
+        <!-- The icon: a stroked path on a 24 x 24 grid, drawn 16 px. Its DATA is the layer's (code-behind sets Path.Data
              from TemporalPaneKeyColumnItem.IconData); its colour is the state's. -->
         <Viewbox Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center">
             <Path x:Name="KeyIcon" Width="24" Height="24"

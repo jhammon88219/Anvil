@@ -1,19 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- RingsSettingsConsoleRingStyle — ONE range ring's look, on a Primitives/SettingsConsolePlate. Declared THREE times by
-     Composites/RangeRingSettingsTab (Reflectivity reach · Velocity reach · Distance rings) over one RingStyleViewModel each
+<!-- RingsSettingsConsoleRingStyle - ONE range ring's look, on a Primitives/SettingsConsolePlate. Declared THREE times by
+     Composites/RangeRingSettingsTab (Reflectivity reach, Velocity reach, Distance rings) over one RingStyleViewModel each
      (replaced the old RingStyleEditor, 2026-11-16). One control on purpose: three hand-written copies would drift.
 
-       Reflectivity reach  [Restore defaults]                                                      DEFAULT
-       Color       (A)(■)(■)(■)(■)(■)(■)(+)                      The range ruler wears it too        Theme
-       Opacity     ━━━━━━━━━━━━●━━━━━━━━━━━━━━━━━━━  55%                                             55%
-       Thickness   ━━━●━━━━━━━━━━━━━━━━━━━━━━━━━━━━  1.3 px                                       1.3 px
-       Line        [ Solid | Dashed | Dotted | Dash-dot ]                                         Solid
-       96          420 (slider * · value 56)                     hint (one line)              150, right
+     Rows: Color (swatches; the range ruler wears it too), Opacity, Thickness, Line (Solid, Dashed, Dotted, Dash-dot).
+     Columns: label 96, control 420 (slider star + value 56), a one-line hint, DEFAULT 150 right-aligned.
 
-     ⚠️ Every row is a Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText by AboutKey). The Color
-     row's entry is the card's ColorKey (each ring its own hint). A = the theme's color for this ring; + = any color.
-     ⚠️ IsEditable = false greys every row AND Restore defaults (the Distance rings card while that ring is off); the Color
-     row's hint then says what turns it on. Everything applies LIVE to the main map and persists on its own. -->
+     Important: every row is a Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText by AboutKey).
+     The Color row's entry is the card's ColorKey (each ring its own hint). A = the theme's color for this ring; + = any
+     color.
+     Important: IsEditable = false greys every row AND Restore defaults (the Distance rings card while that ring is off);
+     the Color row's hint then says what turns it on. Everything applies LIVE to the main map and persists on its own. -->
 <UserControl x:Class="Anvil.Controls.RingsSettingsConsoles.RingsSettingsConsoleRingStyle"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

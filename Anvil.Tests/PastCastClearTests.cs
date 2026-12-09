@@ -30,7 +30,7 @@ namespace Anvil.Tests
 			radar.PastEventDate = localDate;
 			radar.PastEventTime = start;
 			radar.PastEventDurationIndex = 3; // 2 hours (half-hour steps from 30 min)
-			Assert.True(await radar.LoadSelectedPastEventAsync()); // no site → arms the window
+			Assert.True(await radar.LoadSelectedPastEventAsync()); // no site -> arms the window
 			return radar;
 		}
 

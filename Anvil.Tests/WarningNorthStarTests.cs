@@ -6,15 +6,15 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// The CAP→render transform (<see cref="WarningService.TryTransformCap"/>) and the north-star
-	/// reconciliation (<see cref="WarningsHealthLog.Reconcile"/>) — the pieces that let the app render
+	/// The CAP->render transform (<see cref="WarningService.TryTransformCap"/>) and the north-star
+	/// reconciliation (<see cref="WarningsHealthLog.Reconcile"/>) - the pieces that let the app render
 	/// from the authoritative api.weather.gov feed and continuously check "what NWS has" against "what we
 	/// show". Deterministic, no network.
 	/// </summary>
 	public class WarningNorthStarTests
 	{
 		// A minimal api.weather.gov active-alerts geo+json body: one tornado, one severe, one unrelated
-		// event (flood — must be ignored), and one warning with null geometry (can't render — skipped).
+		// event (flood - must be ignored), and one warning with null geometry (can't render - skipped).
 		private const string CapSample = """
 		{
 		  "type": "FeatureCollection",
@@ -125,7 +125,7 @@ namespace Anvil.Tests
 			var svc = new WarningService();
 			WarningService.TryTransformCap(CapSample, out var features, out _);
 
-			// CAP is authoritative + complete → its own count is the authoritative count.
+			// CAP is authoritative + complete -> its own count is the authoritative count.
 			var count = svc.ApplyFetch(features, features.Count, new DateTimeOffset(2026, 7, 21, 22, 0, 0, TimeSpan.Zero));
 
 			Assert.Equal(2, count);
@@ -168,7 +168,7 @@ namespace Anvil.Tests
 				mergeClassification: "complete(dropped=0)");
 
 			Assert.Equal("OK", h.Verdict);                              // display matches the authoritative source
-			Assert.Equal(new[] { "B", "C" }, h.OnlyPrimary.OrderBy(x => x)); // …but WWA is missing 2 → logged
+			Assert.Equal(new[] { "B", "C" }, h.OnlyPrimary.OrderBy(x => x)); // ...but WWA is missing 2 -> logged
 			Assert.Empty(h.OnlyCrossCheck);
 		}
 

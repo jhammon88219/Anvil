@@ -8,7 +8,7 @@ namespace Anvil.Tests
 {
 	/// <summary>
 	/// The low-level scanners the tilt walk is built on. These are cheap to get subtly wrong and their
-	/// failures surface far away — a bad <c>HasMoment</c> makes a metadata record look like a radial, and
+	/// failures surface far away - a bad <c>HasMoment</c> makes a metadata record look like a radial, and
 	/// the whole cut grouping goes with it.
 	/// </summary>
 	public class ByteScanTests
@@ -37,11 +37,11 @@ namespace Anvil.Tests
 			Assert.True(Level2Format.HasMoment(block, Level2Format.Dref));
 		}
 
-		/// <summary>The gate-count range check is what rejects a coincidental "DREF" inside binary data —
+		/// <summary>The gate-count range check is what rejects a coincidental "DREF" inside binary data -
 		/// without it, non-moment records get mistaken for reflectivity radials.</summary>
 		[Theory]
 		[InlineData(0, 0)]          // zero gates
-		[InlineData(0x7F, 0xFF)]    // 32767 gates — far past the 2000 ceiling
+		[InlineData(0x7F, 0xFF)]    // 32767 gates - far past the 2000 ceiling
 		public void HasMomentRejectsAnImplausibleGateCount(byte hi, byte lo)
 		{
 			var block = new byte[32];
@@ -93,9 +93,9 @@ namespace Anvil.Tests
 		}
 
 		/// <summary>
-		/// Every CURRENTLY DEPLOYED WSR-88D pattern must be recognised. ⚠️ This is not a tautology over a
+		/// Every CURRENTLY DEPLOYED WSR-88D pattern must be recognised. Important: This is not a tautology over a
 		/// constant: an unknown VCP fails the <c>IsKnownVcp</c> gate inside
-		/// <c>TryReadElevationTable</c>, which then returns an EMPTY elevation table — so the tilt picker
+		/// <c>TryReadElevationTable</c>, which then returns an EMPTY elevation table - so the tilt picker
 		/// offers nothing and the readout says "VCP ?". That has now shipped TWICE, for TDWR 80 and again
 		/// for clear-air 34, because the set is a hand-maintained allow-list. This test is what makes a
 		/// third recurrence fail loudly instead of silently emptying a picker on a real site.
@@ -106,7 +106,7 @@ namespace Anvil.Tests
 		[InlineData(212)]   // precip, SZ-2
 		[InlineData(215)]   // precip, general surveillance
 		[InlineData(31)]    // clear air, long pulse
-		[InlineData(34)]    // clear air, SZ-2 — was MISSING, emptied the tilt list on these sites
+		[InlineData(34)]    // clear air, SZ-2 - was MISSING, emptied the tilt list on these sites
 		[InlineData(35)]    // clear air, SZ-2
 		public void EveryDeployedVcpIsRecognised(int vcp)
 		{
@@ -114,19 +114,19 @@ namespace Anvil.Tests
 				+ "will come back empty on any site running it.");
 		}
 
-		// ── Message 5 elevation-table parse, against REAL BYTES ────────────────────────────────────
-		// ⚠️ Each fixture is the 24-byte AR2V header + the single Message 5 record lifted out of a
-		// committed corpus volume. Synthetic bytes would only confirm our own reading of the format —
+		// -- Message 5 elevation-table parse, against REAL BYTES ------------------------------------
+		// Important: Each fixture is the 24-byte AR2V header + the single Message 5 record lifted out of a
+		// committed corpus volume. Synthetic bytes would only confirm our own reading of the format -
 		// the same reasoning that put a real Level III product in Fixtures/. They are ~2.4 KB because
 		// the table walk checks every record's type, so a one-record block is found on the first stride.
 		//
 		// What this pins: the OFFSETS AND STRIDE (pattern_number at body+4, num_elevations at body+6, a
 		// 22-byte header, 46-byte per-cut blocks, angle = raw/8*0.043945) and the collapsing rule that
-		// turns designed cuts into the tilt list the picker shows. ⚠️ Those offsets were verified against
-		// other open-source parsers, NOT a verbatim ICD table — the commissioned research could not
+		// turns designed cuts into the tilt list the picker shows. Important: Those offsets were verified against
+		// other open-source parsers, NOT a verbatim ICD table - the commissioned research could not
 		// extract it. Real bytes with a known answer are the strongest check available here, and a stride
 		// or encoding regression moves these angles immediately.
-		// ⚠️ THREE PATTERNS ON PURPOSE: clear-air 35 (9 tilts), precip 212 (14) and precip 215 (15). One
+		// Important: THREE PATTERNS ON PURPOSE: clear-air 35 (9 tilts), precip 212 (14) and precip 215 (15). One
 		// VCP would not catch a stride bug that happens to land right on a 14-cut table.
 		private static byte[] Fixture(string name) =>
 			File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", name));

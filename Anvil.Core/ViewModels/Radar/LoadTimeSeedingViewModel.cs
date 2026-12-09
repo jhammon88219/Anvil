@@ -9,19 +9,19 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Anvil.ViewModels
 {
 	/// <summary>
-	/// DEV-ONLY automated LOAD-TIME SEEDING RUN (Settings → Dev). Plays every built-in saved event through the real
+	/// DEV-ONLY automated LOAD-TIME SEEDING RUN (Settings -> Dev). Plays every built-in saved event through the real
 	/// PastCast load path at each ticked window length, in up to three passes (<see cref="SeedPass"/>): COLD (that window's
-	/// cached files and the page's decoded frames forgotten first), WARM (straight after, everything cached — a reload in
-	/// the same session) and REVISIT (files kept, decoded frames forgotten — coming back to an event another day), so the
+	/// cached files and the page's decoded frames forgotten first), WARM (straight after, everything cached - a reload in
+	/// the same session) and REVISIT (files kept, decoded frames forgotten - coming back to an event another day), so the
 	/// load-time log (<see cref="LoopLoadLog"/>, Debug-only) fills with comparable sets. You watch it run; it waits for
 	/// each loop to finish, presses "View event" itself, pauses, and moves on.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ Order per event: windows SHORTEST first, each cold → warm → revisit — a longer window's cold pass forgets the
+	/// Important: Order per event: windows SHORTEST first, each cold -> warm -> revisit - a longer window's cold pass forgets the
 	/// shorter one's files too, so every cold pass really is cold. The window starts at the event's default leg start.
-	/// ⚠️ The speed cap (<see cref="DevBandwidthLimit"/>) is process-wide and stays on after the run until set back to 0.
-	/// ⚠️ Same Debug-only lifetime as SiteSweepViewModel: MainWindow builds it under #if DEBUG; the Dev tab is its only door.
-	/// Threading: driven from the UI thread, never ConfigureAwait(false) — it writes the pickers and the site.
+	/// Important: The speed cap (<see cref="DevBandwidthLimit"/>) is process-wide and stays on after the run until set back to 0.
+	/// Important: Same Debug-only lifetime as SiteSweepViewModel: MainWindow builds it under #if DEBUG; the Dev tab is its only door.
+	/// Threading: driven from the UI thread, never ConfigureAwait(false) - it writes the pickers and the site.
 	/// </remarks>
 	public sealed class LoadTimeSeedingViewModel : ObservableObject
 	{
@@ -47,7 +47,7 @@ namespace Anvil.ViewModels
 			Windows = WindowChoices.Select(m => new SeedWindowOption(m, m is 60 or 120 or 180, OnChoiceChanged)).ToList();
 		}
 
-		// ── Parameters ──
+		// -- Parameters --
 
 		/// <summary>One box per window length (default 1, 2 and 3 hours).</summary>
 		public IReadOnlyList<SeedWindowOption> Windows { get; }
@@ -75,7 +75,7 @@ namespace Anvil.ViewModels
 		/// <summary>Give up on one load after this long and move on (it's logged as abandoned).</summary>
 		public int TimeoutMinutes { get => _timeoutMinutes; set => SetProperty(ref _timeoutMinutes, Math.Clamp(value, 1, 240)); }
 
-		// ── State ──
+		// -- State --
 
 		private bool _isRunning;
 		public bool IsRunning { get => _isRunning; private set { if (SetProperty(ref _isRunning, value)) OnPropertyChanged(nameof(IsIdle)); } }
@@ -84,7 +84,7 @@ namespace Anvil.ViewModels
 		private string _status = "Turn on PastCast, pick the options, then Start.";
 		public string StatusText { get => _status; private set => SetProperty(ref _status, value); }
 
-		/// <summary>"28 events × 3 windows × 2 passes = 168 loads".</summary>
+		/// <summary>"28 events x 3 windows x 2 passes = 168 loads".</summary>
 		public string PlanText
 		{
 			get
@@ -108,8 +108,8 @@ namespace Anvil.ViewModels
 			return passes;
 		}
 
-		// ⚠️ "perf-" built-ins are fixed workloads for perf_compare runs (playback, not loading) and repeat a window a
-		// seeding pass already loads — seeding them would add a load and change every seeding run's numbers.
+		// Important: "perf-" built-ins are fixed workloads for perf_compare runs (playback, not loading) and repeat a window a
+		// seeding pass already loads - seeding them would add a load and change every seeding run's numbers.
 		private List<SavedEvent> Events() => _library.GetEvents()
 			.Where(e => e.IsBuiltIn && !e.Id.StartsWith("perf-", StringComparison.Ordinal) && e.Kind switch
 			{
@@ -120,7 +120,7 @@ namespace Anvil.ViewModels
 			})
 			.ToList();
 
-		// ── The run ──
+		// -- The run --
 
 		public void Stop()
 		{
@@ -161,7 +161,7 @@ namespace Anvil.ViewModels
 					if (option?.Site is null)
 					{
 						done += windows.Count * passes.Count;
-						continue; // a window-only event, or a site not in the list — nothing to time
+						continue; // a window-only event, or a site not in the list - nothing to time
 					}
 					foreach (var minutes in windows)
 					{
@@ -201,7 +201,7 @@ namespace Anvil.ViewModels
 			}
 
 			_radar.ApplyReplayWindow(start, minutes);
-			// After the window write (it drops the saved-event pick, which clears these) — the gate's title and the log.
+			// After the window write (it drops the saved-event pick, which clears these) - the gate's title and the log.
 			_radar.LoopGate.EventName = $"{UnitFormat.DateFull(start)} {ev.Name}";
 			_radar.LoopGate.EventId = ev.Id;
 			_radar.LoopGate.EventKind = ev.Kind;
@@ -209,7 +209,7 @@ namespace Anvil.ViewModels
 
 			StatusText = $"{label} · loading…";
 			var clock = System.Diagnostics.Stopwatch.StartNew();
-			// ⚠️ The same site + a clean window would return at once without loading (the warm pass), so a site that's
+			// Important: The same site + a clean window would return at once without loading (the warm pass), so a site that's
 			// already selected goes straight to the Load path.
 			var load = ReferenceEquals(_radar.SelectedRadarOption, option)
 				? _radar.LoadSelectedPastEventAsync()
@@ -239,7 +239,7 @@ namespace Anvil.ViewModels
 		private static string Hours(int minutes) => minutes < 60 ? $"{minutes} min" : $"{minutes / 60} hr";
 	}
 
-	/// <summary>A seeding pass — what is already on hand when the load starts.</summary>
+	/// <summary>A seeding pass - what is already on hand when the load starts.</summary>
 	public enum SeedPass
 	{
 		/// <summary>Nothing: the window's files and the page's decoded frames are forgotten first.</summary>

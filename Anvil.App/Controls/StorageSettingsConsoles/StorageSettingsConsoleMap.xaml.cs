@@ -5,8 +5,8 @@ using Anvil.ViewModels;
 namespace Anvil.Controls.StorageSettingsConsoles
 {
 	/// <summary>
-	/// Settings → Storage's Which map to use section (see the XAML header): Online map | Offline map. Set up… opens the key
-	/// dialog, Map files… the files dialog (which also downloads).
+	/// Settings -> Storage's Which map to use section (see the XAML header): Online map | Offline map. Set up... opens the key
+	/// dialog, Map files... the files dialog (which also downloads).
 	/// </summary>
 	public sealed partial class StorageSettingsConsoleMap : UserControl
 	{
@@ -27,7 +27,7 @@ namespace Anvil.Controls.StorageSettingsConsoles
 
 		private void OnUseOfflineClick(object sender, RoutedEventArgs e) { if (ViewModel is { IsOfflineInUse: false } vm) vm.UseOffline(); }
 
-		// No key saved yet: picking Online is the same as Set up… (the radio snaps back unless the dialog switches).
+		// No key saved yet: picking Online is the same as Set up... (the radio snaps back unless the dialog switches).
 		private async void OnUseOnlineClick(object sender, RoutedEventArgs e)
 		{
 			if (ViewModel is not { } vm || vm.IsOnlineInUse) return;

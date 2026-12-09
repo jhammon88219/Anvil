@@ -6,12 +6,12 @@ namespace Anvil.Services
 {
 	/// <summary>
 	/// A live PUSH source of NWS text products (IEM's iembot feed, NOAA Weather Wire). <see cref="LiveFeedHub"/> runs
-	/// ONE at a time and owns everything after a product arrives — dedupe, routing, the feeds' schedules.
+	/// ONE at a time and owns everything after a product arrives - dedupe, routing, the feeds' schedules.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ A SOURCE NEVER GIVES UP: <see cref="RunAsync"/> reconnects (with its own back-off) until cancelled, and reports
+	/// Important: A SOURCE NEVER GIVES UP: <see cref="RunAsync"/> reconnects (with its own back-off) until cancelled, and reports
 	/// every change through the sink. It never touches UI and is <c>ConfigureAwait(false)</c> throughout.
-	/// ⭐ A fourth source = one more implementation + a <c>LiveSources</c> token + a case in the hub's factory.
+	/// Note: A fourth source = one more implementation + a <c>LiveSources</c> token + a case in the hub's factory.
 	/// </remarks>
 	public interface ILiveProductSource
 	{

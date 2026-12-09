@@ -5,10 +5,10 @@ using System.Text.RegularExpressions;
 namespace Anvil.Models
 {
 	/// <summary>
-	/// A P-VTEC string's event identity and end time: "/O.CON.KOUN.TO.W.0012.000000T0000Z-261021T1830Z/" →
+	/// A P-VTEC string's event identity and end time: "/O.CON.KOUN.TO.W.0012.000000T0000Z-261021T1830Z/" ->
 	/// Key "OUN.TO.W.12", Ends 2026-10-21 18:30Z. The KEY is how the Warnings day list joins CAP (live) to IEM
-	/// (the day so far) — IEM names an event by 3-letter office + phenomena + significance + event id, so this
-	/// drops the office's leading K/P/T and the ETN's zero padding. ⚠️ The begin time is NOT read: a follow-up
+	/// (the day so far) - IEM names an event by 3-letter office + phenomena + significance + event id, so this
+	/// drops the office's leading K/P/T and the ETN's zero padding. Important: The begin time is NOT read: a follow-up
 	/// statement for an event already in effect carries 000000T0000Z there.
 	/// </summary>
 	public sealed record Vtec(string Key, DateTimeOffset? Ends)

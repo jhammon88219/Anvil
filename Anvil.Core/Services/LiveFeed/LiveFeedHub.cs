@@ -12,7 +12,7 @@ namespace Anvil.Services
 	/// <summary>How the chosen live source stands.</summary>
 	public enum LiveLinkState
 	{
-		/// <summary>Polling only was chosen — no source runs.</summary>
+		/// <summary>Polling only was chosen - no source runs.</summary>
 		Off,
 		/// <summary>Starting up, or switched to a new source and not yet receiving.</summary>
 		Connecting,
@@ -24,7 +24,7 @@ namespace Anvil.Services
 		NeedsAccount,
 	}
 
-	/// <summary>What the hub knows right now, for the activity expander's source line and Settings → Live Data.</summary>
+	/// <summary>What the hub knows right now, for the activity expander's source line and Settings -> Live Data.</summary>
 	/// <param name="Since">Connected since (Connected) or lost at (Down).</param>
 	/// <param name="LastProduct">The newest product that woke a feed this session.</param>
 	/// <param name="Missed">Products the source's own numbering says it skipped this session (NWWS-OI only).</param>
@@ -32,16 +32,16 @@ namespace Anvil.Services
 		LiveProduct? LastProduct, int Missed);
 
 	/// <summary>
-	/// THE live-update hub: runs the ONE source chosen in Settings → Live Data, de-duplicates and routes its products, and
+	/// THE live-update hub: runs the ONE source chosen in Settings -> Live Data, de-duplicates and routes its products, and
 	/// owns every NowCast feed's schedule (<see cref="Channel"/>). The feed VMs only ask it how long to wait.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ THE POLICY (the user's, 2026-10-19 — details in <see cref="LiveFeedChannel"/>): while the source is CONNECTED a
+	/// Important: THE POLICY (the user's, 2026-10-19 - details in <see cref="LiveFeedChannel"/>): while the source is CONNECTED a
 	/// pushed feed fetches only when a product wakes it (+ re-checks + a 10-min safety); leaving Connected (a drop, a
 	/// source switch, Polling only) wakes every pushed feed for a catch-up fetch, and they poll on the user's intervals
 	/// until it's back; coming back from Down wakes them again (what was missed); an NWWS-OI numbering gap does too.
-	/// ⚠️ A STALE RUN IS IGNORED: each <see cref="Restart"/> bumps a generation and a source's late reports carry the old one.
-	/// ⚠️ Any thread; <see cref="Changed"/> is raised on whichever thread the change came from (the VM posts it over).
+	/// Important: A STALE RUN IS IGNORED: each <see cref="Restart"/> bumps a generation and a source's late reports carry the old one.
+	/// Important: Any thread; <see cref="Changed"/> is raised on whichever thread the change came from (the VM posts it over).
 	/// </remarks>
 	public sealed class LiveFeedHub
 	{
@@ -100,14 +100,14 @@ namespace Anvil.Services
 
 		public LiveLinkState State { get { using (_gate.Hold()) { return _snapshot.State; } } }
 
-		/// <summary>The schedule of one feed — handed to its VM once, at construction.</summary>
+		/// <summary>The schedule of one feed - handed to its VM once, at construction.</summary>
 		public LiveFeedChannel Channel(LiveFeedKind kind) => _channels[kind];
 
 		/// <summary>Starts the chosen source. Called once at launch, BEFORE the feeds' loops start (so their first
 		/// cycle can already find the source connected).</summary>
 		public void Start() => Restart();
 
-		/// <summary>(Re)starts from the current settings — a source pick, a saved account. Cancels the old run first.</summary>
+		/// <summary>(Re)starts from the current settings - a source pick, a saved account. Cancels the old run first.</summary>
 		public void Restart()
 		{
 			CancellationTokenSource? old;
@@ -157,7 +157,7 @@ namespace Anvil.Services
 			run?.Cancel();
 		}
 
-		/// <summary>Signs in to NOAA Weather Wire and back out — Settings' "Test connection". Plain-words result.</summary>
+		/// <summary>Signs in to NOAA Weather Wire and back out - Settings' "Test connection". Plain-words result.</summary>
 		public Task<string> TestNwwsAsync(string user, string password, CancellationToken ct) =>
 			NwwsOiSource.TestAsync(user, password, _logger, ct);
 
@@ -188,8 +188,8 @@ namespace Anvil.Services
 		}
 
 		/// <summary>
-		/// DEV → Live source timing: fresh IEM and Weather Wire sources of its own (not the hub's run), or why not.
-		/// ⚠️ One Weather Wire sign-in per account: refused while the hub itself is ON Weather Wire.
+		/// DEV -> Live source timing: fresh IEM and Weather Wire sources of its own (not the hub's run), or why not.
+		/// Important: One Weather Wire sign-in per account: refused while the hub itself is ON Weather Wire.
 		/// </summary>
 		public (ILiveProductSource? Iem, ILiveProductSource? Nwws, string? Refusal) TimingSources()
 		{
@@ -213,14 +213,14 @@ namespace Anvil.Services
 			return new IemBotSource(http.Value, _logger);
 		}
 
-		// ── The source's reports (Sink → here) ──
+		// -- The source's reports (Sink -> here) --
 
 		private void OnConnected(int generation)
 		{
 			var wasDown = State == LiveLinkState.Down;
 			if (!SetState(generation, LiveLinkState.Connected, null)) { return; }
 			_logger.LogInformation("Live feed: {Source} connected", Source);
-			// Back from a drop: fetch what was missed. (A first connect needs none — the launch fetches hold it.)
+			// Back from a drop: fetch what was missed. (A first connect needs none - the launch fetches hold it.)
 			if (wasDown) { WakePushed(); }
 		}
 

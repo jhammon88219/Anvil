@@ -11,16 +11,16 @@ namespace Anvil.Services
 	/// <summary>
 	/// One north-star reconciliation for a single warning-refresh cycle: how many warnings the app is
 	/// DISPLAYING vs how many the authoritative CAP feed (api.weather.gov, our render source) says are
-	/// active vs the WWA mapservice cross-check — and the exact id sets that differ. This is the record
+	/// active vs the WWA mapservice cross-check - and the exact id sets that differ. This is the record
 	/// the app checks "what NWS has" against "what we show".
 	/// </summary>
 	public sealed record WarningsHealth(
 		DateTimeOffset Ts,
 		int DisplayedCount,
-		int PrimaryCount,        // CAP (api.weather.gov) — authoritative, what we render from
+		int PrimaryCount,        // CAP (api.weather.gov) - authoritative, what we render from
 		int CrossCheckCount,     // WWA mapservice, or -1 if that cross-check fetch failed
-		IReadOnlyList<string> MissingFromDisplay, // active per CAP but NOT shown — the dangerous case
-		IReadOnlyList<string> ExtraInDisplay,     // shown but NOT active per CAP — stale
+		IReadOnlyList<string> MissingFromDisplay, // active per CAP but NOT shown - the dangerous case
+		IReadOnlyList<string> ExtraInDisplay,     // shown but NOT active per CAP - stale
 		IReadOnlyList<string> OnlyPrimary,        // CAP has it, WWA doesn't (WWA lagging/dropping)
 		IReadOnlyList<string> OnlyCrossCheck,     // WWA has it, CAP doesn't
 		string MergeClassification,               // what ApplyFetch did this cycle
@@ -29,11 +29,11 @@ namespace Anvil.Services
 
 	/// <summary>
 	/// Persists the per-cycle warning north-star reconciliation so intermittent divergence is diagnosable
-	/// after the fact (the freeform Debug.WriteLine lines vanish with the session). Best-effort — never
+	/// after the fact (the freeform Debug.WriteLine lines vanish with the session). Best-effort - never
 	/// throws into the refresh loop. Writes two artifacts to the given folder (the warnings cache dir):
-	///   • <c>warnings-health-&lt;stamp&gt;.jsonl</c> — append-only, one JSON reconciliation per cycle
+	///   - <c>warnings-health-&lt;stamp&gt;.jsonl</c> - append-only, one JSON reconciliation per cycle
 	///     (the source of truth; grep it for VERDICT != OK).
-	///   • <c>warnings-health-latest.md</c> — rewritten each cycle: the current verdict + the last few
+	///   - <c>warnings-health-latest.md</c> - rewritten each cycle: the current verdict + the last few
 	///     cycles, for a human glance ("is what we show matching NWS right now?").
 	/// </summary>
 	public sealed class WarningsHealthLog

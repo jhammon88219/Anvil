@@ -14,14 +14,14 @@ namespace Anvil.Services
 	/// asked for everything AFTER the last message number seen, every <see cref="PollEvery"/>. No account.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ THE ROOM ENDPOINT: <c>https://weather.im/iembot-json/room/botstalk?seqnum=N</c> → <c>{"messages":[{seqnum, ts,
+	/// Important: THE ROOM ENDPOINT: <c>https://weather.im/iembot-json/room/botstalk?seqnum=N</c> -> <c>{"messages":[{seqnum, ts,
 	/// author, product_id, message}]}</c>, the messages AFTER N (seqnum=0 = about the last two hours, checked 2026-10-19).
-	/// <c>product_id</c> = "202610191704-KOUN-WUUS54-SVROUN[-AAA]" (issued UTC · office · WMO header · AWIPS id · an
+	/// <c>product_id</c> = "202610191704-KOUN-WUUS54-SVROUN[-AAA]" (issued UTC, office, WMO header, AWIPS id, an
 	/// optional correction tag); a blank one (daily summaries) is skipped.
-	/// ⚠️ NO GAP DETECTION: the room's numbers skip on their own (one number space across every iembot room), so a skip
-	/// means nothing. Missed products can't happen while it answers — each ask returns all after the last number — and a
+	/// Important: NO GAP DETECTION: the room's numbers skip on their own (one number space across every iembot room), so a skip
+	/// means nothing. Missed products can't happen while it answers - each ask returns all after the last number - and a
 	/// drop longer than the room's backlog is covered by the hub's catch-up on reconnect.
-	/// ⚠️ The FIRST ask only sets the starting number: its backlog is history the feeds' own launch fetches already hold.
+	/// Important: The FIRST ask only sets the starting number: its backlog is history the feeds' own launch fetches already hold.
 	/// </remarks>
 	public sealed class IemBotSource : ILiveProductSource
 	{
@@ -107,7 +107,7 @@ namespace Anvil.Services
 			return newest;
 		}
 
-		/// <summary>"202610191704-KOUN-WUUS54-SVROUN-AAA" → the product, or null when it isn't one. Internal for tests.</summary>
+		/// <summary>"202610191704-KOUN-WUUS54-SVROUN-AAA" -> the product, or null when it isn't one. Internal for tests.</summary>
 		internal static LiveProduct? ParseProductId(string? id, DateTimeOffset received)
 		{
 			if (string.IsNullOrWhiteSpace(id)) { return null; }

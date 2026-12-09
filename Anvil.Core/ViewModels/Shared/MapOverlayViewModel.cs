@@ -4,14 +4,14 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Anvil.ViewModels
 {
 	/// <summary>
-	/// Base for a simple cached-GeoJSON map overlay VM (SPC watches, storm-based warnings, …): a
+	/// Base for a simple cached-GeoJSON map overlay VM (SPC watches, storm-based warnings, ...): a
 	/// show/hide toggle, an overall opacity, the map-ready latch, and the "re-point the page at the
-	/// freshly-cached file" push — the boilerplate that <see cref="WatchesViewModel"/> and
+	/// freshly-cached file" push - the boilerplate that <see cref="WatchesViewModel"/> and
 	/// <see cref="WarningsViewModel"/> used to hand-roll identically.
 	///
 	/// A subclass supplies the three <see cref="Anvil.Services.IMapService"/> pushes (visible / opacity /
-	/// source) and the cache URL, and still owns its OWN data refresh loop — the cadence differs per feed
-	/// (watches poll on a fixed interval, warnings adaptively) — calling <see cref="RepushSource"/> after a
+	/// source) and the cache URL, and still owns its OWN data refresh loop - the cadence differs per feed
+	/// (watches poll on a fixed interval, warnings adaptively) - calling <see cref="RepushSource"/> after a
 	/// cycle that pulled fresh data.
 	/// </summary>
 	public abstract class MapOverlayViewModel : ObservableObject
@@ -39,7 +39,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>Overall opacity (0-1) of the overlay — scales the faint fill and the bold outline
+		/// <summary>Overall opacity (0-1) of the overlay - scales the faint fill and the bold outline
 		/// together (1 = the default look). Independent of the show/hide toggle.</summary>
 		public double Opacity
 		{

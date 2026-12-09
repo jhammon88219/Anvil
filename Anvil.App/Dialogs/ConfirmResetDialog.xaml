@@ -1,15 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ConfirmResetDialog — asked before ANY Settings reset: a section's Restore defaults, and a page's "Reset all …".
+<!-- ConfirmResetDialog - asked before ANY Settings reset: a section's Restore defaults, and a page's "Reset all ...".
+     Title e.g. "Reset all General settings?"; body (the caller's words), e.g. "Startup, Units and Window go back to their
+     defaults, the DEFAULT column on this page. Your home site is cleared. This can't be undone."; buttons Reset
+     (caution amber) and Cancel (the default).
 
-       ┌─ Reset all General settings? ───────────────────────┐
-       │  Startup, Units and Window go back to their         │  ← body (the caller's words)
-       │  defaults — the DEFAULT column on this page. Your   │
-       │  home site is cleared. This can't be undone.        │
-       │                [ Reset ]          ( Cancel )        │  Reset = caution amber; CANCEL is default
-       └─────────────────────────────────────────────────────┘
-
-     ⚠️ DefaultButton is Close (Cancel), so Enter never resets anything.
-     ⚠️ The caller writes the title + body (it knows what its reset touches); the dialog assembles no words of its own. -->
+     Important: DefaultButton is Close (Cancel), so Enter never resets anything.
+     Important: The caller writes the title + body (it knows what its reset touches); the dialog assembles no words of
+     its own. -->
 <ContentDialog x:Class="Anvil.Dialogs.ConfirmResetDialog"
                xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -20,7 +17,7 @@
                CloseButtonText="Cancel"
                DefaultButton="Close">
 
-    <!-- The reset key wears CautionResetButtonStyle — the SAME look, every state, as Primitives/CautionResetButton (a
+    <!-- The reset key wears CautionResetButtonStyle - the SAME look, every state, as Primitives/CautionResetButton (a
          dialog key must be a Button, so it takes the style, not the control). Stretch fills the dialog's button cell. -->
     <ContentDialog.PrimaryButtonStyle>
         <Style TargetType="Button" BasedOn="{StaticResource CautionResetButtonStyle}">

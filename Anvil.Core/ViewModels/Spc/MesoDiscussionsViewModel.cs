@@ -14,18 +14,18 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Anvil.ViewModels
 {
 	/// <summary>
-	/// Mesoscale discussions — SPC MDs and WPC MPDs (every <see cref="DiscussionKinds"/> kind) — as map areas
+	/// Mesoscale discussions - SPC MDs and WPC MPDs (every <see cref="DiscussionKinds"/> kind) - as map areas
 	/// AND as something to READ: a list of the window's discussions, a reader for the selected one (split
 	/// into its sections), next/previous, and a click on the map selecting the discussion under it.
 	/// NowCast and PastCast. Fetch/cache/text is <see cref="IMesoDiscussionService"/>.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ THE MAP DRAWS WHAT WAS IN EFFECT AT A MOMENT; THE LIST HOLDS THE WHOLE WINDOW. In PastCast the moment
+	/// Important: THE MAP DRAWS WHAT WAS IN EFFECT AT A MOMENT; THE LIST HOLDS THE WHOLE WINDOW. In PastCast the moment
 	/// is the displayed radar frame (they follow the scrubber, like the alerts and storm cells); in NowCast it
 	/// is now. The list keeps everything the window saw, so a discussion that expired an hour ago is still one
-	/// click from being read — which live, on a quiet day, is most of them.
-	/// <para>⚠️ KINDS ARE DATA: <see cref="Kinds"/> is built from <see cref="DiscussionKinds.All"/>, rendered by
-	/// an ItemsControl, and persisted as ONE list of hidden ids — another kind needs no new property, row or
+	/// click from being read - which live, on a quiet day, is most of them.
+	/// <para>Important: KINDS ARE DATA: <see cref="Kinds"/> is built from <see cref="DiscussionKinds.All"/>, rendered by
+	/// an ItemsControl, and persisted as ONE list of hidden ids - another kind needs no new property, row or
 	/// setting.</para>
 	/// </remarks>
 	public sealed class MesoDiscussionsViewModel : ObservableObject
@@ -37,7 +37,7 @@ namespace Anvil.ViewModels
 		private readonly ILogger<MesoDiscussionsViewModel> _logger;
 
 		private static readonly TimeSpan LiveSpan = TimeSpan.FromHours(24);
-		// WHEN to refresh is the live-feed hub's (LiveFeedChannel; Settings → Live Data).
+		// WHEN to refresh is the live-feed hub's (LiveFeedChannel; Settings -> Live Data).
 		private readonly LiveFeedChannel _live;
 
 		private readonly CancellationTokenSource _shutdown = new();
@@ -76,7 +76,7 @@ namespace Anvil.ViewModels
 			Kinds = new ReadOnlyCollection<DiscussionKindRow>(
 				DiscussionKinds.All.Select(k => new DiscussionKindRow(k, OnKindToggled)).ToList());
 			_radar.PropertyChanged += OnRadarChanged;
-			// Settings → Units: rows, the card, the heading and the reader re-word in place.
+			// Settings -> Units: rows, the card, the heading and the reader re-word in place.
 			UnitFormat.Changed += (_, _) =>
 			{
 				foreach (var row in Discussions) { row.RefreshUnits(); }
@@ -86,7 +86,7 @@ namespace Anvil.ViewModels
 			};
 		}
 
-		// ── Kinds (one row each) ──
+		// -- Kinds (one row each) --
 
 		/// <summary>One row per kind: its toggle, colour and in-effect count.</summary>
 		public IReadOnlyList<DiscussionKindRow> Kinds { get; }
@@ -103,7 +103,7 @@ namespace Anvil.ViewModels
 			OnKindToggled();
 		}
 
-		/// <summary>The hidden kinds' ids — the persisted form (null/empty = all shown).</summary>
+		/// <summary>The hidden kinds' ids - the persisted form (null/empty = all shown).</summary>
 		public List<string> HiddenKindIds => Kinds.Where(k => !k.IsShown).Select(k => k.Kind.Id).ToList();
 
 		/// <summary>Restores <see cref="HiddenKindIds"/>; unknown ids are ignored, unlisted kinds are shown.</summary>
@@ -131,7 +131,7 @@ namespace Anvil.ViewModels
 
 		private bool _isModeActive;
 
-		/// <summary>Whether NowCast or PastCast is running — set by <c>MapViewModel</c>.</summary>
+		/// <summary>Whether NowCast or PastCast is running - set by <c>MapViewModel</c>.</summary>
 		public bool IsModeActive
 		{
 			get => _isModeActive;
@@ -150,7 +150,7 @@ namespace Anvil.ViewModels
 			set { if (SetProperty(ref _opacity, value) && _isMapReady) { _ = _mapService.SetDiscussionsOpacityAsync(value); } }
 		}
 
-		// ── The list ──
+		// -- The list --
 
 		/// <summary>Every discussion of the window, oldest first.</summary>
 		public ObservableCollection<DiscussionRow> Discussions { get; } = new();
@@ -186,7 +186,7 @@ namespace Anvil.ViewModels
 		public bool CanStepPrevious => _selected is not null && Discussions.IndexOf(_selected) > 0;
 		public bool CanStepNext => _selected is not null && Discussions.IndexOf(_selected) < Discussions.Count - 1;
 
-		/// <summary>Reads the previous (−1) or next (+1) discussion in time order.</summary>
+		/// <summary>Reads the previous (-1) or next (+1) discussion in time order.</summary>
 		public void Step(int delta)
 		{
 			if (Discussions.Count == 0) { return; }
@@ -213,7 +213,7 @@ namespace Anvil.ViewModels
 			ReaderRequested?.Invoke(this, EventArgs.Empty);
 		}
 
-		/// <summary>A section row: select <paramref name="row"/> (the map outlines it) and frame it — the window is
+		/// <summary>A section row: select <paramref name="row"/> (the map outlines it) and frame it - the window is
 		/// NOT opened (2026-10-21; "View all Discussions" opens it).</summary>
 		public void FlyTo(DiscussionRow row)
 		{
@@ -227,12 +227,12 @@ namespace Anvil.ViewModels
 			if (_selected is not null && _isMapReady) { _ = _mapService.FocusDiscussionAsync(_selected.Discussion.Key); }
 		}
 
-		/// <summary>Raised to OPEN the reader window — a map click or the section's button (a section row only flies).
+		/// <summary>Raised to OPEN the reader window - a map click or the section's button (a section row only flies).
 		/// MapViewModel opens <c>IsMesoDiscussionOpen</c> on it.</summary>
 		public event EventHandler? ReaderRequested;
 
-		// ── The groups (the window's list): relative to the moment the map shows ──
-		// ⚠️ Re-filled only when their MEMBERSHIP changes: a live refresh re-runs ApplyMoment every two minutes,
+		// -- The groups (the window's list): relative to the moment the map shows --
+		// Important: Re-filled only when their MEMBERSHIP changes: a live refresh re-runs ApplyMoment every two minutes,
 		// and a reset list would flicker under the pointer.
 
 		/// <summary>In effect at the moment the map shows (also the section's short list).</summary>
@@ -241,7 +241,7 @@ namespace Anvil.ViewModels
 		/// <summary>Expired before that moment (newest first).</summary>
 		public ObservableCollection<DiscussionRow> Earlier { get; } = new();
 
-		/// <summary>Issued after that moment — PastCast only (live, "now" has no later).</summary>
+		/// <summary>Issued after that moment - PastCast only (live, "now" has no later).</summary>
 		public ObservableCollection<DiscussionRow> Later { get; } = new();
 
 		public bool HasInEffect => InEffect.Count > 0;
@@ -275,7 +275,7 @@ namespace Anvil.ViewModels
 			foreach (var r in list) { target.Add(r); }
 		}
 
-		// ── The reader: the selected discussion's text, by section ──
+		// -- The reader: the selected discussion's text, by section --
 
 		private MesoDiscussionText? _text;
 		private string _readerStatus = string.Empty;
@@ -287,7 +287,7 @@ namespace Anvil.ViewModels
 		public string ReaderAreas => _text?.AreasAffected ?? string.Empty;
 		public string ReaderConcerning => _text is { Concerning.Length: > 0 } t ? t.Concerning : _selected?.Discussion.Concerning ?? string.Empty;
 		public string ReaderWatch => _selected?.Discussion.WatchProbability is int p ? $"{p}%" : string.Empty;
-		/// <summary>The watch probability as 0–100 for the reader's meter (0 when the discussion carries none).</summary>
+		/// <summary>The watch probability as 0-100 for the reader's meter (0 when the discussion carries none).</summary>
 		public double ReaderWatchPercent => _selected?.Discussion.WatchProbability ?? 0;
 		public bool HasReaderWatch => _selected?.Discussion.WatchProbability is not null;
 		public string ReaderSummary => _text?.Summary ?? string.Empty;
@@ -330,7 +330,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ── The card ──
+		// -- The card --
 
 		private string _cardHeadline = "No discussions";
 		private string _cardContext = string.Empty;
@@ -339,7 +339,7 @@ namespace Anvil.ViewModels
 		public string CardHeadline { get => _cardHeadline; private set => SetProperty(ref _cardHeadline, value); }
 		public string CardContext { get => _cardContext; private set => SetProperty(ref _cardContext, value); }
 
-		// No tick-driven line ("None shown…") — a section's height must not change with what you tick
+		// No tick-driven line ("None shown...") - a section's height must not change with what you tick
 		// (PhenomOverlayViewModel.CardFooter).
 		public string CardFooter => _cardMessage;
 
@@ -350,7 +350,7 @@ namespace Anvil.ViewModels
 			OnPropertyChanged(nameof(CardFooter));
 		}
 
-		// ── Lifecycle ──
+		// -- Lifecycle --
 
 		public async Task OnMapsReadyAsync()
 		{
@@ -382,7 +382,7 @@ namespace Anvil.ViewModels
 				case nameof(RadarViewModel.DisplayedFrameTimeUtc):
 					if (_loadedKey is { Live: false }) { ApplyMoment(_radar.DisplayedFrameTimeUtc); }
 					break;
-				// ⚠️ A LOAD, not a picker move — the same two names every PastCast overlay keys on.
+				// Important: A LOAD, not a picker move - the same two names every PastCast overlay keys on.
 				case nameof(RadarViewModel.IsPastEventMode):
 				case nameof(RadarViewModel.HasLoadedReplayWindow):
 					OnPropertyChanged(nameof(ShowsWholeWindow));
@@ -395,7 +395,7 @@ namespace Anvil.ViewModels
 		/// (the user's call, 2026-12-07).</summary>
 		public bool ShowsWholeWindow => _span.IsReportsOnly;
 
-		// ── Core ──
+		// -- Core --
 
 		private FetchKey? DesiredKey()
 		{
@@ -426,7 +426,7 @@ namespace Anvil.ViewModels
 		private async Task EnsureAsync(bool refresh)
 		{
 			if (!_isMapReady || DesiredKey() is not { } key) { return; }
-			// ⚠️⚠️ DEDUPE BEFORE TAKING A TOKEN, AND NEVER TOUCH _applyToken ON A CALL THAT BAILS.
+			// Important:Important: DEDUPE BEFORE TAKING A TOKEN, AND NEVER TOUCH _applyToken ON A CALL THAT BAILS.
 			if (Equals(_inFlightKey, key)) { return; }
 			if (!refresh && Equals(_loadedKey, key)) { return; }
 
@@ -465,7 +465,7 @@ namespace Anvil.ViewModels
 			var keepKey = _selected?.Discussion.Key;
 			var sameWindow = Equals(_loadedKey, key);
 			_loadedKey = key;
-			// ⚠️ Rebuild the rows ONLY when the list changed: clearing a ListView's source drops its selection,
+			// Important: Rebuild the rows ONLY when the list changed: clearing a ListView's source drops its selection,
 			// which would blank the reader every two minutes while you read a live discussion.
 			if (!sameWindow || !Discussions.Select(r => r.Discussion.Key).SequenceEqual(fetch.Discussions.Select(d => d.Key)))
 			{
@@ -589,13 +589,13 @@ namespace Anvil.ViewModels
 
 		public string TimeText => $"{UnitFormat.Clock(Discussion.Issued)} → {UnitFormat.Clock(Discussion.Expires)}";
 
-		/// <summary>The section row's short name: the number alone ("1505") — the kind's colour bar says MD or MPD.</summary>
+		/// <summary>The section row's short name: the number alone ("1505") - the kind's colour bar says MD or MPD.</summary>
 		public string NumberText => Discussion.Number.ToString("0000", CultureInfo.InvariantCulture);
 
-		/// <summary>The section row's effective range, compact: "2:10–3:45 PM", "11:50 AM–1:20 PM" across noon, "19:10–20:45Z".</summary>
+		/// <summary>The section row's effective range, compact: "2:10-3:45 PM", "11:50 AM-1:20 PM" across noon, "19:10-20:45Z".</summary>
 		public string RangeText => UnitFormat.ClockSpan(Discussion.Issued, Discussion.Expires);
 
-		/// <summary>Settings → Units changed: re-word the times.</summary>
+		/// <summary>Settings -> Units changed: re-word the times.</summary>
 		internal void RefreshUnits()
 		{
 			OnPropertyChanged(nameof(TimeText));
@@ -603,12 +603,12 @@ namespace Anvil.ViewModels
 		}
 		public string WatchText => Discussion.WatchProbability is int p ? $"{p}%" : string.Empty;
 
-		/// <summary>In effect at the moment the map shows — the list dims the rest.</summary>
+		/// <summary>In effect at the moment the map shows - the list dims the rest.</summary>
 		public bool IsInEffect { get => _isInEffect; internal set => SetProperty(ref _isInEffect, value); }
 
 		private bool _isSelected;
 
-		/// <summary>The one the reader shows — the window's list highlights it (set by the VM's Selected).</summary>
+		/// <summary>The one the reader shows - the window's list highlights it (set by the VM's Selected).</summary>
 		public bool IsSelected { get => _isSelected; internal set => SetProperty(ref _isSelected, value); }
 	}
 }

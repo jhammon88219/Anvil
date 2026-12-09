@@ -9,11 +9,11 @@ namespace Anvil.Tests
 	/// <summary>
 	/// The pure half of the storm-cell overlay (<see cref="StormCellTracks"/>): IEM CSV parsing, which scan a
 	/// radar frame shows, and each cell's past + forecast track. The Moore rows are REAL (IEM
-	/// nexrad_storm_attrs, KTLX 2013-05-20 19:50–20:10Z, fetched 2026-09-26).
+	/// nexrad_storm_attrs, KTLX 2013-05-20 19:50-20:10Z, fetched 2026-09-26).
 	/// </summary>
 	public class StormCellTracksTests
 	{
-		// ⚠️ Header verbatim, typo and all (MAZ_DBZ_H) — the parser must find columns by name.
+		// Important: Header verbatim, typo and all (MAZ_DBZ_H) - the parser must find columns by name.
 		private const string Moore = """
 			VALID,STORM_ID,NEXRAD,AZIMUTH,RANGE,TVS,MESO,POSH,POH,MAX_SIZE,VIL,MAX_DBZ,MAZ_DBZ_H,TOP,DRCT,SKNT,LAT,LON
 			201305201951,M0,TLX,270,17,NONE,7,70,80,1.5,30,63,22.4,22.4,246,21,35.32,-97.4538098657
@@ -49,7 +49,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void ParseCsv_SkipsJunk_AndDedupesARepeatedCell()
 		{
-			// ⚠️ The raw-string fixture has no trailing newline — an appended row must bring its own.
+			// Important: The raw-string fixture has no trailing newline - an appended row must bring its own.
 			var csv = Moore + "\n201305201951,M0,TLX,1,1,NONE,1,0,0,0,0,0,0,0,0,0,35.0,-97.0\nnot,a,row\n";
 			var scans = StormCellTracks.ParseCsv(csv);
 			Assert.Single(scans[0].Cells);
@@ -67,7 +67,7 @@ namespace Anvil.Tests
 			Assert.Equal(2, StormCellTracks.SelectScan(scans, Z(20, 1)));              // 19:59 is the newest at/before
 			Assert.Equal(3, StormCellTracks.SelectScan(scans, Z(20, 3).AddSeconds(-30))); // a scan stamped just after its frame
 			Assert.Equal(4, StormCellTracks.SelectScan(scans, Z(20, 20)));             // live: frame ahead of IEM, within 12 min
-			Assert.Equal(-1, StormCellTracks.SelectScan(scans, Z(20, 21)));            // 13 min stale → nothing
+			Assert.Equal(-1, StormCellTracks.SelectScan(scans, Z(20, 21)));            // 13 min stale -> nothing
 		}
 
 		[Fact]
@@ -75,7 +75,7 @@ namespace Anvil.Tests
 		{
 			var scans = StormCellTracks.ParseCsv(Moore);
 
-			var v1 = StormCellTracks.PastTrack(scans, 4, "V1"); // 20:08 → back to 19:59
+			var v1 = StormCellTracks.PastTrack(scans, 4, "V1"); // 20:08 -> back to 19:59
 			Assert.Equal(new[] { 35.3150559079, 35.3243624342 }, v1.Select(p => p.Lat));
 
 			var m0 = StormCellTracks.PastTrack(scans, 4, "M0");
@@ -95,7 +95,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void PastTrack_BreaksAtALongGap()
 		{
-			// No M0 between 19:51 and 20:08 → 17 min apart, not one track.
+			// No M0 between 19:51 and 20:08 -> 17 min apart, not one track.
 			var csv = string.Join('\n', Moore.Split('\n').Where(l => !l.Contains(",M0,") || l.Contains("1951") || l.Contains("2008")));
 			var scans = StormCellTracks.ParseCsv(csv);
 			Assert.Empty(StormCellTracks.PastTrack(scans, scans.Count - 1, "M0"));
@@ -104,7 +104,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void Forecast_MovesTowardTheOppositeOfTheFromDirection()
 		{
-			// ⚠️ DRCT is where the storm comes FROM: the real V1 went from -97.617 to -97.555 (east) under
+			// Important: DRCT is where the storm comes FROM: the real V1 went from -97.617 to -97.555 (east) under
 			// DRCT 251/248. So "from 270 at 30 kt" must head due EAST.
 			var cell = new StormCell("X1", 35, -97, "", 0, 0, 0, 0, 0, 0, 0, 0, 270, 30);
 			var f = StormCellTracks.Forecast(cell);
@@ -112,7 +112,7 @@ namespace Anvil.Tests
 			Assert.Equal(4, f.Count);
 			Assert.All(f, p => Assert.InRange(p.Lat, 34.99, 35.01));
 			Assert.True(f[3].Lon > f[0].Lon && f[0].Lon > -97);
-			Assert.InRange(StormCellTracks.DistanceKm(35, -97, f[3].Lat, f[3].Lon), 55.3, 55.8); // 30 kt × 1 h
+			Assert.InRange(StormCellTracks.DistanceKm(35, -97, f[3].Lat, f[3].Lon), 55.3, 55.8); // 30 kt x 1 h
 		}
 
 		[Fact]

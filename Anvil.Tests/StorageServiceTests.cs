@@ -7,7 +7,7 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// Settings → Storage's rules: the weather-data / log TRIM plan (<see cref="StorageService.PlanTrim"/>) and the
+	/// Settings -> Storage's rules: the weather-data / log TRIM plan (<see cref="StorageService.PlanTrim"/>) and the
 	/// Size colour levels (<see cref="StorageLimits.FillOf"/>).
 	/// </summary>
 	public class StorageServiceTests
@@ -33,7 +33,7 @@ namespace Anvil.Tests
 				F("c", 40, TimeSpan.FromHours(3)), F("a", 40, TimeSpan.FromHours(10)), F("b", 40, TimeSpan.FromHours(5)),
 			};
 			var doomed = StorageService.PlanTrim(files, 50 * MB, TimeSpan.FromDays(30), Now);
-			Assert.Equal(new[] { "a", "b" }, doomed.Select(d => d.Path)); // 120 → 80 → 40, oldest first
+			Assert.Equal(new[] { "a", "b" }, doomed.Select(d => d.Path)); // 120 -> 80 -> 40, oldest first
 		}
 
 		[Fact]
@@ -41,7 +41,7 @@ namespace Anvil.Tests
 		{
 			var files = new[] { F("fresh", 80, TimeSpan.FromMinutes(5)), F("older", 10, TimeSpan.FromHours(2)) };
 			var doomed = StorageService.PlanTrim(files, 50 * MB, TimeSpan.FromDays(30), Now);
-			// fresh alone is over the cap; it's protected, so only "older" goes — and the folder stays over.
+			// fresh alone is over the cap; it's protected, so only "older" goes - and the folder stays over.
 			Assert.Equal(new[] { "older" }, doomed.Select(d => d.Path));
 		}
 

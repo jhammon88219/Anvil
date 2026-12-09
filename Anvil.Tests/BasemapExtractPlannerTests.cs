@@ -14,12 +14,12 @@ namespace Anvil.Tests
 	/// The offline-map planner's pieces: PMTiles tile ids, the header + directory readers, the area cover and the plan.
 	/// LIVE CHECK (2026-10-20, build 20261020, against <c>pmtiles extract --dry-run</c>): Lower 48 at levels 6 / 10 / 13 =
 	/// 128 / 23,179 / 1,446,253 region tiles, 125 / 19,028 / 1,025,159 entries, 1 / 4 / 39 leaf directories, 4.7 MB /
-	/// 403 MB / 4.4 GB — all exact. Alaska at 10: ours 26,356 / 17,357 / 6; pmtiles 26,365 / 17,366 / 7 because its cover
-	/// mishandles a box edge ON the date line — nudged to 179.99° it gives exactly ours.
+	/// 403 MB / 4.4 GB - all exact. Alaska at 10: ours 26,356 / 17,357 / 6; pmtiles 26,365 / 17,366 / 7 because its cover
+	/// mishandles a box edge ON the date line - nudged to 179.99 deg it gives exactly ours.
 	/// </summary>
 	public class BasemapExtractPlannerTests
 	{
-		// ── tile ids ──
+		// -- tile ids --
 
 		[Theory]
 		[InlineData(0, 0u, 0u, 0UL)]
@@ -52,7 +52,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void A_tiles_descendants_are_one_contiguous_id_block()
 		{
-			// Every z3 tile's z6 descendants land exactly in its DescendantRange — what lets the cover be ranges.
+			// Every z3 tile's z6 descendants land exactly in its DescendantRange - what lets the cover be ranges.
 			for (uint x = 0; x < 8; x++)
 				for (uint y = 0; y < 8; y++)
 				{
@@ -66,7 +66,7 @@ namespace Anvil.Tests
 				}
 		}
 
-		// ── header + directory ──
+		// -- header + directory --
 
 		[Fact]
 		public void A_header_reads_back()
@@ -93,14 +93,14 @@ namespace Anvil.Tests
 			var entries = new[]
 			{
 				new PmtilesEntry(5, 0, 100, 1),
-				new PmtilesEntry(6, 100, 50, 3),   // right after the previous data → stored as offset 0
-				new PmtilesEntry(20, 1000, 70, 1), // a jump → stored as offset + 1
+				new PmtilesEntry(6, 100, 50, 3),   // right after the previous data -> stored as offset 0
+				new PmtilesEntry(20, 1000, 70, 1), // a jump -> stored as offset + 1
 				new PmtilesEntry(40, 0, 33, 0),    // a leaf pointer
 			};
 			Assert.Equal(entries, PmtilesDirectory.Decode(Archive.Directory(entries)));
 		}
 
-		// ── the cover ──
+		// -- the cover --
 
 		[Fact]
 		public void Lower_48_to_level_6_covers_pmtiles_own_count()
@@ -145,7 +145,7 @@ namespace Anvil.Tests
 			Assert.Empty(BasemapTileCover.Intersect(cover, 20, 30));
 		}
 
-		// ── the plan ──
+		// -- the plan --
 
 		[Fact]
 		public async Task A_plan_opens_only_the_leaves_it_needs_and_clips_runs_at_the_area_edge()
@@ -166,13 +166,13 @@ namespace Anvil.Tests
 
 			var plan = await BasemapExtractPlanner.PlanAsync(source, new[] { BasemapAreas.Guam }, 1, CancellationToken.None);
 
-			Assert.Equal(new[] { new PmtilesEntry(0, 0, 10, 1), new PmtilesEntry(4, 20, 10, 1) }, plan.Entries); // run 3-4 → just 4
+			Assert.Equal(new[] { new PmtilesEntry(0, 0, 10, 1), new PmtilesEntry(4, 20, 10, 1) }, plan.Entries); // run 3-4 -> just 4
 			Assert.Equal(2, plan.LeafDirectoriesRead);
 			Assert.Equal(2UL, plan.RegionTiles);
 			Assert.Equal(2, plan.TileContents);
 			Assert.Equal(20UL, plan.TileDataBytes);
 
-			// Hawaii's z1 tile is (0,0) = id 1, inside leaf A's span (ids 0-2) only → leaf B is never fetched.
+			// Hawaii's z1 tile is (0,0) = id 1, inside leaf A's span (ids 0-2) only -> leaf B is never fetched.
 			var hawaii = await BasemapExtractPlanner.PlanAsync(source, new[] { BasemapAreas.Hawaii }, 1, CancellationToken.None);
 			Assert.Equal(1, hawaii.LeafDirectoriesRead);
 		}
@@ -181,7 +181,7 @@ namespace Anvil.Tests
 		public async Task The_world_overview_adds_every_tile_up_to_its_zoom_and_nothing_deeper()
 		{
 			// z0-z3 = ids 0-84, each its own tile, all in the root. Guam at z3 + an overview to z1 = ids 0-4 (the whole world
-			// at z0-1) + Guam's own z2/z3 tiles — no other z2/z3 tile.
+			// at z0-1) + Guam's own z2/z3 tiles - no other z2/z3 tile.
 			var tiles = Enumerable.Range(0, (int)PmtilesTileId.ZoomBase(4)).Select(i => new PmtilesEntry((ulong)i, (ulong)i * 10, 10, 1)).ToArray();
 			var source = Archive.Build(Archive.Directory(tiles), Array.Empty<byte>(), new byte[tiles.Length * 10], maxZoom: 3);
 			var guam = new[] { BasemapAreas.Guam };

@@ -6,8 +6,8 @@ using Xunit;
 
 namespace Anvil.Tests
 {
-	/// <summary>Dev → Live source timing's matcher (Services/LiveFeed/LiveSourceTiming): the same product on IEM and Weather
-	/// Wire paired by office · AWIPS id · issue minute, and the lead measured from the arrival stamps.</summary>
+	/// <summary>Dev -> Live source timing's matcher (Services/LiveFeed/LiveSourceTiming): the same product on IEM and Weather
+	/// Wire paired by office, AWIPS id, issue minute, and the lead measured from the arrival stamps.</summary>
 	public class LiveSourceTimingTests
 	{
 		private static readonly DateTimeOffset Issued = new(2026, 11, 18, 17, 4, 0, TimeSpan.Zero);
@@ -24,7 +24,7 @@ namespace Anvil.Tests
 
 			var s = t.Summary();
 			Assert.Equal(1, s.Pairs);
-			Assert.Equal(15, s.MedianLeadSeconds);   // Weather Wire 15 s sooner → positive
+			Assert.Equal(15, s.MedianLeadSeconds);   // Weather Wire 15 s sooner -> positive
 			Assert.Equal(1.0, s.NwwsFirstShare);
 			Assert.Equal(19, s.MedianIemLagSeconds);
 			Assert.Equal(4, s.MedianNwwsLagSeconds);
@@ -42,7 +42,7 @@ namespace Anvil.Tests
 
 		[Theory]
 		[InlineData(1)]   // the second arrival is stamped a minute LATER than the first
-		[InlineData(-1)]  // … or a minute EARLIER
+		[InlineData(-1)]  // ... or a minute EARLIER
 		public void Issue_stamps_a_minute_apart_still_pair(int minutes)
 		{
 			var t = new LiveSourceTiming();

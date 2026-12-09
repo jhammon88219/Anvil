@@ -4,7 +4,7 @@ using Anvil.ViewModels;
 
 namespace Anvil.Controls.RadarSettingsConsoles
 {
-	/// <summary>Settings → Radar's Live polling section (see the XAML header).</summary>
+	/// <summary>Settings -> Radar's Live polling section (see the XAML header).</summary>
 	public sealed partial class RadarSettingsConsoleLivePolling : UserControl
 	{
 		public RadarSettingsConsoleLivePolling()
@@ -22,10 +22,10 @@ namespace Anvil.Controls.RadarSettingsConsoles
 			DependencyProperty.Register(nameof(ViewModel), typeof(MapViewModel), typeof(RadarSettingsConsoleLivePolling),
 				new PropertyMetadata(null));
 
-		/// <summary>The mode's hint — what it checks on, in one line.</summary>
+		/// <summary>The mode's hint - what it checks on, in one line.</summary>
 		public string ModeHint(bool fixedTime) => Anvil.Services.SettingsText.ChoiceOf("poll.check", fixedTime ? 1 : 0);
 
-		/// <summary>The interval's hint — what it is, or (greyed) what turns it on.</summary>
+		/// <summary>The interval's hint - what it is, or (greyed) what turns it on.</summary>
 		public string EveryHint(bool fixedTime) => Anvil.Services.SettingsText.HintFor("poll.every", fixedTime);
 
 		private async void OnRestoreDefaults(object sender, RoutedEventArgs e)

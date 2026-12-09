@@ -35,7 +35,7 @@ namespace Anvil.Controls.Composites
 			DependencyProperty.Register(nameof(ViewModel), typeof(MapViewModel), typeof(MapControlsStrip), new PropertyMetadata(null));
 
 		// ===== The PastCast loading screen's lock (RadarViewModel.AreControlsLocked) =====
-		// EVERY tool on this tier greys while it is up (Location and the marker viewer too — the user's call 2026-10-04);
+		// EVERY tool on this tier greys while it is up (Location and the marker viewer too - the user's call 2026-10-04);
 		// the site picker is already off in PastCast.
 		public bool Free(bool locked) => !locked;
 		public bool FreeAnd(bool enabled, bool locked) => enabled && !locked;
@@ -43,12 +43,12 @@ namespace Anvil.Controls.Composites
 		// (The old horizontal tier's side-section alignment, AlignToWindowEdges and its dot spacer, is GONE: the row is
 		// centred in the tab by layout alone.)
 
-		// Reset north — animate bearing + pitch back to 0. Fire-and-forget through IMapService, the same
+		// Reset north - animate bearing + pitch back to 0. Fire-and-forget through IMapService, the same
 		// seam the Settings window's Map tab uses.
 		private void OnResetNorthClick(object sender, RoutedEventArgs e) =>
 			_ = ViewModel?.ResetOrientationAsync();
 
-		// Fit to view — frame the effective region (isolated state, else CONUS).
+		// Fit to view - frame the effective region (isolated state, else CONUS).
 		private void OnFitToViewClick(object sender, RoutedEventArgs e) =>
 			_ = ViewModel?.FitToViewAsync();
 
@@ -59,21 +59,21 @@ namespace Anvil.Controls.Composites
 		public Visibility HiddenNoteVisibility(bool shown) => shown ? Visibility.Collapsed : Visibility.Visible;
 
 		// The layer flyout's TREE rows (static: called from the row DataTemplates). The chevron shows only on an
-		// expander and turns like DragMoveLayerExpander's (E76C right → down); the leaves show while it is open.
+		// expander and turns like DragMoveLayerExpander's (E76C right -> down); the leaves show while it is open.
 		public static Visibility VisibleIf(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
 
 		public static double ChevronAngle(bool expanded) => expanded ? 90 : 0;
 
-		// (Pane layout moved to the top menu bar's Pane Mode menu, 2026-11-04 — MainWindow.OnPaneModeClick.)
+		// (Pane layout moved to the top menu bar's Pane Mode menu, 2026-11-04 - MainWindow.OnPaneModeClick.)
 
 		// Location (moved here from the bar). The transient locate status WINS in the tooltip: there is nowhere
-		// else a failed fix ("Location unavailable") would show — the toggle would simply spring back up.
+		// else a failed fix ("Location unavailable") would show - the toggle would simply spring back up.
 		public string LocationTooltip(bool hasMarker, string status) =>
 			status.Length > 0 ? status
 			: hasMarker ? "Remove your location marker"
 			: "Drop a marker at your location";
 
-		// ⚠️ Re-assert IsChecked AFTER the await: the click already flipped the toggle optimistically, and the
+		// Important: Re-assert IsChecked AFTER the await: the click already flipped the toggle optimistically, and the
 		// resolve can fail without changing any view-model property, so nothing would pull it back down.
 		private async void OnToggleUserLocation(object sender, RoutedEventArgs e)
 		{

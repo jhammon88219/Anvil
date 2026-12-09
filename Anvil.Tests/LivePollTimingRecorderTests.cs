@@ -14,7 +14,7 @@ using static Anvil.Tests.TemporalPanePersistenceTests;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// The live-poll timing log (<see cref="LivePollTimingRecorder"/> → <see cref="LivePollTimingLog"/>): a new frame is
+	/// The live-poll timing log (<see cref="LivePollTimingRecorder"/> -> <see cref="LivePollTimingLog"/>): a new frame is
 	/// logged with the model's predicted end, the bucket's landing, our find and the page's paint; a volume change with
 	/// the length the planner used vs the real one. Real KTBW plan (LivePollPlannerTests), real radar announcement path.
 	/// </summary>
@@ -59,9 +59,9 @@ namespace Anvil.Tests
 			var end = LivePollPlanner.FrameEnds(LivePollPlannerTests.Plan(), null)[0].EndSeconds;  // the base pair
 			rig.Schedule = Schedule(Start, 3, Start.AddSeconds(-304), new() { [2] = Start.AddSeconds(38) });
 
-			rig.Radar.BeginLiveCheck("KTBW");                      // one poll with nothing new…
+			rig.Radar.BeginLiveCheck("KTBW");                      // one poll with nothing new...
 			rig.Radar.EndLiveCheck(failed: false);
-			rig.Radar.BeginLiveCheck("KTBW");                      // …then the one that finds it
+			rig.Radar.BeginLiveCheck("KTBW");                      // ...then the one that finds it
 			var live = new RadarVolume("https://radarlevel2/live.V06", Ktbw, Start.AddSeconds(0.8), "VCP 212", new[] { 0.5f });
 			rig.Now = Start.AddSeconds(40);
 			rig.Radar.AnnounceLiveFound(live);
@@ -75,9 +75,9 @@ namespace Anvil.Tests
 			Assert.Equal("regime", r.GetProperty("mode").GetString());
 			Assert.Equal(212, r.GetProperty("vcp").GetInt32());
 			Assert.Equal(2, r.GetProperty("lastCut").GetInt32());
-			Assert.Equal(Math.Round(38 - end, 1), r.GetProperty("modelErrorSec").GetDouble());   // landed − predicted end
-			Assert.Equal(2, r.GetProperty("pollLagSec").GetDouble());                            // found − landed
-			Assert.Equal(5, r.GetProperty("screenLagSec").GetDouble());                          // painted − landed
+			Assert.Equal(Math.Round(38 - end, 1), r.GetProperty("modelErrorSec").GetDouble());   // landed - predicted end
+			Assert.Equal(2, r.GetProperty("pollLagSec").GetDouble());                            // found - landed
+			Assert.Equal(5, r.GetProperty("screenLagSec").GetDouble());                          // painted - landed
 			Assert.Equal(2, r.GetProperty("polls").GetInt32());
 			Assert.True(r.GetProperty("drawn").GetBoolean());
 		}

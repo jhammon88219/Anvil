@@ -1,21 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- SettingsExpander — ONE section of a Settings tab: a 28 px header over a collapsible body. It never
-     re-orders and carries no layer controls — the temporal panes' draggable map layers are
-     TemporalPanes/DragMoveLayerExpanders/DragMoveLayerExpander. Both read Styles.xaml SectionHeaderHeight and the Section* brushes,
-     so the two headers stay the same height and face.
+<!-- SettingsExpander - ONE section of a Settings tab: a 28 px header over a collapsible body. It never
+     re-orders and carries no layer controls; the temporal panes' draggable map layers are
+     TemporalPanes/DragMoveLayerExpanders/DragMoveLayerExpander. Both read Styles.xaml SectionHeaderHeight and the Section*
+     brushes, so the two headers stay the same height and face.
 
-      ┌──────────────────────────────────────────────────────────────┐
-      │ ›  Readouts                                                  │  ← 28 px header, raised face
-      ├──────────────────────────────────────────────────────────────┤
-      │   …Body…                                                     │  ← body on the window's ground
-      └──────────────────────────────────────────────────────────────┘
-        │  └ title, fills the rest
-        └ chevron: expand / collapse (hidden when there is no Body; the column stays)
+     Header (28 px, raised face): a chevron (expand / collapse; hidden when there is no Body, the column stays), then the
+     title filling the rest. The body sits below on the window's ground.
 
-     ⚠️ ONE GRID, EVERY CELL VerticalAlignment=Center; no cell carries a vertical margin or a minimum height.
-     ⚠️ Clicking anywhere on the header toggles (the chevron included).
-     ⚠️ Header brushes are {ThemeResource} in VISUAL STATES (Normal / PointerOver), never resolved in code.
-     ⚠️ LAZY BODY: a never-opened section's body is NOT in the live tree (it attaches on the first expand and
+     Important: ONE GRID, EVERY CELL VerticalAlignment=Center; no cell carries a vertical margin or a minimum height.
+     Important: clicking anywhere on the header toggles (the chevron included).
+     Important: header brushes are {ThemeResource} in VISUAL STATES (Normal / PointerOver), never resolved in code.
+     Important: LAZY BODY: a never-opened section's body is NOT in the live tree (it attaches on the first expand and
      stays). Code that needs a body's elements loaded must expand it first. -->
 
 <UserControl x:Class="Anvil.Controls.Primitives.SettingsExpander"
@@ -91,9 +86,9 @@
                     BorderBrush="{ThemeResource SectionBorderBrush}"
                     Padding="12"
                     Visibility="{x:Bind BodyVisibility(IsExpanded, Body), Mode=OneWay}">
-                <!-- ⚠️ Stretch: ContentPresenter's default style is Left/Top, which would shrink every card,
+                <!-- Important: Stretch: ContentPresenter's default style is Left/Top, which would shrink every card,
                      slider and combo in the body to its own width.
-                     ⚠️ LAZY BODY: the body joins the live tree on the FIRST expand and stays (PresentedBody). -->
+                     Important: LAZY BODY: the body joins the live tree on the FIRST expand and stays (PresentedBody). -->
 
                 <ContentPresenter Content="{x:Bind PresentedBody(IsExpanded, Body), Mode=OneWay}"
                                   HorizontalAlignment="Stretch" VerticalAlignment="Top"

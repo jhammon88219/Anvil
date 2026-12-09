@@ -3,12 +3,12 @@ using System.Globalization;
 
 namespace Anvil.Models
 {
-	/// <summary>The unit choices in force (Settings → Units). Tokens, already normalized.</summary>
+	/// <summary>The unit choices in force (Settings -> Units). Tokens, already normalized.</summary>
 	public sealed record UnitSet(string Clock, string Zone, string Speed, string Height, string Hail,
 		string Date = "written", string Coords = "decimal")
 	{
-		/// <summary>12-hour local, mph, kft, inches, written dates, decimal degrees — what every readout showed before
-		/// Settings → Units.</summary>
+		/// <summary>12-hour local, mph, kft, inches, written dates, decimal degrees - what every readout showed before
+		/// Settings -> Units.</summary>
 		public static UnitSet Default { get; } = new(UnitChoices.Clock.Default, UnitChoices.Zone.Default,
 			UnitChoices.Speed.Default, UnitChoices.Height.Default, UnitChoices.Hail.Default,
 			UnitChoices.Date.Default, UnitChoices.Coords.Default);
@@ -25,17 +25,17 @@ namespace Anvil.Models
 	}
 
 	/// <summary>
-	/// The ONE place a time, date, coordinate, speed, height or hail size becomes text a person reads, in the units chosen in Settings →
+	/// The ONE place a time, date, coordinate, speed, height or hail size becomes text a person reads, in the units chosen in Settings ->
 	/// Units (ground distance is <see cref="DistanceUnits"/>). <see cref="Current"/> is set by <c>MapViewModel</c> from
-	/// the settings and pushed to the page, whose js/units.js MIRRORS these rules — change both.
+	/// the settings and pushed to the page, whose js/units.js MIRRORS these rules - change both.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ GLOBAL STATE, on purpose: a time is formatted in rows, records and services all over Core, and threading a
+	/// Important: GLOBAL STATE, on purpose: a time is formatted in rows, records and services all over Core, and threading a
 	/// unit set through each would touch every constructor for one display preference. Every formatter has a PURE
-	/// overload taking the <see cref="UnitSet"/> — tests use those, never <see cref="Apply"/>.
-	/// ⚠️ <see cref="Changed"/> fires on the UI thread (the settings setters run there); a view model that shows a
-	/// formatted text re-raises it — texts it STORES pick the new units up at their next refresh.
-	/// ⚠️ Logs, diagnostics and file names never come through here: they stay UTC / invariant.
+	/// overload taking the <see cref="UnitSet"/> - tests use those, never <see cref="Apply"/>.
+	/// Important: <see cref="Changed"/> fires on the UI thread (the settings setters run there); a view model that shows a
+	/// formatted text re-raises it - texts it STORES pick the new units up at their next refresh.
+	/// Important: Logs, diagnostics and file names never come through here: they stay UTC / invariant.
 	/// </remarks>
 	public static class UnitFormat
 	{
@@ -56,13 +56,13 @@ namespace Anvil.Models
 			Changed?.Invoke(null, EventArgs.Empty);
 		}
 
-		// ── Time ──
+		// -- Time --
 
 		/// <summary>The moment in the display zone (for date parts: with UTC chosen, the DATE is the UTC date too).</summary>
 		public static DateTimeOffset Zoned(DateTimeOffset t, UnitSet u) => u.IsUtc ? t.ToUniversalTime() : t.ToLocalTime();
 		public static DateTimeOffset Zoned(DateTimeOffset t) => Zoned(t, Current);
 
-		/// <summary>"12:04 PM" · "12:04" · "17:04Z".</summary>
+		/// <summary>"12:04 PM", "12:04", "17:04Z".</summary>
 		public static string Clock(DateTimeOffset t, UnitSet u)
 		{
 			var z = Zoned(t, u);
@@ -72,7 +72,7 @@ namespace Anvil.Models
 		}
 		public static string Clock(DateTimeOffset t) => Clock(t, Current);
 
-		/// <summary>"12:04:05 PM" · "12:04:05" · "17:04:05Z".</summary>
+		/// <summary>"12:04:05 PM", "12:04:05", "17:04:05Z".</summary>
 		public static string ClockSeconds(DateTimeOffset t, UnitSet u)
 		{
 			var z = Zoned(t, u);
@@ -82,7 +82,7 @@ namespace Anvil.Models
 		}
 		public static string ClockSeconds(DateTimeOffset t) => ClockSeconds(t, Current);
 
-		/// <summary>A span: "5:00–7:00 PM" (12-hour, one shared AM/PM), "5:00 AM–1:00 PM", "17:00–19:00", "22:00–00:00Z".</summary>
+		/// <summary>A span: "5:00-7:00 PM" (12-hour, one shared AM/PM), "5:00 AM-1:00 PM", "17:00-19:00", "22:00-00:00Z".</summary>
 		public static string ClockSpan(DateTimeOffset a, DateTimeOffset b, UnitSet u)
 		{
 			if (u.Is24Hour)
@@ -100,17 +100,17 @@ namespace Anvil.Models
 		}
 		public static string ClockSpan(DateTimeOffset a, DateTimeOffset b) => ClockSpan(a, b, Current);
 
-		/// <summary>A RAW date part in the display zone — only for the weekday ("ddd") now; every calendar date goes
-		/// through <see cref="DateFull"/> / <see cref="DateShort"/> / <see cref="DateWeekday"/> so it follows Settings →
-		/// Units → Date.</summary>
+		/// <summary>A RAW date part in the display zone - only for the weekday ("ddd") now; every calendar date goes
+		/// through <see cref="DateFull"/> / <see cref="DateShort"/> / <see cref="DateWeekday"/> so it follows Settings ->
+		/// Units -> Date.</summary>
 		public static string Date(DateTimeOffset t, string format, UnitSet u) => Zoned(t, u).ToString(format, CultureInfo.CurrentCulture);
 		public static string Date(DateTimeOffset t, string format) => Date(t, format, Current);
 
-		// ── Date (Settings → Units → Date) ──
-		//   Written "Nov 16, 2026" · Month first "11/16/2026" · Day first "16/11/2026" · ISO "2026-11-16"
-		//   …without the year: "Nov 16" · "11/16" · "16/11" · "11-16";  with a weekday: "Sun " + either.
+		// -- Date (Settings -> Units -> Date) --
+		//   Written "Nov 16, 2026", Month first "11/16/2026", Day first "16/11/2026", ISO "2026-11-16"
+		//   ...without the year: "Nov 16", "11/16", "16/11", "11-16";  with a weekday: "Sun " + either.
 
-		/// <summary>A calendar DAY (already a local / chosen day — no zone shift) as text.</summary>
+		/// <summary>A calendar DAY (already a local / chosen day - no zone shift) as text.</summary>
 		public static string Day(DateTime day, UnitSet u, bool year = true, bool weekday = false)
 		{
 			var core = u.Date switch
@@ -124,11 +124,11 @@ namespace Anvil.Models
 		}
 		public static string Day(DateTime day, bool year = true, bool weekday = false) => Day(day, Current, year, weekday);
 
-		/// <summary>The moment's date in the display zone, with the year: "Nov 16, 2026" · "11/16/2026" · …</summary>
+		/// <summary>The moment's date in the display zone, with the year: "Nov 16, 2026", "11/16/2026", ...</summary>
 		public static string DateFull(DateTimeOffset t, UnitSet u) => Day(Zoned(t, u).DateTime, u);
 		public static string DateFull(DateTimeOffset t) => DateFull(t, Current);
 
-		/// <summary>The moment's date in the display zone, no year: "Nov 16" · "11/16" · "16/11" · "11-16".</summary>
+		/// <summary>The moment's date in the display zone, no year: "Nov 16", "11/16", "16/11", "11-16".</summary>
 		public static string DateShort(DateTimeOffset t, UnitSet u) => Day(Zoned(t, u).DateTime, u, year: false);
 		public static string DateShort(DateTimeOffset t) => DateShort(t, Current);
 
@@ -136,9 +136,9 @@ namespace Anvil.Models
 		public static string DateWeekday(DateTimeOffset t, UnitSet u, bool year = false) => Day(Zoned(t, u).DateTime, u, year, weekday: true);
 		public static string DateWeekday(DateTimeOffset t, bool year = false) => DateWeekday(t, Current, year);
 
-		// ── Coordinates (Settings → Units → Coordinates) ──
+		// -- Coordinates (Settings -> Units -> Coordinates) --
 
-		/// <summary>"35.333° N, 97.278° W" (decimal, <paramref name="digits"/> places) · "35°19′59″ N, 97°16′41″ W".</summary>
+		/// <summary>"35.333 deg N, 97.278 deg W" (decimal, <paramref name="digits"/> places), "35 deg19'59" N, 97 deg16'41" W".</summary>
 		public static string LatLon(double lat, double lon, UnitSet u, int digits = 3) =>
 			Angle(lat, u, digits) + " " + (lat < 0 ? "S" : "N") + ", " + Angle(lon, u, digits) + " " + (lon < 0 ? "W" : "E");
 		public static string LatLon(double lat, double lon, int digits = 3) => LatLon(lat, lon, Current, digits);
@@ -154,12 +154,12 @@ namespace Anvil.Models
 			return $"{totalSeconds / 3600}°{totalSeconds / 60 % 60:00}′{totalSeconds % 60:00}″";
 		}
 
-		// ── Speed ──
+		// -- Speed --
 
 		private const double MsPerKt = 0.514444;
 		private const double MsPerMph = 0.44704;
 
-		/// <summary>"28 mph" · "24 kt" · "45 km/h" · "12.3 m/s" (m/s keeps one decimal — its numbers are small).</summary>
+		/// <summary>"28 mph", "24 kt", "45 km/h", "12.3 m/s" (m/s keeps one decimal - its numbers are small).</summary>
 		public static string SpeedFromMs(double ms, UnitSet u)
 		{
 			var (v, digits) = u.Speed switch
@@ -177,7 +177,7 @@ namespace Anvil.Models
 		public static string SpeedFromMph(double mph, UnitSet u) => SpeedFromMs(mph * MsPerMph, u);
 		public static string SpeedFromMph(double mph) => SpeedFromMph(mph, Current);
 
-		/// <summary>The speed unit's suffix ("mph", "km/h"…).</summary>
+		/// <summary>The speed unit's suffix ("mph", "km/h"...).</summary>
 		public static string SpeedLabel(UnitSet u) => UnitChoices.Speed.Labels[UnitChoices.Speed.IndexOf(u.Speed)];
 		public static string SpeedLabel() => SpeedLabel(Current);
 
@@ -191,9 +191,9 @@ namespace Anvil.Models
 		};
 		public static double SpeedValueFromMs(double ms) => SpeedValueFromMs(ms, Current);
 
-		// ── Height ──
+		// -- Height --
 
-		/// <summary>"22.4 kft" · "6.8 km" · "22,400 ft" (feet rounded to the hundred — the data isn't finer).</summary>
+		/// <summary>"22.4 kft", "6.8 km", "22,400 ft" (feet rounded to the hundred - the data isn't finer).</summary>
 		public static string HeightFromKft(double kft, UnitSet u) => u.Height switch
 		{
 			"km" => (kft * 0.3048).ToString("F1", CultureInfo.CurrentCulture) + " km",
@@ -202,17 +202,17 @@ namespace Anvil.Models
 		};
 		public static string HeightFromKft(double kft) => HeightFromKft(kft, Current);
 
-		// ── Hail ──
+		// -- Hail --
 
-		/// <summary>"1.75 in" · "4.4 cm".</summary>
+		/// <summary>"1.75 in", "4.4 cm".</summary>
 		public static string HailFromInches(double inches, UnitSet u) => u.Hail == "cm"
 			? (inches * 2.54).ToString("F1", CultureInfo.CurrentCulture) + " cm"
 			: inches.ToString("0.00", CultureInfo.CurrentCulture) + " in";
 		public static string HailFromInches(double inches) => HailFromInches(inches, Current);
 
-		// ── The page ──
+		// -- The page --
 
-		/// <summary>The set as the page's js/units.js reads it (tokens only — never free text into the page).</summary>
+		/// <summary>The set as the page's js/units.js reads it (tokens only - never free text into the page).</summary>
 		public static string PageJson(UnitSet u) =>
 			$"{{\"clock\":\"{u.Clock}\",\"zone\":\"{u.Zone}\",\"speed\":\"{u.Speed}\",\"height\":\"{u.Height}\",\"hail\":\"{u.Hail}\",\"date\":\"{u.Date}\",\"coords\":\"{u.Coords}\"}}";
 	}

@@ -1,19 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- RingsSettingsConsoleRings — Settings → Rings & Ruler's "Rings" section: WHICH rings are drawn around the loaded site, on a
+<!-- RingsSettingsConsoleRings - Settings -> Rings & Ruler's "Rings" section: WHICH rings are drawn around the loaded site, on a
      Primitives/SettingsConsolePlate. The page SIZES the reach rings from the frame on screen; these only choose.
 
-       Rings  [Restore defaults]                                                                   DEFAULT
-                ☑ Site ring                        Shown even with the Rings key off                     On
-                ☑ Reflectivity reach               Where reflectivity data ends                          On
-                ☑ Velocity reach                   Where velocity data ends                              On
-                ☐ Distance rings                   Evenly spaced, in your distance unit                 Off
-       Spacing  [ Auto | 25 | 50 | 100 ]  ← greyed unless Distance rings   Turn on Distance rings first     Auto
-       96       420                                hint (one line)                               150, right
+     Title row: Rings, Restore defaults, DEFAULT. Rows (default in brackets):
+     - Checkboxes: Site ring (On; shown even with the Rings key off), Reflectivity reach (On; where reflectivity data
+       ends), Velocity reach (On; where velocity data ends), Distance rings (Off; evenly spaced, in your distance unit).
+     - Spacing: Auto, 25, 50 or 100 (Auto); greyed unless Distance rings, hint "Turn on Distance rings first".
+     Columns: label 96, control 420, hint (one line), DEFAULT 150 right-aligned.
 
-     ⚠️ Every row is a Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText by AboutKey); checkboxes
-     sit in the Control column. ⚠️ The SITE RING is OUTSIDE the map-tools Rings key (the plain ring that stays when that key
+     Important: Every row is a Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText by AboutKey); checkboxes
+     sit in the Control column. Important: The SITE RING is OUTSIDE the map-tools Rings key (the plain ring that stays when that key
      is off, and gives way to the styled reflectivity ring while that draws). Spacing is in your distance unit
-     (General → Units → Distance). -->
+     (General -> Units -> Distance). -->
 <UserControl x:Class="Anvil.Controls.RingsSettingsConsoles.RingsSettingsConsoleRings"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

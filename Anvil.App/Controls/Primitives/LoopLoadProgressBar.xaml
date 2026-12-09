@@ -1,25 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- LoopLoadProgressBar — one row of the PastCast loading screen (LoopHoldingGate uses two: Downloaded, Built). Layout
+<!-- LoopLoadProgressBar - one row of the PastCast loading screen (LoopHoldingGate uses two: Downloaded, Built). Layout
      C+E (the user's call, 2026-10-04): a big count on the left, one CELL PER FRAME on the right, each cell filled from
      the bottom by how far THAT frame has got, and a caption line under the cells.
 
-       ┌─ 120 ──────┐   ┌─────────────────────── cells (*) ───────────────────────┐
-       │            │   ▐█▌▐█▌▐█▌▐█▌▐▄▌▐▃▌▐ ▌▐▂▌▐ ▌▐ ▌▐ ▌▐ ▌▐ ▌▐ ▌▐ ▌▐ ▌▐ ▌▐ ▌   ← 30 tall, 3 apart,
-       │ 22 / 28    │   ▐█▌▐█▌▐█▌▐█▌▐█▌▐█▌▐▄▌▐█▌▐▃▌▐ ▌▐ ▌▐ ▌▐ ▌▐ ▌▐ ▌▐ ▌▐ ▌▐ ▌      2 px corners
-       │ downloaded │   6:35 PM scan · 2.1 of 4.3 MB              12 at once · 61 MB  ← Caption · Detail (11)
-       └────────────┘
-        ↑ count 34 semibold + " / 28" 16 muted, label 12 under it. The count block is centred VERTICALLY ON THE CELLS
-          (row 0 is the taller of the two and both centre in it), not on cells + caption — the user's call.
+     Left block (120 wide): the count 34 semibold + " / 28" 16 muted, the label 12 under it. The count block is centred
+     VERTICALLY ON THE CELLS (row 0 is the taller of the two and both centre in it), not on cells + caption: the user's
+     call. Cells: 30 tall, 3 apart, 2 px corners. Under them: Caption on the left, Detail on the right (11).
 
      A cell: full colour = done; part-filled and 60% bright = in progress; empty track = not started. What "how far"
-     means is the caller's (LoopHoldingGateViewModel.DownloadCells / BuildCells) — this control only draws fractions.
-     No cells yet (the volumes aren't listed) → one empty track the width of the row.
+     means is the caller's (LoopHoldingGateViewModel.DownloadCells / BuildCells); this control only draws fractions.
+     No cells yet (the volumes aren't listed) gives one empty track the width of the row.
 
-     ⚠️ Colours are LITERALS on purpose, like the whole gate: it always sits on a darkened map, never themed. The fill
-     colour is a DP (Fill) so the two rows differ — grey for downloads, the scrubber's blue for builds.
+     Important: colours are LITERALS on purpose, like the whole gate: it always sits on a darkened map, never themed. The
+     fill colour is a DP (Fill) so the two rows differ: grey for downloads, the scrubber's blue for builds.
      THE CELL IS DECLARED HERE (CellTemplate), never built in code (UI is defined before runtime). The cells re-fill
      several times a second during a load, so the code-behind keeps ONE LoopLoadCell per frame and only updates the
-     changed fractions in place — the bindings touch just those cells' heights. The list is replaced only when the
+     changed fractions in place; the bindings touch just those cells' heights. The list is replaced only when the
      frame COUNT changes. -->
 <UserControl x:Class="Anvil.Controls.Primitives.LoopLoadProgressBar"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -31,11 +27,11 @@
              mc:Ignorable="d">
 
     <UserControl.Resources>
-        <!-- The cells' fill. Its COLOUR follows the Fill DP (a data literal — grey for downloads, the scrubber's
+        <!-- The cells' fill. Its COLOUR follows the Fill DP (a data literal - grey for downloads, the scrubber's
              blue for builds); the brush itself is declared once here and shared by every cell. -->
         <SolidColorBrush x:Key="CellFillBrush" Color="#FF9AA4B2"/>
 
-        <!-- ONE FRAME: an empty track, filled from the bottom by the frame's fraction (FillHeight of 30) — full
+        <!-- ONE FRAME: an empty track, filled from the bottom by the frame's fraction (FillHeight of 30) - full
              colour when done, 60% while in progress (FillOpacity). -->
         <DataTemplate x:Key="CellTemplate" x:DataType="local:LoopLoadCell">
             <Grid Background="#1AE8EAED" CornerRadius="2">
@@ -77,7 +73,7 @@
             </ItemsControl.ItemsPanel>
         </ItemsControl>
 
-        <!-- Caption · Detail, under the cells only. -->
+        <!-- Caption, Detail, under the cells only. -->
         <Grid Grid.Column="1" Grid.Row="1" Margin="0,6,0,0" ColumnSpacing="12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>

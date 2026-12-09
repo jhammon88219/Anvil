@@ -6,9 +6,9 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// Live-frame sweep selection — <c>Level2Format.SelectLatestSweep</c>, which picks the surveillance cut
+	/// Live-frame sweep selection - <c>Level2Format.SelectLatestSweep</c>, which picks the surveillance cut
 	/// to render from a growing chunk volume and pairs it with its Doppler (velocity) companion. Guards the
-	/// KDVN "stale frame" fix: a stray 1-block ORPHAN cut (elevation number 0 / unparseable angle — a
+	/// KDVN "stale frame" fix: a stray 1-block ORPHAN cut (elevation number 0 / unparseable angle - a
 	/// transition radial) can wedge between a SAILS/MRLE base surveillance cut and its Doppler companion.
 	/// The companion search must walk PAST such orphans; the pre-fix code looked only at the immediately
 	/// adjacent cut (<c>cuts[si+1]</c>), so those scans never paired and the display froze on the volume's
@@ -27,9 +27,9 @@ namespace Anvil.Tests
 			=> (SyntheticVolume.Metadata(marker), 0); // elev 0 -> its own cut, no ICAO -> NaN angle (an orphan)
 
 		/// <summary>
-		/// ⚠️ THE regression. Two base 0.44° scans: the first has its Doppler ADJACENT (always paired), the
+		/// Important: THE regression. Two base 0.44 deg scans: the first has its Doppler ADJACENT (always paired), the
 		/// second (newer, a SAILS re-scan) has a NaN-angle ORPHAN wedged before its Doppler. The selector must
-		/// still pick the NEWER scan (walking past the orphan to its companion) — pre-fix it fell back to the
+		/// still pick the NEWER scan (walking past the orphan to its companion) - pre-fix it fell back to the
 		/// older scan, freezing the frame. Asserts the newer scan's markers made it into the extracted tilt
 		/// and the older scan's did not.
 		/// </summary>
@@ -41,7 +41,7 @@ namespace Anvil.Tests
 				Meta("lead"),                              // leading metadata
 				Radial(1, 0.44f, "sv01", refl: true,  vel: false),  // base surveillance #1
 				Radial(2, 0.44f, "dv01", refl: true,  vel: true),   // base Doppler #1 (adjacent)
-				Radial(3, 0.88f, "hgh3", refl: true,  vel: false),  // 0.9° tilt between the two base scans
+				Radial(3, 0.88f, "hgh3", refl: true,  vel: false),  // 0.9 deg tilt between the two base scans
 				Radial(7, 0.44f, "sv02", refl: true,  vel: false),  // SAILS base surveillance #2 (NEWER)
 				Meta("orph"),                              // <-- ORPHAN wedged in (elev 0, NaN angle)
 				Radial(8, 0.44f, "dv02", refl: true,  vel: true),   // SAILS base Doppler #2 (after the orphan)
@@ -60,7 +60,7 @@ namespace Anvil.Tests
 
 		/// <summary>
 		/// The over-skip guard: skipping orphans must NOT let the search leap over a genuine DIFFERENT tilt to
-		/// grab a far-away Doppler. Here the newer base surveillance is followed immediately by a real 0.88°
+		/// grab a far-away Doppler. Here the newer base surveillance is followed immediately by a real 0.88 deg
 		/// cut (no orphan), so it has NO companion and the selector must fall back to the older, properly-paired
 		/// base scan.
 		/// </summary>
@@ -73,7 +73,7 @@ namespace Anvil.Tests
 				Radial(1, 0.44f, "sv01", refl: true,  vel: false),  // base surveillance #1
 				Radial(2, 0.44f, "dv01", refl: true,  vel: true),   // base Doppler #1 (adjacent, complete)
 				Radial(7, 0.44f, "sv02", refl: true,  vel: false),  // newer base surveillance...
-				Radial(8, 0.88f, "hgh8", refl: true,  vel: true),   // ...but a REAL 0.9° tilt follows (not a companion)
+				Radial(8, 0.88f, "hgh8", refl: true,  vel: true),   // ...but a REAL 0.9 deg tilt follows (not a companion)
 				Radial(9, 1.30f, "hgh9", refl: true,  vel: true),   // terminate
 			};
 
@@ -86,7 +86,7 @@ namespace Anvil.Tests
 			Assert.Equal(0, SyntheticVolume.CountMarker(data!, "sv02")); // newer scan had no companion -> not served
 		}
 
-		// ── END OF ELEVATION (2026-10-08): the radar's own "this cut is finished" on its last radial ──
+		// -- END OF ELEVATION (2026-10-08): the radar's own "this cut is finished" on its last radial --
 		// Waiting for a LATER cut held every live frame until the next cut's first chunk landed (~12-15 s in clear air,
 		// the live-poll timing log's median 15.5 s lag). The trailing cut's own status now finishes it.
 

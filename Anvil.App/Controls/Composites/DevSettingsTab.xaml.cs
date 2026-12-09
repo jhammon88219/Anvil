@@ -13,8 +13,8 @@ namespace Anvil.Controls.Composites
 	/// the results dialog. (The fixed-corpus dealias validation was archived with radar engine V1, 2026-12-04.)
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ Both engine view models are NULL in a Release build (MainWindow constructs them under
-	/// <c>#if DEBUG</c>). SettingsWindow is what keeps this body from ever being constructed there — it omits
+	/// Important: Both engine view models are NULL in a Release build (MainWindow constructs them under
+	/// <c>#if DEBUG</c>). SettingsWindow is what keeps this body from ever being constructed there - it omits
 	/// the tab from the strip and does not x:Load this control. Don't rely on the null-tolerance of x:Bind
 	/// instead; the point is that the dev tools are unreachable, not merely blank.
 	/// </remarks>
@@ -24,7 +24,7 @@ namespace Anvil.Controls.Composites
 		{
 			InitializeComponent();
 			Loaded += OnLoaded;
-			// ⚠️ LIFETIME: a new Settings window (and this tab) is built per open; both VMs are app singletons. A
+			// Important: LIFETIME: a new Settings window (and this tab) is built per open; both VMs are app singletons. A
 			// subscription held past Unloaded leaked every closed window AND re-raised each report once per leak.
 			Unloaded += (_, _) =>
 			{
@@ -101,7 +101,7 @@ namespace Anvil.Controls.Composites
 				DwellBox.Value = SweepVm.DwellSeconds;
 				TimeoutBox.Value = SweepVm.PerSiteTimeoutSeconds;
 				FramesBox.Value = SweepVm.FramesPerSite;
-				SweepVm.PropertyChanged -= OnSweepPropertyChanged; // never twice — Loaded re-fires on every re-show
+				SweepVm.PropertyChanged -= OnSweepPropertyChanged; // never twice - Loaded re-fires on every re-show
 				SweepVm.PropertyChanged += OnSweepPropertyChanged;
 			}
 

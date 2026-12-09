@@ -12,9 +12,9 @@ namespace Anvil.Services
 	/// from the bundled <c>Assets/Radar/radar-sites.json</c> data file (id/name/lat/lon), which is
 	/// regenerable from NOAA's published station table rather than hand-curated in code, PLUS the
 	/// research/test radars from <c>Assets/Radar/research-radar-sites.json</c> (tagged
-	/// <see cref="RadarSiteClass.Research"/>). Both merge into one <see cref="GetSites"/> list — a
+	/// <see cref="RadarSiteClass.Research"/>). Both merge into one <see cref="GetSites"/> list - a
 	/// research radar is just another selectable site, only surfaced behind the "Show Research
-	/// Radars" toggle. Stays fully offline — the network is effectively static. Parsed once and
+	/// Radars" toggle. Stays fully offline - the network is effectively static. Parsed once and
 	/// cached; falls back to a tiny built-in set if the operational file is missing or unparseable
 	/// so the picker never comes up empty.
 	///
@@ -27,10 +27,10 @@ namespace Anvil.Services
 	/// site is "real" to us only if it publishes decodable standard Level II. We enumerate every
 	/// site ID in the <c>unidata-nexrad-level2</c> archive bucket for a recent day and diff it
 	/// against the operational 160. The extras are OCONUS operational WSR-88Ds (already listed), the
-	/// ROC test radar <b>KCRI</b> (the one WSR-88D-format research radar in the feed → research file),
-	/// and the <b>TDWRs</b> (the <c>T***</c> ids classified <c>stationType=TDWR</c> by the NWS API →
+	/// ROC test radar <b>KCRI</b> (the one WSR-88D-format research radar in the feed -> research file),
+	/// and the <b>TDWRs</b> (the <c>T***</c> ids classified <c>stationType=TDWR</c> by the NWS API ->
 	/// TDWR file; note some <c>T***</c> ids like <c>TJUA</c> are actually WSR-88Ds and stay in the
-	/// operational list). EVERY site's antenna coordinates come from its own volume header — checked and
+	/// operational list). EVERY site's antenna coordinates come from its own volume header - checked and
 	/// rewritten by <c>tools/check_site_coords.py</c> (the TDWR list shipped up to 9.6 km off, which shifted
 	/// every gate by as much). A moved/renamed radar keeps its old id with a <c>"retired"</c> day (see
 	/// <see cref="RadarSite.RetiredOn"/>) so PastCast can still replay it. Regenerate via
@@ -52,7 +52,7 @@ namespace Anvil.Services
 			var operational = LoadFile("radar-sites.json", RadarSiteClass.Operational) ?? Fallback;
 
 			// Merge in the extra networks (research/test + TDWR), each skipping any id already covered
-			// (belt-and-suspenders: the extra files should never duplicate an operational id — the
+			// (belt-and-suspenders: the extra files should never duplicate an operational id - the
 			// dedupe keeps the categories mutually exclusive, e.g. a T-prefixed WSR-88D wins as operational).
 			var merged = new List<RadarSite>(operational);
 			var known = new HashSet<string>(operational.Select(s => s.Id), StringComparer.OrdinalIgnoreCase);
@@ -97,13 +97,13 @@ namespace Anvil.Services
 			return null;
 		}
 
-		// "retired": "2023-11-27" → that day. An unparseable value is treated as NOT retired: a working site
+		// "retired": "2023-11-27" -> that day. An unparseable value is treated as NOT retired: a working site
 		// wrongly hidden is worse than a retired one wrongly shown (it just reads Offline).
 		private static DateOnly? RetiredOn(SiteDto d) =>
 			DateOnly.TryParseExact(d.Retired, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
 				System.Globalization.DateTimeStyles.None, out var day) ? day : null;
 
-		// Used only if the bundled data file can't be read — keeps the map usable.
+		// Used only if the bundled data file can't be read - keeps the map usable.
 		private static readonly IReadOnlyList<RadarSite> Fallback = new[]
 		{
 			new RadarSite("KTLX", "Oklahoma City, OK", 35.3331, -97.2778),

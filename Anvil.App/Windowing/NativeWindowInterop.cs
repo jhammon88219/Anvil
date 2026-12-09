@@ -61,8 +61,8 @@ namespace Anvil
 		/// <summary>
 		/// Give <paramref name="hWnd"/> a taskbar button even while it is OWNED. Windows never puts an owned window
 		/// on the taskbar on its own, and a minimized window with no taskbar button collapses into a little title
-		/// bar parked at the bottom-left of the screen instead of going to the taskbar. ⚠️ Call BEFORE the window
-		/// is first shown — the taskbar decides on a window's button when it appears.
+		/// bar parked at the bottom-left of the screen instead of going to the taskbar. Important: Call BEFORE the window
+		/// is first shown - the taskbar decides on a window's button when it appears.
 		/// </summary>
 		public static void ForceTaskbarButton(IntPtr hWnd)
 		{
@@ -84,7 +84,7 @@ namespace Anvil
 		/// outer rect by it.
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ SELF-CORRECTING, which is why the manager calls it twice. Before a window is shown DWM may report no
+		/// Important: SELF-CORRECTING, which is why the manager calls it twice. Before a window is shown DWM may report no
 		/// frame bounds, so the border reads as zero and the first call lands a few pixels off; the call after
 		/// Activate measures the real border and nudges it home in the same UI tick, before the first frame is
 		/// composed. Once placed, calling it again is a no-op.

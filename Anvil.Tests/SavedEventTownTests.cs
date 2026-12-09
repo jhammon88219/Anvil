@@ -4,7 +4,7 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// <see cref="PlaceSearchViewModel.NamedTown"/>: which town a PastCast saved event's name pins — "Town, ST"
+	/// <see cref="PlaceSearchViewModel.NamedTown"/>: which town a PastCast saved event's name pins - "Town, ST"
 	/// as is, a hyphenated pair's FIRST town, and nothing for a name with no 2-letter state.
 	/// </summary>
 	public class SavedEventTownTests

@@ -12,7 +12,7 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// Settings → Storage (2026-11-16): the MAPS kind (every map file Anvil knows, on the bar and first in the table, with no
+	/// Settings -> Storage (2026-11-16): the MAPS kind (every map file Anvil knows, on the bar and first in the table, with no
 	/// Clear and no limits), the Disk usage card's Restore defaults, and Live Data's polling defaults.
 	/// </summary>
 	public class StorageMapsTests

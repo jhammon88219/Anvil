@@ -10,13 +10,13 @@ namespace Anvil.ViewModels
 	/// duplicating the timer plumbing.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ EVERY LOOP TAKES A CancellationToken, AND IT IS NOT OPTIONAL — it is the shutdown token its
+	/// Important: EVERY LOOP TAKES A CancellationToken, AND IT IS NOT OPTIONAL - it is the shutdown token its
 	/// subsystem VM cancels from <c>MapViewModel.Shutdown()</c> (MainWindow's Closed handler). These loops
 	/// resume on the UI thread's DispatcherQueue, so one still ticking after the window closes is
 	/// re-entering a XAML runtime that is being torn down. Deliberately has no default value: a new loop
 	/// must state its lifetime rather than inherit "forever" by omission.
-	/// ⚠️ Cancellation lands at the loop BOUNDARY. A cycle already inside <c>work</c> runs to completion —
-	/// the token is not threaded into the fetches — so the last thing a cancelled loop does may still be a
+	/// Important: Cancellation lands at the loop BOUNDARY. A cycle already inside <c>work</c> runs to completion -
+	/// the token is not threaded into the fetches - so the last thing a cancelled loop does may still be a
 	/// map push. What it cannot do is start another cycle.
 	/// </remarks>
 	internal static class BackgroundRefresh
@@ -42,7 +42,7 @@ namespace Anvil.ViewModels
 			}
 			catch (OperationCanceledException)
 			{
-				// The app is closing. A shutdown is not a failed cycle — swallow it so it can't reach the
+				// The app is closing. A shutdown is not a failed cycle - swallow it so it can't reach the
 				// unobserved-task handler and log itself as a crash on every clean exit.
 			}
 		}
@@ -70,13 +70,13 @@ namespace Anvil.ViewModels
 			}
 			catch (OperationCanceledException)
 			{
-				// See RunPeriodicAsync — a cancelled loop is a clean exit, not an error.
+				// See RunPeriodicAsync - a cancelled loop is a clean exit, not an error.
 			}
 		}
 
 		/// <summary>
 		/// A NowCast feed's loop: runs <paramref name="work"/> once immediately, then waits whatever the feed's
-		/// <see cref="Services.LiveFeedChannel"/> says — which a live product cuts short. <paramref name="work"/> ends each
+		/// <see cref="Services.LiveFeedChannel"/> says - which a live product cuts short. <paramref name="work"/> ends each
 		/// cycle with <c>channel.Schedule(Status)</c> (the wait AND the activity row's EVERY / NEXT).
 		/// </summary>
 		public static async Task RunLiveAsync(Services.LiveFeedChannel channel, Func<bool, Task<TimeSpan>> work, CancellationToken ct)
@@ -94,7 +94,7 @@ namespace Anvil.ViewModels
 			}
 			catch (OperationCanceledException)
 			{
-				// See RunPeriodicAsync — a cancelled loop is a clean exit, not an error.
+				// See RunPeriodicAsync - a cancelled loop is a clean exit, not an error.
 			}
 		}
 	}

@@ -11,12 +11,12 @@ namespace Anvil.Converters
 	/// red, not checked yet = grey. Used by the Radar Atlas's list + detail dots and the tools tier's site picker.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ FIXED COLOURS, NOT THEME BRUSHES — availability is DATA, and by the membership rule (docs/theming.md)
+	/// Important: FIXED COLOURS, NOT THEME BRUSHES - availability is DATA, and by the membership rule (docs/theming.md)
 	/// a colour that tells you what something IS is never the theme's. These are the SAME three values the
 	/// on-map site key's availability square uses (radar-sites.js, literals for the same reason), so a dot in a
 	/// list and the marker on the map cannot disagree about what a colour means.
 	///
-	/// ⚠️ A converter has no element, so it can never resolve a theme brush correctly (the old version resolved
+	/// Important: A converter has no element, so it can never resolve a theme brush correctly (the old version resolved
 	/// SystemFillColorSuccessBrush through Application.Current.Resources and drew the OS theme's dots over the
 	/// pinned app theme). If a converter ever seems to need a theme brush, the value belongs in a visual state.
 	/// </remarks>

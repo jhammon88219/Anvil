@@ -12,16 +12,16 @@ namespace Anvil.Services
 {
 	/// <summary>
 	/// Default <see cref="IWarningService"/>. Maintains the active, storm-based NWS Tornado / Severe
-	/// Thunderstorm / Flash Flood / Special Marine WARNING polygons and caches them on disk as GeoJSON; no WebView2 here — MainWindow
+	/// Thunderstorm / Flash Flood / Special Marine WARNING polygons and caches them on disk as GeoJSON; no WebView2 here - MainWindow
 	/// maps the cache folder to the "warnings" virtual host so the page can fetch
 	/// https://warnings/warnings.geojson.
 	///
-	/// ⚠️ SOURCE = the authoritative NWS CAP alerts API (`api.weather.gov/alerts/active`), NOT the WWA
+	/// Important: SOURCE = the authoritative NWS CAP alerts API (`api.weather.gov/alerts/active`), NOT the WWA
 	/// mapservice. We switched after catching the WWA `watch_warn_adv` service reporting ZERO active
 	/// warnings while 24 were really out (its wrong-empty episodes were the "everything disappeared"
 	/// bug, and same-source corroboration couldn't detect them). CAP is authoritative, stable, and its
 	/// active feed already carries the storm-based polygon. We query the three storm-based warning events
-	/// (Tornado / Severe Thunderstorm / Flash Flood) and TRANSFORM each alert into our render schema —
+	/// (Tornado / Severe Thunderstorm / Flash Flood) and TRANSFORM each alert into our render schema -
 	/// `phenom` (TO/SV/FF, which warnings.js colors by), `cap_id` (the CAP URN = our merge key),
 	/// `expiration`, `prod_type`, and the IBW damage-threat TIER (see <see cref="ThreatTier"/>).
 	///
@@ -30,7 +30,7 @@ namespace Anvil.Services
 	/// to the cache folder), so divergence between what NWS has and what we show is diagnosable after
 	/// the fact.
 	///
-	/// ROBUSTNESS: even the authoritative source can blink, so we DON'T replace the display wholesale —
+	/// ROBUSTNESS: even the authoritative source can blink, so we DON'T replace the display wholesale -
 	/// we keep an in-memory set keyed by `cap_id`, MERGE each fetch in (<see cref="ApplyFetch"/>), and
 	/// only drop a warning when it's genuinely gone (an authoritative complete snapshot omits it, a
 	/// CONFIRMED all-clear, or past its `expiration`). A bad fetch can't lose active warnings.
@@ -58,7 +58,7 @@ namespace Anvil.Services
 			"&outFields=cap_id&returnGeometry=false&outSR=4326&f=geojson";
 
 		// A warning may linger this long past its stated expiration before we prune it (clock-skew grace;
-		// always the SAFE direction — showing a just-expired polygon briefly beats dropping a live one).
+		// always the SAFE direction - showing a just-expired polygon briefly beats dropping a live one).
 		private static readonly TimeSpan ExpirationGrace = TimeSpan.FromMinutes(2);
 		// If a feature arrives with no parseable expiration, assume this lifetime so it can't linger forever.
 		private static readonly TimeSpan DefaultLifetime = TimeSpan.FromMinutes(90);
@@ -68,8 +68,8 @@ namespace Anvil.Services
 
 		private readonly WarningsHealthLog _health;
 
-		// The current active warning set, keyed by cap_id. Mutated only from the (serial) refresh loop — one refresh at a
-		// time, so no lock, though since 2026-10-12 a refresh runs on POOL threads (see RefreshAsync's ⚠️).
+		// The current active warning set, keyed by cap_id. Mutated only from the (serial) refresh loop - one refresh at a
+		// time, so no lock, though since 2026-10-12 a refresh runs on POOL threads (see RefreshAsync's Important:).
 		private readonly Dictionary<string, ActiveWarning> _active = new();
 		private int _consecutiveEmpty;
 		private string _lastClassification = "init";
@@ -78,8 +78,8 @@ namespace Anvil.Services
 
 		// A descriptive User-Agent is REQUIRED by api.weather.gov (it 403s a blank UA) and harmless to the
 		// WWA service. Accept is set per-request (geo+json for CAP; */* for the Akamai-fronted WWA
-		// cross-check, which caches keyed on Accept — a no-Accept request can be served a stale empty).
-		// ⚠️ WarningsHealthLog writes ONE warnings-health-{stamp}.jsonl per app run into this same folder
+		// cross-check, which caches keyed on Accept - a no-Accept request can be served a stale empty).
+		// Important: WarningsHealthLog writes ONE warnings-health-{stamp}.jsonl per app run into this same folder
 		// (plus a rewritten -latest.md), so this is the one service with per-launch files to bound.
 		public WarningService() : base("Warnings", "Anvil/1.0 (severe-weather app)",
 			stampedLogPattern: "warnings-health-*.jsonl", keepStampedNewest: 15)
@@ -89,10 +89,10 @@ namespace Anvil.Services
 
 		public string WarningsUrl => $"https://{CacheHostName}/{CacheFileName}";
 
-		// ⚠️ OFF THE UI THREAD: every await here (and in the helpers below) is ConfigureAwait(false), so the CAP parse +
+		// Important: OFF THE UI THREAD: every await here (and in the helpers below) is ConfigureAwait(false), so the CAP parse +
 		// merge, the cache re-serialize, the WWA cross-check parse, the health log and the fly-to targets all run on pool
-		// threads — every 15 s on a storm day they used to land on the UI thread mid-pan (perf audit issue 4, 2026-10-12;
-		// fixed WITHOUT a measured before — no warnings were out; perf.ui "feedMs" should read ~0 on the next storm day).
+		// threads - every 15 s on a storm day they used to land on the UI thread mid-pan (perf audit issue 4, 2026-10-12;
+		// fixed WITHOUT a measured before - no warnings were out; perf.ui "feedMs" should read ~0 on the next storm day).
 		// Safe because the ONE caller (WarningsViewModel's serial refresh loop) never overlaps two refreshes and hands
 		// the result to the UI with _dispatcher.Post; nothing here touches a UI object.
 		public async Task<WarningFetchResult> RefreshAsync(CancellationToken cancellationToken = default)
@@ -111,7 +111,7 @@ namespace Anvil.Services
 			}
 			catch (Exception ex)
 			{
-				// Network failure — leave the set + cache untouched (display persists); log it as a failure.
+				// Network failure - leave the set + cache untouched (display persists); log it as a failure.
 				WriteFailedHealth(ex.Message);
 				return Failed(cacheExists, ex.Message);
 			}
@@ -149,7 +149,7 @@ namespace Anvil.Services
 		}
 
 		/// <summary>The active set as fly-to targets (id, phenom, tier, issue time, place, polygon + bbox) for the
-		/// NowCast tiles' arrows. A feature with no readable coordinates is skipped — nothing to frame. Pure +
+		/// NowCast tiles' arrows. A feature with no readable coordinates is skipped - nothing to frame. Pure +
 		/// internal for tests.</summary>
 		internal static List<Models.WarningTarget> TargetsOf(IEnumerable<JsonNode> features)
 		{
@@ -208,7 +208,7 @@ namespace Anvil.Services
 		internal int ApplyFetch(IReadOnlyList<JsonNode> fetched, int authoritative, DateTimeOffset now)
 		{
 			// 1) MERGE: add/update every fetched feature by id. This alone means a partial fetch never
-			//    loses the warnings it omitted — they stay from a previous cycle.
+			//    loses the warnings it omitted - they stay from a previous cycle.
 			var fetchedIds = new HashSet<string>();
 			foreach (var feature in fetched)
 			{
@@ -223,7 +223,7 @@ namespace Anvil.Services
 			var dropped = 0;
 			if (bothEmpty)
 			{
-				// "Nothing active" — require repeated agreement before wiping, so a one-cycle blink of the
+				// "Nothing active" - require repeated agreement before wiping, so a one-cycle blink of the
 				// source can't clear a live set.
 				if (++_consecutiveEmpty >= EmptyConfirmations)
 				{
@@ -257,7 +257,7 @@ namespace Anvil.Services
 				}
 			}
 
-			// 3) EXPIRE: hard cap on staleness — a warning past its own expiration (or a cancelled one that
+			// 3) EXPIRE: hard cap on staleness - a warning past its own expiration (or a cancelled one that
 			//    lingered because we only ever saw partial fetches) is dropped regardless.
 			foreach (var kv in _active.Where(kv => now > kv.Value.Expires + ExpirationGrace).ToList())
 			{
@@ -292,7 +292,7 @@ namespace Anvil.Services
 					var geom = f?["geometry"];
 					if (props is null || geom is null)
 					{
-						continue; // no polygon → can't render (rare for storm-based warnings)
+						continue; // no polygon -> can't render (rare for storm-based warnings)
 					}
 					var evt = Str(props["event"]);
 					var phenom = PhenomForEvent(evt);
@@ -309,15 +309,15 @@ namespace Anvil.Services
 						["geometry"] = geom.DeepClone(),
 						["properties"] = new JsonObject
 						{
-							["phenom"] = phenom,          // TO/SV/FF — warnings.js colors by this
+							["phenom"] = phenom,          // TO/SV/FF - warnings.js colors by this
 							["prod_type"] = evt,          // human label
 							["cap_id"] = id,              // CAP URN = merge key (matches WWA cap_id)
 							["expiration"] = Str(props["expires"]),
 							["threat"] = threat,          // the IBW tag verbatim, lowercased ("" = base)
-							["threat_tier"] = ThreatTier(threat), // 0/1/2 — warnings.js widens the outline by this
-							["sent"] = Str(props["sent"]),     // issue time — the NowCast tiles' step order
-							["area"] = Str(props["areaDesc"]), // "Cleveland, OK; McClain, OK" — the tiles' "where"
-							["vtec_key"] = vtec?.Key ?? string.Empty, // "OUN.TO.W.12" — the Warnings day list's join key
+							["threat_tier"] = ThreatTier(threat), // 0/1/2 - warnings.js widens the outline by this
+							["sent"] = Str(props["sent"]),     // issue time - the NowCast tiles' step order
+							["area"] = Str(props["areaDesc"]), // "Cleveland, OK; McClain, OK" - the tiles' "where"
+							["vtec_key"] = vtec?.Key ?? string.Empty, // "OUN.TO.W.12" - the Warnings day list's join key
 							["ends"] = vtec?.Ends is { } end ? end.ToString("o", CultureInfo.InvariantCulture) : string.Empty,
 						},
 					});
@@ -335,7 +335,7 @@ namespace Anvil.Services
 		private static string VtecString(JsonNode? parameters) =>
 			parameters?["VTEC"] is JsonArray arr && arr.Count > 0 ? Str(arr[0]) : Str(parameters?["VTEC"]);
 
-		// Maps a CAP event name to our phenom code (the four we query). ⚠️ FF and MA are EXACT matches: "Flood
+		// Maps a CAP event name to our phenom code (the four we query). Important: FF and MA are EXACT matches: "Flood
 		// Warning" (areal, river) and "Flash Flood Statement" (a follow-up) are different products, and so is
 		// "Marine Weather Statement" (an SMW's follow-up; CAP re-issues the warning itself on a CON/EXT).
 		private static string? PhenomForEvent(string evt) =>
@@ -348,7 +348,7 @@ namespace Anvil.Services
 		// The Impact-Based Warning damage-threat tag CAP carries in `parameters` (each value an array of one
 		// string): tornadoDamageThreat CONSIDERABLE (= PDS) / CATASTROPHIC (= Tornado Emergency);
 		// thunderstormDamageThreat CONSIDERABLE / DESTRUCTIVE; flashFloodDamageThreat CONSIDERABLE /
-		// CATASTROPHIC (= Flash Flood Emergency). Read ONLY the parameter that belongs to the phenom — an SV
+		// CATASTROPHIC (= Flash Flood Emergency). Read ONLY the parameter that belongs to the phenom - an SV
 		// warning also carries a tornadoDetection tag, and that is not its damage threat. "" = base tag.
 		private static string DamageThreat(JsonNode? parameters, string phenom)
 		{
@@ -395,7 +395,7 @@ namespace Anvil.Services
 		}
 
 		// Fetches the WWA mapservice's active-warning cap_id set for the north-star cross-check. Best-effort:
-		// returns null if it fails, so a WWA hiccup never affects the rendered set — only the health log.
+		// returns null if it fails, so a WWA hiccup never affects the rendered set - only the health log.
 		private async Task<IReadOnlyCollection<string>?> WwaCrossCheckIdsAsync(CancellationToken cancellationToken)
 		{
 			try
@@ -421,7 +421,7 @@ namespace Anvil.Services
 			}
 			catch
 			{
-				// Cross-check unavailable this cycle — reported as CrossCheckCount = -1 in the health log.
+				// Cross-check unavailable this cycle - reported as CrossCheckCount = -1 in the health log.
 			}
 			return null;
 		}

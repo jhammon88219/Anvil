@@ -1,66 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- SectionedComboBox — a dropdown whose list can carry an optional PINNED section that never
+<!-- SectionedComboBox - a dropdown whose list can carry an optional PINNED section that never
      scrolls, ruled off from the main list below it that does.
 
-       CLOSED       Texas                  ˅     at REST: no box (ProductComboBox's look) — always
-                                                 SelectedItem.ToString(), from EITHER section, however it was chosen
-                  ╭──────────────────────────╮
-       HOVER      │ Texas                  ˅ │   raised-hover fill + CardStroke hairline, the content lifts 1px
-                  ╰──────────────────────────╯   (pressed: fill + hairline, no lift)
+     States:
+     - CLOSED, at REST: no box (ProductComboBox's look); always SelectedItem.ToString(), from EITHER section, however it
+       was chosen.
+     - HOVER: raised-hover fill + CardStroke hairline, the content lifts 1px (pressed: fill + hairline, no lift).
+     - OPEN: PinnedItemsSource first (fixed, never scrolls out of view), a rule (a real Border, not an item), then
+       ItemsSource (scrolls, capped at MaxDropDownHeight; opens with the selection scrolled into view).
+     - NO PINNED ITEMS: the pinned list AND the rule collapse; it is a plain dropdown list.
+     - MENU TITLE (IsMenuTitle, the top menu bar's Isolation, 2026-11-04): the face is FLAT text: the fixed
+       PlaceholderText, no box, no chevron, lit on hover / while open (FaceStates). The dropdown is the same two
+       sections, DropDownWidth wide (the title is narrower than its rows), opening Bottom.
 
-                  ┌──────────────────────────┐
-       OPEN       │ No Isolation             │ ┐
-                  │ Isolate CONUS            │ │ PinnedItemsSource — fixed, never scrolls out of view
-                  │ Select to Isolate        │ ┘
-                  │──────────────────────────│   rule (a real Border, not an item)
-                  │ Tennessee                │ ┐
-                  │▌Texas                    │ │ ItemsSource — scrolls, capped at MaxDropDownHeight;
-                  │ Utah                   ⋮ │ ┘ opens with the selection scrolled into view
-                  └──────────────────────────┘
+     OPTIONAL EXTRAS (the site picker uses all three; the isolation picker none):
+     - FaceTemplate: the closed face renders SelectedItem through a template instead of ToString().
+     - FooterContent: host-authored, never selectable, under a second rule (shown only when a section above has rows);
+       with it set the dropdown opens even when BOTH lists are empty.
+     - ItemPicked fires on EVERY row click, including a click on the row that is already selected, which changes no
+       property and so reaches no binding. A host that ACTS on a pick listens here.
 
-       NO PINNED ITEMS → the pinned list AND the rule collapse; it is a plain dropdown list.
-
-       MENU TITLE (IsMenuTitle — the top menu bar's Isolation, 2026-11-04):
-                    Isolation          the face is FLAT text: the fixed PlaceholderText, no box, no chevron, lit
-                  ┌──────────────┐     on hover / while open (FaceStates). The dropdown is the same two sections,
-                  │ No Isolation │     DropDownWidth wide (the title is narrower than its rows), opening Bottom.
-                  │ …            │
-
-       OPTIONAL EXTRAS (the site picker uses all three; the isolation picker none):
-       FACE         ⌂ KTLX  Oklahoma City  ˅     FaceTemplate: the closed face renders SelectedItem through a
-                                                 template instead of ToString()
-                  │ …the two sections…       │
-                  │──────────────────────────│   a second rule, shown only when a section above has rows
-       FOOTER     │ Open Radar Atlas         │   FooterContent: host-authored, never selectable; with it set
-                  └──────────────────────────┘   the dropdown opens even when BOTH lists are empty
-       ItemPicked fires on EVERY row click — including a click on the row that is already selected, which
-       changes no property and so reaches no binding. A host that ACTS on a pick listens here.
-
-     ⚠️⚠️ IT IS NOT A ComboBox, AND THAT IS A CORRECTNESS RULE, NOT A LOOK. A closed WinUI ComboBox cycles
+     STOP: IT IS NOT A ComboBox, AND THAT IS A CORRECTNESS RULE, NOT A LOOK. A closed WinUI ComboBox cycles
      its SELECTION on the MOUSEWHEEL, in a CLASS handler that runs before any instance handler, so
      e.Handled cannot stop it (measured). On the isolation picker that froze the map (2026-09-04; see
      states.js stopCamera). This control has NO path from the wheel to SelectedItem:
-       · the closed face is a Grid, which does nothing with the wheel;
-       · inside the dropdown the wheel only SCROLLS the main list;
-       · SelectedItem is written in ONE place, OnItemClick (a pointer click, or Enter/Space on a row),
-         which is also the one place ItemPicked is raised.
-     ⚠️ SingleSelectionFollowsFocus="False" on both lists is part of that: with the default (True) an
+     - the closed face is a Grid, which does nothing with the wheel;
+     - inside the dropdown the wheel only SCROLLS the main list;
+     - SelectedItem is written in ONE place, OnItemClick (a pointer click, or Enter/Space on a row),
+       which is also the one place ItemPicked is raised.
+     Important: SingleSelectionFollowsFocus="False" on both lists is part of that: with the default (True) an
      ARROW KEY would select, and a selection that commits is a pick nobody made. Don't remove it, and
-     don't commit from SelectionChanged — the lists' selection is only the highlight.
+     don't commit from SelectionChanged: the lists' selection is only the highlight.
 
-     ⚠️ The flyout presenter's own ScrollViewer is DISABLED vertically. Left on, a short window would
-     scroll the WHOLE dropdown and carry the pinned section out of view — the one thing it must not do.
-     With it off, the main list's * row is what shrinks.
+     Important: the flyout presenter's own ScrollViewer is DISABLED vertically. Left on, a short window would
+     scroll the WHOLE dropdown and carry the pinned section out of view, the one thing it must not do.
+     With it off, the main list's star row is what shrinks.
 
-     ⚠️ The flyout is a WINDOWED popup (ShouldConstrainToRootBounds="False") so it opens ABOVE the
+     Important: the flyout is a WINDOWED popup (ShouldConstrainToRootBounds="False") so it opens ABOVE the
      over-map panel windows, which are OS windows owned by the main window. Same on Product/TiltComboBox.
 
-     ⚠️ The flyout is given an explicitly OPAQUE surface: the default flyout brush is acrylic and washes
+     Important: the flyout is given an explicitly OPAQUE surface: the default flyout brush is acrylic and washes
      out over the map.
 
      Host contract: ItemsSource (+ optional PinnedItemsSource) + SelectedItem (TwoWay) + PlaceholderText;
      optional ItemTemplate (applied to BOTH sections; without it rows show ToString()), MaxDropDownHeight,
-     DropDownPlacement (Top by default — the strips live at the bottom of the window), FaceTemplate,
+     DropDownPlacement (Top by default: the strips live at the bottom of the window), FaceTemplate,
      FooterContent (+ CloseDropDown() for a footer action), ItemPicked, IsMenuTitle + DropDownWidth. -->
 <UserControl
     x:Class="Anvil.Controls.Primitives.SectionedComboBox"
@@ -82,7 +66,7 @@
         </Style>
     </UserControl.Resources>
 
-    <!-- ⚠️ Background="Transparent" is what makes the whole box tappable (a null background does not
+    <!-- Important: Background="Transparent" is what makes the whole box tappable (a null background does not
          hit-test), NOT a look. The Border below draws the actual face. -->
     <Grid x:Name="Root" Background="Transparent" Tapped="OnTapped"
           PointerEntered="OnRootPointerEntered" PointerExited="OnRootPointerExited"
@@ -105,10 +89,10 @@
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
-            <!-- FACE: the dropdown face (default), or a MENU TITLE (IsMenuTitle) — flat, the fixed PlaceholderText as its
+            <!-- FACE: the dropdown face (default), or a MENU TITLE (IsMenuTitle) - flat, the fixed PlaceholderText as its
                  words, no chevron, like the top menu bar's other titles. ApplyFaceStates; re-applied on Loaded.
-                 The default face wears ProductComboBox's look (the user's call, 2026-11-11 — Product, Tilt and the console's
-                 site picker answer the pointer alike; ⚠️ change the three together): transparent at rest; HOVER = raised-
+                 The default face wears ProductComboBox's look (the user's call, 2026-11-11 - Product, Tilt and the console's
+                 site picker answer the pointer alike; Important: change the three together): transparent at rest; HOVER = raised-
                  hover fill + CardStroke hairline + the content lifts 1px; PRESSED = fill + hairline, no lift. -->
             <VisualStateGroup x:Name="FaceStates">
                 <VisualState x:Name="BoxFace"/>
@@ -165,7 +149,7 @@
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
 
-        <!-- Transparent and borderless at rest — the hover backdrop (FaceStates); an empty SIBLING of the content, so
+        <!-- Transparent and borderless at rest - the hover backdrop (FaceStates); an empty SIBLING of the content, so
              its BorderThickness never moves the text. -->
         <Border x:Name="Box"
                 Grid.ColumnSpan="2"
@@ -205,7 +189,7 @@
             </ContentPresenter.RenderTransform>
         </ContentPresenter>
 
-        <!-- ⚠️ SECONDARY, not Tertiary: tertiary sits so close to TextFillColorDisabledBrush that an enabled
+        <!-- Important: SECONDARY, not Tertiary: tertiary sits so close to TextFillColorDisabledBrush that an enabled
              box with nothing picked (the site picker at launch) read as disabled. Secondary is what the stock
              ComboBox uses for its placeholder (ComboBoxPlaceHolderForeground). -->
         <TextBlock x:Name="Placeholder"
@@ -236,7 +220,7 @@
         </FontIcon>
 
         <FlyoutBase.AttachedFlyout>
-            <!-- ⚠️ ShouldConstrainToRootBounds="False" = a WINDOWED popup (its own HWND). Constrained, the
+            <!-- Important: ShouldConstrainToRootBounds="False" = a WINDOWED popup (its own HWND). Constrained, the
                  dropdown draws inside the main window's surface, and every over-map panel is an OS window
                  OWNED by the main window, so it paints over the dropdown (NowCast hid the site list). -->
             <Flyout x:Name="DropDown" ShouldConstrainToRootBounds="False" Opening="OnDropDownOpening" Opened="OnDropDownOpened" Closed="OnDropDownClosed">
@@ -250,7 +234,7 @@
                         <Setter Property="MinWidth" Value="0"/>
                         <Setter Property="ScrollViewer.HorizontalScrollMode" Value="Disabled"/>
                         <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
-                        <!-- ⚠️ See the header: the presenter must never scroll the pinned section away. -->
+                        <!-- Important: See the header: the presenter must never scroll the pinned section away. -->
                         <Setter Property="ScrollViewer.VerticalScrollMode" Value="Disabled"/>
                         <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled"/>
                     </Style>
@@ -279,7 +263,7 @@
                               ItemTemplate="{x:Bind ItemTemplate, Mode=OneWay}"
                               ItemsSource="{x:Bind PinnedItemsSource, Mode=OneWay}"/>
 
-                    <!-- ⚠️ NOT CardStrokeColorDefaultSolidBrush: in dark that is #1C1C1C, the SAME value as
+                    <!-- Important: NOT CardStrokeColorDefaultSolidBrush: in dark that is #1C1C1C, the SAME value as
                          the presenter's SolidBackgroundFillColorSecondaryBrush, so the rule vanishes. This
                          one is a translucent stroke (#28FFFFFF dark / #37000000 light) that reads on both. -->
                     <Border x:Name="SectionRule"

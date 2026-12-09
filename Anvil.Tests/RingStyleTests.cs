@@ -9,7 +9,7 @@ namespace Anvil.Tests
 {
 	/// <summary>
 	/// The range rings' LOOK settings. Every value here ends up in a MapLibre paint property, where a bad one
-	/// throws mid-render, so the clamps matter — and the records must survive the settings file's JSON round trip,
+	/// throws mid-render, so the clamps matter - and the records must survive the settings file's JSON round trip,
 	/// or a restart would silently drop every ring style back to default.
 	/// </summary>
 	public class RingStyleTests
@@ -73,7 +73,7 @@ namespace Anvil.Tests
 			Assert.Equal(s.DistanceLabelStyle, back.DistanceLabelStyle);
 			Assert.Equal(135, back.DistanceLabelBearing);
 			Assert.False(back.ShowDistanceLabelHandle);
-			Assert.Equal(RingStyle.DistanceDefault, back.DistanceRingStyle); // untouched → default
+			Assert.Equal(RingStyle.DistanceDefault, back.DistanceRingStyle); // untouched -> default
 		}
 
 		[Fact]
@@ -96,7 +96,7 @@ namespace Anvil.Tests
 		}
 
 		// A settings file written BEFORE the label got font/spacing/placement/units/axes must still load, with
-		// those fields at their defaults — not throw, and not zero them (ShowUnits false, Axes 0).
+		// those fields at their defaults - not throw, and not zero them (ShowUnits false, Axes 0).
 		[Fact]
 		public void LabelStyle_FromOlderSettingsFile_TakesDefaults()
 		{
@@ -123,7 +123,7 @@ namespace Anvil.Tests
 		}
 
 		// The 439cdaf regression: an existing settings file with the Rings key OFF (and no ShowSiteRing yet) must
-		// still draw the plain site ring — it is pushed ON, outside the master.
+		// still draw the plain site ring - it is pushed ON, outside the master.
 		[Fact]
 		public async Task SiteRing_DefaultsOn_AndIsPushedWithTheRingsKeyOff()
 		{

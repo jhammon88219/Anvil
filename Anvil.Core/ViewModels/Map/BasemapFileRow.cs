@@ -3,7 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Anvil.ViewModels
 {
 	/// <summary>
-	/// One map file in Settings → Storage → Which map to use: what it is (a SHORT name + a detail tag), how big, when it was
+	/// One map file in Settings -> Storage -> Which map to use: what it is (a SHORT name + a detail tag), how big, when it was
 	/// saved, and whether Anvil is drawing it. Every value sits in its own column (2026-11-19); the file name lives in the tooltip.
 	/// </summary>
 	public sealed class BasemapFileRow : ObservableObject
@@ -39,11 +39,11 @@ namespace Anvil.ViewModels
 		/// <summary>Every area by its full name, then the file's path.</summary>
 		public string Tooltip { get; }
 
-		/// <summary>Whether this is the map Anvil draws now — its radio is on.</summary>
+		/// <summary>Whether this is the map Anvil draws now - its radio is on.</summary>
 		public bool IsInUse { get; }
 
 		private bool _isConfirmingDelete;
-		/// <summary>The trash button was pressed: the row swaps to its one-line "Delete … · frees … [Keep] [Delete]".</summary>
+		/// <summary>The trash button was pressed: the row swaps to its one-line "Delete ..., frees ... [Keep] [Delete]".</summary>
 		public bool IsConfirmingDelete
 		{
 			get => _isConfirmingDelete;
@@ -56,7 +56,7 @@ namespace Anvil.ViewModels
 		/// <summary>The normal row face (the opposite of <see cref="IsConfirmingDelete"/>).</summary>
 		public bool IsShowingDetails => !_isConfirmingDelete;
 
-		/// <summary>The confirm line. Deleting the map in use is ALLOWED (the user's call) — with this warning.</summary>
+		/// <summary>The confirm line. Deleting the map in use is ALLOWED (the user's call) - with this warning.</summary>
 		public string DeleteQuestion => IsInUse
 			? $"Delete {Name} · frees {SizeText} · Anvil draws no map until you pick another"
 			: $"Delete {Name} · frees {SizeText}";

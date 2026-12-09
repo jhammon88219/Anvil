@@ -58,14 +58,14 @@ namespace Anvil.Controls.Composites
 				new PropertyMetadata(null));
 
 		// Which form: the model's while THIS pane shows the model (every pane while it draws; pane 1 only while comparing
-		// with radar) — ShortRangeViewModel.ModelInPane, the page's own split rule.
+		// with radar) - ShortRangeViewModel.ModelInPane, the page's own split rule.
 		public Visibility RadarFormVisibility(bool drawing, bool comparing, int pane) =>
 			ShortRangeViewModel.ModelInPane(drawing, comparing, pane) ? Visibility.Collapsed : Visibility.Visible;
 
 		public Visibility ModelFormVisibility(bool drawing, bool comparing, int pane) =>
 			ShortRangeViewModel.ModelInPane(drawing, comparing, pane) ? Visibility.Visible : Visibility.Collapsed;
 
-		/// <summary>The model name column's width — FIXED per form, for the same reason as <see cref="RampWidth"/>.</summary>
+		/// <summary>The model name column's width - FIXED per form, for the same reason as <see cref="RampWidth"/>.</summary>
 		public double ModelNameWidth(bool compact) => compact ? 132 : 110;
 
 		/// <summary>Full = model over product; compact = one line ("HRRR Composite"), like the radar form's one line.</summary>
@@ -85,11 +85,11 @@ namespace Anvil.Controls.Composites
 
 		/// <summary>
 		/// The tilt combo's tooltip: normally what the control is, but the AVSET fallback reason when a
-		/// picked tilt turned out not to be in the volume. ⚠️ The tooltip is deliberately the surface —
+		/// picked tilt turned out not to be in the volume. Important: The tooltip is deliberately the surface -
 		/// the notch's readouts carry reserved widths, so appending to the LABEL would resize it every
 		/// time a fallback fired. Same pattern as the Location key carrying its status in a tooltip.
 		/// </summary>
-		// ⚠️ INSTANCE, not static: x:Bind resolves a function call against the page instance, and a static
+		// Important: INSTANCE, not static: x:Bind resolves a function call against the page instance, and a static
 		// member there is a compile error (CS0176).
 		public string TiltTooltip(string notice) =>
 			string.IsNullOrEmpty(notice)
@@ -111,8 +111,8 @@ namespace Anvil.Controls.Composites
 		/// so a ramp left to stretch would let its own contents set the island's width and slide it around
 		/// under the pane's centre line every time a product changed.
 		/// <para>
-		/// ⚠️ These two numbers are the ONLY lever on the notch's width — everything else in the row is
-		/// content-sized — so widening the notch means widening the ramp. Raised from 190/108 once the
+		/// Important: These two numbers are the ONLY lever on the notch's width - everything else in the row is
+		/// content-sized - so widening the notch means widening the ramp. Raised from 190/108 once the
 		/// official NWS tables landed: those are 254-band scales where the old ones were 8-19 stops, so
 		/// the bar now has real detail to show and the extra width buys resolution rather than padding.
 		/// </para>

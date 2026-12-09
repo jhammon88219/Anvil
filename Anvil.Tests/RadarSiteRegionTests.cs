@@ -9,8 +9,8 @@ namespace Anvil.Tests
 	/// stamped in by <c>tools/make_site_states.py</c>) and one mapping off it. This guards the mapping and
 	/// the row label that reads it.
 	///
-	/// <para>⚠️ The DATA is guarded by the generator, not here: <c>py -3 tools/make_site_states.py --check</c>
-	/// re-resolves every bundled site and exits non-zero if any can't be placed — the same regenerate-and-check
+	/// <para>Important: The DATA is guarded by the generator, not here: <c>py -3 tools/make_site_states.py --check</c>
+	/// re-resolves every bundled site and exits non-zero if any can't be placed - the same regenerate-and-check
 	/// pattern the ramp and saved-event catalogs use. The site files live in Anvil.App, which this project
 	/// deliberately can't see.</para>
 	/// </summary>
@@ -37,7 +37,7 @@ namespace Anvil.Tests
 		public void AnyOtherState_IsConus(string state) =>
 			Assert.Equal(RadarSiteRegion.Conus, RadarSiteRegions.For(state));
 
-		// A site the generator couldn't place has no region either, and simply misses both filters —
+		// A site the generator couldn't place has no region either, and simply misses both filters -
 		// it must never fall into CONUS by accident.
 		[Theory]
 		[InlineData(null)]
@@ -60,7 +60,7 @@ namespace Anvil.Tests
 			Assert.Equal("Norman · OK",
 				new RadarSiteRow(new RadarSite("KTLX", "Norman", 35.333, -97.278, State: "OK")).NameAndState);
 
-		// No state, no separator — a trailing " · " would read as missing data.
+		// No state, no separator - a trailing ", " would read as missing data.
 		[Fact]
 		public void Row_WithoutAState_IsJustTheName() =>
 			Assert.Equal("Norman",

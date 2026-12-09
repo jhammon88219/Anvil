@@ -47,7 +47,7 @@ namespace Anvil.ViewModels
 		}
 
 		private string _detail = "";
-		/// <summary>The right-hand words: "41 of 83 sections", "3.1 GB of 7.96 GB · 94 MB/s · about 1 minute left".</summary>
+		/// <summary>The right-hand words: "41 of 83 sections", "3.1 GB of 7.96 GB, 94 MB/s, about 1 minute left".</summary>
 		public string Detail
 		{
 			get => _detail;

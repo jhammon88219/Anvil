@@ -7,7 +7,7 @@ namespace Anvil.Controls.Composites
 {
 	/// <summary>
 	/// The body of the top bar's Temporal Mode menu: one line per mode, the MODE on the left and its PANE (eye) on the
-	/// right — two click targets per row. See the XAML header for the shape and the rules.
+	/// right - two click targets per row. See the XAML header for the shape and the rules.
 	/// </summary>
 	public sealed partial class TemporalModeMenu : UserControl
 	{
@@ -26,18 +26,18 @@ namespace Anvil.Controls.Composites
 		public static readonly DependencyProperty ViewModelProperty =
 			DependencyProperty.Register(nameof(ViewModel), typeof(MapViewModel), typeof(TemporalModeMenu), new PropertyMetadata(null));
 
-		/// <summary>Raised after every click — the host closes the flyout (a menu's behaviour).</summary>
+		/// <summary>Raised after every click - the host closes the flyout (a menu's behaviour).</summary>
 		public event EventHandler? Acted;
 
-		// ── x:Bind functions ──
+		// -- x:Bind functions --
 		// The side that is OFF dims while the other side runs (Past excludes Now + Fore).
 		public double DimWhen(bool other) => other ? 0.45 : 1.0;
 		public double DimWhenEither(bool a, bool b) => DimWhen(a || b);
 
-		// The ✓ keeps its column when off (so the names line up) — it is just not drawn.
+		// The tick keeps its column when off (so the names line up) - it is just not drawn.
 		public double TickOpacity(bool on) => on ? 1.0 : 0.0;
 
-		// E890 View (open eye) = pane shown, ED1A Hide = pane hidden. ⚠️ ED1A is UNVERIFIED.
+		// E890 View (open eye) = pane shown, ED1A Hide = pane hidden. Important: ED1A is UNVERIFIED.
 		public string EyeGlyph(bool open) => open ? "" : "";
 		public string PaneTip(bool open) => open ? "Hide this pane" : "Show this pane";
 
@@ -63,8 +63,8 @@ namespace Anvil.Controls.Composites
 				: DimWhen(vm.IsPastCast);
 		}
 
-		// ── Clicks: the MODE (MapViewModel.ToggleTemporalMode — the ONLY place a mode turns on/off) or its PANE
-		// (MapViewModel.TogglePane — the same value View's pane items tick). ──
+		// -- Clicks: the MODE (MapViewModel.ToggleTemporalMode - the ONLY place a mode turns on/off) or its PANE
+		// (MapViewModel.TogglePane - the same value View's pane items tick). --
 		private void OnNowCastClick(object sender, RoutedEventArgs e) => Act(vm => vm.ToggleTemporalMode(TemporalMode.Now));
 		private void OnForeCastClick(object sender, RoutedEventArgs e) => Act(vm => vm.ToggleTemporalMode(TemporalMode.Fore));
 		private void OnPastCastClick(object sender, RoutedEventArgs e) => Act(vm => vm.ToggleTemporalMode(TemporalMode.Past));

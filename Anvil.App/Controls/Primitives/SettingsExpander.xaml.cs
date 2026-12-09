@@ -9,7 +9,7 @@ using Windows.Foundation;
 namespace Anvil.Controls.Primitives
 {
 	/// <summary>
-	/// One section of a Settings tab — a fixed-height header over a collapsible <see cref="Body"/> (see
+	/// One section of a Settings tab - a fixed-height header over a collapsible <see cref="Body"/> (see
 	/// SettingsExpander.xaml). Never re-orders; the temporal panes' map layers are
 	/// <see cref="DragMoveLayerExpander"/>.
 	/// </summary>
@@ -22,7 +22,7 @@ namespace Anvil.Controls.Primitives
 			Loaded += (_, _) => VisualStateManager.GoToState(this, "Normal", false);
 		}
 
-		// ── Properties ───────────────────────────────────────────────────────────────────────────────
+		// -- Properties -------------------------------------------------------------------------------
 
 		/// <summary>The section title.</summary>
 		public string Header
@@ -51,7 +51,7 @@ namespace Anvil.Controls.Primitives
 		public static readonly DependencyProperty IsExpandedProperty =
 			DependencyProperty.Register(nameof(IsExpanded), typeof(bool), typeof(SettingsExpander), new PropertyMetadata(false));
 
-		// ── x:Bind functions (layout) ────────────────────────────────────────────────────────────────
+		// -- x:Bind functions (layout) ----------------------------------------------------------------
 
 		// Round only the header's top corners while the body shows beneath it.
 		public CornerRadius HeaderCorners(bool expanded, object? body) =>
@@ -66,7 +66,7 @@ namespace Anvil.Controls.Primitives
 		public string ChevronName(string header, bool expanded) => (expanded ? "Collapse " : "Expand ") + header;
 
 		// LAZY BODY: handed to the presenter only once the section has been EXPANDED, then kept (collapsing just
-		// hides it) — see DragMoveLayerExpander for the launch-freeze story behind it.
+		// hides it) - see DragMoveLayerExpander for the launch-freeze story behind it.
 		private bool _bodyAttached;
 
 		public object? PresentedBody(bool expanded, object? body)
@@ -75,7 +75,7 @@ namespace Anvil.Controls.Primitives
 			return _bodyAttached ? body : null;
 		}
 
-		// FIRST LAYOUT per section, logged (radar diag "section.measure", ≥ 5 ms) — what each costs when its window opens.
+		// FIRST LAYOUT per section, logged (radar diag "section.measure", >= 5 ms) - what each costs when its window opens.
 		private bool _measured;
 
 		protected override Size MeasureOverride(Size availableSize)
@@ -92,7 +92,7 @@ namespace Anvil.Controls.Primitives
 			return size;
 		}
 
-		// ── Header: expand / collapse, hover ─────────────────────────────────────────────────────────
+		// -- Header: expand / collapse, hover ---------------------------------------------------------
 
 		private void OnChevronClick(object sender, RoutedEventArgs e) => IsExpanded = !IsExpanded;
 
@@ -119,11 +119,11 @@ namespace Anvil.Controls.Primitives
 		private void OnHeaderPointerExited(object sender, PointerRoutedEventArgs e) =>
 			VisualStateManager.GoToState(this, "Normal", false);
 
-		// ── Host helpers ─────────────────────────────────────────────────────────────────────────────
+		// -- Host helpers -----------------------------------------------------------------------------
 
 		/// <summary>
 		/// Restores each section's saved open/closed state, then saves every later toggle. Call ONCE per host.
-		/// The key is "window/" + the lower-cased Header. ⚠️ Renaming a Header forgets its state.
+		/// The key is "window/" + the lower-cased Header. Important: Renaming a Header forgets its state.
 		/// </summary>
 		public static void PersistExpansion(IEnumerable<SettingsExpander> sections, string window,
 			Func<string, bool?> get, Action<string, bool> set)

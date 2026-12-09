@@ -9,23 +9,19 @@ using Windows.Foundation;
 namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 {
 	/// <summary>
-	/// The ONE container of <see cref="DragMoveLayerExpander"/>s — a temporal pane's LAYER STACK. It stacks them
+	/// The ONE container of <see cref="DragMoveLayerExpander"/>s: a temporal pane's LAYER STACK. It stacks them
 	/// top-down <see cref="Spacing"/> apart, and its CHILD ORDER is the map's z-order (top of list = top of map).
 	/// It owns everything about that order: the drag area and the drag itself (the expander's grip only reports
 	/// press / move / release here), Alt+Up/Down steps, <see cref="Reordered"/>, reading (<see cref="LayerOrder"/>)
 	/// and applying (<see cref="ApplyLayerOrder"/>) the saved order, and the open/closed persistence.
 	///
-	///   PanelScroller
-	///   └ DragMoveLayerExpanderHost  (Spacing 8)
-	///     ├ DragMoveLayerExpander  ⠿ › [x] Storm cells   ───●───  100%
-	///     ├ DragMoveLayerExpander  ⠿ › [x] Warnings      ───●───  100%
-	///     └ …                       ↕ a drag stays between the first and last VISIBLE expander
+	/// It sits inside a PanelScroller (Spacing 8); a drag stays between the first and last VISIBLE expander.
 	///
-	/// ⚠️ HOLDS ONLY DragMoveLayerExpanders — anything else throws at measure. A note, a box or a heading goes
+	/// Important: HOLDS ONLY DragMoveLayerExpanders; anything else throws at measure. A note, a box or a heading goes
 	/// OUTSIDE the host (above the scroller), never in it: every child is a layer.
-	/// ⚠️ A COLLAPSED child (a hidden ghost row) takes no space and no spacing, and is no drop slot — but it keeps
+	/// Important: a COLLAPSED child (a hidden ghost row) takes no space and no spacing, and is no drop slot, but it keeps
 	/// its place in Children, so the saved order still remembers where it goes.
-	/// ⚠️ NOTHING MOVES IN THE VISUAL TREE DURING A DRAG. Removing an element cancels its pointer capture, so the
+	/// Important: NOTHING MOVES IN THE VISUAL TREE DURING A DRAG. Removing an element cancels its pointer capture, so the
 	/// dragged expander and the siblings it passes only TRANSLATE; the real Children.Move happens once, on release.
 	/// </summary>
 	public sealed partial class DragMoveLayerExpanderHost : Panel
@@ -43,7 +39,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 		/// <summary>An expander was moved to a new place (drag or Alt+Arrow). Read the new <see cref="LayerOrder"/>.</summary>
 		public event EventHandler? Reordered;
 
-		/// <summary>The layer ids, top first — the map's order.</summary>
+		/// <summary>The layer ids, top first - the map's order.</summary>
 		public IReadOnlyList<string> LayerOrder => Expanders.Select(x => x.LayerId).ToList();
 
 		private IEnumerable<DragMoveLayerExpander> Expanders => Children.Cast<DragMoveLayerExpander>();
@@ -53,7 +49,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 		internal IReadOnlyList<DragMoveLayerExpander> KeyLayers =>
 			Expanders.Where(x => !x.IsGhost && x.Visibility == Visibility.Visible).ToList();
 
-		/// <summary>Where this list's FIRST row sits in <paramref name="root"/> with the list scrolled to the top — the
+		/// <summary>Where this list's FIRST row sits in <paramref name="root"/> with the list scrolled to the top - the
 		/// scroller's own top plus this host's top margin. A minimized pane's first key goes here (the rows' places with
 		/// every section closed). Null before layout, or outside a PanelScroller.</summary>
 		internal double? UnscrolledTop(UIElement root) =>
@@ -77,7 +73,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 		private List<DragMoveLayerExpander> VisibleExpanders() =>
 			Expanders.Where(x => x.Visibility == Visibility.Visible).ToList();
 
-		// ── Layout: a vertical stack ─────────────────────────────────────────────────────────────────
+		// -- Layout: a vertical stack -----------------------------------------------------------------
 
 		protected override Size MeasureOverride(Size availableSize)
 		{
@@ -119,7 +115,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 			return new Size(finalSize.Width, y);
 		}
 
-		// ── Drag (driven by the expander's grip) ─────────────────────────────────────────────────────
+		// -- Drag (driven by the expander's grip) -----------------------------------------------------
 
 		private DragMoveLayerExpander? _dragged;
 		private List<DragMoveLayerExpander> _block = new();
@@ -160,8 +156,8 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 
 			// The dragged expander's LEADING EDGE decides its slot: a sibling steps aside once that edge crosses
 			// the sibling's middle, and every sibling passed slides one expander-height the other way.
-			// ⚠️ NOT the dragged expander's middle: the clamp above stops it at the block's end, so one as tall as
-			// (or taller than) the last one could never get its middle past the last one's — the end sibling would
+			// Important: NOT the dragged expander's middle: the clamp above stops it at the block's end, so one as tall as
+			// (or taller than) the last one could never get its middle past the last one's - the end sibling would
 			// never move out of the way.
 			double top = _tops[_from] + dy, bottom = top + h;
 			int to = _from;
@@ -208,7 +204,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 			_block = new();
 		}
 
-		/// <summary>Alt+Up (−1) / Alt+Down (+1): one visible slot. False = already at that end.</summary>
+		/// <summary>Alt+Up (-1) / Alt+Down (+1): one visible slot. False = already at that end.</summary>
 		internal bool Step(DragMoveLayerExpander expander, int delta)
 		{
 			if (_dragged is not null) { return false; }
@@ -221,7 +217,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 			return true;
 		}
 
-		// ── Saved order + open/closed state ──────────────────────────────────────────────────────────
+		// -- Saved order + open/closed state ----------------------------------------------------------
 
 		/// <summary>
 		/// Re-arranges the expanders into a saved order (top first). Ids the list doesn't name keep their XAML

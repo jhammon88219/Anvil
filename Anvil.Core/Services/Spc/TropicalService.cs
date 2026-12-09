@@ -11,20 +11,20 @@ using Anvil.Models;
 namespace Anvil.Services
 {
 	/// <summary>
-	/// Default <see cref="ITropicalService"/>. Both sources end in ONE page schema — a FeatureCollection of zones,
+	/// Default <see cref="ITropicalService"/>. Both sources end in ONE page schema - a FeatureCollection of zones,
 	/// each with <c>pid</c> ("HU.A"), <c>prio</c> + <c>fill</c> (the NWS's, from <see cref="TropicalProducts"/>),
-	/// <c>name</c>, <c>storm</c> (words), <c>wfo</c>, and (past only) <c>t0</c>/<c>t1</c> — so tropical.js carries
+	/// <c>name</c>, <c>storm</c> (words), <c>wfo</c>, and (past only) <c>t0</c>/<c>t1</c> - so tropical.js carries
 	/// no colour table of its own.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ LIVE comes from the WWA map service (the watches' source), NOT CAP: tropical alerts are ZONE products, and
+	/// Important: LIVE comes from the WWA map service (the watches' source), NOT CAP: tropical alerts are ZONE products, and
 	/// CAP's active feed carries no geometry for them (WarningService skips polygon-less alerts). Measured
 	/// 2026-10-07: 76 zones for TS Isaias (HU.A 40, SS.A 21, TR.A 15), every one with a polygon.
-	/// ⚠️ PAST comes from IEM's watchwarn export, which selects by ISSUE time — a tropical product is issued days
+	/// Important: PAST comes from IEM's watchwarn export, which selects by ISSUE time - a tropical product is issued days
 	/// ahead and runs for days, so the request reaches back <see cref="Lookback"/> and keeps what OVERLAPS.
-	/// ⚠️ STORM NAMES: a tropical VTEC ETN is 1000 + the Atlantic storm number (1009 = AL09; checked against NHC's
+	/// Important: STORM NAMES: a tropical VTEC ETN is 1000 + the Atlantic storm number (1009 = AL09; checked against NHC's
 	/// list for Isaias 2026 and Helene 2024). Other basins' ETN ranges are NOT verified, so they go unnamed. Storm
-	/// surge zones are NHC's own and carry NO ETN live — they take the storm when exactly one is in the file.
+	/// surge zones are NHC's own and carry NO ETN live - they take the storm when exactly one is in the file.
 	/// </remarks>
 	public sealed class TropicalService : CachingHttpService, ITropicalService
 	{
@@ -33,7 +33,7 @@ namespace Anvil.Services
 		private const string StormListFileName = "storm_list.txt";
 
 		// WWA MapServer layer 1, every tropical phenomenon, watches AND warnings. Zone outlines are coastal and
-		// detailed (~2.2 MB raw): maxAllowableOffset ≈ 500 m + 4 decimals trims that without visible loss at the
+		// detailed (~2.2 MB raw): maxAllowableOffset ~ 500 m + 4 decimals trims that without visible loss at the
 		// zooms tropical zones are read at.
 		private const string LiveQueryBase =
 			"https://mapservices.weather.noaa.gov/eventdriven/rest/services/WWA/watch_warn_adv/MapServer/1/query" +
@@ -53,7 +53,7 @@ namespace Anvil.Services
 
 		public TropicalService() : base("Tropical", "Anvil/1.0 (severe-weather app)")
 		{
-			// ⚠️ The WWA endpoint caches keyed on Accept (Vary: Accept) — see SpcWatchService.
+			// Important: The WWA endpoint caches keyed on Accept (Vary: Accept) - see SpcWatchService.
 			Http.DefaultRequestHeaders.Accept.ParseAdd("*/*");
 		}
 
@@ -74,7 +74,7 @@ namespace Anvil.Services
 			{
 				return TropicalFetch.Failed("NWS tropical alerts: the response was not a feature collection.");
 			}
-			// ⚠️ An EMPTY set is suspect on this origin (SpcWatchService) — keep the last file unless the count agrees.
+			// Important: An EMPTY set is suspect on this origin (SpcWatchService) - keep the last file unless the count agrees.
 			if (zones.Count == 0 && await RemoteCountAsync(cancellationToken).ConfigureAwait(false) is > 0)
 			{
 				return TropicalFetch.Failed("NWS tropical alerts came back empty while the count says otherwise — kept the last ones.");
@@ -109,7 +109,7 @@ namespace Anvil.Services
 			return new TropicalFetch(true, zones, NamesUsed(zones, storms), $"https://{CacheHostName}/{name}");
 		}
 
-		// ── Live: WWA GeoJSON → the page schema ──
+		// -- Live: WWA GeoJSON -> the page schema --
 
 		internal static bool TryRewriteLive(string json, IReadOnlyDictionary<string, string> storms, int year,
 			out string page, out List<TropicalZone> zones)
@@ -144,7 +144,7 @@ namespace Anvil.Services
 			return true;
 		}
 
-		// ── Past: IEM rows → the page schema (keeps what OVERLAPS the window) ──
+		// -- Past: IEM rows -> the page schema (keeps what OVERLAPS the window) --
 
 		internal static (string Page, List<TropicalZone> Zones) BuildPast(IReadOnlyList<IemShapefile.Record> rows,
 			DateTimeOffset start, DateTimeOffset end, IReadOnlyDictionary<string, string> storms)
@@ -161,7 +161,7 @@ namespace Anvil.Services
 				picked.Add((product, StormKey(Get(f, "ETN"), year), Get(f, "WFO"), row, t0, t1));
 			}
 			// An Extreme Wind Warning's ETN is the OFFICE's own count, not 1000 + the storm (Helene 2024: 25 EW zones,
-			// unnamed): with exactly one storm in the window, it is that storm's — the live surge rule.
+			// unnamed): with exactly one storm in the window, it is that storm's - the live surge rule.
 			var only = picked.Select(p => p.Storm).Where(s => s.Length > 0).Distinct().ToList();
 			var fallback = only.Count == 1 ? only[0] : string.Empty;
 
@@ -193,13 +193,13 @@ namespace Anvil.Services
 			return new JsonObject { ["type"] = "Feature", ["geometry"] = geometry, ["properties"] = props };
 		}
 
-		/// <summary>"1009" + 2026 → "AL092026" (Atlantic: ETN = 1000 + the storm number). Anything else → "".</summary>
+		/// <summary>"1009" + 2026 -> "AL092026" (Atlantic: ETN = 1000 + the storm number). Anything else -> "".</summary>
 		internal static string StormKey(string etn, int year) =>
 			int.TryParse(etn, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) && n is > 1000 and < 1100 && year > 0
 				? $"AL{n - 1000:00}{year}"
 				: string.Empty;
 
-		// ── Storm names: NHC's ATCF storm list (every storm since the 1850s, live ones included) ──
+		// -- Storm names: NHC's ATCF storm list (every storm since the 1850s, live ones included) --
 
 		private async Task<IReadOnlyDictionary<string, string>> GetStormNamesAsync(CancellationToken ct)
 		{
@@ -219,7 +219,7 @@ namespace Anvil.Services
 			catch { return new Dictionary<string, string>(); }
 		}
 
-		/// <summary>ATCF storm_list.txt → "AL092026" → "Tropical Storm Isaias". Column 0 = name, 9 = the storm's
+		/// <summary>ATCF storm_list.txt -> "AL092026" -> "Tropical Storm Isaias". Column 0 = name, 9 = the storm's
 		/// (highest so far) class, the last = the storm id.</summary>
 		internal static Dictionary<string, string> ParseStormList(string text)
 		{
@@ -250,7 +250,7 @@ namespace Anvil.Services
 			zones.Select(z => z.StormKey).Where(k => k.Length > 0).Distinct()
 				.ToDictionary(k => k, k => storms.TryGetValue(k, out var w) ? w : k);
 
-		// ── Plumbing ──
+		// -- Plumbing --
 
 		private async Task<int> RemoteCountAsync(CancellationToken ct)
 		{
@@ -259,7 +259,7 @@ namespace Anvil.Services
 				var json = await Http.GetStringAsync(LiveCountUrl, ct).ConfigureAwait(false);
 				if (JsonNode.Parse(json)?["count"] is JsonValue v && v.TryGetValue<int>(out var n)) { return n; }
 			}
-			catch { /* unknown — don't block */ }
+			catch { /* unknown - don't block */ }
 			return -1;
 		}
 
@@ -269,7 +269,7 @@ namespace Anvil.Services
 			var path = Path.Combine(CacheDirectory, name);
 			if (DateTimeOffset.UtcNow - end > SettledAfter && File.Exists(path)) { return await File.ReadAllBytesAsync(path, ct).ConfigureAwait(false); }
 			var bytes = await Http.GetByteArrayAsync(url, ct).ConfigureAwait(false);
-			// ⚠️ A bad query answers with an HTML page, not an HTTP error. A zip starts "PK".
+			// Important: A bad query answers with an HTML page, not an HTTP error. A zip starts "PK".
 			if (bytes.Length < 4 || bytes[0] != (byte)'P' || bytes[1] != (byte)'K') { throw new InvalidDataException("not a shapefile export"); }
 			await AtomicWriteAsync(path, async s => await s.WriteAsync(bytes, ct), ct).ConfigureAwait(false);
 			return bytes;

@@ -7,7 +7,7 @@ namespace Anvil.Controls.RingsSettingsConsoles
 {
 	/// <summary>
 	/// One range ring's look card (see the XAML header): <see cref="Title"/> + the four rows over <see cref="Ring"/>.
-	/// Declared three times by Settings → Rings &amp; Ruler.
+	/// Declared three times by Settings -> Rings &amp; Ruler.
 	/// </summary>
 	public sealed partial class RingsSettingsConsoleRingStyle : UserControl
 	{
@@ -16,7 +16,7 @@ namespace Anvil.Controls.RingsSettingsConsoles
 			InitializeComponent();
 		}
 
-		/// <summary>The card's title ("Reflectivity reach" …).</summary>
+		/// <summary>The card's title ("Reflectivity reach" ...).</summary>
 		public string Title
 		{
 			get => (string)GetValue(TitleProperty);
@@ -46,7 +46,7 @@ namespace Anvil.Controls.RingsSettingsConsoles
 		public static readonly DependencyProperty IsEditableProperty =
 			DependencyProperty.Register(nameof(IsEditable), typeof(bool), typeof(RingsSettingsConsoleRingStyle), new PropertyMetadata(true));
 
-		/// <summary>The Color row's entry in Services/Settings/SettingsText (its hint, greyed hint and About) — each ring's own
+		/// <summary>The Color row's entry in Services/Settings/SettingsText (its hint, greyed hint and About) - each ring's own
 		/// ("ring.color.refl", "ring.color.distance"), else the shared "ring.color".</summary>
 		public string ColorKey
 		{

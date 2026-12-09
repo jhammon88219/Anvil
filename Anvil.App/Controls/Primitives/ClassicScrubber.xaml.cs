@@ -10,7 +10,7 @@ namespace Anvil.Controls.Primitives
 {
 	/// <summary>
 	/// The original solid-cell loop scrubber (see ClassicScrubber.xaml): cells bound to <see cref="Segments"/>, the
-	/// playhead over <see cref="CurrentIndex"/>. Drawing only — the host maps the pointer.
+	/// playhead over <see cref="CurrentIndex"/>. Drawing only - the host maps the pointer.
 	/// </summary>
 	public sealed partial class ClassicScrubber : UserControl
 	{
@@ -20,7 +20,7 @@ namespace Anvil.Controls.Primitives
 		{
 			InitializeComponent();
 			Loaded += (_, _) => Attach();
-			Unloaded += (_, _) => Detach(); // the VM's collection outlives a Settings window — never leak into it
+			Unloaded += (_, _) => Detach(); // the VM's collection outlives a Settings window - never leak into it
 		}
 
 		/// <summary>The loop's frames (RadarViewModel.Segments, or a preview's sample).</summary>

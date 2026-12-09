@@ -9,14 +9,14 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Anvil.ViewModels
 {
 	/// <summary>
-	/// DEV → Live source timing (Debug-only card, <c>Composites/DevSettingsTab</c>): listens to IEM AND NOAA Weather Wire at
+	/// DEV -> Live source timing (Debug-only card, <c>Composites/DevSettingsTab</c>): listens to IEM AND NOAA Weather Wire at
 	/// the same time, pairs the same product heard on both (<see cref="LiveSourceTiming"/>), and shows how much sooner each
-	/// one had it — the number Settings → Live Data's Weather Wire hint is waiting for.
+	/// one had it - the number Settings -> Live Data's Weather Wire hint is waiting for.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ Its sources are its OWN (<see cref="LiveFeedHub.TimingSources"/>), not the hub's run, and nothing they hear wakes
-	/// a feed. ⚠️ One Weather Wire sign-in per account: it refuses to start while Live Data is set to Weather Wire.
-	/// Arrivals are stamped the moment a source hands a product over (IEM's own poll every 6 s is part of IEM's number —
+	/// Important: Its sources are its OWN (<see cref="LiveFeedHub.TimingSources"/>), not the hub's run, and nothing they hear wakes
+	/// a feed. Important: One Weather Wire sign-in per account: it refuses to start while Live Data is set to Weather Wire.
+	/// Arrivals are stamped the moment a source hands a product over (IEM's own poll every 6 s is part of IEM's number -
 	/// that is what a user of IEM gets).
 	/// </remarks>
 	public sealed class LiveSourceTimingViewModel : ObservableObject

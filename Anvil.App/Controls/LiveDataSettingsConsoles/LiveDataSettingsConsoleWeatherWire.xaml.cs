@@ -7,7 +7,7 @@ using Anvil.ViewModels;
 
 namespace Anvil.Controls.LiveDataSettingsConsoles
 {
-	/// <summary>Settings → Live Data's Weather Wire account section (see the XAML header).</summary>
+	/// <summary>Settings -> Live Data's Weather Wire account section (see the XAML header).</summary>
 	public sealed partial class LiveDataSettingsConsoleWeatherWire : UserControl
 	{
 		public LiveDataSettingsConsoleWeatherWire()
@@ -33,7 +33,7 @@ namespace Anvil.Controls.LiveDataSettingsConsoles
 		public Thickness EditPadding(bool hasSavedAccount) =>
 			new(10, 5, hasSavedAccount ? (double)Resources["WireButtonWidth"] + 8 : 6, 6);
 
-		/// <summary>The reveal eye would sit under the Edit key — off while it's there.</summary>
+		/// <summary>The reveal eye would sit under the Edit key - off while it's there.</summary>
 		public PasswordRevealMode RevealMode(bool hasSavedAccount) => hasSavedAccount ? PasswordRevealMode.Hidden : PasswordRevealMode.Peek;
 
 		/// <summary>The account's last message / where it stands, or why the card is greyed.</summary>

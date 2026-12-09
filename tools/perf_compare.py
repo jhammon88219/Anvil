@@ -82,7 +82,7 @@ METRICS = [
     ("ui_msg_ms",        "UI page-message cost",   "ms", -1),
     ("ui_sync_ms",       "UI radar-service sync",  "ms", -1),
     ("ui_svc_hops",      "UI download hops",       "",   -1),
-    # Radar readout refreshes (RaiseRadarReadout, bindings included) — per second the loop was up, so a longer
+    # Radar readout refreshes (RaiseRadarReadout, bindings included) - per second the loop was up, so a longer
     # run doesn't read as worse.
     ("ui_readouts_ps",   "Readout refreshes /s",   "",   -1),
     ("ui_readout_ms_ps", "Readout cost /s",        "ms", -1),
@@ -218,7 +218,7 @@ def load_run(path):
                     heap_limits.append(e["heapLimitMb"])
             elif cat == "timing":
                 which, sec = e.get("which"), e.get("sec")
-                # ⚠️ FIRST per session only. The app logs the milestone again on later events (a routine live
+                # Important: FIRST per session only. The app logs the milestone again on later events (a routine live
                 # update re-logs "live" minutes later), and a run left idle once read "first live frame 239 s".
                 key = (e.get("sid"), which)
                 if which and isinstance(sec, (int, float)) and key not in timing_seen:
@@ -282,7 +282,7 @@ def load_run(path):
                 # Only the seconds radar work was RUNNING (a CPU job, a UI-thread download hop, or service work
                 # timed on the UI thread). The probe also writes idle baseline windows; counting those would
                 # make a run with a longer idle tail look healthier. svcHops is absent before 2026-10-12.
-                # readouts (2026-10-12) widens "busy" to every second a loop is UP — playback is the workload for the
+                # readouts (2026-10-12) widens "busy" to every second a loop is UP - playback is the workload for the
                 # readout fix. Logs without the field keep the old meaning.
                 hops = e.get("svcHops") or 0
                 readouts = e.get("readouts") or 0
@@ -509,8 +509,8 @@ def verdict(before, after, blo, bhi, direction, n_before):
     arrow = "{:+,.1f} ({:+.0f}%)".format(delta, ratio) if before else "{:+,.1f}".format(delta)
     if direction == 0:
         return arrow, ""
-    # ⚠️ A ZERO BASELINE HAS NO PERCENTAGE, AND THE PERCENTAGE IS WHAT THE TESTS BELOW READ. Without this,
-    # `ratio` stays 0.0 for any move off zero and the row is reported "flat" — so 0 -> 6 suspect frames, or
+    # Important: A ZERO BASELINE HAS NO PERCENTAGE, AND THE PERCENTAGE IS WHAT THE TESTS BELOW READ. Without this,
+    # `ratio` stays 0.0 for any move off zero and the row is reported "flat" - so 0 -> 6 suspect frames, or
     # 0 -> N render errors, printed as though nothing happened. Those are exactly the rows that must shout:
     # the counters that are normally zero are the correctness ones. Judge them on direction alone.
     if before == 0 and delta != 0:
@@ -600,7 +600,7 @@ def print_compare(before_runs, after_runs):
             arrow, v = verdict(bmed, amed, blo, bhi, -1, len(bvals))
             print("  {:<26} {:>16} {:>16} {:>18}  {}".format(k, bcell, fmt(amed, "s"), arrow, v))
     # Per-feed UI-thread time (perf.ui feedBy): which feed a "UI feed time" change came from. Feeds seen on EITHER side
-    # — a feed whose time went to zero after an off-thread fix still logs its refreshes, so it stays in the table.
+    # - a feed whose time went to zero after an off-thread fix still logs its refreshes, so it stays in the table.
     print_keyed(before_runs, after_runs, "_feed_ms", "UI feed time, per feed")
     # Per-kind scrubber paint time (perf.ui scrubBy): which entry point a "Scrubber paint time" change came from.
     print_keyed(before_runs, after_runs, "_scrub_ms", "Scrubber ms, per kind")

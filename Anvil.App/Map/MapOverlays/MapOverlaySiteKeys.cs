@@ -1,11 +1,9 @@
 // ===== RADAR-SITE KEYS (moved out of MainWindow 2026-12-09) =====
 //
 // The radar-site keys, drawn by NativeMaps on the GPU with radar-site-keys.css's look (they were XAML buttons over the
-// map, which cost about a second of UI thread at startup and drifted from the map while it moved):
-//
-//        +--------------------------+     86 x 22 px, centred on the site, corners 6
-//        | ((  KTLX            v    |     glyph + ICAO = LOAD the site (an offline key's does nothing)
-//        +--------------------------+     chevron (the right 22 px) = the site menu (MainWindow's SiteMenu)
+// map, which cost about a second of UI thread at startup and drifted from the map while it moved).
+// A key is 86 x 22 px, centred on the site, corners 6. The glyph + ICAO = LOAD the site (an offline key's does
+// nothing); the chevron (the right 22 px) = the site menu (MainWindow's SiteMenu).
 //
 // - DATA: the shown keys (MapMarkersMirror.Keys, IsShown) go into the "anvil-sitekeys" source as points with their
 //   network, ink, chevron ink and whether they are the loaded site; rebuilt (once per batch of changes) when the site

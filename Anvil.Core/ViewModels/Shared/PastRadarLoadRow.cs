@@ -6,14 +6,14 @@ namespace Anvil.ViewModels
 {
 	/// <summary>
 	/// PastCast's RADAR row and the table's title, read off the loop holding gate (<see cref="LoopHoldingGateViewModel"/>):
-	/// "61 of 96 frames" while it builds, "96 frames" when done, "40 of 96 frames · cancelled", and the gate's event day
-	/// ("KTLX · May 20, 13") as the title.
+	/// "61 of 96 frames" while it builds, "96 frames" when done, "40 of 96 frames, cancelled", and the gate's event day
+	/// ("KTLX, May 20, 13") as the title.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ READ-ONLY OVER THE GATE: it listens to the gate's public counts and its <c>LoadMeasured</c>, and to
-	/// <c>RadarViewModel.HasLoadedReplayWindow</c> — it changes nothing in the radar (the sealed engine is untouched).
-	/// ⚠️ NO RETRY on this row: a radar load is the Timeframe card's Load button (the gate has its own Cancel / View).
-	/// ⚠️ "Abandoned" covers a failure AND a load superseded by the next one: the next Begin overwrites it at once, and
+	/// Important: READ-ONLY OVER THE GATE: it listens to the gate's public counts and its <c>LoadMeasured</c>, and to
+	/// <c>RadarViewModel.HasLoadedReplayWindow</c> - it changes nothing in the radar (the sealed engine is untouched).
+	/// Important: NO RETRY on this row: a radar load is the Timeframe card's Load button (the gate has its own Cancel / View).
+	/// Important: "Abandoned" covers a failure AND a load superseded by the next one: the next Begin overwrites it at once, and
 	/// a load left for good (site change, Clear, PastCast off) drops the window, which idles the row.
 	/// </remarks>
 	internal sealed class PastRadarLoadRow
@@ -82,7 +82,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>"finding volumes…" before the list is in, then "61 of 96 frames" (BUILT — what you can play). Internal for tests.</summary>
+		/// <summary>"finding volumes..." before the list is in, then "61 of 96 frames" (BUILT - what you can play). Internal for tests.</summary>
 		internal static string LoadingText(int built, int total) =>
 			total == 0 ? "finding volumes…" : $"{built} of {total} frames";
 	}

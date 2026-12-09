@@ -1,53 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TemporalPaneActivityExpander — the bottom band of a temporal pane: what Anvil is WORKING ON for THAT mode
+<!-- TemporalPaneActivityExpander - the bottom band of a temporal pane: what Anvil is WORKING ON for THAT mode
      (TemporalActivityViewModel), in TWO states moved by ONE pull tab. Declared ONCE in TemporalPane, under whichever
      Content is loaded. It replaced the main bar's activity slot (2026-10-16); three states became two (2026-10-19).
 
-       …the Content's list, scrolling UNDER the band's edge…
-       ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     ← EDGE-SHADE (trial): the list DARKENS into
-       ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒╭─ ˄ More ─╮▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒     the band — the main bar's black fade made
-       ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│          │▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓     DENSER (DenseShadowFadeUp, solid at the
-       ──────────────────────────┘          └───────────────────────     edge), STRAIGHT across, 36 px = the tab's
-                                                                          26 px rise + 10 (the main bars match). The
-                                                                          TAB laps the hairline 2 px.
-     HIDDEN (ONE line, 2026-10-21 — the same height as ForeCast's, idle or busy):
-       ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  ← busy: the progress RIDES THE TOP EDGE (EdgeProgress, 2 px)
-       Radar · next check 1:47:30 PM             Scan due ~1:47:12 PM  ●  ← busy: "New scan" | "1:47:12 PM scan ·
-                                                                          painting"; ● = a feed failed (tooltip names it)
-       ForeCast / PastCast Hidden (no radar line) = the summary line instead: "Outlooks current · last …"
-     FULL (˅ Less) — idea A, one table:
-       New scan                                1:47:12 PM scan · painting
-       █████████████████████░░░░░░░░░░░░░░░░░░
-       ─────────────────────────────────────────
-         FEED                 EVERY        LAST          NEXT       ← fixed labels (TemporalPaneActivityExpanderFeedRow
-       ● Radar                scan    1:42:51 PM    1:47:30 PM        IsHeader); each row LIFTS on hover
-       ● Warnings             live   12:04:31 PM   when issued      ← feeds in the window's layer order; "live" =
-       ● Storm cells          60 s   12:04:10 PM   12:05:10 PM        a live source carries it (LiveFeedChannel)
-       ● Tropical             live   failed 12:00 PM when issued
-       ─────────────────────────────────────────
-       ● Live via IEM                               ← THE SOURCE LINE (NowCast; LiveDataViewModel): amber "IEM lost
-                                                       at 12:08:31 PM · polling until it's back" while it's down
+     EDGE-SHADE (trial): the Content's list scrolls UNDER the band's edge and DARKENS into the band; the main bar's black
+     fade made DENSER (DenseShadowFadeUp, solid at the edge), STRAIGHT across, 36 px = the tab's 26 px rise + 10 (the
+     main bars match). The TAB ("More" / "Less") laps the hairline 2 px.
 
-     The band is the RAISED tier face (OverlayBarSurfaceRaisedBrush) so the tab — Raised, the main rail's tabs' face —
-     blends into it with no seam. Top hairline turns the TONE colour while the radar is loud (blue = working · green =
-     done · red = failed). ForeCast: no radar line, ONE feed row (Outlooks) + the source line; Hidden = "Outlooks current ·
-     last …".
-     PASTCAST (2026-10-19, idea A): what the LOADED EVENT downloaded — no radar line, no feed table; its own table:
-       KTLX · May 20, 13                              ← the gate's event DAY (site + date only)
-       ─────────────────────────────────────────
-         LAYER                     RESULT                ← TemporalPaneActivityExpanderLoadRow (IsHeader)
-       ● Radar                     96 frames             ← PastLayerStatus rows, PastCast's layer order;
-       ● Damage surveys            failed 3:12 PM [Retry]   the SOURCE is the row's tooltip
-       ● Tropical                  none in window
-       ─────────────────────────────────────────
-       ● 8 of 9 layers loaded · Damage surveys failed   ← also the HIDDEN line (Activity.Summary)
+     HIDDEN (ONE line, 2026-10-21; the same height as ForeCast's, idle or busy):
+     - Busy: the progress RIDES THE TOP EDGE (EdgeProgress, 2 px).
+     - The line: "Radar, next check <time>" on the left; on the right "Scan due ~<time>", or while busy "New scan" /
+       "<time> scan, painting"; a dot = a feed failed (its tooltip names it).
+     - ForeCast / PastCast Hidden (no radar line) = the summary line instead: "Outlooks current, last ...".
+     FULL ("Less"), idea A, one table:
+     - The scan state line and its progress bar, a rule.
+     - The FEED table: fixed labels FEED, EVERY, LAST, NEXT (TemporalPaneActivityExpanderFeedRow IsHeader), then one row
+       per feed, each LIFTING on hover. Feeds are in the window's layer order; "live" = a live source carries it
+       (LiveFeedChannel).
+     - A rule, then THE SOURCE LINE (NowCast; LiveDataViewModel): "Live via IEM", or in amber "IEM lost at <time>,
+       polling until it's back" while it's down.
 
-     ⚠️ NOTHING COUNTS DOWN (the user's call, 2026-10-19): every time is a CLOCK time; only a busy scan's bar moves.
-     ⚠️ TABULAR DIGITS on every number (TabularNumberTextStyle) + FIXED columns (the row control owns their widths).
-     ⚠️ Reserved rows: within a state the band's height never changes as lines come and go (bars hide by Opacity).
-     ⚠️ Text: 13.5 / 13 px lines, 11 px small-caps labels (was 12 / 11.5 — "a little bigger").
-     ⚠️ The tone colours are LITERALS (code-behind), like the gate's: never resolve a theme brush in C#.
-     ⚠️ Wording lives in the view models (BarActivityViewModel, FeedStatus, TemporalActivityViewModel), not here. -->
+     The band is the RAISED tier face (OverlayBarSurfaceRaisedBrush) so the tab (Raised, the main rail's tabs' face)
+     blends into it with no seam. The top hairline turns the TONE colour while the radar is loud (blue = working, green =
+     done, red = failed). ForeCast: no radar line, ONE feed row (Outlooks) + the source line; Hidden = "Outlooks current,
+     last ...".
+     PASTCAST (2026-10-19, idea A): what the LOADED EVENT downloaded; no radar line, no feed table; its own table:
+     - the gate's event DAY (site + date only), a rule;
+     - LAYER, RESULT labels (TemporalPaneActivityExpanderLoadRow IsHeader), then PastLayerStatus rows in PastCast's layer
+       order, a failed row with Retry; the SOURCE is the row's tooltip;
+     - a rule, then the summary ("8 of 9 layers loaded, Damage surveys failed"), which is also the HIDDEN line
+       (Activity.Summary).
+
+     Important: NOTHING COUNTS DOWN (the user's call, 2026-10-19): every time is a CLOCK time; only a busy scan's bar moves.
+     Important: TABULAR DIGITS on every number (TabularNumberTextStyle) + FIXED columns (the row control owns their widths).
+     Important: reserved rows: within a state the band's height never changes as lines come and go (bars hide by Opacity).
+     Important: text: 13.5 / 13 px lines, 11 px small-caps labels (was 12 / 11.5; "a little bigger").
+     Important: the tone colours are LITERALS (code-behind), like the gate's: never resolve a theme brush in C#.
+     Important: wording lives in the view models (BarActivityViewModel, FeedStatus, TemporalActivityViewModel), not here. -->
 <UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPaneActivityExpander"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -74,7 +63,7 @@
         <!-- THE BAND. -->
         <Grid x:Name="Band" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}">
             <!-- The top hairline (themed), then THE TONE EDGE over it: code-behind sets its literal brush and fades its
-                 opacity (ApplyTone) — a quiet tone fades it out WITHOUT changing the brush, so a green flash fades green.
+                 opacity (ApplyTone) - a quiet tone fades it out WITHOUT changing the brush, so a green flash fades green.
                  Two elements, not a Border + child: a child can't paint over its parent's own border. -->
             <Border Height="1" VerticalAlignment="Top" IsHitTestVisible="False"
                     Background="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
@@ -133,8 +122,8 @@
                                  ToolTipService.ToolTip="{x:Bind Activity.Summary, Mode=OneWay}"/>
                     </Grid>
 
-                    <!-- The busy bar + its thin download line: FULL only (Hidden's rides the top edge — EdgeProgress);
-                         always laid out there, shown only while busy (no idle countdown fill — nothing counts down). -->
+                    <!-- The busy bar + its thin download line: FULL only (Hidden's rides the top edge - EdgeProgress);
+                         always laid out there, shown only while busy (no idle countdown fill - nothing counts down). -->
                     <Grid Height="4" CornerRadius="2" Margin="0,5,0,0"
                           Visibility="{x:Bind Shown(Activity.IsFull), Mode=OneWay}"
                           Background="{ThemeResource CardStrokeColorDefaultSolidBrush}"
@@ -158,7 +147,7 @@
                 </StackPanel>
 
                 <!-- ===== HIDDEN without a radar line (ForeCast, PastCast): the one-line feed summary. NowCast's Hidden
-                     is the radar line ALONE (one line, 2026-10-21) — a failed feed is its red dot. ===== -->
+                     is the radar line ALONE (one line, 2026-10-21) - a failed feed is its red dot. ===== -->
                 <!-- No top margin: it never follows the radar line now, and 11 + 20 + 11 = the radar line's Hidden height. -->
                 <!-- RIGHT-aligned in ForeCast's pane (IsRightPane, 2026-11-20): clear of the time strip's scan line, which
                      ends at that pane's left edge. -->
@@ -172,7 +161,7 @@
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                 </StackPanel>
 
-                <!-- ===== FULL: the FEED table — labels, the radar's row, then every feed. ===== -->
+                <!-- ===== FULL: the FEED table - labels, the radar's row, then every feed. ===== -->
                 <StackPanel x:Name="FeedTable" Visibility="{x:Bind Shown(Activity.IsFull), Mode=OneWay}">
                     <StackPanel x:Name="FeedRows" Visibility="{x:Bind Shown(Activity.HasFeedTable), Mode=OneWay}">
                         <Border Height="1" Margin="6,10,6,4" Background="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
@@ -219,8 +208,8 @@
             </StackPanel>
         </Grid>
 
-        <!-- ===== EDGE-SHADE (trial, 2026-10-19): the list DARKENS into the band as it slides under it — the main
-             bar's black fade made DENSER (Styles.xaml DenseShadowFadeUp, solid black at the edge) — STRAIGHT across,
+        <!-- ===== EDGE-SHADE (trial, 2026-10-19): the list DARKENS into the band as it slides under it - the main
+             bar's black fade made DENSER (Styles.xaml DenseShadowFadeUp, solid black at the edge) - STRAIGHT across,
              36 deep = the tab's 26 px rise (its 28 less the 2 px lap) + 10, so the fade starts just above the tab and
              the tab stands in its dark part. The main bars' cast shadow is the same brush and depth (OverlayBar).
              It hangs OUTSIDE the band on a negative margin (Height = the margin, keep them equal), reserves no layout,

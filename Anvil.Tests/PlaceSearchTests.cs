@@ -59,7 +59,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void CommaStatePrefix_NarrowsWhileTyping()
 		{
-			// "o" is OH/OK/OR — Moore OK stays, Mooresville NC and Moore Haven FL go.
+			// "o" is OH/OK/OR - Moore OK stays, Mooresville NC and Moore Haven FL go.
 			Assert.Equal(new[] { "Moore, OK" }, Names(Service(), "moore, o"));
 		}
 

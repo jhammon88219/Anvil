@@ -11,19 +11,19 @@ using System.Threading.Tasks;
 namespace Anvil.Services
 {
 	/// <summary>
-	/// Dedicated radar diagnostics service — the structured replacement for the old freeform
+	/// Dedicated radar diagnostics service - the structured replacement for the old freeform
 	/// <c>RadarDebugLog</c>. It exists to make intermittent radar issues tractable while we develop
 	/// other features: every meaningful radar event (site select, frame load, live poll, decode
 	/// metrics, render health) is recorded as a typed event from all three subsystems
 	/// (vm / svc / js) and correlated by a per-click load-session id.
 	///
 	/// Two artifacts per app run, written to a package-local <c>Diagnostics/</c> folder and named by
-	/// launch time (kept ~6 months under a size cap — <c>Level2RadarService.TrimDiagnostics</c>):
-	///   • <c>radar-diag-&lt;stamp&gt;.jsonl</c> — append-only, one JSON object per event. The
+	/// launch time (kept ~6 months under a size cap - <c>Level2RadarService.TrimDiagnostics</c>):
+	///   - <c>radar-diag-&lt;stamp&gt;.jsonl</c> - append-only, one JSON object per event. The
 	///     machine-readable source of truth; crash-safe (a torn last line loses only that line). A run
 	///     that crosses local midnight continues in <c>radar-diag-&lt;stamp&gt;-d&lt;yyyyMMdd&gt;.jsonl</c>
 	///     (first line <c>run.day</c>), so a session left up for weeks can still age out a day at a time.
-	///   • <c>radar-report-&lt;stamp&gt;.md</c> — a derived rolling summary (load timings, frame
+	///   - <c>radar-report-&lt;stamp&gt;.md</c> - a derived rolling summary (load timings, frame
 	///     quality table, poll cadence, data-latency + decode aggregates, the anomaly list),
 	///     regenerated on a timer and at shutdown for a human glance.
 	/// A suspect frame (partial sweep, empty, bad dealias) also has its source <c>.V06</c> copied
@@ -100,7 +100,7 @@ namespace Anvil.Services
 			});
 		}
 
-		// ── Generic primitive: write one JSONL event. Everything funnels through here. ──
+		// -- Generic primitive: write one JSONL event. Everything funnels through here. --
 
 		/// <summary>Records one event: an envelope (ts/seq/sub/cat + current site/session) plus the
 		/// given fields, as a single JSON line. Safe from any thread.</summary>
@@ -125,7 +125,7 @@ namespace Anvil.Services
 			}
 		}
 
-		// ── Typed wrappers: emit a JSONL event AND update the in-memory report model. ──
+		// -- Typed wrappers: emit a JSONL event AND update the in-memory report model. --
 
 		/// <summary>Starts a new load session for a site click (or clears it when id is null).
 		/// Returns the new session id.</summary>
@@ -153,7 +153,7 @@ namespace Anvil.Services
 		/// heuristics + quarantine already run live (see the class summary); this just lets a caller read
 		/// the tally out before the next <see cref="BeginSession"/> resets it. Used by the dev site-sweep
 		/// (<see cref="Anvil.ViewModels.SiteSweepViewModel"/>) to capture each site's result before moving
-		/// on — the anomalies are otherwise only in the JSONL, not in memory across sessions.</summary>
+		/// on - the anomalies are otherwise only in the JSONL, not in memory across sessions.</summary>
 		public sealed record SessionSnapshot(
 			string? Site, int FrameCount, int ReadyCount, int SuspectCount, IReadOnlyList<string> SuspectReasons);
 
@@ -202,7 +202,7 @@ namespace Anvil.Services
 				// Headline freshness = the LIVE (chunks) frame's latency only. The live frame is the
 				// freshness mechanism; each live register is a genuinely-newer sweep (skips don't
 				// register). Excluding archive registrations keeps the one ~11-min archive-newest
-				// sample at load from skewing this — that floor still shows in All-frames latency.
+				// sample at load from skewing this - that floor still shows in All-frames latency.
 				if (source == "live" && lat is { } nl) Stats.NewestLatency.Add(nl);
 				WriteEnvelope("vm", "frame.register",
 					("idx", index), ("src", source),
@@ -213,7 +213,7 @@ namespace Anvil.Services
 
 		/// <summary>
 		/// An incremental loop reload (<c>ReloadLoopIncrementalAsync</c>) slides the window by REUSING
-		/// already-decoded frames — it moves each one's geometry from one loop slot to another and only
+		/// already-decoded frames - it moves each one's geometry from one loop slot to another and only
 		/// decodes the genuinely-new newest volume. Reused frames therefore never hit
 		/// <see cref="RegisterFrameSource"/>, so without this call the report's per-frame table (and the
 		/// whole-loop-age stat) keep each reused slot's LOAD-TIME volume forever: on a run longer than the
@@ -254,7 +254,7 @@ namespace Anvil.Services
 			{
 				Live.Frame(index).HasData = hasData;
 				Live.FrameCount = frameCount;
-				// Count DISTINCT frames that have decoded, not the VM's cumulative ready tally — live
+				// Count DISTINCT frames that have decoded, not the VM's cumulative ready tally - live
 				// re-decodes re-fire OnRadarFrameReady for an already-ready slot, which is why the raw
 				// count runs past the frame count. The raw tally is kept as readyEvents for context.
 				Live.ReadyCount = Live.Frames.Count(kv => kv.Value.HasData.HasValue);
@@ -388,7 +388,7 @@ namespace Anvil.Services
 				if (GetInt(msg, "blanks") is { } blanks) Stats.RenderBlanks = Math.Max(Stats.RenderBlanks, blanks);
 				// Severity for the machine log: a blank/error frame or lost GL context is worth flagging;
 				// "recovered"/"restored" are just info.
-				// ⚠️ A ctxlost carrying intentional:true is radar.js's own detachView teardown (every pane
+				// Important: A ctxlost carrying intentional:true is radar.js's own detachView teardown (every pane
 				// destroyed by a layout change fires one), NOT a fault. Warning on those made routine pane
 				// cycling look alarming in the log the radar park exists to grep, so only a REAL loss warns.
 				var intentional = GetBool(msg, "intentional") ?? false;
@@ -400,10 +400,10 @@ namespace Anvil.Services
 		}
 
 		/// <summary>A free-form line from radar.js (beginLoop/addFrame/showFrame/layer add-remove
-		/// and the WebGL context edges) — kept as a string event for forensic context.</summary>
+		/// and the WebGL context edges) - kept as a string event for forensic context.</summary>
 		public static void JsLog(string msg)
 		{
-			// perf audit issue 12: wait for the Gate vs time holding it (RadarPerfCounters → perf.ui diag*).
+			// perf audit issue 12: wait for the Gate vs time holding it (RadarPerfCounters -> perf.ui diag*).
 			var t0 = System.Diagnostics.Stopwatch.GetTimestamp();
 			using (Gate.Hold())
 			{
@@ -413,7 +413,7 @@ namespace Anvil.Services
 			}
 		}
 
-		// ── Quarantine ──
+		// -- Quarantine --
 
 		// Copies a suspect frame's cached .V06 into _suspect/<stamp>/ so the cache prune can't delete
 		// the evidence before it's inspected. Returns the copied file name (or null on failure).
@@ -433,7 +433,7 @@ namespace Anvil.Services
 			}
 		}
 
-		// ── File output ──
+		// -- File output --
 
 		private static void WriteEnvelope(string sub, string cat, params (string Key, object? Value)[] fields)
 		{
@@ -461,7 +461,7 @@ namespace Anvil.Services
 			try
 			{
 				Pending.Append(JsonSerializer.Serialize(dict, JsonOpts)).Append('\n');
-				_reportDirty = true; // something happened → the .md is stale (see WriteReport)
+				_reportDirty = true; // something happened -> the .md is stale (see WriteReport)
 			}
 			catch
 			{
@@ -475,7 +475,7 @@ namespace Anvil.Services
 			get { using (Gate.Hold()) { return _stamp; } }
 		}
 
-		/// <summary>File name of the JSONL being written now (null when the sink is off) — the trim keeps it.</summary>
+		/// <summary>File name of the JSONL being written now (null when the sink is off) - the trim keeps it.</summary>
 		public static string? CurrentJsonlName
 		{
 			get { using (Gate.Hold()) { return _jsonlPath is null ? null : Path.GetFileName(_jsonlPath); } }
@@ -509,15 +509,15 @@ namespace Anvil.Services
 
 		/// <summary>Regenerates the human-readable <c>.md</c> report from the in-memory model.</summary>
 		/// <remarks>
-		/// ⚠️ SKIPS ENTIRELY WHEN NOTHING HAS BEEN LOGGED SINCE THE LAST RENDER. <see cref="Flush"/> has always
-		/// had that early-out; this did not, so the 2 s background loop rebuilt a multi-KB report — glossary,
-		/// aggregates, per-frame table — and rewrote it to disk roughly 1,800 times an hour on a COMPLETELY
+		/// Important: SKIPS ENTIRELY WHEN NOTHING HAS BEEN LOGGED SINCE THE LAST RENDER. <see cref="Flush"/> has always
+		/// had that early-out; this did not, so the 2 s background loop rebuilt a multi-KB report - glossary,
+		/// aggregates, per-frame table - and rewrote it to disk roughly 1,800 times an hour on a COMPLETELY
 		/// IDLE app. Every event funnels through <c>WriteLine</c>, so one flag there is the whole fix.
-		/// <para>⚠️ Consequence, accepted: an idle app's report stops advancing its own "Uptime" line, because
+		/// <para>Important: Consequence, accepted: an idle app's report stops advancing its own "Uptime" line, because
 		/// nothing else in it changed either. The report then reflects the last thing that actually happened,
 		/// which is the more useful reading of it anyway.</para>
-		/// <para>⚠️ The FLUSH cadence is deliberately NOT backed off alongside this. The JSONL is the
-		/// crash-safe half — sleeping longer would lose events in exactly the scenario this exists for (a
+		/// <para>Important: The FLUSH cadence is deliberately NOT backed off alongside this. The JSONL is the
+		/// crash-safe half - sleeping longer would lose events in exactly the scenario this exists for (a
 		/// renderer OOM mid-replay), and an empty Flush is nearly free.</para>
 		/// </remarks>
 		public static void WriteReport()
@@ -557,7 +557,7 @@ namespace Anvil.Services
 			var sb = new StringBuilder(4096);
 			var now = DateTimeOffset.Now;
 
-			// ── Headline: a one-glance verdict + summary, before any jargon. ──
+			// -- Headline: a one-glance verdict + summary, before any jargon. --
 			int pollFails = Live.PollCount - Live.PollOkCount;
 			bool problems = Stats.RenderErrors > 0 || Stats.RenderBlanks > 0;
 			bool warnings = Live.Anomalies.Count > 0 || pollFails > 0;
@@ -575,7 +575,7 @@ namespace Anvil.Services
 			sb.AppendLine($"- Logged events: {Interlocked.Read(ref _seq)} · Site selections (sessions): {Stats.SessionCounter}");
 			sb.AppendLine();
 
-			// ── Glossary: makes the rest of the report self-explanatory. ──
+			// -- Glossary: makes the rest of the report self-explanatory. --
 			sb.AppendLine("## What the terms mean");
 			sb.AppendLine();
 			sb.AppendLine("- **Session** — one radar-site selection. Everything resets when you pick a new site.");
@@ -590,7 +590,7 @@ namespace Anvil.Services
 			sb.AppendLine("- **typical / near-worst (p50 / p95)** — p50 is the middle value (half were better); p95 is near the worst (only 5% were worse). A better summary than an average.");
 			sb.AppendLine();
 
-			// ── Run aggregates, each with a plain verdict + the raw numbers in [brackets]. ──
+			// -- Run aggregates, each with a plain verdict + the raw numbers in [brackets]. --
 			sb.AppendLine("## Whole-run numbers");
 			sb.AppendLine();
 			sb.AppendLine($"- **Frames decoded:** {Stats.FramesDecoded}, of which **{Stats.SuspectCount} looked suspect** ({Pct(Stats.SuspectCount, Stats.FramesDecoded)}). {(Stats.SuspectCount == 0 ? "Clean." : "See Problems below.")}");
@@ -601,7 +601,7 @@ namespace Anvil.Services
 			sb.AppendLine($"- **Update interval:** {Plain(Stats.PollIntervals, 45, 70, "s")} — gap between live-frame checks (aiming ~30 s). {Raw(Stats.PollIntervals)}");
 			sb.AppendLine();
 
-			// ── The site you're on now. ──
+			// -- The site you're on now. --
 			sb.AppendLine("## This session (the site you're on now)");
 			sb.AppendLine();
 			if (Live.Site is null)
@@ -630,7 +630,7 @@ namespace Anvil.Services
 			}
 			sb.AppendLine();
 
-			// ── Problems, in plain language. ──
+			// -- Problems, in plain language. --
 			sb.AppendLine("## Problems & warnings");
 			sb.AppendLine();
 			if (!problems && !warnings)
@@ -693,7 +693,7 @@ namespace Anvil.Services
 			_ => reason,
 		};
 
-		// "typically <p50> <unit> (looks fine | a little high | high — worth a look)" from thresholds.
+		// "typically <p50> <unit> (looks fine | a little high | high - worth a look)" from thresholds.
 		private static string Plain(List<double> data, double goodP50, double concernP50, string unit)
 		{
 			if (data.Count == 0) return "no samples yet";
@@ -708,7 +708,7 @@ namespace Anvil.Services
 
 		private static string Pct(int n, int total) => total > 0 ? $"{100.0 * n / total:0.0}%" : "0%";
 
-		// ── small helpers ──
+		// -- small helpers --
 
 		private static double Round(double v) => Math.Round(v, 2);
 		private static string Fmt(double? v) => v is { } x ? x.ToString("0.0", CultureInfo.InvariantCulture) : "—";
@@ -738,7 +738,7 @@ namespace Anvil.Services
 			e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Object && v.TryGetProperty("gates", out var g) && g.ValueKind == JsonValueKind.Number
 				? g.GetInt32() : 0;
 
-		// dealias string looks like "5reg seedMean.. vad../.. v[..,..] hi=12/3456" — pull hi=#/#.
+		// dealias string looks like "5reg seedMean.. vad../.. v[..,..] hi=12/3456" - pull hi=#/#.
 		private static (int hi, int total) ParseDealiasHi(string? dealias)
 		{
 			if (string.IsNullOrEmpty(dealias)) return (0, 0);
@@ -754,7 +754,7 @@ namespace Anvil.Services
 			return (hi, total);
 		}
 
-		// ── in-memory model ──
+		// -- in-memory model --
 
 		private sealed class Session
 		{

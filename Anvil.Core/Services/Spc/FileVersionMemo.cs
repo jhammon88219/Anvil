@@ -10,8 +10,8 @@ namespace Anvil.Services
 	/// synchronously on the UI thread on every legend/header refresh (perf audit issue 5, 2026-10-12).
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ Only correct for files REPLACED by a temp + move or rewritten (both stamp a new write time); a missing file is
-	/// never remembered. ⚠️ The value is shared between callers — store immutable results only (records, read-only sets).
+	/// Important: Only correct for files REPLACED by a temp + move or rewritten (both stamp a new write time); a missing file is
+	/// never remembered. Important: The value is shared between callers - store immutable results only (records, read-only sets).
 	/// A file swapped between the stat and the read is stored under the OLD stamp, so the next call re-reads: self-healing.
 	/// </remarks>
 	internal sealed class FileVersionMemo

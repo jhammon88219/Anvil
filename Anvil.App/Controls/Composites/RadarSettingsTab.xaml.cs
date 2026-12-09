@@ -5,8 +5,8 @@ using Anvil.ViewModels;
 namespace Anvil.Controls.Composites
 {
 	/// <summary>
-	/// Settings → Radar (see the XAML header): Live polling, Memory, Site keys, Scrubber and Hatch scrubber — each its own
-	/// section control — over the coordinator <see cref="MapViewModel"/>.
+	/// Settings -> Radar (see the XAML header): Live polling, Memory, Site keys, Scrubber and Hatch scrubber - each its own
+	/// section control - over the coordinator <see cref="MapViewModel"/>.
 	/// </summary>
 	public sealed partial class RadarSettingsTab : UserControl, Primitives.ISettingsPage
 	{

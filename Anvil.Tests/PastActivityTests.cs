@@ -7,7 +7,7 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// PastCast's activity expander — what the LOADED EVENT downloaded (LAYER · RESULT · SOURCE, idea A): a layer row's
+	/// PastCast's activity expander - what the LOADED EVENT downloaded (LAYER, RESULT, SOURCE, idea A): a layer row's
 	/// states and Retry, the one summary line (both states), the rows' layer order, and the radar row's wording.
 	/// </summary>
 	public class PastActivityTests

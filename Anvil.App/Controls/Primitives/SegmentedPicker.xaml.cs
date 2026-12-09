@@ -9,7 +9,7 @@ namespace Anvil.Controls.Primitives
 {
 	/// <summary>
 	/// A row of mutually-exclusive segments over a short fixed list (see the XAML header). Host contract:
-	/// <see cref="ItemsSource"/> for the labels and <see cref="SelectedIndex"/> two-way for the choice — the
+	/// <see cref="ItemsSource"/> for the labels and <see cref="SelectedIndex"/> two-way for the choice - the
 	/// INDEX is the value, and this control never interprets what a label says.
 	/// The segments are DECLARED in the XAML (four positional templates); this only turns the labels into
 	/// <see cref="SegmentedPickerItem"/>s and keeps their selected state in step with <see cref="SelectedIndex"/>.
@@ -44,7 +44,7 @@ namespace Anvil.Controls.Primitives
 			DependencyProperty.Register(nameof(SelectedIndex), typeof(int), typeof(SegmentedPicker),
 				new PropertyMetadata(0, (d, _) => ((SegmentedPicker)d).ApplySelection()));
 
-		/// <summary>One segment to show but not allow (greyed, unclickable) — an option that exists but isn't
+		/// <summary>One segment to show but not allow (greyed, unclickable) - an option that exists but isn't
 		/// available yet. -1 (the default) disables none.</summary>
 		public int DisabledIndex
 		{
@@ -122,7 +122,7 @@ namespace Anvil.Controls.Primitives
 		public bool IsLast { get; }
 		public bool IsEnabled { get; }
 
-		/// <summary>Two-way with the segment's IsChecked — see the XAML templates for why two-way.</summary>
+		/// <summary>Two-way with the segment's IsChecked - see the XAML templates for why two-way.</summary>
 		public bool IsSelected
 		{
 			get => _isSelected;
@@ -142,7 +142,7 @@ namespace Anvil.Controls.Primitives
 			PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 	}
 
-	/// <summary>Picks a segment's template by its POSITION — the one thing a DataTemplate can't see. The four
+	/// <summary>Picks a segment's template by its POSITION - the one thing a DataTemplate can't see. The four
 	/// templates themselves are declared in SegmentedPicker.xaml.</summary>
 	public sealed class SegmentTemplateSelector : DataTemplateSelector
 	{

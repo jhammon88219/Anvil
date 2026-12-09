@@ -7,21 +7,21 @@ namespace Anvil.Services
 {
 	/// <summary>
 	/// Decodes ONE GRIB2 message (the byte range a model's <c>.idx</c> names) into a <see cref="GribField"/>. Pure:
-	/// no I/O, no clock, no logging. Only what NCEP's convection-allowing models actually send is supported — a
+	/// no I/O, no clock, no logging. Only what NCEP's convection-allowing models actually send is supported - a
 	/// message outside that throws <see cref="FormatException"/> naming what it met, rather than guessing.
 	/// </summary>
 	/// <remarks>
 	/// Supported (WMO GRIB2 manual, FM 92; the unpacking follows NCEP's g2clib <c>comunpack.c</c>):
 	/// <list type="bullet">
-	/// <item>Grid 3.30 Lambert conformal on a sphere (shape 6) — HRRR, NAM 3 km, RRFS.</item>
-	/// <item>Product 4.0 (an instant) and 4.8 (a statistic over an interval — the hourly-max fields: UH, hail).</item>
+	/// <item>Grid 3.30 Lambert conformal on a sphere (shape 6) - HRRR, NAM 3 km, RRFS.</item>
+	/// <item>Product 4.0 (an instant) and 4.8 (a statistic over an interval - the hourly-max fields: UH, hail).</item>
 	/// <item>Data 5.0 simple packing, 5.2 complex packing, 5.3 complex packing + spatial differencing (HRRR's REFC).</item>
 	/// <item>Bitmap 6: none (255) or a bitmap in the message (0).</item>
 	/// </list>
-	/// ⚠️ GRIB2's signed numbers are SIGN-MAGNITUDE (top bit = sign), not two's complement: the binary and decimal
+	/// Important: GRIB2's signed numbers are SIGN-MAGNITUDE (top bit = sign), not two's complement: the binary and decimal
 	/// scale factors, the latitude of the first point, and the spatial-differencing minimum. Reading E as a plain
-	/// short turns HRRR's −4 (0x8004) into −32764 and every value into the reference.
-	/// ⚠️ 5.3's FIRST one or two values are placeholders in the packed stream; the true ones ride in front of the
+	/// short turns HRRR's -4 (0x8004) into -32764 and every value into the reference.
+	/// Important: 5.3's FIRST one or two values are placeholders in the packed stream; the true ones ride in front of the
 	/// group references, and the differencing is undone over NON-MISSING points only.
 	/// Pinned against a real HRRR message by <c>Anvil.Tests/Grib2DecoderTests.cs</c>.
 	/// </remarks>
@@ -76,7 +76,7 @@ namespace Anvil.Services
 				product.IntervalEnd is null ? null : run.Value + product.Forecast, grid, values);
 		}
 
-		// ── sections ────────────────────────────────────────────────────────────────────────────────────────
+		// -- sections ----------------------------------------------------------------------------------------
 
 		private static DateTimeOffset ReadTime(ReadOnlySpan<byte> t) => new(
 			BinaryPrimitives.ReadUInt16BigEndian(t), t[2], t[3], t[4], t[5], t[6], TimeSpan.Zero);
@@ -156,7 +156,7 @@ namespace Anvil.Services
 			return map;
 		}
 
-		// ── unpacking ───────────────────────────────────────────────────────────────────────────────────────
+		// -- unpacking ---------------------------------------------------------------------------------------
 
 		private static float[] Unpack(ReadOnlySpan<byte> data, Packing pk, int gridCount, bool[]? bitmap)
 		{
@@ -253,7 +253,7 @@ namespace Anvil.Services
 			}
 		}
 
-		// ── helpers ─────────────────────────────────────────────────────────────────────────────────────────
+		// -- helpers -----------------------------------------------------------------------------------------
 
 		private static int Count(bool[] map)
 		{

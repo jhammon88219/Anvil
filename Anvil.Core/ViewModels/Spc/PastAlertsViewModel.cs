@@ -16,13 +16,13 @@ namespace Anvil.ViewModels
 	/// their own. Fetch is <see cref="IPastAlertService"/> (IEM's VTEC archive), once per loaded window.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ A COORDINATOR OVER TWO ORDINARY PHENOM OVERLAYS. <see cref="Warnings"/> and <see cref="Watches"/>
+	/// Important: A COORDINATOR OVER TWO ORDINARY PHENOM OVERLAYS. <see cref="Warnings"/> and <see cref="Watches"/>
 	/// are <see cref="PhenomOverlayViewModel"/>s, so the PastCast rows, select-all, draw gate, opacity and
-	/// card are the NowCast ones; this class owns what they share — the window fetch and the frame time.
-	/// <para>⚠️ FOLLOWS THE SCRUBBER, like the storm cells: every alert of the window is in the page file with
+	/// card are the NowCast ones; this class owns what they share - the window fetch and the frame time.
+	/// <para>Important: FOLLOWS THE SCRUBBER, like the storm cells: every alert of the window is in the page file with
 	/// its own t0/t1, and each frame change pushes only the time (and recounts here).</para>
-	/// <para>⚠️ SEPARATE MAP LAYERS FROM NOWCAST (past-alerts.js), not a hand-off of the live ones: the live
-	/// warnings VM re-points its layer every 15–60 s, which would pull today's polygons over a replay.</para>
+	/// <para>Important: SEPARATE MAP LAYERS FROM NOWCAST (past-alerts.js), not a hand-off of the live ones: the live
+	/// warnings VM re-points its layer every 15-60 s, which would pull today's polygons over a replay.</para>
 	/// </remarks>
 	public sealed class PastAlertsViewModel : ObservableObject
 	{
@@ -62,7 +62,7 @@ namespace Anvil.ViewModels
 		/// <summary>The warnings' row in PastCast's activity expander (what the loaded event downloaded).</summary>
 		public PastLayerStatus WarningsStatus { get; } = new(LayerOrder.Warnings, "Warnings", "IEM");
 
-		/// <summary>The watches' row — the same IEM archive fetch as <see cref="WarningsStatus"/>.</summary>
+		/// <summary>The watches' row - the same IEM archive fetch as <see cref="WarningsStatus"/>.</summary>
 		public PastLayerStatus WatchesStatus { get; } = new(LayerOrder.Watches, "Watches", "IEM");
 
 		private void RetryFetch()
@@ -82,7 +82,7 @@ namespace Anvil.ViewModels
 
 		private bool _isModeActive;
 
-		/// <summary>Whether PastCast is running — set by <c>MapViewModel</c>; gates both overlays.</summary>
+		/// <summary>Whether PastCast is running - set by <c>MapViewModel</c>; gates both overlays.</summary>
 		public bool IsModeActive
 		{
 			get => _isModeActive;
@@ -117,7 +117,7 @@ namespace Anvil.ViewModels
 					if (_isMapReady) { _ = _mapService.SetPastAlertTimeAsync(_frameTime?.ToUnixTimeMilliseconds()); }
 					Recount();
 					break;
-				// ⚠️ A LOAD, not a picker move — the same two names every PastCast overlay keys on.
+				// Important: A LOAD, not a picker move - the same two names every PastCast overlay keys on.
 				case nameof(RadarViewModel.IsPastEventMode):
 				case nameof(RadarViewModel.HasLoadedReplayWindow):
 					RaiseWholeWindow();
@@ -162,7 +162,7 @@ namespace Anvil.ViewModels
 
 		private async Task EnsureAsync((DateTimeOffset Start, DateTimeOffset End) window)
 		{
-			// ⚠️⚠️ DEDUPE BEFORE TAKING A TOKEN, AND NEVER TOUCH _applyToken ON A CALL THAT BAILS.
+			// Important:Important: DEDUPE BEFORE TAKING A TOKEN, AND NEVER TOUCH _applyToken ON A CALL THAT BAILS.
 			if (Equals(_inFlightWindow, window)) { return; }
 			var token = ++_applyToken;
 			Warnings.SetMessage("Loading…");
@@ -214,7 +214,7 @@ namespace Anvil.ViewModels
 			if (n == 0) { row.Empty(); } else { row.Loaded(PastLayerStatus.Count(n, one, many)); }
 		}
 
-		// What was in effect at the displayed frame — one count per ALERT (a warning's versions and a watch's
+		// What was in effect at the displayed frame - one count per ALERT (a warning's versions and a watch's
 		// counties share a key), taking a warning's CURRENT version's tier.
 		private void Recount()
 		{
@@ -255,7 +255,7 @@ namespace Anvil.ViewModels
 	}
 
 	/// <summary>
-	/// One PastCast alert overlay — the NowCast <see cref="PhenomOverlayViewModel"/> rows and card, drawing
+	/// One PastCast alert overlay - the NowCast <see cref="PhenomOverlayViewModel"/> rows and card, drawing
 	/// on past-alerts.js's layer of <paramref name="kind"/>, fed by <see cref="PastAlertsViewModel"/>.
 	/// </summary>
 	public sealed class PastPhenomOverlay : PhenomOverlayViewModel
@@ -295,12 +295,12 @@ namespace Anvil.ViewModels
 		protected override string ItemNounSingular => _singular;
 		protected override string ItemNounPlural => _plural;
 
-		/// <summary>Which moment the counts describe (a replay has no "Updated…").</summary>
+		/// <summary>Which moment the counts describe (a replay has no "Updated...").</summary>
 		public override string CardContext => _contextAt is { } at
 			? $"In effect at {UnitFormat.Clock(at)} · {UnitFormat.DateFull(at)}"
 			: _context;
 
-		// The moment the counts describe — kept, not baked into text, so a Settings → Units change re-words it.
+		// The moment the counts describe - kept, not baked into text, so a Settings -> Units change re-words it.
 		private DateTimeOffset? _contextAt;
 
 		/// <summary>NATIVE-MAP (bolt-on): the cached file this overlay draws, as its virtual-host URL (empty = none loaded).
@@ -324,7 +324,7 @@ namespace Anvil.ViewModels
 			ApplyRefreshFailed(IsModeActive ? "Load a timeframe to see what was in effect" : string.Empty);
 		}
 
-		/// <summary>Reports only: the counts over the whole range ("May 3 – 9"), every alert at once.</summary>
+		/// <summary>Reports only: the counts over the whole range ("May 3 - 9"), every alert at once.</summary>
 		internal void ShowOver(string range, IReadOnlyList<PastAlert> all)
 		{
 			ShowAt(null, all); // words the context as "waiting for a frame", replaced just below

@@ -4,7 +4,7 @@ using Anvil.ViewModels;
 
 namespace Anvil.Controls.RadarSettingsConsoles
 {
-	/// <summary>Settings → Radar's Memory section (see the XAML header): how much RAM a PastCast loop may hold.</summary>
+	/// <summary>Settings -> Radar's Memory section (see the XAML header): how much RAM a PastCast loop may hold.</summary>
 	public sealed partial class RadarSettingsConsoleMemory : UserControl
 	{
 		public RadarSettingsConsoleMemory()

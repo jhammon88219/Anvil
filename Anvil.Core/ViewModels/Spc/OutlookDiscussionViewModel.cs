@@ -14,7 +14,7 @@ namespace Anvil.ViewModels
 	/// <see cref="MapViewModel"/> with whichever discussion the running outlook mode shows (live or PastCast).
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ The text it is handed is sometimes a STATUS line, not a discussion ("Loading forecast discussion…", "pick
+	/// Important: The text it is handed is sometimes a STATUS line, not a discussion ("Loading forecast discussion...", "pick
 	/// Latest to read it"). Anything without an SPC product id is shown as <see cref="Message"/> instead of parts.
 	/// </remarks>
 	public sealed class OutlookDiscussionViewModel : ObservableObject
@@ -52,11 +52,11 @@ namespace Anvil.ViewModels
 			OnPropertyChanged(string.Empty); // every property below derives from the one parse
 		}
 
-		// ── The parts ──
+		// -- The parts --
 
 		public bool IsDiscussion => _parsed.ProductId is not null;
 		public bool IsMessage => !IsDiscussion;
-		/// <summary>The status line shown in place of the parts (empty text → nothing to say).</summary>
+		/// <summary>The status line shown in place of the parts (empty text -> nothing to say).</summary>
 		public string Message => IsDiscussion ? string.Empty : _text.Trim();
 
 		public string Title => IsDiscussion ? _parsed.Title : "Outlook discussion";
@@ -70,12 +70,12 @@ namespace Anvil.ViewModels
 		public IReadOnlyList<OutlookHeadlineRow> Headlines { get; private set; } = Array.Empty<OutlookHeadlineRow>();
 		public bool HasHeadlines => Headlines.Count > 0;
 
-		// ── RISK CARDS (option B, the user's call 2026-10-02): ALL FIVE severe levels, always, MARGINAL on the LEFT →
-		// High on the right (low → high, the user's call), each with SPC's own 1-5 number; a level not in this outlook
+		// -- RISK CARDS (option B, the user's call 2026-10-02): ALL FIVE severe levels, always, MARGINAL on the LEFT ->
+		// High on the right (low -> high, the user's call), each with SPC's own 1-5 number; a level not in this outlook
 		// is dimmed, and YOUR level gets a ring. Numbers come from SPC's risk-area table on the same page
 		// (SpcRiskTableParser); without a table (older archive pages) presence comes from the headlines and the cards
 		// carry no figures. General thunder is left out (SPC publishes no figures for it).
-		// ⚠️ The card ORDER on screen is the XAML's column order; CardOrder only maps codes to cards.
+		// Important: The card ORDER on screen is the XAML's column order; CardOrder only maps codes to cards.
 
 		private IReadOnlyList<OutlookRiskArea> _riskAreas = Array.Empty<OutlookRiskArea>();
 		private static readonly string[] CardOrder = { "HIGH", "MDT", "ENH", "SLGT", "MRGL" };
@@ -104,8 +104,8 @@ namespace Anvil.ViewModels
 			(HighCard, ModerateCard, EnhancedCard, SlightCard, MarginalCard) = (cards[0], cards[1], cards[2], cards[3], cards[4]);
 		}
 
-		// ── "ARE YOU IN THE RISK AREA" — one line under the cards (C + D, the user's call 2026-10-02) ──
-		// ⚠️ The position comes from the LOCATION SERVICE (Windows), asked ONCE at app open (MapViewModel) — never the
+		// -- "ARE YOU IN THE RISK AREA" - one line under the cards (C + D, the user's call 2026-10-02) --
+		// Important: The position comes from the LOCATION SERVICE (Windows), asked ONCE at app open (MapViewModel) - never the
 		// map's location marker (the user's call). Every outlook change re-tests that position against the drawn
 		// issuance's categorical areas (RiskAreaLocator over the cached GeoJSON). PastCast shows it too.
 
@@ -147,9 +147,9 @@ namespace Anvil.ViewModels
 		/// <summary>The line shows wherever the cards do.</summary>
 		public bool HasYouLine => HasRiskCards;
 
-		// ⚠️ ONE wording for live AND PastCast (the user's call, 2026-10-02): "for this outlook" is the reminder that a
+		// Important: ONE wording for live AND PastCast (the user's call, 2026-10-02): "for this outlook" is the reminder that a
 		// replayed outlook isn't today's. Inside, the category is a PILL in the card's own band colours (option C):
-		// "You are in the [High risk area · 5 of 5] for this outlook." — band shade behind, SPC colour words, white number.
+		// "You are in the [High risk area, 5 of 5] for this outlook." - band shade behind, SPC colour words, white number.
 
 		private bool IsInside => _position == Position.Known && !NoSevereToday && _fix is { IsInside: true };
 
@@ -165,11 +165,11 @@ namespace Anvil.ViewModels
 		};
 
 		public bool HasYouPill => IsInside;
-		/// <summary>The pill's words, in SPC's colour: "High risk area ·" (the XAML puts the space before the number).</summary>
+		/// <summary>The pill's words, in SPC's colour: "High risk area, " (the XAML puts the space before the number).</summary>
 		public string YouPillWords => IsInside ? $"{OutlookRiskCard.Short(_fix!.Code!)} risk area ·" : string.Empty;
 		/// <summary>The pill's number, in white: "5 of 5".</summary>
 		public string YouPillNumber => IsInside ? OutlookRiskCard.NumeralFor(_fix!.Code!).Replace("/", " of ") : string.Empty;
-		/// <summary>SPC's colour (the pill's words) and its deep shade (the pill) — the card band's pair. DATA colours.</summary>
+		/// <summary>SPC's colour (the pill's words) and its deep shade (the pill) - the card band's pair. DATA colours.</summary>
 		public string YouPillInk => IsInside ? Card(_fix!.Code!).Fill : "#FF8A8A8A";
 		public string YouPillFill => IsInside ? Card(_fix!.Code!).BandFill : "#FF3A3A3A";
 		/// <summary>After the pill: "for this outlook.".</summary>
@@ -210,8 +210,8 @@ namespace Anvil.ViewModels
 		public IReadOnlyList<OutlookSectionRow> PreviousRows { get; private set; } = Array.Empty<OutlookSectionRow>();
 		public bool HasPrevious => PreviousRows.Count > 0;
 
-		/// <summary>"issued 1630Z · 11:30 AM CDT · 3 sections" — the box's right-hand caption.
-		/// ⚠️ The PREVIOUS row is ALWAYS shown (the user's call, 2026-10-02): SPC repeats the earlier discussion only
+		/// <summary>"issued 1630Z, 11:30 AM CDT, 3 sections" - the box's right-hand caption.
+		/// Important: The PREVIOUS row is ALWAYS shown (the user's call, 2026-10-02): SPC repeats the earlier discussion only
 		/// under an UPDATE (Day 1's 20Z; some older updates), so a full issuance says so instead of hiding the row.</summary>
 		public string PreviousCaption
 		{
@@ -231,13 +231,13 @@ namespace Anvil.ViewModels
 			set => SetProperty(ref _isPreviousExpanded, value);
 		}
 
-		// ── SOURCE: the SPC page this text came from (the band's last row; option B, the user's call 2026-10-02) ──
+		// -- SOURCE: the SPC page this text came from (the band's last row; option B, the user's call 2026-10-02) --
 
-		/// <summary>The page's full address — the link target and its tooltip.</summary>
+		/// <summary>The page's full address - the link target and its tooltip.</summary>
 		public string SourceUrl => _sourceUrl ?? string.Empty;
 		public bool HasSource => IsDiscussion && !string.IsNullOrEmpty(_sourceUrl);
 
-		/// <summary>"· spc.noaa.gov · archive copy" / "· spc.noaa.gov · latest issuance" — dimmed after the link.</summary>
+		/// <summary>", spc.noaa.gov, archive copy" / ", spc.noaa.gov, latest issuance" - dimmed after the link.</summary>
 		public string SourceNote
 		{
 			get
@@ -250,10 +250,10 @@ namespace Anvil.ViewModels
 
 		public RadarGlossaryCard SourceHint => OutlookGlossary.Source;
 
-		/// <summary>SPC's original text. ⚠️ Kept but NOT shown (the user's call, 2026-10-02: "keep but hide").</summary>
+		/// <summary>SPC's original text. Important: Kept but NOT shown (the user's call, 2026-10-02: "keep but hide").</summary>
 		public string Raw => _text;
 
-		// ── The hints ──
+		// -- The hints --
 
 		public RadarGlossaryCard IssuedHint => OutlookGlossary.Issued;
 		public RadarGlossaryCard ValidHint => OutlookGlossary.Valid;
@@ -268,7 +268,7 @@ namespace Anvil.ViewModels
 	/// <summary>A risk headline as the window draws it: a bar in the category's SPC colour, the category, the place.</summary>
 	public sealed class OutlookHeadlineRow
 	{
-		// ⚠️ DATA colour (the SPC categorical catalog), never themed. "No severe areas" has no category: a neutral grey.
+		// Important: DATA colour (the SPC categorical catalog), never themed. "No severe areas" has no category: a neutral grey.
 		private const string NoneFill = "#FF8A8A8A";
 
 		public OutlookHeadlineRow(OutlookHeadline headline)
@@ -285,12 +285,12 @@ namespace Anvil.ViewModels
 		public bool HasText => Text.Length > 0;
 		public string Fill { get; }
 
-		/// <summary>"HIGH RISK FROM CENTRAL AND NORTHERN OKLAHOMA…" — the one line under the cards.</summary>
+		/// <summary>"HIGH RISK FROM CENTRAL AND NORTHERN OKLAHOMA..." - the one line under the cards.</summary>
 		public string Line => HasText ? $"{Category} {Text}" : Category;
 	}
 
 	/// <summary>
-	/// One risk card: the category's SPC colour strip, its name, and — when SPC's table has the row — the people in
+	/// One risk card: the category's SPC colour strip, its name, and - when SPC's table has the row - the people in
 	/// it ("1.9M people"), its area and its largest places, one per line. Absent = dimmed, "Not in this outlook".
 	/// </summary>
 	public sealed class OutlookRiskCard
@@ -300,7 +300,7 @@ namespace Anvil.ViewModels
 			var level = SpcRiskCatalog.Level(SpcOutlookType.Categorical, code);
 			Name = code switch { "MDT" => "MODERATE", "ENH" => "ENHANCED", "SLGT" => "SLIGHT", "MRGL" => "MARGINAL", _ => code };
 			Numeral = NumeralFor(code);
-			Fill = level?.Fill ?? "#FF8A8A8A"; // ⚠️ DATA colour, never themed
+			Fill = level?.Fill ?? "#FF8A8A8A"; // Important: DATA colour, never themed
 			BandFill = Deep(Fill);
 			IsPresent = isPresent;
 			IsYou = isYou && isPresent;
@@ -314,13 +314,13 @@ namespace Anvil.ViewModels
 		public static OutlookRiskCard NoFigures(string code, bool isYou = false) => new(code, true, null, isYou);
 		public static OutlookRiskCard Absent(string code) => new(code, false, null);
 
-		/// <summary>SPC's own 1-5 number for a category: Marginal 1/5 … High 5/5.</summary>
+		/// <summary>SPC's own 1-5 number for a category: Marginal 1/5 ... High 5/5.</summary>
 		public static string NumeralFor(string code) => code switch
 		{
 			"MRGL" => "1/5", "SLGT" => "2/5", "ENH" => "3/5", "MDT" => "4/5", "HIGH" => "5/5", _ => string.Empty,
 		};
 
-		/// <summary>"High", "Moderate"… — the category in the "are you in the risk area" pill.</summary>
+		/// <summary>"High", "Moderate"... - the category in the "are you in the risk area" pill.</summary>
 		public static string Short(string code) => code switch
 		{
 			"MRGL" => "Marginal", "SLGT" => "Slight", "ENH" => "Enhanced", "MDT" => "Moderate", "HIGH" => "High", _ => code,
@@ -337,7 +337,7 @@ namespace Anvil.ViewModels
 		public bool IsPresent { get; }
 		public bool IsAbsent => !IsPresent;
 
-		// "#66A366" / "#FF66A366" → the same hue at 38% brightness, so SPC's colour reads ON it (≈3.5-5:1 for all five).
+		// "#66A366" / "#FF66A366" -> the same hue at 38% brightness, so SPC's colour reads ON it (~3.5-5:1 for all five).
 		internal static string Deep(string hex)
 		{
 			var h = hex.TrimStart('#');
@@ -353,7 +353,7 @@ namespace Anvil.ViewModels
 		public string Area { get; }
 		public IReadOnlyList<string> Places { get; }
 
-		// 1,896,303 → "1.9M"; 31,343,171 → "31.3M"; 280,571 → "281K"; under a thousand as is.
+		// 1,896,303 -> "1.9M"; 31,343,171 -> "31.3M"; 280,571 -> "281K"; under a thousand as is.
 		internal static string Compact(long n) => n switch
 		{
 			>= 1_000_000 => $"{(n / 1_000_000.0).ToString("0.0", CultureInfo.InvariantCulture)}M",
@@ -369,7 +369,7 @@ namespace Anvil.ViewModels
 		{
 			Label = OutlookGlossary.LabelFor(section);
 			Hint = OutlookGlossary.For(section.Kind);
-			// The heading is the section's own title — shown only when it says more than the label does
+			// The heading is the section's own title - shown only when it says more than the label does
 			// ("Lower Mississippi Valley" under REGION; not "Synopsis" under SYNOPSIS, not "20Z update").
 			Heading = section.Kind == OutlookSectionKind.Update && Label != "CHANGES"
 				|| string.Equals(section.Title, Label, StringComparison.OrdinalIgnoreCase)

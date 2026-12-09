@@ -13,23 +13,23 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Anvil.ViewModels
 {
 	/// <summary>
-	/// ForeCast's SHORT RANGE section: a convection-allowing model (the HRRR, for now) drawn on the map as one field —
+	/// ForeCast's SHORT RANGE section: a convection-allowing model (the HRRR, for now) drawn on the map as one field -
 	/// future radar, or updraft helicity tracks. Data is <see cref="IHrrrService"/>; the map layer is <c>model-field.js</c>.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ THE BOX IS EXCLUSIVE WITH NOWCAST (the user's call, 2026-10-21): while the field DRAWS (box ticked AND ForeCast
-	/// on — <see cref="IsDrawing"/>) live radar is off. <c>MapViewModel</c> owns that rule (it owns the modes); this VM
+	/// Important: THE BOX IS EXCLUSIVE WITH NOWCAST (the user's call, 2026-10-21): while the field DRAWS (box ticked AND ForeCast
+	/// on - <see cref="IsDrawing"/>) live radar is off. <c>MapViewModel</c> owns that rule (it owns the modes); this VM
 	/// only says when drawing starts and stops (<see cref="DrawingChanged"/>).
-	/// ⚠️ COMPARE WITH RADAR (the user's call, 2026-10-21; <see cref="IsComparing"/>): while it is on, the field does NOT
-	/// exclude NowCast — radar draws in pane 0, the model in pane 1 (MapViewModel owns the modes + the layout), and the
-	/// RADAR console sets the time (<see cref="RadarFrameTime"/> → <see cref="ModelPlaybackViewModel.Follow"/>).
-	/// ⚠️ THIS PICKS THE RUN, <see cref="Playback"/> PLAYS IT (the bottom console's model mode): "Latest" = the NEWEST run
-	/// once its f00–f18 have landed (<see cref="HasShortRange"/>; the user's call, 2026-10-21) — until then the run before,
-	/// with the arriving one listed in the Run box ("18Z · arriving 7/18") to pick by hand. So the run never changes
+	/// Important: COMPARE WITH RADAR (the user's call, 2026-10-21; <see cref="IsComparing"/>): while it is on, the field does NOT
+	/// exclude NowCast - radar draws in pane 0, the model in pane 1 (MapViewModel owns the modes + the layout), and the
+	/// RADAR console sets the time (<see cref="RadarFrameTime"/> -> <see cref="ModelPlaybackViewModel.Follow"/>).
+	/// Important: THIS PICKS THE RUN, <see cref="Playback"/> PLAYS IT (the bottom console's model mode): "Latest" = the NEWEST run
+	/// once its f00-f18 have landed (<see cref="HasShortRange"/>; the user's call, 2026-10-21) - until then the run before,
+	/// with the arriving one listed in the Run box ("18Z, arriving 7/18") to pick by hand. So the run never changes
 	/// mid-loop with two hours in. The playback opens at the frame nearest now and downloads the rest of the run.
-	/// ⚠️ WHEN to check is the live-feed hub's (<see cref="LiveFeedKind.Hrrr"/>, polled — nothing announces a model hour).
+	/// Important: WHEN to check is the live-feed hub's (<see cref="LiveFeedKind.Hrrr"/>, polled - nothing announces a model hour).
 	/// A check is ONE bucket listing; it only runs while the field draws.
-	/// ⚠️ CLOCK TIMES, never countdowns (FeedStatus). The activity row's LAST is the newest run's progress ("17Z · 7/18").
+	/// Important: CLOCK TIMES, never countdowns (FeedStatus). The activity row's LAST is the newest run's progress ("17Z, 7/18").
 	/// </remarks>
 	public sealed class ShortRangeViewModel : ObservableObject
 	{
@@ -59,7 +59,7 @@ namespace Anvil.ViewModels
 		private int _tracksIndex = 1;
 		private RunOption _selectedRun;
 		private HrrrRunStatus? _newest;
-		private HrrrRunStatus? _latest; // what Latest resolves to: _newest once it has f00–f18, else the run before
+		private HrrrRunStatus? _latest; // what Latest resolves to: _newest once it has f00-f18, else the run before
 		private bool _extended;
 		private bool _isComparing;
 		private bool _wasCompareActive;
@@ -68,7 +68,7 @@ namespace Anvil.ViewModels
 		private int _pickToken;
 		private DateTimeOffset _lastCheckNow;
 
-		/// <param name="reflectivityRamp">Radar's reflectivity ramp (the page's table, pushed at load) — the legend for
+		/// <param name="reflectivityRamp">Radar's reflectivity ramp (the page's table, pushed at load) - the legend for
 		/// future radar, which draws in radar's own colours.</param>
 		public ShortRangeViewModel(IMapService mapService, IHrrrService? service, IDispatcher dispatcher,
 			ILogger<ShortRangeViewModel> logger, Func<RadarRampInfo?> reflectivityRamp, LiveFeedChannel? live = null)
@@ -90,7 +90,7 @@ namespace Anvil.ViewModels
 		/// <summary>The bottom console's model mode: the drawn run's frames, playhead and download.</summary>
 		public ModelPlaybackViewModel Playback { get; }
 
-		/// <summary>⟳ on the console: check for a newer run now (at most every 5 s).</summary>
+		/// <summary>refresh on the console: check for a newer run now (at most every 5 s).</summary>
 		public void CheckNow()
 		{
 			if (DateTimeOffset.UtcNow - _lastCheckNow < TimeSpan.FromSeconds(5)) { return; }
@@ -101,9 +101,9 @@ namespace Anvil.ViewModels
 		/// <summary>This section's row in the ForeCast activity expander (MapViewModel shows it only while ticked).</summary>
 		public FeedStatus Status { get; }
 
-		// ── The box ──
+		// -- The box --
 
-		/// <summary>The header box: the user's tick (persisted). Drawing needs ForeCast on too — <see cref="IsDrawing"/>.</summary>
+		/// <summary>The header box: the user's tick (persisted). Drawing needs ForeCast on too - <see cref="IsDrawing"/>.</summary>
 		public bool IsShown
 		{
 			get => _isShown;
@@ -116,7 +116,7 @@ namespace Anvil.ViewModels
 
 		public void ToggleShown() => IsShown = !IsShown;
 
-		/// <summary>Whether ForeCast is running — set by <c>MapViewModel</c>.</summary>
+		/// <summary>Whether ForeCast is running - set by <c>MapViewModel</c>.</summary>
 		public bool IsModeActive
 		{
 			get => _isModeActive;
@@ -130,7 +130,7 @@ namespace Anvil.ViewModels
 		/// <summary>The field is on the map: ticked AND ForeCast on. Excludes NowCast (MapViewModel).</summary>
 		public bool IsDrawing => _isShown && _isModeActive;
 
-		/// <summary>Raised when <see cref="IsDrawing"/> flips — MapViewModel's NowCast rule.</summary>
+		/// <summary>Raised when <see cref="IsDrawing"/> flips - MapViewModel's NowCast rule.</summary>
 		public event EventHandler? DrawingChanged;
 
 		private bool _wasDrawing;
@@ -148,9 +148,9 @@ namespace Anvil.ViewModels
 			Reconcile();
 		}
 
-		// ── Compare with radar ──
+		// -- Compare with radar --
 
-		/// <summary>The "Compare with radar" box (persisted). Comparing needs the field drawing — <see cref="IsCompareActive"/>.</summary>
+		/// <summary>The "Compare with radar" box (persisted). Comparing needs the field drawing - <see cref="IsCompareActive"/>.</summary>
 		public bool IsComparing
 		{
 			get => _isComparing;
@@ -168,10 +168,10 @@ namespace Anvil.ViewModels
 		/// <summary>The bottom console's model mode shows: drawing, and not comparing (radar's console runs then).</summary>
 		public bool IsModelConsoleShown => IsDrawing && !IsCompareActive;
 
-		/// <summary>Raised when <see cref="IsCompareActive"/> flips — MapViewModel's modes + pane layout.</summary>
+		/// <summary>Raised when <see cref="IsCompareActive"/> flips - MapViewModel's modes + pane layout.</summary>
 		public event EventHandler? CompareChanged;
 
-		/// <summary>A radar site is loaded (set by MapViewModel) — the compare hint asks for one otherwise.</summary>
+		/// <summary>A radar site is loaded (set by MapViewModel) - the compare hint asks for one otherwise.</summary>
 		public bool HasRadarSite
 		{
 			get => _hasRadarSite;
@@ -232,13 +232,13 @@ namespace Anvil.ViewModels
 			set { if (SetProperty(ref _opacity, value) && _isMapReady) { _ = _mapService.SetModelFieldOpacityAsync(value); } }
 		}
 
-		// ── Model (one for now: the slot where NAM 3 km / RRFS will go) ──
+		// -- Model (one for now: the slot where NAM 3 km / RRFS will go) --
 
 		public IReadOnlyList<string> ModelLabels { get; } = new[] { "HRRR" };
 
 		public int ModelIndex => 0;
 
-		// ── Product ──
+		// -- Product --
 
 		public IReadOnlyList<ProductOption> Products { get; }
 
@@ -258,7 +258,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>The product's id — the persisted form.</summary>
+		/// <summary>The product's id - the persisted form.</summary>
 		public string ProductId => _product.Id;
 
 		public void RestoreProduct(string? id)
@@ -272,11 +272,11 @@ namespace Anvil.ViewModels
 		/// <summary>The Tracks row shows: the product is an hourly max (UH).</summary>
 		public bool IsTracksProduct => _product.IsHourlyMax;
 
-		// ── Tracks (UH only) ──
+		// -- Tracks (UH only) --
 
 		public IReadOnlyList<string> TracksLabels { get; } = new[] { "This hour", "Run so far" };
 
-		/// <summary>0 = this hour's max, 1 = the max of every hour so far (default — the classic swath).</summary>
+		/// <summary>0 = this hour's max, 1 = the max of every hour so far (default - the classic swath).</summary>
 		public int TracksIndex
 		{
 			get => _tracksIndex;
@@ -289,7 +289,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>The tracks mode token — the persisted form ("hour" | "run").</summary>
+		/// <summary>The tracks mode token - the persisted form ("hour" | "run").</summary>
 		public string TracksToken
 		{
 			get => _tracksIndex == 0 ? "hour" : "run";
@@ -298,9 +298,9 @@ namespace Anvil.ViewModels
 
 		private bool RunSoFar => _product.IsHourlyMax && _tracksIndex == 1;
 
-		// ── Extend to f48 (00/06/12/18Z runs only) ──
+		// -- Extend to f48 (00/06/12/18Z runs only) --
 
-		/// <summary>List the whole 48 h run on the scrubber (hourly past f18) — else f00–f18 (the user's call, 2026-10-21).
+		/// <summary>List the whole 48 h run on the scrubber (hourly past f18) - else f00-f18 (the user's call, 2026-10-21).
 		/// Persisted.</summary>
 		public bool IsExtended
 		{
@@ -316,7 +316,7 @@ namespace Anvil.ViewModels
 		/// <summary>The row shows: the run on the map goes to 48 h.</summary>
 		public bool CanExtend => Playback.Run is { LastHour: > HrrrFields.SubHourlyLastHour };
 
-		// ── Run ──
+		// -- Run --
 
 		/// <summary>Latest (follows each new run) + the <see cref="EarlierRuns"/> runs before the newest (held).</summary>
 		public ObservableCollection<RunOption> RunOptions { get; }
@@ -333,27 +333,27 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ── Legend ──
+		// -- Legend --
 
 		/// <summary>The legend's ramp: radar's reflectivity for future radar, the UH table for tracks.</summary>
 		public RadarRampInfo? Legend => ModelRamps.ById(_product.RampId) ?? _reflectivityRamp();
 
-		/// <summary>The radar ramp table landed (the page pushes it at load) — the legend may have been empty.</summary>
+		/// <summary>The radar ramp table landed (the page pushes it at load) - the legend may have been empty.</summary>
 		public void RefreshLegend() => OnPropertyChanged(nameof(Legend));
 
-		// ── The card ──
+		// -- The card --
 
 		private string _cardHeadline = "HRRR";
 		private string _frameText = string.Empty;
 		private string _cardFooter = string.Empty;
 
-		/// <summary>"HRRR 16Z · all 18 hours in" — the run ON THE MAP and how much of it has landed.</summary>
+		/// <summary>"HRRR 16Z, all 18 hours in" - the run ON THE MAP and how much of it has landed.</summary>
 		public string CardHeadline { get => _cardHeadline; private set => SetProperty(ref _cardHeadline, value); }
 
-		/// <summary>The card's right side: what this range IS (fixed; the user's call, 2026-10-21 — it was a line under the card).</summary>
+		/// <summary>The card's right side: what this range IS (fixed; the user's call, 2026-10-21 - it was a line under the card).</summary>
 		public string CardContext => "Next 18 hr · CAM";
 
-		/// <summary>"valid 11:00 PM (f05:00)" — the frame on the map. The line UNDER the card (it swapped places with the
+		/// <summary>"valid 11:00 PM (f05:00)" - the frame on the map. The line UNDER the card (it swapped places with the
 		/// range note, 2026-10-21).</summary>
 		public string FrameText { get => _frameText; private set => SetProperty(ref _frameText, value); }
 
@@ -362,10 +362,10 @@ namespace Anvil.ViewModels
 
 		private string _modelPaneLabel = "HRRR";
 
-		/// <summary>The model pane's corner label while comparing: "HRRR 15Z · valid 6:00 PM" / "… · before this run".</summary>
+		/// <summary>The model pane's corner label while comparing: "HRRR 15Z, valid 6:00 PM" / "..., before this run".</summary>
 		public string ModelPaneLabel { get => _modelPaneLabel; private set => SetProperty(ref _modelPaneLabel, value); }
 
-		// ── Lifecycle ──
+		// -- Lifecycle --
 
 		public async Task OnMapsReadyAsync()
 		{
@@ -384,7 +384,7 @@ namespace Anvil.ViewModels
 
 		public void Shutdown() => _shutdown.Cancel();
 
-		// ── Runs ──
+		// -- Runs --
 
 		private async Task CheckRunsAsync()
 		{
@@ -392,7 +392,7 @@ namespace Anvil.ViewModels
 			try
 			{
 				var newest = await _service!.FindLatestRunAsync(_shutdown.Token).ConfigureAwait(false);
-				// The run before the newest too: until the newest has its f00–f18, Latest is that one.
+				// The run before the newest too: until the newest has its f00-f18, Latest is that one.
 				HrrrRunStatus? before = null;
 				if (newest is not null && !HasShortRange(newest))
 				{
@@ -427,19 +427,19 @@ namespace Anvil.ViewModels
 			Reconcile();
 		}
 
-		/// <summary>A run's SHORT RANGE has landed: f00–f18 (or its whole length if shorter) in both files — the bar Latest
-		/// waits for (a 48 h run switches at f18 too; f19–f48 fill in after).</summary>
+		/// <summary>A run's SHORT RANGE has landed: f00-f18 (or its whole length if shorter) in both files - the bar Latest
+		/// waits for (a 48 h run switches at f18 too; f19-f48 fill in after).</summary>
 		internal static bool HasShortRange(HrrrRunStatus s)
 		{
 			var h = Math.Min(HrrrFields.SubHourlyLastHour, s.LastHour);
 			return s.HourlyIn.Contains(h) && s.SubHourlyIn.Contains(h);
 		}
 
-		/// <summary>What Latest shows: the newest run once it has its f00–f18, else the run before (if known), else the newest.</summary>
+		/// <summary>What Latest shows: the newest run once it has its f00-f18, else the run before (if known), else the newest.</summary>
 		internal static HrrrRunStatus ResolveLatest(HrrrRunStatus newest, HrrrRunStatus? before) =>
 			HasShortRange(newest) || before is null ? newest : before;
 
-		// Latest (the run it resolves to) · the arriving newest, if Latest is holding the one before · the earlier runs.
+		// Latest (the run it resolves to), the arriving newest, if Latest is holding the one before, the earlier runs.
 		// Rebuilt only when a label changes (the arriving run's progress, a new run), keeping the pick by its run.
 		private void RebuildRunOptions(HrrrRunStatus newest, HrrrRunStatus latestRun)
 		{
@@ -464,12 +464,12 @@ namespace Anvil.ViewModels
 				if (run == latestRun.RunUtc) { continue; }
 				list.Add(k == 0 ? RunOption.Arriving(newest) : RunOption.Held(run));
 			}
-			// A held run that has scrolled off the list stays in it — it is what the map shows.
+			// A held run that has scrolled off the list stays in it - it is what the map shows.
 			if (held is { } h && list.All(o => o.RunUtc != h)) { list.Add(RunOption.Held(h)); }
 			return list;
 		}
 
-		// ── Drawing ──
+		// -- Drawing --
 
 		private void Reconcile()
 		{
@@ -532,7 +532,7 @@ namespace Anvil.ViewModels
 			}
 			else
 			{
-				// Latest: the run it resolves to (newest once it has f00–f18), the other one only as a fallback.
+				// Latest: the run it resolves to (newest once it has f00-f18), the other one only as a fallback.
 				candidates.Add(_latest ?? _newest!);
 				if (!ReferenceEquals(candidates[0], _newest)) { candidates.Add(_newest!); }
 			}
@@ -579,10 +579,10 @@ namespace Anvil.ViewModels
 				return;
 			}
 			if (Playback.ShownLead is not { } lead) { return; }
-			// Valid times in Settings → Units; the RUN stays "18Z" — that is the model's own name for it.
+			// Valid times in Settings -> Units; the RUN stays "18Z" - that is the model's own name for it.
 			var valid = UnitFormat.Clock(run.AddMinutes(lead));
 			ModelPaneLabel = string.Create(CultureInfo.InvariantCulture, $"HRRR {run:HH}Z · valid ") + valid;
-			// Run so far: the swath covers the run's start (f01's max begins at f00) to the frame — a clock time at BOTH ends.
+			// Run so far: the swath covers the run's start (f01's max begins at f00) to the frame - a clock time at BOTH ends.
 			var from = UnitFormat.Clock(run);
 			var hourly = _product.IsHourlyMax;
 			FrameText = Playback.RunSoFar
@@ -591,14 +591,14 @@ namespace Anvil.ViewModels
 			CardFooter = string.Empty;
 		}
 
-		/// <summary>"f05:00" / "f05:15" — ALWAYS hours AND minutes for a 15-minute product (past f18 too), so text that
+		/// <summary>"f05:00" / "f05:15" - ALWAYS hours AND minutes for a 15-minute product (past f18 too), so text that
 		/// ticks with the playhead never changes length (the user's call, 2026-10-21); "f05" for an hourly-only field (UH),
 		/// whose frames are never between hours.</summary>
 		internal static string LeadText(int leadMinutes, bool hourly = false) => hourly
 			? string.Create(CultureInfo.InvariantCulture, $"f{leadMinutes / 60:D2}")
 			: string.Create(CultureInfo.InvariantCulture, $"f{leadMinutes / 60:D2}:{leadMinutes % 60:D2}");
 
-		/// <summary>The activity row's LAST: "17Z · 7/18".</summary>
+		/// <summary>The activity row's LAST: "17Z, 7/18".</summary>
 		internal static string Progress(HrrrRunStatus s) =>
 			string.Create(CultureInfo.InvariantCulture, $"{s.RunUtc:HH}Z · {(s.HourlyIn.Count == 0 ? 0 : s.HourlyIn[^1])}/{s.LastHour}");
 
@@ -640,7 +640,7 @@ namespace Anvil.ViewModels
 		internal static RunOption Held(DateTimeOffset run) =>
 			new(run, string.Create(CultureInfo.InvariantCulture, $"{run:HH}Z · {run.ToLocalTime():ddd h tt}"));
 
-		/// <summary>The newest run while Latest waits for its f00–f18: held if picked, labelled with how far in it is.</summary>
+		/// <summary>The newest run while Latest waits for its f00-f18: held if picked, labelled with how far in it is.</summary>
 		internal static RunOption Arriving(HrrrRunStatus s) =>
 			new(s.RunUtc, string.Create(CultureInfo.InvariantCulture,
 				$"{s.RunUtc:HH}Z · arriving {(s.HourlyIn.Count == 0 ? 0 : s.HourlyIn[^1])}/{Math.Min(HrrrFields.SubHourlyLastHour, s.LastHour)}"));

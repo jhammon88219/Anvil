@@ -8,7 +8,7 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// The PastCast load-time log (<see cref="LoopLoadLog"/>): one JSON line per load, appended, read back whole — and a
+	/// The PastCast load-time log (<see cref="LoopLoadLog"/>): one JSON line per load, appended, read back whole - and a
 	/// damaged line costs only itself.
 	/// </summary>
 	public class LoopLoadLogTests

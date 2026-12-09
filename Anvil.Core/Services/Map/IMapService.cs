@@ -20,11 +20,11 @@ namespace Anvil.Services
 		/// that identity owns, in that order, as one command.
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ It takes the style too, and does NOT compose out of <see cref="ApplyStyleAsync"/>, because the
+		/// Important: It takes the style too, and does NOT compose out of <see cref="ApplyStyleAsync"/>, because the
 		/// ORDER is load-bearing: the palette attribute has to land before the style re-add, or the layers
 		/// whose colors are READ at build time rather than cascaded (the isolation mask and hover, the range
 		/// ring) come back wearing the previous theme. Two separate calls could interleave; one
-		/// cannot. So a theme change is this call ALONE — don't also push the style.
+		/// cannot. So a theme change is this call ALONE - don't also push the style.
 		/// </remarks>
 		Task ApplyThemeAsync(AppTheme theme, MapStyle style);
 
@@ -33,7 +33,7 @@ namespace Anvil.Services
 		/// overlays are untouched), <paramref name="offGroups"/> are the unticked <c>Models.BasemapGroups</c> ids.
 		/// One command carrying the whole state.
 		/// </summary>
-		/// <remarks>⚠️ Replay at map-ready (BasemapViewModel.OnMapsReadyAsync): the page starts on the full basemap.
+		/// <remarks>Important: Replay at map-ready (BasemapViewModel.OnMapsReadyAsync): the page starts on the full basemap.
 		/// The page survives style/theme switches by itself (basemap.js bakes the state into the next style).</remarks>
 		Task SetBasemapAsync(bool hidden, IReadOnlyList<string> offGroups);
 
@@ -41,7 +41,7 @@ namespace Anvil.Services
 		/// Switches where the basemap's vector tiles come from: the bundled offline PMTiles file
 		/// (<paramref name="online"/> false) or <paramref name="tilesUrl"/> (a Protomaps-schema TileJSON
 		/// endpoint, a <c>{z}/{x}/{y}</c> template, or a remote <c>pmtiles://</c> archive).
-		/// <para>⚠️ This does NOT change the style — the bundled styles are Protomaps-SCHEMA styles whose
+		/// <para>Important: This does NOT change the style - the bundled styles are Protomaps-SCHEMA styles whose
 		/// only tie to the offline file is one source url, so both modes render identically and glyphs +
 		/// sprites stay local either way. The page re-resolves the CURRENT style against the new source and
 		/// re-applies it, taking the same setStyle + overlay re-add path as a basemap change.</para>
@@ -77,22 +77,22 @@ namespace Anvil.Services
 		Task SetOutlookOpacityAsync(double opacity);
 
 		/// <summary>
-		/// Shows or hides the outlook's Conditional Intensity hatching and sets its opacity (0-1) — the hatch
+		/// Shows or hides the outlook's Conditional Intensity hatching and sets its opacity (0-1) - the hatch
 		/// lines AND their outline; fills + probability outlines unaffected. ONE command so the two can't drift.
-		/// ⚠️ The page KEEPS the last pushed values across shows, so push it BEFORE <see cref="ShowOutlookAsync"/>:
+		/// Important: The page KEEPS the last pushed values across shows, so push it BEFORE <see cref="ShowOutlookAsync"/>:
 		/// the new file draws the instant its fetch lands, which can beat a push sent after the show.
 		/// </summary>
 		Task SetOutlookHatchingAsync(bool visible, double opacity);
 
 		/// <summary>
 		/// Draws the PREVIOUS issuance (a cached outlook file's URL) as a faint dashed outline under the shown one,
-		/// or clears it (null). ForeCast's Cycle stepper only; independent of show/clear — the VM owns it.
+		/// or clears it (null). ForeCast's Cycle stepper only; independent of show/clear - the VM owns it.
 		/// </summary>
 		Task ShowOutlookPreviousAsync(string? url);
 
 		/// <summary>Starts a new radar loop for the site (clears any existing frames).</summary>
 		/// <param name="expectedFrames">
-		/// How many frames this loop will end up holding. ⚠️ NOT cosmetic — the page's dual-pol second wave
+		/// How many frames this loop will end up holding. Important: NOT cosmetic - the page's dual-pol second wave
 		/// is gated on loop SIZE (a long replay cannot afford it, see FULL_PREFETCH_MAX_FRAMES), and the page
 		/// cannot infer that size for itself: frames arrive one at a time, so <c>frames.length</c> is a moving
 		/// target that reads 1 just after first paint. Measured 2026-09-08: the wave armed "across 1 frame(s)"
@@ -135,10 +135,10 @@ namespace Anvil.Services
 		Task SetRadarOpacityAsync(double opacity);
 
 		/// <summary>Sets the rendered radar moment by its product id (e.g. "reflectivity", "velocity",
-		/// "cc") — one of the ids in the JS registry (radar-products.js) / <c>RadarProductOptions</c>.
+		/// "cc") - one of the ids in the JS registry (radar-products.js) / <c>RadarProductOptions</c>.
 		/// <para><paramref name="paneIndex"/> is which pane to set: a pane is a product view, so this is the
-		/// only radar command that addresses one. Everything else about a loop — the frames, the time
-		/// cursor, the site, the tilt — is shared by every pane.</para></summary>
+		/// only radar command that addresses one. Everything else about a loop - the frames, the time
+		/// cursor, the site, the tilt - is shared by every pane.</para></summary>
 		Task SetRadarProductAsync(int paneIndex, string product);
 
 		/// <summary>Speculatively builds velocity geometry for the loaded loop in the background (before
@@ -153,7 +153,7 @@ namespace Anvil.Services
 
 		/// <summary>Computes the AUTOMATIC (VAD-derived) storm motion for ONE volume from its bottom velocity
 		/// tilts. <paramref name="tiltUrls"/> are the local (radarlevel2-host) URLs of those tilts (base first);
-		/// the WebView fetches them, builds a full-volume VAD wind profile → Bunkers right-mover off-thread,
+		/// the WebView fetches them, builds a full-volume VAD wind profile -> Bunkers right-mover off-thread,
 		/// caches the result per volume, applies it to that volume's SRV, and posts it back as
 		/// <c>{type:"radarStormMotion"}</c> for the readout. A single low tilt is too shallow for a correct
 		/// profile, which is why the whole set is needed. No-op while manual mode is active.</summary>
@@ -161,8 +161,8 @@ namespace Anvil.Services
 
 		/// <summary>Pushes a storm motion computed by the HOST's wind-profile provider chain (Level III NVW)
 		/// straight into the renderer, skipping our own VAD entirely.</summary>
-		/// <remarks>⚠️ Call this OR <see cref="ComputeStormMotionAsync"/> for a given loop, never both — the
-		/// chain decides. Doc 01 §5 orders the providers; the local VAD is the fallback.</remarks>
+		/// <remarks>Important: Call this OR <see cref="ComputeStormMotionAsync"/> for a given loop, never both - the
+		/// chain decides. Doc 01 section 5 orders the providers; the local VAD is the fallback.</remarks>
 		Task SetStormMotionAsync(double speedMs, double directionDeg, string source, int levels, double topM, string tier);
 
 		/// <summary>
@@ -176,20 +176,20 @@ namespace Anvil.Services
 		/// with a draggable bead (range + azimuth) and knob (azimuth). Drawn in every pane; its handles and
 		/// readout chip are primary-pane only.
 		/// </summary>
-		/// <remarks>⚠️ Armed with no loop up it draws nothing and waits — the radius it ends on is the
+		/// <remarks>Important: Armed with no loop up it draws nothing and waits - the radius it ends on is the
 		/// decoded outer extent, so it appears with the first frame. Not persisted: a mode, like Inspect.</remarks>
 		Task SetRangeRulerAsync(bool enabled);
 
 		/// <summary>
-		/// Tells the page which unit to format GROUND DISTANCES in — an <c>Anvil.Models.DistanceUnits</c>
+		/// Tells the page which unit to format GROUND DISTANCES in - an <c>Anvil.Models.DistanceUnits</c>
 		/// token (<c>"km"</c> / <c>"mi"</c> / <c>"nm"</c>).
 		/// </summary>
-		/// <remarks>⚠️ Push it at map-ready as well as on change: the page defaults to kilometres, and a
+		/// <remarks>Important: Push it at map-ready as well as on change: the page defaults to kilometres, and a
 		/// user who left it on miles must not see the ruler disagree with the setting on first paint.</remarks>
 		Task SetDistanceUnitsAsync(string unit);
 
 		/// <summary>
-		/// Tells the page the rest of Settings → Units (clock, zone, speed, height, hail) as one token set — js/units.js
+		/// Tells the page the rest of Settings -> Units (clock, zone, speed, height, hail) as one token set - js/units.js
 		/// formats every popup and readout the PAGE draws with it. Pushed at map-ready and on change, like the distance.
 		/// </summary>
 		Task SetDisplayUnitsAsync(Models.UnitSet units);
@@ -199,7 +199,7 @@ namespace Anvil.Services
 		/// says whether there is a location to honour it with (else the page measures from the site and says so on
 		/// the chip). <paramref name="lng"/>/<paramref name="lat"/> are ignored when there is none.
 		/// </summary>
-		/// <remarks>⚠️ Re-push on every move of the location marker: the page does not watch markers.js.</remarks>
+		/// <remarks>Important: Re-push on every move of the location marker: the page does not watch markers.js.</remarks>
 		Task SetRangeRulerAnchorAsync(bool fromLocation, bool hasLocation, double lng, double lat);
 
 		/// <summary>
@@ -213,14 +213,14 @@ namespace Anvil.Services
 		/// reach, and fixed-spacing distance rings every <paramref name="distanceSpacing"/> of the distance unit.
 		/// <paramref name="visible"/> is the MASTER switch (the tools tier's rings key) over all of them
 		/// (0 = Auto). The page sizes the first two from the DISPLAYED frame. <paramref name="siteRing"/> is the
-		/// simple SITE RING — OUTSIDE the master: a plain ring at the data's edge that yields to the styled
+		/// simple SITE RING - OUTSIDE the master: a plain ring at the data's edge that yields to the styled
 		/// reflectivity outline whenever that one is drawn.
 		/// </summary>
-		/// <remarks>⚠️ Replay at map-ready (RangeRingsViewModel.OnMapsReadyAsync): the page defaults to site ring + outline + velocity.</remarks>
+		/// <remarks>Important: Replay at map-ready (RangeRingsViewModel.OnMapsReadyAsync): the page defaults to site ring + outline + velocity.</remarks>
 		Task SetRangeRingsAsync(bool visible, bool reflectivity, bool velocity, bool distance, int distanceSpacing, bool siteRing);
 
 		/// <summary>
-		/// How the range rings LOOK — per-ring opacity/width/pattern, the velocity + distance colours, the
+		/// How the range rings LOOK - per-ring opacity/width/pattern, the velocity + distance colours, the
 		/// distance labels' colour/opacity/size/halo, their bearing and whether their drag handle shows. One JSON
 		/// object built by <c>RangeRingsViewModel.BuildStyleJson</c>; the outline's colour is NOT in it
 		/// (<see cref="SetScopeColorAsync"/>).
@@ -243,7 +243,7 @@ namespace Anvil.Services
 		Task SetWatchesVisibleAsync(bool visible);
 
 		/// <summary>
-		/// Restricts the watches to the given phenomena — each flag draws that type (TO / SV / flood =
+		/// Restricts the watches to the given phenomena - each flag draws that type (TO / SV / flood =
 		/// FA + FL + FF) and nothing else. Independent of <see cref="SetWatchesVisibleAsync"/>: the host drives
 		/// visibility from "is any type shown", and this decides which are drawn when it is.
 		/// </summary>
@@ -266,14 +266,14 @@ namespace Anvil.Services
 		Task SetWarningsVisibleAsync(bool visible);
 
 		/// <summary>
-		/// Restricts the warning polygons to the given phenomena — each flag draws that type (TO / SV / FF / MA)
+		/// Restricts the warning polygons to the given phenomena - each flag draws that type (TO / SV / FF / MA)
 		/// and nothing else. Same relationship to <see cref="SetWarningsVisibleAsync"/> as the watch pair.
 		/// </summary>
 		Task SetWarningKindsAsync(bool tornado, bool severe, bool flashFlood, bool marine);
 
 		/// <summary>
 		/// The NowCast tiles' arrows: ease the PRIMARY pane to frame one warning's box (the others follow the
-		/// camera sync) and flash its polygon for ~2 s in every pane — drawn from <paramref name="geometryJson"/>,
+		/// camera sync) and flash its polygon for ~2 s in every pane - drawn from <paramref name="geometryJson"/>,
 		/// so it shows even while the warning layer or that type is hidden.
 		/// </summary>
 		Task FocusWarningAsync(string geometryJson, double west, double south, double east, double north);
@@ -296,7 +296,7 @@ namespace Anvil.Services
 		/// </summary>
 		Task SetStormReportsSourceAsync(string url);
 
-		/// <summary>Shows the storm-report dots by type — each flag toggles that type's layer independently
+		/// <summary>Shows the storm-report dots by type - each flag toggles that type's layer independently
 		/// (all false hides the overlay without tearing down the source).</summary>
 		Task SetStormReportKindsAsync(bool tornado, bool wind, bool hail);
 
@@ -304,7 +304,7 @@ namespace Anvil.Services
 		Task SetStormReportsOpacityAsync(double opacity);
 
 		/// <summary>
-		/// Stacks the map's overlays in this order — top of the list draws on top. Ids are
+		/// Stacks the map's overlays in this order - top of the list draws on top. Ids are
 		/// <c>Models/Map/LayerOrder</c>'s; the page keeps any group the list leaves out at its default spot
 		/// (layers.js effectiveOrder). Empty = the default order.
 		/// </summary>
@@ -315,19 +315,19 @@ namespace Anvil.Services
 		/// forgets the loaded day.
 		/// </summary>
 		/// <remarks>
-		/// ⚠️ This exists because there was NO way to empty the overlay, only to re-point it at another day.
-		/// Every path that ends with "there is nothing to show" — leaving a loaded replay, a day whose
-		/// reports won't fetch — used to just return, leaving the PREVIOUS day's dots drawn over the new
+		/// Important: This exists because there was NO way to empty the overlay, only to re-point it at another day.
+		/// Every path that ends with "there is nothing to show" - leaving a loaded replay, a day whose
+		/// reports won't fetch - used to just return, leaving the PREVIOUS day's dots drawn over the new
 		/// mode's map. It also resets the page's own kind flags, so the caller must re-push
 		/// <see cref="SetStormReportKindsAsync"/> when a day comes back (the normal show path already does).
 		/// </remarks>
 		Task ClearStormReportsAsync();
 
 		/// <summary>Points the page at a replay window's cached NWS damage-survey GeoJSON (tornado polygons,
-		/// tracks, survey points — tagged <c>layer</c> = area/track/point).</summary>
+		/// tracks, survey points - tagged <c>layer</c> = area/track/point).</summary>
 		Task SetDamageSurveysSourceAsync(string url);
 
-		/// <summary>Shows the damage-survey layers — each flag toggles one independently (all false hides the
+		/// <summary>Shows the damage-survey layers - each flag toggles one independently (all false hides the
 		/// overlay without tearing down the source).</summary>
 		Task SetDamageSurveyKindsAsync(bool areas, bool tracks, bool points);
 
@@ -335,7 +335,7 @@ namespace Anvil.Services
 		/// little stronger so a path reads through its own polygons.</summary>
 		Task SetDamageSurveysOpacityAsync(double opacity);
 
-		/// <summary>Tears the damage-survey overlay down (source, layers, popup, the page's layer flags) — the
+		/// <summary>Tears the damage-survey overlay down (source, layers, popup, the page's layer flags) - the
 		/// same "nothing to show" seam as <see cref="ClearStormReportsAsync"/>, for the same reason.</summary>
 		Task ClearDamageSurveysAsync();
 
@@ -345,17 +345,17 @@ namespace Anvil.Services
 		/// <summary>Which storm-cell layers draw: cell tracks, TVS, mesocyclones, hail.</summary>
 		Task SetStormCellKindsAsync(bool tracks, bool tvs, bool meso, bool hail);
 
-		/// <summary>The scan to draw, by its volume time (Unix ms), or null for none — the view model picks it
+		/// <summary>The scan to draw, by its volume time (Unix ms), or null for none - the view model picks it
 		/// for the displayed radar frame.</summary>
 		Task SetStormCellScanAsync(long? scanMs);
 
-		/// <summary>Overall opacity (0–1) of the storm-cell marks.</summary>
+		/// <summary>Overall opacity (0-1) of the storm-cell marks.</summary>
 		Task SetStormCellsOpacityAsync(double opacity);
 
 		/// <summary>Tears the storm-cell overlay down (source, layers, popup).</summary>
 		Task ClearStormCellsAsync();
 
-		// ── PastCast warnings + watches (past-alerts.js). <paramref name="kind"/> is "warnings" or "watches":
+		// -- PastCast warnings + watches (past-alerts.js). <paramref name="kind"/> is "warnings" or "watches":
 		// two overlays with the NowCast styles but their own layers, so a replay never touches the live ones.
 
 		/// <summary>Points a PastCast alert overlay at its window file; an EMPTY url clears it.</summary>
@@ -366,14 +366,14 @@ namespace Anvil.Services
 		Task SetPastAlertOpacityAsync(string kind, double opacity);
 
 		/// <summary>Which phenomena a PastCast alert overlay draws (the third flag is the flood type: FF warnings, FA/FL/FF watches;
-		/// the fourth is MA, special marine warnings — always false for watches).</summary>
+		/// the fourth is MA, special marine warnings - always false for watches).</summary>
 		Task SetPastAlertKindsAsync(string kind, bool tornado, bool severe, bool flashFlood, bool marine);
 
-		/// <summary>The moment both PastCast alert overlays show (Unix ms) — the displayed radar frame's time;
+		/// <summary>The moment both PastCast alert overlays show (Unix ms) - the displayed radar frame's time;
 		/// null draws nothing.</summary>
 		Task SetPastAlertTimeAsync(long? timeMs);
 
-		// ── Mesoscale discussions (discussions.js) ──
+		// -- Mesoscale discussions (discussions.js) --
 
 		/// <summary>Points the discussion overlay at a window's page file.</summary>
 		Task SetDiscussionsSourceAsync(string url);
@@ -414,7 +414,7 @@ namespace Anvil.Services
 		// ---- Forecast model fields (model-field.js) ----
 
 		/// <summary>The model frame to draw: a descriptor JSON from <c>IHrrrService.GetFrameAsync</c> (frame + mesh urls,
-		/// grid size, encoding, colours). ⚠️ Passed as a single-quoted string — it carries no quotes of its own.</summary>
+		/// grid size, encoding, colours). Important: Passed as a single-quoted string - it carries no quotes of its own.</summary>
 		Task SetModelFieldAsync(string descriptorJson);
 
 		Task SetModelFieldOpacityAsync(double opacity);
@@ -422,7 +422,7 @@ namespace Anvil.Services
 		/// <summary>Takes the model field off the map.</summary>
 		Task ClearModelFieldAsync();
 
-		/// <summary>Which panes draw the model field: null = every pane; else those pane indices only — and THOSE panes
+		/// <summary>Which panes draw the model field: null = every pane; else those pane indices only - and THOSE panes
 		/// hide the radar data layer (ForeCast's Compare with radar: radar in pane 0, the model in pane 1).</summary>
 		Task SetModelFieldPanesAsync(IReadOnlyList<int>? panes);
 
@@ -431,43 +431,43 @@ namespace Anvil.Services
 
 		/// <summary>
 		/// Asks the page to post ONE <c>radarPainted</c> the first time it DRAWS a newer version of frame
-		/// <paramref name="index"/> than it holds now — armed before a new live frame's decode starts, so the bar's
+		/// <paramref name="index"/> than it holds now - armed before a new live frame's decode starts, so the bar's
 		/// activity slot says "complete" only once the frame is on screen. A later call replaces the watch.
 		/// </summary>
 		Task WatchRadarPaintAsync(int index);
 
 		/// <summary>
-		/// Blurs every map pane by <paramref name="px"/> CSS pixels (0 = sharp) — the LOOP HOLDING GATE's frosting,
+		/// Blurs every map pane by <paramref name="px"/> CSS pixels (0 = sharp) - the LOOP HOLDING GATE's frosting,
 		/// so nothing on the map is readable while a PastCast loop loads. Eased in the page.
 		/// </summary>
 		Task SetMapBlurAsync(double px);
 
 		/// <summary>
 		/// Shows or hides the operational NEXRAD site markers (TDWR / research have their own). Independent of
-		/// the radar layer — hiding markers never clears or hides an active radar loop.
+		/// the radar layer - hiding markers never clears or hides an active radar loop.
 		/// </summary>
 		Task SetNexradSitesVisibleAsync(bool visible);
 
 		/// <summary>
-		/// Shows or hides just the research/test radar markers (e.g. KCRI) — the "Show Research
+		/// Shows or hides just the research/test radar markers (e.g. KCRI) - the "Show Research
 		/// Radars" toggle. Off by default; operational markers and any active loop are unaffected.
 		/// </summary>
 		Task SetResearchRadarsVisibleAsync(bool visible);
 
 		/// <summary>
-		/// Shows or hides just the Terminal Doppler Weather Radar markers (the FAA `T***` network) —
+		/// Shows or hides just the Terminal Doppler Weather Radar markers (the FAA `T***` network) -
 		/// the "Show TDWRs" toggle. Off by default; operational markers and any active loop are unaffected.
 		/// </summary>
 		Task SetTdwrsVisibleAsync(bool visible);
 
 		/// <summary>
-		/// While a site is loaded, hide every other site key (radar-sites.js's <c>focus</c> rule — a DECLUTTER rule, so
+		/// While a site is loaded, hide every other site key (radar-sites.js's <c>focus</c> rule - a DECLUTTER rule, so
 		/// the loaded site itself always shows). Clicking the loaded site unloads it and the rest come back.
 		/// </summary>
 		Task SetSiteFocusAsync(bool on);
 
 		/// <summary>
-		/// Show only these site keys (home + favorites) — radar-sites.js's <c>favorites</c> rule, a DECLUTTER rule, so
+		/// Show only these site keys (home + favorites) - radar-sites.js's <c>favorites</c> rule, a DECLUTTER rule, so
 		/// the loaded site always shows. <paramref name="on"/> false turns it off whatever the list says. The flag and
 		/// the list travel together so the page can never hold one without the other.
 		/// </summary>
@@ -480,14 +480,14 @@ namespace Anvil.Services
 		Task SetSiteRevealAsync(bool on);
 
 		/// <summary>
-		/// Hides the given RETIRED site ids (a JSON array) — moved/renamed radars outside the era being viewed
+		/// Hides the given RETIRED site ids (a JSON array) - moved/renamed radars outside the era being viewed
 		/// (RadarViewModel's SITE ERA block). Replaces the previous set; an empty array hides none.
 		/// </summary>
 		Task SetRadarSitesOutOfEraAsync(string idsJson);
 
 		/// <summary>
 		/// Replaces every site marker's availability. JSON is <c>{ offline: [ids], unknown: [ids], replayDay: bool }</c>;
-		/// the rest are online. Pushed by RadarViewModel's SITE AVAILABILITY block — the same state its rows hold.
+		/// the rest are online. Pushed by RadarViewModel's SITE AVAILABILITY block - the same state its rows hold.
 		/// </summary>
 		Task SetRadarSitesStatusAsync(string statusJson);
 
@@ -504,7 +504,7 @@ namespace Anvil.Services
 		/// </summary>
 		Task SetRadarSiteAccentAsync(string borderColor, string glowColor);
 
-		// ── State Isolation ──
+		// -- State Isolation --
 		// Armed = the WebView highlights a US state on hover and isolates it on click (covers everything
 		// outside that state with the basemap's water color). The hover/click + masking live entirely in
 		// states.js; these just arm/disarm the mode and, optionally, drive it programmatically.
@@ -514,7 +514,7 @@ namespace Anvil.Services
 		Task SetStateIsolationAsync(bool armed);
 
 		/// <summary>Programmatically isolates a state by name (e.g. "Texas"); arms the mode if it wasn't.
-		/// The on-map click path does this in the WebView directly — this is for a picker / stream-mode presets.</summary>
+		/// The on-map click path does this in the WebView directly - this is for a picker / stream-mode presets.</summary>
 		Task SelectIsolatedStateAsync(string name);
 
 		/// <summary>Exits isolation but stays armed (back to hover mode so another state can be picked).</summary>
@@ -529,7 +529,7 @@ namespace Anvil.Services
 		/// isolated state if one is isolated, else CONUS. A "fit to view" / recenter action.</summary>
 		Task FitMapToViewAsync();
 
-		/// <summary>Resets the map's orientation — animates bearing and pitch back to 0 (north up, flat) —
+		/// <summary>Resets the map's orientation - animates bearing and pitch back to 0 (north up, flat) -
 		/// undoing a right-click-drag rotate/tilt. A "reset north" action.</summary>
 		Task ResetMapOrientationAsync();
 
@@ -552,7 +552,7 @@ namespace Anvil.Services
 		/// <summary>Removes the search-result pin, if any.</summary>
 		Task ClearPlaceMarkerAsync();
 
-		// (The PREVIEW MIRROR — AddMirror / RemoveMirror / ReplayToMirrorAsync / MirrorRangeRingStyleAsync, which copied
-		// every look command to the Settings window's map preview — was removed with the preview, 2026-11-16.)
+		// (The PREVIEW MIRROR - AddMirror / RemoveMirror / ReplayToMirrorAsync / MirrorRangeRingStyleAsync, which copied
+		// every look command to the Settings window's map preview - was removed with the preview, 2026-11-16.)
 	}
 }

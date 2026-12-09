@@ -4,7 +4,7 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// Tilt extraction — <c>Level2Format.TryExtractTiltByAngle</c>. This is the code TiltCheck exercises
+	/// Tilt extraction - <c>Level2Format.TryExtractTiltByAngle</c>. This is the code TiltCheck exercises
 	/// against live volumes; these tests pin the same decisions deterministically, offline, in
 	/// milliseconds. Volumes are synthesized (see <see cref="SyntheticVolume"/>).
 	/// </summary>
@@ -29,9 +29,9 @@ namespace Anvil.Tests
 		}
 
 		/// <summary>
-		/// ⚠️ REGRESSION TEST. A cut's radials report slightly different elevation angles, and one record
-		/// can report a wildly high one. The cut must settle on the MEDIAN of those angles, not the max —
-		/// taking the max made a 0.5° cut look like a 1.3° cut, so the target no longer matched and the
+		/// Important: REGRESSION TEST. A cut's radials report slightly different elevation angles, and one record
+		/// can report a wildly high one. The cut must settle on the MEDIAN of those angles, not the max -
+		/// taking the max made a 0.5 deg cut look like a 1.3 deg cut, so the target no longer matched and the
 		/// extractor reported "tilt not in volume" for a tilt that was right there.
 		/// </summary>
 		[Fact]
@@ -56,7 +56,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void ReturnsNullWhenNoCutIsWithinTheMatchTolerance()
 		{
-			// 0.9 is 0.4 away from the 0.5 target — outside TiltMatchTol (0.20).
+			// 0.9 is 0.4 away from the 0.5 target - outside TiltMatchTol (0.20).
 			var volume = SyntheticVolume.Volume(
 				SyntheticVolume.Radial(1, 0.9f, "aaaa"),
 				SyntheticVolume.Radial(2, 1.5f, "bbbb"));
@@ -110,7 +110,7 @@ namespace Anvil.Tests
 
 		/// <summary>
 		/// completedTilt means "a LATER cut proved this one finished". Reaching EOF while still inside the
-		/// target cut cannot prove that — a truncated prefix is indistinguishable from a short volume — so
+		/// target cut cannot prove that - a truncated prefix is indistinguishable from a short volume - so
 		/// the data is still served, but not claimed complete.
 		/// </summary>
 		[Fact]
@@ -156,7 +156,7 @@ namespace Anvil.Tests
 		}
 
 		/// <summary>
-		/// Some radars write radials under a callsign that differs from their AWS bucket key — the ROC
+		/// Some radars write radials under a callsign that differs from their AWS bucket key - the ROC
 		/// test bed KCRI writes "NOK5". Without the fallback the tilt walk never anchors and the whole
 		/// volume gets cached as an unrenderable blob, so this path matters.
 		/// </summary>

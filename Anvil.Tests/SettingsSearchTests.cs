@@ -14,7 +14,7 @@ namespace Anvil.Tests
 	{
 		private static readonly string[] RailPages = { "General", "Appearance", "Radar", "Rings & Ruler", "Live Data", "Storage" };
 
-		// A console folder → its rail page.
+		// A console folder -> its rail page.
 		private static readonly Dictionary<string, string> PageOfFolder = new()
 		{
 			["GeneralSettingsConsoles"] = "General",
@@ -38,7 +38,7 @@ namespace Anvil.Tests
 		}
 
 		// Each console file's literal plate Title (and its folder's page) must be where SettingsSearch says its keys live.
-		// Skipped: a plate whose title is bound (the ring look ×3) and a file with no plate of its own.
+		// Skipped: a plate whose title is bound (the ring look x3) and a file with no plate of its own.
 		[Fact]
 		public void Places_match_the_consoles_that_name_the_keys()
 		{
@@ -82,7 +82,7 @@ namespace Anvil.Tests
 			Assert.Equal("startup.homeSite", SettingsSearch.Find("home site")[0].Key);
 			Assert.Empty(SettingsSearch.Find("time zebra"));
 			Assert.Empty(SettingsSearch.Find("   "));
-			// "olors" is inside "colors" but starts no word — only the title may match mid-word.
+			// "olors" is inside "colors" but starts no word - only the title may match mid-word.
 			Assert.DoesNotContain(SettingsSearch.Find("olors"), h => h.Key == "theme.theme");
 		}
 

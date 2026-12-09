@@ -7,7 +7,7 @@ using Anvil.ViewModels;
 namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 {
 	/// <summary>
-	/// The ForeCast window body (see the XAML header) — the SPC outlook section (card over day / product +
+	/// The ForeCast window body (see the XAML header) - the SPC outlook section (card over day / product +
 	/// Discussion. / cycle, legend), plus NowCast's GHOST rows around it. Bound to the coordinator
 	/// <see cref="MapViewModel"/>; every real control here drives <c>ViewModel.Outlook</c>.
 	/// </summary>
@@ -35,7 +35,7 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 			Unloaded += (_, _) => { if (ViewModel is not null) { ViewModel.LayerOrderChanged -= OnLayerOrderChanged; } };
 		}
 
-		// ⚠️ Saved as the NOW order: Now + Fore share one map, so they share one stack (MapViewModel's GHOST ROWS).
+		// Important: Saved as the NOW order: Now + Fore share one map, so they share one stack (MapViewModel's GHOST ROWS).
 		private void OnLayersReordered(object? sender, System.EventArgs e) =>
 			ViewModel.SetLayerOrder(TemporalMode.Now, DragMoveLayerExpanderHost.LayerOrder);
 
@@ -47,7 +47,7 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 		// A ghost row shows only while its box is on and NowCast runs (MapViewModel.AreNowCastGhostsShown).
 		public Visibility GhostVisibility(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
 
-		// The legend's fold, persisted like a section ("fore/outlook-legend"). Set on the LEGEND's Loaded — it sits in a
+		// The legend's fold, persisted like a section ("fore/outlook-legend"). Set on the LEGEND's Loaded - it sits in a
 		// LAZY section body, so it doesn't exist until the section first opens.
 		private const string LegendFoldKey = "fore/outlook-legend";
 
@@ -61,23 +61,23 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 
 		private void OnOutlookLegendExpandedChanged(object? sender, bool open) => ViewModel?.SetSectionExpanded(LegendFoldKey, open);
 
-		// "Discussion." on the Cycle row — SPC's forecast discussion in its own window.
+		// "Discussion." on the Cycle row - SPC's forecast discussion in its own window.
 		private void OnDiscussionClick(object sender, RoutedEventArgs e)
 		{
 			if (ViewModel is not null) { ViewModel.IsOutlookDiscussionOpen = true; }
 		}
 
 		// Header show/hide box: IsChecked is ONE-WAY, so the box has already flipped itself by the time Click
-		// fires and the VM's answer overwrites it — the same contract as PastCast's outlook box.
+		// fires and the VM's answer overwrites it - the same contract as PastCast's outlook box.
 		private void OnOutlookHeaderClick(object sender, RoutedEventArgs e) => ViewModel?.Outlook.ToggleShown();
 
-		// Short Range's box: the same one-way contract. Ticking it may turn NowCast off (MapViewModel's NowCast ⇄ MODEL).
+		// Short Range's box: the same one-way contract. Ticking it may turn NowCast off (MapViewModel's NowCast <-> MODEL).
 		private void OnShortRangeHeaderClick(object sender, RoutedEventArgs e) => ViewModel?.ShortRange.ToggleShown();
 
-		/// <summary>The layer list — the MINIMIZED pane's keys are its layers (TemporalPane; ghosts excluded).</summary>
+		/// <summary>The layer list - the MINIMIZED pane's keys are its layers (TemporalPane; ghosts excluded).</summary>
 		internal DragMoveLayerExpanders.DragMoveLayerExpanderHost LayerHost => DragMoveLayerExpanderHost;
 
-		/// <summary>The name row — its › minimizes the pane, and the key column's ‹ stands level with it.</summary>
+		/// <summary>The name row - its > minimizes the pane, and the key column's < stands level with it.</summary>
 		internal TemporalPaneHeader HeaderRow => TemporalPaneHeader;
 
 		/// <summary>The coordinator view model; bound from the host.</summary>

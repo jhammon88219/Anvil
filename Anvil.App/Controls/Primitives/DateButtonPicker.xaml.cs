@@ -19,7 +19,7 @@ namespace Anvil.Controls.Primitives
 		private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 		private static readonly string[] Formats = { "MM/dd/yyyy", "M/d/yyyy" };
 
-		// The draft (what Set would commit) and the page being shown — separate, so paging the month or
+		// The draft (what Set would commit) and the page being shown - separate, so paging the month or
 		// year never moves the selection.
 		private DateOnly _draft;
 		private int _viewYear, _viewMonth;
@@ -86,7 +86,7 @@ namespace Anvil.Controls.Primitives
 
 		private void OnSetClick(object sender, RoutedEventArgs e)
 		{
-			// ⚠️ LOCAL MIDNIGHT FROM PARTS — RadarViewModel.LocalMidnight's rule; never via a DateTime.
+			// Important: LOCAL MIDNIGHT FROM PARTS - RadarViewModel.LocalMidnight's rule; never via a DateTime.
 			Date = new DateTimeOffset(_draft.Year, _draft.Month, _draft.Day, 0, 0, 0,
 				TimeZoneInfo.Local.GetUtcOffset(new DateTime(_draft.Year, _draft.Month, _draft.Day)));
 			PickerFlyout.Hide();
@@ -126,7 +126,7 @@ namespace Anvil.Controls.Primitives
 
 		private DateOnly Clamp(DateOnly d) => d < Min ? Min : d > Max ? Max : d;
 
-		// ── The body: three declared pages; Render lists the shown page's cells and picks the page ──
+		// -- The body: three declared pages; Render lists the shown page's cells and picks the page --
 
 		private void Render()
 		{
@@ -145,7 +145,7 @@ namespace Anvil.Controls.Primitives
 
 		private void RenderDays()
 		{
-			WeekdayCells.ItemsSource ??= Inv.DateTimeFormat.ShortestDayNames; // Su Mo Tu …
+			WeekdayCells.ItemsSource ??= Inv.DateTimeFormat.ShortestDayNames; // Su Mo Tu ...
 
 			var first = new DateOnly(_viewYear, _viewMonth, 1);
 			var lead = (int)first.DayOfWeek;
@@ -188,7 +188,7 @@ namespace Anvil.Controls.Primitives
 				cells.Add(new CalendarCell(year.ToString(Inv), year == _viewYear, true, () =>
 				{
 					_viewYear = year;
-					// A month outside the range in the new year would show a page of disabled days — pull it in.
+					// A month outside the range in the new year would show a page of disabled days - pull it in.
 					if (new DateOnly(year, _viewMonth, 1) > Max) _viewMonth = Max.Month;
 					if (new DateOnly(year, _viewMonth, DateTime.DaysInMonth(year, _viewMonth)) < Min) _viewMonth = Min.Month;
 					_view = View.Days;
@@ -202,8 +202,8 @@ namespace Anvil.Controls.Primitives
 
 namespace Anvil.Controls.Primitives
 {
-	/// <summary>One cell of a <see cref="DateButtonPicker"/> page (a day, a month, a year): its text, its state —
-	/// which of the three declared cell templates it wears — and what a click on it does.</summary>
+	/// <summary>One cell of a <see cref="DateButtonPicker"/> page (a day, a month, a year): its text, its state -
+	/// which of the three declared cell templates it wears - and what a click on it does.</summary>
 	public sealed class CalendarCell
 	{
 		private readonly Action? _pick;

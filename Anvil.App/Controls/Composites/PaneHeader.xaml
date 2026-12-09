@@ -1,24 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- PaneHeader — one map pane's HEADER (2026-11-20, canvas "Pane headers + L strip"; it replaced the FLOATING pane
-     selector, an OverlayBar island that read as a wart on the map). A full-width raised bar across the TOP of its pane's
-     part between the temporal panes, its content CENTRED on the PANE's centre (Single = the window's — the scrubber's line):
+<!-- PaneHeader - one map pane's HEADER (2026-11-20, canvas "Pane headers + L strip"; it replaced the FLOATING pane
+     selector, an OverlayBar island that read as a wart on the map). A full-width RAISED bar across the TOP of its pane's
+     part between the temporal panes, its content CENTRED on the PANE's centre (Single = the window's, the scrubber's line).
 
-       ┌──────────────────────────────────────────────────────────────────────────────────────┐
-       │                    ▪▫  Ref ˅ │ -30   dBZ   75 │ 0.5° ˅                              │  RAISED face
-       │                        ^^^^^   ▓▓▒▒░░░░▒▒▓▓▓▓   ^^^^^                               │
-       └──────────────────────────────────────────────────────────────────────────────────────┘
-         ░░░░░░░░ the edge effect under it is the MAP FRAME's (MainWindow MapEdgeFrame), not drawn here ░░░░░░░░
-          ^ which-pane MARK (multi-pane only): the layout's cells, THIS pane's lit
-                ^ PaneNotchContent, unchanged: product · the legend · TILT — tilt stays BESIDE the ramp (the user's
-                  rule), so it is never hunted for
+     Holds, left to right: the which-pane MARK (multi-pane only: the layout's cells, THIS pane's lit), then
+     PaneNotchContent unchanged (product, the legend, TILT; tilt stays BESIDE the ramp, the user's rule, so it is never
+     hunted for). The edge effect under it is the MAP FRAME's (MainWindow MapEdgeFrame), not drawn here.
 
      Single = one header; Double = one per column; Quad = four (two over the crossing). The content is the COMPACT form
-     in Quad (no scale numbers) — the same rule the floating selector had (IsCompact = layout is Quad).
-     ⚠️ ENDS + CENTRE are MainWindow.PlacePaneHeaders' (2026-11-20, the time strip's rule): the bar runs from the left
-     temporal pane (or the window edge) to the ForeCast pane (or the window edge) — it FLOWS INTO them, and the map-tools
-     rail stands under a top-row header. The content centres on the pane cell's centre (ContentPadding), and slides only
-     as far as it must to stay on the visible map (past the rail, clear of a pane).
-     ⚠️ HIDDEN = INVISIBLE, NOT COLLAPSED (the old selector's rule): the place search copies pane 0's content width.
+     in Quad (no scale numbers), the same rule the floating selector had (IsCompact = layout is Quad).
+     Important: ENDS + CENTRE are MainWindow.PlacePaneHeaders' (2026-11-20, the time strip's rule): the bar runs from the
+     left temporal pane (or the window edge) to the ForeCast pane (or the window edge); it FLOWS INTO them, and the
+     map-tools rail stands under a top-row header. The content centres on the pane cell's centre (ContentPadding), and
+     slides only as far as it must to stay on the visible map (past the rail, clear of a pane).
+     Important: HIDDEN = INVISIBLE, NOT COLLAPSED (the old selector's rule): the place search copies pane 0's content width.
      Host contract: Pane (RadarPaneViewModel), Radar (RadarViewModel), Model (ShortRangeViewModel). -->
 <UserControl x:Class="Anvil.Controls.Composites.PaneHeader"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -32,8 +27,8 @@
         <!-- Its map-side effect is the MAP FRAME's (MainWindow's MapEdgeFrame top side), not the header's own. -->
         <Border x:Name="PaneHeaderSurface" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}"/>
 
-        <!-- ⚠️ ITS MARGIN IS THE HOST'S (ContentPadding, MainWindow.PlacePaneHeaders): one side padded so the row's centre
-             lands on the PANE CELL's centre (Single = the window's, the scrubber's line), not on this bar's own middle —
+        <!-- Important: ITS MARGIN IS THE HOST'S (ContentPadding, MainWindow.PlacePaneHeaders): one side padded so the row's centre
+             lands on the PANE CELL's centre (Single = the window's, the scrubber's line), not on this bar's own middle -
              the bar ends at the temporal panes, which would otherwise drag the content off centre. -->
         <StackPanel x:Name="PaneHeaderRow"
                     Orientation="Horizontal"

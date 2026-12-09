@@ -22,7 +22,7 @@ namespace Anvil.Services
 
 		/// <summary>
 		/// The EFFECTIVE folder mapped to the <c>mapdata</c> WebView host: the in-use file's folder when map setup set one,
-		/// else <see cref="LegacyMapDataFolder"/>. Read-only — write the settings on <see cref="Settings"/> to change it.
+		/// else <see cref="LegacyMapDataFolder"/>. Read-only - write the settings on <see cref="Settings"/> to change it.
 		/// </summary>
 		string MapDataFolder { get; }
 

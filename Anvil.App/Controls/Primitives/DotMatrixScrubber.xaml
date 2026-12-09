@@ -1,33 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- DotMatrixScrubber — the loop scrubber drawn in the tools tier's DOT language (MapControlsStripSeparator's dot
-     size and pitch): ONE UNBROKEN RUN of dots, like a separator — each frame owns an equal run of its columns, with NO
+<!-- DotMatrixScrubber - the loop scrubber drawn in the tools tier's DOT language (MapControlsStripSeparator's dot
+     size and pitch): ONE UNBROKEN RUN of dots, like a separator; each frame owns an equal run of its columns, with NO
      gap between frames; a frame shows only by its colour (filling as it loads, the frame on screen lit whole).
 
-       ┌─ a FIXED field: every column the width holds (420 → 105 × 5), centred — the frame count NEVER moves it ┐
-       │ ● ● ● ● ● ● ● ● ● ● ● ● ● ● ○ ○ ○ ◌ ◌ ◌ ◌ ◌ ◌ ◌ ◌ ◌ ◌ ◌ ◌ ◌                                         │
-       │ ● ● ● ● ● ● ● ● ● ● ● ● ● ● ○ ○ ○ ◌ ◌ ◌ ◌ ◌ ◌ ◌ ◌ ◌ ◌ ◌ ◌ ◌   ● READY  (built + revealed, Rule 2)    │
-       │ ● ● ● ● ● ◆ ◆ ◆ ◆ ◆ ● ● ● ● ● ○ ○ ◌ ◌ ◌ ◌ ◌ ◌ ◌ ◌ ◌ ◌ ◌ ◌ ◌   ◆ CURRENT (the frame on screen, whole) │
-       │ ● ● ● ● ● ◆ ◆ ◆ ◆ ◆ ● ● ● ● ● ○ ○ ◌ ◌ ◌ ◌ ◌ ◌ ◌ ◌ ◌ ◌ ◌ ◌ ◌   ○ FILLING (Segment.Fill: bytes + build) │
-       │ ● ● ● ● ● ◆ ◆ ◆ ◆ ◆ ● ● ● ● ● ○ ○ ○ ◌ ◌ ◌ ◌ ◌ ◌ ◌ ◌ ◌ ◌ ◌ ◌   ◌ EMPTY  (a touch above the separators) │
-       └──────────────────────────────────────────────────────────────────────────────────────────────────────┘
-          └ frame 0 ┘└ frame 1 ┘└ frame 2 ┘ … column c belongs to frame floor(c × frames ÷ columns): shares differ
-            by at most ONE column, the spares spread evenly through the loop, NO blank dots. No loop = the bare field.
-          ↑ Rows (5), DotSize 1.5 · DotGap 2.5 (pitch 4, the separators') — the pitch never breaks between frames.
-          ↑ FillOrder: LeftToRight (column by column, each from the bottom — the default) | BottomToTop (row by row).
+     The field is FIXED: every column the width holds (420 wide = 105 columns x 5 rows), centred; the frame count never
+     moves it. Dot states:
+     - READY: built + revealed (Rule 2).
+     - CURRENT: the frame on screen, whole.
+     - FILLING: Segment.Fill (bytes + build).
+     - EMPTY: a touch above the separators.
+     Column c belongs to frame floor(c * frames / columns): shares differ by at most ONE column, the spares spread evenly
+     through the loop, NO blank dots. No loop = the bare field.
+     Rows (5), DotSize 1.5, DotGap 2.5 (pitch 4, the separators'); the pitch never breaks between frames.
+     FillOrder: LeftToRight (column by column, each from the bottom; the default) or BottomToTop (row by row).
 
-     ⚠️ THE EDGES NEVER MOVE: the field depends on the WIDTH alone; the frame count only re-assigns columns. PastCast
-     caps a loop by the Radar memory budget (~40–100 frames typical, a few columns each); past one frame per column,
-     frames share columns.
-     ⚠️ The host's seek asks IndexAt(x) — the SAME column→frame table — so a click lands on the frame drawn under it.
-     It does NOT align to anything above it.
-     ⚠️ THE DOTS ARE FOUR DECLARED PATHS (below), each wearing its STYLE (EmptyDot / FillingDot / ReadyDot /
-     CurrentDot) — never elements built in code, never a theme brush resolved in C#. The code-behind only computes the
+     Important: THE EDGES NEVER MOVE: the field depends on the WIDTH alone; the frame count only re-assigns columns.
+     PastCast caps a loop by the Radar memory budget (~40-100 frames typical, a few columns each); past one frame per
+     column, frames share columns.
+     Important: the host's seek asks IndexAt(x), the SAME column-to-frame table, so a click lands on the frame drawn under
+     it. It does NOT align to anything above it.
+     Important: THE DOTS ARE FOUR DECLARED PATHS (below), each wearing its STYLE (EmptyDot / FillingDot / ReadyDot /
+     CurrentDot); never elements built in code, never a theme brush resolved in C#. The code-behind only computes the
      circles and moves a dot's circle to another path when its STATE changes (a load ticks every 150 ms).
-     ⚠️ CURRENT IS AN OVERLAY: the three state paths hold EVERY dot (the lit frame's too, in its own state); the
+     Important: CURRENT IS AN OVERLAY: the three state paths hold EVERY dot (the lit frame's too, in its own state); the
      CurrentDot path, on top, draws a copy of the lit frame's circles over them. Moving the playhead swaps that path's
      circles in one step instead of moving ~35 dots between paths (perf audit issue 6). Its brush MUST stay OPAQUE
-     (#FF…) — a translucent one would show the dots beneath.
-     ⚠️ Not hit-testable: the host (RadarControls.ScrubberHost) owns the pointer. -->
+     (#FF...); a translucent one would show the dots beneath.
+     Important: not hit-testable: the host (RadarControls.ScrubberHost) owns the pointer. -->
 <UserControl x:Class="Anvil.Controls.Primitives.DotMatrixScrubber"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

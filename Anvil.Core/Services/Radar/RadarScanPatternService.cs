@@ -25,22 +25,22 @@ namespace Anvil.Services
 	{
 		/// <summary>The site's VCP mix over the last <see cref="RadarUptimeService.HistoryDays"/> UTC days.
 		/// <paramref name="progress"/> gets the growing report after each day (newest first). A failed day is
-		/// simply missing from the sample — never an exception.</summary>
+		/// simply missing from the sample - never an exception.</summary>
 		Task<SiteScanPatternReport> GetReportAsync(string siteId, IProgress<SiteScanPatternReport>? progress = null, CancellationToken cancellationToken = default);
 	}
 
 	/// <summary>
 	/// The Atlas's scan-pattern bar: ONE volume per hour (the hour's first), its VCP read from an ~8 KB range
 	/// request (<see cref="IArchiveVolumeLister.ReadVcpAsync"/>). ~720 reads / ~6 MB the first time a site is
-	/// opened; finished days are cached, so after that it's one day's worth (≤24).
+	/// opened; finished days are cached, so after that it's one day's worth (<=24).
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ A SAMPLE, and the share is of sampled HOURS, not of volumes — say "share of time" in the UI, never
+	/// Important: A SAMPLE, and the share is of sampled HOURS, not of volumes - say "share of time" in the UI, never
 	/// "of volumes". A switch shorter than an hour can be missed; chosen 2026-09-26 over 3-hourly (misses a
 	/// short storm) and over only-loaded-frames (biased toward when you were watching).
 	/// CACHE: <c>%LocalAppData%\Anvil\Network\Vcp\{SITE}\{yyyyMMdd}.txt</c>, one "HH vcp" per sampled hour,
-	/// written only when the day is FINAL (listed ≥ <see cref="RadarUptimeService.FinalGrace"/> after its UTC
-	/// end) AND every read in it succeeded — a day with a failed read is retried next time. A 0 VCP is stored
+	/// written only when the day is FINAL (listed >= <see cref="RadarUptimeService.FinalGrace"/> after its UTC
+	/// end) AND every read in it succeeded - a day with a failed read is retried next time. A 0 VCP is stored
 	/// (an unreadable volume stays unreadable) and left out of the shares. Today lives in memory for
 	/// <see cref="PartialTtl"/>.
 	/// </remarks>
@@ -99,7 +99,7 @@ namespace Anvil.Services
 			return Snapshot();
 		}
 
-		// Days older than the window (+ a week of slack) are never read again — the uptime cache's own rule.
+		// Days older than the window (+ a week of slack) are never read again - the uptime cache's own rule.
 		private void PruneOldDays(DateTimeOffset now)
 		{
 			var cutoff = DateOnly.FromDateTime(now.UtcDateTime).AddDays(-(RadarUptimeService.HistoryDays + 7));
@@ -120,7 +120,7 @@ namespace Anvil.Services
 			}
 		}
 
-		// One day's hourly samples: disk (final) → memory (today) → list + read. Null = the listing failed.
+		// One day's hourly samples: disk (final) -> memory (today) -> list + read. Null = the listing failed.
 		private async Task<IReadOnlyList<(int hour, int vcp)>?> GetDayAsync(string siteId, DateOnly day, DateTimeOffset now, CancellationToken ct)
 		{
 			var file = Path.Combine(_root, siteId, $"{day:yyyyMMdd}.txt");

@@ -138,7 +138,7 @@ namespace Anvil.Models
 
 		/// <summary>
 		/// Velocity's dealias line for a dealiased value: what the radar measured (the value less the whole 2 x Nyquist folds
-		/// the dealias added), the Nyquist, and the fold count ("raw 24 · Nyq 26 · -1 fold"), as radar-inspect.js velocityFold.
+		/// the dealias added), the Nyquist, and the fold count ("raw 24, Nyq 26, -1 fold"), as radar-inspect.js velocityFold.
 		/// Null without a Nyquist.
 		/// </summary>
 		public static string? Fold(double dealiased, double? nyquist)

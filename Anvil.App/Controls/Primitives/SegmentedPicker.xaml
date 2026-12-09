@@ -1,31 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- SegmentedPicker — a row of mutually-exclusive segments, for a SHORT fixed list where the choice is
-     worth one click rather than two.
+<!-- SegmentedPicker - a row of mutually-exclusive segments, for a SHORT fixed list where the choice is
+     worth one click rather than two. One border round the row, hairlines between the segments, accent on the
+     selected one.
 
-       ┌──────┬──────┬──────┬──────┬──────┬──────┐   one border round the row, hairlines between
-       │ 30m  │  1h  │ ▓2h▓ │  3h  │  6h  │ 12h  │   the segments, accent on the selected one
-       └──────┴──────┴──────┴──────┴──────┴──────┘
-
-     ⚠️ IT EXISTS BECAUSE WinUI HAS NO SEGMENTED CONTROL. The nearest thing in this app is
-     Primitives/TabStrip, which is a tab RAIL — it selects a body to show, carries a mark over a name, and
+     Important: IT EXISTS BECAUSE WinUI HAS NO SEGMENTED CONTROL. The nearest thing in this app is
+     Primitives/TabStrip, which is a tab RAIL: it selects a body to show, carries a mark over a name, and
      draws an accent edge tied to a placement. This selects a VALUE. Deriving one from the other would mean
      unpicking most of what each is for, so they stay separate.
 
-     ⚠️ USE IT ONLY FOR A SHORT, FIXED LIST. Every option is on screen at once, so the row's width is the
-     item count times the longest label — a combo box is the right answer the moment either can grow. Today
+     Important: USE IT ONLY FOR A SHORT, FIXED LIST. Every option is on screen at once, so the row's width is the
+     item count times the longest label; a combo box is the right answer the moment either can grow. Today
      the one consumer is the PastCast window's replay duration, which is six fixed labels.
 
      THE SEGMENTS ARE DECLARED HERE, never built in code (UI is defined before runtime). Each one needs a
      corner radius and a border that depend on its POSITION in the row (the ends round outward, and every
-     segment but the first draws the divider on its left), and a DataTemplate cannot see its own index —
+     segment but the first draws the divider on its left), and a DataTemplate cannot see its own index,
      so there are FOUR segment templates below (first / middle / last / only), and SegmentTemplateSelector
      picks one by the item's position. The code-behind only turns the labels into SegmentedPickerItems.
 
-     ⚠️ ONE DIVIDER PER SEAM. Every segment carries the full outer border EXCEPT its left edge, and the
+     Important: ONE DIVIDER PER SEAM. Every segment carries the full outer border EXCEPT its left edge, and the
      first segment adds that left edge back. Give them all four edges and every internal seam draws twice,
      at double weight.
 
-     Host contract: ItemsSource (the labels, in order) + SelectedIndex (TwoWay). The index is the value —
+     Host contract: ItemsSource (the labels, in order) + SelectedIndex (TwoWay). The index is the value:
      this control never looks at what the labels say. Optional DisabledIndex greys ONE segment that exists
      but can't be chosen yet. A disabled segment shows no tooltip, so the host explains it in text beside the picker.
      IsEnabled="False" greys the WHOLE row (a locked / not-built choice): the pick turns a lifted grey, never the accent. -->
@@ -40,10 +37,10 @@
 
     <UserControl.Resources>
         <!-- LOCAL, not in Controls/Styles.xaml: this control is its only consumer. It speaks the same
-             vocabulary as the bar keys — the OverlayBarSurface* faces in resting → raised order, accent
-             reserved for "this one is on" — without deriving from that chain, which draws a bordered square
+             vocabulary as the bar keys - the OverlayBarSurface* faces in resting -> raised order, accent
+             reserved for "this one is on" - without deriving from that chain, which draws a bordered square
              and would fight the shared row border here.
-             ⚠️ The CornerRadius and BorderThickness are deliberately NOT set here: they are per-segment and
+             Important: The CornerRadius and BorderThickness are deliberately NOT set here: they are per-segment and
              positional, so each of the four templates below sets its own. -->
         <Style x:Key="SegmentStyle" TargetType="ToggleButton">
             <Setter Property="MinWidth" Value="0"/>
@@ -111,7 +108,7 @@
                                     <VisualState x:Name="CheckedDisabled">
                                         <VisualState.Setters>
                                             <!-- A GREYED picker's pick (locked units, a fixed start not chosen, a mode not
-                                                 built): a slightly LIFTED grey, NEVER the accent — a control you can't use
+                                                 built): a slightly LIFTED grey, NEVER the accent - a control you can't use
                                                  mustn't read as available (the user's rule, General B 2026-11-16). -->
                                             <Setter Target="Fill.Background" Value="{ThemeResource SegmentLockedSelectedBrush}"/>
                                             <Setter Target="Label.Foreground" Value="{ThemeResource TextFillColorTertiaryBrush}"/>
@@ -138,8 +135,8 @@
             </Setter>
         </Style>
 
-        <!-- THE FOUR SEGMENTS — identical but for the positional edge and corners.
-             ⚠️ ONE DIVIDER PER SEAM: every segment draws the full border EXCEPT its left edge (left, top,
+        <!-- THE FOUR SEGMENTS - identical but for the positional edge and corners.
+             Important: ONE DIVIDER PER SEAM: every segment draws the full border EXCEPT its left edge (left, top,
              right, bottom = 0,1,1,1); the first (and an only) segment adds that left edge back.
              IsChecked is TwoWay so the binding survives the ToggleButton unchecking itself on a click of
              the SELECTED segment; Pick then puts the selection back (one of these is always on). -->
@@ -170,7 +167,7 @@
                                        Only="{StaticResource OnlySegmentTemplate}"/>
     </UserControl.Resources>
 
-    <!-- Equal widths: Layout/EqualCellsPanel does what N star columns did — the row divides its width evenly however
+    <!-- Equal widths: Layout/EqualCellsPanel does what N star columns did - the row divides its width evenly however
          many options it is given, so a label never decides how wide its neighbour is. No spacing: the seams
          are the segments' own left-less borders (see the templates). -->
     <ItemsControl x:Name="Segments" ItemTemplateSelector="{StaticResource SegmentSelector}" IsTabStop="False">

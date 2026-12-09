@@ -5,11 +5,11 @@ using System.Globalization;
 namespace Anvil.Services
 {
 	/// <summary>
-	/// A model file's <c>.idx</c> — one line per GRIB2 message, <c>n:offset:d=YYYYMMDDHH:VAR:LEVEL:TIME:</c> — and the
+	/// A model file's <c>.idx</c> - one line per GRIB2 message, <c>n:offset:d=YYYYMMDDHH:VAR:LEVEL:TIME:</c> - and the
 	/// byte range of the message a (variable, level, time) names. Pure.
 	/// </summary>
 	/// <remarks>
-	/// A message runs from its offset to the NEXT line's offset − 1; the last one runs to the end of the file
+	/// A message runs from its offset to the NEXT line's offset - 1; the last one runs to the end of the file
 	/// (<see cref="Range.Length"/> null = an open "bytes=offset-" request).
 	/// </remarks>
 	internal static class HrrrIndex

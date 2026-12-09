@@ -8,9 +8,9 @@ namespace Anvil.Models
 	/// tokens (<c>AppSettings.NowCastActivity</c> / <c>PastCastActivity</c> / <c>ForeCastActivity</c>).
 	/// </summary>
 	/// <remarks>
-	/// TWO STATES (the user's call, 2026-10-19 — three were too alike): Hidden (two lines) ⇄ Full (the FEED table), one tab.
-	/// The retired Minimal tokens ("min-up" / "min-down", 2026-10-17 → 19) read as Full, the nearer of the two.
-	/// ⚠️ Persisted as TOKENS, never indices.
+	/// TWO STATES (the user's call, 2026-10-19 - three were too alike): Hidden (two lines) <-> Full (the FEED table), one tab.
+	/// The retired Minimal tokens ("min-up" / "min-down", 2026-10-17 -> 19) read as Full, the nearer of the two.
+	/// Important: Persisted as TOKENS, never indices.
 	/// </remarks>
 	public static class ActivityExpanderStates
 	{
@@ -29,7 +29,7 @@ namespace Anvil.Models
 
 		public static bool IsFull(string? token) => Normalize(token) == Full;
 
-		/// <summary>The next click OPENS (the chevron points up, "More") — else it closes ("Less").</summary>
+		/// <summary>The next click OPENS (the chevron points up, "More") - else it closes ("Less").</summary>
 		public static bool OpensMore(string? token) => Normalize(token) == Hidden;
 	}
 }

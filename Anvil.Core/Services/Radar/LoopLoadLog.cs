@@ -21,7 +21,7 @@ namespace Anvil.Services
 		private readonly NoPumpLock _gate = new(); // the recorder may write from the UI thread: see NoPumpLock
 
 		/// <param name="logger">Injected by the container (Serilog-backed).</param>
-		/// <param name="directory">TESTS ONLY — where the file lives. Null (the DI default) uses
+		/// <param name="directory">TESTS ONLY - where the file lives. Null (the DI default) uses
 		/// <c>%LocalAppData%\Anvil\Usage</c> (beside site-usage.json).</param>
 		public LoopLoadLog(ILogger<LoopLoadLog> logger, string? directory = null)
 		{
@@ -34,7 +34,7 @@ namespace Anvil.Services
 
 		public string FilePath { get; }
 
-		/// <summary>Append one load. A write failure is logged, never thrown — losing a sample mustn't break a load.</summary>
+		/// <summary>Append one load. A write failure is logged, never thrown - losing a sample mustn't break a load.</summary>
 		public void Append(LoopLoadRecord record)
 		{
 			try

@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- RadarSettingsConsoleLivePolling — Settings → Radar's "Live polling" section (was "NowCast live polling"), on a
+<!-- RadarSettingsConsoleLivePolling - Settings -> Radar's "Live polling" section (was "NowCast live polling"), on a
      Primitives/SettingsConsolePlate. When the NowCast live poll checks for a new scan (docs/regime-aware-polling.md).
 
-       Live polling  [Restore defaults]                                                            DEFAULT
-       Check      [   Regime-aware   |    Fixed time    ]   On the radar's own scan plan       Regime-aware
-       Every      [ 20 s | 30 s | 45 s | 60 s ]  ← GREYED unless Fixed time   Only with Fixed time     30 s
-       96         420                                     hint (follows the pick)              150, right
+     Title row: Live polling, Restore defaults, DEFAULT. Rows (default in brackets):
+     - Check: Regime-aware or Fixed time (Regime-aware); hint "On the radar's own scan plan".
+     - Every: 20 s, 30 s, 45 s or 60 s (30 s); GREYED unless Fixed time, hint "Only with Fixed time".
+     Columns: label 96, control 420, hint (follows the pick), DEFAULT 150 right-aligned.
 
-     ⚠️ Every row is a Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText; the two hints that follow
+     Important: Every row is a Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText; the two hints that follow
      the pick are ModeHint / EveryHint, worded in that catalog).
-     ⚠️ The pickers bind RadarViewModel's live-poll members (sealed engine): this only reads/writes them; Restore defaults is
+     Important: The pickers bind RadarViewModel's live-poll members (sealed engine): this only reads/writes them; Restore defaults is
      MapViewModel.ResetLivePolling. Both PERSISTED (AppSettings.RegimeAwarePolling / LivePollSeconds), applied next check. -->
 <UserControl x:Class="Anvil.Controls.RadarSettingsConsoles.RadarSettingsConsoleLivePolling"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"

@@ -9,11 +9,11 @@ namespace Anvil.ViewModels
 	/// render the same states as the on-map site keys.
 	/// </summary>
 	/// <remarks>
-	/// ⚠️ TWO DIFFERENT QUESTIONS, kept in two different words: <see cref="ClassLabel"/> is the NETWORK
+	/// Important: TWO DIFFERENT QUESTIONS, kept in two different words: <see cref="ClassLabel"/> is the NETWORK
 	/// (NEXRAD / TDWR / Research) and never changes; <see cref="StatusLabel"/> is whether data is flowing. The
 	/// network used to read "Operational", which looked like a status sitting beside a red Offline dot.
-	/// ⚠️ <see cref="Availability"/> has ONE writer — RadarViewModel's SITE AVAILABILITY block, through
-	/// <see cref="SetAvailability"/> — which pushes the same state to the map markers in the same breath.
+	/// Important: <see cref="Availability"/> has ONE writer - RadarViewModel's SITE AVAILABILITY block, through
+	/// <see cref="SetAvailability"/> - which pushes the same state to the map markers in the same breath.
 	/// </remarks>
 	public sealed class RadarSiteRow : ObservableObject
 	{
@@ -29,12 +29,12 @@ namespace Anvil.ViewModels
 		/// <summary>The site's geography bucket for the Atlas's region filter; null without a state.</summary>
 		public RadarSiteRegion? Region => RadarSiteRegions.For(Site.State);
 
-		/// <summary>The row's second line — "Norman · OK", or just the name when there's no state. The
+		/// <summary>The row's second line - "Norman, OK", or just the name when there's no state. The
 		/// state is the cheapest way to make a 200-row list findable: "Melbourne" only helps if you already
 		/// knew it was in Florida.</summary>
 		public string NameAndState => string.IsNullOrEmpty(Site.State) ? Name : $"{Name} · {Site.State}";
 
-		/// <summary>The site's NETWORK (NEXRAD / Research / TDWR) — not its status; see the remarks.</summary>
+		/// <summary>The site's NETWORK (NEXRAD / Research / TDWR) - not its status; see the remarks.</summary>
 		public string ClassLabel => Site.Class switch
 		{
 			RadarSiteClass.Research => "Research",
@@ -43,7 +43,7 @@ namespace Anvil.ViewModels
 		};
 
 		/// <summary>Antenna coordinates for the Atlas detail, e.g. "35.333, -97.278".</summary>
-		public string Coords => UnitFormat.LatLon(Site.Latitude, Site.Longitude); // Settings → Units → Coordinates
+		public string Coords => UnitFormat.LatLon(Site.Latitude, Site.Longitude); // Settings -> Units -> Coordinates
 
 		private SiteAvailability _availability;
 		private bool _isReplayDay;
@@ -56,7 +56,7 @@ namespace Anvil.ViewModels
 		public bool IsOffline => _availability == SiteAvailability.Offline;
 
 		/// <summary>True while <see cref="Availability"/> describes the loaded PastCast TIMEFRAME (the site had scans in
-		/// that window — known only for sites you've loaded there) rather than the live feed — the two must never share
+		/// that window - known only for sites you've loaded there) rather than the live feed - the two must never share
 		/// a label. (The name predates 2026-10-04, when it meant the whole replay DAY.)</summary>
 		public bool IsReplayDay => _isReplayDay;
 
@@ -67,7 +67,7 @@ namespace Anvil.ViewModels
 			_ => _isReplayDay ? "No data for this timeframe" : "Offline",
 		};
 
-		/// <summary>The one write path — see the remarks for who may call it.</summary>
+		/// <summary>The one write path - see the remarks for who may call it.</summary>
 		internal void SetAvailability(SiteAvailability availability, bool isReplayDay)
 		{
 			if (_availability == availability && _isReplayDay == isReplayDay)

@@ -2,23 +2,16 @@
 <!-- PastCastTimeframeDialog: the PastCast Timeframe WINDOW (the user's design B, 2026-12-07; fleshed out the same day on
      the canvas "Strip + pickers in sync"). The pane's Timeframe card opens it.
 
-       Timeframe
-       Pick the day, then drag the window on the strip or use the pickers. They follow each other. Your local time.
-       Month          Year       Start          End
-       [ May      v ][ 2024 v ]  [10:30 PM v]   [12:30 AM next day · 2h  v]
-        S  M  T  W  T  F  S      (o) Loops longer than 3 hours take longer to load ...   (only past 3 h)
-                  1  2  3  4     += Estimated load time ===============+
-        5 [6] 7  8  9 10 11      |  About 1 min                         |
-        ...                      |  Download 30 s · Build 20 s          |
-                                 +======================================+
-                           +=== 2 h ===+                              the length, centred over the window
-                  10:30 PM_|      |_12:30 AM                          the time labels, BRACKETED to their handles
-       [..................[|###############|]...........:.............]   36 h: the day + the next morning
-       12 AM  3 AM  6 AM ...                             12 AM ...        the hour axis
-       |Mon May 6                                        |Tue May 7       the day names, on their own row
-       Mon May 6, 2024 · 10:30 PM to 12:30 AM (next day)                   the ONE readout
-       2 h · about 24 frames
-                                                          [ Load ]  ( Cancel )
+     Top to bottom:
+     - "Timeframe" and the line "Pick the day, then drag the window on the strip or use the pickers. They follow each
+       other. Your local time."
+     - The pickers: Month, Year, Start, End (End reads e.g. "12:30 AM next day, 2h").
+     - Left: the month calendar. Right: the long-load warning (only past 3 h) and the "Estimated load time" box
+       ("About 1 min", then the download and build parts).
+     - The STRIP (36 h: the day + the next morning): the length centred over the window ("2 h"), the time labels
+       BRACKETED to their handles, the window itself, the hour axis, then the day names on their own row.
+     - The ONE readout ("Mon May 6, 2024, 10:30 PM to 12:30 AM (next day)", then "2 h, about 24 frames").
+     - Load and Cancel.
 
      Important: EVERYTHING HERE IS A DRAFT (PastCastTimeframeDraft, Core): nothing reaches the radar until Load. Cancel,
      Esc and clicking away throw it away. Month, year, day, start and length are held APART.

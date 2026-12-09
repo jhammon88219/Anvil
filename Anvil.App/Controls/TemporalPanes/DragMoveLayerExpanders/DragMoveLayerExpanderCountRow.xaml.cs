@@ -6,7 +6,7 @@ using Microsoft.UI.Xaml.Markup;
 namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 {
 	/// <summary>
-	/// One toggle row of a layer expander's body — box, map mark (the content), name, count at the far right, hover lift.
+	/// One toggle row of a layer expander's body - box, map mark (the content), name, count at the far right, hover lift.
 	/// See the XAML header.
 	/// </summary>
 	[ContentProperty(Name = nameof(Marker))]
@@ -17,7 +17,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 			InitializeComponent();
 		}
 
-		/// <summary>Whether the type is drawn (two-way with the VM's Show… flag).</summary>
+		/// <summary>Whether the type is drawn (two-way with the VM's Show... flag).</summary>
 		public bool IsChecked
 		{
 			get => (bool)GetValue(IsCheckedProperty);
@@ -27,7 +27,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 		public static readonly DependencyProperty IsCheckedProperty =
 			DependencyProperty.Register(nameof(IsChecked), typeof(bool), typeof(DragMoveLayerExpanderCountRow), new PropertyMetadata(false));
 
-		/// <summary>The map's mark for this type, declared by the host (a swatch Border, a Path…).</summary>
+		/// <summary>The map's mark for this type, declared by the host (a swatch Border, a Path...).</summary>
 		public object? Marker
 		{
 			get => GetValue(MarkerProperty);
