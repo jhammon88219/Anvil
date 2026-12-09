@@ -1,4 +1,4 @@
-// ===== NATIVE-MAP (bolt-on) storm reports, 2026-11-30 — part of MainWindow.NativeMap.cs's bolt-on =====
+// ===== STORM REPORTS (moved out of MainWindow 2026-12-09) =====
 //
 // NativeMaps draws the SPC storm reports from the same cached file MapLibre fetches (StormReportService), with
 // storm-reports.js's look, and a click on a dot opens the map popup card (MapPopupCard, the user's option B):
@@ -8,115 +8,128 @@
 //     drawn      type ticked AND a mode that shows reports running (StormReportsViewModel.IsModeActive)
 //     on top     above the labels and the state mask, as in storm-reports.js: they are read AGAINST everything else
 //
-// • WHEN: the file is read on view load and whenever DataUrl is raised (a new day, or a live refresh rewriting it). The
+// - WHEN: the file is read on view load and whenever DataUrl is raised (a new day, or a live refresh rewriting it). The
 //   ticks, the mode and the opacity re-style live. All three layers are always present; an unticked type gets a filter
 //   that matches nothing, so a tick only re-filters in place (no blink), as MainWindow.NativeMapDiscussions.cs does.
-// • CLICK (MainWindow.NativeMapClicks.cs, which every other overlay yields to for a dot): the topmost dot under the
-//   click opens its card. The list's row click flies there and opens the same card (storm-reports.js focus).
-// • The card closes when the day changes, since its report may be gone.
+// - CLICK (MapOverlayStack, where every other overlay yields to a dot): the topmost dot under the click opens its card.
+//   The list's row click flies there and opens the same card (storm-reports.js focus).
+// - The card closes when the day changes, since its report may be gone.
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
+using Anvil.Controls.Composites;
+using Anvil.Dialogs;
 using Anvil.Models;
+using Anvil.Services;
 using Anvil.ViewModels;
 using Microsoft.Extensions.Logging;
+using Microsoft.UI.Xaml;
 using NativeMaps.Core.Cameras;
 using NativeMaps.Core.Features;
 using NativeMaps.Core.Sources.GeoJson;
 using NativeMaps.Core.Styles;
 using NativeMaps.Core.Styles.StyleLayers;
-using NativeMaps.WinUI;
+using NativeMapStyle = NativeMaps.Core.Styles.MapStyle;
 using NativeMapView = NativeMaps.WinUI.MapView;
 
-namespace Anvil
+namespace Anvil.Map.MapOverlays
 {
-	public sealed partial class MainWindow
+	/// <summary>The SPC storm report dots and their cards. See the file header.</summary>
+	public sealed class MapOverlayStormReports : MapOverlay
 	{
-		private const string NativeReportsSource = "anvil-reports";
+		private const string SourceName = "anvil-reports";
 
 		// The row click zooms in to this at most, never out (storm-reports.js focus).
-		private const double NativeReportFocusZoom = 9;
+		private const double FocusZoom = 9;
 
-		private static readonly ZoomValue NativeReportRadius = ZoomValue.Linear((3, 4), (7, 6), (10, 8));
+		private static readonly ZoomValue Radius = ZoomValue.Linear((3, 4), (7, 6), (10, 8));
+		private static readonly FeatureFilter NoneFilter = FeatureFilter.Is("kind", "");
 
-		private readonly GeoJsonSource _nativeReports = new();
+		private readonly MapViewModel _viewModel;
+		private readonly IStormReportService _service;
+		private readonly NativeMapHost _host;
+		private readonly ILogger _logger;
+		private readonly GeoJsonSource _source = new();
 
 		// Its OWN one-read-at-a-time lock, not the alerts' shared one: the reports are a small point file, and in a Reports
 		// only range they waited behind a week of warning, discussion and tropical polygons being parsed (2026-12-07).
-		private readonly System.Threading.SemaphoreSlim _nativeReportRead = new(1, 1);
+		private readonly SemaphoreSlim _read = new(1, 1);
 
 		// The file's reports as read, for the list's row click: its card needs the remark, which the row does not carry.
-		private IReadOnlyList<(GeoPoint At, Dictionary<string, object> Properties)> _nativeReportFeatures = [];
+		private IReadOnlyList<(GeoPoint At, Dictionary<string, object> Properties)> _features = [];
 
 		// One filter per type, and one that matches nothing for a type that is not drawn. Kept, so restyling keeps the tiles.
-		private readonly Dictionary<string, FeatureFilter> _nativeReportFilters =
+		private readonly Dictionary<string, FeatureFilter> _filters =
 			StormReportPopup.Kinds.ToDictionary(k => k.Id, k => FeatureFilter.Is("kind", k.Id));
-		private static readonly FeatureFilter NativeReportNone = FeatureFilter.Is("kind", "");
 
-		// Called once from InitNativeMap.
-		private void InitNativeStormReports()
+		public MapOverlayStormReports(MapViewModel viewModel, IStormReportService service, NativeMapHost host, ILogger logger)
 		{
-			var reports = ViewModel.StormReports;
+			_viewModel = viewModel;
+			_service = service;
+			_host = host;
+			_logger = logger;
+
+			var reports = viewModel.StormReports;
 			reports.PropertyChanged += (_, e) =>
 			{
-				if (NativeMapHost.View is not { } view) return;
+				if (_host.View is null) return;
 				switch (e.PropertyName)
 				{
 					case nameof(StormReportsViewModel.DataUrl):
-						NativeMapHost.ClosePopup();
-						_ = ReadNativeReportsAsync();
+						_host.ClosePopup();
+						_ = ReadAsync();
 						break;
 					case nameof(StormReportsViewModel.ShowTornado) or nameof(StormReportsViewModel.ShowWind)
 						or nameof(StormReportsViewModel.ShowHail) or nameof(StormReportsViewModel.IsModeActive)
 						or nameof(StormReportsViewModel.Opacity):
-						view.MapStyle = ComposeNativeStyle();
+						RaiseChanged();
 						break;
 				}
 			};
-			reports.FocusRequested += OnStormReportFocusRequestedForNativeMap;
+			reports.FocusRequested += OnFocusRequested;
 			// Same dots, fuller remarks: read the file again, and leave an open card where it is.
-			reports.RemarksUpdated += (_, _) => { if (NativeMapHost.View is not null) _ = ReadNativeReportsAsync(); };
+			reports.RemarksUpdated += (_, _) => { if (_host.View is not null) _ = ReadAsync(); };
 		}
 
-		// From OnNativeMapViewLoaded / Unloaded.
-		private async Task StartNativeStormReportsAsync(NativeMapView view)
+		public override async Task StartAsync(NativeMapView view)
 		{
-			view.AddSource(NativeReportsSource, _nativeReports);
-			await ReadNativeReportsAsync();
+			view.AddSource(SourceName, _source);
+			await ReadAsync();
 		}
 
-		private void StopNativeStormReports(NativeMapView view) => view.RemoveSource(NativeReportsSource);
+		public override void Stop(NativeMapView view) => view.RemoveSource(SourceName);
 
 		// The page loads https://stormreports/<file>; the same file sits in StormReportService's cache folder.
-		private async Task ReadNativeReportsAsync()
+		private async Task ReadAsync()
 		{
-			var url = ViewModel.StormReports.DataUrl;
+			var url = _viewModel.StormReports.DataUrl;
 			var path = Uri.TryCreate(url, UriKind.Absolute, out var uri)
-				? Path.Combine(_stormReportService.CacheDirectory, Path.GetFileName(uri.AbsolutePath))
+				? Path.Combine(_service.CacheDirectory, Path.GetFileName(uri.AbsolutePath))
 				: null;
 			var waited = System.Diagnostics.Stopwatch.StartNew();
-			await _nativeReportRead.WaitAsync();
+			await _read.WaitAsync();
 			var waitMs = waited.ElapsedMilliseconds;
 			try
 			{
 				if (path is null || !File.Exists(path))
 				{
-					_nativeReports.Clear();
-					_nativeReportFeatures = [];
+					_source.Clear();
+					_features = [];
 					return;
 				}
 				var bytes = await File.ReadAllBytesAsync(path);
-				_nativeReportFeatures = await Task.Run(() =>
+				_features = await Task.Run(() =>
 				{
-					_nativeReports.SetData(bytes);
-					return ReadReportFeatures(bytes);
+					_source.SetData(bytes);
+					return ReadFeatures(bytes);
 				});
 				_logger.LogInformation("NativeMaps storm reports: {Count} dots (waited {Wait} ms, read {Read} ms)",
-					_nativeReports.ShapeCount, waitMs, waited.ElapsedMilliseconds - waitMs);
+					_source.ShapeCount, waitMs, waited.ElapsedMilliseconds - waitMs);
 			}
 			catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or JsonException)
 			{
@@ -124,12 +137,12 @@ namespace Anvil
 			}
 			finally
 			{
-				_nativeReportRead.Release();
+				_read.Release();
 			}
 		}
 
 		// Each point feature's position and its string properties (StormReportService writes only strings).
-		private static List<(GeoPoint, Dictionary<string, object>)> ReadReportFeatures(byte[] bytes)
+		private static List<(GeoPoint, Dictionary<string, object>)> ReadFeatures(byte[] bytes)
 		{
 			var features = new List<(GeoPoint, Dictionary<string, object>)>();
 			using var document = JsonDocument.Parse(bytes);
@@ -154,22 +167,22 @@ namespace Anvil
 			return features;
 		}
 
-		// For the shared click (MainWindow.NativeMapClicks.cs): the topmost report dot under the click, as its card and the
-		// dot's own point (the tip sits on the dot, not where the click landed). Null when no dot was hit. FeatureHit
-		// carries properties only, so the point comes from the file's features (same kind, time, place and remark).
-		private (GeoPoint At, MapPopup Popup)? NativeStormReportCard(IReadOnlyList<FeatureHit> hits)
+		// The topmost report dot under the click, as its card on the dot's own point (the tip sits on the dot, not where
+		// the click landed). FeatureHit carries properties only, so the point comes from the file's features (same kind,
+		// time, place and remark).
+		public override MapOverlayClick? Click(IReadOnlyList<FeatureHit> hits)
 		{
-			var hit = hits.FirstOrDefault(h => h.Source == NativeReportsSource && h.Layer is CircleStyleLayer);
-			if (hit is null || FindNativeReport(hit.Properties) is not { } report) return null;
-			return (report.At, NativeStormReportPopup(report.At, report.Properties));
+			var hit = hits.FirstOrDefault(h => h.Source == SourceName && h.Layer is CircleStyleLayer);
+			if (hit is null || Find(hit.Properties) is not { } report) return null;
+			return new MapOverlayClick(Popup(report.At, report.Properties), report.At);
 		}
 
 		// A report's card. In a Reports only range it carries "Load radar here" (step 2 of Reports only, 2026-12-07).
-		private MapPopup NativeStormReportPopup(GeoPoint at, IReadOnlyDictionary<string, object> properties)
+		private MapPopup Popup(GeoPoint at, IReadOnlyDictionary<string, object> properties)
 		{
-			var popup = StormReportPopup.For(properties, ViewModel.StormReports.LoadedDay);
-			if (!ViewModel.CanLoadRadarAtReport
-				|| StormReportPopup.MomentOf(properties, ViewModel.StormReports.LoadedDay) is not { } moment) return popup;
+			var popup = StormReportPopup.For(properties, _viewModel.StormReports.LoadedDay);
+			if (!_viewModel.CanLoadRadarAtReport
+				|| StormReportPopup.MomentOf(properties, _viewModel.StormReports.LoadedDay) is not { } moment) return popup;
 			return popup with { ActionText = "Load radar here", Action = () => _ = LoadRadarAtReportAsync(at, moment) };
 		}
 
@@ -180,10 +193,10 @@ namespace Anvil
 			try
 			{
 				var window = MapViewModel.ReportRadarWindow(moment);
-				var site = ViewModel.NearestRadarAt(at.Latitude, at.Longitude, window.StartUtc);
-				if (await Dialogs.PastCastTimeframeDialog.ShowAsync(NativeMapHost, ViewModel, radarWindow: window)
-					!= Dialogs.PastCastTimeframeLoad.Radar) return;
-				if (await ViewModel.LoadRadarAtReportAsync(site)) NativeMapHost.Focus(Microsoft.UI.Xaml.FocusState.Programmatic);
+				var site = _viewModel.NearestRadarAt(at.Latitude, at.Longitude, window.StartUtc);
+				if (await PastCastTimeframeDialog.ShowAsync(_host, _viewModel, radarWindow: window)
+					!= PastCastTimeframeLoad.Radar) return;
+				if (await _viewModel.LoadRadarAtReportAsync(site)) _host.Focus(FocusState.Programmatic);
 			}
 			catch (Exception ex)
 			{
@@ -192,10 +205,10 @@ namespace Anvil
 			}
 		}
 
-		private (GeoPoint At, Dictionary<string, object> Properties)? FindNativeReport(IReadOnlyDictionary<string, object> properties)
+		private (GeoPoint At, Dictionary<string, object> Properties)? Find(IReadOnlyDictionary<string, object> properties)
 		{
 			string Text(IReadOnlyDictionary<string, object> p, string key) => p.TryGetValue(key, out var v) ? v as string ?? "" : "";
-			foreach (var feature in _nativeReportFeatures)
+			foreach (var feature in _features)
 			{
 				if (Text(feature.Properties, "kind") == Text(properties, "kind") && Text(feature.Properties, "time") == Text(properties, "time")
 					&& Text(feature.Properties, "loc") == Text(properties, "loc") && Text(feature.Properties, "com") == Text(properties, "com"))
@@ -205,19 +218,19 @@ namespace Anvil
 		}
 
 		// A list row: fly there (zooming in to 9 at most, never out) and open the report's card, as a click on its dot.
-		private void OnStormReportFocusRequestedForNativeMap(object? sender, StormReportItem report)
+		private void OnFocusRequested(object? sender, StormReportItem report)
 		{
-			if (NativeMapHost.View is not { } view) return;
+			if (_host.View is not { } view) return;
 			if (!double.IsFinite(report.Lon) || !double.IsFinite(report.Lat)) return;
 			var at = new GeoPoint(report.Lon, report.Lat);
-			view.GlideTo(WebMercator.ToWorld(at), Math.Max(view.Zoom, NativeReportFocusZoom), TimeSpan.FromMilliseconds(900));
-			foreach (var feature in _nativeReportFeatures)
+			view.GlideTo(WebMercator.ToWorld(at), Math.Max(view.Zoom, FocusZoom), TimeSpan.FromMilliseconds(900));
+			foreach (var feature in _features)
 			{
 				if (Math.Abs(feature.At.Longitude - report.Lon) < 1e-6 && Math.Abs(feature.At.Latitude - report.Lat) < 1e-6
 					&& feature.Properties.TryGetValue("kind", out var kind) && (string)kind == report.Kind
 					&& feature.Properties.TryGetValue("time", out var time) && (string)time == report.Time)
 				{
-					NativeMapHost.ShowPopup(feature.At, NativeStormReportPopup(feature.At, feature.Properties));
+					_host.ShowPopup(feature.At, Popup(feature.At, feature.Properties));
 					return;
 				}
 			}
@@ -225,9 +238,9 @@ namespace Anvil
 
 		// storm-reports.js's three circle layers. Present whenever the file has reports, each type matching nothing while
 		// it is not drawn; above the labels and the mask, like the MapLibre dots that sit on top of everything.
-		private List<StyleLayer> NativeStormReportLayers()
+		public override IEnumerable<StyleLayer> Layers(NativeMapStyle basemap)
 		{
-			var vm = ViewModel.StormReports;
+			var vm = _viewModel.StormReports;
 			var layers = new List<StyleLayer>();
 			var opacity = vm.Opacity;
 			foreach (var kind in StormReportPopup.Kinds)
@@ -238,10 +251,10 @@ namespace Anvil
 					"wind" => vm.ShowWind,
 					_ => vm.ShowHail,
 				};
-				layers.Add(new CircleStyleLayer($"anvil-report-{kind.Id}", NativeReportsSource, GeoJsonSource.DefaultLayerName,
-					ColorRgba.FromHex(kind.Color), NativeReportRadius)
+				layers.Add(new CircleStyleLayer($"anvil-report-{kind.Id}", SourceName, GeoJsonSource.DefaultLayerName,
+					ColorRgba.FromHex(kind.Color), Radius)
 				{
-					Filter = drawn ? _nativeReportFilters[kind.Id] : NativeReportNone,
+					Filter = drawn ? _filters[kind.Id] : NoneFilter,
 					Opacity = opacity,
 					StrokeColor = ColorRgba.FromHex("#fff"),
 					StrokeWidth = 1.5,

@@ -6,8 +6,9 @@
 //   Map/MapOverlayStack.cs   every overlay in draw order: builds the map's style and answers its clicks
 //   Map/MapOverlay.cs        what one overlay is
 //
-// MOVING OUT (2026-12-09): the overlay families still live in the MainWindow.NativeMap*.cs partial files and join the
-// stack through MapOverlayBridge (BuildNativeOverlays below). They move into Map/MapOverlays one at a time.
+// MOVING OUT (2026-12-09): the overlay families move into Map/MapOverlays one at a time. Moved so far: tropical
+// (MapOverlayTropical), county names (MapOverlayCounties) and storm reports (MapOverlayStormReports). The rest still
+// live in the MainWindow.NativeMap*.cs partial files and join the stack through MapOverlayBridge (BuildNativeOverlays).
 //
 // - NativeMapHost (Controls/Composites) is the map in MainWindow.xaml; all the chrome declared after it (headers, rail,
 //   strip, panes) sits on top. Menus anchor on, and focus goes to, MapSurface (the host).
@@ -16,12 +17,11 @@
 //   message used to fire it).
 // - The families: MainWindow.NativeMapAlerts.cs (warnings and watches, NowCast and PastCast),
 //   MainWindow.NativeMapDiscussions.cs (MDs and MPDs), MainWindow.NativeMapStates.cs (the CONUS or state mask, hover,
-//   click-to-isolate, framing), MainWindow.NativeMapStormReports.cs (the report dots, with the map popup card NativeMapHost
-//   shows), MainWindow.NativeMapDamageSurveys.cs, MainWindow.NativeMapTropical.cs and MainWindow.NativeMapStormCells.cs
-//   (all with cards; cells with NativeMaps icons). MainWindow.NativeMapMarkers.cs has the radar-site keys, reticle and
+//   click-to-isolate, framing), MainWindow.NativeMapDamageSurveys.cs and MainWindow.NativeMapStormCells.cs (both with
+//   cards; cells with NativeMaps icons). MainWindow.NativeMapMarkers.cs has the radar-site keys, reticle and
 //   search pin: XAML in NativeMapHost's map overlay, fed by MapService.Markers (MapMarkersMirror).
 //   MainWindow.NativeMapOutlook.cs draws the SPC outlook (hatched with NativeMaps' FillHatch) from MapService.Outlook
-//   (MapOutlookMirror), and MainWindow.NativeMapCounties.cs the county names. MainWindow.NativeMapScope.cs draws the range
+//   (MapOutlookMirror). MainWindow.NativeMapScope.cs draws the range
 //   rings and ruler from MapService.Scope (MapScopeMirror), whose site and reach radar engine V2 reports for the shown
 //   frame. MainWindow.NativeMapModelField.cs draws ForeCast's model field (a NativeMaps image layer) from
 //   MapService.ModelField.
@@ -34,6 +34,7 @@
 
 using System;
 using Anvil.Map;
+using Anvil.Map.MapOverlays;
 using Anvil.Models;
 using Anvil.Services;
 using Anvil.ViewModels;
@@ -88,12 +89,9 @@ namespace Anvil
 			InitNativeAlerts();
 			InitNativeDiscussions();
 			InitNativeStates();
-			InitNativeStormReports();
 			InitNativeDamageSurveys();
-			InitNativeTropical();
 			InitNativeStormCells();
 			InitNativeMarkers();
-			InitNativeCounties();
 			InitNativeOutlook();
 			InitNativeScope();
 			InitNativeModelField();
@@ -109,8 +107,7 @@ namespace Anvil
 			new MapOverlayBridge(_ => [NativeModelFieldLayer()], MapOverlayZone.UnderBoundaries),
 			new MapOverlayBridge(_ => NativeRadarLayers(), MapOverlayZone.UnderBoundaries),
 			// After the basemap.
-			new MapOverlayBridge(_ => NativeTropicalLayers(),
-				click: hits => NativeTropicalCard(hits) is { } tropical ? new MapOverlayClick(tropical) : null),
+			new MapOverlayTropical(ViewModel.Tropical, _tropicalService, NativeMapHost, _nativeAlertRead, _logger),
 			new MapOverlayBridge(_ => NativeOutlookLayers()),
 			new MapOverlayBridge(_ => NativeDiscussionLayers(),
 				click: hits => SelectNativeDiscussion(hits) ? new MapOverlayClick(null) : null),
@@ -120,12 +117,14 @@ namespace Anvil
 			new MapOverlayBridge(_ => NativeStormCellLayers(),
 				click: hits => NativeStormCellCard(hits) is { } cell ? new MapOverlayClick(cell.Popup, cell.At) : null),
 			new MapOverlayBridge(_ => NativeScopeLayers()),
-			new MapOverlayBridge(_ => NativeCountyLayers()),
+			new MapOverlayCounties(ViewModel, NativeMapHost, _logger),
 			new MapOverlayBridge(basemap => NativeStateLayers(basemap)),
-			new MapOverlayBridge(_ => NativeStormReportLayers(),
-				click: hits => NativeStormReportCard(hits) is { } report ? new MapOverlayClick(report.Popup, report.At) : null),
+			new MapOverlayStormReports(ViewModel, _stormReportService, NativeMapHost, _logger),
 			new MapOverlayBridge(_ => NativeSiteKeyLayers(), clickBeforeQuery: TryNativeSiteKeyClick),
 		];
+
+		// TEMPORARY: the outlook and the range rings (not moved yet) still ask the window. Goes when they move.
+		private bool NativeIsLightTheme => MapOverlayPaint.IsLightTheme(NativeMapHost);
 
 		// The map's whole style: the basemap theme with every overlay in its place.
 		private NativeMapStyle ComposeNativeStyle() => _overlays.ComposeStyle(_basemap.Theme());
@@ -156,18 +155,16 @@ namespace Anvil
 				await StartNativeAlertsAsync(view);
 				await StartNativeDiscussionsAsync(view);
 				await StartNativeStatesAsync(view);
-				await StartNativeStormReportsAsync(view);
 				await StartNativeDamageSurveysAsync(view);
-				await StartNativeTropicalAsync(view);
 				StartNativeStormCells(view);
 				StartNativeSiteKeys(view);
 				await StartNativeOutlookAsync(view);
-				await StartNativeCountiesAsync(view);
 				StartNativeScope(view);
 				await StartNativeModelFieldAsync(view);
 				StartNativeRadar(view);
 				StartNativeInspect(view);
-				_overlays.Start(view);
+				// The moved overlays (bottom to top) and the click handler.
+				await _overlays.StartAsync(view);
 				_logger.LogInformation("Map engine: NativeMaps ready. {Status}", ViewModel.MapEngine.Status);
 
 				// MAP READY, once per run: the view models' map-ready fan-out (overlays, the home radar, a restored state).
@@ -218,13 +215,10 @@ namespace Anvil
 			StopNativeAlerts(view);
 			StopNativeDiscussions(view);
 			StopNativeStates(view);
-			StopNativeStormReports(view);
 			StopNativeDamageSurveys(view);
-			StopNativeTropical(view);
 			StopNativeStormCells(view);
 			StopNativeSiteKeys(view);
 			StopNativeOutlook(view);
-			StopNativeCounties(view);
 			StopNativeScope(view);
 			_overlays.Stop(view);
 			StopNativeInspect(view);

@@ -321,7 +321,7 @@ namespace Anvil.ViewModels
 			await _mapService.ClearTropicalAsync();
 		}
 
-		// ── NATIVE-MAP (bolt-on) hooks: what MainWindow.NativeMapTropical.cs needs to draw the same zones ──
+		// NATIVE-MAP hooks: what Anvil.App's Map/MapOverlays/MapOverlayTropical.cs needs to draw the same zones
 
 		private string? _dataUrl;
 

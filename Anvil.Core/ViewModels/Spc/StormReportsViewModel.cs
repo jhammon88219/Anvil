@@ -572,7 +572,7 @@ namespace Anvil.ViewModels
 			await _mapService.ClearStormReportsAsync();
 		}
 
-		// ── NATIVE-MAP (bolt-on) hooks: what MainWindow.NativeMapStormReports.cs needs to draw the same dots ──
+		// NATIVE-MAP hooks: what Anvil.App's Map/MapOverlays/MapOverlayStormReports.cs needs to draw the same dots
 
 		private string? _dataUrl;
 

@@ -19,6 +19,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Anvil.Controls.Composites;
 using Microsoft.Extensions.Logging;
 using NativeMaps.WinUI;
@@ -61,10 +62,20 @@ namespace Anvil.Map
 			return new NativeMapStyle(basemap.Name, basemap.Layers.Concat(top));
 		}
 
-		// From MainWindow's view Loaded / Unloaded.
-		public void Start(NativeMapView view) => view.MapClicked += OnMapClicked;
+		// From MainWindow's view Loaded / Unloaded: every overlay, bottom to top, then the click handler.
+		public async Task StartAsync(NativeMapView view)
+		{
+			foreach (var overlay in _overlays)
+				await overlay.StartAsync(view);
+			view.MapClicked += OnMapClicked;
+		}
 
-		public void Stop(NativeMapView view) => view.MapClicked -= OnMapClicked;
+		public void Stop(NativeMapView view)
+		{
+			view.MapClicked -= OnMapClicked;
+			foreach (var overlay in _overlays)
+				overlay.Stop(view);
+		}
 
 		private async void OnMapClicked(object? sender, MapPointerEventArgs e)
 		{

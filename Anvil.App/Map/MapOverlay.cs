@@ -1,8 +1,9 @@
 // ===== ONE OVERLAY ON THE NATIVE MAP =====
 //
-// An overlay is one family of Anvil's marks on the map (the alerts, the storm cells, the radar...). MapOverlayStack holds
-// them all in draw order and asks each one, in turn:
+// An overlay is one family of Anvil's marks on the map (the alerts, the storm cells, the radar...). It watches its view
+// models from its constructor. MapOverlayStack holds them all in draw order and asks each one, in turn:
 //
+//   StartAsync / Stop        add its sources to a view that just loaded (and read its data), remove them when it goes
 //   Layers(basemap)          its style layers, every time the map's style is rebuilt
 //   ClickBeforeQuery / Click whether it answers a click on the map (asked top overlay first)
 //
@@ -13,6 +14,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Anvil.Models;
 using NativeMaps.Core.Cameras;
 using NativeMaps.Core.Features;
@@ -46,6 +48,12 @@ namespace Anvil.Map
 		public event EventHandler? Changed;
 
 		protected void RaiseChanged() => Changed?.Invoke(this, EventArgs.Empty);
+
+		/// <summary>A view loaded: add the overlay's sources to it and read their data.</summary>
+		public virtual Task StartAsync(NativeMapView view) => Task.CompletedTask;
+
+		/// <summary>The view is going: remove the overlay's sources from it.</summary>
+		public virtual void Stop(NativeMapView view) { }
 
 		/// <summary>The overlay's style layers, bottom to top. The basemap is the theme with the UnderBoundaries layers in it.</summary>
 		public abstract IEnumerable<StyleLayer> Layers(NativeMapStyle basemap);
