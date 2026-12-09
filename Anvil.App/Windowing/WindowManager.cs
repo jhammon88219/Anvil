@@ -11,7 +11,7 @@ using static Anvil.NativeWindowInterop;
 namespace Anvil
 {
 	// ============================================================================================
-	// APP-WIDE WINDOWS (removable feature — see Windows/ + the manager.Register calls in MainWindow).
+	// APP-WIDE WINDOWS (removable feature — see Controls/Windows/ + the manager.Register calls in MainWindow).
 	//
 	// Every app-wide panel (Settings, Radar Atlas, the discussion readers) lives in its OWN
 	// top-level OS window, not docked in MainWindow, so a multi-monitor user can park control panels on a
