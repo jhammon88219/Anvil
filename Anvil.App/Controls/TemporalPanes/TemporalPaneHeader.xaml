@@ -5,20 +5,16 @@
 
      THE RAIL (the user's pick, band option C on the mock-up canvas, 2026-12-10; it replaced the solid colour band of
      2026-12-08, which was too loud): ONE 4 px rail in the status colour down both rows, no foot. The subline row
-     under the title sits on the pane's own surface in secondary ink, with the minimize chevron.
+     under the title sits on the pane's own surface in secondary ink.
      Row 0 (40) = the title (30 SemiLight); row 1 (24) = the subline row.
-     - Left panes (NowCast, PastCast; the map is on their right): the subline, then minimize at the row's end.
-     - ForeCast (IsRightPane; the map is on its left): minimize at the row's START, on the map side, before the
-       subline.
+     NO MINIMIZE BUTTON (2026-12-10): the pane minimizes by dragging its map-side edge (TemporalPane's
+     TemporalPaneResizeGrip), so the header is the same for the left panes and ForeCast.
 
      - StatusFill is DATA (literal colours), never themed: NowCast's worst warning (else blue), PastCast's blue,
-       ForeCast's blue. Only the rail carries it; the words and chevron are theme ink.
+       ForeCast's blue. Only the rail carries it; the words are theme ink.
      - The band's words: Subtitle (NowCast's date, ForeCast's outlook period), upper-cased here; or
        SubtitleContent, a control (PastCast's mode chip,
-       TemporalPaneHeaderReadouts/TemporalPaneHeaderPastCastReadout). PastCast with nothing loaded shows an empty band;
-       the chevron is always there.
-     - Minimize: points the way the pane will MOVE; raises MinimizeClick (TemporalPane). TemporalPane lines the
-       minimized key column's expand button up with it through MinimizeCenterY.
+       TemporalPaneHeaderReadouts/TemporalPaneHeaderPastCastReadout). PastCast with nothing loaded shows an empty band.
      - Readout (the old right-hand slot, hairline and all) is unused since 2026-12-08 (NowCast's clock and
        ForeCast's risk readout came out) and stays hidden while empty; the controls are kept in
        TemporalPaneHeaderReadouts for now.
@@ -37,21 +33,6 @@
              mc:Ignorable="d"
              HorizontalAlignment="Stretch"
              IsTabStop="False">
-
-    <UserControl.Resources>
-        <!-- Buttons in the subline row (the chevron, PastCast's mode words) are flat on the pane; hover and press use
-             the stock Button washes (no lightweight overrides since the solid band went, 2026-12-10). -->
-        <Style x:Key="TemporalPaneHeaderMinimizeButtonStyle" TargetType="Button">
-            <Setter Property="Height" Value="24"/>
-            <Setter Property="MinWidth" Value="0"/>
-            <Setter Property="MinHeight" Value="0"/>
-            <Setter Property="Padding" Value="0"/>
-            <Setter Property="CornerRadius" Value="4"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
-        </Style>
-    </UserControl.Resources>
 
     <Grid Height="64">
         <Grid.RowDefinitions>
@@ -75,41 +56,15 @@
 
         <!-- THE SUBLINE ROW: on the pane's surface, no fill. -->
         <Grid x:Name="TemporalPaneHeaderBand" Grid.Row="1" Grid.Column="1">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/> <!-- minimize, ForeCast (the map side) -->
-                <ColumnDefinition Width="*"/>    <!-- the subline -->
-                <ColumnDefinition Width="Auto"/> <!-- minimize, the left panes -->
-            </Grid.ColumnDefinitions>
-
-            <!-- Minimize, ForeCast: at the row's start (the map side), pointing right. -->
-            <Button x:Name="TemporalPaneHeaderBlockMinimizeButton" Grid.Column="0" Width="28" Margin="4,0,0,0"
-                    Style="{StaticResource TemporalPaneHeaderMinimizeButtonStyle}"
-                    Visibility="{x:Bind ShownWhen(IsRightPane), Mode=OneWay}"
-                    AutomationProperties.Name="Minimize the pane to its layer keys"
-                    ToolTipService.ToolTip="Minimize to layer keys"
-                    Click="OnMinimizeClick">
-                <FontIcon Glyph="&#xE76C;" FontSize="14"/>
-            </Button>
-
-            <TextBlock Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+            <TextBlock Margin="12,0,12,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                        Text="{x:Bind BandText(Subtitle), Mode=OneWay}"
                        FontSize="{StaticResource CaptionFontSize}" FontWeight="SemiBold" CharacterSpacing="60"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                        Visibility="{x:Bind ShownWhenText(Subtitle), Mode=OneWay}"/>
             <!-- The subline as a control instead of words (PastCast: its mode words). Fills the words area. -->
-            <ContentPresenter Grid.Column="1" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+            <ContentPresenter HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                               Content="{x:Bind SubtitleContent, Mode=OneWay}"
                               Visibility="{x:Bind ShownWhenSet(SubtitleContent), Mode=OneWay}"/>
-
-            <!-- Minimize, the left panes: at the row's end, pointing left (the pane moves left, off the map). -->
-            <Button x:Name="TemporalPaneHeaderBandMinimizeButton" Grid.Column="2" Width="28"
-                    Style="{StaticResource TemporalPaneHeaderMinimizeButtonStyle}"
-                    Visibility="{x:Bind HiddenWhen(IsRightPane), Mode=OneWay}"
-                    AutomationProperties.Name="Minimize the pane to its layer keys"
-                    ToolTipService.ToolTip="Minimize to layer keys"
-                    Click="OnMinimizeClick">
-                <FontIcon Glyph="&#xE76B;" FontSize="14"/>
-            </Button>
         </Grid>
 
         <Border Grid.Column="2" Grid.RowSpan="2" BorderThickness="1,0,0,0" Padding="12,0,0,0" Margin="12,0,0,0"

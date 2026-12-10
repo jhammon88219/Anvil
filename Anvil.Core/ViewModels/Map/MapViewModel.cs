@@ -801,9 +801,34 @@ namespace Anvil.ViewModels
 		}
 
 		// ===== MINIMIZED PANES (2026-11-21) =====
-		// A pane's header < shrinks it to a KEY COLUMN (one icon key per layer: click = show/hide, right-click = opacity);
-		// its > brings the full pane back. Persisted per pane, read straight from settings - nothing else changes it, and it
-		// says nothing about whether the pane SHOWS (that is still Is*PaneShown).
+		// Dragging a pane's map-side edge narrower than its minimum shrinks it to a KEY COLUMN (one icon key per layer:
+		// click = show/hide, right-click = opacity); dragging the column's edge out brings the full pane back (the drag
+		// edge replaced the header chevron, 2026-12-10). Persisted per pane, read straight from settings - nothing else
+		// changes it, and it says nothing about whether the pane SHOWS (that is still Is*PaneShown).
+
+		/// <summary>The full width <paramref name="which"/> mode's pane was last dragged to; 0 = never dragged.</summary>
+		public double PaneWidth(TemporalMode which)
+		{
+			var s = _settingsService.Settings;
+			return which switch
+			{
+				TemporalMode.Past => s.PastCastPaneWidth,
+				TemporalMode.Now => s.NowCastPaneWidth,
+				_ => s.ForeCastPaneWidth,
+			};
+		}
+
+		/// <summary>Remember <paramref name="which"/> mode's full pane width (the end of an edge drag).</summary>
+		public void SetPaneWidth(TemporalMode which, double width)
+		{
+			var s = _settingsService.Settings;
+			switch (which)
+			{
+				case TemporalMode.Past: s.PastCastPaneWidth = width; break;
+				case TemporalMode.Now: s.NowCastPaneWidth = width; break;
+				default: s.ForeCastPaneWidth = width; break;
+			}
+		}
 
 		/// <summary>The PastCast pane is minimized to its keys.</summary>
 		public bool IsPastPaneMinimized => _settingsService.Settings.PastCastPaneMinimized;

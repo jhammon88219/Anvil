@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TemporalPaneKeyColumn - a MINIMIZED temporal pane (the collapse key in its header, 2026-11-21): the pane shrinks to
-     40 px and shows only this: NO header, NO activity expander, just the way back and one icon key per layer.
+<!-- TemporalPaneKeyColumn - a MINIMIZED temporal pane (2026-11-21): the pane shrinks to 40 px and shows only this: NO
+     header, NO activity expander, just one icon key per layer. NO EXPAND KEY (2026-12-10): the way back is dragging the
+     pane's map-side edge out (TemporalPane's TemporalPaneResizeGrip, which sits over this column's edge too).
 
      40 px wide (a 32 px key + 4 each side), top to bottom:
-     - ExpandTop: the expand key, level with the full pane's collapse key (centred on its header row), so the click
-       lands in one spot both ways. It points the way the pane will MOVE: right for the left panes, left for ForeCast.
      - Empty space where the header / tiles / timeframe block stood.
      - KeysTop: level with the full pane's FIRST LAYER ROW, list scrolled to the top. Then one TemporalPaneKeyColumnKey
        per layer, in the pane's z-order (top of list = top of map), 30 tall, Spacing 8 = the rows' pitch WITH EVERY
@@ -23,19 +22,6 @@
              mc:Ignorable="d">
 
     <Grid>
-        <Button x:Name="TemporalPaneKeyColumnExpandButton"
-                Width="32" Height="28" MinWidth="0" MinHeight="0" Padding="0"
-                HorizontalAlignment="Center" VerticalAlignment="Top"
-                Margin="{x:Bind TopMargin(ExpandTop), Mode=OneWay}"
-                CornerRadius="4" BorderThickness="0"
-                Background="{ThemeResource SectionHeaderBackground}"
-                AutomationProperties.Name="Expand the pane"
-                ToolTipService.ToolTip="Expand the pane"
-                Click="OnExpandClick">
-            <FontIcon Glyph="{x:Bind ExpandGlyph(IsRightPane), Mode=OneWay}" FontSize="10"
-                      Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
-        </Button>
-
         <ItemsRepeater x:Name="TemporalPaneKeyColumnKeys"
                        HorizontalAlignment="Center" VerticalAlignment="Top"
                        Margin="{x:Bind TopMargin(KeysTop), Mode=OneWay}"

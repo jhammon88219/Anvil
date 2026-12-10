@@ -3,7 +3,8 @@
      flush to its screen edge (Past + Now left, Fore right), flush to the top of the window and flush to the top of the
      bottom chrome's opaque tiers; it never resizes or pushes the map.
 
-     388 wide, full height. Top to bottom:
+     As wide as the user drags its map-side edge (TemporalPaneResizeGrip, below; at least TemporalPaneWidth = 388,
+     no upper limit yet, saved per pane), full height. Top to bottom:
      - NO title row: each CONTENT opens with a TemporalPanes/TemporalPaneHeader.
      - That mode's CONTENT (it scrolls itself): all three are declared below (TemporalPaneNowCastContent,
        TemporalPanePastCastContent, TemporalPaneForeCastContent), only Mode's one x:Load'ed.
@@ -25,14 +26,14 @@
      Inside the body the three Contents keep OneTime x:Load on Mode: Mode is set in XAML before the body realizes
      and never changes. Don't make the body's x:Load go false (it would throw the live widgets away).
 
-     MINIMIZED (2026-11-21, MapViewModel.Is*PaneMinimized, the header's collapse key / the column's expand key): the pane
-     is 40 px wide and shows only TemporalPanes/TemporalPaneKeyColumn: no header, no activity expander, one icon key per
-     layer. The expand key sits level with the header's collapse key; the first layer key sits ON the first row, then
-     the keys follow the rows' pitch with every section CLOSED (an open body leaves no gap).
-     Important: the BODY keeps its FULL width (TemporalPaneWidth) at all times, so minimizing never re-lays it out narrow:
-     on minimize it goes invisible, the keys are placed from its last layout (TemporalPane.PlaceKeys: the host's
-     unscrolled top, the header's middle), then it collapses. A pane that STARTS minimized lays its body out once,
-     invisible, to measure. The pane's own Width (388 or 40) is what MainWindow's layout reads.
+     MINIMIZED (2026-11-21, MapViewModel.Is*PaneMinimized; reached by dragging the edge past the minimum, left by
+     dragging it out again, 2026-12-10): the pane is 40 px wide and shows only TemporalPanes/TemporalPaneKeyColumn: no
+     header, no activity expander, one icon key per layer. The first layer key sits ON the first row, then the keys
+     follow the rows' pitch with every section CLOSED (an open body leaves no gap).
+     Important: the BODY keeps its FULL width (BodyWidth, the dragged width) at all times, so minimizing never re-lays it
+     out narrow: on minimize it goes invisible, the keys are placed from its last layout (TemporalPane.PlaceKeys: the
+     host's unscrolled top), then it collapses. A pane that STARTS minimized lays its body out once, invisible, to
+     measure. The pane's own Width (the full width or 40) is what MainWindow's layout reads.
 
      Important: THIS PANE CANNOT OUTLIVE ITS MODE: MapViewModel.OnTemporalModesChanged hides it when the mode stops, so
      nothing in these Contents needs to check whether its mode runs.
@@ -49,8 +50,45 @@
 
     <!-- Dark surface fills the whole pane. -->
     <Grid Background="{ThemeResource OverlayBarSurfaceBrush}">
+        <!-- THE DRAG EDGE's looks, one state at a time (TemporalPane.xaml.cs goes to them as the pointer moves):
+             Idle = nothing drawn; Hover = the accent line lights the edge after a short pause; Resizing = the line +
+             the width label; ReleaseToMinimize = the pane dims, a dashed outline shows the key column it will become;
+             ReleaseToOpen = a dashed outline shows the pane it will open to. -->
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="TemporalPaneResizeStates">
+                <VisualState x:Name="Idle"/>
+                <VisualState x:Name="Hover">
+                    <Storyboard>
+                        <DoubleAnimation Storyboard.TargetName="TemporalPaneResizeGripLine" Storyboard.TargetProperty="Opacity"
+                                         To="1" BeginTime="0:0:0.25" Duration="0:0:0.1"/>
+                    </Storyboard>
+                </VisualState>
+                <VisualState x:Name="Resizing">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPaneResizeGripLine.Opacity" Value="1"/>
+                        <Setter Target="TemporalPaneResizePreview.Visibility" Value="Visible"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="ReleaseToMinimize">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPaneResizeDim.Visibility" Value="Visible"/>
+                        <Setter Target="TemporalPaneResizePreview.Visibility" Value="Visible"/>
+                        <Setter Target="TemporalPaneResizeOutline.Visibility" Value="Visible"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="ReleaseToOpen">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPaneResizeGripLine.Opacity" Value="1"/>
+                        <Setter Target="TemporalPaneResizePreview.Visibility" Value="Visible"/>
+                        <Setter Target="TemporalPaneResizeOutline.Visibility" Value="Visible"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <!-- The body is laid out at the pane's FULL width (BodyWidth: the dragged width) even while minimized. -->
         <Grid x:Name="TemporalPaneBody" x:Load="{x:Bind IsRealized}" Loaded="OnBodyLoaded"
-              Width="{StaticResource TemporalPaneWidth}" HorizontalAlignment="Left">
+              Width="{x:Bind BodyWidth, Mode=OneWay}" HorizontalAlignment="Left">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*"/>    <!-- the Content: NO bottom margin - its list scrolls under the expander's shade -->
                 <RowDefinition Height="Auto"/> <!-- TemporalPaneActivityExpander: full width, its height by state -->
@@ -76,10 +114,45 @@
                                              IsRightPane="{x:Bind IsFore}"/>
         </Grid>
 
-        <!-- MINIMIZED: the expand chevron + the layer keys (filled and placed by the code-behind's PlaceKeys). -->
-        <tp:TemporalPaneKeyColumn x:Name="TemporalPaneKeyColumn" Visibility="Collapsed"
-                                  IsRightPane="{x:Bind IsFore}"
-                                  ExpandRequested="OnExpandRequested"/>
+        <!-- MINIMIZED: the layer keys (filled and placed by the code-behind's PlaceKeys). -->
+        <tp:TemporalPaneKeyColumn x:Name="TemporalPaneKeyColumn" Visibility="Collapsed"/>
+
+        <!-- Past the minimum while dragging: the pane dims in place (ReleaseToMinimize). -->
+        <Border x:Name="TemporalPaneResizeDim" Visibility="Collapsed" Opacity="0.78" IsHitTestVisible="False"
+                Background="{ThemeResource OverlayBarSurfaceBrush}"/>
+
+        <!-- THE DRAG PREVIEW: a Canvas so the outline can reach past the pane over the map (a minimized pane's outline
+             is the full pane's size). The outline's size and the label's spot follow the pointer: set in code. -->
+        <Canvas x:Name="TemporalPaneResizePreview" Visibility="Collapsed" IsHitTestVisible="False"
+                HorizontalAlignment="Left" VerticalAlignment="Top">
+            <Rectangle x:Name="TemporalPaneResizeOutline" Visibility="Collapsed" RadiusX="4" RadiusY="4"
+                       Stroke="{ThemeResource AccentFillColorDefaultBrush}" StrokeThickness="2" StrokeDashArray="3,2">
+                <Rectangle.Fill>
+                    <SolidColorBrush Color="{ThemeResource SystemAccentColor}" Opacity="0.08"/>
+                </Rectangle.Fill>
+            </Rectangle>
+            <Border x:Name="TemporalPaneResizeLabel" CornerRadius="4" Padding="8,3" BorderThickness="1"
+                    Background="{ThemeResource SolidBackgroundFillColorTertiaryBrush}"
+                    BorderBrush="{ThemeResource AccentFillColorDefaultBrush}">
+                <TextBlock Text="{x:Bind ResizeLabel, Mode=OneWay}" FontSize="{StaticResource CaptionFontSize}"
+                           Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+            </Border>
+        </Canvas>
+
+        <!-- THE DRAG EDGE (2026-12-10; it replaced the header's minimize chevron and the key column's expand key): 8 px on
+             the MAP side, half over the pane and half over the map, full height. Drag to resize (no upper limit yet);
+             drag narrower than the minimum (Styles.xaml TemporalPaneWidth) and release to minimize; on a minimized pane,
+             drag out to open it again. Declared LAST so it is on top of the body and the key column. -->
+        <tp:TemporalPaneResizeGrip x:Name="TemporalPaneResizeGrip" Width="8" Background="Transparent"
+                                   HorizontalAlignment="{x:Bind GripAlignment(IsFore)}" Margin="{x:Bind GripMargin(IsFore)}"
+                                   AutomationProperties.Name="Pane edge"
+                                   ToolTipService.ToolTip="{x:Bind GripToolTip(IsMinimized), Mode=OneWay}"
+                                   PointerEntered="OnGripEntered" PointerExited="OnGripExited"
+                                   PointerPressed="OnGripPressed" PointerMoved="OnGripMoved"
+                                   PointerReleased="OnGripReleased" PointerCaptureLost="OnGripCaptureLost">
+            <Rectangle x:Name="TemporalPaneResizeGripLine" Width="3" RadiusX="1.5" RadiusY="1.5" Opacity="0"
+                       HorizontalAlignment="Center" Fill="{ThemeResource AccentFillColorDefaultBrush}"/>
+        </tp:TemporalPaneResizeGrip>
 
         <!-- (The pane's MAP-SIDE edge effect is the MAP FRAME's since 2026-11-20 - MainWindow's MapEdgeFrame - so it
              turns into the header's and the strip's at the corners. The pane draws none of its own.) -->

@@ -602,8 +602,9 @@
         </ctl:OverlayBar>
 
         <!-- ===== TEMPORAL PANES ===== (TemporalPanes/TemporalPane: one class, three declarations, Mode set here ONCE)
-             PastCast or NowCast on the left, ForeCast on the right, each TemporalPaneWidth wide (Styles.xaml; 40
-             MINIMIZED to its keys: IsMinimized), flush to its edge and the TOP BAR's foot, down to the WINDOW BOTTOM.
+             PastCast or NowCast on the left, ForeCast on the right, each as wide as the user dragged its edge (at
+             least Styles.xaml TemporalPaneWidth, the Width below until the saved width is read; 40 MINIMIZED to its
+             keys: IsMinimized), flush to its edge and the TOP BAR's foot, down to the WINDOW BOTTOM.
              The map and the map-tools tab sit between them.
 
              OVERLAYS, not OS windows: they never resize or push the map. Past and Now share the LEFT edge, safe only

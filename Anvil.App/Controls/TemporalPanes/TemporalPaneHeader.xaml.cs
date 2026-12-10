@@ -8,8 +8,7 @@ namespace Anvil.Controls.TemporalPanes
 {
 	/// <summary>
 	/// The name row every temporal pane opens with (see TemporalPaneHeader.xaml): the status block, the title, and
-	/// the band (the block's foot carried on under the title) with the subline and the minimize chevron. The same
-	/// control in all three windows; only the contents differ.
+	/// the subline row under the title. The same control in all three panes; only the contents differ.
 	/// </summary>
 	[ContentProperty(Name = nameof(Readout))]
 	public sealed partial class TemporalPaneHeader : UserControl
@@ -77,33 +76,7 @@ namespace Anvil.Controls.TemporalPanes
 		public static readonly DependencyProperty ReadoutProperty =
 			DependencyProperty.Register(nameof(Readout), typeof(object), typeof(TemporalPaneHeader), new PropertyMetadata(null));
 
-		/// <summary>This header's pane sits on the window's RIGHT (ForeCast): the minimize button goes first and points >.</summary>
-		public bool IsRightPane
-		{
-			get => (bool)GetValue(IsRightPaneProperty);
-			set => SetValue(IsRightPaneProperty, value);
-		}
-		public static readonly DependencyProperty IsRightPaneProperty =
-			DependencyProperty.Register(nameof(IsRightPane), typeof(bool), typeof(TemporalPaneHeader), new PropertyMetadata(false));
-
-		/// <summary>The minimize button was clicked (TemporalPane minimizes its pane).</summary>
-		public event RoutedEventHandler? MinimizeClick;
-
-		private void OnMinimizeClick(object sender, RoutedEventArgs e) => MinimizeClick?.Invoke(this, e);
-
-		// The minimize button stands on the MAP side and points the way the pane will MOVE (the bar tabs' rule):
-		// the band's end for the left panes, the block's foot for ForeCast. Both are declared; one shows.
-		public Visibility ShownWhen(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
-		public Visibility HiddenWhen(bool on) => on ? Visibility.Collapsed : Visibility.Visible;
-
 		// The band's words are upper case (XAML has no text-transform).
 		public string BandText(string? text) => text?.ToUpper(System.Globalization.CultureInfo.CurrentCulture) ?? string.Empty;
-
-		/// <summary>The band's height (the XAML's second row); the title row takes the rest of the 64.</summary>
-		private const double BandHeight = 24;
-
-		/// <summary>Where the minimize chevron's middle sits, from this control's top (the band's middle).
-		/// TemporalPane lines the minimized key column's expand button up with it.</summary>
-		internal double MinimizeCenterY => ActualHeight - BandHeight / 2;
 	}
 }

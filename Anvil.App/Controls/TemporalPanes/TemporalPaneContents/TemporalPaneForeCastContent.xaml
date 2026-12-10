@@ -98,11 +98,10 @@
              owns its height.
              Important: NO SPC LINK (the user's call, 2026-12-08): the block and its band are a fixed blue, PastCast's
              (OutlookViewModel.NoAreasFill), and the highest-risk readout is gone (TemporalPaneHeaderForeCastReadout
-             is kept, unused). The band carries the outlook period ("Day 1, Tue Dec 8"); the minimize chevron sits
-             in the block's foot, on the map side (IsRightPane).
+             is kept, unused). The band carries the outlook period ("Day 1, Tue Dec 8").
              Important: Margin LEFT 0 / RIGHT 4 = the section stack's edges - PastCast's + NowCast's rule; change together.
              No TemporalHeaderMinHeight: there are no tiles or card under it to line up. -->
-        <tp:TemporalPaneHeader x:Name="TemporalPaneHeader" Grid.Row="0" Margin="0,12,4,12" IsRightPane="True"
+        <tp:TemporalPaneHeader x:Name="TemporalPaneHeader" Grid.Row="0" Margin="0,12,4,12"
                                    Title="ForeCast"
                                    StatusFill="#FF2F81F7"
                                    Subtitle="{x:Bind ViewModel.Outlook.HeaderDayText, Mode=OneWay}"/>

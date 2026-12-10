@@ -711,6 +711,15 @@ namespace Anvil.Services
 		private bool _foreCastPaneMinimized;
 		public bool ForeCastPaneMinimized { get => _foreCastPaneMinimized; set => SetProperty(ref _foreCastPaneMinimized, value); }
 
+		// A temporal pane's FULL width, as the user last dragged its edge (2026-12-10). 0 = never dragged: the pane uses
+		// its minimum (Styles.xaml TemporalPaneWidth). Kept while minimized, so the pane reopens at it.
+		private double _pastCastPaneWidth;
+		public double PastCastPaneWidth { get => _pastCastPaneWidth; set => SetProperty(ref _pastCastPaneWidth, value); }
+		private double _nowCastPaneWidth;
+		public double NowCastPaneWidth { get => _nowCastPaneWidth; set => SetProperty(ref _nowCastPaneWidth, value); }
+		private double _foreCastPaneWidth;
+		public double ForeCastPaneWidth { get => _foreCastPaneWidth; set => SetProperty(ref _foreCastPaneWidth, value); }
+
 		// -- The TOP BAR (MainWindow's menu bar) and the floating pane selectors (View -> Pane selectors) --
 		private bool _menuBarVisible = true;
 		public bool MenuBarVisible { get => _menuBarVisible; set => SetProperty(ref _menuBarVisible, value); }
