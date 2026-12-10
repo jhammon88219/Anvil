@@ -329,7 +329,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 			_dragging = true;
 			VisualStateManager.GoToState(this, "Lifted", false);
 			Grip.CapturePointer(e.Pointer);
-			Anvil.Controls.TemporalPanes.TemporalPaneCursorTrace.Start("layer row"); // cursor hunt (temporary)
+			Anvil.Controls.TemporalPanes.TemporalPaneCursorTrace.Start("layer row", this); // cursor hunt (temporary)
 			e.Handled = true;
 		}
 
