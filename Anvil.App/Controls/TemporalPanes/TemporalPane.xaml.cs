@@ -229,6 +229,10 @@ namespace Anvil.Controls.TemporalPanes
 			_widthAtPress = FullWidth;
 			_grabOffset = Width - EdgeDistance(e);
 			TemporalPaneCursorTrace.Start(Mode.ToString()); // cursor hunt (temporary)
+			// While the grip holds the pointer, WinUI showed the ARROW, not the grip's own cursor (the cursor trace,
+			// 2026-12-10). The layer rows' drag, which keeps its cursor, sets it on the control AROUND its grip - so the
+			// pane carries it for the whole drag (cleared in EndDrag).
+			ProtectedCursor = Microsoft.UI.Input.InputSystemCursor.Create(Microsoft.UI.Input.InputSystemCursorShape.SizeWestEast);
 			RaiseShield();
 			e.Handled = true;
 		}
@@ -317,6 +321,7 @@ namespace Anvil.Controls.TemporalPanes
 		private void EndDrag()
 		{
 			TemporalPaneCursorTrace.Stop("released"); // cursor hunt (temporary)
+			ProtectedCursor = null;
 			_drag = DragKind.None;
 			_drop = DropAction.None;
 			GoToResizeState("Idle");
