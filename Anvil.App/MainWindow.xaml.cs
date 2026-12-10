@@ -297,7 +297,7 @@ namespace Anvil
 				if (e.PropertyName == nameof(MapViewModel.SelectedTheme)) ApplyAppTheme();
 			};
 
-			// The strip, the tools tab, the map frame and the pane headers follow every change that moves them
+			// The strip, the tools tab and the pane headers follow every change that moves them
 			// (MainWindow.Layout.cs).
 			InitLayoutHooks();
 

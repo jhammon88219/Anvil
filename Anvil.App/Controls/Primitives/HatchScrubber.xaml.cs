@@ -15,7 +15,7 @@ using Point = Windows.Foundation.Point;
 namespace Anvil.Controls.Primitives
 {
 	/// <summary>
-	/// The hatch loop scrubber (see HatchScrubber.xaml): the edge hatch laid along the loop, each frame's lines grown by its
+	/// The hatch loop scrubber (see HatchScrubber.xaml): a cross-hatch laid along the loop, each frame's lines grown by its
 	/// fill, the frame on screen's lines bolder. Drawing only - the host maps the pointer.
 	/// </summary>
 	public sealed partial class HatchScrubber : UserControl

@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Anvil.Tests
 {
-	/// <summary>The hatch scrubber: its style token and its strip (the edge hatch laid along the loop).</summary>
+	/// <summary>The hatch scrubber: its style token, its strip and its look.</summary>
 	public class HatchScrubberTests
 	{
 		[Fact]
@@ -21,15 +21,25 @@ namespace Anvil.Tests
 		}
 
 		[Fact]
-		public void A_fully_loaded_strip_is_exactly_the_edge()
+		public void A_fully_loaded_strip_thins_by_the_reach_ladder()
 		{
-			const double length = 420, depth = HatchScrubberStrip.Depth, spacing = 5;
+			const double length = 420, depth = HatchScrubberStrip.Depth;
 			var fills = Enumerable.Repeat(1.0, 30).ToArray();
-			var (lines, current) = HatchScrubberStrip.Build(length, depth, spacing, fills, 7);
-			var edge = EdgeHatchGeometry.Build(length, depth, HatchScrubberStrip.Scaled(spacing, depth), thin: true);
-			var strip = lines.Concat(current).ToHashSet();
-			Assert.Equal(edge.Count, strip.Count);
-			Assert.True(edge.All(strip.Contains));
+			var (lines, current) = HatchScrubberStrip.Build(length, depth, 5, fills, 7);
+			var all = lines.Concat(current).ToList();
+			Assert.NotEmpty(all);
+			// Every line stays in the strip, and the four reach steps (1/4, 1/2, 3/4, full) all show.
+			Assert.All(all, s =>
+			{
+				Assert.InRange(s.X1, -1e-9, length + 1e-9);
+				Assert.InRange(s.X2, -1e-9, length + 1e-9);
+				Assert.InRange(s.Y2, 0, depth + 1e-9);
+			});
+			Assert.Equal(0.25, HatchScrubberStrip.Reach(1));
+			Assert.Equal(0.5, HatchScrubberStrip.Reach(2));
+			Assert.Equal(0.75, HatchScrubberStrip.Reach(4));
+			Assert.Equal(1.0, HatchScrubberStrip.Reach(8));
+			Assert.Contains(all, s => System.Math.Abs(s.Y2 - depth) < 1e-9);
 		}
 
 		[Fact]
@@ -72,13 +82,12 @@ namespace Anvil.Tests
 		}
 
 		[Fact]
-		public void The_scrubber_look_is_its_own_not_the_edges()
+		public void The_scrubber_look_saves_and_restores()
 		{
 			var s = new Anvil.Services.AppSettings();
 			var look = new Anvil.ViewModels.HatchScrubberLookViewModel(s);
-			var edge = new Anvil.ViewModels.EdgeHatchViewModel(s);
 
-			// Defaults = the user's mock-up picks, not the edge's.
+			// Defaults = the user's mock-up picks.
 			Assert.Equal(HatchScrubberLook.Accent, look.ColorHex);
 			Assert.Equal(5, look.Spacing);
 			Assert.Equal(1, look.Weight);
@@ -92,12 +101,6 @@ namespace Anvil.Tests
 			Assert.Equal(3, look.ColorIndex);
 			Assert.Equal(0.4, look.LineOpacity, 9);
 
-			// The edge never moved.
-			Assert.Equal(EdgeHatchColors.Surface, edge.ColorHex);
-			Assert.Equal(EdgeHatchSizes.DefaultSpacing, edge.Spacing);
-			Assert.Equal(EdgeHatchSizes.DefaultWeight, edge.Weight);
-			Assert.Equal(EdgeHatchSizes.DefaultOpacity, edge.Opacity);
-
 			look.RestoreDefaults();
 			Assert.Equal(HatchScrubberLook.Accent, s.HatchScrubberColor);
 			Assert.Equal(60, look.Opacity);
@@ -105,6 +108,6 @@ namespace Anvil.Tests
 
 		[Fact]
 		public void Spacing_scales_with_the_strip_depth() =>
-			Assert.Equal(5.0 * 24 / EdgeHatchSizes.DefaultWidth, HatchScrubberStrip.Scaled(5, 24), 9);
+			Assert.Equal(5.0 * 24 / HatchScrubberStrip.ReferenceDepth, HatchScrubberStrip.Scaled(5, 24), 9);
 	}
 }

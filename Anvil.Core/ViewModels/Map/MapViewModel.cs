@@ -95,7 +95,6 @@ namespace Anvil.ViewModels
 			// that never starts.
 			LiveFeed = liveFeed ?? new LiveFeedHub(settingsService, null, null, loggerFactory.CreateLogger<LiveFeedHub>());
 			LiveData = new LiveDataViewModel(LiveFeed, settingsService.Settings, dispatcher);
-			EdgeHatch = new EdgeHatchViewModel(settingsService.Settings); // EDGE-HATCH (bolt-on)
 			Outlook = new OutlookViewModel(mapService, spcOutlookService, dispatcher, loggerFactory.CreateLogger<OutlookViewModel>(), LiveFeed.Channel(LiveFeedKind.Outlooks));
 			PastOutlook = new PastOutlookViewModel(mapService, spcOutlookService, Radar);
 			Watches = new WatchesViewModel(mapService, watchService, dispatcher, loggerFactory.CreateLogger<WatchesViewModel>(), LiveFeed.Channel(LiveFeedKind.Watches));
@@ -338,9 +337,6 @@ namespace Anvil.ViewModels
 
 		/// <summary>Settings -> Live Data, and the NowCast activity expander's source line.</summary>
 		public LiveDataViewModel LiveData { get; }
-
-		/// <summary>EDGE-HATCH (experimental bolt-on): Settings -> Edges, and the hatch bands at the chrome's map edges.</summary>
-		public EdgeHatchViewModel EdgeHatch { get; }
 
 		/// <summary>NATIVE-MAP (bolt-on, dev switch): MapLibre or NativeMaps draws the main map. Settings -> Dev -> Map engine.</summary>
 		public MapEngineViewModel MapEngine { get; } = new();
@@ -2024,7 +2020,6 @@ namespace Anvil.ViewModels
 		public void ResetAppearance()
 		{
 			ResetTheme();
-			EdgeHatch.RestoreDefaults();
 		}
 
 		/// <summary>

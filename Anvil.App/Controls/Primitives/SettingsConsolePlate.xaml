@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SettingsConsolePlate - the CASING every Settings section wears (2026-11-16, replacing SettingsExpander on each page as it
      is redone; Dev keeps its expanders). It draws only the outside; each section's rows are its OWN named control
-     (e.g. AppearanceSettingsConsoles/AppearanceSettingsConsoleEdges) that wraps itself in one of these.
+     (e.g. AppearanceSettingsConsoles/AppearanceSettingsConsoleTheme) that wraps itself in one of these.
 
      - ONE title row (General B, 2026-11-16): the title (28 SemiBold, line 34) in the LABEL column (at least 96), then
        HeaderContent on the CONTROL column's left edge, so it lines up with the control below, and DEFAULT far right

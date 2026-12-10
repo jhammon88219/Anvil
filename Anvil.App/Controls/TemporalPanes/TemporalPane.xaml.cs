@@ -119,7 +119,7 @@ namespace Anvil.Controls.TemporalPanes
 			_ => TemporalPaneForeCastContent?.LayerHost,
 		};
 
-		// The pane's OWN width is the one thing MainWindow's layout reads (strip ends, rail, headers, map frame).
+		// The pane's OWN width is the one thing MainWindow's layout reads (strip ends, rail, headers).
 		private void OnMinimizedChanged()
 		{
 			ApplyWidth();

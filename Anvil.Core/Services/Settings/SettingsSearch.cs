@@ -39,7 +39,6 @@ namespace Anvil.Services
 			["units"] = new("General", "Units"),
 			["window"] = new("General", "Window"),
 			["theme"] = new("Appearance", "Theme"),
-			["edges"] = new("Appearance", "Edges"),
 			["poll"] = new("Radar", "Live polling"),
 			["memory"] = new("Radar", "Memory"),
 			["sites"] = new("Radar", "Site keys"),

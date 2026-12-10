@@ -14,9 +14,9 @@
      - TIME STRIP (40): clock and age, the scrubber (on the window midpoint), transport, frame count, check, then the
        scan line.
 
-     - NO RULES ANYWHERE. Where chrome meets the MAP: the edge effect (soft SHADOW or EDGE-HATCH) traced ONCE round the
-       map opening, TURNING at every corner: the MAP FRAME (Composites/MapEdgeFrame, 2026-11-20). Where chrome meets
-       chrome: the same face FLOWS IN (no seam); different faces just meet.
+     - NO RULES ANYWHERE. Where chrome meets the MAP it simply stops: no shadow, no band (the map frame and its edge
+       effect were removed 2026-12-10, the user's call). Where chrome meets chrome: the same face FLOWS IN (no seam);
+       different faces just meet.
      - THE TIME STRIP runs from the left temporal pane (or the window edge) to the ForeCast pane (or the window edge),
        under the tab. The SCRUBBER is the WINDOW's midpoint (the user's call, 2026-11-20; "play = midpoint" is gone).
        A side too short for its block (RadarControls.LeftNeed / RightNeed) runs to the window edge and THAT side's pane
@@ -264,23 +264,6 @@
                 <TextBlock Text="{x:Bind ViewModel.ShortRange.ModelPaneLabel, Mode=OneWay}"
                            FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
             </Border>
-        </Grid>
-
-        <!-- ===== THE MAP FRAME (the user's call, 2026-11-20, canvas "Edges - the map framed") =====
-             The EDGE EFFECT (black shadow or EDGE-HATCH, Settings, Appearance, Edges) traced ONCE round each map
-             OPENING, its sides mitred so it TURNS at every corner: Composites/MapEdgeFrame. It replaced the per-piece
-             bands (the rail's, the strip's, each pane header's, each temporal pane's map side, the top bar's cast
-             shadow), which overlapped into doubled squares.
-
-             MapEdgeFrameUpper = the opening between the pane header, the left pane, the time strip and the ForeCast pane
-             (Single / Double; Quad's TOP row). MapEdgeFrameLower is Quad's bottom row, under the crossing headers.
-
-             Where it sits and what is beyond each side (raised chrome, ground chrome, or the window's edge = no effect)
-             is MainWindow.LayoutMapEdges. The tools tab stands over the bottom side and the frame runs straight under
-             it. Over the map and the pane headers' map, UNDER the loop gate's frost and the panes. -->
-        <Grid x:Name="MapEdgeLayer" IsHitTestVisible="False">
-            <comp:MapEdgeFrame x:Name="MapEdgeFrameUpper" ViewModel="{x:Bind ViewModel.EdgeHatch}"/>
-            <comp:MapEdgeFrame x:Name="MapEdgeFrameLower" ViewModel="{x:Bind ViewModel.EdgeHatch}" Visibility="Collapsed"/>
         </Grid>
 
         <!-- LOOP HOLDING GATE - PastCast's loading screen (Composites/LoopHoldingGate). It dims the map and the pane
@@ -643,7 +626,7 @@
                    ITS MARGIN AND MAXWIDTH ARE CODE'S (MainWindow.LayoutRadarStrip): bottom = the strip's height while
                    the strip shows; MaxWidth keeps it clear of the temporal panes on a narrow window (it stays centred,
                    and the row is CLIPPED at both ends rather than wrapping).
-                   It has no map-side shade of its own: the MAP FRAME traces the strip's top straight under it.
+                   It has no map-side shade.
                    IN THIS LAYER ON PURPOSE: declared after the panes, so it paints over the map with them, and it stays
                    live over the loop holding gate's frost like the strip. -->
             <Grid x:Name="MapToolsTab"
@@ -665,7 +648,7 @@
                  the window's). The tools TAB stands on its top, centred, same face. The scrubber sits on the WINDOW's
                  midpoint.
 
-                 40 tall (Styles.xaml RadarStripHeight), RAISED face; its map-side effect is the MAP FRAME's. The CONTENT
+                 40 tall (Styles.xaml RadarStripHeight), RAISED face, no map-side shade. The CONTENT
                  (RadarControls, ModelConsole over it in MODEL MODE) is laid out over the WHOLE window width so the
                  scrubber sits on the window's midpoint; its SideInsets keep the side blocks inside the strip's ends.
                  Important: A SIDE THAT DOESN'T FIT: when the gap between the scrubber and a temporal pane is shorter than
@@ -685,7 +668,6 @@
                   VerticalAlignment="Bottom"
                   Height="{StaticResource RadarStripHeight}"
                   Visibility="{x:Bind RadarStripVisibility(ViewModel.IsRadarConsoleVisible, ViewModel.Radar.HasRadarLoop, ViewModel.ShortRange.IsModelConsoleShown), Mode=OneWay}">
-                <!-- Its map-side effect is the MAP FRAME's (MapEdgeFrameUpper / Lower's bottom side), not the strip's own. -->
                 <Border x:Name="RadarStripSurface" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}"/>
                 <Grid x:Name="RadarStripContent">
                     <comp:RadarControls x:Name="TimeModule"

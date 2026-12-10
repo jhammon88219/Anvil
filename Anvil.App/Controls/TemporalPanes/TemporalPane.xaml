@@ -179,8 +179,5 @@
             <Rectangle x:Name="TemporalPaneResizeGripLine" Width="3" RadiusX="1.5" RadiusY="1.5" Opacity="0"
                        HorizontalAlignment="Center" Fill="{ThemeResource AccentFillColorDefaultBrush}"/>
         </tp:TemporalPaneResizeGrip>
-
-        <!-- (The pane's MAP-SIDE edge effect is the MAP FRAME's since 2026-11-20 - MainWindow's MapEdgeFrame - so it
-             turns into the header's and the strip's at the corners. The pane draws none of its own.) -->
     </Grid>
 </UserControl>

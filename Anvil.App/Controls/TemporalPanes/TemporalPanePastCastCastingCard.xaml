@@ -227,7 +227,7 @@
                             Padding="6,0,6,1" CornerRadius="9" BorderThickness="1" IsHitTestVisible="False"
                             BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}"
                             Background="{ThemeResource OverlayBarSurfaceHoverBrush}">
-                        <TextBlock Text="or" FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                        <TextBlock Text="or" FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
                     </Border>
                 </Grid>
             </Grid>

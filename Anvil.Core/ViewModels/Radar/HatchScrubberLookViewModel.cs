@@ -7,8 +7,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Anvil.ViewModels
 {
 	/// <summary>
-	/// The hatch scrubber's OWN look (Settings -> Radar Console), apart from Settings -> Edges (the user's call, 2026-11-01):
-	/// colour, spacing, weight, opacity. The Radar Console tab binds the pickers; the consoles' HatchScrubbers bind the
+	/// The hatch scrubber's look (Settings -> Radar Console): colour, spacing, weight, opacity. The Radar Console tab binds the pickers; the consoles' HatchScrubbers bind the
 	/// read-outs. Every value is ONE AppSettings property, normalized on read.
 	/// </summary>
 	public sealed class HatchScrubberLookViewModel : ObservableObject

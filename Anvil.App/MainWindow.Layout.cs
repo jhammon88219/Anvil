@@ -1,4 +1,4 @@
-// THE WINDOW'S LAYOUT CODE: where the time strip, the map-tools tab, the map frame, the pane headers and the temporal
+// THE WINDOW'S LAYOUT CODE: where the time strip, the map-tools tab, the pane headers and the temporal
 // panes' layer sit, and the x:Bind helpers MainWindow.xaml's layout binds to. Code because each reads the window's width
 // and which panes show; the elements themselves are declared in MainWindow.xaml.
 using System;
@@ -13,8 +13,8 @@ namespace Anvil
 {
 	public sealed partial class MainWindow
 	{
-		// Called once from the constructor, after InitializeComponent: every change that moves the strip, the tools tab,
-		// the map frame or the pane headers re-lays them.
+		// Called once from the constructor, after InitializeComponent: every change that moves the strip, the tools tab
+		// or the pane headers re-lays them.
 		private void InitLayoutHooks()
 		{
 			// A temporal pane showing / hiding moves the strip's ends, the tab's room and the headers' visible part.
@@ -35,8 +35,8 @@ namespace Anvil
 			};
 			PlacePaneHeaders();
 
-			// THE TIME STRIP + TOOLS TAB (LayoutRadarStrip): the window's width, the strip showing / hiding, the tab showing /
-			// hiding and the hatch's depth.
+			// THE TIME STRIP + TOOLS TAB (LayoutRadarStrip): the window's width, the strip showing / hiding and the tab
+			// showing / hiding.
 			TemporalPaneLayer.SizeChanged += (_, _) =>
 			{
 				LayoutRadarStrip();
@@ -48,9 +48,6 @@ namespace Anvil
 				LayoutRadarStrip();
 				PlacePaneHeaders();
 			});
-			// The headers showing / hiding (one rule for all four, IsNotchShown) moves the map frame's top.
-			PaneHeaderPane0.RegisterPropertyChangedCallback(UIElement.IsHitTestVisibleProperty, (_, _) => LayoutRadarStrip());
-
 			// A pane minimized / restored changes its width (OnTemporalPaneSizeChanged).
 			TemporalPanePastCast.SizeChanged += OnTemporalPaneSizeChanged;
 			TemporalPaneNowCast.SizeChanged += OnTemporalPaneSizeChanged;
@@ -86,7 +83,7 @@ namespace Anvil
 			var stripLeft = leftFits ? leftPane : 0;
 			var stripRight = rightFits ? rightPane : 0;
 
-			// The strip's face spans its ends (its map-side effect is the MAP FRAME's - LayoutMapEdges).
+			// The strip's face spans its ends.
 			RadarStripSurface.Margin = new Thickness(stripLeft, 0, stripRight, 0);
 			var insets = new Thickness(stripLeft, 0, stripRight, 0);
 			TimeModule.SideInsets = insets;
@@ -104,69 +101,6 @@ namespace Anvil
 			TemporalPaneNowCast.Margin = new Thickness(0, 0, 0, leftPaneBottom);
 			TemporalPaneForeCast.Margin = new Thickness(0, 0, 0, stripShown && !rightFits ? stripHeight : 0);
 
-			LayoutMapEdges();
-		}
-
-		// ===== THE MAP FRAME (2026-11-20): the edge effect traced once round each map OPENING, turning at its corners =====
-		// The opening = the map you can see: right of a left pane, left of the ForeCast pane, under the pane
-		// headers (or the top bar), over the time strip. Each side says what is beyond it - RAISED chrome (header,
-		// strip), GROUND chrome (a temporal pane, the top bar) or the WINDOW's edge (no effect). Quad with headers shown
-		// has TWO openings, split by the bottom row's headers on the crossing. Called from LayoutRadarStrip and
-		// PlacePaneHeaders, which between them see every change that moves an edge.
-		private void LayoutMapEdges()
-		{
-			var width = PaneNotchLayer.ActualWidth;
-			var height = PaneNotchLayer.ActualHeight;
-			if (width <= 0 || height <= 0)
-			{
-				return;
-			}
-
-			// The top bar draws its own shadow only where it OVERLAYS the map (full screen); otherwise the frame owns that edge.
-			TopChrome.EdgeStyle = IsTopBarOverlaid ? BarEdgeStyle.CastShadow : BarEdgeStyle.None; // FULL-SCREEN (bolt-on)
-
-			var headersShown = ArePaneHeadersShown;
-			var stripShown = RadarStrip.Visibility == Visibility.Visible;
-			var leftPane = ShownLeftPaneWidth;
-			var rightPane = ShownRightPaneWidth;
-			var barBottom = IsTopBarOverlaid ? 0 : TopChrome.SurfaceHeight;
-
-			// The tools tab stands over the strip's top edge; the frame runs straight under it (no notch round the tab).
-			var left = leftPane;
-			var right = width - rightPane;
-			var bottom = height - (stripShown ? RadarStrip.Height : 0);
-			var leftSide = leftPane > 0 ? MapEdgeSide.Ground : MapEdgeSide.None;
-			var rightSide = rightPane > 0 ? MapEdgeSide.Ground : MapEdgeSide.None;
-			var bottomSide = stripShown ? MapEdgeSide.Raised : MapEdgeSide.None;
-			// Under the headers: raised. No headers: the top bar's foot (ground) - or, full screen, the screen's top (none).
-			var top = barBottom + TopPaneHeaderHeight();
-			var topSide = headersShown ? MapEdgeSide.Raised : IsTopBarOverlaid ? MapEdgeSide.None : MapEdgeSide.Ground;
-
-			var quadSplit = headersShown && ViewModel.Radar.PaneLayout == PaneLayout.Quad;
-			if (!quadSplit)
-			{
-				PlaceMapEdgeFrame(MapEdgeFrameUpper, left, top, right, bottom, topSide, leftSide, rightSide, bottomSide);
-				MapEdgeFrameLower.Visibility = Visibility.Collapsed;
-				return;
-			}
-
-			// QUAD: the bottom row's headers sit on the crossing (grid row 2 starts after the groove) and split the map.
-			var rowTwoTop = (height - PaneLayoutInfo.GutterPx) / 2 + PaneLayoutInfo.GutterPx;
-			var rowTwoHeader = Math.Max(PaneHeaderPane0.ActualHeight, PaneHeaderPane1.ActualHeight);
-			PlaceMapEdgeFrame(MapEdgeFrameUpper, left, top, right, rowTwoTop, topSide, leftSide, rightSide, MapEdgeSide.Raised);
-			PlaceMapEdgeFrame(MapEdgeFrameLower, left, rowTwoTop + rowTwoHeader, right, bottom, MapEdgeSide.Raised, leftSide, rightSide, bottomSide);
-			MapEdgeFrameLower.Visibility = Visibility.Visible;
-		}
-
-		private static void PlaceMapEdgeFrame(MapEdgeFrame frame, double left, double top, double right, double bottom,
-			MapEdgeSide topSide, MapEdgeSide leftSide, MapEdgeSide rightSide, MapEdgeSide bottomSide)
-		{
-			frame.HorizontalAlignment = HorizontalAlignment.Left;
-			frame.VerticalAlignment = VerticalAlignment.Top;
-			frame.Margin = new Thickness(left, top, 0, 0);
-			frame.Width = Math.Max(0, right - left);
-			frame.Height = Math.Max(0, bottom - top);
-			frame.SetSides(topSide, leftSide, rightSide, bottomSide);
 		}
 
 		// The time module's transport block got its width (RightNeed is 0 until then).
@@ -179,12 +113,12 @@ namespace Anvil
 			(ViewModel.IsPastPaneShown ? TemporalPanePastCast?.Width : TemporalPaneNowCast?.Width)
 			?? (double)Application.Current.Resources["TemporalPaneWidth"];
 
-		// How far each temporal pane reaches in from its window edge: its width while it shows, else 0. The strip, the map
-		// frame and the pane headers all dock to these.
+		// How far each temporal pane reaches in from its window edge: its width while it shows, else 0. The strip and the
+		// pane headers dock to these.
 		private double ShownLeftPaneWidth => ViewModel.IsPastPaneShown || ViewModel.IsNowPaneShown ? LeftPaneWidth : 0;
 		private double ShownRightPaneWidth => ViewModel.IsForePaneShown ? TemporalPaneForeCast.Width : 0;
 
-		// A pane minimized / restored changes its WIDTH: everything docked to it moves (strip ends, tools tab, headers, map frame).
+		// A pane resized, minimized or restored changes its WIDTH: everything docked to it moves (strip ends, tools tab, headers).
 		private void OnTemporalPaneSizeChanged(object sender, SizeChangedEventArgs e)
 		{
 			if (e.PreviousSize.Width == e.NewSize.Width) { return; }
@@ -219,38 +153,13 @@ namespace Anvil
 			}
 		}
 
-		// A header's row changed size: re-centre it (its width) and re-trace the map frame under the top row (its height).
-		private void OnPaneHeaderRowSizeChanged(object? sender, EventArgs e)
-		{
-			PlacePaneHeaders();
-			LayoutRadarStrip();
-		}
+		// A header's row changed size: re-centre it.
+		private void OnPaneHeaderRowSizeChanged(object? sender, EventArgs e) => PlacePaneHeaders();
 
 		private PaneHeader[] PaneHeaders => new[] { PaneHeaderPane0, PaneHeaderPane1, PaneHeaderPane2, PaneHeaderPane3 };
 
 		// The headers show (one rule for all four - IsNotchShown, bound in XAML).
 		private bool ArePaneHeadersShown => PaneHeaderPane0.IsHitTestVisible;
-
-		/// <summary>The TOP row's header height while the headers show (the tallest top-row one), else 0 - where the map frame's
-		/// top side runs (LayoutMapEdges).</summary>
-		private double TopPaneHeaderHeight()
-		{
-			if (!ArePaneHeadersShown)
-			{
-				return 0;
-			}
-			var layout = ViewModel.Radar.PaneLayout;
-			var height = 0.0;
-			var headers = PaneHeaders;
-			for (var i = 0; i < headers.Length; i++)
-			{
-				if (headers[i].Visibility == Visibility.Visible && layout.CellOf(i).Row == 0)
-				{
-					height = Math.Max(height, headers[i].ActualHeight);
-				}
-			}
-			return height;
-		}
 
 		private void PlacePaneHeaders()
 		{
@@ -301,7 +210,8 @@ namespace Anvil
 			CompareRadarPaneLabel.Margin = new Thickness(CompareLabelInset + leftPane, labelTop, 0, 0);
 			CompareModelPaneLabel.Margin = new Thickness(CompareLabelInset, labelTop, 0, 0);
 
-			LayoutMapEdges();
+			// The top bar casts its shadow only where it OVERLAYS the map (full screen); docked, it just stops at the map.
+			TopChrome.EdgeStyle = IsTopBarOverlaid ? BarEdgeStyle.CastShadow : BarEdgeStyle.None; // FULL-SCREEN (bolt-on)
 		}
 
 		// ===== Pane notches =====

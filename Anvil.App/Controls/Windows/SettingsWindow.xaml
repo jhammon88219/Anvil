@@ -304,7 +304,7 @@
                                                           Visibility="{x:Bind SearchOnly(IsSearchShown), Mode=OneWay}"
                                                           HitPicked="OnSearchHitPicked"/>
 
-                    <!-- Slot 0 (SettingsTab.Map) = APPEARANCE: theme + basemap + the edge hatch (Edges merged in). -->
+                    <!-- Slot 0 (SettingsTab.Map) = APPEARANCE: theme + basemap. -->
                     <cmp:AppearanceSettingsTab x:Name="AppearanceTab" ViewModel="{x:Bind ViewModel}"
                                                Visibility="{x:Bind TabVisibility(ViewModel.SettingsTabIndex, IsSearchShown, 0), Mode=OneWay}"/>
 
@@ -332,7 +332,7 @@
 
                     <!-- Slot 9 (Units) has NO body: retired into General. -->
 
-                    <!-- Slot 10 (Edges) has NO body: retired into Appearance; SettingsTabIndex never lands on it. -->
+                    <!-- Slot 10 (Edges) has NO body: retired; SettingsTabIndex sends it to Appearance. -->
 
                     <!-- Slot 11 (SettingsTab.About, 2026-11-17): facts, not settings - no Reset all, no About box. -->
                     <cmp:AboutSettingsTab x:Name="AboutTab"

@@ -742,37 +742,6 @@ namespace Anvil.Services
 			set => SetProperty(ref _sectionExpanded, value ?? new());
 		}
 
-		// -- EDGE-HATCH (experimental bolt-on): the cross-hatch where the chrome meets the map (Settings -> Edges) --
-		// Tokens / ranges in Models/Map/EdgeHatch (EdgeHatchStyles, EdgeHatchColors, EdgeHatchSizes); defaults = the
-		// user's picks from the mock-up (2026-10-30).
-		private string _edgeHatchStyle = Models.EdgeHatchStyles.Both;
-		public string EdgeHatchStyle { get => _edgeHatchStyle; set => SetProperty(ref _edgeHatchStyle, value); }
-
-		private string _edgeHatchPattern = Models.EdgeHatchPatterns.Hatch;
-		/// <summary>Crossing lines ("hatch") or the dot-matrix fade ("dots").</summary>
-		public string EdgeHatchPattern { get => _edgeHatchPattern; set => SetProperty(ref _edgeHatchPattern, value); }
-
-		private string _edgeHatchColor = Models.EdgeHatchColors.Surface;
-		/// <summary>A <c>#RRGGBB</c>, or empty = the surface the band hangs on (old tokens migrate - EdgeHatchColors.Normalize).</summary>
-		public string EdgeHatchColor { get => _edgeHatchColor; set => SetProperty(ref _edgeHatchColor, value); }
-
-		private double? _edgeHatchOpacity;
-		/// <summary>The lines' opacity, percent. Null = the default (100, or 35 for a file still holding the retired "white").</summary>
-		public double? EdgeHatchOpacity { get => _edgeHatchOpacity; set => SetProperty(ref _edgeHatchOpacity, value); }
-
-		private double _edgeHatchWidth = Models.EdgeHatchSizes.DefaultWidth;
-		public double EdgeHatchWidth { get => _edgeHatchWidth; set => SetProperty(ref _edgeHatchWidth, value); }
-
-		private double _edgeHatchSpacing = Models.EdgeHatchSizes.DefaultSpacing;
-		public double EdgeHatchSpacing { get => _edgeHatchSpacing; set => SetProperty(ref _edgeHatchSpacing, value); }
-
-		private double _edgeHatchWeight = Models.EdgeHatchSizes.DefaultWeight;
-		public double EdgeHatchWeight { get => _edgeHatchWeight; set => SetProperty(ref _edgeHatchWeight, value); }
-
-		private bool _edgeHatchOnPanes = true;
-		/// <summary>Also hatch an open temporal pane's map-side edge.</summary>
-		public bool EdgeHatchOnPanes { get => _edgeHatchOnPanes; set => SetProperty(ref _edgeHatchOnPanes, value); }
-
 		// -- HATCH SCRUBBER look (Settings -> Radar Console) - its OWN values, not the edge's. Models/Radar/HatchScrubberLook --
 		private string _hatchScrubberColor = Models.HatchScrubberLook.Accent;
 		/// <summary>A <c>#RRGGBB</c>, or empty = the accent.</summary>

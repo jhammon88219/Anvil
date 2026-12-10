@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- AppearanceSettingsTab - Settings, Appearance (SettingsTab.Map's slot, renamed 2026-11-16): how Anvil LOOKS.
 
-     Two plates, 12 px apart on the body's darker ground: Theme (AppearanceSettingsConsoleTheme: Theme, Basemap) and
-     Edges (AppearanceSettingsConsoleEdges). Reset all Appearance settings = the window's page header, beside the title
+     One plate on the body's darker ground: Theme (AppearanceSettingsConsoleTheme: Theme, Basemap). The Edges plate
+     went with the edge effect (2026-12-10). Reset all Appearance settings = the window's page header, beside the title
      (this page's ResetAll, ISettingsPage).
 
      Important: every reset ASKS first (Dialogs/ConfirmResetDialog): Reset all here (MapViewModel.ResetAppearance), and
      each section's Restore defaults.
 
      WHAT BELONGS HERE: the app's LOOK. The old Map page's offline folder + online tiles rows are GONE; the same
-     choices live on Settings, Basemap (one control in one place). The old Edges page is the Edges section
-     (Edges' enum slot is a hidden rail entry; MapViewModel.SettingsTabIndex sends it here).
+     choices live on Settings, Basemap (one control in one place). Edges' enum slot is a hidden rail entry;
+     MapViewModel.SettingsTabIndex sends it here.
      Important: do NOT re-add the camera controls (Fit to view, Reset north, isolation); they are map GESTURES on the rail. -->
 <UserControl x:Class="Anvil.Controls.Composites.AppearanceSettingsTab"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -24,6 +24,5 @@
     <StackPanel Spacing="12" VerticalAlignment="Top">
         <appearanceSettingsConsoles:AppearanceSettingsConsoleTheme x:Name="AppearanceSettingsConsoleTheme"
                                                                    ViewModel="{x:Bind ViewModel}"/>
-        <appearanceSettingsConsoles:AppearanceSettingsConsoleEdges x:Name="AppearanceSettingsConsoleEdges"
-                                                                   ViewModel="{x:Bind ViewModel.EdgeHatch}"/>    </StackPanel>
+    </StackPanel>
 </UserControl>

@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- HatchScrubber - the loop scrubber drawn AS the edge hatch (the third choice in Settings, Radar Console, beside
+<!-- HatchScrubber - the loop scrubber drawn as a cross-hatch (the third choice in Settings, Radar Console, beside
      ClassicScrubber and DotMatrixScrubber; the console picks one by RadarViewModel.IsClassic/IsDotMatrix/IsHatchScrubber).
-     The user's call (2026-11-01): "match the current edge and just place it horizontally".
+     It began as the map edge's hatch laid flat (2026-11-01); the edge effect is gone (2026-12-10) and the scrubber keeps
+     the pattern.
 
-     24 tall (bleeds 4 px above the console's 20 px hit strip). The edge's own lines, thinning + fading upward (one
+     24 tall (bleeds 4 px above the console's 20 px hit strip). Crossing lines, thinning + fading upward (one
      pattern, never clipped per frame). Ready frames: full height. CURRENT frame: bolder (x1.75), full opacity. Loading:
      lines GROW out of the edge with the frame's Fill. Empty: nothing.
 
      Important: COMPUTED GEOMETRY (the allowed exception: WinUI 3 has no tiling pattern brush): the two Paths are declared
-     here; code-behind fills their Data from Models/Radar/HatchScrubberStrip (pure, tested; a fully loaded strip IS
-     EdgeHatchGeometry's lines). A line belongs to the frame its BASE point falls in (equal slots, the host's pointer rule).
+     here; code-behind fills their Data from Models/Radar/HatchScrubberStrip (pure, tested). A line belongs to the frame its BASE point falls in (equal slots, the host's pointer rule).
      Redrawn once per dispatcher turn however many frames move (a loading loop moves many at once).
      Important: LOOK = its OWN settings, Settings, Radar Console (RadarViewModel.HatchLook: Spacing, Weight, Ink,
-     LineOpacity, bound by the host, NOT the edge's), measured at the edge's 35 px and scaled to 24 px; thinning and
+     LineOpacity, bound by the host), measured on a 35 px band and scaled to 24 px; thinning and
      fading always on (the scrubber's whole look). Ink "" = the ACCENT (the "A" chip).
      The brushes are DATA made in code (hex, or the OS accent read for this element's
      ActualTheme; never a theme brush resolved in C#); they fade to their own clear twin, never through black.
