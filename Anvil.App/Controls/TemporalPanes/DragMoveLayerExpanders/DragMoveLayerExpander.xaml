@@ -146,9 +146,11 @@
                     </FontIcon>
                 </Button>
 
-                <!-- Important: Width/Height 20 and MinWidth/MinHeight 0: the stock CheckBox is 120 x 32. -->
+                <!-- The layer's show/hide, drawn as an EYE (Styles.xaml LayerVisibilityEyeCheckBoxStyle, 2026-12-10):
+                     open = shown, dim open = some parts shown, slashed = hidden. It only hides; nothing is removed.
+                     Important: the style sets 20 x 20 and MinWidth/MinHeight 0: the stock CheckBox is 120 x 32. -->
                 <CheckBox x:Name="HeaderBox" Grid.Column="2"
-                          Width="20" Height="20" MinWidth="0" MinHeight="0" Padding="0"
+                          Style="{StaticResource LayerVisibilityEyeCheckBoxStyle}"
                           HorizontalAlignment="Left" VerticalAlignment="Center"
                           Visibility="{x:Bind BoolVisibility(ShowCheckBox), Mode=OneWay}"
                           Opacity="{x:Bind GhostDim(IsGhost), Mode=OneWay}"

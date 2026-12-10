@@ -504,6 +504,120 @@
          a layer section's header carries an opacity slider, whose 18 px thumb needs the room. -->
     <x:Double x:Key="SectionHeaderHeight">28</x:Double>
 
+    <!-- ============================= CheckBox - a layer's SHOW / HIDE eye =============================
+         Every layer header's box (DragMoveLayerExpander HeaderBox) draws as an eye instead of a tick (the user's call,
+         2026-12-10): the box only HIDES the layer on the map, it never removes or disables it, and an eye says that.
+         Still a CheckBox underneath, so Click, IsChecked and the select-all rules are unchanged.
+         - Checked = open eye (E890 View), primary ink: every part shown.
+         - Indeterminate = open eye, tertiary ink: some parts shown (the select-all's mixed state).
+         - Unchecked = slashed eye (ED1A Hide), tertiary ink: hidden.
+         - Disabled = whichever eye, disabled ink. Hover / press = a subtle wash behind the eye. -->
+    <Style x:Key="LayerVisibilityEyeCheckBoxStyle" TargetType="CheckBox">
+        <Setter Property="Width" Value="20"/>
+        <Setter Property="Height" Value="20"/>
+        <Setter Property="MinWidth" Value="0"/>
+        <Setter Property="MinHeight" Value="0"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="CornerRadius" Value="4"/>
+        <Setter Property="UseSystemFocusVisuals" Value="True"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <Border x:Name="EyeRoot" Background="Transparent" CornerRadius="{TemplateBinding CornerRadius}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CombinedStates">
+                                <VisualState x:Name="UncheckedNormal"/>
+                                <VisualState x:Name="UncheckedPointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="EyeRoot.Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="UncheckedPressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="EyeRoot.Background" Value="{ThemeResource SubtleFillColorTertiaryBrush}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="UncheckedDisabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="ClosedEye.Foreground" Value="{ThemeResource TextFillColorDisabledBrush}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="CheckedNormal">
+                                    <VisualState.Setters>
+                                        <Setter Target="OpenEye.Visibility" Value="Visible"/>
+                                        <Setter Target="ClosedEye.Visibility" Value="Collapsed"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="CheckedPointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="OpenEye.Visibility" Value="Visible"/>
+                                        <Setter Target="ClosedEye.Visibility" Value="Collapsed"/>
+                                        <Setter Target="EyeRoot.Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="CheckedPressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="OpenEye.Visibility" Value="Visible"/>
+                                        <Setter Target="ClosedEye.Visibility" Value="Collapsed"/>
+                                        <Setter Target="EyeRoot.Background" Value="{ThemeResource SubtleFillColorTertiaryBrush}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="CheckedDisabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="OpenEye.Visibility" Value="Visible"/>
+                                        <Setter Target="ClosedEye.Visibility" Value="Collapsed"/>
+                                        <Setter Target="OpenEye.Foreground" Value="{ThemeResource TextFillColorDisabledBrush}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="IndeterminateNormal">
+                                    <VisualState.Setters>
+                                        <Setter Target="OpenEye.Visibility" Value="Visible"/>
+                                        <Setter Target="ClosedEye.Visibility" Value="Collapsed"/>
+                                        <Setter Target="OpenEye.Foreground" Value="{ThemeResource TextFillColorTertiaryBrush}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="IndeterminatePointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="OpenEye.Visibility" Value="Visible"/>
+                                        <Setter Target="ClosedEye.Visibility" Value="Collapsed"/>
+                                        <Setter Target="OpenEye.Foreground" Value="{ThemeResource TextFillColorTertiaryBrush}"/>
+                                        <Setter Target="EyeRoot.Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="IndeterminatePressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="OpenEye.Visibility" Value="Visible"/>
+                                        <Setter Target="ClosedEye.Visibility" Value="Collapsed"/>
+                                        <Setter Target="OpenEye.Foreground" Value="{ThemeResource TextFillColorTertiaryBrush}"/>
+                                        <Setter Target="EyeRoot.Background" Value="{ThemeResource SubtleFillColorTertiaryBrush}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="IndeterminateDisabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="OpenEye.Visibility" Value="Visible"/>
+                                        <Setter Target="ClosedEye.Visibility" Value="Collapsed"/>
+                                        <Setter Target="OpenEye.Foreground" Value="{ThemeResource TextFillColorDisabledBrush}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+
+                        <Grid>
+                            <FontIcon x:Name="OpenEye" Glyph="&#xE890;" FontSize="14" Visibility="Collapsed"
+                                      FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+                            <FontIcon x:Name="ClosedEye" Glyph="&#xED1A;" FontSize="14"
+                                      FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- ============================= Slider - a layer's OPACITY slider =============================
          Every layer header's slider (DragMoveLayerExpander), a minimized pane key's opacity row
          (TemporalPaneKeyColumnKey) and the outlook legend's hatching slider. The stock Slider's look, cut down to

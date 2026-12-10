@@ -1,14 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- TemporalPaneHeaderPastCastReadout - the PastCast header's MODE, nothing else. It fills the words area of the
-     header's BAND (TemporalPaneHeader SubtitleContent; the user's design, 2026-12-08): "RADAR + REPORTS" or
-     "REPORTS ONLY" as flat text on the band, the whole words area clickable (the chevron is the header's own, not
+     header's SUBLINE ROW (TemporalPaneHeader SubtitleContent; the user's design, 2026-12-08): "RADAR + REPORTS" or
+     "REPORTS ONLY" as flat text, the whole words area clickable (the chevron is the header's own, not
      this control's).
 
      A click opens Timeframe with Show already on the OTHER mode; nothing changes until Load there. Both modes
-     look the same (the band's colour is the header's status colour; the user's call, 2026-12-08): only the
-     words differ. Nothing loaded: neither shows and the band is empty.
-     Hover and press washes come from TemporalPaneHeader's lightweight Button keys.
-
+     look the same (the user's call, 2026-12-08): only the words differ. Nothing loaded: neither shows and the
+     subline row is empty. Since 2026-12-10 the header has no solid band (a 4 px status rail instead), so these
+     words sit on the pane in secondary ink with the stock Button hover and press washes. -->
      Important: NO TIMEFRAME HERE (the user's call, 2026-12-08). The Casting card already says what is loaded.
      The two modes are both declared here; the loaded mode picks which one shows. -->
 
@@ -25,16 +24,16 @@
              IsTabStop="False">
 
     <UserControl.Resources>
-        <!-- The mode: flat on the band, the band's dark ink (TemporalPaneHeaderBandInkBrush's colour; a literal here
-             because that brush lives in the header's resources). -->
+        <!-- The mode: flat on the pane, the header's subline ink (secondary text; the solid band and its dark ink
+             went 2026-12-10). -->
         <Style x:Key="PastCastModeBandButtonStyle" TargetType="Button">
             <Setter Property="Padding" Value="12,0,12,0"/>
             <Setter Property="MinWidth" Value="0"/>
             <Setter Property="MinHeight" Value="0"/>
-            <Setter Property="CornerRadius" Value="0"/>
+            <Setter Property="CornerRadius" Value="4"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="#FF06101F"/>
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
             <Setter Property="HorizontalAlignment" Value="Stretch"/>
             <Setter Property="VerticalAlignment" Value="Stretch"/>
             <Setter Property="HorizontalContentAlignment" Value="Left"/>
