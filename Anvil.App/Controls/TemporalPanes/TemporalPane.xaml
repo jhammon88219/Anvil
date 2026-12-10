@@ -51,17 +51,17 @@
     <!-- Dark surface fills the whole pane. -->
     <Grid Background="{ThemeResource OverlayBarSurfaceBrush}">
         <!-- THE DRAG EDGE's looks, one state at a time (TemporalPane.xaml.cs goes to them as the pointer moves):
-             Idle = nothing drawn; Hover = the accent line lights the edge after a short pause; Resizing = the line +
+             Idle = only the grip handle (a short grey pill on the edge, so the edge can be found); Hover = the accent
+             line lights the whole edge at once; Resizing = the line +
              the width label; ReleaseToMinimize = the pane dims, a dashed outline shows the key column it will become;
              ReleaseToOpen = a dashed outline shows the pane it will open to. -->
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup x:Name="TemporalPaneResizeStates">
                 <VisualState x:Name="Idle"/>
                 <VisualState x:Name="Hover">
-                    <Storyboard>
-                        <DoubleAnimation Storyboard.TargetName="TemporalPaneResizeGripLine" Storyboard.TargetProperty="Opacity"
-                                         To="1" BeginTime="0:0:0.25" Duration="0:0:0.1"/>
-                    </Storyboard>
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPaneResizeGripLine.Opacity" Value="1"/>
+                    </VisualState.Setters>
                 </VisualState>
                 <VisualState x:Name="Resizing">
                     <VisualState.Setters>
@@ -150,6 +150,10 @@
                                    PointerEntered="OnGripEntered" PointerExited="OnGripExited"
                                    PointerPressed="OnGripPressed" PointerMoved="OnGripMoved"
                                    PointerReleased="OnGripReleased" PointerCaptureLost="OnGripCaptureLost">
+            <!-- The handle: always drawn, halfway down the edge, so the edge reads as something to grab at rest. -->
+            <Rectangle x:Name="TemporalPaneResizeGripHandle" Width="4" Height="40" RadiusX="2" RadiusY="2"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Fill="{ThemeResource ControlStrongFillColorDefaultBrush}"/>
             <Rectangle x:Name="TemporalPaneResizeGripLine" Width="3" RadiusX="1.5" RadiusY="1.5" Opacity="0"
                        HorizontalAlignment="Center" Fill="{ThemeResource AccentFillColorDefaultBrush}"/>
         </tp:TemporalPaneResizeGrip>

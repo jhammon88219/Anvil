@@ -78,6 +78,14 @@ namespace Anvil.Controls.TemporalPanes
 
 		protected override Size MeasureOverride(Size availableSize)
 		{
+			if (_drag != DragKind.None)
+			{
+				// Drag smoothness hunt, 2026-12-10: the pane's own re-layout per drag step, summed into "ui pane.resize".
+				var t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+				var measured = base.MeasureOverride(availableSize);
+				_dragMeasureMs += System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
+				return measured;
+			}
 			if (_bodyMeasured) return base.MeasureOverride(availableSize);
 			_bodyMeasured = true;
 			var started = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -228,12 +236,57 @@ namespace Anvil.Controls.TemporalPanes
 			_drop = DropAction.None;
 			_widthAtPress = FullWidth;
 			_grabOffset = Width - EdgeDistance(e);
+			StartDragTimings();
 			e.Handled = true;
+		}
+
+		// ----- Drag smoothness hunt (2026-12-10, temporary): one "ui pane.resize" log line per drag says how many frames
+		// drew, the worst gap between them, and how much of the time went to this pane's re-layout. MainWindow logs its
+		// own share per step ("ui pane.dock"). Remove once the drag is smooth. -----
+		private int _dragMoves;
+		private int _dragFrames;
+		private long _dragStartTicks;
+		private long _lastFrameTicks;
+		private double _dragMaxGapMs;
+		private double _dragMeasureMs;
+
+		private void StartDragTimings()
+		{
+			_dragMoves = 0;
+			_dragFrames = 0;
+			_dragMaxGapMs = 0;
+			_dragMeasureMs = 0;
+			_lastFrameTicks = 0;
+			_dragStartTicks = System.Diagnostics.Stopwatch.GetTimestamp();
+			Microsoft.UI.Xaml.Media.CompositionTarget.Rendering += OnDragFrame;
+		}
+
+		private void OnDragFrame(object? sender, object e)
+		{
+			var now = System.Diagnostics.Stopwatch.GetTimestamp();
+			if (_lastFrameTicks != 0)
+			{
+				var gap = System.Diagnostics.Stopwatch.GetElapsedTime(_lastFrameTicks, now).TotalMilliseconds;
+				if (gap > _dragMaxGapMs) { _dragMaxGapMs = gap; }
+			}
+			_lastFrameTicks = now;
+			_dragFrames++;
+		}
+
+		private void EndDragTimings()
+		{
+			Microsoft.UI.Xaml.Media.CompositionTarget.Rendering -= OnDragFrame;
+			var totalMs = System.Diagnostics.Stopwatch.GetElapsedTime(_dragStartTicks).TotalMilliseconds;
+			Anvil.Services.RadarDiagnostics.Log("ui", "pane.resize", ("pane", Mode.ToString()),
+				("ms", (long)totalMs), ("moves", _dragMoves), ("frames", _dragFrames),
+				("fps", totalMs > 0 ? Math.Round(_dragFrames * 1000.0 / totalMs, 1) : 0),
+				("worstGapMs", Math.Round(_dragMaxGapMs, 1)), ("paneLayoutMs", Math.Round(_dragMeasureMs, 1)));
 		}
 
 		private void OnGripMoved(object sender, PointerRoutedEventArgs e)
 		{
 			if (_drag == DragKind.None) { return; }
+			_dragMoves++;
 			var wanted = EdgeDistance(e) + _grabOffset;
 
 			if (_drag == DragKind.Resize)
@@ -312,6 +365,7 @@ namespace Anvil.Controls.TemporalPanes
 
 		private void EndDrag()
 		{
+			EndDragTimings();
 			_drag = DragKind.None;
 			_drop = DropAction.None;
 			GoToResizeState("Idle");
