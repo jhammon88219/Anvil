@@ -3,7 +3,6 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Anvil.ViewModels;
-using Anvil.Diagnostics;
 
 namespace Anvil.Controls.TemporalPanes
 {
@@ -17,12 +16,6 @@ namespace Anvil.Controls.TemporalPanes
 		{
 			InitializeComponent();
 		}
-
-		// Pane-build hunt (PartMeasureProbe): this tile's first layout, logged with how many state lines it drew.
-		private bool _measured;
-		protected override global::Windows.Foundation.Size MeasureOverride(global::Windows.Foundation.Size availableSize) =>
-			PartMeasureProbe.First(ref _measured, "Tile " + Label, () => base.MeasureOverride(availableSize),
-				("lines", (ViewModel?.States as System.Collections.ICollection)?.Count));
 
 		/// <summary>The hazard's stepper: < > walk its warnings, its state lines fill the tile. Bound from the host.</summary>
 		public WarningStepper ViewModel

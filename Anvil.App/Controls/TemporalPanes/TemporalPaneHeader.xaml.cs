@@ -19,11 +19,6 @@ namespace Anvil.Controls.TemporalPanes
 			InitializeComponent();
 		}
 
-		// Pane-build hunt (PartMeasureProbe): this control's first layout, logged.
-		private bool _measured;
-		protected override global::Windows.Foundation.Size MeasureOverride(global::Windows.Foundation.Size availableSize) =>
-			PartMeasureProbe.First(ref _measured, "Header " + Title, () => base.MeasureOverride(availableSize));
-
 		/// <summary>The status block's colour - DATA (a literal), never a theme brush.</summary>
 		public Brush? StatusFill
 		{

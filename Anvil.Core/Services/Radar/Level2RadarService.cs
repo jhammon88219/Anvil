@@ -1193,7 +1193,7 @@ namespace Anvil.Services
 
 			var urls = new List<string> { baseVol.LocalUrl };
 
-			// Important:Important: LEGACY .gz NEEDS ITS OWN WHOLE-VOLUME FILE FOR THE VAD, AND THIS IS A REGRESSION FIX.
+			// Important: LEGACY .gz NEEDS ITS OWN WHOLE-VOLUME FILE FOR THE VAD, AND THIS IS A REGRESSION FIX.
 			// It used to be free: a legacy volume could not be tilt-extracted, so EnsureCachedAsync cached the
 			// WHOLE multi-elevation volume as the base .V06, and decodeVwp read all ~17 cuts straight out of
 			// that one buffer. Single-tilt extraction (TryExtractLowestTiltUncompressed, 2026-09-08) removed

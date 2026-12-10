@@ -87,9 +87,6 @@ namespace Anvil.ViewModels
 		// The day the pointer (or keyboard focus) is on, for the preview and the hint. Reports only; null = none.
 		private DateOnly? _pointed;
 
-		/// <summary>A calendar day was clicked (for the window's log).</summary>
-		public event Action<DateOnly>? DayClicked;
-
 		/// <summary>The Show switch: false = Radar + reports (the strip), true = Reports only (a range of days).</summary>
 		public bool IsReportsOnly
 		{
@@ -474,10 +471,8 @@ namespace Anvil.ViewModels
 			if (_isReportsOnly)
 			{
 				PickRangeDay(new DateOnly(_year, _month, day));
-				DayClicked?.Invoke(new DateOnly(_year, _month, day));
 				return;
 			}
-			DayClicked?.Invoke(new DateOnly(_year, _month, day));
 			if (day == _wantedDay) return;
 			_wantedDay = day;
 			Changed();

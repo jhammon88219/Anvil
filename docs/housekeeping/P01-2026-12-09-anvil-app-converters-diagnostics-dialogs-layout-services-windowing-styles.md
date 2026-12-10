@@ -1,10 +1,9 @@
 # Housekeeping pass P01 - Anvil.App shared folders + Styles.xaml
 
 ## 1. Summary
-Date(s): 2026-12-09, procedure version: 2026-12-09
-Status: fixes done and verified by build and tests; F5 not yet run. Three items are waiting for DevJohn: P01-11, P01-18,
-P01-25.
-- 25 findings: 18 fixed, 3 on purpose, 3 waiting for an answer, 1 deferred.
+Date(s): 2026-12-09 to 2026-12-10, procedure version: 2026-12-09
+Status: closed. Fixes verified by build, tests and DevJohn's F5 (2026-12-10).
+- 25 findings: 21 fixed, 3 on purpose, 1 deferred.
 - P01-22 is deferred to a cross-slice pass.
 - The one behaviour change: failures that used to vanish are now logged (P01-16, P01-17).
 - P01-17 also stops a possible crash: if switching to the online map throws, the dialog now stays open instead of
@@ -60,21 +59,21 @@ P01-25.
 | P01-08 | `Converters/ColorUtil.cs:9-14, 39-41` | D. Dead code | `ColorUtil.Solid` has no users. The summary still names "the deleted Pipeline Console's cell converter". | Delete `Solid` and the history clause. | 3 | XS | low | | fixed (batch 1) |
 | P01-09 | `PastCastTimeframeDialog.xaml:127, 132, 142, 389, 395, 510` | C. DRY | The AM/PM time (Time, then AmText in amber, then PmText in lavender) is spelled out six times. | Share the four that stand alone (the two strip chips and the two combo templates) through the existing `PastCastTimeframeDialogStartTime` template, used as a ContentTemplate. The readout's inline copy stays, since a Run sequence can't host a template. No visual change. | 3 | S | low | | fixed (batch 2): the two strip time labels and the hour labels present the clock through the Start template; 3 of 6 inline copies remain (the Start list's own template, the End list and the readout, which add runs) |
 | P01-10 | `PastCastTimeframeDialog.xaml.cs:23-24` | C. DRY | `ChipWidth = 96` is "kept equal by hand" to the XAML resource `PastCastTimeframeDialogChipWidth`. | Read the resource once after InitializeComponent, and drop the constant. | 3 | XS | low | | fixed (batch 2) |
-| P01-11 | `PastCastTimeframeDialog.xaml.cs:48-51` | G. Logging | A dated debug trace ("Logged (2026-12-08)") calls static `Serilog.Log` from code-behind, not `ILogger<T>`. | DevJohn to say whether the calendar trace is still needed. If yes, log from Core with ILogger. If no, remove it. | 3 | XS | low | changes behaviour (a log line) | deferred: waiting for DevJohn's answer |
+| P01-11 | `PastCastTimeframeDialog.xaml.cs:48-51` | G. Logging | A dated debug trace ("Logged (2026-12-08)") calls static `Serilog.Log` from code-behind, not `ILogger<T>`. | DevJohn to say whether the calendar trace is still needed. If yes, log from Core with ILogger. If no, remove it. | 3 | XS | low | changes behaviour (a log line) | fixed (batch 5): DevJohn, not needed; the trace and the draft's DayClicked event removed |
 | P01-12 | `ClearSiteUsageDialog.xaml`, `ConfirmResetDialog.xaml`, `SweepReportDialog.xaml` | E. Names | `x:Name`s are not parent-first: `BodyText`, `AllSitesBox`, `SummaryText`, `ReportText`. The other dialogs follow the rule (`LeaveAnvilDialogName`...). | Rename to `ClearSiteUsageDialogBody`, `ClearSiteUsageDialogAllSites`, `ConfirmResetDialogBody`, `SweepReportDialogSummary`, `SweepReportDialogReport`. | 3 | XS | low | rename | fixed (batch 3) |
 | P01-13 | `Diagnostics/*.cs`, `Windowing/*.cs` | E. Placement | These declare `namespace Anvil`, while every other App folder in the slice uses `Anvil.<Folder>` (Converters, Layout, Services, Dialogs). | Change to `Anvil.Diagnostics` and `Anvil.Windowing`, and add the usings at the call sites. The compiler checks it. | 3 | S | low | rename | fixed (batch 3): 6 files moved, 13 call sites given the using |
 | P01-14 | `Windowing/WindowManager.cs:325` | J. Comments | "Important:Important:" is doubled, a slip from an earlier comment edit in this pass. | Fix the prefix. | 3 | XS | low | | fixed (batch 1); the same slip was in 16 more files repo-wide, 15 fixed, the fence one is P01-25 |
 | P01-15 | `Windowing/WindowManager.cs:66-73, 191-197, 264-271, 392-402` | D. Speculative generality | `WindowAnchor` has one value, and the three MONITOR MODE branches all run Single's rule. Both are documented as seams for Multi. | Keep them on purpose, and add a line to on-purpose.md. | 3 | XS | low | | on purpose (added to on-purpose.md) |
 | P01-16 | `CredentialStore.cs:23, 36, 49`, `LocationService.cs:61, 98`, `ColorUtil.cs:28`, `SweepReportDialog.xaml.cs:46` | G. Errors | Catch-alls that log nothing. A vault, geolocation or save failure leaves no trace. ColorUtil catches everything where only FormatException can happen. | Narrow ColorUtil to FormatException. Log at Warning in CredentialStore and LocationService: the exception type and the resource name only, never the password. That needs an `ILogger` in their constructors. | 3 | S | med | | fixed (batch 3): ColorUtil narrowed to FormatException; CredentialStore, LocationService, SweepReportDialog log the error type (never a password or a position) |
 | P01-17 | `Dialogs/OnlineMapDialog.xaml.cs:28-39` | F. Async | `async void OnUseClick` has try/finally but no catch. If `UseOnlineMapAsync` throws, the exception escapes an async void method and ends the app. Not yet checked whether it can throw. | Check BasemapSetupViewModel. If it can throw, catch and log in the handler and keep the dialog open. | 2 | XS | low | | fixed (batch 2): catch, CrashLog.Write, dialog stays open |
-| P01-18 | `Diagnostics/PartMeasureProbe.cs` + 7 call sites in Controls | D. Dead weight | Marked "DEV-ONLY ... Remove with the rest of the freeze-hunt timing" (2026-12-03). It still runs on every first layout of 7 controls. | DevJohn: is the pane-build hunt over? If yes, remove the probe and its calls. That crosses slices, but it is a small change. | 3 | S | low | | deferred: waiting for DevJohn's answer |
+| P01-18 | `Diagnostics/PartMeasureProbe.cs` + 7 call sites in Controls | D. Dead weight | Marked "DEV-ONLY ... Remove with the rest of the freeze-hunt timing" (2026-12-03). It still runs on every first layout of 7 controls. | DevJohn: is the pane-build hunt over? If yes, remove the probe and its calls. That crosses slices, but it is a small change. | 3 | S | low | | fixed (batch 5): DevJohn, the hunt is over; probe file and 8 call sites removed |
 | P01-19 | `Controls/Styles.xaml:27-30, 481-495, 510-511, 659-661, 698-702, 1293-1296` | J. Comments | History stories (deleted styles, the removed BarKeyMetrics, the gone side-car sizes, the deleted SectionHeading) instead of why the code is as it is. | Delete them, or keep one line where the history stops a mistake from coming back ("don't re-introduce the measuring"). | 3 | S | low | | fixed (batch 1) |
 | P01-20 | `Controls/Styles.xaml:22-25, 1322-1325, 1414-1417` | J. Comments | The NavRailTabStyle one-consumer exception is explained twice. `NavRailJoinedTabStyle`, also used only by TabStrip, isn't covered by it. | One explanation, in the header, naming both. | 3 | XS | low | | fixed (batch 1) |
 | P01-21 | `Controls/Styles.xaml:1326-1490` | C. DRY | NavRailTabStyle and NavRailJoinedTabStyle are near-identical templates. A template can't be partly inherited, and the comment keeps them side by side on purpose. | Keep them on purpose, and add a line to on-purpose.md. | 3 | XS | low | | on purpose (added to on-purpose.md) |
 | P01-22 | `MapFilesDialog.xaml.cs:43-45`, `PastCastTimeframeDialog.xaml.cs:106-108` | C. DRY | x:Bind helper one-liners (`Shown`, `Not`, `ShownWhen`, `HasText`) are re-spelled per dialog, and probably across Controls too. | Defer to a repo-wide look at a shared static x:Bind helper class (cross-slice). | 3 | M | low | | deferred (cross-slice: a shared x:Bind helper class, a pass of its own) |
 | P01-23 | `WindowManager.cs:107-109`, `Styles.xaml:1569`, `EqualCellsPanel.cs:9-11` | D. Tidy | A fully qualified `Microsoft.Extensions.Logging.ILogger` despite the using. A whitespace-only line. A comment wrapped mid-sentence. | Tidy. | 3 | XS | low | | fixed (batch 1) |
 | P01-24 | `Controls/Styles.xaml` bar-key chain, `MainWindow.xaml:48-52` | D. Dead code | Found while fixing P01-03: `BarChromeButtonStyle`, `BarIconButtonStyle`, `BarKeyToggleStyle` and `BarKeySide` have no users. Only comments name them, and the keys moved to the top menu bar on 2026-11-03. MainWindow's header says the chain still styles its keys and that BarKeySide "still pins" the bar's height. Neither is true. | DevJohn to say: delete the chain (about 140 lines) and fix MainWindow's comment, or keep it for a planned use. | 3 | S | low | | fixed (batch 4): DevJohn, "Yes, delete it" |
-| P01-25 | `Anvil.Core/Services/Radar/Level2RadarService.cs:1196` | J. Comments | The "Important:Important:" slip (P01-14) is also in this fence file. | Fix the prefix: a comment-only change. | 3 | XS | low | FENCE | deferred: needs the fence OK |
+| P01-25 | `Anvil.Core/Services/Radar/Level2RadarService.cs:1196` | J. Comments | The "Important:Important:" slip (P01-14) is also in this fence file. | Fix the prefix: a comment-only change. | 3 | XS | low | FENCE | fixed (batch 5): fence OK from DevJohn, "Thats fine fix it" |
 
 Outcome = fixed (batch n) | skipped (why) | deferred (to where) | on purpose (added to on-purpose.md).
 
@@ -155,6 +154,19 @@ Checked and clean (no finding):
   covers this; F5 is the check.
 - Still stale: docs (`ui-bottom-bar.md`, `ui-temporal.md`, `user-location-markers.md`, `text-scaling-audit.md`)
   and Anvil's CLAUDE.md still describe the chain. Left for DevJohn, outside the pass.
+### Batch 5 - DevJohn's answers (2026-12-10)
+- IDs: P01-11, P01-18, P01-25
+- Files:
+  - PastCastTimeframeDialog.xaml.cs, PastCastTimeframeDraft.cs (Core)
+  - Diagnostics/PartMeasureProbe.cs (deleted) and its 8 call sites in Controls (Primitives, TemporalPanes)
+  - Level2RadarService.cs (fence, comment only, approved)
+- What changed:
+  - The calendar-click log line is gone, and with it the draft's DayClicked event (its only listener).
+  - The probe's MeasureOverride overrides, `_measured` fields and two construction timings are gone; a
+    `using Anvil.Diagnostics;` left unused was dropped with them.
+  - The fence comment's doubled prefix is fixed.
+- Build: ok (0 errors, the same 3 test-project warnings). Tests: Anvil 1546/1546.
+- F5: not run since this batch. Low risk: logging and timing only, plus one comment.
 
 ## 7. Verification
 - Build (`dotnet build Anvil.slnx -c Debug`): 0 errors, 3 warnings, the same test-project ones as the baseline.
@@ -165,12 +177,10 @@ Checked and clean (no finding):
   - 1 was `SettingsServiceTests.Persists_AcrossInstances`, which touches nothing changed here and passed on its own
     re-run. It looks flaky under the full parallel run.
   - The re-run of all 12 affected tests passed.
+  - After batch 5: a full run passed 1546/1546.
 - NativeMaps.Tests: 433/440 passed, 7 skipped (unchanged).
-- F5: not yet run. Things to look at:
-  - The Timeframe window: the strip's two time labels and the hour labels should look exactly as before.
-  - Load in both modes.
-  - Settings, then Storage, then Use online map.
-  - Radar loading, for batch 0b.
+- F5 (DevJohn, 2026-12-10, after batch 4): the bottom bar looks fine; the Timeframe window's time labels look the
+  same; Use online map still works; radar still loads.
 
 ## 8. After numbers
 | Check | Before | After |
@@ -185,16 +195,20 @@ Checked and clean (no finding):
 | TODO | 4 | 4 (the MONITOR MODE seams, on purpose) |
 
 ## 9. Left over
-- P01-11: is the calendar-click trace still needed? (DevJohn)
-- P01-18: is the pane-build hunt over, so PartMeasureProbe can go? (DevJohn)
-- P01-25: fix the doubled prefix in the fence file Level2RadarService.cs? (needs the fence OK)
 - P01-22: a shared x:Bind helper class across Controls and Dialogs, in a cross-slice pass.
 - P01-06 in other slices: the stale WebView wording in Core (`RadarRampInfo`, `RadarOption`, and `RadarViewModel`,
   a fence file) and in Controls (`ProductColorRamp`, `MapControlsStripNetworkPicker`, `AtlasWindow`).
 - `SettingsServiceTests.Persists_AcrossInstances` is flaky under the full run, probably a shared settings file. Worth
   its own look.
+- Docs that still describe the deleted bar-key chain: `ui-bottom-bar.md`, `ui-temporal.md`,
+  `user-location-markers.md`, `text-scaling-audit.md`, and Anvil's CLAUDE.md.
+- PartMeasureProbe's note said to remove it "with the rest of the freeze-hunt timing". The pane-level
+  "pane.build" and "section.measure" logs were not looked at here; they belong to the slices that hold them.
 
 ## 10. Lessons for the procedure
+- Keep two lists apart in every report to DevJohn: what is still part of THIS pass (open findings, waiting
+  answers) and what was found on the way that is NOT (a parking list for later passes). Mixing them made it hard to
+  tell whether the pass was still on track.
 - The diagram scan missed two kinds:
   - a timeline drawn with dashes between words
   - column-aligned tables
