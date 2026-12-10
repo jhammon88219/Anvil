@@ -114,6 +114,11 @@ namespace Anvil
 				return;
 			}
 
+			if (Anvil.Controls.TemporalPanes.TemporalPaneCursorTrace.HoldRegionWrites) // cursor hunt (temporary)
+			{
+				Anvil.Controls.TemporalPanes.TemporalPaneCursorTrace.Note("caption write HELD", $"{bands.Length} bands"); // cursor hunt (temporary)
+				return;
+			}
 			Anvil.Controls.TemporalPanes.TemporalPaneCursorTrace.Note("caption write", $"{bands.Length} bands"); // cursor hunt (temporary)
 			if (bands.Length == 0)
 			{
@@ -209,6 +214,11 @@ namespace Anvil
 				return;
 			}
 
+			if (Anvil.Controls.TemporalPanes.TemporalPaneCursorTrace.HoldRegionWrites) // cursor hunt (temporary)
+			{
+				Anvil.Controls.TemporalPanes.TemporalPaneCursorTrace.Note("passthrough write HELD", $"{next.Length} rects"); // cursor hunt (temporary)
+				return; // _notchRegions left stale on purpose, so the first layout after the drag writes the real rects
+			}
 			_notchRegions = next;
 			Anvil.Controls.TemporalPanes.TemporalPaneCursorTrace.Note("passthrough write", $"{next.Length} rects"); // cursor hunt (temporary)
 			var source = InputNonClientPointerSource.GetForWindowId(AppWindow.Id);

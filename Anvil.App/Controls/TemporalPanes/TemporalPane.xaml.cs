@@ -233,6 +233,7 @@ namespace Anvil.Controls.TemporalPanes
 			// 2026-12-10). The layer rows' drag, which keeps its cursor, sets it on the control AROUND its grip - so the
 			// pane carries it for the whole drag (cleared in EndDrag).
 			ProtectedCursor = Microsoft.UI.Input.InputSystemCursor.Create(Microsoft.UI.Input.InputSystemCursorShape.SizeWestEast);
+			TemporalPaneCursorTrace.Note("cursor set", "pane SizeWestEast (press)"); // cursor hunt (temporary)
 			RaiseShield();
 			e.Handled = true;
 		}
@@ -322,6 +323,7 @@ namespace Anvil.Controls.TemporalPanes
 		{
 			TemporalPaneCursorTrace.Stop("released"); // cursor hunt (temporary)
 			ProtectedCursor = null;
+			TemporalPaneCursorTrace.Note("cursor set", "pane none (end)"); // cursor hunt (temporary)
 			_drag = DragKind.None;
 			_drop = DropAction.None;
 			GoToResizeState("Idle");

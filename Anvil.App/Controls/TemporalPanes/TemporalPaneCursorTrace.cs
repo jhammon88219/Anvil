@@ -29,6 +29,11 @@ namespace Anvil.Controls.TemporalPanes
 	/// <item>UNDER THE POINTER: on the frame after each cursor change (and at the press), the XAML elements under the
 	/// pointer, top first, with each one's own cursor if it set one - to see whether the arrow lines up with an element
 	/// that has no cursor of its own. Also, once per run, the DLL that owns the DcppUserAdapterWindowClass window.</item>
+	/// <item>CURSOR SETS: every cursor our own code sets (pane, layer row - one-line notes at each set), plus the cursor
+	/// of the dragged control and every ancestor (the map view among them), read on each frame and after each message,
+	/// logged when it changes - so a set from code that cannot call this trace (NativeMaps' MapView) still shows.</item>
+	/// <item>POINTER EVENTS: every XAML pointer event that reaches the window's root during the run (entered, exited,
+	/// moved, pressed, released, capture lost, canceled), handled ones included, with the element it started on.</item>
 	/// </list>
 	/// <para>WHY (2026-12-10): the pane-edge resize cursor fell back to the arrow while the edge was held. Guessed fixes
 	/// (a full-window drag cover, no tooltip mid-drag, the cursor on the pane too) changed nothing. The layer rows' drag
@@ -42,7 +47,10 @@ namespace Anvil.Controls.TemporalPanes
 	/// message 0x0060 sent to a hidden DcppUserAdapterWindowClass window on the UI thread (WinUI's input layer); the
 	/// thread cursor 0x10007 is WAIT and never changes. The layer rows flip too, just less (0-3 per drag); the pane
 	/// edge flipped 82 times in one 10 s drag but only 1-2 times in two other 4 s drags. The UNDER THE POINTER part was
-	/// added to learn why WinUI answers ARROW.</para>
+	/// added to learn why WinUI answers ARROW. It showed the arrow over the SAME elements as the two-way cursor (grip,
+	/// shield and pane all carrying SizeWestEast) - so the elements are right and WinUI still picks the arrow; the Dcpp
+	/// window is CoreMessagingXP.dll (WinUI's dispatcher, Windows App Runtime 2.7). CURSOR SETS and POINTER EVENTS were
+	/// added to match each flip to what happened just before it.</para>
 	/// </summary>
 	internal static class TemporalPaneCursorTrace
 	{
@@ -108,6 +116,10 @@ namespace Anvil.Controls.TemporalPanes
 		private static (int X, int Y, string Cursor, string Where)? _pendingHitTest;
 		private static bool _loggedDcppOwner;
 
+		// The dragged control and its ancestors, with the cursor each had when last read.
+		private static readonly List<(UIElement Element, string Cursor)> Watched = new();
+		private static UIElement? _eventsRoot;
+
 		private const int WhGetMessage = 3, WhCallWndProc = 4, WhCallWndProcRet = 12;
 
 		// The standard Windows cursors, so a handle in the log reads as a name.
@@ -146,6 +158,13 @@ namespace Anvil.Controls.TemporalPanes
 
 		public static bool IsOn => _on;
 
+		/// <summary>
+		/// ISOLATION TEST (2026-12-10): true from press to release; MainWindow.Caption then skips its caption and
+		/// passthrough region writes, to learn whether those writes take part in the arrow. Regions catch up on the first
+		/// layout after release.
+		/// </summary>
+		public static bool HoldRegionWrites { get; private set; }
+
 		private static double Ms => Stopwatch.GetElapsedTime(_start).TotalMilliseconds;
 
 		public static void Start(string what, UIElement? from = null)
@@ -162,15 +181,88 @@ namespace Anvil.Controls.TemporalPanes
 			_last = IntPtr.Zero;
 			_lastThreadCursor = IntPtr.Zero;
 			_lastWindows = "";
-			Note("press", $"{what}, ui thread {GetCurrentThreadId()}");
+			HoldRegionWrites = true;
+			Note("press", $"{what}, ui thread {GetCurrentThreadId()}, region writes held");
 			ListWindows();
 			HookThread();
+			WatchAncestors(from);
+			HookPointerEvents();
 			CheckCursor("press");
+		}
+
+		// ----- CURSOR SETS -----
+
+		private static string OwnCursor(UIElement element)
+		{
+			try
+			{
+				var own = ProtectedCursorProperty?.GetValue(element);
+				return own is InputSystemCursor system ? system.CursorShape.ToString() : own is null ? "none" : own.GetType().Name;
+			}
+			catch (Exception ex)
+			{
+				return $"? {ex.GetType().Name}";
+			}
+		}
+
+		private static string ElementName(UIElement element)
+		{
+			var name = (element as FrameworkElement)?.Name;
+			return element.GetType().Name + (string.IsNullOrEmpty(name) ? "" : $"#{name}");
+		}
+
+		private static void WatchAncestors(UIElement? from)
+		{
+			Watched.Clear();
+			for (var node = from as DependencyObject; node is not null; node = VisualTreeHelper.GetParent(node))
+			{
+				if (node is UIElement element) { Watched.Add((element, OwnCursor(element))); }
+			}
+			Note("watching", string.Join(" < ", Watched.Select(w => $"{ElementName(w.Element)} [{w.Cursor}]")));
+		}
+
+		private static void CheckWatched(string where)
+		{
+			for (int i = 0; i < Watched.Count; i++)
+			{
+				var (element, was) = Watched[i];
+				var now = OwnCursor(element);
+				if (now != was)
+				{
+					Note("cursor set seen", $"{ElementName(element)} {was} -> {now}, seen at {where}");
+					Watched[i] = (element, now);
+				}
+			}
+		}
+
+		// ----- POINTER EVENTS -----
+
+		private static void HookPointerEvents()
+		{
+			if (_root is null || _root == _eventsRoot) { return; }
+			_eventsRoot = _root;
+			void Add(RoutedEvent routed, string name) =>
+				_root.AddHandler(routed, new Microsoft.UI.Xaml.Input.PointerEventHandler((_, e) => OnPointerEvent(name, e)), true);
+			Add(UIElement.PointerEnteredEvent, "entered");
+			Add(UIElement.PointerExitedEvent, "exited");
+			Add(UIElement.PointerMovedEvent, "moved");
+			Add(UIElement.PointerPressedEvent, "pressed");
+			Add(UIElement.PointerReleasedEvent, "released");
+			Add(UIElement.PointerCaptureLostEvent, "capture lost");
+			Add(UIElement.PointerCanceledEvent, "canceled");
+		}
+
+		private static void OnPointerEvent(string name, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
+		{
+			if (!_on) { return; }
+			var source = e.OriginalSource is UIElement element ? ElementName(element) : e.OriginalSource?.GetType().Name ?? "none";
+			Note("pointer", $"{name} on {source}{(e.Handled ? " (handled)" : "")}");
 		}
 
 		/// <summary>The drag ended; keep watching the cursor a short while after.</summary>
 		public static void Stop(string why)
 		{
+			HoldRegionWrites = false;
 			if (!_on) { return; }
 			Note("end", why);
 			_tailUntil = Stopwatch.GetTimestamp() + Stopwatch.Frequency; // one more second
@@ -208,6 +300,7 @@ namespace Anvil.Controls.TemporalPanes
 				// The XAML hit test runs on the next frame, not here: here may be inside WinUI's own input handling.
 				_pendingHitTest = (info.X, info.Y, CursorName(info.Cursor), where);
 			}
+			CheckWatched(where);
 			var thread = GetCursor();
 			if (thread != _lastThreadCursor)
 			{
