@@ -6,9 +6,16 @@ using Microsoft.UI.Xaml.Media;
 namespace Anvil.Controls.TemporalPanes
 {
 	/// <summary>
-	/// TEMPORARY (cursor hunt, 2026-12-10): records what the SYSTEM cursor really is on every frame of a pane-edge drag,
-	/// next to the drag's own steps and every write of the window's non-client input regions, as "ui cursor.trace" lines
-	/// in the diagnostics log. One drag shows what happens just before the arrow comes back. Remove once the cause is found.
+	/// CURSOR TRACE (kept for history; hooked only while a hunt runs - grep "cursor hunt (temporary)" for the call sites).
+	/// Records, as "ui cursor.trace" lines in the diagnostics log: the cursor Windows really shows on every frame of a
+	/// pane-edge drag (and 1 s after), whether the pointer moved, each drag step, a lost capture, every write of the
+	/// window's caption / passthrough input regions, and which window holds the pointer and which is under it.
+	/// <para>WHY (2026-12-10): the pane-edge resize cursor fell back to the arrow while the edge was held. Guessed fixes
+	/// (a full-window drag cover, no tooltip mid-drag, the cursor on the pane too) changed nothing.</para>
+	/// <para>FOUND so far: the arrow shows ~5 ms after the press, before any region write; the two-way cursor comes back
+	/// only for a moment right after each region write (Windows re-asks for the cursor). No Win32 window holds capture
+	/// during the drag (XAML capture only), and the window under the pointer is always Anvil's own content bridge - so
+	/// the arrow comes from inside Anvil's window. Open: which message / part answers with the arrow.</para>
 	/// </summary>
 	internal static class TemporalPaneCursorTrace
 	{
