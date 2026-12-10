@@ -159,11 +159,12 @@ namespace Anvil.Controls.TemporalPanes
 		public static bool IsOn => _on;
 
 		/// <summary>
-		/// ISOLATION TEST (2026-12-10): true from press to release; MainWindow.Caption then skips its caption and
-		/// passthrough region writes, to learn whether those writes take part in the arrow. Regions catch up on the first
-		/// layout after release.
+		/// ISOLATION TEST 2 (2026-12-10): when true, a pane edge press does NOT capture the pointer - the drag cover
+		/// alone feeds the drag - to learn whether pointer capture causes the arrow flips left after the region-write
+		/// hold. (Test 1, holding the caption and passthrough region writes during a drag, cut the flips from ~80 in a
+		/// 10 s drag to a handful; that hold became real code in MainWindow.Caption.)
 		/// </summary>
-		public static bool HoldRegionWrites { get; private set; }
+		public static readonly bool SkipCapture = true;
 
 		private static double Ms => Stopwatch.GetElapsedTime(_start).TotalMilliseconds;
 
@@ -181,8 +182,7 @@ namespace Anvil.Controls.TemporalPanes
 			_last = IntPtr.Zero;
 			_lastThreadCursor = IntPtr.Zero;
 			_lastWindows = "";
-			HoldRegionWrites = true;
-			Note("press", $"{what}, ui thread {GetCurrentThreadId()}, region writes held");
+			Note("press", $"{what}, ui thread {GetCurrentThreadId()}, skip capture {SkipCapture}");
 			ListWindows();
 			HookThread();
 			WatchAncestors(from);
@@ -262,7 +262,6 @@ namespace Anvil.Controls.TemporalPanes
 		/// <summary>The drag ended; keep watching the cursor a short while after.</summary>
 		public static void Stop(string why)
 		{
-			HoldRegionWrites = false;
 			if (!_on) { return; }
 			Note("end", why);
 			_tailUntil = Stopwatch.GetTimestamp() + Stopwatch.Frequency; // one more second

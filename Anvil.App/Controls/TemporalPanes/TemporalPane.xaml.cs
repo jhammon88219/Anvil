@@ -196,6 +196,12 @@ namespace Anvil.Controls.TemporalPanes
 
 		private DragKind _drag;
 		private DropAction _drop;
+
+		/// <summary>
+		/// The edge is held (resizing, or dragging a minimized pane open). MainWindow holds back its title-bar
+		/// click-through region writes meanwhile: each write made WinUI re-pick the cursor, often as the arrow.
+		/// </summary>
+		public bool IsEdgeHeld => _drag != DragKind.None;
 		private double _widthAtPress;  // the full width when the drag began: a pane minimized by dragging reopens at it
 		private double _grabOffset;    // the pane's width minus the pointer's distance from the window edge, at the press
 		private double _openWidth;     // what a ReleaseToOpen drop opens the pane to
@@ -223,7 +229,8 @@ namespace Anvil.Controls.TemporalPanes
 		private void OnGripPressed(object sender, PointerRoutedEventArgs e)
 		{
 			if (ViewModel is null || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) { return; }
-			if (sender is not UIElement grip || !grip.CapturePointer(e.Pointer)) { return; }
+			if (sender is not UIElement grip) { return; }
+			if (!TemporalPaneCursorTrace.SkipCapture && !grip.CapturePointer(e.Pointer)) { return; } // cursor hunt (temporary): capture switch
 			_drag = IsMinimized ? DragKind.Open : DragKind.Resize;
 			_drop = DropAction.None;
 			_widthAtPress = FullWidth;
