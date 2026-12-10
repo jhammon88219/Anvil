@@ -90,6 +90,9 @@
                 <VisualState x:Name="Dragging">
                     <VisualState.Setters>
                         <Setter Target="TemporalPaneResizeShield.Visibility" Value="Visible"/>
+                        <!-- No tooltip mid-drag: the edge moves under the pointer, re-entering restarts the tooltip's timer,
+                             and when the drag pauses the tooltip opens by the pointer with its own ARROW cursor. -->
+                        <Setter Target="TemporalPaneResizeGripToolTip.IsEnabled" Value="False"/>
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
@@ -163,10 +166,12 @@
         <tp:TemporalPaneResizeGrip x:Name="TemporalPaneResizeGrip" Width="8" Background="Transparent"
                                    HorizontalAlignment="{x:Bind GripAlignment(IsFore)}" Margin="{x:Bind GripMargin(IsFore)}"
                                    AutomationProperties.Name="Pane edge"
-                                   ToolTipService.ToolTip="{x:Bind GripToolTip(IsMinimized), Mode=OneWay}"
                                    PointerEntered="OnGripEntered" PointerExited="OnGripExited"
                                    PointerPressed="OnGripPressed" PointerMoved="OnGripMoved"
                                    PointerReleased="OnGripReleased" PointerCaptureLost="OnGripCaptureLost">
+            <ToolTipService.ToolTip>
+                <ToolTip x:Name="TemporalPaneResizeGripToolTip" Content="{x:Bind GripToolTip(IsMinimized), Mode=OneWay}"/>
+            </ToolTipService.ToolTip>
             <!-- The handle: always drawn, halfway down the edge, so the edge reads as something to grab at rest. -->
             <Rectangle x:Name="TemporalPaneResizeGripHandle" Width="4" Height="40" RadiusX="2" RadiusY="2"
                        HorizontalAlignment="Center" VerticalAlignment="Center"

@@ -191,8 +191,6 @@ namespace Anvil.Controls.Primitives
 			bool across = Direction is EdgeHatchDirection.Up or EdgeHatchDirection.Down;
 			double length = across ? w : h, depth = across ? h : w;
 
-			var started = System.Diagnostics.Stopwatch.GetTimestamp(); // drag smoothness hunt (2026-12-10, temporary)
-			int added = 0;
 			var segments = EdgeMitre.Clip(
 				Dots ? EdgeHatchGeometry.BuildDots(length, depth, Spacing, Thin) : EdgeHatchGeometry.Build(length, depth, Spacing, Thin),
 				length, MitreStart, MitreEnd);
@@ -226,14 +224,10 @@ namespace Anvil.Controls.Primitives
 				figure.Segments.Add(new LineSegment { Point = new Point(s.X2, depth - s.Y2) });
 				_geometry.Figures.Add(figure);
 				_figureEndX.Add(endX);
-				added++;
 			}
 			_builtKey = key;
 			_builtLength = length;
 			if (!ReferenceEquals(EdgeHatchPath.Data, _geometry)) { EdgeHatchPath.Data = _geometry; }
-			Anvil.Services.RadarDiagnostics.Log("ui", "hatch.rebuild", ("dir", Direction.ToString()),
-				("ms", Math.Round(System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds, 2)),
-				("added", added), ("figures", _figureEndX.Count));
 			EdgeHatchPath.RenderTransform = Direction switch
 			{
 				// Up (x, y) -> Right: (depth - y, x) - the bottom edge becomes the left edge.

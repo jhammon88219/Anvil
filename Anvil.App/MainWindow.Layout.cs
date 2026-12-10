@@ -188,18 +188,9 @@ namespace Anvil
 		private void OnTemporalPaneSizeChanged(object sender, SizeChangedEventArgs e)
 		{
 			if (e.PreviousSize.Width == e.NewSize.Width) { return; }
-			// Drag smoothness hunt (2026-12-10, temporary): each docking step's cost while a pane's edge is dragged.
-			var t0 = System.Diagnostics.Stopwatch.GetTimestamp();
 			LayoutRadarStrip();
-			var t1 = System.Diagnostics.Stopwatch.GetTimestamp();
 			PlacePaneHeaders();
-			var t2 = System.Diagnostics.Stopwatch.GetTimestamp();
 			UpdateNotchInputRegions();
-			var t3 = System.Diagnostics.Stopwatch.GetTimestamp();
-			Anvil.Services.RadarDiagnostics.Log("ui", "pane.dock",
-				("stripMs", Math.Round(System.Diagnostics.Stopwatch.GetElapsedTime(t0, t1).TotalMilliseconds, 2)),
-				("headersMs", Math.Round(System.Diagnostics.Stopwatch.GetElapsedTime(t1, t2).TotalMilliseconds, 2)),
-				("inputRegionsMs", Math.Round(System.Diagnostics.Stopwatch.GetElapsedTime(t2, t3).TotalMilliseconds, 2)));
 		}
 
 		// The temporal panes (and the map-tools tab in their layer) run from the TOP BAR's foot to the window bottom.
