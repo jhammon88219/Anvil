@@ -39,25 +39,13 @@
      Important: THE PANE WATERMARK IS GONE TOO (the big ghosted "Ref" in a pane's corner). The notch says the same
      thing better, a few pixels away. See the PANE NOTCHES block below.
 
-     Important: the bar has NO keys of its own now (2026-11-03): the console only. Square keys elsewhere still follow
-     Controls/Styles.xaml, section 2.
+     Important: the bar has NO keys of its own (since 2026-11-03): the console only. Its CENTER is RadarControls
+     (the global time module), held on the bar's midpoint by a [*, Auto, *] grid; both sides are blank (the
+     temporal keys, Atlas and Settings are on the top menu bar). The bar's height comes from its content.
 
-     The bar's CENTER is RadarControls (the global time module), held on the bar's midpoint by a [*, Auto, *] grid;
-     both sides are BLANK since 2026-11-03 (temporal keys, Atlas, Settings moved to the top menu bar).
-
-     Important: THE KEYS IN THIS CLUSTER take their LOOK from ONE style chain in Controls/Styles.xaml
-     (BarChromeButtonStyle, then BarKeyToggleStyle for the ones that latch / BarIconButtonStyle for the one
-     that acts): hairline at rest, accent BORDER + raised face when ON, and the SAME SQUARE, set by that
-     chain from the shared BarKeySide: ONE home for the look. (The bar itself holds no keys now; BarKeySide
-     still pins its height.)
-     Important: SIZES ARE DECLARED, NOT MEASURED. They used to be: each cluster measured the height its row was
-     given and mirrored it onto Width, because the per-pane product chips lived in the bar and changed its
-     height. The chips moved to the pane notches and the whole apparatus (a Layout/BarKeyMetrics class, two
-     SizeChanged handlers, a name-font probe) was deleted; read the history note in Styles.xaml section 2
-     before reviving any of it. Nothing here should set a size, corner radius or font per instance unless
-     that key is the ONLY consumer of it (the pane key's wide mark, in this file's own Resources); per-instance
-     attributes are what put ~40 duplicated values in this file before.
-     The transport buttons in RadarControls are the one cluster still on the old stock look.
+     Important: SIZES ARE DECLARED, NOT MEASURED. No code measures a row and mirrors it onto a Width. Nothing here
+     should set a size, corner radius or font per instance unless that element is the ONLY consumer of it;
+     per-instance attributes are what put about 40 duplicated values in this file before.
 
      Important: THE TOP BAR IS BACK (the user's call, 2026-11-01), as a MENU bar this time (View menu, the window's
      caption drag run, the caption keys), with its own centred "Menu" tab to hide it, so the stripe of map it covers is

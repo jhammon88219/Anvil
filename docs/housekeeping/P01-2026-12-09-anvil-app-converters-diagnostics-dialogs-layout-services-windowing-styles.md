@@ -2,9 +2,9 @@
 
 ## 1. Summary
 Date(s): 2026-12-09, procedure version: 2026-12-09
-Status: fixes done and verified by build and tests; F5 not yet run. Four items are waiting for DevJohn: P01-11, P01-18,
-P01-24, P01-25.
-- 25 findings: 17 fixed, 3 on purpose, 4 waiting for an answer, 1 deferred.
+Status: fixes done and verified by build and tests; F5 not yet run. Three items are waiting for DevJohn: P01-11, P01-18,
+P01-25.
+- 25 findings: 18 fixed, 3 on purpose, 3 waiting for an answer, 1 deferred.
 - P01-22 is deferred to a cross-slice pass.
 - The one behaviour change: failures that used to vanish are now logged (P01-16, P01-17).
 - P01-17 also stops a possible crash: if switching to the online map throws, the dialog now stays open instead of
@@ -73,7 +73,7 @@ P01-24, P01-25.
 | P01-21 | `Controls/Styles.xaml:1326-1490` | C. DRY | NavRailTabStyle and NavRailJoinedTabStyle are near-identical templates. A template can't be partly inherited, and the comment keeps them side by side on purpose. | Keep them on purpose, and add a line to on-purpose.md. | 3 | XS | low | | on purpose (added to on-purpose.md) |
 | P01-22 | `MapFilesDialog.xaml.cs:43-45`, `PastCastTimeframeDialog.xaml.cs:106-108` | C. DRY | x:Bind helper one-liners (`Shown`, `Not`, `ShownWhen`, `HasText`) are re-spelled per dialog, and probably across Controls too. | Defer to a repo-wide look at a shared static x:Bind helper class (cross-slice). | 3 | M | low | | deferred (cross-slice: a shared x:Bind helper class, a pass of its own) |
 | P01-23 | `WindowManager.cs:107-109`, `Styles.xaml:1569`, `EqualCellsPanel.cs:9-11` | D. Tidy | A fully qualified `Microsoft.Extensions.Logging.ILogger` despite the using. A whitespace-only line. A comment wrapped mid-sentence. | Tidy. | 3 | XS | low | | fixed (batch 1) |
-| P01-24 | `Controls/Styles.xaml` bar-key chain, `MainWindow.xaml:48-52` | D. Dead code | Found while fixing P01-03: `BarChromeButtonStyle`, `BarIconButtonStyle`, `BarKeyToggleStyle` and `BarKeySide` have no users. Only comments name them, and the keys moved to the top menu bar on 2026-11-03. MainWindow's header says the chain still styles its keys and that BarKeySide "still pins" the bar's height. Neither is true. | DevJohn to say: delete the chain (about 140 lines) and fix MainWindow's comment, or keep it for a planned use. | 3 | S | low | | deferred: waiting for DevJohn's answer |
+| P01-24 | `Controls/Styles.xaml` bar-key chain, `MainWindow.xaml:48-52` | D. Dead code | Found while fixing P01-03: `BarChromeButtonStyle`, `BarIconButtonStyle`, `BarKeyToggleStyle` and `BarKeySide` have no users. Only comments name them, and the keys moved to the top menu bar on 2026-11-03. MainWindow's header says the chain still styles its keys and that BarKeySide "still pins" the bar's height. Neither is true. | DevJohn to say: delete the chain (about 140 lines) and fix MainWindow's comment, or keep it for a planned use. | 3 | S | low | | fixed (batch 4): DevJohn, "Yes, delete it" |
 | P01-25 | `Anvil.Core/Services/Radar/Level2RadarService.cs:1196` | J. Comments | The "Important:Important:" slip (P01-14) is also in this fence file. | Fix the prefix: a comment-only change. | 3 | XS | low | FENCE | deferred: needs the fence OK |
 
 Outcome = fixed (batch n) | skipped (why) | deferred (to where) | on purpose (added to on-purpose.md).
@@ -143,6 +143,18 @@ Checked and clean (no finding):
   - The x:Name renames.
   - The `Anvil.Diagnostics` and `Anvil.Windowing` namespaces.
   - An `ILogger<T>` in the two services (resolved by DI, no registration change). They log the error type only.
+### Batch 4 - the unused bar-key chain (DevJohn: "Yes, delete it")
+- IDs: P01-24
+- Files: Styles.xaml, MainWindow.xaml (comment only)
+- What changed:
+  - Deleted `BarChromeButtonStyle`, `BarIconButtonStyle`, `BarKeyToggleStyle` and `BarKeySide`, with their
+    comments. Styles.xaml now has two sections (brushes, styles); the header says so.
+  - The NavRail and transport comments no longer point at the chain.
+  - MainWindow's header no longer says the chain styles its keys or pins the bar's height.
+- Build: ok (0 errors, the same 3 test-project warnings). No XAML or code referred to the keys, so no test
+  covers this; F5 is the check.
+- Still stale: docs (`ui-bottom-bar.md`, `ui-temporal.md`, `user-location-markers.md`, `text-scaling-audit.md`)
+  and Anvil's CLAUDE.md still describe the chain. Left for DevJohn, outside the pass.
 
 ## 7. Verification
 - Build (`dotnet build Anvil.slnx -c Debug`): 0 errors, 3 warnings, the same test-project ones as the baseline.
@@ -164,10 +176,10 @@ Checked and clean (no finding):
 | Check | Before | After |
 | --- | --- | --- |
 | Build warnings in slice | 0 | 0 |
-| Styles.xaml lines | 1,587 | 1,439 |
+| Styles.xaml lines | 1,587 | 1,290 |
 | Catch-alls / silent ones | 11 / 9 | 11 / 4 (CrashLog, LaunchTiming, UiThreadProbe x2: all deliberate, commented) |
 | Diagrams and column tables in comments | 1 + 8 | 0 |
-| Dead code | 7 | 0 found by the sweep, plus the bar-key chain found later (P01-24, waiting) |
+| Dead code | 7 | 0, plus the bar-key chain found later (P01-24, deleted) |
 | x:Bind helpers per dialog | 4 | 4 (P01-22 deferred) |
 | Colour literals | 105 | 97 (the rest are on purpose) |
 | TODO | 4 | 4 (the MONITOR MODE seams, on purpose) |
@@ -175,7 +187,6 @@ Checked and clean (no finding):
 ## 9. Left over
 - P01-11: is the calendar-click trace still needed? (DevJohn)
 - P01-18: is the pane-build hunt over, so PartMeasureProbe can go? (DevJohn)
-- P01-24: delete the unused bar-key style chain? (DevJohn)
 - P01-25: fix the doubled prefix in the fence file Level2RadarService.cs? (needs the fence OK)
 - P01-22: a shared x:Bind helper class across Controls and Dialogs, in a cross-slice pass.
 - P01-06 in other slices: the stale WebView wording in Core (`RadarRampInfo`, `RadarOption`, and `RadarViewModel`,

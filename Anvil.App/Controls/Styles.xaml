@@ -3,13 +3,12 @@
      Styles.xaml - the app-wide shared resource dictionary. Merged in App.xaml, so anything in any
      control or window can reference these by key.
 
-     ORGANIZATION - three sections, in this order, and please keep it that way:
+     ORGANIZATION - two sections, in this order, and please keep it that way:
      - 1. Theme brushes: the ThemeDictionaries block, colors that must follow Win11 light/dark. It
        MUST come first, because the styles below resolve these keys.
-     - 2. Sizes: the handful of numbers several controls have to agree on. They MUST precede the
-       styles, because StaticResource resolves at parse time, in document order, and cannot look forward.
-     - 3. Styles: reusable Styles, grouped by the control they target. A BASE style must appear ABOVE
-       anything BasedOn it, for the same parse-order reason.
+     - 2. Styles: reusable Styles, grouped by the control they target, each with the shared sizes it
+       uses just above it. A size or BASE style must appear ABOVE anything that uses it, because
+       StaticResource and BasedOn resolve at parse time, in document order, and cannot look forward.
 
      WHAT BELONGS HERE: a brush or style used by MORE THAN ONE control, or one that must not drift
      between controls (the overlay surfaces are the case in point - the bar and every floating window
@@ -17,14 +16,11 @@
      control's own Resources instead; this file is not a dumping ground.
 
      ...with one STANDING EXCEPTION, by decision: the two nav-rail tab styles, NavRailTabStyle and
-     NavRailJoinedTabStyle (one consumer, TabStrip). They are here because the tab look is hand-tuned
-     often and needs to sit beside the bar-key chain it is deliberately unlike, so the two stay in one
-     voice. That is the bar for an exception - "I will be editing this next to that" - not merely "it
-     might get a second consumer one day".
+     NavRailJoinedTabStyle (one consumer, TabStrip). The bar for an exception is "I will be editing
+     this next to that" - not merely "it might get a second consumer one day".
 
      A ControlTemplate for a single consumer does not belong here: it goes in that control (a
-     UserControl, if need be). A ControlTemplate here needs to earn its place - see the note on
-     BarChromeButtonStyle, which does.
+     UserControl, if need be). A ControlTemplate here needs to earn its place.
      ============================================================================================ -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -469,161 +465,12 @@
         </Setter>
     </Style>
 
-    <!-- ============================== 2. SIZES ==============================
-         How big a bar key is: one number, here because every key in the bar style chain below shares it.
-         Anything used by ONE key belongs to that key, not here.
-
-         Important: the keys DECLARE their size and the bar's Auto row sizes to them. No code measures a row
-         and mirrors it onto a key's Width. Don't re-introduce the measuring. -->
-
-    <!-- The square every bar key is built on. THE knob: change this and every key follows. -->
-    <x:Double x:Key="BarKeySide">72</x:Double>
-
-    <!-- ============================== 3. STYLES ============================== -->
-
-    <!-- ButtonBase: the shared bar-chrome look.
-
-         BarChromeButtonStyle - ONE definition of what an interactive key in the bottom bar looks
-         like, in every state. It carries the TEMPLATE and nothing that has a size.
-         States: OFF = hairline border; HOVER = hover fill, hairline; ON (checked) = elevated surface, ACCENT border;
-         ON + HOVER = a step brighter, ACCENT border.
-
-         Important: ON is carried by the BORDER, not by flooding the face with the accent color. The default
-         ToggleButton does the latter: checked = an accent-filled block. A row of those at this size is
-         a wall of accent in the bar, it fights the map behind it, and it leaves the glyph and label
-         sitting on a saturated ground. Here the border takes the accent and the face only steps up one
-         surface level, so "which of these is on" still reads at a glance without the bar shouting.
-
-         Important: IT TARGETS ButtonBase, AND IT IS A BASE ONLY; never applied directly. Two roles derive from
-         it, and they differ only by CONTROL TYPE, not by look: BarKeyToggleStyle for the seven latching
-         keys and BarIconButtonStyle for the one that acts. Both are empty derivations, which is the
-         point: every key in the bar is the same square holding a mark over a name.
-
-         Important: THE SQUARE IS SET HERE. Every bar key is BarKeySide on both sides, applied by the two
-         Setters below, and the bar's Auto content row sizes to the keys (section 2).
-         Important: a key that needs a different WIDTH overrides it locally (the pane key, whose mark is a wide
-         picture of the map band). Nothing should override the HEIGHT: one row of keys, one height.
-
-         WHY A ControlTemplate (this file's default is: don't). The checked look is applied by the
-         default template's own visual states, so a Style full of Setters cannot reach it: a Setter
-         loses to a VisualState every time. The alternatives were overriding the ToggleButton* theme
-         brushes app-wide, which would repaint every other toggle in the app, or repeating this look per
-         control. A minimal template shared by every bar key is the contained option, and it is the same
-         move OverlayBarTabStyle makes for the pull-tab.
-
-         Important: the border lives on its OWN backdrop Border, a SIBLING of the content rather than its
-         parent. That is what lets the checked state thicken the stroke 1px to 2px without nudging the
-         content half a pixel as it lights up. Same trick as ProductComboBox.
-
-         The Checked* states never fire on a plain Button (nothing calls GoToState for them), so this
-         template is safe for both Button and ToggleButton consumers. -->
-    <Style x:Key="BarChromeButtonStyle" TargetType="primitives:ButtonBase">
-        <Setter Property="MinWidth" Value="0"/>
-        <Setter Property="MinHeight" Value="0"/>
-        <Setter Property="Padding" Value="0"/>
-        <Setter Property="CornerRadius" Value="8"/>
-        <Setter Property="Width" Value="{StaticResource BarKeySide}"/>
-        <Setter Property="Height" Value="{StaticResource BarKeySide}"/>
-        <Setter Property="VerticalAlignment" Value="Center"/>
-        <Setter Property="HorizontalContentAlignment" Value="Center"/>
-        <Setter Property="VerticalContentAlignment" Value="Center"/>
-        <Setter Property="UseSystemFocusVisuals" Value="True"/>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="primitives:ButtonBase">
-                    <Grid>
-                        <VisualStateManager.VisualStateGroups>
-                            <VisualStateGroup x:Name="CommonStates">
-                                <VisualState x:Name="Normal"/>
-
-                                <VisualState x:Name="PointerOver">
-                                    <VisualState.Setters>
-                                        <Setter Target="Surface.Background" Value="{ThemeResource OverlayBarSurfaceHoverBrush}"/>
-                                        <Setter Target="Surface.BorderBrush" Value="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
-                                        <Setter Target="Content.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
-                                    </VisualState.Setters>
-                                </VisualState>
-
-                                <VisualState x:Name="Pressed">
-                                    <VisualState.Setters>
-                                        <Setter Target="Surface.Background" Value="{ThemeResource OverlayBarSurfaceElevatedBrush}"/>
-                                        <Setter Target="Surface.BorderBrush" Value="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
-                                        <Setter Target="Content.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
-                                    </VisualState.Setters>
-                                </VisualState>
-
-                                <VisualState x:Name="Disabled">
-                                    <VisualState.Setters>
-                                        <Setter Target="Content.Foreground" Value="{ThemeResource TextFillColorDisabledBrush}"/>
-                                    </VisualState.Setters>
-                                </VisualState>
-
-                                <!-- ON. Accent goes on the stroke; the face steps up one surface level. -->
-                                <VisualState x:Name="Checked">
-                                    <VisualState.Setters>
-                                        <Setter Target="Surface.Background" Value="{ThemeResource OverlayBarSurfaceElevatedBrush}"/>
-                                        <Setter Target="Surface.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
-                                        <Setter Target="Surface.BorderThickness" Value="2"/>
-                                        <Setter Target="Content.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
-                                    </VisualState.Setters>
-                                </VisualState>
-
-                                <VisualState x:Name="CheckedPointerOver">
-                                    <VisualState.Setters>
-                                        <Setter Target="Surface.Background" Value="{ThemeResource OverlayBarSurfaceElevatedHoverBrush}"/>
-                                        <Setter Target="Surface.BorderBrush" Value="{ThemeResource AccentFillColorSecondaryBrush}"/>
-                                        <Setter Target="Surface.BorderThickness" Value="2"/>
-                                        <Setter Target="Content.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
-                                    </VisualState.Setters>
-                                </VisualState>
-
-                                <VisualState x:Name="CheckedPressed">
-                                    <VisualState.Setters>
-                                        <Setter Target="Surface.Background" Value="{ThemeResource OverlayBarSurfaceElevatedBrush}"/>
-                                        <Setter Target="Surface.BorderBrush" Value="{ThemeResource AccentFillColorTertiaryBrush}"/>
-                                        <Setter Target="Surface.BorderThickness" Value="2"/>
-                                        <Setter Target="Content.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
-                                    </VisualState.Setters>
-                                </VisualState>
-
-                                <VisualState x:Name="CheckedDisabled">
-                                    <VisualState.Setters>
-                                        <Setter Target="Surface.Background" Value="{ThemeResource OverlayBarSurfaceElevatedBrush}"/>
-                                        <Setter Target="Surface.BorderBrush" Value="{ThemeResource AccentFillColorDisabledBrush}"/>
-                                        <Setter Target="Surface.BorderThickness" Value="2"/>
-                                        <Setter Target="Content.Foreground" Value="{ThemeResource TextFillColorDisabledBrush}"/>
-                                    </VisualState.Setters>
-                                </VisualState>
-                            </VisualStateGroup>
-                        </VisualStateManager.VisualStateGroups>
-
-                        <!-- Backdrop pane: carries the fill AND the stroke, and holds no content, so the
-                             checked state's thicker border costs no layout (see the Important: above). -->
-                        <Border x:Name="Surface"
-                                Background="Transparent"
-                                BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
-                                BorderThickness="1"
-                                CornerRadius="{TemplateBinding CornerRadius}"/>
-
-                        <ContentPresenter x:Name="Content"
-                                          Padding="{TemplateBinding Padding}"
-                                          Content="{TemplateBinding Content}"
-                                          ContentTemplate="{TemplateBinding ContentTemplate}"
-                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                          Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                    </Grid>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
+    <!-- ============================== 2. STYLES ============================== -->
 
     <!-- ============================= Button ============================= -->
 
     <!-- Square transport button base: no min-size padding, centered glyph, rounded. Applied by the radar
-         transport (prev / play-stop / next).
-         Important: Deliberately NOT based on BarChromeButtonStyle: the transport keeps the stock look.
-         Moving it over is a one-line change (BasedOn) when that is wanted. -->
+         transport (prev / play-stop / next). It keeps the stock look. -->
     <Style x:Key="TransportButtonStyle" TargetType="Button">
         <Setter Property="MinWidth" Value="0"/>
         <Setter Property="MinHeight" Value="0"/>
@@ -632,22 +479,6 @@
         <Setter Property="HorizontalContentAlignment" Value="Center"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
     </Style>
-
-    <!-- A bar key that ACTS rather than latching - today just the pane-layout key, which cycles
-         Single -> Two across -> Quad and reports its state through its icon, not through being lit.
-         Same square and same rest/hover/pressed look as every other key; it simply never reaches the
-         Checked states, which is why a Button is the honest control for it. -->
-    <Style x:Key="BarIconButtonStyle" TargetType="Button" BasedOn="{StaticResource BarChromeButtonStyle}"/>
-
-    <!-- ============================= ToggleButton ============================= -->
-
-    <!-- EVERY latching bar-style key. Its content is a glyph over a NAME; the square comes from the base
-         style's BarKeySide Setters and the glyph and name carry their own sizes, so there is nothing to add
-         here beyond the base. The style exists to name the role.
-
-         Important: It must NOT set the icon FontFamily. A FontFamily on the BUTTON renders the name in the
-         icon font too (the name comes out as boxes). The glyph carries its own font on its FontIcon. -->
-    <Style x:Key="BarKeyToggleStyle" TargetType="ToggleButton" BasedOn="{StaticResource BarChromeButtonStyle}"/>
 
     <!-- EVERY PULL-TAB IN THE APP - the bottom bar's and all four pane notches'. Sized rather than
          content-sized, and it has to be, for two reasons. (1) MapControlsStrip cuts a NOTCH that traces
@@ -1259,18 +1090,14 @@
          States: OFF = plain; HOVER = raised hover fill; SELECTED = elevated face + the accent bar (the item template's);
          SELECTED + HOVER = a step brighter face + the accent bar.
 
-         Important: IT IS NOT BasedOn THE BAR-KEY CHAIN, and that is deliberate. A bar key is a bordered SQUARE
-         sized off the bar's height; a tab is content-width with no box at all, so a rail of them reads as
-         one strip instead of a row of loose keys. What the two share is the vocabulary (a mark over a
-         name, hover/elevated faces from the same OverlayBarSurface* family, accent reserved for "this one
-         is on"), not a template. Deriving would mean unsetting the border, the square and the stretch.
+         A tab is content-width with no box at all, so a rail of them reads as one strip instead of a row of
+         loose keys. Its faces come from the OverlayBarSurface family, and accent is reserved for "this one is on".
 
          Important: NO indicator lives here. The accent bar is drawn by the item template (it only shows on the
          selected row). This style owns the face and the text; the template owns the mark.
 
-         Important: it carries a ControlTemplate for the same reason BarChromeButtonStyle does: "selected" is
-         applied by the default ToggleButton template's visual states, which a Setter cannot beat, and the
-         default look is an accent-FILLED block.
+         Important: it carries a ControlTemplate because "selected" is applied by the default ToggleButton
+         template's visual states, which a Setter cannot beat, and the default look is an accent-FILLED block.
 
          One consumer (TabStrip), here by the standing exception in this file's header. -->
     <Style x:Key="NavRailTabStyle" TargetType="ToggleButton">

@@ -7,7 +7,7 @@ Roots (from Anvil.slnx + tools/): Anvil.App, Anvil.Core, Anvil.Tests, NativeMaps
 | # | Slice | Files | Lines | Last pass | Changed since |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Anvil.App (root files) | 7 | 2737 | never | first pass |
-| 2 | Anvil.App/Controls (root files) | 1 | 1439 | P01 (2026-12-09) | done |
+| 2 | Anvil.App/Controls (root files) | 1 | 1290 | P01 (2026-12-09) | done |
 | 3 | Anvil.App/Controls/Composites | 46 | 5470 | never | first pass |
 | 4 | Anvil.App/Controls/Primitives | 60 | 8980 | never | first pass |
 | 5 | Anvil.App/Controls/TemporalPanes | 50 | 6285 | never | first pass |
