@@ -4,12 +4,13 @@
      The top says what is casting; the two doors underneath are the two sources for a replay: your own timeframe, or
      a saved event from the Atlas. Bound to the coordinator MapViewModel.
 
-       Nothing loaded                     Own timeframe                         Saved event
-       CASTING                            CASTING                    [Clear]    CASTING                    [Clear]
-       Nothing yet. Choose what to        Mon May 6, 2024                       May 22, 2011 Joplin
-       replay:                            10:30 PM to 12:30 AM, 2 hours         5:00 PM to 7:00 PM, 2 hours
-                                          28 frames loaded, KTLX                31 frames loaded, KSGF
-       [Your own timeframe] or [Atlas]    [Change timeframe] or [Atlas event]   [Change timeframe] or [Another event]
+     Three faces: nothing loaded ("Nothing yet. Choose what to replay:"), your own timeframe (its date, times and
+     load readout, Clear in the corner), or a saved event (its name, times and readout, Clear in the corner).
+
+     THE DOORS ARE THE CARD'S FOOT (the user's pick, Doors C on the mock-up canvas, 2026-12-10; the two separate
+     buttons with "or" between them cut their words off once the panes narrowed): one flat bar edge to edge, a
+     hairline between its halves and a small "or" badge sitting on that line. Words: "Own timeframe" / "Atlas event"
+     with nothing loaded, "New timeframe" / "Other event" once something is.
 
      Important: the readout shows the PICKERS' values (PastEventDateText / PastEventRangeText), which are the loaded
      window once a load has run: the pickers are written only by the Timeframe window, a saved event, or Clear.
@@ -29,6 +30,19 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
              IsTabStop="False">
+
+    <UserControl.Resources>
+        <!-- A door: one flat half of the foot bar. Hover and press keep the stock Button washes. -->
+        <Style x:Key="CastingCardDoorButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+            <Setter Property="MinHeight" Value="36"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="VerticalAlignment" Value="Stretch"/>
+            <Setter Property="CornerRadius" Value="0"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+    </UserControl.Resources>
 
     <!-- The VisualStateManager groups live on THIS root (the first element of the UserControl's content):
          GoToState looks for them here. -->
@@ -54,18 +68,19 @@
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
 
-        <Border x:Name="CardEdge" CornerRadius="8" Padding="13,12"
+        <!-- No padding on the edge: the doors' bar runs edge to edge, so the padding is the readout's own Margin. -->
+        <Border x:Name="CardEdge" CornerRadius="8"
                 Background="{ThemeResource OverlayBarSurfaceHoverBrush}"
                 BorderThickness="1"
                 BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}">
-            <Grid RowSpacing="12">
+            <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/> <!-- what's casting, with Clear (and Load again) in its corner -->
-                    <RowDefinition Height="Auto"/> <!-- the two doors -->
+                    <RowDefinition Height="Auto"/> <!-- the doors: the card's foot -->
                 </Grid.RowDefinitions>
 
                 <!-- ===== WHAT'S CASTING ===== -->
-                <Grid ColumnSpacing="10">
+                <Grid ColumnSpacing="10" Margin="13,12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/> <!-- Clear over Load again -->
@@ -164,19 +179,24 @@
                     </Grid>
                 </Grid>
 
-                <!-- ===== THE TWO DOORS: equal stars, "or" between them ===== -->
-                <Grid Grid.Row="1" ColumnSpacing="8">
+                <!-- ===== THE DOORS: the card's foot, one bar edge to edge ===== -->
+                <!-- Two flat halves (equal stars) split by a hairline, and the "or" badge on top of that line. The bar
+                     is the pane's darker surface under a top rule; its bottom corners follow the card's (8 less the
+                     1 px edge). Each half keeps 14 px clear on the badge's side so the words never run under it. -->
+                <Grid Grid.Row="1" CornerRadius="0,0,7,7"
+                      BorderThickness="0,1,0,0" BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}"
+                      Background="{ThemeResource OverlayBarSurfaceBrush}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="1"/> <!-- the hairline -->
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
                     <!-- Your own timeframe: the Timeframe window (Dialogs/PastCastTimeframeDialog); its Load runs here. -->
-                    <Button Grid.Column="0" MinHeight="36" HorizontalAlignment="Stretch"
+                    <Button Grid.Column="0" Style="{StaticResource CastingCardDoorButtonStyle}" Padding="8,0,14,0"
                             ToolTipService.ToolTip="Pick the date, start time and length to replay"
                             Click="OnTimeframeClick">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
                             <!-- E787 Calendar, as on the Timeframe window. -->
                             <FontIcon Glyph="&#xE787;" FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="14"
                                       VerticalAlignment="Center" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
@@ -185,15 +205,14 @@
                         </StackPanel>
                     </Button>
 
-                    <TextBlock Grid.Column="1" Text="or" VerticalAlignment="Center"
-                               Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                    <Border Grid.Column="1" Background="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
 
                     <!-- An Atlas event: the Anvil Atlas on Past events (MapViewModel.OpenAtlasOnEvents, which also selects
                          the event PastCast has picked). Live while a window is loaded: Play asks before replacing it. -->
-                    <Button Grid.Column="2" MinHeight="36" HorizontalAlignment="Stretch"
+                    <Button Grid.Column="2" Style="{StaticResource CastingCardDoorButtonStyle}" Padding="14,0,8,0"
                             ToolTipService.ToolTip="Browse saved severe-weather days in the Anvil Atlas and play one here"
                             Click="OnOpenAtlasClick">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
                             <!-- EC05, the Atlas's mark. -->
                             <FontIcon Glyph="&#xEC05;" FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="14"
                                       VerticalAlignment="Center" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
@@ -201,6 +220,15 @@
                                        VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                     </Button>
+
+                    <!-- THE "OR" BADGE, centred on the hairline: the card's own fill so it reads as sitting ON the line.
+                         Not hit-testable, so a click on it still lands on a door. -->
+                    <Border Grid.ColumnSpan="3" HorizontalAlignment="Center" VerticalAlignment="Center"
+                            Padding="6,0,6,1" CornerRadius="9" BorderThickness="1" IsHitTestVisible="False"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}"
+                            Background="{ThemeResource OverlayBarSurfaceHoverBrush}">
+                        <TextBlock Text="or" FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                    </Border>
                 </Grid>
             </Grid>
         </Border>

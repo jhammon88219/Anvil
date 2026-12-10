@@ -86,9 +86,9 @@ namespace Anvil.Controls.TemporalPanes
 		// Load again: the map holds only part of the timeframe (a cancelled load), or the last load failed.
 		public Visibility LoadAgainShown(bool dirty, bool error) => ShownWhen(dirty || error);
 
-		// The doors' words follow what is casting.
-		public string TimeframeDoorText(bool loaded, bool reportsOnly) => loaded || reportsOnly ? "Change timeframe…" : "Your own timeframe…";
-		public string AtlasDoorText(bool playing) => playing ? "Another event…" : "An Atlas event…";
+		// The doors' words follow what is casting. Two words each, no ellipsis: they must fit half the foot bar.
+		public string TimeframeDoorText(bool loaded, bool reportsOnly) => loaded || reportsOnly ? "New timeframe" : "Own timeframe";
+		public string AtlasDoorText(bool playing) => playing ? "Other event" : "Atlas event";
 
 		// "10:30 PM -> 12:30 AM, 2 hours".
 		public string RangeLine(string range, int durationIndex)
