@@ -2,7 +2,7 @@
 
 ## 1. Summary
 Date(s): 2026-12-10, procedure version: 2026-12-10
-Status: done (batch 2 waits for DevJohn's F5 look, part 7).
+Status: done (both batches passed F5).
 The slice was mostly sound, but it carried a lot of history and WebView-era comments, plus one 1,024-line
 MainWindow.xaml.cs. Batch 1 (DevJohn's three decisions) passed F5. DevJohn then picked "all remaining", and batch 2
 did them:
@@ -65,7 +65,7 @@ did them:
 | P02-13 | `MainWindow.xaml.cs:60-61, 112-113, 354-355` | C. DRY | The leftPane / rightPane width expressions are repeated in LayoutRadarStrip, LayoutMapEdges and PlacePaneHeaders. | One helper returning both edges. | 3 | XS | low | | fixed (batch 2): `ShownLeftPaneWidth` / `ShownRightPaneWidth` in MainWindow.Layout.cs |
 | P02-14 | `MainWindow.xaml.cs:160, 388-389` | C. DRY / magic numbers | The fallback `388` copies Styles.xaml `TemporalPaneWidth` by hand; a bare `12` at 388-389. | Read the resource once; name the 12. | 3 | XS | low | | fixed (batch 2): the fallback reads the `TemporalPaneWidth` resource; the 12 is `CompareLabelInset` |
 | P02-15 | `MainWindow.xaml.cs` (1,024 lines, constructor about 260) | H. Size | Too big to hold in your head. Layout maths and caption/notch regions are separate jobs. | Move-only split: `MainWindow.Layout.cs` (LayoutRadarStrip, LayoutMapEdges, PlacePaneHeaders, x:Bind helpers) and `MainWindow.Caption.cs` (caption band, notch regions, SameRegions). Split the constructor into named Init methods (layout hooks, panel windows, background loops). | 3 | M | low | | fixed (batch 2): move-only split. MainWindow.xaml.cs 1,024 -> 460 lines, plus MainWindow.Layout.cs (372) and MainWindow.Caption.cs (241). The constructor calls InitLayoutHooks, InitCaption, InitFullScreen, InitNativeMap, RegisterPanelWindows, InitLaunchTiming, FollowPresenterState, StartBackgroundRefresh in the old order; the Closed handler is OnMainWindowClosed |
-| P02-16 | `MainWindow.xaml.cs:709` `OnSweepReportRequested`, `AtlasWindow.xaml.cs:229` `OnClearUsageClick` | F. Async | async void handlers with no catch: if the dialog or the clear throws, the app ends. | Catch, `CrashLog.Write`, carry on (P01-17's pattern). | 2 | XS | low | needs-F5 | fixed (batch 2): both catch and `CrashLog.Write`; F5 look pending (part 7) |
+| P02-16 | `MainWindow.xaml.cs:709` `OnSweepReportRequested`, `AtlasWindow.xaml.cs:229` `OnClearUsageClick` | F. Async | async void handlers with no catch: if the dialog or the clear throws, the app ends. | Catch, `CrashLog.Write`, carry on (P01-17's pattern). | 2 | XS | low | needs-F5 | fixed (batch 2): both catch and `CrashLog.Write`; F5 looked good |
 | P02-17 | `MainWindow.NativeMap.cs:98, 146` | E. Placement / magic numbers | The `_mapFileRead` field is declared mid-file; the CONUS fallback view `-95.5, 37, 4` is bare numbers. | Move the field up with the others; name the fallback view. | 3 | XS | low | | fixed (batch 2): field moved up; `FallbackLongitude` / `FallbackLatitude` / `FallbackZoom` |
 | P02-18 | `MainWindow.FullScreen.cs:221` | C. DRY | News up a `UISettings` while Theme.cs already holds `_uiSettings`. | Use the existing one. | 3 | XS | low | | fixed (batch 2): uses `_uiSettings` |
 | P02-19 | `MainWindow.xaml:74, 81` | K. XAML | Leftover `Grid.Row="0" Grid.RowSpan="2"` on a one-row grid (the comment admits it); a colour literal `#FF0A0A0A` on RootGrid. | Remove the leftovers. For the colour: a theme resource, or an on-purpose note if it must stay fixed under the backdrop. DevJohn to say which. | 3 | XS | low | | colour fixed (batch 1, DevJohn: "change it to the appropriate theme color"): #0A0A0A was the map theme's ground, so RootGrid now binds `MainWindow.GroundBrush(ViewModel.SelectedTheme.GroundColor)`, the colour NativeMapHost and the splash use. Same colour on today's themes. The leftover Grid.Row attributes wait for the pick; batch 2 removed the leftover `Grid.Row` / `Grid.RowSpan` |
@@ -135,13 +135,13 @@ did them:
 | Check | What should happen | Result (DevJohn) |
 | --- | --- | --- |
 | Batch 1: F5, theme ground, tools tab, radar strip, the four icons | Same as before; icons look right | "F5 run looks good" |
-| Batch 2: F5, start-up and layout (P02-15) | Map, radar strip, map-tools tab and pane headers in the same places as before; open and close the side panes | pending |
-| Batch 2: caption (P02-15) | Drag the window by its caption band; minimise, maximise / restore, close all work | pending |
-| Batch 2: full screen (P02-18) | Enter and leave full screen; animations as before | pending |
-| Batch 2: theme switch (P02-12) | Switching theme restyles the map at once | pending |
-| Batch 2: Settings (P02-03, 20, 21) | Every page opens; Dev's expanders open and close; the header and rail look the same | pending |
-| Batch 2: Atlas (P02-16, 22, 23) | Rows, status and age colours as before; Your use > Clear... asks first | pending |
-| Batch 2: Outlook discussion (P02-25) | Risk cards look the same | pending |
+| Batch 2: F5, start-up and layout (P02-15) | Map, radar strip, map-tools tab and pane headers in the same places as before; open and close the side panes | "F5 looks good" |
+| Batch 2: caption (P02-15) | Drag the window by its caption band; minimise, maximise / restore, close all work | "F5 looks good" |
+| Batch 2: full screen (P02-18) | Enter and leave full screen; animations as before | "F5 looks good" |
+| Batch 2: theme switch (P02-12) | Switching theme restyles the map at once | "F5 looks good" |
+| Batch 2: Settings (P02-03, 20, 21) | Every page opens; Dev's expanders open and close; the header and rail look the same | "F5 looks good" |
+| Batch 2: Atlas (P02-16, 22, 23) | Rows, status and age colours as before; Your use > Clear... asks first | "F5 looks good" |
+| Batch 2: Outlook discussion (P02-25) | Risk cards look the same | "F5 looks good" |
 
 ## 8. After numbers
 | Check | Count | Notes |
