@@ -84,6 +84,15 @@
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
+            <!-- While the edge is held, the drag cover is up (TemporalPaneResizeShield, below). -->
+            <VisualStateGroup x:Name="TemporalPaneDragStates">
+                <VisualState x:Name="NotDragging"/>
+                <VisualState x:Name="Dragging">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPaneResizeShield.Visibility" Value="Visible"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
 
         <!-- The body is laid out at the pane's FULL width (BodyWidth: the dragged width) even while minimized. -->
@@ -137,6 +146,14 @@
                 <TextBlock Text="{x:Bind ResizeLabel, Mode=OneWay}" FontSize="{StaticResource CaptionFontSize}"
                            Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
             </Border>
+        </Canvas>
+
+        <!-- THE DRAG COVER: a see-through sheet with the same two-way cursor, up only while the edge is held, so the cursor
+             stays put when a fast drag outruns the edge (the pointer is then over the map or the pane, whose cursor would
+             show). A Canvas so it can spread over the whole pane layer; its size is set from the layer at the press.
+             The drag itself stays the edge's (pointer capture). -->
+        <Canvas HorizontalAlignment="Left" VerticalAlignment="Top">
+            <tp:TemporalPaneResizeGrip x:Name="TemporalPaneResizeShield" Visibility="Collapsed" Background="Transparent"/>
         </Canvas>
 
         <!-- THE DRAG EDGE (2026-12-10; it replaced the header's minimize chevron and the key column's expand key): 8 px on

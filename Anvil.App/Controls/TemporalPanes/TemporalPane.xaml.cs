@@ -236,6 +236,7 @@ namespace Anvil.Controls.TemporalPanes
 			_drop = DropAction.None;
 			_widthAtPress = FullWidth;
 			_grabOffset = Width - EdgeDistance(e);
+			RaiseShield();
 			StartDragTimings();
 			e.Handled = true;
 		}
@@ -369,6 +370,19 @@ namespace Anvil.Controls.TemporalPanes
 			_drag = DragKind.None;
 			_drop = DropAction.None;
 			GoToResizeState("Idle");
+			VisualStateManager.GoToState(this, "NotDragging", false);
+		}
+
+		// The drag cover's size comes from the pane LAYER (the window's map band), which XAML here can't see: twice the
+		// layer's width, starting one layer-width to the left, covers the layer wherever this pane sits and however wide
+		// it grows. The element is declared in the XAML (TemporalPaneResizeShield).
+		private void RaiseShield()
+		{
+			var layer = Parent as FrameworkElement ?? this;
+			TemporalPaneResizeShield.Width = layer.ActualWidth * 2;
+			TemporalPaneResizeShield.Height = layer.ActualHeight;
+			Canvas.SetLeft(TemporalPaneResizeShield, -layer.ActualWidth);
+			VisualStateManager.GoToState(this, "Dragging", false);
 		}
 
 		// The outline and label follow the pointer, so their spot is computed here (geometry XAML can't express); both
