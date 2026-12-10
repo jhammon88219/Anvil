@@ -1,4 +1,4 @@
-// ===== THE MAP: NativeMaps (the WebView MapLibre page was archived with radar engine V1, 2026-12-04) =====
+// ===== THE MAP: NativeMaps =====
 //
 // This file is the window's glue for the map. The map's own parts live in the Map folder:
 //
@@ -9,15 +9,14 @@
 //   Map/MapMarkers.cs        the reticle and search pin (XAML in NativeMapHost), fed by MapService.Markers
 //   Map/MapOverlays/         one class per overlay family (MapOverlayRadar is split over five files)
 //
-// - NativeMapHost (Controls/Composites) is the map in MainWindow.xaml; all the chrome declared after it (headers, rail,
-//   strip, panes) sits on top. Menus anchor on, and focus goes to, MapSurface (the host).
+// - NativeMapHost (Controls/Composites) is the map in MainWindow.xaml; all the chrome declared after it (headers, tools
+//   tab, strip, panes) sits on top. Menus anchor on, and focus goes to, MapSurface (the host).
 // - STARTUP: the view's first load starts the camera on the main region (CONUS), opens the basemap, starts every overlay
-//   (bottom to top), then runs the view models' map-ready fan-out once (MapViewModel.OnMapsReadyAsync; the page's
-//   'mapReady' message used to fire it).
-// - STYLE: any overlay's change, a new basemap style or a theme change rebuilds the map's whole style (ComposeNativeStyle).
+//   (bottom to top), then runs the view models' map-ready fan-out once (MapViewModel.OnMapsReadyAsync).
+// - STYLE: any overlay's change, a new basemap style or a theme change rebuilds the map's whole style (RefreshNativeStyle).
 // - RADAR (engine V2, docs/radar-engine-v2-plan.md): MapOverlayRadar decodes the loop's cached tilt files in C# and draws
-//   the shown frame, following MapService.Radar (MapRadarMirror). The loop itself is still V1's fenced C#
-//   (RadarViewModel, RadarLoopEngine).
+//   the shown frame, following MapService.Radar (MapRadarMirror). The loop itself is fenced C# (RadarViewModel,
+//   RadarLoopEngine).
 // - DOUBLE AND QUAD PANES: the one native view is split by NativeMaps' Panes (NativeMapHost binds Radar.PaneLayout), every
 //   pane drawn from the same camera and tiles; per-pane differences are hidden layers (MapOverlayRadar.ApplyPaneLayers).
 
@@ -53,6 +52,15 @@ namespace Anvil
 		private const double NativeWorldKeep = 0.8;
 		private const bool NativeKeepsWorldInView = true;
 
+		// Where the first load starts when no main region is set: the middle of CONUS.
+		private const double FallbackLongitude = -95.5;
+		private const double FallbackLatitude = 37.0;
+		private const double FallbackZoom = 4;
+
+		// One file read at a time for the overlays that read the services' JSON files (alerts, discussions, damage
+		// surveys, tropical), so a burst of them never floods the disk.
+		private readonly SemaphoreSlim _mapFileRead = new(1, 1);
+
 		// Made in InitNativeMap, from the constructor, so never null after it.
 		private MapBasemap _basemap = null!;
 		private MapOverlayStack _overlays = null!;
@@ -77,25 +85,14 @@ namespace Anvil
 			var siteKeys = new MapOverlaySiteKeys(mirror, ViewModel, NativeMapHost, OnRadarSiteMenuRequested, _logger, DispatcherQueue);
 			_overlayStates = new MapOverlayStates(ViewModel, siteKeys, mirror, NativeMapHost, _logger);
 			_overlays = new MapOverlayStack(NativeMapHost, _logger, BuildNativeOverlays(siteKeys));
-			_overlays.Changed += (_, _) =>
-			{
-				if (NativeMapHost.View is { } view) view.MapStyle = ComposeNativeStyle();
-			};
+			_overlays.Changed += (_, _) => RefreshNativeStyle();
 			ViewModel.PropertyChanged += (_, e) =>
 			{
-				if (e.PropertyName == nameof(MapViewModel.SelectedStyle) && NativeMapHost.View is { } view)
-					view.MapStyle = ComposeNativeStyle();
+				if (e.PropertyName == nameof(MapViewModel.SelectedStyle)) RefreshNativeStyle();
 			};
 			// Several overlays take their ink from the theme (the outlook's, the county names').
-			NativeMapHost.ActualThemeChanged += (_, _) =>
-			{
-				if (NativeMapHost.View is { } view) view.MapStyle = ComposeNativeStyle();
-			};
+			NativeMapHost.ActualThemeChanged += (_, _) => RefreshNativeStyle();
 		}
-
-		// One file read at a time for the overlays that read the services' JSON files (alerts, discussions, damage
-		// surveys, tropical), so a burst of them never floods the disk.
-		private readonly SemaphoreSlim _mapFileRead = new(1, 1);
 
 		// Every overlay, bottom to top (MapOverlayStack's header has the order and why).
 		private MapOverlay[] BuildNativeOverlays(MapOverlaySiteKeys siteKeys)
@@ -126,6 +123,12 @@ namespace Anvil
 		// The map's whole style: the basemap theme with every overlay in its place.
 		private NativeMapStyle ComposeNativeStyle() => _overlays.ComposeStyle(_basemap.Theme());
 
+		// Re-composes the style onto the view, if it is loaded yet (its first load composes it anyway).
+		private void RefreshNativeStyle()
+		{
+			if (NativeMapHost.View is { } view) view.MapStyle = ComposeNativeStyle();
+		}
+
 		private async void OnNativeMapViewLoaded(object sender, RoutedEventArgs e)
 		{
 			var view = (NativeMapView)sender;
@@ -143,7 +146,8 @@ namespace Anvil
 				if (_nativeCamera is null)
 				{
 					var main = ViewModel.MainRegion;
-					_nativeCamera = new MapCameraState(main?.Longitude ?? -95.5, main?.Latitude ?? 37.0, main?.Zoom ?? 4, 0, 0);
+					_nativeCamera = new MapCameraState(main?.Longitude ?? FallbackLongitude, main?.Latitude ?? FallbackLatitude,
+						main?.Zoom ?? FallbackZoom, 0, 0);
 				}
 				ApplyNativeCamera(view, _nativeCamera);
 				view.CameraChanged += OnNativeCameraChanged;
@@ -154,7 +158,6 @@ namespace Anvil
 				_logger.LogInformation("Map engine: NativeMaps ready. {Status}", ViewModel.MapEngine.Status);
 
 				// MAP READY, once per run: the view models' map-ready fan-out (overlays, the home radar, a restored state).
-				// The page's 'mapReady' message used to fire this; the native view is the map now.
 				if (!_mapReadyFired)
 				{
 					_mapReadyFired = true;

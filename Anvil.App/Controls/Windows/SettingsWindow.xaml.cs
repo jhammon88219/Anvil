@@ -15,8 +15,7 @@ namespace Anvil.Controls.Windows
 {
 	/// <summary>
 	/// The app's ONE settings panel (see the XAML header), hosted in its own OS window by
-	/// <see cref="WindowManager"/> and driven by <see cref="MapViewModel.IsSettingsWindowOpen"/>. Its tabs
-	/// replaced three separate windows - App Settings, Map Controls and Dev Tools.
+	/// <see cref="WindowManager"/> and driven by <see cref="MapViewModel.IsSettingsWindowOpen"/>.
 	/// </summary>
 	public sealed partial class SettingsWindow : UserControl, ISettingsRowHost
 	{
@@ -248,7 +247,7 @@ namespace Anvil.Controls.Windows
 		// -- THE PAGE HEADER: title, description, and the About box for the page's SELECTED row -------------------------
 		// The selection is kept PER PAGE (a page you come back to still shows the row you picked there). Rows report a pick
 		// through ISettingsRowHost (a click anywhere on the row, or keyboard focus moving into it).
-		private readonly System.Collections.Generic.Dictionary<int, ISettingsPickableRow> _selectedRowByPage = new();
+		private readonly Dictionary<int, ISettingsPickableRow> _selectedRowByPage = new();
 
 		public void OnRowPicked(ISettingsPickableRow row)
 		{
@@ -289,7 +288,7 @@ namespace Anvil.Controls.Windows
 			// About shows Anvil itself in the slot (no rows to pick); Dev (expanders) shows nothing there.
 			HasAboutBox = page is (int)SettingsTab.About or (int)SettingsTab.Dev ? Visibility.Collapsed : Visibility.Visible;
 			HasAnvilBox = page == (int)SettingsTab.About ? Visibility.Visible : Visibility.Collapsed;
-			var entry = System.Linq.Enumerable.FirstOrDefault(Tabs, t => t.PageIndex == page);
+			var entry = Tabs.FirstOrDefault(t => t.PageIndex == page);
 			PageTitle = entry?.Label ?? string.Empty;
 			PageDescription = entry?.Tooltip ?? string.Empty;
 
@@ -394,34 +393,21 @@ namespace Anvil.Controls.Windows
 
 		private static void OnViewModelChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
 		{
-			var window = (SettingsWindow)d;
-			window.PersistSectionExpansion();
-			window.RefreshPageHeader();
+			((SettingsWindow)d).RefreshPageHeader();
 		}
 
 		// -- Section open/closed, PERSISTED (AppSettings.SectionExpanded, keys "settings/<tab>/<header>") --
-		// The temporal panes' seam (DragMoveLayerExpander.PersistExpansion, here SettingsExpander's twin), one window prefix PER TAB: "Home site" is a
-		// section in both Radar and Startup. Important: The tab names below are part of the saved keys - don't rename them.
-		private bool _sectionsPersisted;
+		// Only the Dev tab has expanders (every other page is console sections, which never collapse). The temporal panes'
+		// seam (DragMoveLayerExpander.PersistExpansion, here SettingsExpander's twin). Important: the tab name is part of the
+		// saved keys - don't rename it.
 		private Composites.DevSettingsTab? _persistedDevTab;
-
-		private void PersistSectionExpansion()
-		{
-			if (_sectionsPersisted || ViewModel is null) return;
-			_sectionsPersisted = true;
-			// (map + edges: now Appearance - console sections that never collapse, so nothing to persist.)
-			// (radar + console: now Radar - console sections, nothing to persist.)
-			// (rangering: now Rings & Ruler - console sections, nothing to persist.)
-			// (storage + basemap: now Storage; livedata; windowmode + startup + units: General - every page is console
-			// sections now, so only Dev's expanders persist - DevSettingsTab does its own.)
-		}
 
 		// A tab body is a UserControl whose root panel holds its sections.
 		private void Persist(UserControl tab, string name)
 		{
 			if (tab.Content is Panel root)
 			{
-				SettingsExpander.PersistExpansion(System.Linq.Enumerable.OfType<SettingsExpander>(root.Children), "settings/" + name,
+				SettingsExpander.PersistExpansion(root.Children.OfType<SettingsExpander>(), "settings/" + name,
 					ViewModel.IsSectionExpanded, ViewModel.SetSectionExpanded);
 			}
 		}
@@ -451,18 +437,14 @@ namespace Anvil.Controls.Windows
 
 		// The strip's content. Glyphs are Segoe Fluent codepoints - Important: verify one by RENDERING it in the real
 		// font before swapping; a wrong codepoint ships as an empty box.
-		//   E774 globe   - was the MAP bar key's glyph; that window became this tab, so its mark came along.
-		//   EC05 tower   - the Atlas bar key's glyph, reused deliberately: this tab IS radar site markers.
-		//   E81D ring    - Radar Range Ring: a dot inside a ring, a site and its range ring. VERIFIED by
-		//                  rendering it in Segoe Fluent Icons (2026-09-24).
-		//   EDA2 drive   - the only one NOT inherited from a shipped key. Eyeball it on first run.
-		//   E7F4 monitor - Window Mode. NOT inherited from a shipped key and NOT verified. Eyeball it on first run.
-		//   E768 play    - Radar Console: the console's play button. NOT verified. Eyeball it on first run.
-		//   E7E8 power   - Startup: what happens when Anvil powers up. NOT verified. Eyeball it on first run.
-		//   E701 wifi    - Live Data: live updates arriving over the air. NOT verified. Eyeball it on first run.
-		//   E826 map     - Basemap: the map under the weather. NOT verified. Eyeball it on first run.
-		//   E8EF calculator - Units: how numbers are spoken. NOT verified. Eyeball it on first run.
-		//   E912 toolbox - was the Dev bar key's glyph (a second GEAR until that collided with Settings).
+		//   E7E8 power   - General: what happens when Anvil powers up.
+		//   E774 globe   - Appearance.
+		//   EC05 tower   - Radar: the Atlas menu's radar-site mark, reused on purpose.
+		//   E81D ring    - Rings & Ruler: a dot inside a ring, a site and its range ring.
+		//   E701 wifi    - Live Data: live updates arriving over the air.
+		//   EDA2 drive   - Storage.
+		//   E946 info    - About.
+		//   E912 toolbox - Dev (Debug builds only).
 		// Important: The LIST order is the rail's display order; PageIndex is the page (the SettingsTab ordinal = the saved index).
 		// New pages go BEFORE the #if DEBUG block - Dev stays last in the rail and last in the enum.
 		private static ObservableCollection<TabEntry> BuildTabs()
@@ -477,7 +459,6 @@ namespace Anvil.Controls.Windows
 				new() { PageIndex = (int)SettingsTab.RangeRing, Glyph = "\uE81D", Label = "Rings & Ruler", Tooltip = "Which range rings are drawn, how each looks, the distance labels and the range ruler" },
 				new() { PageIndex = (int)SettingsTab.LiveData, Glyph = "\uE701", Label = "Live Data", Tooltip = "Where live updates come from (IEM, NOAA Weather Wire or polling), the polling intervals and the connection" },
 				new() { PageIndex = (int)SettingsTab.Storage, Glyph = "\uEDA2", Label = "Storage", Tooltip = "What Anvil keeps on disk and its limits, your map files, an offline map, and the online map" },
-				// E946 info \u2014 NOT verified. Eyeball it on first run.
 				new() { PageIndex = (int)SettingsTab.About, Glyph = "\uE946", Label = "About", Tooltip = "What Anvil is, where its data comes from, and what it's built with" },
 			};
 
@@ -520,6 +501,7 @@ namespace Anvil.Controls.Windows
 				_persistedDevTab = tab;
 				Persist(tab, "dev");
 			}
-			tab.SweepReportRequested += (_, report) => SweepReportRequested?.Invoke(this, report);		}
+			tab.SweepReportRequested += (_, report) => SweepReportRequested?.Invoke(this, report);
+		}
 	}
 }

@@ -16,8 +16,7 @@ namespace Anvil
 	/// <summary>
 	/// Provides application-specific behavior to supplement the default Application class. Owns the DI
 	/// container (composition root) and app-wide logging: every service/provider/VM is registered here and
-	/// the object graph is resolved at launch, replacing the hand-wired `new`s that used to live in
-	/// MainWindow's constructor. Serilog + the three global exception hooks catch and log crashes.
+	/// the object graph is resolved at launch. Serilog + the three global exception hooks catch and log crashes.
 	/// </summary>
 	public partial class App : Application
 	{
@@ -174,9 +173,8 @@ namespace Anvil
 			// Hourly VCP sample (8 KB range reads) for the Atlas's scan-pattern bar; final days cached.
 			services.AddSingleton<IRadarScanPatternService, RadarScanPatternService>();
 
-			// Wind-profile provider chain for the storm motion (doc 01 section 5), in PRIORITY ORDER. The NWS's
-			// own VAD (Level III NVW) first; our Level II VAD is the fallback and is NOT registered here - it
-			// lives in the WebView and RadarViewModel falls through to it when the chain declines.
+			// Wind-profile provider chain for the storm motion (doc 01 section 5), in PRIORITY ORDER. Today it holds
+			// only the NWS's own VAD (Level III NVW). When the chain declines, RadarViewModel handles the fallback.
 			// Add a model-sounding provider by inserting it into this array, nothing else.
 			services.AddSingleton<Level3NvwProvider>();
 			services.AddSingleton(sp => new StormMotionService(

@@ -55,64 +55,64 @@
              Absent = the body at 35% (the band stays full), "Not in this outlook". -->
         <DataTemplate x:Key="RiskCardTemplate" x:DataType="vm:OutlookRiskCard">
             <Grid VerticalAlignment="Stretch">
-            <!-- YOUR category: a 2 px primary ring just outside the card (theme brush, so it lives in XAML). -->
-            <Border CornerRadius="8" BorderThickness="2" Margin="-3"
-                    BorderBrush="{ThemeResource TextFillColorPrimaryBrush}"
-                    Visibility="{x:Bind local:OutlookDiscussionWindow.Vis(IsYou)}"/>
-            <Border CornerRadius="6" BorderThickness="1" VerticalAlignment="Stretch"
-                    Background="{ThemeResource OverlayBarSurfaceRaisedBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="28"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-                    <!-- THE TITLE BAND (option X, the user's call 2026-10-02): a deep shade of SPC's colour (BandFill), the
-                         name IN SPC's colour, SPC's 1-5 number in pure white, at least 12 px apart. All DATA colours -
-                         never themed. Important: Never dimmed: an absent category dims only the body below. -->
-                    <Border CornerRadius="5,5,0,0" Padding="9,0,9,0" Background="{x:Bind BandFill, Converter={StaticResource HexToBrush}}">
-                        <Grid ColumnSpacing="12" VerticalAlignment="Center">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="{x:Bind Name}" FontSize="{StaticResource BodyFontSize}" FontWeight="SemiBold" CharacterSpacing="20"
-                                       TextTrimming="CharacterEllipsis"
-                                       Foreground="{x:Bind Fill, Converter={StaticResource HexToBrush}}"/>
-                            <TextBlock Grid.Column="1" Text="{x:Bind Numeral}" FontSize="{StaticResource CaptionFontSize}" VerticalAlignment="Bottom"
-                                       Margin="0,0,0,1" Typography.NumeralAlignment="Tabular" Foreground="White"/>
-                        </Grid>
-                    </Border>
-                    <StackPanel Grid.Row="1" Padding="9,6,9,9"
-                                Opacity="{x:Bind local:OutlookDiscussionWindow.CardOpacity(IsPresent)}">
-                        <StackPanel Orientation="Horizontal" Spacing="4"
-                                    Visibility="{x:Bind local:OutlookDiscussionWindow.Vis(HasFigures)}">
-                            <TextBlock Text="{x:Bind People}" FontSize="{StaticResource SubtitleFontSize}" Typography.NumeralAlignment="Tabular"
-                                       Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
-                            <TextBlock Text="people" FontSize="{StaticResource CaptionFontSize}" VerticalAlignment="Bottom" Margin="0,0,0,3"
+                <!-- YOUR category: a 2 px primary ring just outside the card (theme brush, so it lives in XAML). -->
+                <Border CornerRadius="8" BorderThickness="2" Margin="-3"
+                        BorderBrush="{ThemeResource TextFillColorPrimaryBrush}"
+                        Visibility="{x:Bind local:OutlookDiscussionWindow.Vis(IsYou)}"/>
+                <Border CornerRadius="6" BorderThickness="1" VerticalAlignment="Stretch"
+                        Background="{ThemeResource OverlayBarSurfaceRaisedBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="28"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <!-- THE TITLE BAND (option X, the user's call 2026-10-02): a deep shade of SPC's colour (BandFill), the
+                             name IN SPC's colour, SPC's 1-5 number in pure white, at least 12 px apart. All DATA colours -
+                             never themed. Important: Never dimmed: an absent category dims only the body below. -->
+                        <Border CornerRadius="5,5,0,0" Padding="9,0,9,0" Background="{x:Bind BandFill, Converter={StaticResource HexToBrush}}">
+                            <Grid ColumnSpacing="12" VerticalAlignment="Center">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{x:Bind Name}" FontSize="{StaticResource BodyFontSize}" FontWeight="SemiBold" CharacterSpacing="20"
+                                           TextTrimming="CharacterEllipsis"
+                                           Foreground="{x:Bind Fill, Converter={StaticResource HexToBrush}}"/>
+                                <TextBlock Grid.Column="1" Text="{x:Bind Numeral}" FontSize="{StaticResource CaptionFontSize}" VerticalAlignment="Bottom"
+                                           Margin="0,0,0,1" Typography.NumeralAlignment="Tabular" Foreground="White"/>
+                            </Grid>
+                        </Border>
+                        <StackPanel Grid.Row="1" Padding="9,6,9,9"
+                                    Opacity="{x:Bind local:OutlookDiscussionWindow.CardOpacity(IsPresent)}">
+                            <StackPanel Orientation="Horizontal" Spacing="4"
+                                        Visibility="{x:Bind local:OutlookDiscussionWindow.Vis(HasFigures)}">
+                                <TextBlock Text="{x:Bind People}" FontSize="{StaticResource SubtitleFontSize}" Typography.NumeralAlignment="Tabular"
+                                           Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+                                <TextBlock Text="people" FontSize="{StaticResource CaptionFontSize}" VerticalAlignment="Bottom" Margin="0,0,0,3"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                            </StackPanel>
+                            <TextBlock Text="{x:Bind Area}" FontSize="{StaticResource CaptionFontSize}" Typography.NumeralAlignment="Tabular"
+                                       Visibility="{x:Bind local:OutlookDiscussionWindow.Vis(HasFigures)}"
+                                       Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                            <ItemsControl Margin="0,7,0,0" ItemsSource="{x:Bind Places}"
+                                          Visibility="{x:Bind local:OutlookDiscussionWindow.Vis(HasFigures)}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <TextBlock Text="{x:Bind}" FontSize="{StaticResource CaptionFontSize}" LineHeight="{StaticResource CaptionLineHeight}" TextTrimming="CharacterEllipsis"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="In this outlook" FontSize="{StaticResource CaptionFontSize}"
+                                       Visibility="{x:Bind local:OutlookDiscussionWindow.Vis(IsPresentWithoutFigures)}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                            <TextBlock Text="Not in this outlook" FontSize="{StaticResource CaptionFontSize}" TextWrapping="Wrap"
+                                       Visibility="{x:Bind local:OutlookDiscussionWindow.Vis(IsAbsent)}"
                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                         </StackPanel>
-                        <TextBlock Text="{x:Bind Area}" FontSize="{StaticResource CaptionFontSize}" Typography.NumeralAlignment="Tabular"
-                                   Visibility="{x:Bind local:OutlookDiscussionWindow.Vis(HasFigures)}"
-                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
-                        <ItemsControl Margin="0,7,0,0" ItemsSource="{x:Bind Places}"
-                                      Visibility="{x:Bind local:OutlookDiscussionWindow.Vis(HasFigures)}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="x:String">
-                                    <TextBlock Text="{x:Bind}" FontSize="{StaticResource CaptionFontSize}" LineHeight="{StaticResource CaptionLineHeight}" TextTrimming="CharacterEllipsis"
-                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <TextBlock Text="In this outlook" FontSize="{StaticResource CaptionFontSize}"
-                                   Visibility="{x:Bind local:OutlookDiscussionWindow.Vis(IsPresentWithoutFigures)}"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                        <TextBlock Text="Not in this outlook" FontSize="{StaticResource CaptionFontSize}" TextWrapping="Wrap"
-                                   Visibility="{x:Bind local:OutlookDiscussionWindow.Vis(IsAbsent)}"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                    </StackPanel>
-                </Grid>
-            </Border>
+                    </Grid>
+                </Border>
             </Grid>
         </DataTemplate>
 

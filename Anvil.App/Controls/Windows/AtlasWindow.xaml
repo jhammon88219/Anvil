@@ -38,8 +38,8 @@
          tooltip).
        - MESSAGE HISTORY (NWS outage messages, 30 days): header (+ "filed under TOKC"), the text verbatim in mono; 4
          show, the rest fold.
-       - SCAN PATTERNS (share of time, hourly sample, 30 days; "sampling... 12 of 30"): a star-column Grid built in
-         code-behind, then the legend (VCP, name, percent).
+       - SCAN PATTERNS (share of time, hourly sample, 30 days; "sampling... 12 of 30"): a bar declared in XAML
+         (an ItemsControl on Layout/WeightedCellsPanel, one segment per pattern), then the legend (VCP, name, percent).
        - NON-STANDARD VCPS (not in Anvil's list; only when this site ran one): VCP, frames, tilts, dates.
        - YOUR USE (since <date>, Clear opens ClearSiteUsageDialog): tiles LOADS (split NowCast, PastCast), SITE LOAD TIME
          (same split), LAST USED, rank OF n SITES YOU USE. Never used: ONE line, "You haven't loaded X yet."
@@ -110,7 +110,7 @@
      here, and why its right corner stays clear for the caption buttons.
 
      The list selection FOLLOWS the map's radar site (marker click: that row selected, scrolled into
-     view, even while the window is closed), and "Load on map" greys out while the selected row IS the
+     view, even while the window is closed), and the Load button ("On map") greys out while the selected row IS the
      map's site. A search/filter that hides the loaded site keeps it in the detail pane.
 
      Important: the detail's live scan info has TWO sources, and the split is deliberate: the site the LOOP is
@@ -142,1060 +142,1057 @@
     <!-- Important: This Background IS the page ground (Settings' rule): the body outline's JOIN binds to it, so the selected rail
          entry always wears whatever the page sits on. -->
     <Grid x:Name="AtlasWindowRoot" Background="{ThemeResource OverlayBarSurfaceBrush}">
-            <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/> <!-- the title band -->
+            <RowDefinition Height="*"/>    <!-- rail | the selected page -->
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="220"/> <!-- the rail (Settings' width) -->
+            <ColumnDefinition Width="*"/>   <!-- the page -->
+        </Grid.ColumnDefinitions>
 
+        <!-- THE BAND's SURFACE - raised, NO line of its own: with the rail it is ONE grey L, and the body's inset-corner
+             outline below draws the only line (Settings' frame, 2026-11-19). -->
+        <Border x:Name="AtlasBand" Grid.Row="0" Grid.ColumnSpan="2" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}"/>
+
+        <!-- THE TITLE ROW - full width, over the tabs. Content extends into the title bar (the native
+             caption shows only its buttons), so the band IS the window's title.
+             Important: Its right 140 px are RESERVED: the caption buttons (- square x) sit over that corner, so the
+             counts end before it.
+             Important: The counts FOLLOW THE TAB (networks on Radar sites, types on Past events) and describe the
+             WHOLE Atlas, never the filtered list - the result count under the filters answers the search.
+             The TOTAL leads, then a rule, then its parts. Each is its LABEL over its number, both left-aligned
+             (the user's call, 2026-10-02). -->
+        <Grid Grid.Row="0" Grid.ColumnSpan="2" Padding="16,12,0,12" ColumnSpacing="14">
+            <!-- The counts sit LEFT, right after the name: 35 px from it = the counts' Margin 21 + this
+                 Grid's ColumnSpacing 14 (change both together). The * column is the empty middle. -->
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/> <!-- logo slot -->
+                <ColumnDefinition Width="Auto"/> <!-- name -->
+                <ColumnDefinition Width="Auto"/> <!-- counts -->
+                <ColumnDefinition Width="*"/>    <!-- empty -->
+                <ColumnDefinition Width="140"/>  <!-- caption corner (- square x) -->
+            </Grid.ColumnDefinitions>
+
+            <!-- LOGO SLOT - a placeholder until the app has a logo. -->
+            <Grid Width="40" Height="40" VerticalAlignment="Center">
+                <Rectangle RadiusX="8" RadiusY="8" StrokeThickness="1" StrokeDashArray="3,3"
+                           Stroke="{ThemeResource TextFillColorTertiaryBrush}"/>
+                <FontIcon Glyph="&#xE722;" FontSize="16"
+                          Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+            </Grid>
+
+            <TextBlock Grid.Column="1" Text="Anvil Atlas" VerticalAlignment="Center"
+                       FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>
+
+            <!-- Radar sites: TOTAL first, rule, then per network. -->
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="20" VerticalAlignment="Center"
+                        Margin="21,0,0,0"
+                        Visibility="{x:Bind TabVisibility(ViewModel.AtlasTabIndex, 0), Mode=OneWay}">
+                <StackPanel>
+                    <TextBlock Text="RADAR SITES" Style="{StaticResource AtlasFieldLabelStyle}" HorizontalAlignment="Left"/>
+                    <TextBlock Text="{x:Bind Count(ViewModel.RadarAtlas.ShownSiteCount), Mode=OneWay}"
+                               FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
+                </StackPanel>
+                <Border Width="1" Background="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
+                <StackPanel>
+                    <TextBlock Text="NEXRAD" Style="{StaticResource AtlasFieldLabelStyle}" HorizontalAlignment="Left"/>
+                    <TextBlock Text="{x:Bind Count(ViewModel.RadarAtlas.NexradCount), Mode=OneWay}"
+                               FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="TDWR" Style="{StaticResource AtlasFieldLabelStyle}" HorizontalAlignment="Left"/>
+                    <TextBlock Text="{x:Bind Count(ViewModel.RadarAtlas.TdwrCount), Mode=OneWay}"
+                               FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="RESEARCH" Style="{StaticResource AtlasFieldLabelStyle}" HorizontalAlignment="Left"/>
+                    <TextBlock Text="{x:Bind Count(ViewModel.RadarAtlas.ResearchCount), Mode=OneWay}"
+                               FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Past events: TOTAL first, rule, then per type + custom. A custom event counts in its type too. -->
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="20" VerticalAlignment="Center"
+                        Margin="21,0,0,0"
+                        Visibility="{x:Bind TabVisibility(ViewModel.AtlasTabIndex, 1), Mode=OneWay}">
+                <StackPanel>
+                    <TextBlock Text="PAST EVENTS" Style="{StaticResource AtlasFieldLabelStyle}" HorizontalAlignment="Left"/>
+                    <TextBlock Text="{x:Bind Count(ViewModel.SavedEvents.TotalCount), Mode=OneWay}"
+                               FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
+                </StackPanel>
+                <Border Width="1" Background="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
+                <StackPanel>
+                    <TextBlock Text="TORNADO" Style="{StaticResource AtlasFieldLabelStyle}" HorizontalAlignment="Left"/>
+                    <TextBlock Text="{x:Bind Count(ViewModel.SavedEvents.TornadoCount), Mode=OneWay}"
+                               FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="HURRICANE" Style="{StaticResource AtlasFieldLabelStyle}" HorizontalAlignment="Left"/>
+                    <TextBlock Text="{x:Bind Count(ViewModel.SavedEvents.HurricaneCount), Mode=OneWay}"
+                               FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="DERECHO" Style="{StaticResource AtlasFieldLabelStyle}" HorizontalAlignment="Left"/>
+                    <TextBlock Text="{x:Bind Count(ViewModel.SavedEvents.DerechoCount), Mode=OneWay}"
+                               FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="CUSTOM" Style="{StaticResource AtlasFieldLabelStyle}" HorizontalAlignment="Left"/>
+                    <TextBlock Text="{x:Bind Count(ViewModel.SavedEvents.CustomCount), Mode=OneWay}"
+                               FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+
+        <!-- THE RAIL'S FACE - raised, NO line of its own. Its own element, UNDER the body outline, because the outline's
+             JOIN paints over the rail (the selected entry) and the entries must paint over the join (SettingsWindow's
+             layer order: rail face -> outline + join -> rail entries). -->
+        <Border x:Name="AtlasRailFace" Grid.Row="1" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}"/>
+
+        <!-- THE BODY OUTLINE - Primitives/PlateOutline, inset-corner mode, exactly as Settings: the hairline up the body's
+             left edge, round a 10 px curve, along its top; the JOIN reaches out over the rail round the SELECTED entry,
+             filled with the page's ground (JoinFill = the root's Background). Its box comes from code (UpdateRailJoin). -->
+        <ctl:PlateOutline x:Name="AtlasBodyOutline" Grid.Row="1" Grid.Column="1"
+                          IsInsetCorner="True" IsRaised="True" ShowShadow="False" IsHitTestVisible="False"
+                          JoinFill="{x:Bind AtlasWindowRoot.Background, Mode=OneWay}"
+                          SizeChanged="OnRailJoinMoved"/>
+
+        <!-- THE RAIL (Primitives/TabStrip - the Settings window's look): its entries, over the join. JoinsBody = the
+             selected one draws no face or bar (the join is its face). The index is PERSISTED (MapViewModel.AtlasTabIndex);
+             the pages beside it switch on it and stay loaded. -->
+        <!-- Margin right 16 = the gap Settings' rows keep (its scroller's gutter); the join runs on over it to the body. -->
+        <ctl:TabStrip x:Name="AtlasRail" Grid.Row="1" Margin="6,8,16,8" VerticalAlignment="Top"
+                      JoinsBody="True" LabelFontSize="{StaticResource BodyLargeFontSize}"
+                      SizeChanged="OnRailJoinMoved"
+                      ItemsSource="{x:Bind Tabs}"
+                      SelectedIndex="{x:Bind ViewModel.AtlasTabIndex, Mode=TwoWay}"/>
+
+        <!-- PAST EVENTS - its own Composite (list | detail), the same frame as the sites body below. -->
+        <comp:PastEventsAtlasTab Grid.Row="1" Grid.Column="1" Margin="24,18,16,14"
+                                 ViewModel="{x:Bind ViewModel}"
+                                 Visibility="{x:Bind TabVisibility(ViewModel.AtlasTabIndex, 1), Mode=OneWay}"/>
+
+        <!-- RADAR SITES body: list column (left) | detail (right). Inset 24,18,16,14 beside the rail, the
+             same on both pages (and Settings' body): change them together.
+             Important: THE 32 IS THE SEPARATION. There is no rule and no outline between the two regions -
+             the gutter alone divides them, which is why it can't be trimmed back toward the 14 it
+             used to be. Space between regions must beat the space inside one (the list's own rows
+             sit 6 apart) or the eye can't tell where the list ends. -->
+        <Grid Grid.Row="1" Grid.Column="1"
+              Margin="24,18,16,14"
+              ColumnSpacing="32"
+              Visibility="{x:Bind TabVisibility(ViewModel.AtlasTabIndex, 0), Mode=OneWay}">
+
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="360"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- LEFT: the list column - search, controls, feedback, list. See the header for why
+                 the last two are separate rows and why row 2 is permanent. -->
+            <Grid Grid.Column="0" RowSpacing="8">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/> <!-- the title band -->
-                    <RowDefinition Height="*"/>    <!-- rail | the selected page -->
+                    <RowDefinition Height="Auto"/> <!-- search -->
+                    <RowDefinition Height="Auto"/> <!-- ROW 1: the controls -->
+                    <RowDefinition Height="Auto"/> <!-- ROW 2: the feedback -->
+                    <RowDefinition Height="*"/>    <!-- the list -->
                 </Grid.RowDefinitions>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="220"/> <!-- the rail (Settings' width) -->
-                    <ColumnDefinition Width="*"/>   <!-- the page -->
-                </Grid.ColumnDefinitions>
 
-                <!-- THE BAND's SURFACE - raised, NO line of its own: with the rail it is ONE grey L, and the body's inset-corner
-                     outline below draws the only line (Settings' frame, 2026-11-19). -->
-                <Border x:Name="AtlasBand" Grid.Row="0" Grid.ColumnSpan="2" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}"/>
+                <TextBox Grid.Row="0"
+                         PlaceholderText="Search ICAO or name…"
+                         Text="{x:Bind ViewModel.RadarAtlas.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
-                <!-- THE TITLE ROW - full width, over the tabs. Content extends into the title bar (the native
-                     caption shows only its buttons), so the band IS the window's title.
-                     Important: Its right 140 px are RESERVED: the caption buttons (- square x) sit over that corner, so the
-                     counts end before it.
-                     Important: The counts FOLLOW THE TAB (networks on Radar sites, types on Past events) and describe the
-                     WHOLE Atlas, never the filtered list - the result count under the filters answers the search.
-                     The TOTAL leads, then a rule, then its parts. Each is its LABEL over its number, both left-aligned
-                     (the user's call, 2026-10-02). -->
-                <Grid Grid.Row="0" Grid.ColumnSpan="2" Padding="16,12,0,12" ColumnSpacing="14">
-                    <!-- The counts sit LEFT, right after the name: 35 px from it = the counts' Margin 21 + this
-                         Grid's ColumnSpacing 14 (change both together). The * column is the empty middle. -->
+                <!-- ROW 1 - THE CONTROLS. Three, and there is no room for a fourth. -->
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
+                    <Button>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon FontSize="14" Glyph="&#xE71C;"/>
+                            <TextBlock Text="Filters"/>
+                            <FontIcon FontSize="10" Glyph="&#xE70D;"
+                                      Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        </StackPanel>
+                        <Button.Flyout>
+                            <!-- Everything that isn't worth a permanent control. Grouped, in the
+                                 order you'd narrow: which radars, are they up, where are they -
+                                 then a rule, because SORT ISN'T A FILTER. -->
+                            <Flyout Placement="Bottom">
+                                <StackPanel Width="260" Spacing="4">
+                                    <TextBlock Text="NETWORK" Style="{StaticResource AtlasFieldLabelStyle}"/>
+                                    <CheckBox Content="NEXRAD"
+                                              IsChecked="{x:Bind ViewModel.RadarAtlas.FilterNexrad, Mode=TwoWay}"/>
+                                    <!-- Always enabled: the map's marker toggles don't remove a network
+                                         from this list (MapControlsStrip). -->
+                                    <CheckBox Content="TDWR"
+                                              IsChecked="{x:Bind ViewModel.RadarAtlas.FilterTdwr, Mode=TwoWay}"/>
+                                    <CheckBox Content="Research"
+                                              IsChecked="{x:Bind ViewModel.RadarAtlas.FilterResearch, Mode=TwoWay}"/>
+
+                                    <TextBlock Text="STATUS" Margin="0,10,0,0"
+                                               Style="{StaticResource AtlasFieldLabelStyle}"/>
+                                    <CheckBox Content="{x:Bind ViewModel.RadarAtlas.StatusOnlineLabel, Mode=OneWay}"
+                                              IsChecked="{x:Bind ViewModel.RadarAtlas.StatusOnline, Mode=TwoWay}"/>
+                                    <CheckBox Content="{x:Bind ViewModel.RadarAtlas.StatusOfflineLabel, Mode=OneWay}"
+                                              IsChecked="{x:Bind ViewModel.RadarAtlas.StatusOffline, Mode=TwoWay}"/>
+                                    <CheckBox Content="{x:Bind ViewModel.RadarAtlas.StatusUncheckedLabel, Mode=OneWay}"
+                                              IsChecked="{x:Bind ViewModel.RadarAtlas.StatusUnchecked, Mode=TwoWay}"/>
+
+                                    <TextBlock Text="PLACE" Margin="0,10,0,0"
+                                               Style="{StaticResource AtlasFieldLabelStyle}"/>
+                                    <!-- Independent on purpose: a contradictory pair (Alaska + FL)
+                                         empties the list and shows two clearable chips, which
+                                         explains itself better than silently re-pointing one. -->
+                                    <ComboBox HorizontalAlignment="Stretch"
+                                              ItemsSource="{x:Bind ViewModel.RadarAtlas.RegionOptions}"
+                                              SelectedItem="{x:Bind ViewModel.RadarAtlas.SelectedRegion, Mode=TwoWay}"/>
+                                    <ComboBox HorizontalAlignment="Stretch" Margin="0,4,0,0"
+                                              ItemsSource="{x:Bind ViewModel.RadarAtlas.StateOptions}"
+                                              SelectedItem="{x:Bind ViewModel.RadarAtlas.SelectedState, Mode=TwoWay}"/>
+
+                                    <Border Margin="0,12,0,0" Height="1"
+                                            Background="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
+                                    <TextBlock Text="SORT" Margin="0,8,0,0"
+                                               Style="{StaticResource AtlasFieldLabelStyle}"/>
+                                    <!-- Orders the ALL SITES section only - Home and Favorites keep
+                                         the order the user pinned them in. -->
+                                    <RadioButtons SelectedIndex="{x:Bind ViewModel.RadarAtlas.SortIndex, Mode=TwoWay}">
+                                        <RadioButton Content="ICAO"/>
+                                        <RadioButton Content="Name"/>
+                                        <RadioButton Content="Nearest first"
+                                                     IsEnabled="{x:Bind ViewModel.RadarAtlas.CanSortByDistance, Mode=OneWay}"
+                                                     ToolTipService.ToolTip="Needs a location marker"/>
+                                    </RadioButtons>
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+
+                    <CheckBox Content="Favorites" VerticalAlignment="Center" MinWidth="0"
+                              ToolTipService.ToolTip="Show only the home site and favorites"
+                              IsChecked="{x:Bind ViewModel.RadarAtlas.FavoritesOnly, Mode=TwoWay}"/>
+
+                    <!-- Always present, greyed when there's nothing to clear: a button that came
+                         and went would shove the row around on every tick. -->
+                    <Button Content="Clear all" Click="OnClearFiltersClick"
+                            IsEnabled="{x:Bind ViewModel.RadarAtlas.HasActiveFilters, Mode=OneWay}"/>
+                </StackPanel>
+
+                <!-- ROW 2 - THE FEEDBACK. MinHeight reserves the line so the list below doesn't
+                     jump when the first chip appears. -->
+                <Grid Grid.Row="2" MinHeight="24" ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/> <!-- logo slot -->
-                        <ColumnDefinition Width="Auto"/> <!-- name -->
-                        <ColumnDefinition Width="Auto"/> <!-- counts -->
-                        <ColumnDefinition Width="*"/>    <!-- empty -->
-                        <ColumnDefinition Width="140"/>  <!-- caption corner (- square x) -->
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <!-- LOGO SLOT - a placeholder until the app has a logo. -->
-                    <Grid Width="40" Height="40" VerticalAlignment="Center">
-                        <Rectangle RadiusX="8" RadiusY="8" StrokeThickness="1" StrokeDashArray="3,3"
-                                   Stroke="{ThemeResource TextFillColorTertiaryBrush}"/>
-                        <FontIcon Glyph="&#xE722;" FontSize="16"
-                                  Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
-                    </Grid>
+                    <ItemsControl VerticalAlignment="Center"
+                                  ItemsSource="{x:Bind ViewModel.RadarAtlas.Chips}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <layout:WrapPanel HorizontalSpacing="6" VerticalSpacing="4"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:AtlasFilterChip">
+                                <!-- A chip is the detail pane's neutral pill with a x - same
+                                     vocabulary, so the two regions read as one panel. -->
+                                <Border CornerRadius="11" Padding="9,2,4,2"
+                                        Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <TextBlock Text="{x:Bind Label}" FontSize="{StaticResource CaptionFontSize}"
+                                                   VerticalAlignment="Center"/>
+                                        <Button Padding="4,2" MinWidth="0" MinHeight="0"
+                                                Background="Transparent" BorderThickness="0"
+                                                Click="OnChipClearClick"
+                                                ToolTipService.ToolTip="Clear this filter">
+                                            <FontIcon FontSize="10" Glyph="&#xE711;"
+                                                      Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                        </Button>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
 
-                    <TextBlock Grid.Column="1" Text="Anvil Atlas" VerticalAlignment="Center"
-                               FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>
-
-                    <!-- Radar sites: TOTAL first, rule, then per network. -->
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="20" VerticalAlignment="Center"
-                                Margin="21,0,0,0"
-                                Visibility="{x:Bind TabVisibility(ViewModel.AtlasTabIndex, 0), Mode=OneWay}">
-                        <StackPanel>
-                            <TextBlock Text="RADAR SITES" Style="{StaticResource AtlasFieldLabelStyle}" HorizontalAlignment="Left"/>
-                            <TextBlock Text="{x:Bind Count(ViewModel.RadarAtlas.ShownSiteCount), Mode=OneWay}"
-                                       FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
-                        </StackPanel>
-                        <Border Width="1" Background="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
-                        <StackPanel>
-                            <TextBlock Text="NEXRAD" Style="{StaticResource AtlasFieldLabelStyle}" HorizontalAlignment="Left"/>
-                            <TextBlock Text="{x:Bind Count(ViewModel.RadarAtlas.NexradCount), Mode=OneWay}"
-                                       FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
-                        </StackPanel>
-                        <StackPanel>
-                            <TextBlock Text="TDWR" Style="{StaticResource AtlasFieldLabelStyle}" HorizontalAlignment="Left"/>
-                            <TextBlock Text="{x:Bind Count(ViewModel.RadarAtlas.TdwrCount), Mode=OneWay}"
-                                       FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
-                        </StackPanel>
-                        <StackPanel>
-                            <TextBlock Text="RESEARCH" Style="{StaticResource AtlasFieldLabelStyle}" HorizontalAlignment="Left"/>
-                            <TextBlock Text="{x:Bind Count(ViewModel.RadarAtlas.ResearchCount), Mode=OneWay}"
-                                       FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
-                        </StackPanel>
-                    </StackPanel>
-
-                    <!-- Past events: TOTAL first, rule, then per type + custom. A custom event counts in its type too. -->
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="20" VerticalAlignment="Center"
-                                Margin="21,0,0,0"
-                                Visibility="{x:Bind TabVisibility(ViewModel.AtlasTabIndex, 1), Mode=OneWay}">
-                        <StackPanel>
-                            <TextBlock Text="PAST EVENTS" Style="{StaticResource AtlasFieldLabelStyle}" HorizontalAlignment="Left"/>
-                            <TextBlock Text="{x:Bind Count(ViewModel.SavedEvents.TotalCount), Mode=OneWay}"
-                                       FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
-                        </StackPanel>
-                        <Border Width="1" Background="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
-                        <StackPanel>
-                            <TextBlock Text="TORNADO" Style="{StaticResource AtlasFieldLabelStyle}" HorizontalAlignment="Left"/>
-                            <TextBlock Text="{x:Bind Count(ViewModel.SavedEvents.TornadoCount), Mode=OneWay}"
-                                       FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
-                        </StackPanel>
-                        <StackPanel>
-                            <TextBlock Text="HURRICANE" Style="{StaticResource AtlasFieldLabelStyle}" HorizontalAlignment="Left"/>
-                            <TextBlock Text="{x:Bind Count(ViewModel.SavedEvents.HurricaneCount), Mode=OneWay}"
-                                       FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
-                        </StackPanel>
-                        <StackPanel>
-                            <TextBlock Text="DERECHO" Style="{StaticResource AtlasFieldLabelStyle}" HorizontalAlignment="Left"/>
-                            <TextBlock Text="{x:Bind Count(ViewModel.SavedEvents.DerechoCount), Mode=OneWay}"
-                                       FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
-                        </StackPanel>
-                        <StackPanel>
-                            <TextBlock Text="CUSTOM" Style="{StaticResource AtlasFieldLabelStyle}" HorizontalAlignment="Left"/>
-                            <TextBlock Text="{x:Bind Count(ViewModel.SavedEvents.CustomCount), Mode=OneWay}"
-                                       FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
-                        </StackPanel>
-                    </StackPanel>
+                    <TextBlock Grid.Column="1" VerticalAlignment="Center"
+                               Text="{x:Bind ViewModel.RadarAtlas.ResultCountText, Mode=OneWay}"
+                               FontSize="{StaticResource CaptionFontSize}"
+                               Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
                 </Grid>
 
-                <!-- THE RAIL'S FACE - raised, NO line of its own. Its own element, UNDER the body outline, because the outline's
-                     JOIN paints over the rail (the selected entry) and the entries must paint over the join (SettingsWindow's
-                     layer order: rail face -> outline + join -> rail entries). -->
-                <Border x:Name="AtlasRailFace" Grid.Row="1" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}"/>
-
-                <!-- THE BODY OUTLINE - Primitives/PlateOutline, inset-corner mode, exactly as Settings: the hairline up the body's
-                     left edge, round a 10 px curve, along its top; the JOIN reaches out over the rail round the SELECTED entry,
-                     filled with the page's ground (JoinFill = the root's Background). Its box comes from code (UpdateRailJoin). -->
-                <ctl:PlateOutline x:Name="AtlasBodyOutline" Grid.Row="1" Grid.Column="1"
-                                  IsInsetCorner="True" IsRaised="True" ShowShadow="False" IsHitTestVisible="False"
-                                  JoinFill="{x:Bind AtlasWindowRoot.Background, Mode=OneWay}"
-                                  SizeChanged="OnRailJoinMoved"/>
-
-                <!-- THE RAIL (Primitives/TabStrip - the Settings window's look): its entries, over the join. JoinsBody = the
-                     selected one draws no face or bar (the join is its face). The index is PERSISTED (MapViewModel.AtlasTabIndex);
-                     the pages beside it switch on it and stay loaded. -->
-                <!-- Margin right 16 = the gap Settings' rows keep (its scroller's gutter); the join runs on over it to the body. -->
-                <ctl:TabStrip x:Name="AtlasRail" Grid.Row="1" Margin="6,8,16,8" VerticalAlignment="Top"
-                              JoinsBody="True" LabelFontSize="{StaticResource BodyLargeFontSize}"
-                              SizeChanged="OnRailJoinMoved"
-                              ItemsSource="{x:Bind Tabs}"
-                              SelectedIndex="{x:Bind ViewModel.AtlasTabIndex, Mode=TwoWay}"/>
-
-                <!-- PAST EVENTS - its own Composite (list | detail), the same frame as the sites body below. -->
-                <comp:PastEventsAtlasTab Grid.Row="1" Grid.Column="1" Margin="24,18,16,14"
-                                         ViewModel="{x:Bind ViewModel}"
-                                         Visibility="{x:Bind TabVisibility(ViewModel.AtlasTabIndex, 1), Mode=OneWay}"/>
-
-                <!-- RADAR SITES body: list column (left) | detail (right). Inset 24,18,16,14 beside the rail, the
-                     same on both pages (and Settings' body): change them together.
-                     Important: THE 32 IS THE SEPARATION. There is no rule and no outline between the two regions -
-                     the gutter alone divides them, which is why it can't be trimmed back toward the 14 it
-                     used to be. Space between regions must beat the space inside one (the list's own rows
-                     sit 6 apart) or the eye can't tell where the list ends. -->
-                <Grid Grid.Row="1" Grid.Column="1"
-                      Margin="24,18,16,14"
-                      ColumnSpacing="32"
-                      Visibility="{x:Bind TabVisibility(ViewModel.AtlasTabIndex, 0), Mode=OneWay}">
-
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="360"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-
-                    <!-- LEFT: the list column - search, controls, feedback, list. See the header for why
-                         the last two are separate rows and why row 2 is permanent. -->
-                    <Grid Grid.Column="0" RowSpacing="8">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/> <!-- search -->
-                            <RowDefinition Height="Auto"/> <!-- ROW 1: the controls -->
-                            <RowDefinition Height="Auto"/> <!-- ROW 2: the feedback -->
-                            <RowDefinition Height="*"/>    <!-- the list -->
-                        </Grid.RowDefinitions>
-
-                        <TextBox Grid.Row="0"
-                                 PlaceholderText="Search ICAO or name…"
-                                 Text="{x:Bind ViewModel.RadarAtlas.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-
-                        <!-- ROW 1 - THE CONTROLS. Three, and there is no room for a fourth. -->
-                        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
-                            <Button>
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <FontIcon FontSize="14" Glyph="&#xE71C;"/>
-                                    <TextBlock Text="Filters"/>
-                                    <FontIcon FontSize="10" Glyph="&#xE70D;"
-                                              Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                </StackPanel>
-                                <Button.Flyout>
-                                    <!-- Everything that isn't worth a permanent control. Grouped, in the
-                                         order you'd narrow: which radars, are they up, where are they -
-                                         then a rule, because SORT ISN'T A FILTER. -->
-                                    <Flyout Placement="Bottom">
-                                        <StackPanel Width="260" Spacing="4">
-                                            <TextBlock Text="NETWORK" Style="{StaticResource AtlasFieldLabelStyle}"/>
-                                            <CheckBox Content="NEXRAD"
-                                                      IsChecked="{x:Bind ViewModel.RadarAtlas.FilterNexrad, Mode=TwoWay}"/>
-                                            <!-- Always enabled: the map's marker toggles don't remove a network
-                                                 from this list (MapControlsStrip). -->
-                                            <CheckBox Content="TDWR"
-                                                      IsChecked="{x:Bind ViewModel.RadarAtlas.FilterTdwr, Mode=TwoWay}"/>
-                                            <CheckBox Content="Research"
-                                                      IsChecked="{x:Bind ViewModel.RadarAtlas.FilterResearch, Mode=TwoWay}"/>
-
-                                            <TextBlock Text="STATUS" Margin="0,10,0,0"
-                                                       Style="{StaticResource AtlasFieldLabelStyle}"/>
-                                            <CheckBox Content="{x:Bind ViewModel.RadarAtlas.StatusOnlineLabel, Mode=OneWay}"
-                                                      IsChecked="{x:Bind ViewModel.RadarAtlas.StatusOnline, Mode=TwoWay}"/>
-                                            <CheckBox Content="{x:Bind ViewModel.RadarAtlas.StatusOfflineLabel, Mode=OneWay}"
-                                                      IsChecked="{x:Bind ViewModel.RadarAtlas.StatusOffline, Mode=TwoWay}"/>
-                                            <CheckBox Content="{x:Bind ViewModel.RadarAtlas.StatusUncheckedLabel, Mode=OneWay}"
-                                                      IsChecked="{x:Bind ViewModel.RadarAtlas.StatusUnchecked, Mode=TwoWay}"/>
-
-                                            <TextBlock Text="PLACE" Margin="0,10,0,0"
-                                                       Style="{StaticResource AtlasFieldLabelStyle}"/>
-                                            <!-- Independent on purpose: a contradictory pair (Alaska + FL)
-                                                 empties the list and shows two clearable chips, which
-                                                 explains itself better than silently re-pointing one. -->
-                                            <ComboBox HorizontalAlignment="Stretch"
-                                                      ItemsSource="{x:Bind ViewModel.RadarAtlas.RegionOptions}"
-                                                      SelectedItem="{x:Bind ViewModel.RadarAtlas.SelectedRegion, Mode=TwoWay}"/>
-                                            <ComboBox HorizontalAlignment="Stretch" Margin="0,4,0,0"
-                                                      ItemsSource="{x:Bind ViewModel.RadarAtlas.StateOptions}"
-                                                      SelectedItem="{x:Bind ViewModel.RadarAtlas.SelectedState, Mode=TwoWay}"/>
-
-                                            <Border Margin="0,12,0,0" Height="1"
-                                                    Background="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
-                                            <TextBlock Text="SORT" Margin="0,8,0,0"
-                                                       Style="{StaticResource AtlasFieldLabelStyle}"/>
-                                            <!-- Orders the ALL SITES section only - Home and Favorites keep
-                                                 the order the user pinned them in. -->
-                                            <RadioButtons SelectedIndex="{x:Bind ViewModel.RadarAtlas.SortIndex, Mode=TwoWay}">
-                                                <RadioButton Content="ICAO"/>
-                                                <RadioButton Content="Name"/>
-                                                <RadioButton Content="Nearest first"
-                                                             IsEnabled="{x:Bind ViewModel.RadarAtlas.CanSortByDistance, Mode=OneWay}"
-                                                             ToolTipService.ToolTip="Needs a location marker"/>
-                                            </RadioButtons>
-                                        </StackPanel>
-                                    </Flyout>
-                                </Button.Flyout>
-                            </Button>
-
-                            <CheckBox Content="Favorites" VerticalAlignment="Center" MinWidth="0"
-                                      ToolTipService.ToolTip="Show only the home site and favorites"
-                                      IsChecked="{x:Bind ViewModel.RadarAtlas.FavoritesOnly, Mode=TwoWay}"/>
-
-                            <!-- Always present, greyed when there's nothing to clear: a button that came
-                                 and went would shove the row around on every tick. -->
-                            <Button Content="Clear all" Click="OnClearFiltersClick"
-                                    IsEnabled="{x:Bind ViewModel.RadarAtlas.HasActiveFilters, Mode=OneWay}"/>
-                        </StackPanel>
-
-                        <!-- ROW 2 - THE FEEDBACK. MinHeight reserves the line so the list below doesn't
-                             jump when the first chip appears. -->
-                        <Grid Grid.Row="2" MinHeight="24" ColumnSpacing="8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-
-                            <ItemsControl VerticalAlignment="Center"
-                                          ItemsSource="{x:Bind ViewModel.RadarAtlas.Chips}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <layout:WrapPanel HorizontalSpacing="6" VerticalSpacing="4"/>
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:AtlasFilterChip">
-                                        <!-- A chip is the detail pane's neutral pill with a x - same
-                                             vocabulary, so the two regions read as one panel. -->
-                                        <Border CornerRadius="11" Padding="9,2,4,2"
-                                                Background="{ThemeResource SubtleFillColorSecondaryBrush}">
-                                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                                <TextBlock Text="{x:Bind Label}" FontSize="{StaticResource CaptionFontSize}"
-                                                           VerticalAlignment="Center"/>
-                                                <Button Padding="4,2" MinWidth="0" MinHeight="0"
-                                                        Background="Transparent" BorderThickness="0"
-                                                        Click="OnChipClearClick"
-                                                        ToolTipService.ToolTip="Clear this filter">
-                                                    <FontIcon FontSize="10" Glyph="&#xE711;"
-                                                              Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                                </Button>
-                                            </StackPanel>
-                                        </Border>
+                <!-- The filtered site list. NO outline - the gutter separates it from the detail,
+                     and a box around rows that are already cards read as a frame inside a frame.
+                     Scrolled by Primitives/PanelScroller (it drives the list's OWN viewer). Important: Margin right
+                     -16 bleeds the whole gutter into the 32 column gap, so the rows keep the full 360 and
+                     line up with the search box above; the thumb sits 4 px off the rows. -->
+                <Border Grid.Row="3" Margin="0,0,-16,0"
+                        BorderThickness="0" CornerRadius="8">
+                    <ctl:PanelScroller>
+                    <ListView ItemsSource="{Binding Source={StaticResource SiteGroupsSource}}"
+                              SelectedItem="{x:Bind ViewModel.RadarAtlas.SelectedSite, Mode=TwoWay}"
+                              SelectionMode="Single"
+                              Loaded="OnSiteListLoaded"
+                              SelectionChanged="OnSiteListSelectionChanged"
+                              ItemContainerStyle="{StaticResource AtlasRowItemStyle}">
+                        <ListView.GroupStyle>
+                            <GroupStyle>
+                                <GroupStyle.HeaderContainerStyle>
+                                    <Style TargetType="ListViewHeaderItem">
+                                        <Setter Property="MinHeight" Value="0"/>
+                                        <Setter Property="Padding" Value="10,10,10,4"/>
+                                    </Style>
+                                </GroupStyle.HeaderContainerStyle>
+                                <GroupStyle.HeaderTemplate>
+                                    <DataTemplate x:DataType="vm:RadarSiteGroup">
+                                        <TextBlock Text="{x:Bind Header}" Style="{StaticResource AtlasFieldLabelStyle}"/>
                                     </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                                </GroupStyle.HeaderTemplate>
+                            </GroupStyle>
+                        </ListView.GroupStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="vm:RadarSiteRow">
+                                <!-- The status column is HALF the row's MinHeight (25 of 50), so the colour block is a
+                                     2:1 tall bar. Keep the ratio if you retune either. -->
+                                <Grid MinHeight="50">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="25"/>   <!-- status bar (1/2 MinHeight) -->
+                                        <ColumnDefinition Width="*"/>    <!-- ICAO + name -->
+                                        <ColumnDefinition Width="40"/>   <!-- network bar (22 px glyph) -->
+                                        <ColumnDefinition Width="Auto"/> <!-- favorite -->
+                                    </Grid.ColumnDefinitions>
 
-                            <TextBlock Grid.Column="1" VerticalAlignment="Center"
-                                       Text="{x:Bind ViewModel.RadarAtlas.ResultCountText, Mode=OneWay}"
-                                       FontSize="{StaticResource CaptionFontSize}"
-                                       Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
-                        </Grid>
+                                    <!-- STATUS - the map key's left zone: a full-height half-width bar, the same literals. -->
+                                    <Border Grid.Column="0" CornerRadius="5,0,0,5"
+                                            Background="{x:Bind Availability, Converter={StaticResource AvailabilityToBrush}, Mode=OneWay}"/>
 
-                        <!-- The filtered site list. NO outline - the gutter separates it from the detail,
-                             and a box around rows that are already cards read as a frame inside a frame.
-                             Scrolled by Primitives/PanelScroller (it drives the list's OWN viewer). Important: Margin right
-                             -16 bleeds the whole gutter into the 32 column gap, so the rows keep the full 360 and
-                             line up with the search box above; the thumb sits 4 px off the rows. -->
-                        <Border Grid.Row="3" Margin="0,0,-16,0"
-                                BorderThickness="0" CornerRadius="8">
-                            <ctl:PanelScroller>
-                            <ListView ItemsSource="{Binding Source={StaticResource SiteGroupsSource}}"
-                                      SelectedItem="{x:Bind ViewModel.RadarAtlas.SelectedSite, Mode=TwoWay}"
-                                      SelectionMode="Single"
-                                      Loaded="OnSiteListLoaded"
-                                      SelectionChanged="OnSiteListSelectionChanged"
-                                      ItemContainerStyle="{StaticResource AtlasRowItemStyle}">
-                                <ListView.GroupStyle>
-                                    <GroupStyle>
-                                        <GroupStyle.HeaderContainerStyle>
-                                            <Style TargetType="ListViewHeaderItem">
-                                                <Setter Property="MinHeight" Value="0"/>
-                                                <Setter Property="Padding" Value="10,10,10,4"/>
-                                            </Style>
-                                        </GroupStyle.HeaderContainerStyle>
-                                        <GroupStyle.HeaderTemplate>
-                                            <DataTemplate x:DataType="vm:RadarSiteGroup">
-                                                <TextBlock Text="{x:Bind Header}" Style="{StaticResource AtlasFieldLabelStyle}"/>
-                                            </DataTemplate>
-                                        </GroupStyle.HeaderTemplate>
-                                    </GroupStyle>
-                                </ListView.GroupStyle>
-                                <ListView.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:RadarSiteRow">
-                                        <!-- The status column is HALF the row's MinHeight (25 of 50), so the colour block is a
-                                             2:1 tall bar. Keep the ratio if you retune either. -->
-                                        <Grid MinHeight="50">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="25"/>   <!-- status bar (1/2 MinHeight) -->
-                                                <ColumnDefinition Width="*"/>    <!-- ICAO + name -->
-                                                <ColumnDefinition Width="40"/>   <!-- network bar (22 px glyph) -->
-                                                <ColumnDefinition Width="Auto"/> <!-- favorite -->
-                                            </Grid.ColumnDefinitions>
-
-                                            <!-- STATUS - the map key's left zone: a full-height half-width bar, the same literals. -->
-                                            <Border Grid.Column="0" CornerRadius="5,0,0,5"
-                                                    Background="{x:Bind Availability, Converter={StaticResource AvailabilityToBrush}, Mode=OneWay}"/>
-
-                                            <StackPanel Grid.Column="1" Margin="12,5" VerticalAlignment="Center">
-                                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                                    <TextBlock Text="{x:Bind Id}" FontWeight="SemiBold" FontSize="{StaticResource BodyLargeFontSize}"/>
-                                                    <FontIcon Glyph="&#xE80F;" FontSize="12" VerticalAlignment="Center"
-                                                              Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                              Visibility="{x:Bind win:AtlasWindow.ShowIf(IsHome), Mode=OneWay}"/>
-                                                </StackPanel>
-                                                <!-- "Norman, OK" - the state is what makes a 200-row list
-                                                     findable; the name alone assumes you already know where
-                                                     Melbourne is. -->
-                                                <TextBlock Text="{x:Bind NameAndState}" FontSize="{StaticResource CaptionFontSize}"
-                                                           TextTrimming="CharacterEllipsis"
-                                                           Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
-                                            </StackPanel>
-
-                                            <!-- Favorite star: toggles without selecting the row (the Button takes the click). -->
-                                            <Button Grid.Column="3" VerticalAlignment="Center"
-                                                    Padding="8,4" MinWidth="0" MinHeight="0"
-                                                    Background="Transparent" BorderThickness="0"
-                                                    Click="OnRowFavoriteClick"
-                                                    ToolTipService.ToolTip="{x:Bind win:AtlasWindow.FavoriteToolTip(IsFavorite), Mode=OneWay}">
-                                                <FontIcon FontSize="14"
-                                                          Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                          Glyph="{x:Bind win:AtlasWindow.StarGlyph(IsFavorite), Mode=OneWay}"/>
-                                            </Button>
-
-                                            <!-- NETWORK - left of the star: a themed neutral bar for NEXRAD, the data blue /
-                                                 violet for TDWR / research, each with the key's own glyph (the SVG paths from
-                                                 radar-sites.js CLASS_GLYPH, redrawn as XAML). Mid-row, so square corners and no
-                                                 divider hairline. -->
-                                            <Grid Grid.Column="2" ToolTipService.ToolTip="{x:Bind ClassLabel}">
-                                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}"/>
-                                                <Border Background="{x:Bind win:AtlasWindow.NetworkBrush(Site.Class)}"/>
-
-                                                <Viewbox Width="22" Height="22"
-                                                         Visibility="{x:Bind win:AtlasWindow.ClassVisible(Site.Class, 'Operational')}">
-                                                    <Canvas Width="24" Height="24">
-                                                        <Ellipse Canvas.Left="5.6" Canvas.Top="15.6" Width="2.8" Height="2.8"
-                                                                 Fill="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                                        <Path Data="M7 12.5 A4.5 4.5 0 0 1 11.5 17"
-                                                              Stroke="{ThemeResource TextFillColorSecondaryBrush}" StrokeThickness="2"
-                                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                                                        <Path Data="M7 7.5 A9.5 9.5 0 0 1 16.5 17"
-                                                              Stroke="{ThemeResource TextFillColorSecondaryBrush}" StrokeThickness="2"
-                                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                                                    </Canvas>
-                                                </Viewbox>
-                                                <Viewbox Width="22" Height="22"
-                                                         Visibility="{x:Bind win:AtlasWindow.ClassVisible(Site.Class, 'Tdwr')}">
-                                                    <Canvas Width="24" Height="24">
-                                                        <Path Fill="White"
-                                                              Data="M12 2 C12.6 2 13 2.9 13 4 V9.2 L20 13.2 V15.1 L13 13.1 V17 L15 18.5 V20 L12 19 L9 20 V18.5 L11 17 V13.1 L4 15.1 V13.2 L11 9.2 V4 C11 2.9 11.4 2 12 2 Z"/>
-                                                    </Canvas>
-                                                </Viewbox>
-                                                <Viewbox Width="22" Height="22"
-                                                         Visibility="{x:Bind win:AtlasWindow.ClassVisible(Site.Class, 'Research')}">
-                                                    <Canvas Width="24" Height="24">
-                                                        <Path Data="M9 3 H15" Stroke="White" StrokeThickness="2"
-                                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                                                        <Path Data="M10 3 V8 L5.6 16.3 A1.9 1.9 0 0 0 7.3 19 H16.7 A1.9 1.9 0 0 0 18.4 16.3 L14 8 V3"
-                                                              Stroke="White" StrokeThickness="2" StrokeLineJoin="Round"
-                                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                                                    </Canvas>
-                                                </Viewbox>
-                                            </Grid>
-                                        </Grid>
-                                    </DataTemplate>
-                                </ListView.ItemTemplate>
-                            </ListView>
-                            </ctl:PanelScroller>
-                        </Border>
-                    </Grid>
-
-                    <!-- Right: detail pane for the selected site. Starts at the TOP of the body now - the
-                         filter block moved into the list column, so there's no full-width row above to
-                         clear, and the pane gets those 14 px of height back. -->
-                    <Grid Grid.Column="1">
-                        <!-- Empty hint when nothing is selected. -->
-                        <TextBlock Text="Select a site to see its details."
-                                   VerticalAlignment="Center" 
-                                   HorizontalAlignment="Center"
-                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                                   Visibility="{x:Bind CollapsedWhen(ViewModel.RadarAtlas.HasSelection), Mode=OneWay}"/>
-
-                        <!-- Scrolled by Primitives/PanelScroller; Margin right -12 bleeds its gutter into the
-                             window's 16 px body margin (the PanelScroller header's rule).
-                             FULL WIDTH, LEFT-ALIGNED - the plates stretch across the pane exactly like Settings' consoles
-                             (2026-11-19, the user's call: the two windows must match when maximized; the old 760 px
-                             centred cap, Layout/CenteredColumnPanel, is gone). -->
-                        <ctl:PanelScroller Margin="0,0,-12,0"
-                                           Visibility="{x:Bind VisibleWhen(ViewModel.RadarAtlas.HasSelection), Mode=OneWay}">
-                        <Grid RowSpacing="12"
-                              VerticalAlignment="Top">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/> <!-- header: title | badges | actions -->
-                                <RowDefinition Height="Auto"/> <!-- subtitle: kind, coordinates -->
-                                <RowDefinition Height="Auto"/> <!-- tiles | photo -->
-                                <RowDefinition Height="Auto"/> <!-- NWS status -->
-                                <RowDefinition Height="Auto"/> <!-- data uptime -->
-                                <RowDefinition Height="Auto"/> <!-- message history -->
-                                <RowDefinition Height="Auto"/> <!-- scan patterns -->
-                                <RowDefinition Height="Auto"/> <!-- your use -->
-                            </Grid.RowDefinitions>
-
-                            <!-- HEADER - the SAME grammar as a past event's (Composites/PastEventsAtlasTab): the name,
-                                 small badges, then the actions on the right. "On map" is this tab's Play. -->
-                            <Grid Grid.Row="0" ColumnSpacing="8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/> <!-- status chip -->
-                                    <ColumnDefinition Width="Auto"/> <!-- network chip -->
-                                    <ColumnDefinition Width="Auto"/> <!-- favorite -->
-                                    <ColumnDefinition Width="Auto"/> <!-- home -->
-                                    <ColumnDefinition Width="Auto"/> <!-- load -->
-                                </Grid.ColumnDefinitions>
-
-                                <TextBlock Grid.Column="0" Margin="0,0,16,0" VerticalAlignment="Center"
-                                           Text="{x:Bind ViewModel.RadarAtlas.DetailTitle, Mode=OneWay}"
-                                           FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-
-                                <!-- Status chip: neutral pill, the dot is the only colour. -->
-                                <Border Grid.Column="1" VerticalAlignment="Center"
-                                        CornerRadius="11" Padding="10,3"
-                                        Background="{ThemeResource SubtleFillColorSecondaryBrush}">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <Ellipse Width="8" Height="8" VerticalAlignment="Center"
-                                                 Fill="{x:Bind win:AtlasWindow.StatusBrush(ViewModel.RadarAtlas.SelectedSite.Availability), Mode=OneWay}"/>
-                                        <TextBlock Text="{x:Bind ViewModel.RadarAtlas.SelectedSite.StatusLabel, Mode=OneWay}"
-                                                   FontSize="{StaticResource CaptionFontSize}"/>
-                                        <ctl:GlossaryHint VerticalAlignment="Center"
-                                                          Card="{x:Bind ViewModel.RadarAtlas.StatusHint, Mode=OneWay}"/>
-                                    </StackPanel>
-                                </Border>
-
-                                <Border Grid.Column="2" VerticalAlignment="Center"
-                                        CornerRadius="11" Padding="10,3"
-                                        Background="{ThemeResource SubtleFillColorSecondaryBrush}">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <TextBlock Text="{x:Bind ViewModel.RadarAtlas.DetailClassLabel, Mode=OneWay}"
-                                                   FontSize="{StaticResource CaptionFontSize}"
-                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                        <ctl:GlossaryHint VerticalAlignment="Center"
-                                                          Card="{x:Bind ViewModel.RadarAtlas.NetworkHint, Mode=OneWay}"/>
-                                    </StackPanel>
-                                </Border>
-
-                                <Button Grid.Column="3" VerticalAlignment="Center"
-                                        Margin="8,0,0,0"
-                                        Click="OnDetailFavoriteClick"
-                                        ToolTipService.ToolTip="{x:Bind win:AtlasWindow.FavoriteToolTip(ViewModel.RadarAtlas.SelectedSite.IsFavorite), Mode=OneWay}">
-                                    <FontIcon FontSize="16"
-                                              Glyph="{x:Bind win:AtlasWindow.StarGlyph(ViewModel.RadarAtlas.SelectedSite.IsFavorite), Mode=OneWay}"/>
-                                </Button>
-
-                                <Button Grid.Column="4" VerticalAlignment="Center"
-                                        Click="OnDetailHomeClick"
-                                        ToolTipService.ToolTip="{x:Bind win:AtlasWindow.HomeToolTip(ViewModel.RadarAtlas.SelectedSite.IsHome), Mode=OneWay}">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <FontIcon FontSize="14" Glyph="&#xE80F;"/>
-                                        <TextBlock Text="{x:Bind win:AtlasWindow.HomeLabel(ViewModel.RadarAtlas.SelectedSite.IsHome), Mode=OneWay}"/>
-                                    </StackPanel>
-                                </Button>
-
-                                <Button Grid.Column="5" VerticalAlignment="Center" MinWidth="120"
-                                        Click="OnLoadClick"
-                                        Style="{StaticResource AccentButtonStyle}"
-                                        Content="{x:Bind ViewModel.RadarAtlas.LoadButtonText, Mode=OneWay}"
-                                        IsEnabled="{x:Bind ViewModel.RadarAtlas.CanLoadOnMap, Mode=OneWay}"/>
-                            </Grid>
-
-                            <!-- SUBTITLE - the radar's kind + coordinates (they moved here from the old site card). -->
-                            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6" Margin="0,-6,0,0">
-                                <TextBlock Text="{x:Bind ViewModel.RadarAtlas.DetailSubtitle, Mode=OneWay}"
-                                           FontSize="{StaticResource BodyFontSize}" VerticalAlignment="Center"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                <ctl:GlossaryHint VerticalAlignment="Center"
-                                                  Card="{x:Bind ViewModel.RadarAtlas.CoordsHint, Mode=OneWay}"/>
-                            </StackPanel>
-
-                            <!-- TILES - the old site card and the stat strip, collapsed into ONE row. The tile says the
-                                 GLANCEABLE form big (an age, the VCP alone) and keeps the card's PRECISE form in its
-                                 label (the clock time, the regime), so nothing the card said is lost. Each carries its
-                                 own "?" hint.
-                                 Important: The age tile is the only one that carries colour, and its knees are the glossary's
-                                 (green -> amber at RecentKnee -> red past Staleness), so the colour and the hint agree.
-                                 Important: The distance tile COLLAPSES with no location marker - an empty tile would read as
-                                 missing data rather than as a feature you haven't used.
-                                 The PHOTO slot is kept (a dummy - nothing feeds it yet), beside the tiles. -->
-                            <Grid Grid.Row="2" ColumnSpacing="12">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="200"/>
-                                </Grid.ColumnDefinitions>
-
-                                <Border Grid.Column="0" CornerRadius="8" Padding="12"
-                                        Background="{ThemeResource SubtleFillColorSecondaryBrush}">
-                                    <Grid>
-                                        <StackPanel>
-                                            <!-- Spinner and value share ONE cell: the value is empty for exactly as
-                                                 long as the fetch is in flight. -->
-                                            <Grid>
-                                                <TextBlock Text="{x:Bind ViewModel.RadarAtlas.DetailAgeValue, Mode=OneWay}"
-                                                           FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"
-                                                           Foreground="{x:Bind win:AtlasWindow.AgeBrush(ViewModel.RadarAtlas.DetailAgeMinutes), Mode=OneWay}"/>
-                                                <ProgressRing Width="16" Height="16"
-                                                              HorizontalAlignment="Left" VerticalAlignment="Center"
-                                                              IsActive="{x:Bind ViewModel.RadarAtlas.IsLoadingScanInfo, Mode=OneWay}"
-                                                              Visibility="{x:Bind VisibleWhen(ViewModel.RadarAtlas.IsLoadingScanInfo), Mode=OneWay}"/>
-                                            </Grid>
-                                            <TextBlock Text="{x:Bind ViewModel.RadarAtlas.DetailScanClockLabel, Mode=OneWay}"
-                                                       TextWrapping="Wrap" Style="{StaticResource AtlasFieldLabelStyle}"/>
+                                    <StackPanel Grid.Column="1" Margin="12,5" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <TextBlock Text="{x:Bind Id}" FontWeight="SemiBold" FontSize="{StaticResource BodyLargeFontSize}"/>
+                                            <FontIcon Glyph="&#xE80F;" FontSize="12" VerticalAlignment="Center"
+                                                      Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                      Visibility="{x:Bind win:AtlasWindow.ShowIf(IsHome), Mode=OneWay}"/>
                                         </StackPanel>
-                                        <ctl:GlossaryHint HorizontalAlignment="Right" VerticalAlignment="Top"
-                                                          Card="{x:Bind ViewModel.RadarAtlas.AgeHint, Mode=OneWay}"/>
-                                    </Grid>
-                                </Border>
-
-                                <Border Grid.Column="1" CornerRadius="8" Padding="12"
-                                        Background="{ThemeResource SubtleFillColorSecondaryBrush}">
-                                    <Grid>
-                                        <StackPanel>
-                                            <TextBlock Text="{x:Bind ViewModel.RadarAtlas.DetailScanValue, Mode=OneWay}"
-                                                       FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>
-                                            <TextBlock Text="{x:Bind win:AtlasWindow.ScanModeLabel(ViewModel.RadarAtlas.DetailScanLabel), Mode=OneWay}"
-                                                       TextWrapping="Wrap" Style="{StaticResource AtlasFieldLabelStyle}"/>
-                                        </StackPanel>
-                                        <ctl:GlossaryHint HorizontalAlignment="Right" VerticalAlignment="Top"
-                                                          Card="{x:Bind ViewModel.RadarAtlas.ScanHint, Mode=OneWay}"/>
-                                    </Grid>
-                                </Border>
-
-                                <Border Grid.Column="2" CornerRadius="8" Padding="12"
-                                        Background="{ThemeResource SubtleFillColorSecondaryBrush}"
-                                        Visibility="{x:Bind VisibleWhenText(ViewModel.RadarAtlas.DetailDistanceValue), Mode=OneWay}">
-                                    <Grid>
-                                        <StackPanel>
-                                            <TextBlock Text="{x:Bind ViewModel.RadarAtlas.DetailDistanceValue, Mode=OneWay}"
-                                                       FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>
-                                            <TextBlock Text="FROM YOU" Style="{StaticResource AtlasFieldLabelStyle}"/>
-                                        </StackPanel>
-                                        <ctl:GlossaryHint HorizontalAlignment="Right" VerticalAlignment="Top"
-                                                          Card="{x:Bind ViewModel.RadarAtlas.DistanceHint, Mode=OneWay}"/>
-                                    </Grid>
-                                </Border>
-
-                                <!-- Site photo - DUMMY placeholder; nothing feeds it yet. 16:9. -->
-                                <Border Grid.Column="3" MinHeight="113" VerticalAlignment="Top"
-                                        CornerRadius="8"
-                                        Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}">
-                                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
-                                        <FontIcon Glyph="&#xE722;" FontSize="24"
-                                                  Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
-                                        <TextBlock Text="Site photo" FontSize="{StaticResource CaptionFontSize}" HorizontalAlignment="Center"
+                                        <!-- "Norman, OK" - the state is what makes a 200-row list
+                                             findable; the name alone assumes you already know where
+                                             Melbourne is. -->
+                                        <TextBlock Text="{x:Bind NameAndState}" FontSize="{StaticResource CaptionFontSize}"
+                                                   TextTrimming="CharacterEllipsis"
                                                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
                                     </StackPanel>
-                                </Border>
+
+                                    <!-- Favorite star: toggles without selecting the row (the Button takes the click). -->
+                                    <Button Grid.Column="3" VerticalAlignment="Center"
+                                            Padding="8,4" MinWidth="0" MinHeight="0"
+                                            Background="Transparent" BorderThickness="0"
+                                            Click="OnRowFavoriteClick"
+                                            ToolTipService.ToolTip="{x:Bind win:AtlasWindow.FavoriteToolTip(IsFavorite), Mode=OneWay}">
+                                        <FontIcon FontSize="14"
+                                                  Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                  Glyph="{x:Bind win:AtlasWindow.StarGlyph(IsFavorite), Mode=OneWay}"/>
+                                    </Button>
+
+                                    <!-- NETWORK - left of the star: a themed neutral bar for NEXRAD, the data blue /
+                                         violet for TDWR / research, each with the map key's own glyph, drawn as XAML
+                                         paths. Mid-row, so square corners and no
+                                         divider hairline. -->
+                                    <Grid Grid.Column="2" ToolTipService.ToolTip="{x:Bind ClassLabel}">
+                                        <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}"/>
+                                        <Border Background="{x:Bind win:AtlasWindow.NetworkBrush(Site.Class)}"/>
+
+                                        <Viewbox Width="22" Height="22"
+                                                 Visibility="{x:Bind win:AtlasWindow.ClassVisible(Site.Class, 'Operational')}">
+                                            <Canvas Width="24" Height="24">
+                                                <Ellipse Canvas.Left="5.6" Canvas.Top="15.6" Width="2.8" Height="2.8"
+                                                         Fill="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                                <Path Data="M7 12.5 A4.5 4.5 0 0 1 11.5 17"
+                                                      Stroke="{ThemeResource TextFillColorSecondaryBrush}" StrokeThickness="2"
+                                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                                <Path Data="M7 7.5 A9.5 9.5 0 0 1 16.5 17"
+                                                      Stroke="{ThemeResource TextFillColorSecondaryBrush}" StrokeThickness="2"
+                                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                            </Canvas>
+                                        </Viewbox>
+                                        <Viewbox Width="22" Height="22"
+                                                 Visibility="{x:Bind win:AtlasWindow.ClassVisible(Site.Class, 'Tdwr')}">
+                                            <Canvas Width="24" Height="24">
+                                                <Path Fill="White"
+                                                      Data="M12 2 C12.6 2 13 2.9 13 4 V9.2 L20 13.2 V15.1 L13 13.1 V17 L15 18.5 V20 L12 19 L9 20 V18.5 L11 17 V13.1 L4 15.1 V13.2 L11 9.2 V4 C11 2.9 11.4 2 12 2 Z"/>
+                                            </Canvas>
+                                        </Viewbox>
+                                        <Viewbox Width="22" Height="22"
+                                                 Visibility="{x:Bind win:AtlasWindow.ClassVisible(Site.Class, 'Research')}">
+                                            <Canvas Width="24" Height="24">
+                                                <Path Data="M9 3 H15" Stroke="White" StrokeThickness="2"
+                                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                                <Path Data="M10 3 V8 L5.6 16.3 A1.9 1.9 0 0 0 7.3 19 H16.7 A1.9 1.9 0 0 0 18.4 16.3 L14 8 V3"
+                                                      Stroke="White" StrokeThickness="2" StrokeLineJoin="Round"
+                                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                            </Canvas>
+                                        </Viewbox>
+                                    </Grid>
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    </ctl:PanelScroller>
+                </Border>
+            </Grid>
+
+            <!-- Right: detail pane for the selected site. Starts at the TOP of the body now - the
+                 filter block moved into the list column, so there's no full-width row above to
+                 clear, and the pane gets those 14 px of height back. -->
+            <Grid Grid.Column="1">
+                <!-- Empty hint when nothing is selected. -->
+                <TextBlock Text="Select a site to see its details."
+                           VerticalAlignment="Center"
+                           HorizontalAlignment="Center"
+                           Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                           Visibility="{x:Bind CollapsedWhen(ViewModel.RadarAtlas.HasSelection), Mode=OneWay}"/>
+
+                <!-- Scrolled by Primitives/PanelScroller; Margin right -12 bleeds its gutter into the
+                     window's 16 px body margin (the PanelScroller header's rule).
+                     FULL WIDTH, LEFT-ALIGNED - the plates stretch across the pane exactly like Settings' consoles
+                     (2026-11-19, the user's call: the two windows must match when maximized; the old 760 px
+                     centred cap, Layout/CenteredColumnPanel, is gone). -->
+                <ctl:PanelScroller Margin="0,0,-12,0"
+                                   Visibility="{x:Bind VisibleWhen(ViewModel.RadarAtlas.HasSelection), Mode=OneWay}">
+                <Grid RowSpacing="12"
+                      VerticalAlignment="Top">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/> <!-- header: title | badges | actions -->
+                        <RowDefinition Height="Auto"/> <!-- subtitle: kind, coordinates -->
+                        <RowDefinition Height="Auto"/> <!-- tiles | photo -->
+                        <RowDefinition Height="Auto"/> <!-- NWS status -->
+                        <RowDefinition Height="Auto"/> <!-- data uptime -->
+                        <RowDefinition Height="Auto"/> <!-- message history -->
+                        <RowDefinition Height="Auto"/> <!-- scan patterns -->
+                        <RowDefinition Height="Auto"/> <!-- your use -->
+                    </Grid.RowDefinitions>
+
+                    <!-- HEADER - the SAME grammar as a past event's (Composites/PastEventsAtlasTab): the name,
+                         small badges, then the actions on the right. "On map" is this tab's Play. -->
+                    <Grid Grid.Row="0" ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/> <!-- status chip -->
+                            <ColumnDefinition Width="Auto"/> <!-- network chip -->
+                            <ColumnDefinition Width="Auto"/> <!-- favorite -->
+                            <ColumnDefinition Width="Auto"/> <!-- home -->
+                            <ColumnDefinition Width="Auto"/> <!-- load -->
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock Grid.Column="0" Margin="0,0,16,0" VerticalAlignment="Center"
+                                   Text="{x:Bind ViewModel.RadarAtlas.DetailTitle, Mode=OneWay}"
+                                   FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+
+                        <!-- Status chip: neutral pill, the dot is the only colour. -->
+                        <Border Grid.Column="1" VerticalAlignment="Center"
+                                CornerRadius="11" Padding="10,3"
+                                Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Ellipse Width="8" Height="8" VerticalAlignment="Center"
+                                         Fill="{x:Bind win:AtlasWindow.StatusBrush(ViewModel.RadarAtlas.SelectedSite.Availability), Mode=OneWay}"/>
+                                <TextBlock Text="{x:Bind ViewModel.RadarAtlas.SelectedSite.StatusLabel, Mode=OneWay}"
+                                           FontSize="{StaticResource CaptionFontSize}"/>
+                                <ctl:GlossaryHint VerticalAlignment="Center"
+                                                  Card="{x:Bind ViewModel.RadarAtlas.StatusHint, Mode=OneWay}"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="2" VerticalAlignment="Center"
+                                CornerRadius="11" Padding="10,3"
+                                Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock Text="{x:Bind ViewModel.RadarAtlas.DetailClassLabel, Mode=OneWay}"
+                                           FontSize="{StaticResource CaptionFontSize}"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                <ctl:GlossaryHint VerticalAlignment="Center"
+                                                  Card="{x:Bind ViewModel.RadarAtlas.NetworkHint, Mode=OneWay}"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Button Grid.Column="3" VerticalAlignment="Center"
+                                Margin="8,0,0,0"
+                                Click="OnDetailFavoriteClick"
+                                ToolTipService.ToolTip="{x:Bind win:AtlasWindow.FavoriteToolTip(ViewModel.RadarAtlas.SelectedSite.IsFavorite), Mode=OneWay}">
+                            <FontIcon FontSize="16"
+                                      Glyph="{x:Bind win:AtlasWindow.StarGlyph(ViewModel.RadarAtlas.SelectedSite.IsFavorite), Mode=OneWay}"/>
+                        </Button>
+
+                        <Button Grid.Column="4" VerticalAlignment="Center"
+                                Click="OnDetailHomeClick"
+                                ToolTipService.ToolTip="{x:Bind win:AtlasWindow.HomeToolTip(ViewModel.RadarAtlas.SelectedSite.IsHome), Mode=OneWay}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon FontSize="14" Glyph="&#xE80F;"/>
+                                <TextBlock Text="{x:Bind win:AtlasWindow.HomeLabel(ViewModel.RadarAtlas.SelectedSite.IsHome), Mode=OneWay}"/>
+                            </StackPanel>
+                        </Button>
+
+                        <Button Grid.Column="5" VerticalAlignment="Center" MinWidth="120"
+                                Click="OnLoadClick"
+                                Style="{StaticResource AccentButtonStyle}"
+                                Content="{x:Bind ViewModel.RadarAtlas.LoadButtonText, Mode=OneWay}"
+                                IsEnabled="{x:Bind ViewModel.RadarAtlas.CanLoadOnMap, Mode=OneWay}"/>
+                    </Grid>
+
+                    <!-- SUBTITLE - the radar's kind + coordinates (they moved here from the old site card). -->
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6" Margin="0,-6,0,0">
+                        <TextBlock Text="{x:Bind ViewModel.RadarAtlas.DetailSubtitle, Mode=OneWay}"
+                                   FontSize="{StaticResource BodyFontSize}" VerticalAlignment="Center"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        <ctl:GlossaryHint VerticalAlignment="Center"
+                                          Card="{x:Bind ViewModel.RadarAtlas.CoordsHint, Mode=OneWay}"/>
+                    </StackPanel>
+
+                    <!-- TILES - the old site card and the stat strip, collapsed into ONE row. The tile says the
+                         GLANCEABLE form big (an age, the VCP alone) and keeps the card's PRECISE form in its
+                         label (the clock time, the regime), so nothing the card said is lost. Each carries its
+                         own "?" hint.
+                         Important: The age tile is the only one that carries colour, and its knees are the glossary's
+                         (green -> amber at RecentKnee -> red past Staleness), so the colour and the hint agree.
+                         Important: The distance tile COLLAPSES with no location marker - an empty tile would read as
+                         missing data rather than as a feature you haven't used.
+                         The PHOTO slot is kept (a dummy - nothing feeds it yet), beside the tiles. -->
+                    <Grid Grid.Row="2" ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="200"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" CornerRadius="8" Padding="12"
+                                Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                            <Grid>
+                                <StackPanel>
+                                    <!-- Spinner and value share ONE cell: the value is empty for exactly as
+                                         long as the fetch is in flight. -->
+                                    <Grid>
+                                        <TextBlock Text="{x:Bind ViewModel.RadarAtlas.DetailAgeValue, Mode=OneWay}"
+                                                   FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"
+                                                   Foreground="{x:Bind win:AtlasWindow.AgeBrush(ViewModel.RadarAtlas.DetailAgeMinutes), Mode=OneWay}"/>
+                                        <ProgressRing Width="16" Height="16"
+                                                      HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                      IsActive="{x:Bind ViewModel.RadarAtlas.IsLoadingScanInfo, Mode=OneWay}"
+                                                      Visibility="{x:Bind VisibleWhen(ViewModel.RadarAtlas.IsLoadingScanInfo), Mode=OneWay}"/>
+                                    </Grid>
+                                    <TextBlock Text="{x:Bind ViewModel.RadarAtlas.DetailScanClockLabel, Mode=OneWay}"
+                                               TextWrapping="Wrap" Style="{StaticResource AtlasFieldLabelStyle}"/>
+                                </StackPanel>
+                                <ctl:GlossaryHint HorizontalAlignment="Right" VerticalAlignment="Top"
+                                                  Card="{x:Bind ViewModel.RadarAtlas.AgeHint, Mode=OneWay}"/>
                             </Grid>
-                            <!-- YOUR USE - how much YOU have used this site (SiteUsageTracker). Same tile vocabulary
-                                 as the strip above, one more column. Header = caption, "since ...", Clear.
-                                 Important: Clear shows only with recorded history, and always CONFIRMS
-                                 (Dialogs/ClearSiteUsageDialog) - it says how much goes before anything does.
-                                 Important: A never-used site swaps the four tiles for ONE line: a row of zeros and dashes
-                                 would read as missing data. Only Site load time has a "?" (RadarGlossary.SiteLoadTime);
-                                 the others say what they are. Every word comes from the VM.
-                                 Important: Loads and Site load time split the SAME way, by mode ("22 NOWCAST, 5 PASTCAST" /
-                                 "5.2 HR NOWCAST, 1.2 HR PASTCAST", "ALL NOWCAST" when one side is empty) - keep
-                                 the two labels alike. Both labels wrap. -->
-                            <!-- NWS STATUS - the NWS's own account of this radar (RadarNwsStatusViewModel): what the RDA
-                                 reports about itself, and the newest outage notice (FTM) a WFO issued for it. Header =
-                                 caption, "checked 2 min ago", Re-check (right). Important: INFORMATION, NOT AVAILABILITY: the
-                                 dot here is the RADAR's own report (green on-line / amber maintenance / red inoperable)
-                                 and never moves the Online/Offline pill above - a quarter of healthy sites say
-                                 "maintenance mandatory" on any day. Important: Re-check covers EVERY site (two requests) and
-                                 cools down 5 min from each attempt; the button counts it down ("Re-check in 3:04").
-                                 The message text is NWS's verbatim (teletype caps, monospace); older ones fold under
-                                 "n earlier messages". A site NWS doesn't list (research) swaps the card for ONE line.
-                                 Every word comes from the VM (RadarNwsSiteDetail). -->
-                            <!-- A PLATE (Settings' casing, 2026-11-19): title, "checked ..." on the title row, Re-check at its
-                                 right edge (where a Settings plate keeps its key). Rows = a hairline ABOVE each, like a Settings
-                                 plate's rows - no card inside the card. -->
-                            <ctl:SettingsConsolePlate x:Name="AtlasSiteNwsStatusPlate" Grid.Row="3" Title="NWS status">
-                                <ctl:SettingsConsolePlate.HeaderContent>
-                                    <TextBlock Text="{x:Bind ViewModel.RadarAtlas.NwsStatus.CheckedText, Mode=OneWay}"
-                                               Style="{StaticResource CaptionTextStyle}" TextTrimming="CharacterEllipsis"
-                                               Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
-                                </ctl:SettingsConsolePlate.HeaderContent>
-                                <ctl:SettingsConsolePlate.HeaderEndContent>
-                                    <Button MinWidth="132" Click="OnNwsRecheckClick"
-                                            Content="{x:Bind ViewModel.RadarAtlas.NwsStatus.CheckButtonText, Mode=OneWay}"
-                                            IsEnabled="{x:Bind ViewModel.RadarAtlas.NwsStatus.CanCheck, Mode=OneWay}"
-                                            ToolTipService.ToolTip="{x:Bind ViewModel.RadarAtlas.NwsStatus.CheckToolTip, Mode=OneWay}"/>
-                                </ctl:SettingsConsolePlate.HeaderEndContent>
+                        </Border>
+
+                        <Border Grid.Column="1" CornerRadius="8" Padding="12"
+                                Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                            <Grid>
+                                <StackPanel>
+                                    <TextBlock Text="{x:Bind ViewModel.RadarAtlas.DetailScanValue, Mode=OneWay}"
+                                               FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{x:Bind win:AtlasWindow.ScanModeLabel(ViewModel.RadarAtlas.DetailScanLabel), Mode=OneWay}"
+                                               TextWrapping="Wrap" Style="{StaticResource AtlasFieldLabelStyle}"/>
+                                </StackPanel>
+                                <ctl:GlossaryHint HorizontalAlignment="Right" VerticalAlignment="Top"
+                                                  Card="{x:Bind ViewModel.RadarAtlas.ScanHint, Mode=OneWay}"/>
+                            </Grid>
+                        </Border>
+
+                        <Border Grid.Column="2" CornerRadius="8" Padding="12"
+                                Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                Visibility="{x:Bind VisibleWhenText(ViewModel.RadarAtlas.DetailDistanceValue), Mode=OneWay}">
+                            <Grid>
+                                <StackPanel>
+                                    <TextBlock Text="{x:Bind ViewModel.RadarAtlas.DetailDistanceValue, Mode=OneWay}"
+                                               FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="FROM YOU" Style="{StaticResource AtlasFieldLabelStyle}"/>
+                                </StackPanel>
+                                <ctl:GlossaryHint HorizontalAlignment="Right" VerticalAlignment="Top"
+                                                  Card="{x:Bind ViewModel.RadarAtlas.DistanceHint, Mode=OneWay}"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Site photo - DUMMY placeholder; nothing feeds it yet. 16:9. -->
+                        <Border Grid.Column="3" MinHeight="113" VerticalAlignment="Top"
+                                CornerRadius="8"
+                                Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}">
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
+                                <FontIcon Glyph="&#xE722;" FontSize="24"
+                                          Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                                <TextBlock Text="Site photo" FontSize="{StaticResource CaptionFontSize}" HorizontalAlignment="Center"
+                                           Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                    <!-- NWS STATUS - the NWS's own account of this radar (RadarNwsStatusViewModel): what the RDA
+                         reports about itself, and the newest outage notice (FTM) a WFO issued for it. Header =
+                         caption, "checked 2 min ago", Re-check (right). Important: INFORMATION, NOT AVAILABILITY: the
+                         dot here is the RADAR's own report (green on-line / amber maintenance / red inoperable)
+                         and never moves the Online/Offline pill above - a quarter of healthy sites say
+                         "maintenance mandatory" on any day. Important: Re-check covers EVERY site (two requests) and
+                         cools down 5 min from each attempt; the button counts it down ("Re-check in 3:04").
+                         The message text is NWS's verbatim (teletype caps, monospace); older ones fold under
+                         "n earlier messages". A site NWS doesn't list (research) swaps the card for ONE line.
+                         Every word comes from the VM (RadarNwsSiteDetail). -->
+                    <!-- A PLATE (Settings' casing, 2026-11-19): title, "checked ..." on the title row, Re-check at its
+                         right edge (where a Settings plate keeps its key). Rows = a hairline ABOVE each, like a Settings
+                         plate's rows - no card inside the card. -->
+                    <ctl:SettingsConsolePlate x:Name="AtlasSiteNwsStatusPlate" Grid.Row="3" Title="NWS status">
+                        <ctl:SettingsConsolePlate.HeaderContent>
+                            <TextBlock Text="{x:Bind ViewModel.RadarAtlas.NwsStatus.CheckedText, Mode=OneWay}"
+                                       Style="{StaticResource CaptionTextStyle}" TextTrimming="CharacterEllipsis"
+                                       Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                        </ctl:SettingsConsolePlate.HeaderContent>
+                        <ctl:SettingsConsolePlate.HeaderEndContent>
+                            <Button MinWidth="132" Click="OnNwsRecheckClick"
+                                    Content="{x:Bind ViewModel.RadarAtlas.NwsStatus.CheckButtonText, Mode=OneWay}"
+                                    IsEnabled="{x:Bind ViewModel.RadarAtlas.NwsStatus.CanCheck, Mode=OneWay}"
+                                    ToolTipService.ToolTip="{x:Bind ViewModel.RadarAtlas.NwsStatus.CheckToolTip, Mode=OneWay}"/>
+                        </ctl:SettingsConsolePlate.HeaderEndContent>
+                    <StackPanel>
+                        <!-- Not checked / unreachable / not an NWS site: the one line. -->
+                        <TextBlock Text="{x:Bind ViewModel.RadarAtlas.NwsDetail.EmptyText, Mode=OneWay}"
+                                   Style="{StaticResource BodyTextStyle}" TextWrapping="Wrap"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   Visibility="{x:Bind CollapsedWhen(ViewModel.RadarAtlas.NwsDetail.ShowTable), Mode=OneWay}"/>
+
+                        <!-- Label | value rows, a hairline above each; the message row is always last. -->
+                        <StackPanel Visibility="{x:Bind VisibleWhen(ViewModel.RadarAtlas.NwsDetail.ShowTable), Mode=OneWay}">
                             <StackPanel>
-                                <!-- Not checked / unreachable / not an NWS site: the one line. -->
-                                <TextBlock Text="{x:Bind ViewModel.RadarAtlas.NwsDetail.EmptyText, Mode=OneWay}"
-                                           Style="{StaticResource BodyTextStyle}" TextWrapping="Wrap"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                           Visibility="{x:Bind CollapsedWhen(ViewModel.RadarAtlas.NwsDetail.ShowTable), Mode=OneWay}"/>
-
-                                <!-- Label | value rows, a hairline above each; the message row is always last. -->
-                                <StackPanel Visibility="{x:Bind VisibleWhen(ViewModel.RadarAtlas.NwsDetail.ShowTable), Mode=OneWay}">
-                                    <StackPanel>
-                                        <StackPanel Visibility="{x:Bind VisibleWhen(ViewModel.RadarAtlas.NwsDetail.HasStation), Mode=OneWay}">
-                                            <Border BorderThickness="0,1,0,0" Padding="0,10"
-                                                    BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}">
-                                                <Grid ColumnSpacing="16">
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="110"/>
-                                                        <ColumnDefinition Width="*"/>
-                                                    </Grid.ColumnDefinitions>
-                                                    <TextBlock Text="Radar state" VerticalAlignment="Center" Style="{StaticResource BodyTextStyle}"
-                                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                                                        <Ellipse Width="8" Height="8" VerticalAlignment="Center"
-                                                                 Fill="{x:Bind win:AtlasWindow.NwsLevelBrush(ViewModel.RadarAtlas.NwsDetail.Level), Mode=OneWay}"/>
-                                                        <TextBlock Text="{x:Bind ViewModel.RadarAtlas.NwsDetail.StateText, Mode=OneWay}"
-                                                                   Style="{StaticResource AtlasFieldValueStyle}"/>
-                                                    </StackPanel>
-                                                </Grid>
-                                            </Border>
-                                            <Border BorderThickness="0,1,0,0" Padding="0,10"
-                                                    BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}">
-                                                <Grid ColumnSpacing="16">
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="110"/>
-                                                        <ColumnDefinition Width="*"/>
-                                                    </Grid.ColumnDefinitions>
-                                                    <TextBlock Text="Alarms" VerticalAlignment="Center" Style="{StaticResource BodyTextStyle}"
-                                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                                    <TextBlock Grid.Column="1"
-                                                               Text="{x:Bind ViewModel.RadarAtlas.NwsDetail.AlarmsText, Mode=OneWay}"
-                                                               Style="{StaticResource AtlasFieldValueStyle}"/>
-                                                </Grid>
-                                            </Border>
-                                            <Border BorderThickness="0,1,0,0" Padding="0,10"
-                                                    BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}">
-                                                <Grid ColumnSpacing="16">
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="110"/>
-                                                        <ColumnDefinition Width="*"/>
-                                                    </Grid.ColumnDefinitions>
-                                                    <TextBlock Text="Power" VerticalAlignment="Center" Style="{StaticResource BodyTextStyle}"
-                                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                                    <TextBlock Grid.Column="1"
-                                                               Text="{x:Bind ViewModel.RadarAtlas.NwsDetail.PowerText, Mode=OneWay}"
-                                                               Style="{StaticResource AtlasFieldValueStyle}"/>
-                                                </Grid>
-                                            </Border>
-                                        </StackPanel>
-
-                                        <Border BorderThickness="0,1,0,0" Padding="0,10,0,0"
-                                                BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}">
+                                <StackPanel Visibility="{x:Bind VisibleWhen(ViewModel.RadarAtlas.NwsDetail.HasStation), Mode=OneWay}">
+                                    <Border BorderThickness="0,1,0,0" Padding="0,10"
+                                            BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}">
                                         <Grid ColumnSpacing="16">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="110"/>
                                                 <ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Text="NWS message" VerticalAlignment="Top" Style="{StaticResource BodyTextStyle}"
+                                            <TextBlock Text="Radar state" VerticalAlignment="Center" Style="{StaticResource BodyTextStyle}"
                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                            <StackPanel Grid.Column="1" Spacing="6">
-                                                <TextBlock Text="{x:Bind ViewModel.RadarAtlas.NwsDetail.NoMessageText, Mode=OneWay}"
-                                                           Style="{StaticResource AtlasFieldValueStyle}"
-                                                           Visibility="{x:Bind CollapsedWhen(ViewModel.RadarAtlas.NwsDetail.HasMessage), Mode=OneWay}"/>
-                                                <StackPanel Spacing="6"
-                                                            Visibility="{x:Bind VisibleWhen(ViewModel.RadarAtlas.NwsDetail.HasMessage), Mode=OneWay}">
-                                                    <TextBlock Text="{x:Bind ViewModel.RadarAtlas.NwsDetail.Latest.Header, Mode=OneWay}"
-                                                               FontSize="{StaticResource CaptionFontSize}"
-                                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                                    <Border CornerRadius="6" Padding="10,8"
-                                                            Background="{ThemeResource SubtleFillColorSecondaryBrush}">
-                                                        <TextBlock Text="{x:Bind ViewModel.RadarAtlas.NwsDetail.Latest.Text, Mode=OneWay}"
-                                                                   FontFamily="Consolas" FontSize="{StaticResource CaptionFontSize}" LineHeight="{StaticResource CaptionLineHeight}"
-                                                                   TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
-                                                    </Border>
-                                                </StackPanel>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                                                <Ellipse Width="8" Height="8" VerticalAlignment="Center"
+                                                         Fill="{x:Bind win:AtlasWindow.NwsLevelBrush(ViewModel.RadarAtlas.NwsDetail.Level), Mode=OneWay}"/>
+                                                <TextBlock Text="{x:Bind ViewModel.RadarAtlas.NwsDetail.StateText, Mode=OneWay}"
+                                                           Style="{StaticResource AtlasFieldValueStyle}"/>
                                             </StackPanel>
                                         </Grid>
-                                        </Border>
-                                    </StackPanel>
-                                </StackPanel>
-                            </StackPanel>
-                            </ctl:SettingsConsolePlate>
-
-                            <!-- DATA UPTIME - RadarSiteHistoryViewModel over IRadarUptimeService: 30 local days reconstructed
-                                 from gaps in the public archive. Important: INFORMATION, NOT AVAILABILITY (never moves the pill).
-                                 Important: Fetches only while the Atlas is OPEN (History.IsActive). Four tiles, the 30-cell strip
-                                 (EqualCellsPanel; a dot = an NWS message that day; grey = a day the archive couldn't be
-                                 listed - unknown, not down), then the newest six holes (red down / amber gap) with the
-                                 message that explains each as the icon's tooltip. A site with NO archive data at all
-                                 (KCRI) swaps everything for ONE line rather than "0%". Every word comes from the VM. -->
-                            <ctl:SettingsConsolePlate x:Name="AtlasSiteUptimePlate" Grid.Row="4" Title="Data uptime">
-                                <ctl:SettingsConsolePlate.HeaderContent>
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <TextBlock Text="from gaps in the public archive" Style="{StaticResource CaptionTextStyle}" VerticalAlignment="Center"
-                                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
-                                        <ctl:GlossaryHint VerticalAlignment="Center"
-                                                          Card="{x:Bind ViewModel.RadarAtlas.History.UptimeHint, Mode=OneWay}"/>
-                                        <ProgressRing Width="14" Height="14" VerticalAlignment="Center"
-                                                      IsActive="{x:Bind ViewModel.RadarAtlas.History.IsLoadingUptime, Mode=OneWay}"
-                                                      Visibility="{x:Bind VisibleWhen(ViewModel.RadarAtlas.History.IsLoadingUptime), Mode=OneWay}"/>
-                                    </StackPanel>
-                                </ctl:SettingsConsolePlate.HeaderContent>
-                            <StackPanel Spacing="8">
-                                <TextBlock Text="{x:Bind ViewModel.RadarAtlas.History.UptimeEmptyText, Mode=OneWay}"
-                                           Style="{StaticResource BodyTextStyle}" TextWrapping="Wrap"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                           Visibility="{x:Bind VisibleWhenText(ViewModel.RadarAtlas.History.UptimeEmptyText), Mode=OneWay}"/>
-
-                                <StackPanel Spacing="12"
-                                            Visibility="{x:Bind VisibleWhen(ViewModel.RadarAtlas.History.HasUptime), Mode=OneWay}">
-                                    <Grid ColumnSpacing="12">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
-                                        <Border Grid.Column="0" CornerRadius="8" Padding="12"
-                                                Background="{ThemeResource SubtleFillColorSecondaryBrush}">
-                                            <StackPanel>
-                                                <TextBlock Text="{x:Bind ViewModel.RadarAtlas.History.Uptime7Value, Mode=OneWay}"
-                                                           FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>
-                                                <TextBlock Text="LAST 7 DAYS" Style="{StaticResource AtlasFieldLabelStyle}"/>
-                                            </StackPanel>
-                                        </Border>
-                                        <Border Grid.Column="1" CornerRadius="8" Padding="12"
-                                                Background="{ThemeResource SubtleFillColorSecondaryBrush}">
-                                            <StackPanel>
-                                                <TextBlock Text="{x:Bind ViewModel.RadarAtlas.History.Uptime30Value, Mode=OneWay}"
-                                                           FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>
-                                                <TextBlock Text="LAST 30 DAYS" Style="{StaticResource AtlasFieldLabelStyle}"/>
-                                            </StackPanel>
-                                        </Border>
-                                        <Border Grid.Column="2" CornerRadius="8" Padding="12"
-                                                Background="{ThemeResource SubtleFillColorSecondaryBrush}">
-                                            <StackPanel>
-                                                <TextBlock Text="{x:Bind ViewModel.RadarAtlas.History.OutagesValue, Mode=OneWay}"
-                                                           FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>
-                                                <TextBlock Text="{x:Bind ViewModel.RadarAtlas.History.OutagesLabel, Mode=OneWay}"
-                                                           Style="{StaticResource AtlasFieldLabelStyle}"/>
-                                            </StackPanel>
-                                        </Border>
-                                    </Grid>
-
-                                    <!-- The strip: one cell per local day, oldest left. -->
-                                    <StackPanel Spacing="4">
-                                        <ItemsControl ItemsSource="{x:Bind ViewModel.RadarAtlas.History.DayCells, Mode=OneWay}">
-                                            <ItemsControl.ItemsPanel>
-                                                <ItemsPanelTemplate>
-                                                    <layout:EqualCellsPanel/>
-                                                </ItemsPanelTemplate>
-                                            </ItemsControl.ItemsPanel>
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="vm:UptimeDayCell">
-                                                    <Grid Height="24" Margin="1,0" Background="Transparent"
-                                                          ToolTipService.ToolTip="{x:Bind ToolTip}">
-                                                        <Border CornerRadius="2" Margin="0,6,0,0"
-                                                                Background="{x:Bind win:AtlasWindow.UptimeCellBrush(Level)}"/>
-                                                        <Ellipse Width="4" Height="4" VerticalAlignment="Top" HorizontalAlignment="Center"
-                                                                 Fill="{ThemeResource TextFillColorPrimaryBrush}"
-                                                                 Visibility="{x:Bind win:AtlasWindow.ShowIf(HasMessage)}"/>
-                                                    </Grid>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                        <Grid>
-                                            <TextBlock Text="{x:Bind ViewModel.RadarAtlas.History.StripStartLabel, Mode=OneWay}"
-                                                       FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
-                                            <TextBlock Text="each cell is one day · dot = NWS message" HorizontalAlignment="Center"
-                                                       FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
-                                            <TextBlock Text="{x:Bind ViewModel.RadarAtlas.History.StripEndLabel, Mode=OneWay}"
-                                                       HorizontalAlignment="Right"
-                                                       FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                                    </Border>
+                                    <Border BorderThickness="0,1,0,0" Padding="0,10"
+                                            BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}">
+                                        <Grid ColumnSpacing="16">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="110"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Alarms" VerticalAlignment="Center" Style="{StaticResource BodyTextStyle}"
+                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{x:Bind ViewModel.RadarAtlas.NwsDetail.AlarmsText, Mode=OneWay}"
+                                                       Style="{StaticResource AtlasFieldValueStyle}"/>
                                         </Grid>
-                                    </StackPanel>
-
-                                    <!-- Holes, newest first. E8BD Message. -->
-                                    <TextBlock Text="{x:Bind ViewModel.RadarAtlas.History.NoHolesText, Mode=OneWay}"
-                                               FontSize="{StaticResource BodyFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                               Visibility="{x:Bind VisibleWhenText(ViewModel.RadarAtlas.History.NoHolesText), Mode=OneWay}"/>
-                                    <ItemsControl ItemsSource="{x:Bind ViewModel.RadarAtlas.History.HoleRows, Mode=OneWay}"
-                                                  Visibility="{x:Bind VisibleWhen(ViewModel.RadarAtlas.History.HasHoles), Mode=OneWay}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="vm:UptimeHoleRow">
-                                                <Border BorderThickness="0,1,0,0" Padding="0,7"
-                                                        BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}">
-                                                    <Grid ColumnSpacing="12">
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="140"/>
-                                                            <ColumnDefinition Width="*"/>
-                                                            <ColumnDefinition Width="Auto"/>
-                                                        </Grid.ColumnDefinitions>
-                                                        <TextBlock Text="{x:Bind When}" FontFamily="Consolas" FontSize="{StaticResource CaptionFontSize}"
-                                                                   VerticalAlignment="Center"
-                                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                                                            <Ellipse Width="8" Height="8" VerticalAlignment="Center"
-                                                                     Fill="{x:Bind win:AtlasWindow.HoleBrush(Kind)}"/>
-                                                            <TextBlock Text="{x:Bind What}" FontSize="{StaticResource BodyFontSize}" VerticalAlignment="Center"/>
-                                                        </StackPanel>
-                                                        <FontIcon Grid.Column="2" Glyph="&#xE8BD;" FontSize="13"
-                                                                  Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                                                                  ToolTipService.ToolTip="{x:Bind MessageHint}"
-                                                                  Visibility="{x:Bind win:AtlasWindow.ShowIf(HasMessage)}"/>
-                                                    </Grid>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                    <TextBlock Text="{x:Bind ViewModel.RadarAtlas.History.MoreHolesText, Mode=OneWay}"
-                                               FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                                               Visibility="{x:Bind VisibleWhenText(ViewModel.RadarAtlas.History.MoreHolesText), Mode=OneWay}"/>
+                                    </Border>
+                                    <Border BorderThickness="0,1,0,0" Padding="0,10"
+                                            BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}">
+                                        <Grid ColumnSpacing="16">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="110"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Power" VerticalAlignment="Center" Style="{StaticResource BodyTextStyle}"
+                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{x:Bind ViewModel.RadarAtlas.NwsDetail.PowerText, Mode=OneWay}"
+                                                       Style="{StaticResource AtlasFieldValueStyle}"/>
+                                        </Grid>
+                                    </Border>
                                 </StackPanel>
-                            </StackPanel>
-                            </ctl:SettingsConsolePlate>
 
-                            <!-- MESSAGE HISTORY - every NWS outage message about this site in 30 days (IEM archive), newest
-                                 first, verbatim in the NWS STATUS card's mono style. Four show; the rest fold under a
-                                 link. A message FILED under another site but naming this one says so in its header
-                                 ("filed under TOKC"). NWS STATUS above keeps only the newest (the live 24-h feed). -->
-                            <ctl:SettingsConsolePlate x:Name="AtlasSiteMessagesPlate" Grid.Row="5" Title="Message history">
-                                <ctl:SettingsConsolePlate.HeaderContent>
-                                    <TextBlock Text="NWS outage messages · 30 days" Style="{StaticResource CaptionTextStyle}"
-                                               Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
-                                </ctl:SettingsConsolePlate.HeaderContent>
-                            <StackPanel Spacing="8">
-                                <TextBlock Text="{x:Bind ViewModel.RadarAtlas.History.MessagesEmptyText, Mode=OneWay}"
-                                           Style="{StaticResource BodyTextStyle}" TextWrapping="Wrap"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                           Visibility="{x:Bind VisibleWhenText(ViewModel.RadarAtlas.History.MessagesEmptyText), Mode=OneWay}"/>
-                                <ItemsControl ItemsSource="{x:Bind ViewModel.RadarAtlas.History.MessageRows, Mode=OneWay}"
-                                              Visibility="{x:Bind VisibleWhen(ViewModel.RadarAtlas.History.HasMessages), Mode=OneWay}">
+                                <Border BorderThickness="0,1,0,0" Padding="0,10,0,0"
+                                        BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}">
+                                <Grid ColumnSpacing="16">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="110"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="NWS message" VerticalAlignment="Top" Style="{StaticResource BodyTextStyle}"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                    <StackPanel Grid.Column="1" Spacing="6">
+                                        <TextBlock Text="{x:Bind ViewModel.RadarAtlas.NwsDetail.NoMessageText, Mode=OneWay}"
+                                                   Style="{StaticResource AtlasFieldValueStyle}"
+                                                   Visibility="{x:Bind CollapsedWhen(ViewModel.RadarAtlas.NwsDetail.HasMessage), Mode=OneWay}"/>
+                                        <StackPanel Spacing="6"
+                                                    Visibility="{x:Bind VisibleWhen(ViewModel.RadarAtlas.NwsDetail.HasMessage), Mode=OneWay}">
+                                            <TextBlock Text="{x:Bind ViewModel.RadarAtlas.NwsDetail.Latest.Header, Mode=OneWay}"
+                                                       FontSize="{StaticResource CaptionFontSize}"
+                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                            <Border CornerRadius="6" Padding="10,8"
+                                                    Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                                <TextBlock Text="{x:Bind ViewModel.RadarAtlas.NwsDetail.Latest.Text, Mode=OneWay}"
+                                                           FontFamily="Consolas" FontSize="{StaticResource CaptionFontSize}" LineHeight="{StaticResource CaptionLineHeight}"
+                                                           TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
+                                            </Border>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Grid>
+                                </Border>
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                    </ctl:SettingsConsolePlate>
+
+                    <!-- DATA UPTIME - RadarSiteHistoryViewModel over IRadarUptimeService: 30 local days reconstructed
+                         from gaps in the public archive. Important: INFORMATION, NOT AVAILABILITY (never moves the pill).
+                         Important: Fetches only while the Atlas is OPEN (History.IsActive). Four tiles, the 30-cell strip
+                         (EqualCellsPanel; a dot = an NWS message that day; grey = a day the archive couldn't be
+                         listed - unknown, not down), then the newest six holes (red down / amber gap) with the
+                         message that explains each as the icon's tooltip. A site with NO archive data at all
+                         (KCRI) swaps everything for ONE line rather than "0%". Every word comes from the VM. -->
+                    <ctl:SettingsConsolePlate x:Name="AtlasSiteUptimePlate" Grid.Row="4" Title="Data uptime">
+                        <ctl:SettingsConsolePlate.HeaderContent>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="from gaps in the public archive" Style="{StaticResource CaptionTextStyle}" VerticalAlignment="Center"
+                                           Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                                <ctl:GlossaryHint VerticalAlignment="Center"
+                                                  Card="{x:Bind ViewModel.RadarAtlas.History.UptimeHint, Mode=OneWay}"/>
+                                <ProgressRing Width="14" Height="14" VerticalAlignment="Center"
+                                              IsActive="{x:Bind ViewModel.RadarAtlas.History.IsLoadingUptime, Mode=OneWay}"
+                                              Visibility="{x:Bind VisibleWhen(ViewModel.RadarAtlas.History.IsLoadingUptime), Mode=OneWay}"/>
+                            </StackPanel>
+                        </ctl:SettingsConsolePlate.HeaderContent>
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="{x:Bind ViewModel.RadarAtlas.History.UptimeEmptyText, Mode=OneWay}"
+                                   Style="{StaticResource BodyTextStyle}" TextWrapping="Wrap"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   Visibility="{x:Bind VisibleWhenText(ViewModel.RadarAtlas.History.UptimeEmptyText), Mode=OneWay}"/>
+
+                        <StackPanel Spacing="12"
+                                    Visibility="{x:Bind VisibleWhen(ViewModel.RadarAtlas.History.HasUptime), Mode=OneWay}">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" CornerRadius="8" Padding="12"
+                                        Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                    <StackPanel>
+                                        <TextBlock Text="{x:Bind ViewModel.RadarAtlas.History.Uptime7Value, Mode=OneWay}"
+                                                   FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>
+                                        <TextBlock Text="LAST 7 DAYS" Style="{StaticResource AtlasFieldLabelStyle}"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="1" CornerRadius="8" Padding="12"
+                                        Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                    <StackPanel>
+                                        <TextBlock Text="{x:Bind ViewModel.RadarAtlas.History.Uptime30Value, Mode=OneWay}"
+                                                   FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>
+                                        <TextBlock Text="LAST 30 DAYS" Style="{StaticResource AtlasFieldLabelStyle}"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="2" CornerRadius="8" Padding="12"
+                                        Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                    <StackPanel>
+                                        <TextBlock Text="{x:Bind ViewModel.RadarAtlas.History.OutagesValue, Mode=OneWay}"
+                                                   FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{x:Bind ViewModel.RadarAtlas.History.OutagesLabel, Mode=OneWay}"
+                                                   Style="{StaticResource AtlasFieldLabelStyle}"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <!-- The strip: one cell per local day, oldest left. -->
+                            <StackPanel Spacing="4">
+                                <ItemsControl ItemsSource="{x:Bind ViewModel.RadarAtlas.History.DayCells, Mode=OneWay}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <layout:EqualCellsPanel/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:RadarNwsMessageRow">
-                                            <StackPanel Spacing="6" Margin="0,0,0,10">
-                                                <TextBlock Text="{x:Bind Header}" FontSize="{StaticResource CaptionFontSize}"
-                                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                                <Border CornerRadius="6" Padding="10,8"
-                                                        Background="{ThemeResource SubtleFillColorSecondaryBrush}">
-                                                    <TextBlock Text="{x:Bind Text}"
-                                                               FontFamily="Consolas" FontSize="{StaticResource CaptionFontSize}" LineHeight="{StaticResource CaptionLineHeight}"
-                                                               TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
-                                                </Border>
-                                            </StackPanel>
+                                        <DataTemplate x:DataType="vm:UptimeDayCell">
+                                            <Grid Height="24" Margin="1,0" Background="Transparent"
+                                                  ToolTipService.ToolTip="{x:Bind ToolTip}">
+                                                <Border CornerRadius="2" Margin="0,6,0,0"
+                                                        Background="{x:Bind win:AtlasWindow.UptimeCellBrush(Level)}"/>
+                                                <Ellipse Width="4" Height="4" VerticalAlignment="Top" HorizontalAlignment="Center"
+                                                         Fill="{ThemeResource TextFillColorPrimaryBrush}"
+                                                         Visibility="{x:Bind win:AtlasWindow.ShowIf(HasMessage)}"/>
+                                            </Grid>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <!-- E70D ChevronDown / E70E ChevronUp. -->
-                                <HyperlinkButton Padding="0,2" Click="OnHistoryMessagesMoreClick"
-                                                 Visibility="{x:Bind VisibleWhen(ViewModel.RadarAtlas.History.HasMoreMessages), Mode=OneWay}">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <FontIcon FontSize="10"
-                                                  Glyph="{x:Bind win:AtlasWindow.ExpandGlyph(ViewModel.RadarAtlas.History.IsMessagesExpanded), Mode=OneWay}"/>
-                                        <TextBlock Text="{x:Bind ViewModel.RadarAtlas.History.MoreMessagesLabel, Mode=OneWay}"
-                                                   FontSize="{StaticResource CaptionFontSize}"/>
-                                    </StackPanel>
-                                </HyperlinkButton>
-                            </StackPanel>
-                            </ctl:SettingsConsolePlate>
-
-                            <!-- SCAN PATTERNS - the site's VCP mix from an HOURLY sample (IRadarScanPatternService, ~8 KB
-                                 range reads; ~30 s the first time, cached after). Important: Share of sampled HOURS - the caption
-                                 says "share of time", never "of volumes". The bar is DECLARED here - an ItemsControl over
-                                 ScanShares on Layout/WeightedCellsPanel, one segment per pattern sized by its Share - and
-                                 fills day by day while "sampling... n of 30 days" shows.
-                                 NON-STANDARD VCPS (NonStandardVcpLog) sits inside, and only appears when this site has
-                                 run a pattern VcpCatalog doesn't list. -->
-                            <ctl:SettingsConsolePlate x:Name="AtlasSiteScanPatternsPlate" Grid.Row="6" Title="Scan patterns">
-                                <ctl:SettingsConsolePlate.HeaderContent>
-                                    <TextBlock Text="{x:Bind ViewModel.RadarAtlas.History.ScanCaption, Mode=OneWay}"
-                                               Style="{StaticResource CaptionTextStyle}" TextTrimming="CharacterEllipsis"
-                                               Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
-                                </ctl:SettingsConsolePlate.HeaderContent>
-                            <StackPanel Spacing="8">
-                                <TextBlock Text="{x:Bind ViewModel.RadarAtlas.History.ScanEmptyText, Mode=OneWay}"
-                                           Style="{StaticResource BodyTextStyle}" TextWrapping="Wrap"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                           Visibility="{x:Bind VisibleWhenText(ViewModel.RadarAtlas.History.ScanEmptyText), Mode=OneWay}"/>
-                                <StackPanel Spacing="8"
-                                            Visibility="{x:Bind VisibleWhen(ViewModel.RadarAtlas.History.HasScanShares), Mode=OneWay}">
-                                    <Border CornerRadius="4" Height="20">
-                                        <ItemsControl IsTabStop="False"
-                                                      ItemsSource="{x:Bind ViewModel.RadarAtlas.History.ScanShares, Mode=OneWay}">
-                                            <ItemsControl.ItemsPanel>
-                                                <ItemsPanelTemplate>
-                                                    <layout:WeightedCellsPanel Spacing="2"/>
-                                                </ItemsPanelTemplate>
-                                            </ItemsControl.ItemsPanel>
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="vm:ScanShareRow">
-                                                    <Border layout:WeightedCellsPanel.Weight="{x:Bind Share}"
-                                                            Background="{x:Bind win:AtlasWindow.ShareBrush(Index)}"
-                                                            ToolTipService.ToolTip="{x:Bind Label}"/>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </Border>
-                                    <ItemsControl ItemsSource="{x:Bind ViewModel.RadarAtlas.History.ScanShares, Mode=OneWay}">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <layout:WrapPanel/>
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="vm:ScanShareRow">
-                                                <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,16,4">
-                                                    <Ellipse Width="8" Height="8" VerticalAlignment="Center"
-                                                             Fill="{x:Bind win:AtlasWindow.ShareBrush(Index)}"/>
-                                                    <TextBlock Text="{x:Bind Label}" FontSize="{StaticResource CaptionFontSize}"
-                                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                                </StackPanel>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </StackPanel>
-
-                                <Border CornerRadius="8" Padding="14,10"
-                                        Background="{ThemeResource SubtleFillColorSecondaryBrush}"
-                                        Visibility="{x:Bind VisibleWhen(ViewModel.RadarAtlas.History.HasNonStandard), Mode=OneWay}">
-                                    <StackPanel Spacing="6">
-                                        <StackPanel Orientation="Horizontal" Spacing="8">
-                                            <TextBlock Text="NON-STANDARD VCPS" Style="{StaticResource AtlasFieldLabelStyle}"/>
-                                            <TextBlock Text="not in Anvil's list · shown as the radar reported" FontSize="{StaticResource CaptionFontSize}"
-                                                       Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
-                                        </StackPanel>
-                                        <ItemsControl ItemsSource="{x:Bind ViewModel.RadarAtlas.History.NonStandardRows, Mode=OneWay}">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="vm:NonStandardVcpRow">
-                                                    <Grid ColumnSpacing="12" Padding="0,4">
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="80"/>
-                                                            <ColumnDefinition Width="*"/>
-                                                            <ColumnDefinition Width="Auto"/>
-                                                        </Grid.ColumnDefinitions>
-                                                        <TextBlock Text="{x:Bind Vcp}" FontSize="{StaticResource BodyFontSize}" FontWeight="SemiBold"/>
-                                                        <TextBlock Grid.Column="1" Text="{x:Bind Detail}" FontSize="{StaticResource BodyFontSize}"
-                                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                                        <TextBlock Grid.Column="2" Text="{x:Bind When}" FontFamily="Consolas" FontSize="{StaticResource CaptionFontSize}"
-                                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                                    </Grid>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </StackPanel>
-                                </Border>
-                            </StackPanel>
-                            </ctl:SettingsConsolePlate>
-
-                            <!-- YOUR USE plate - Clear... at the title row's right edge (it still ASKS first). -->
-                            <ctl:SettingsConsolePlate x:Name="AtlasSiteYourUsePlate" Grid.Row="7" Title="Your use">
-                                <ctl:SettingsConsolePlate.HeaderContent>
-                                    <TextBlock Text="{x:Bind ViewModel.RadarAtlas.UsageSinceText, Mode=OneWay}"
-                                               Style="{StaticResource CaptionTextStyle}"
-                                               Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
-                                </ctl:SettingsConsolePlate.HeaderContent>
-                                <ctl:SettingsConsolePlate.HeaderEndContent>
-                                    <Button MinWidth="132" Content="Clear…" Click="OnClearUsageClick"
-                                            ToolTipService.ToolTip="Clear your usage history"
-                                            Visibility="{x:Bind VisibleWhen(ViewModel.RadarAtlas.CanClearUsage), Mode=OneWay}"/>
-                                </ctl:SettingsConsolePlate.HeaderEndContent>
-                            <StackPanel Spacing="8">
-                                <!-- Never used: the one line. -->
-                                <TextBlock Text="{x:Bind ViewModel.RadarAtlas.UsageEmptyText, Mode=OneWay}"
-                                           Style="{StaticResource BodyTextStyle}" TextWrapping="Wrap"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                           Visibility="{x:Bind CollapsedWhen(ViewModel.RadarAtlas.HasUsage), Mode=OneWay}"/>
-
-                                <Grid ColumnSpacing="12"
-                                      Visibility="{x:Bind VisibleWhen(ViewModel.RadarAtlas.HasUsage), Mode=OneWay}">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-
-                                    <Border Grid.Column="0" CornerRadius="8" Padding="12"
-                                            Background="{ThemeResource SubtleFillColorSecondaryBrush}">
-                                        <StackPanel>
-                                            <TextBlock Text="{x:Bind ViewModel.RadarAtlas.UsageLoadsValue, Mode=OneWay}"
-                                                       FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>
-                                            <TextBlock Text="{x:Bind ViewModel.RadarAtlas.UsageLoadsLabel, Mode=OneWay}"
-                                                       TextWrapping="Wrap" Style="{StaticResource AtlasFieldLabelStyle}"/>
-                                        </StackPanel>
-                                    </Border>
-
-                                    <Border Grid.Column="1" CornerRadius="8" Padding="12"
-                                            Background="{ThemeResource SubtleFillColorSecondaryBrush}">
-                                        <Grid>
-                                            <StackPanel>
-                                                <TextBlock Text="{x:Bind ViewModel.RadarAtlas.LoadTimeValue, Mode=OneWay}"
-                                                           FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>
-                                                <TextBlock Text="{x:Bind ViewModel.RadarAtlas.LoadTimeLabel, Mode=OneWay}"
-                                                           TextWrapping="Wrap" Style="{StaticResource AtlasFieldLabelStyle}"/>
-                                            </StackPanel>
-                                            <ctl:GlossaryHint HorizontalAlignment="Right" VerticalAlignment="Top"
-                                                              Card="{x:Bind ViewModel.RadarAtlas.LoadTimeHint, Mode=OneWay}"/>
-                                        </Grid>
-                                    </Border>
-
-                                    <Border Grid.Column="2" CornerRadius="8" Padding="12"
-                                            Background="{ThemeResource SubtleFillColorSecondaryBrush}">
-                                        <StackPanel>
-                                            <TextBlock Text="{x:Bind ViewModel.RadarAtlas.LastUsedValue, Mode=OneWay}"
-                                                       FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>
-                                            <TextBlock Text="LAST USED" Style="{StaticResource AtlasFieldLabelStyle}"/>
-                                        </StackPanel>
-                                    </Border>
-
-                                    <Border Grid.Column="3" CornerRadius="8" Padding="12"
-                                            Background="{ThemeResource SubtleFillColorSecondaryBrush}">
-                                        <StackPanel>
-                                            <TextBlock Text="{x:Bind ViewModel.RadarAtlas.RankValue, Mode=OneWay}"
-                                                       FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>
-                                            <TextBlock Text="{x:Bind ViewModel.RadarAtlas.RankLabel, Mode=OneWay}"
-                                                       TextWrapping="Wrap" Style="{StaticResource AtlasFieldLabelStyle}"/>
-                                        </StackPanel>
-                                    </Border>
+                                <Grid>
+                                    <TextBlock Text="{x:Bind ViewModel.RadarAtlas.History.StripStartLabel, Mode=OneWay}"
+                                               FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                                    <TextBlock Text="each cell is one day · dot = NWS message" HorizontalAlignment="Center"
+                                               FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                                    <TextBlock Text="{x:Bind ViewModel.RadarAtlas.History.StripEndLabel, Mode=OneWay}"
+                                               HorizontalAlignment="Right"
+                                               FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
                                 </Grid>
                             </StackPanel>
-                            </ctl:SettingsConsolePlate>
+
+                            <!-- Holes, newest first. E8BD Message. -->
+                            <TextBlock Text="{x:Bind ViewModel.RadarAtlas.History.NoHolesText, Mode=OneWay}"
+                                       FontSize="{StaticResource BodyFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       Visibility="{x:Bind VisibleWhenText(ViewModel.RadarAtlas.History.NoHolesText), Mode=OneWay}"/>
+                            <ItemsControl ItemsSource="{x:Bind ViewModel.RadarAtlas.History.HoleRows, Mode=OneWay}"
+                                          Visibility="{x:Bind VisibleWhen(ViewModel.RadarAtlas.History.HasHoles), Mode=OneWay}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:UptimeHoleRow">
+                                        <Border BorderThickness="0,1,0,0" Padding="0,7"
+                                                BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}">
+                                            <Grid ColumnSpacing="12">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="140"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{x:Bind When}" FontFamily="Consolas" FontSize="{StaticResource CaptionFontSize}"
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                                                    <Ellipse Width="8" Height="8" VerticalAlignment="Center"
+                                                             Fill="{x:Bind win:AtlasWindow.HoleBrush(Kind)}"/>
+                                                    <TextBlock Text="{x:Bind What}" FontSize="{StaticResource BodyFontSize}" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                                <FontIcon Grid.Column="2" Glyph="&#xE8BD;" FontSize="13"
+                                                          Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                                          ToolTipService.ToolTip="{x:Bind MessageHint}"
+                                                          Visibility="{x:Bind win:AtlasWindow.ShowIf(HasMessage)}"/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="{x:Bind ViewModel.RadarAtlas.History.MoreHolesText, Mode=OneWay}"
+                                       FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                       Visibility="{x:Bind VisibleWhenText(ViewModel.RadarAtlas.History.MoreHolesText), Mode=OneWay}"/>
+                        </StackPanel>
+                    </StackPanel>
+                    </ctl:SettingsConsolePlate>
+
+                    <!-- MESSAGE HISTORY - every NWS outage message about this site in 30 days (IEM archive), newest
+                         first, verbatim in the NWS STATUS card's mono style. Four show; the rest fold under a
+                         link. A message FILED under another site but naming this one says so in its header
+                         ("filed under TOKC"). NWS STATUS above keeps only the newest (the live 24-h feed). -->
+                    <ctl:SettingsConsolePlate x:Name="AtlasSiteMessagesPlate" Grid.Row="5" Title="Message history">
+                        <ctl:SettingsConsolePlate.HeaderContent>
+                            <TextBlock Text="NWS outage messages · 30 days" Style="{StaticResource CaptionTextStyle}"
+                                       Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                        </ctl:SettingsConsolePlate.HeaderContent>
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="{x:Bind ViewModel.RadarAtlas.History.MessagesEmptyText, Mode=OneWay}"
+                                   Style="{StaticResource BodyTextStyle}" TextWrapping="Wrap"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   Visibility="{x:Bind VisibleWhenText(ViewModel.RadarAtlas.History.MessagesEmptyText), Mode=OneWay}"/>
+                        <ItemsControl ItemsSource="{x:Bind ViewModel.RadarAtlas.History.MessageRows, Mode=OneWay}"
+                                      Visibility="{x:Bind VisibleWhen(ViewModel.RadarAtlas.History.HasMessages), Mode=OneWay}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:RadarNwsMessageRow">
+                                    <StackPanel Spacing="6" Margin="0,0,0,10">
+                                        <TextBlock Text="{x:Bind Header}" FontSize="{StaticResource CaptionFontSize}"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                        <Border CornerRadius="6" Padding="10,8"
+                                                Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                            <TextBlock Text="{x:Bind Text}"
+                                                       FontFamily="Consolas" FontSize="{StaticResource CaptionFontSize}" LineHeight="{StaticResource CaptionLineHeight}"
+                                                       TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
+                                        </Border>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <!-- E70D ChevronDown / E70E ChevronUp. -->
+                        <HyperlinkButton Padding="0,2" Click="OnHistoryMessagesMoreClick"
+                                         Visibility="{x:Bind VisibleWhen(ViewModel.RadarAtlas.History.HasMoreMessages), Mode=OneWay}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon FontSize="10"
+                                          Glyph="{x:Bind win:AtlasWindow.ExpandGlyph(ViewModel.RadarAtlas.History.IsMessagesExpanded), Mode=OneWay}"/>
+                                <TextBlock Text="{x:Bind ViewModel.RadarAtlas.History.MoreMessagesLabel, Mode=OneWay}"
+                                           FontSize="{StaticResource CaptionFontSize}"/>
+                            </StackPanel>
+                        </HyperlinkButton>
+                    </StackPanel>
+                    </ctl:SettingsConsolePlate>
+
+                    <!-- SCAN PATTERNS - the site's VCP mix from an HOURLY sample (IRadarScanPatternService, ~8 KB
+                         range reads; ~30 s the first time, cached after). Important: Share of sampled HOURS - the caption
+                         says "share of time", never "of volumes". The bar is DECLARED here - an ItemsControl over
+                         ScanShares on Layout/WeightedCellsPanel, one segment per pattern sized by its Share - and
+                         fills day by day while "sampling... n of 30 days" shows.
+                         NON-STANDARD VCPS (NonStandardVcpLog) sits inside, and only appears when this site has
+                         run a pattern VcpCatalog doesn't list. -->
+                    <ctl:SettingsConsolePlate x:Name="AtlasSiteScanPatternsPlate" Grid.Row="6" Title="Scan patterns">
+                        <ctl:SettingsConsolePlate.HeaderContent>
+                            <TextBlock Text="{x:Bind ViewModel.RadarAtlas.History.ScanCaption, Mode=OneWay}"
+                                       Style="{StaticResource CaptionTextStyle}" TextTrimming="CharacterEllipsis"
+                                       Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                        </ctl:SettingsConsolePlate.HeaderContent>
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="{x:Bind ViewModel.RadarAtlas.History.ScanEmptyText, Mode=OneWay}"
+                                   Style="{StaticResource BodyTextStyle}" TextWrapping="Wrap"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   Visibility="{x:Bind VisibleWhenText(ViewModel.RadarAtlas.History.ScanEmptyText), Mode=OneWay}"/>
+                        <StackPanel Spacing="8"
+                                    Visibility="{x:Bind VisibleWhen(ViewModel.RadarAtlas.History.HasScanShares), Mode=OneWay}">
+                            <Border CornerRadius="4" Height="20">
+                                <ItemsControl IsTabStop="False"
+                                              ItemsSource="{x:Bind ViewModel.RadarAtlas.History.ScanShares, Mode=OneWay}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <layout:WeightedCellsPanel Spacing="2"/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:ScanShareRow">
+                                            <Border layout:WeightedCellsPanel.Weight="{x:Bind Share}"
+                                                    Background="{x:Bind win:AtlasWindow.ShareBrush(Index)}"
+                                                    ToolTipService.ToolTip="{x:Bind Label}"/>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Border>
+                            <ItemsControl ItemsSource="{x:Bind ViewModel.RadarAtlas.History.ScanShares, Mode=OneWay}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <layout:WrapPanel/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ScanShareRow">
+                                        <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,16,4">
+                                            <Ellipse Width="8" Height="8" VerticalAlignment="Center"
+                                                     Fill="{x:Bind win:AtlasWindow.ShareBrush(Index)}"/>
+                                            <TextBlock Text="{x:Bind Label}" FontSize="{StaticResource CaptionFontSize}"
+                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <Border CornerRadius="8" Padding="14,10"
+                                Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                Visibility="{x:Bind VisibleWhen(ViewModel.RadarAtlas.History.HasNonStandard), Mode=OneWay}">
+                            <StackPanel Spacing="6">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Text="NON-STANDARD VCPS" Style="{StaticResource AtlasFieldLabelStyle}"/>
+                                    <TextBlock Text="not in Anvil's list · shown as the radar reported" FontSize="{StaticResource CaptionFontSize}"
+                                               Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                                </StackPanel>
+                                <ItemsControl ItemsSource="{x:Bind ViewModel.RadarAtlas.History.NonStandardRows, Mode=OneWay}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:NonStandardVcpRow">
+                                            <Grid ColumnSpacing="12" Padding="0,4">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="80"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{x:Bind Vcp}" FontSize="{StaticResource BodyFontSize}" FontWeight="SemiBold"/>
+                                                <TextBlock Grid.Column="1" Text="{x:Bind Detail}" FontSize="{StaticResource BodyFontSize}"
+                                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                                <TextBlock Grid.Column="2" Text="{x:Bind When}" FontFamily="Consolas" FontSize="{StaticResource CaptionFontSize}"
+                                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                    </ctl:SettingsConsolePlate>
+
+                    <!-- YOUR USE - how much YOU have used this site (SiteUsageTracker). Same tile vocabulary
+                         as the strip above, one more column. Header = caption, "since ...", Clear... at the title row's
+                         right edge.
+                         Important: Clear shows only with recorded history, and always CONFIRMS
+                         (Dialogs/ClearSiteUsageDialog) - it says how much goes before anything does.
+                         Important: A never-used site swaps the four tiles for ONE line: a row of zeros and dashes
+                         would read as missing data. Only Site load time has a "?" (RadarGlossary.SiteLoadTime);
+                         the others say what they are. Every word comes from the VM.
+                         Important: Loads and Site load time split the SAME way, by mode ("22 NOWCAST, 5 PASTCAST" /
+                         "5.2 HR NOWCAST, 1.2 HR PASTCAST", "ALL NOWCAST" when one side is empty) - keep
+                         the two labels alike. Both labels wrap. -->
+                    <ctl:SettingsConsolePlate x:Name="AtlasSiteYourUsePlate" Grid.Row="7" Title="Your use">
+                        <ctl:SettingsConsolePlate.HeaderContent>
+                            <TextBlock Text="{x:Bind ViewModel.RadarAtlas.UsageSinceText, Mode=OneWay}"
+                                       Style="{StaticResource CaptionTextStyle}"
+                                       Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                        </ctl:SettingsConsolePlate.HeaderContent>
+                        <ctl:SettingsConsolePlate.HeaderEndContent>
+                            <Button MinWidth="132" Content="Clear…" Click="OnClearUsageClick"
+                                    ToolTipService.ToolTip="Clear your usage history"
+                                    Visibility="{x:Bind VisibleWhen(ViewModel.RadarAtlas.CanClearUsage), Mode=OneWay}"/>
+                        </ctl:SettingsConsolePlate.HeaderEndContent>
+                    <StackPanel Spacing="8">
+                        <!-- Never used: the one line. -->
+                        <TextBlock Text="{x:Bind ViewModel.RadarAtlas.UsageEmptyText, Mode=OneWay}"
+                                   Style="{StaticResource BodyTextStyle}" TextWrapping="Wrap"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   Visibility="{x:Bind CollapsedWhen(ViewModel.RadarAtlas.HasUsage), Mode=OneWay}"/>
+
+                        <Grid ColumnSpacing="12"
+                              Visibility="{x:Bind VisibleWhen(ViewModel.RadarAtlas.HasUsage), Mode=OneWay}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0" CornerRadius="8" Padding="12"
+                                    Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                <StackPanel>
+                                    <TextBlock Text="{x:Bind ViewModel.RadarAtlas.UsageLoadsValue, Mode=OneWay}"
+                                               FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{x:Bind ViewModel.RadarAtlas.UsageLoadsLabel, Mode=OneWay}"
+                                               TextWrapping="Wrap" Style="{StaticResource AtlasFieldLabelStyle}"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="1" CornerRadius="8" Padding="12"
+                                    Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                <Grid>
+                                    <StackPanel>
+                                        <TextBlock Text="{x:Bind ViewModel.RadarAtlas.LoadTimeValue, Mode=OneWay}"
+                                                   FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{x:Bind ViewModel.RadarAtlas.LoadTimeLabel, Mode=OneWay}"
+                                                   TextWrapping="Wrap" Style="{StaticResource AtlasFieldLabelStyle}"/>
+                                    </StackPanel>
+                                    <ctl:GlossaryHint HorizontalAlignment="Right" VerticalAlignment="Top"
+                                                      Card="{x:Bind ViewModel.RadarAtlas.LoadTimeHint, Mode=OneWay}"/>
+                                </Grid>
+                            </Border>
+
+                            <Border Grid.Column="2" CornerRadius="8" Padding="12"
+                                    Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                <StackPanel>
+                                    <TextBlock Text="{x:Bind ViewModel.RadarAtlas.LastUsedValue, Mode=OneWay}"
+                                               FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="LAST USED" Style="{StaticResource AtlasFieldLabelStyle}"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="3" CornerRadius="8" Padding="12"
+                                    Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                <StackPanel>
+                                    <TextBlock Text="{x:Bind ViewModel.RadarAtlas.RankValue, Mode=OneWay}"
+                                               FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{x:Bind ViewModel.RadarAtlas.RankLabel, Mode=OneWay}"
+                                               TextWrapping="Wrap" Style="{StaticResource AtlasFieldLabelStyle}"/>
+                                </StackPanel>
+                            </Border>
                         </Grid>
-                        </ctl:PanelScroller>
-                    </Grid>
+                    </StackPanel>
+                    </ctl:SettingsConsolePlate>
                 </Grid>
+                </ctl:PanelScroller>
             </Grid>
+        </Grid>
     </Grid>
 </UserControl>

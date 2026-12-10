@@ -7,7 +7,7 @@
      - THE BAND (raised): logo slot, "Anvil Settings", then about-Anvil facts (VERSION, BUILD, LICENSE, SOURCE: label
        OVER value), with the caption buttons' corner reserved (140) on the right.
      - The rail: Primitives/TabStrip, 220 wide, raised (its edge line is the body outline's, not its own). General is
-       first (page 6, the old Startup slot), then Appearance, Radar, Radar Range, Storage..., a rule, Dev.
+       first (page 6, the Startup slot), then Appearance, Radar, Rings & Ruler, Live Data, Storage, About, a rule, Dev.
      - Band + rail = ONE grey L; the only line is the BODY's outline (left + top, 10 px inside curve) = PlateOutline
        IsInsetCorner.
      - The page: sections FULL WIDTH, 12 px of the darker ground between them, one UserControl per page (Composites).
@@ -23,11 +23,10 @@
      the ROOT's Background, so it is always whatever the page sits on. 8 px fillets where it meets the body's edge; the
      first entry's top becomes one S-curve into the body's top. Layer order: rail face, then outline + join, then rail
      entries.
-     SECTIONS (2026-11-16, page by page): each section is its OWN named control on a Primitives/SettingsConsolePlate
-     (titled card, never collapses), 12 apart: Appearance + Storage so far; the rest still use SettingsExpander until
-     redone (Dev keeps its expanders). The rail's DISPLAY order is free (each TabEntry names its page by PageIndex);
-     a MERGED page keeps its enum slot but has no rail entry: Edges goes to Appearance; Units + Window Mode go to
-     General. (The live map preview beside Map + Range Ring was removed 2026-11-16.)
+     SECTIONS (2026-11-16): each section is its OWN named control on a Primitives/SettingsConsolePlate (titled card,
+     never collapses), 12 apart; only Dev keeps SettingsExpanders. The rail's DISPLAY order is free (each TabEntry names
+     its page by PageIndex); a MERGED page keeps its enum slot but has no rail entry: Edges goes to Appearance; Units +
+     Window Mode go to General.
      THE BODY opens with a PINNED page header (title, description, a FIXED-height About box for the selected
      Primitives/SettingsConsoleRow, 2026-11-17); the consoles scroll under it. This window is the rows'
      ISettingsRowHost.
@@ -45,9 +44,7 @@
 
      Important: VISIBILITY, NOT x:Load, for the shipping pages (x:Load bound to a bool UNLOADS again when it goes false).
      The dev page is the deliberate exception: it must NEVER be constructed in Release (its engine VMs are null
-     there), and x:Load is exactly the tool for "do not build this at all".
-
-     (The rail used to be a TOP strip with a right-click "Tabs on top / on the side" switch, removed 2026-11-11.) -->
+     there), and x:Load is exactly the tool for "do not build this at all". -->
 
 <UserControl x:Class="Anvil.Controls.Windows.SettingsWindow"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -187,8 +184,7 @@
         </Grid>
 
         <!-- The body: the sections column FILLS it (every section stretches edge to edge - option A, the user's call
-             2026-11-11). The rows INSIDE a section keep their own widths. (The live map preview that split some pages
-             half-and-half was removed 2026-11-16.) -->
+             2026-11-11). The rows INSIDE a section keep their own widths. -->
         <Grid x:Name="BodyHost" Grid.Row="1" Grid.Column="1" Margin="24,18,16,14">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/> <!-- the page header (pinned) -->
@@ -214,8 +210,8 @@
                 <!-- THE TITLE LINE (artboard 11, 2026-11-17): title, description, Reset all.
                      Important: CENTRING: both texts use TextLineBounds="Tight" - a TextBlock's box is then the CAP HEIGHT to the BASELINE,
                      with no line-gap padding above or descender room below. So:
-                      , the description, bottom-aligned in the same Auto row as the title, shares the title's BASELINE;
-                      , that pair, centred against the 36 px Reset all key, puts the key's middle on the middle of the title's
+                      - the description, bottom-aligned in the same Auto row as the title, shares the title's BASELINE;
+                      - that pair, centred against the 36 px Reset all key, puts the key's middle on the middle of the title's
                          capitals - the optical centre - instead of the line box's (which sat ~4 px low).
                      Descenders ("Appearance") draw below the box; nothing here clips them.
                      Important: MinHeight 36 = the Reset all key's own MinHeight: the line keeps that height on pages WITHOUT the key
@@ -254,44 +250,44 @@
                      hairline and the first plate start at the same spot on every page. MinHeight, not Height: big Windows
                      text can still grow it. -->
                 <Grid x:Name="SettingsPageHeaderSlot" MinHeight="110">
-                <!-- No DEFAULT here (artboard 18, 2026-11-17): the selected row shows its own, in its plate's DEFAULT well.
-                     Sits LOW (2026-11-17): 22 above, 6 to the hairline (was 14 / 14) - the header's height is unchanged. -->
-                <Grid x:Name="SettingsAboutBox" MinHeight="88" Margin="0,22,0,0"
-                      Visibility="{x:Bind HasAboutBox, Mode=OneWay}">
-                    <StackPanel>
-                        <TextBlock x:Name="SettingsAboutCaption" FontSize="{StaticResource OverlineFontSize}" CharacterSpacing="{StaticResource OverlineCharacterSpacing}" LineHeight="{StaticResource OverlineLineHeight}"
-                                   LineStackingStrategy="BlockLineHeight" TextTrimming="CharacterEllipsis"
-                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="{x:Bind AboutCaption, Mode=OneWay}"/>
-                        <TextBlock x:Name="SettingsAboutText" Margin="0,6,0,0" MaxWidth="800" HorizontalAlignment="Left"
-                                   FontSize="{StaticResource BodyLargeFontSize}" LineHeight="{StaticResource BodyLargeLineHeight}" LineStackingStrategy="BlockLineHeight"
-                                   TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind AboutText, Mode=OneWay}"/>
-                    </StackPanel>
-                </Grid>
-                <!-- THE ABOUT PAGE's slot (canvas artboard 25/27; caption dropped 2026-11-18, the user's call - it took a whole line):
-                     14 below the title line, the description ("A severe-weather workstation for Windows. ..."), Body
-                     large, TWO lines max; 14 more (the SAME gap), then "Not for operational use. Rely on official NWS
-                     products ...": ONE plain line, amber mark + amber lead, the rest grey, no box (not a key).
-                     Important: 14 above + 96 tall (other pages: 22 + 88) - the same 110, so the hairline and plates never move; what the
-                     text doesn't use is left at the slot's foot. -->
-                <Grid x:Name="SettingsAboutAnvil" MinHeight="96" Margin="0,14,0,0"
-                      Visibility="{x:Bind HasAnvilBox, Mode=OneWay}">
-                    <StackPanel VerticalAlignment="Top">
-                        <TextBlock x:Name="SettingsAboutAnvilText" Margin="0,0,0,14" MaxWidth="900" HorizontalAlignment="Left"
-                                   FontSize="{StaticResource BodyLargeFontSize}" LineHeight="{StaticResource BodyLargeLineHeight}" LineStackingStrategy="BlockLineHeight"
-                                   TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                   Text="A severe-weather workstation for Windows. It decodes NEXRAD Level II radar itself, live or replayed from the archive, and draws it over a local map with SPC outlooks, watches, warnings and storm reports."/>
-                    <StackPanel x:Name="SettingsAboutAnvilDisclaimer" Orientation="Horizontal" Spacing="8">
-                        <FontIcon Glyph="&#xE7BA;" FontSize="14" VerticalAlignment="Center"
-                                  Foreground="{ThemeResource SettingsCautionForegroundBrush}"/>
-                        <TextBlock Style="{StaticResource BodyTextStyle}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
-                            <Run FontWeight="SemiBold" Foreground="{ThemeResource SettingsCautionForegroundBrush}" Text="Not for operational use."/>
-                            <Run Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Rely on official NWS products for any safety-of-life decision."/>
-                        </TextBlock>
-                    </StackPanel>
-                    </StackPanel>
-                </Grid>
+                    <!-- No DEFAULT here (artboard 18, 2026-11-17): the selected row shows its own, in its plate's DEFAULT well.
+                         Sits LOW (2026-11-17): 22 above, 6 to the hairline (was 14 / 14) - the header's height is unchanged. -->
+                    <Grid x:Name="SettingsAboutBox" MinHeight="88" Margin="0,22,0,0"
+                          Visibility="{x:Bind HasAboutBox, Mode=OneWay}">
+                        <StackPanel>
+                            <TextBlock x:Name="SettingsAboutCaption" FontSize="{StaticResource OverlineFontSize}" CharacterSpacing="{StaticResource OverlineCharacterSpacing}" LineHeight="{StaticResource OverlineLineHeight}"
+                                       LineStackingStrategy="BlockLineHeight" TextTrimming="CharacterEllipsis"
+                                       Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="{x:Bind AboutCaption, Mode=OneWay}"/>
+                            <TextBlock x:Name="SettingsAboutText" Margin="0,6,0,0" MaxWidth="800" HorizontalAlignment="Left"
+                                       FontSize="{StaticResource BodyLargeFontSize}" LineHeight="{StaticResource BodyLargeLineHeight}" LineStackingStrategy="BlockLineHeight"
+                                       TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind AboutText, Mode=OneWay}"/>
+                        </StackPanel>
+                    </Grid>
+                    <!-- THE ABOUT PAGE's slot (canvas artboard 25/27; caption dropped 2026-11-18, the user's call - it took a whole line):
+                         14 below the title line, the description ("A severe-weather workstation for Windows. ..."), Body
+                         large, TWO lines max; 14 more (the SAME gap), then "Not for operational use. Rely on official NWS
+                         products ...": ONE plain line, amber mark + amber lead, the rest grey, no box (not a key).
+                         Important: 14 above + 96 tall (other pages: 22 + 88) - the same 110, so the hairline and plates never move; what the
+                         text doesn't use is left at the slot's foot. -->
+                    <Grid x:Name="SettingsAboutAnvil" MinHeight="96" Margin="0,14,0,0"
+                          Visibility="{x:Bind HasAnvilBox, Mode=OneWay}">
+                        <StackPanel VerticalAlignment="Top">
+                            <TextBlock x:Name="SettingsAboutAnvilText" Margin="0,0,0,14" MaxWidth="900" HorizontalAlignment="Left"
+                                       FontSize="{StaticResource BodyLargeFontSize}" LineHeight="{StaticResource BodyLargeLineHeight}" LineStackingStrategy="BlockLineHeight"
+                                       TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       Text="A severe-weather workstation for Windows. It decodes NEXRAD Level II radar itself, live or replayed from the archive, and draws it over a local map with SPC outlooks, watches, warnings and storm reports."/>
+                            <StackPanel x:Name="SettingsAboutAnvilDisclaimer" Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE7BA;" FontSize="14" VerticalAlignment="Center"
+                                          Foreground="{ThemeResource SettingsCautionForegroundBrush}"/>
+                                <TextBlock Style="{StaticResource BodyTextStyle}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
+                                    <Run FontWeight="SemiBold" Foreground="{ThemeResource SettingsCautionForegroundBrush}" Text="Not for operational use."/>
+                                    <Run Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Rely on official NWS products for any safety-of-life decision."/>
+                                </TextBlock>
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
                 </Grid>
             </StackPanel>
             <Border x:Name="SettingsPageHeaderRule" Height="1" VerticalAlignment="Bottom" Margin="0,0,4,0" IsHitTestVisible="False"
@@ -312,7 +308,6 @@
                     <cmp:AppearanceSettingsTab x:Name="AppearanceTab" ViewModel="{x:Bind ViewModel}"
                                                Visibility="{x:Bind TabVisibility(ViewModel.SettingsTabIndex, IsSearchShown, 0), Mode=OneWay}"/>
 
-                    <!-- x:Name'd (all of them) so PersistSectionExpansion can key each page's sections by page. -->
                     <cmp:RadarSettingsTab x:Name="RadarTab" ViewModel="{x:Bind ViewModel}"
                                           Visibility="{x:Bind TabVisibility(ViewModel.SettingsTabIndex, IsSearchShown, 1), Mode=OneWay}"/>
 

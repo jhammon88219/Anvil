@@ -39,10 +39,9 @@ namespace Anvil
 		private void OnThemeServiceChanged(object? sender, PropertyChangedEventArgs e)
 		{
 			if (e.PropertyName is not (nameof(IThemeService.SelectedBackdrop) or nameof(IThemeService.WaterTint))) { return; }
-			if (NativeMapHost.View is not { } view) { return; }
 			// With no backdrop the water is solid whatever the tint, so a tint change has nothing to redraw.
 			if (e.PropertyName == nameof(IThemeService.WaterTint) && !ViewModel.Theme.HasBackdrop) { return; }
-			view.MapStyle = ComposeNativeStyle();
+			RefreshNativeStyle();
 		}
 
 		// Windows' "Transparency effects" (Settings, Personalization, Colors): off, every backdrop draws flat, and the

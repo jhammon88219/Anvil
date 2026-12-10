@@ -6,11 +6,11 @@ Roots (from Anvil.slnx + tools/): Anvil.App, Anvil.Core, Anvil.Tests, NativeMaps
 
 | # | Slice | Files | Lines | Last pass | Changed since |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Anvil.App (root files) | 7 | 2730 | never | first pass |
+| 1 | Anvil.App (root files) | 9 | 2746 | P02 2026-12-10 | 0 |
 | 2 | Anvil.App/Controls/Composites | 46 | 5470 | never | first pass |
 | 3 | Anvil.App/Controls/Primitives | 60 | 8971 | never | first pass |
 | 4 | Anvil.App/Controls/TemporalPanes | 50 | 6262 | never | first pass |
-| 5 | Anvil.App/Controls/Windows | 8 | 3091 | never | first pass |
+| 5 | Anvil.App/Controls/Windows | 8 | 3075 | P02 2026-12-10 | 0 |
 | 6 | Anvil.App/Controls/AboutSettingsConsoles + Anvil.App/Controls/AppearanceSettingsConsoles + Anvil.App/Controls/Backdrops + Anvil.App/Controls/Basemaps + Anvil.App/Controls/GeneralSettingsConsoles + Anvil.App/Controls/LiveDataSettingsConsoles + Anvil.App/Controls/RadarSettingsConsoles + Anvil.App/Controls/RingsSettingsConsoles + Anvil.App/Controls/SettingsSearch + Anvil.App/Controls/StorageManagers + Anvil.App/Controls/StorageSettingsConsoles | 84 | 5233 | never | first pass |
 | 7 | Anvil.App/Map | 23 | 5014 | never | first pass |
 | 8 | Anvil.App/Controls (root files) + Anvil.App/Converters + Anvil.App/Diagnostics + Anvil.App/Dialogs + Anvil.App/Layout + Anvil.App/Services + Anvil.App/Windowing | 34 | 4570 | P01 2026-12-09 | 5 |
@@ -34,7 +34,7 @@ Roots (from Anvil.slnx + tools/): Anvil.App, Anvil.Core, Anvil.Tests, NativeMaps
 | 26 | NativeMaps/NativeMaps.WinUI | 15 | 3131 | never | first pass |
 | 27 | tools | 30 | 7473 | never | first pass |
 
-Total: 922 files, 148236 lines, 27 slices.
+Total: 924 files, 148236 lines, 27 slices.
 Coverage: OK, every file in exactly one slice.
 
 ## New folders since the last map

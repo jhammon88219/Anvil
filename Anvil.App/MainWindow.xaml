@@ -21,37 +21,20 @@
        under the tab. The SCRUBBER is the WINDOW's midpoint (the user's call, 2026-11-20; "play = midpoint" is gone).
        A side too short for its block (RadarControls.LeftNeed / RightNeed) runs to the window edge and THAT side's pane
        stops on the strip's top instead (MainWindow.LayoutRadarStrip).
-     - "Radar" (Composites/RadarMenu) = the SITE PICKER (home + favorites); it was the floating console's tab. Don't
-       re-add a Home key.
+     - "Radar" (Composites/RadarMenu) = the SITE PICKER (home + favorites). Don't re-add a Home key.
      - Atlas, Settings and the temporal modes are TOP MENU BAR items (2026-11-03); activity shows in each temporal
        pane's ACTIVITY EXPANDER (TemporalPaneActivityExpander, 2026-10-16).
      - The LOOP HOLDING GATE: while a PastCast loop loads, the whole map (pane headers included; the top bar, the tools
        tab and the strip paint over it) is frosted behind "Loading the loop" + progress bars + Cancel load (no escape
        since 2026-10-10). See Composites/LoopHoldingGate.
 
-     Important: WHAT REPEATS PER PANE IS NOT IN THE BAR ANY MORE. It used to be: the bar's left cluster carried a
-     160px "chip" per pane (a combined product-selector-and-colour-ramp) plus the one tilt combo, which is
-     what made the bar's left half a width BUDGET that the centred temporal keys had to be defended from.
-     Both moved into the pane notches (where the legend sits on the field it describes) so the bar's left
-     is now just the global time module and the chip's width floor is gone with it. Add a PER-PANE control
-     to PaneNotchContent; add a GLOBAL one to RadarControls or to the right cluster here.
-
-     Important: THE PANE WATERMARK IS GONE TOO (the big ghosted "Ref" in a pane's corner). The notch says the same
-     thing better, a few pixels away. See the PANE NOTCHES block below.
-
-     Important: the bar has NO keys of its own (since 2026-11-03): the console only. Its CENTER is RadarControls
-     (the global time module), held on the bar's midpoint by a [*, Auto, *] grid; both sides are blank (the
-     temporal keys, Atlas and Settings are on the top menu bar). The bar's height comes from its content.
+     Important: WHAT REPEATS PER PANE LIVES IN THE PANE HEADER (product, ramp, tilt), on the field it describes. Add a
+     PER-PANE control to Composites/PaneNotchContent (the pane header's content); add a GLOBAL one to RadarControls (the time strip) or the top menu bar.
 
      Important: SIZES ARE DECLARED, NOT MEASURED. No code measures a row and mirrors it onto a Width. Nothing here
-     should set a size, corner radius or font per instance unless that element is the ONLY consumer of it;
-     per-instance attributes are what put about 40 duplicated values in this file before.
+     should set a size, corner radius or font per instance unless that element is the ONLY consumer of it. -->
 
-     Important: THE TOP BAR IS BACK (the user's call, 2026-11-01), as a MENU bar this time (View menu, the window's
-     caption drag run, the caption keys), with its own centred "Menu" tab to hide it, so the stripe of map it covers is
-     the user's choice. (A full-width top bar existed once to hold per-window controls, and went because the band was
-     pure cost.) The pane notches are now PANE HEADERS; see the PANE HEADERS block. (Older paragraphs above that say
-     "notch" or "bar" for the per-pane controls mean the pane header now; the time module is the TIME STRIP.) -->
+
      <!-- TOP OF WINDOW (2026-11-20): the menu bar runs full width; under it the temporal panes (PastCast or NowCast on the
      left, ForeCast on the right); between them each map pane's HEADER runs pane edge to pane edge, its content centred
      on the PANE's centre. -->
@@ -71,10 +54,9 @@
     mc:Ignorable="d"
     Title="Anvil">
 
-    <!-- ONE overlay cell over the whole window (the bottom chrome row went 2026-11-04; the leftover Grid.RowSpan="2"s are
-         harmless). The map fills it; the top bar, the TEMPORAL PANES + the MAP-TOOLS TAB, the pane selectors and the
-         floating console overlay it. Every other panel that pops over the map is a real top-level OS window owned by
-         WindowManager. -->
+    <!-- ONE overlay cell over the whole window. The map fills it; the top bar, the TEMPORAL PANES, the MAP-TOOLS TAB, the
+         pane headers and the time strip overlay it. Every other panel that pops over the map is a real top-level OS
+         window owned by WindowManager. -->
     <!-- FULL-SCREEN (bolt-on): x:Name + KeyboardAcceleratorPlacementMode + the F11 accelerator + the hint storyboard (rules
          in MainWindow.FullScreen.cs). "Hidden" placement: WinUI otherwise shows the root's accelerator as an "F11" tooltip
          pill over the map. Esc is NOT an accelerator - it's the root's bubbling KeyDown (code). -->
@@ -105,14 +87,13 @@
              itself has NO SystemBackdrop: its one backdrop slot showed only the first material ever put in it (the host's
              header says more). With None every element is hidden and this grid's ground is under the map. Declared first,
              so it is the bottom layer. -->
-        <backdrops:WaterBackdropHost x:Name="WaterBackdropHost" Grid.Row="0" Grid.RowSpan="2"
+        <backdrops:WaterBackdropHost x:Name="WaterBackdropHost"
                                      Kind="{x:Bind ViewModel.Theme.SelectedBackdrop.Kind, Mode=OneWay}"/>
 
-        <!-- THE MAP (over the backdrop; the bar floats on top of it): NativeMaps, the native C# renderer. The MapLibre WebView
-             page that drew it before was archived with radar engine V1 (2026-12-04, Archive/RadarEngineV1). The map view itself
+        <!-- THE MAP (over the backdrop; the bar floats on top of it): NativeMaps, the native C# renderer. The map view itself
              sits behind x:Load inside NativeMapHost (x:Load straight in a Window never builds); MainWindow.NativeMap.cs feeds
              it. Declared right after the backdrop so all the chrome below sits on top of it. -->
-        <comp:NativeMapHost x:Name="NativeMapHost" Grid.Row="0" Grid.RowSpan="2"
+        <comp:NativeMapHost x:Name="NativeMapHost"
                             IsActive="True" IsTabStop="True"
                             PaneLayout="{x:Bind ViewModel.Radar.PaneLayout, Mode=OneWay}"
                             GroundColor="{x:Bind ViewModel.SelectedTheme.GroundColor, Mode=OneWay}"
@@ -165,25 +146,15 @@
              - QUAD: the top row under the top bar; the bottom row on the crossing.
              Headers sit OVER the map (the map is not resized; the panes' pane rects are unchanged).
 
-             Important: THE WATERMARK IS GONE. Each pane used to carry a big ghosted product label in its top-left
-             corner, because every control lived in the bottom bar and the pane had no other way to say what
-             it was showing. The notch names the product a few pixels away, lit, with its ramp attached, so
-             the watermark was the same fact said twice and worse. (If a pane ever needs to stay identifiable
-             with its notch HIDDEN, that is where a watermark would come back, as the empty state, not as a
-             permanent overlay.)
-
-             SAME OVERLAY GRID AS THE WATERMARKS USED: a 3x3 [*, gutter, *] laid over EXACTLY the WebView's
-             rect (Row 0 + RowSpan 2, matching the WebView above), so its cells coincide with the page's
-             pane rects: both sides split the same area the same way, both using PaneLayoutInfo.GutterPx.
+             THE OVERLAY GRID: a 3x3 [*, gutter, *] over the same area as NativeMapHost, so its cells coincide with the
+             map's pane rects: both split the area the same way, both using PaneLayoutInfo.GutterPx.
              Each header is placed in its cell by PaneLayoutInfo.CellOf via the x:Bind functions below; its margins
              (the top bar's foot for the top row, the temporal panes' insets) and content padding are PlacePaneHeaders'.
+             Important: the pane ARRANGEMENT (pane 0 = main = bottom-left) is expressed twice: here through CellOf, and in
+             NativeMapHost's pane grid (BottomRowFirst). Change both together.
+             The four PaneHeader blocks are near-copies ON PURPOSE (on-purpose.md): each binds its own pane index.
 
-             Important: the pane ARRANGEMENT (pane 0 = main = bottom-left) is expressed twice: here through CellOf,
-             and in map.js paneRects() which lays out the real maps. Same rule, opposite sides of the WebView
-             boundary: change both.
-
-             Important: NO IsHitTestVisible="False" on this grid, unlike the watermark grid it replaces: these are
-             real controls now. The grid itself has no Background, so its EMPTY areas still hit-test straight
+             Important: NO IsHitTestVisible="False" on this grid: these are real controls. The grid itself has no Background, so its EMPTY areas still hit-test straight
              through to the map; only the headers themselves catch the pointer.
 
              Important: NO SITE, NO HEADER (the user's call, 2026-11-04, kept): a header shows only while a radar site
@@ -195,7 +166,7 @@
         <!-- Important: THE SITE CHECK TOAST IS GONE from the map band: the announced site check now shows in the NowCast
              window's ACTIVITY EXPANDER (TemporalPaneActivityExpander, fed by BarActivityViewModel.WatchSiteCheck). Don't re-add it here. -->
 
-        <Grid x:Name="PaneNotchLayer" Grid.Row="0" Grid.RowSpan="2">
+        <Grid x:Name="PaneNotchLayer">
             <Grid.Resources>
                 <!-- Compare with radar's corner labels (declared at the end of this grid). -->
                 <Style x:Key="ComparePaneLabelStyle" TargetType="Border">
@@ -307,7 +278,7 @@
              Where it sits and what is beyond each side (raised chrome, ground chrome, or the window's edge = no effect)
              is MainWindow.LayoutMapEdges. The tools tab stands over the bottom side and the frame runs straight under
              it. Over the map and the pane headers' map, UNDER the loop gate's frost and the panes. -->
-        <Grid x:Name="MapEdgeLayer" Grid.Row="0" Grid.RowSpan="2" IsHitTestVisible="False">
+        <Grid x:Name="MapEdgeLayer" IsHitTestVisible="False">
             <comp:MapEdgeFrame x:Name="MapEdgeFrameUpper" ViewModel="{x:Bind ViewModel.EdgeHatch}"/>
             <comp:MapEdgeFrame x:Name="MapEdgeFrameLower" ViewModel="{x:Bind ViewModel.EdgeHatch}" Visibility="Collapsed"/>
         </Grid>
@@ -315,24 +286,23 @@
         <!-- LOOP HOLDING GATE - PastCast's loading screen (Composites/LoopHoldingGate). It dims the map and the pane
              notches and swallows their input while a loop loads; the top bar, the map-tools tab and the time strip
              (all declared AFTER it) paint over it and stay live (the tab's tools grey through AreControlsLocked).
-             Transparent and click-through while hidden. There is no bottom chrome any more (2026-11-04), so its
-             ContentBottomInset stays 0 and the screen centres on the whole map.
+             Transparent and click-through while hidden. Its ContentBottomInset stays 0, so the screen centres on the
+             whole map.
              Important: The TEMPORAL PANES are declared after it - harmless, because every pane steps aside while the gate's frost
              is up (MapViewModel.OnLoadingScreenChanged), so the gate never has a pane to dim. -->
-        <comp:LoopHoldingGate x:Name="LoopGate" Grid.Row="0" Grid.RowSpan="2" ViewModel="{x:Bind ViewModel.Radar.LoopGate}"/>
+        <comp:LoopHoldingGate x:Name="LoopGate" ViewModel="{x:Bind ViewModel.Radar.LoopGate}"/>
 
         <!-- ===== TOP MENU BAR (the user's call, 2026-11-01) =====
              46 tall, full width, ALWAYS shown, with a light cast shadow: Atlas, View, Settings, Temporal Mode, Pane
              Mode, Isolation, Radar, then the place search, the drag run and the caption keys.
 
              An OverlayBar (Edge Top, full width) over the map; it never resizes the map.
-             Important: NO "Menu" TAB (removed 2026-11-04, the user's call: "I don't want the user to hide this bar yet,
-             not this way"). The bar always shows; MapViewModel.IsMenuBarVisible is still persisted but nothing binds it
-             now.
-             - Atlas / Settings: plain items, a click opens or closes that window (they were the bottom bar's keys).
-             - Temporal Mode: NowCast, ForeCast, a rule, PastCast; toggles the MODE (was the bar's three keys).
-             - Pane Mode: Single / Double / Quad Pane (was the tools strip's pane-layout key). Isolation: the isolation
-               picker drawn as a menu title (was the tools strip's picker). Both grey while the loop holding gate is up.
+             Important: NO way to hide it (the user's call, 2026-11-04: "I don't want the user to hide this bar yet, not
+             this way").
+             - Atlas / Settings: plain items, a click opens or closes that window.
+             - Temporal Mode: NowCast, ForeCast, a rule, PastCast; toggles the MODE.
+             - Pane Mode: Single / Double / Quad Pane. Isolation: the isolation picker drawn as a menu title. Both grey
+               while the loop holding gate is up.
              - View: the three temporal panes (TogglePane: a running mode's pane open or hidden; while Now OR Fore runs,
                the other's item turns that mode on), then Pane headers, Time strip, Map tools. Ctrl+1/2/3 = the panes.
              - Radar (LAST, 2026-11-20): the site picker, Composites/RadarMenu. An item that can't act is
@@ -340,14 +310,12 @@
              - The EMPTY run is the window's CAPTION (drag, double-click maximize, snap): MainWindow.UpdateCaptionBand
                sets the bar's rect as the Caption region; the menu items (MenuBarMenus) and the caption key are
                Passthrough holes.
-             - The caption key (minimize, maximize, close) is back where Windows puts it (it was the bottom bar's
-               far-right key).
+             - The caption key (minimize, maximize, close) sits where Windows puts it.
              Important: DECLARED AFTER THE LOOP GATE (stays live over the frost) and BEFORE the temporal panes, which
              start at its bottom edge (OnTopChromeSizeChanged) and so cover its shadow over their own width.
              Important: every flyout here is ShouldConstrainToRootBounds="False" (windowed), like the strip's; else the
              owned panel windows paint over it. -->
         <ctl:OverlayBar x:Name="TopChrome"
-                        Grid.Row="0" Grid.RowSpan="2"
                         VerticalAlignment="Top"
                         Edge="Top"
                         ShowTab="False"
@@ -570,13 +538,13 @@
                             </Button.Flyout>
                         </Button>
 
-                        <!-- ===== ISOLATION (the user's call, 2026-11-04; it was the tools strip's isolation picker) =====
+                        <!-- ===== ISOLATION (the user's call, 2026-11-04) =====
              A SectionedComboBox drawn as a MENU TITLE (IsMenuTitle): flat words, lit on hover / while open. The
              dropdown is the picker's own, unchanged: the three MODES (No Isolation, Isolate CONUS, Select to Isolate)
              pinned above a rule, the 52 places scrolling below, capped at the picker's MaxDropDownHeight (360, its
-             default: the height it had on the strip), 220 wide (DropDownWidth).
+             default), 220 wide (DropDownWidth).
              Important: "Select to Isolate" ARMS the map: a MODE, not a resting choice: hovering a state highlights it;
-             the click picks it (states.js).
+             the click picks it.
              STOP: a SectionedComboBox, NOT a ComboBox / MenuFlyout: a closed ComboBox cycles on the mousewheel
              (it froze the map), and a MenuFlyout can't pin a section over a scrolling list. -->
                         <ctl:SectionedComboBox x:Name="IsolationMenuPicker"
@@ -603,8 +571,8 @@
                         </ctl:SectionedComboBox>
 
                         <!-- ===== RADAR (the user's call, 2026-11-20 - LAST on the bar) =====
-                             The radar SITE PICKER (home + favorites), drawn as a menu title like Isolation - it was the
-                             floating console's site tab. Composites/RadarMenu has the sketch and the rules. -->
+                             The radar SITE PICKER (home + favorites), drawn as a menu title like Isolation.
+                             Composites/RadarMenu has the rules. -->
                         <comp:RadarMenu x:Name="RadarMenu"
                                         VerticalAlignment="Stretch"
                                         Margin="0,3"
@@ -614,8 +582,8 @@
 
                     <!-- PLACE SEARCH, CENTRED on the window (spans every column; declared before the caption key so the
                          window buttons stay on top in a very narrow window). A Passthrough hole (UpdateNotchInputRegions). -->
-                    <!-- Width: AS WIDE AS PANE 0's HEADER CONTENT (OnPaneHeaderContentWidthChanged; was the selector, the user's
-                         call 2026-11-03); other layouts keep the last single-pane width. 236 is only the first value. -->
+                    <!-- Width: AS WIDE AS PANE 0's HEADER CONTENT (OnPaneHeaderContentWidthChanged; the user's call
+                         2026-11-03); other layouts keep the last single-pane width. 236 is only the first value. -->
                     <comp:PlaceSearchBox x:Name="PlaceSearchBox"
                                          Width="236"
                                          Grid.ColumnSpan="3"
@@ -634,19 +602,19 @@
         </ctl:OverlayBar>
 
         <!-- ===== TEMPORAL PANES ===== (TemporalPanes/TemporalPane: one class, three declarations, Mode set here ONCE)
-             PastCast or NowCast on the left, ForeCast on the right, each 480 wide (Styles.xaml TemporalPaneWidth; 40
-             MINIMIZED to its keys: IsMinimized), flush to its edge and the TOP BAR's foot, down to the WINDOW BOTTOM (no
-             bottom chrome since 2026-11-04). The map and the map-tools tab sit between them.
+             PastCast or NowCast on the left, ForeCast on the right, each TemporalPaneWidth wide (Styles.xaml; 40
+             MINIMIZED to its keys: IsMinimized), flush to its edge and the TOP BAR's foot, down to the WINDOW BOTTOM.
+             The map and the map-tools tab sit between them.
 
              OVERLAYS, not OS windows: they never resize or push the map. Past and Now share the LEFT edge, safe only
              because Past excludes Now. Each shows while its mode runs AND it isn't HIDDEN from the top bar's View menu
              (MapViewModel.Is{Past,Now,Fore}PaneShown; also held back by the launch order and the loop holding gate) and
              builds its body on first show (see TemporalPane). The layer's TOP margin is the top bar's surface height
              (OnTopChromeSizeChanged); its bottom is the window's. The grid has no Background: between the panes the map
-             still takes the pointer. Declared after the notches (a pane covers a notch it overlaps, as the windows
-             did) and after the top bar, so an open pane covers the bar's cast shadow over its own width.
-             (The panes no longer reach into the caption band: the TOP BAR is the caption now, and they start below it.) -->
-        <Grid x:Name="TemporalPaneLayer" Grid.Row="0" Grid.RowSpan="2">
+             still takes the pointer. Declared after the pane headers (a pane covers a header it overlaps) and after the
+             top bar, so an open pane covers the bar's cast shadow over its own width. The panes start below the top
+             bar, which is the window's caption. -->
+        <Grid x:Name="TemporalPaneLayer">
             <tp:TemporalPane x:Name="TemporalPanePastCast" Mode="Past"
                              Width="{StaticResource TemporalPaneWidth}" HorizontalAlignment="Left"
                              Visibility="{x:Bind PaneVisibility(ViewModel.IsPastPaneShown), Mode=OneWay}"
@@ -664,8 +632,7 @@
                              ViewModel="{x:Bind ViewModel}"/>
 
             <!-- ===== THE MAP-TOOLS TAB (the user's call, 2026-12-08, canvas "Map controls strip: back to horizontal",
-                   option B2; it replaced the vertical rail beside the left pane, which had replaced the horizontal
-                   tools tier) =====
+                   option B2) =====
                    The tools in ONE row, between the temporal panes, standing on the TIME STRIP.
 
                    40 tall (RadarStripHeight), as wide as the tools plus 8 px each side, CENTRED on the window's

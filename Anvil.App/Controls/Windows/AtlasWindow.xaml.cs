@@ -1,7 +1,9 @@
 using System;
+using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Data;
+using Microsoft.UI.Xaml.Media;
 using Anvil.Converters;
 using Anvil.ViewModels;
 
@@ -51,7 +53,6 @@ namespace Anvil.Controls.Windows
 			new() { Glyph = "", Label = "Past events", Tooltip = "Curated and saved storms to replay in PastCast" },
 		};
 
-
 		public Visibility TabVisibility(int selected, int tab) => selected == tab ? Visibility.Visible : Visibility.Collapsed;
 
 		public string Count(int n) => n.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -92,7 +93,7 @@ namespace Anvil.Controls.Windows
 
 		// The row's network bar (the map key's right zone): its data fill, and which of the three glyphs shows.
 		// Important: name must be a RadarSiteClass member name ('Operational' / 'Tdwr' / 'Research').
-		public static Microsoft.UI.Xaml.Media.Brush NetworkBrush(Anvil.Models.RadarSiteClass siteClass) =>
+		public static Brush NetworkBrush(Anvil.Models.RadarSiteClass siteClass) =>
 			SiteNetworkToBrushConverter.For(siteClass);
 		public static Visibility ClassVisible(Anvil.Models.RadarSiteClass siteClass, string name) =>
 			siteClass.ToString() == name ? Visibility.Visible : Visibility.Collapsed;
@@ -101,45 +102,48 @@ namespace Anvil.Controls.Windows
 		public Visibility VisibleWhen(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
 		public Visibility CollapsedWhen(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
 		public Visibility VisibleWhenText(string value) => string.IsNullOrEmpty(value) ? Visibility.Collapsed : Visibility.Visible;
-		public Visibility VisibleWhenBoth(bool a, bool b) => a && b ? Visibility.Visible : Visibility.Collapsed;
 
-		// The NWS STATUS section's radar-state dot: the RADAR's own report, not availability. Important: LITERAL data
-		// colours - the same green / amber / red / grey as AgeBrush and the status square.
-		public static Microsoft.UI.Xaml.Media.Brush NwsLevelBrush(RadarNwsLevel level) => level switch
+		// THE DATA COLOURS: green / amber / red / grey, the same four the status square and the map key use. LITERAL on
+		// purpose (data, not theme). Colours, not shared brushes: each call still makes its own brush, as before.
+		private static readonly global::Windows.UI.Color DataGreen = ColorHelper.FromArgb(0xFF, 0x3F, 0xB9, 0x50);
+		private static readonly global::Windows.UI.Color DataAmber = ColorHelper.FromArgb(0xFF, 0xD2, 0x99, 0x22);
+		private static readonly global::Windows.UI.Color DataRed = ColorHelper.FromArgb(0xFF, 0xF8, 0x51, 0x49);
+		private static readonly global::Windows.UI.Color DataGrey = ColorHelper.FromArgb(0xFF, 0x6E, 0x76, 0x81);
+
+		private static SolidColorBrush DataBrush(global::Windows.UI.Color color) => new(color);
+
+		// The NWS STATUS section's radar-state dot: the RADAR's own report, not availability.
+		public static Brush NwsLevelBrush(RadarNwsLevel level) => level switch
 		{
-			RadarNwsLevel.Ok => new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(0xFF, 0x3F, 0xB9, 0x50)),
-			RadarNwsLevel.Degraded => new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(0xFF, 0xD2, 0x99, 0x22)),
-			RadarNwsLevel.Down => new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(0xFF, 0xF8, 0x51, 0x49)),
-			_ => new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(0xFF, 0x6E, 0x76, 0x81)),
+			RadarNwsLevel.Ok => DataBrush(DataGreen),
+			RadarNwsLevel.Degraded => DataBrush(DataAmber),
+			RadarNwsLevel.Down => DataBrush(DataRed),
+			_ => DataBrush(DataGrey),
 		};
 
 		// E70D ChevronDown (folded) / E70E ChevronUp (unfolded).
 		public static string ExpandGlyph(bool expanded) => expanded ? "" : "";
 
 		// -- History sections (RadarSiteHistoryViewModel) --
-		// Important: LITERAL data colours, the same green / amber / red / grey as NwsLevelBrush and AgeBrush.
-		private static Microsoft.UI.Xaml.Media.SolidColorBrush Literal(byte r, byte g, byte b) =>
-			new(Microsoft.UI.ColorHelper.FromArgb(0xFF, r, g, b));
-
-		public static Microsoft.UI.Xaml.Media.Brush UptimeCellBrush(UptimeCellLevel level) => level switch
+		public static Brush UptimeCellBrush(UptimeCellLevel level) => level switch
 		{
-			UptimeCellLevel.Up => Literal(0x3F, 0xB9, 0x50),
-			UptimeCellLevel.Partial => Literal(0xD2, 0x99, 0x22),
-			UptimeCellLevel.Down => Literal(0xF8, 0x51, 0x49),
-			_ => Literal(0x6E, 0x76, 0x81),
+			UptimeCellLevel.Up => DataBrush(DataGreen),
+			UptimeCellLevel.Partial => DataBrush(DataAmber),
+			UptimeCellLevel.Down => DataBrush(DataRed),
+			_ => DataBrush(DataGrey),
 		};
 
-		public static Microsoft.UI.Xaml.Media.Brush HoleBrush(Anvil.Models.UptimeHoleKind kind) =>
-			kind == Anvil.Models.UptimeHoleKind.Down ? Literal(0xF8, 0x51, 0x49) : Literal(0xD2, 0x99, 0x22);
+		public static Brush HoleBrush(Anvil.Models.UptimeHoleKind kind) =>
+			DataBrush(kind == Anvil.Models.UptimeHoleKind.Down ? DataRed : DataAmber);
 
 		// Scan-pattern bar shades, most-used first: a blue for the top pattern, then steps of grey. Data colours,
 		// readable on both themes.
-		public static Microsoft.UI.Xaml.Media.Brush ShareBrush(int index) => index switch
+		public static Brush ShareBrush(int index) => index switch
 		{
-			0 => Literal(0x58, 0x8B, 0xE0),
-			1 => Literal(0x8B, 0x94, 0x9E),
-			2 => Literal(0x6E, 0x76, 0x81),
-			_ => Literal(0x48, 0x4F, 0x58),
+			0 => DataBrush(ColorHelper.FromArgb(0xFF, 0x58, 0x8B, 0xE0)),
+			1 => DataBrush(ColorHelper.FromArgb(0xFF, 0x8B, 0x94, 0x9E)),
+			2 => DataBrush(DataGrey),
+			_ => DataBrush(ColorHelper.FromArgb(0xFF, 0x48, 0x4F, 0x58)),
 		};
 
 		private void OnHistoryMessagesMoreClick(object sender, RoutedEventArgs e) =>
@@ -147,28 +151,28 @@ namespace Anvil.Controls.Windows
 
 		// The detail pane's status-dot brush. Bound to SelectedSite.Availability, so it tracks a status change
 		// on the selected row, not just a change of selection.
-		public static Microsoft.UI.Xaml.Media.Brush StatusBrush(Anvil.Models.SiteAvailability availability) =>
+		public static Brush StatusBrush(Anvil.Models.SiteAvailability availability) =>
 			SiteAvailabilityToBrushConverter.For(availability);
 
 		// The age tile's colour, ramped by the newest scan's age: green while current, amber past the
 		// glossary's RecentKnee, red past RadarSiteStatus.Staleness (where the site reads offline), grey with
-		// no scan at all. Important: LITERAL data colours - the same three the status square and the map key use, and
-		// the same knees the hint's words name, so the colour and the sentence can't disagree.
-		public static Microsoft.UI.Xaml.Media.Brush AgeBrush(double? minutes)
+		// no scan at all. The data colours, and the same knees the hint's words name, so the colour and the sentence
+		// can't disagree.
+		public static Brush AgeBrush(double? minutes)
 		{
 			if (minutes is not double m)
 			{
-				return new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(0xFF, 0x6E, 0x76, 0x81));
+				return DataBrush(DataGrey);
 			}
 			if (m <= Anvil.Services.RadarGlossary.RecentKnee.TotalMinutes)
 			{
-				return new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(0xFF, 0x3F, 0xB9, 0x50));
+				return DataBrush(DataGreen);
 			}
 			if (m <= Anvil.Services.RadarSiteStatus.Staleness.TotalMinutes)
 			{
-				return new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(0xFF, 0xD2, 0x99, 0x22));
+				return DataBrush(DataAmber);
 			}
-			return new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(0xFF, 0xF8, 0x51, 0x49));
+			return DataBrush(DataRed);
 		}
 
 		// The selection follows the map's radar site, which can be far down the list - keep it on screen,
@@ -225,6 +229,7 @@ namespace Anvil.Controls.Windows
 
 		// "Your use" Clear - confirm first (the dialog says how much goes), then clear one site or all of them.
 		// Important: XamlRoot is THIS control's: the Atlas is its own OS window, so the dialog must open over it.
+		// async void: an escaped exception would end the app, so it is logged instead.
 		private async void OnClearUsageClick(object sender, RoutedEventArgs e)
 		{
 			if (ViewModel?.RadarAtlas is not { } atlas)
@@ -232,14 +237,21 @@ namespace Anvil.Controls.Windows
 				return;
 			}
 
-			var dialog = new Anvil.Dialogs.ClearSiteUsageDialog(
-				atlas.ClearUsageTitle, atlas.ClearUsageBody, atlas.ClearAllUsageLabel)
+			try
 			{
-				XamlRoot = XamlRoot,
-			};
-			if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+				var dialog = new Anvil.Dialogs.ClearSiteUsageDialog(
+					atlas.ClearUsageTitle, atlas.ClearUsageBody, atlas.ClearAllUsageLabel)
+				{
+					XamlRoot = XamlRoot,
+				};
+				if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+				{
+					atlas.ClearUsage(dialog.AllSites);
+				}
+			}
+			catch (Exception ex)
 			{
-				atlas.ClearUsage(dialog.AllSites);
+				Anvil.Diagnostics.CrashLog.Write("Atlas: clearing site use failed", ex);
 			}
 		}
 
@@ -247,7 +259,6 @@ namespace Anvil.Controls.Windows
 		// IsEnabled mirrors it, but a click racing the tick still lands on the VM's guard).
 		private void OnNwsRecheckClick(object sender, RoutedEventArgs e) =>
 			_ = ViewModel?.RadarAtlas.NwsStatus.CheckAsync();
-
 
 		// Load the selected site's radar loop on the map, then close the panel.
 		private void OnLoadClick(object sender, RoutedEventArgs e)

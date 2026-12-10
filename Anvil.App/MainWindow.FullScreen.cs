@@ -1,7 +1,7 @@
 // ===== FULL-SCREEN (bolt-on, 2026-11-04 retry): grep "FULL-SCREEN (bolt-on)" for every hook =====
 //
-// Windowed (maximized, as at launch) has the menu bar on top. F11 / View, Full screen hides it: the panes, rail and
-// selectors run to the screen's top. With the cursor at the top edge for ~150 ms the bar slides DOWN, OVER the map;
+// Windowed (maximized, as at launch) has the menu bar on top. F11 / View, Full screen hides it: the panes, tools tab and
+// pane headers run to the screen's top. With the cursor at the top edge for ~150 ms the bar slides DOWN, OVER the map;
 // ~600 ms off it (+8 px) it slides away. A hint shows for ~3 s on entering.
 //
 // Microsoft's documented pattern throughout (and the user's research brief):
@@ -15,15 +15,15 @@
 //   dragging), the WHOLE window passthrough (ApplyFullScreenRegions): the brief's "don't register drag regions in full
 //   screen".
 // - AUTO-HIDE (stage 2; stage 1's probe proved the trigger over map + pane): ONE timer (50 ms, full screen only) reads
-//   the REAL cursor (GetCursorPos). A hover strip can't do this: the WebView, the non-client band and the system's top
-//   edge all ate its pointer events (the first attempt). The bar stays down while it's in use (IsTopBarBusy) and hides
+//   the REAL cursor (GetCursorPos). A hover strip can't do this: the non-client band and the system's top edge eat its
+//   pointer events. The bar stays down while it's in use (IsTopBarBusy) and hides
 //   when the app is deactivated. The slide is the bar's implicit TranslationTransition (XAML) on UIElement.Translation;
 //   with Windows' "Animation effects" off it is dropped, so the bar just appears / disappears.
 // - KEYS: F11 = a root KeyboardAccelerator (placement Hidden, else an "F11" tooltip pill floats over the map). Esc = the
 //   root's BUBBLING KeyDown, so a text box / flyout / dialog that handles Esc keeps it; it backs out ONE LEVEL (an open
 //   menu closes, then focus in the bar goes back to the map and the bar hides, then full screen ends). F10 (the Windows
-//   menu-bar key) = reveal + focus Atlas; tabbing into the hidden bar reveals it too. (The WebView map used to swallow
-//   keys and forward them as "hostKey"; the native map is XAML, so its keys reach the root like any other control's.)
+//   menu-bar key) = reveal + focus Atlas; tabbing into the hidden bar reveals it too. The native map is XAML, so its
+//   keys reach the root like any other control's.
 //
 // BACK OUT = delete this file + every block tagged FULL-SCREEN (bolt-on) in MainWindow.xaml(.cs) and
 // Primitives/SectionedComboBox.xaml.cs.
@@ -95,7 +95,7 @@ namespace Anvil
 
 		private bool _startFullScreenChecked;
 
-		// The panes' + selectors' top in full screen: the screen's top (the bar slides OVER them). Read by
+		// The panes' + pane headers' top in full screen: the screen's top (the bar slides OVER them). Read by
 		// ApplyPaneLayerMargin / PlacePaneHeaders (tagged hooks).
 		private bool IsTopBarOverlaid => _isFullScreen;
 
@@ -218,7 +218,7 @@ namespace Anvil
 
 		// Windows' "Animation effects" off -> no slide: the bar just appears / disappears.
 		private void ApplyAnimationSetting() =>
-			TopChrome.TranslationTransition = new Windows.UI.ViewManagement.UISettings().AnimationsEnabled ? _topBarTransition : null;
+			TopChrome.TranslationTransition = _uiSettings.AnimationsEnabled ? _topBarTransition : null;
 
 		private void RevealTopBar()
 		{
@@ -367,7 +367,7 @@ namespace Anvil
 			if (Content?.XamlRoot is { } root && FocusManager.GetFocusedElement(root) is DependencyObject focused
 				&& IsInsideTopBar(focused))
 			{
-				MapSurface.Focus(FocusState.Programmatic); // NATIVE-MAP (bolt-on): the native host while the WebView is hidden
+				MapSurface.Focus(FocusState.Programmatic); // the native map host
 				HideTopBar();
 				return;
 			}
