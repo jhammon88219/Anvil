@@ -7,7 +7,8 @@
      A click opens Timeframe with Show already on the OTHER mode; nothing changes until Load there. Both modes
      look the same (the user's call, 2026-12-08): only the words differ. Nothing loaded: neither shows and the
      subline row is empty. Since 2026-12-10 the header has no solid band (a 4 px status rail instead), so these
-     words sit on the pane in secondary ink with the stock Button hover and press washes. -->
+     words sit on the pane in secondary ink with the stock Button hover and press washes.
+
      Important: NO TIMEFRAME HERE (the user's call, 2026-12-08). The Casting card already says what is loaded.
      The two modes are both declared here; the loaded mode picks which one shows. -->
 
