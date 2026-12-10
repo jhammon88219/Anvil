@@ -152,21 +152,40 @@ def merge(group):
     return (name, folders, files)
 
 
-def ledger_last_pass():
+def ledger_rows():
+    """Each ledger row as (pass, date, set of slice parts). The Slice cell lists the map's parts joined by " + ",
+    so a pass still counts after the map regroups folders (a slice name changes when it is merged or split)."""
     path = os.path.join(out_dir, "ledger.md")
-    found = {}
+    rows = []
     if not os.path.exists(path):
-        return found
+        return rows
     for line in open(path, encoding="utf-8"):
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         if len(cells) >= 3 and re.match(r"P\d+", cells[0]):
-            found[cells[2]] = (cells[0], cells[1])
-    return found
+            rows.append((cells[0], cells[1], {p.strip() for p in cells[2].split(" + ")}))
+    return rows
 
 
-def changed_since(date, files):
+def last_pass(name):
+    """Latest pass covering every part of this slice -> (pass, date, ""). If passes cover only some parts,
+    the latest of those -> (pass, date, "partly "). None if no pass touched it."""
+    parts = {p.strip() for p in name.split(" + ")}
+    full = [r for r in ledger if parts <= r[2]]
+    if full:
+        r = max(full, key=lambda r: r[1])
+        return (r[0], r[1], "")
+    some = [r for r in ledger if parts & r[2]]
+    if some:
+        r = max(some, key=lambda r: r[1])
+        return (r[0], r[1], "partly ")
+    return None
+
+
+def changed_since(pass_id, date, files):
+    # The pass's own commits (message starts with "Housekeeping pass <id>") are not changes since it.
     try:
-        res = subprocess.run([GIT, "-C", repo, "log", f"--since={date}", "--name-only", "--pretty=format:"],
+        res = subprocess.run([GIT, "-C", repo, "log", f"--since={date}", "--invert-grep",
+                              f"--grep=^Housekeeping pass {pass_id}\\b", "--name-only", "--pretty=format:"],
                              capture_output=True, text=True, check=True)
     except Exception:
         return "?"
@@ -201,7 +220,7 @@ for name, _, files in all_slices:
         seen.setdefault(f, []).append(name)
 doubles = {f: s for f, s in seen.items() if len(s) > 1}
 
-ledger = ledger_last_pass()
+ledger = ledger_rows()
 prev = previous_folders()
 new_folders = sorted(all_folders - prev) if prev is not None else []
 gone_folders = sorted(prev - all_folders) if prev is not None else []
@@ -209,9 +228,9 @@ gone_folders = sorted(prev - all_folders) if prev is not None else []
 rows = []
 for i, (name, folders, files) in enumerate(all_slices, 1):
     lines = sum(n for _, n in files)
-    last = ledger.get(name)
-    last_txt = f"{last[0]} {last[1]}" if last else "never"
-    changed = changed_since(last[1], files) if last else "first pass"
+    last = last_pass(name)
+    last_txt = f"{last[2]}{last[0]} {last[1]}" if last else "never"
+    changed = changed_since(last[0], last[1], files) if last else "first pass"
     is_new = any(f.rsplit("/", 1)[0] in new_folders for f, _ in files)
     rows.append(f"| {i} | {name}{' (new)' if is_new else ''} | {len(files)} | {lines} | {last_txt} | {changed} |")
 

@@ -78,7 +78,9 @@
     <!-- FULL-SCREEN (bolt-on): x:Name + KeyboardAcceleratorPlacementMode + the F11 accelerator + the hint storyboard (rules
          in MainWindow.FullScreen.cs). "Hidden" placement: WinUI otherwise shows the root's accelerator as an "F11" tooltip
          pill over the map. Esc is NOT an accelerator - it's the root's bubbling KeyDown (code). -->
-    <Grid x:Name="RootGrid" Background="#FF0A0A0A" KeyboardAcceleratorPlacementMode="Hidden">
+    <!-- Background = the selected theme's ground (MainWindow.GroundBrush), the colour the map host and the splash use. -->
+    <Grid x:Name="RootGrid" Background="{x:Bind GroundBrush(ViewModel.SelectedTheme.GroundColor), Mode=OneWay}"
+          KeyboardAcceleratorPlacementMode="Hidden">
         <Grid.KeyboardAccelerators>
             <KeyboardAccelerator Key="F11" Invoked="OnFullScreenAccelerator"/>
             <!-- F10, the Windows menu-bar key: in full screen, reveal the auto-hidden bar with focus on Atlas. -->
@@ -683,7 +685,7 @@
                   Padding="8,0"
                   CornerRadius="8,8,0,0"
                   Background="{ThemeResource OverlayBarSurfaceRaisedBrush}"
-                  Visibility="{x:Bind RailVisibility(ViewModel.IsMapControlsStripVisible, ViewModel.Radar.AreControlsLocked), Mode=OneWay}">
+                  Visibility="{x:Bind MapToolsTabVisibility(ViewModel.IsMapControlsStripVisible, ViewModel.Radar.AreControlsLocked), Mode=OneWay}">
                 <comp:MapControlsStrip x:Name="ToolsStrip"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center"
@@ -714,7 +716,7 @@
             <Grid x:Name="RadarStrip"
                   VerticalAlignment="Bottom"
                   Height="{StaticResource RadarStripHeight}"
-                  Visibility="{x:Bind ConsoleVisibility(ViewModel.IsRadarConsoleVisible, ViewModel.Radar.HasRadarLoop, ViewModel.ShortRange.IsModelConsoleShown), Mode=OneWay}">
+                  Visibility="{x:Bind RadarStripVisibility(ViewModel.IsRadarConsoleVisible, ViewModel.Radar.HasRadarLoop, ViewModel.ShortRange.IsModelConsoleShown), Mode=OneWay}">
                 <!-- Its map-side effect is the MAP FRAME's (MapEdgeFrameUpper / Lower's bottom side), not the strip's own. -->
                 <Border x:Name="RadarStripSurface" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}"/>
                 <Grid x:Name="RadarStripContent">

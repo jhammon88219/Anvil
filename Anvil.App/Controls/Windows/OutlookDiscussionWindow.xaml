@@ -230,7 +230,7 @@
                                          ToolTipService.ToolTip="{x:Bind ViewModel.OutlookDiscussion.SourceUrl, Mode=OneWay}">
                             <StackPanel Orientation="Horizontal" Spacing="5">
                                 <TextBlock Text="Read on SPC's website" VerticalAlignment="Center"/>
-                                <!-- E8A7 OpenInNewWindow - NOT verified on screen. -->
+                                <!-- E8A7 OpenInNewWindow. -->
                                 <FontIcon Glyph="&#xE8A7;" FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="12"
                                           VerticalAlignment="Center"/>
                             </StackPanel>

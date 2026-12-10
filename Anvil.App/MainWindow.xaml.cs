@@ -2,6 +2,7 @@
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.Extensions.Logging;
 using Anvil.Models;
 using Anvil.Services;
@@ -438,13 +439,13 @@ namespace Anvil
 		/// </summary>
 		public Visibility PaneVisibility(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
 
-		// The map-tools tab (named for the old rail): View's Map tools pick, held back while the PastCast loading screen is
-		// up (the panes are too, MapViewModel.OnLoadingScreenChanged). The saved pick is never touched, so the tab comes back.
-		public Visibility RailVisibility(bool wanted, bool loading) => wanted && !loading ? Visibility.Visible : Visibility.Collapsed;
+		// The map-tools tab: View's Map tools pick, held back while the PastCast loading screen is up (the panes are too,
+		// MapViewModel.OnLoadingScreenChanged). The saved pick is never touched, so the tab comes back.
+		public Visibility MapToolsTabVisibility(bool wanted, bool loading) => wanted && !loading ? Visibility.Visible : Visibility.Collapsed;
 
-		/// <summary>The floating console: View -> Radar console on, AND a radar site selected (Now and Past alike, the
+		/// <summary>The radar strip: View -> Radar console on, AND a radar site selected (Now and Past alike, the
 		/// user's call 2026-11-04) - or a ForeCast model playing in it, which needs no site.</summary>
-		public Visibility ConsoleVisibility(bool consoleOn, bool hasSite, bool modelConsole) =>
+		public Visibility RadarStripVisibility(bool consoleOn, bool hasSite, bool modelConsole) =>
 			consoleOn && (hasSite || modelConsole) ? Visibility.Visible : Visibility.Collapsed;
 
 		/// <summary>MODEL MODE (the bar's console cell): RadarControls goes INVISIBLE, never Collapsed, while ModelConsole
@@ -456,6 +457,11 @@ namespace Anvil
 
 		// Important: Visibility, not x:Load: x:Load in a Window's XAML generates a FindName call a Window doesn't have (CS1061).
 		public Visibility ModelConsoleVisibility(bool modelConsole) => modelConsole ? Visibility.Visible : Visibility.Collapsed;
+
+		/// <summary>The window's ground behind the map: the selected theme's GroundColor (AppTheme), the same colour the
+		/// map host paints between panes and the splash screen uses, so nothing flashes before the first map frame.
+		/// A brush from code because the colour is theme DATA (a hex string), not a XAML theme resource.</summary>
+		public SolidColorBrush GroundBrush(string? groundColor) => new(Converters.ColorUtil.FromHex(groundColor));
 
 		/// <summary>COMPARE WITH RADAR: the two panes' corner labels show only while comparing.</summary>
 		public Visibility CompareLabelVisibility(bool comparing) => comparing ? Visibility.Visible : Visibility.Collapsed;

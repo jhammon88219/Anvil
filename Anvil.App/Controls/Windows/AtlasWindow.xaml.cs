@@ -44,8 +44,7 @@ namespace Anvil.Controls.Windows
 			}
 		}
 
-		// The strip's content, in AtlasTabIndex order. Important: E81C (History) is an UNVERIFIED codepoint - check it
-		// renders; EC05 is the Atlas key's own glyph.
+		// The strip's content, in AtlasTabIndex order. E81C History; EC05 is the Atlas key's own glyph.
 		public System.Collections.ObjectModel.ObservableCollection<Primitives.TabEntry> Tabs { get; } = new()
 		{
 			new() { Glyph = "", Label = "Radar sites", Tooltip = "Every radar the app can load: status, scan, NWS notices and your use" },
@@ -82,7 +81,7 @@ namespace Anvil.Controls.Windows
 		}
 
 		// Favorite / home presentation. STATIC so the row template (x:DataType RadarSiteRow) can call them too.
-		// E734 FavoriteStar / E735 FavoriteStarFill - Important: unverified codepoints, check on first run.
+		// E734 FavoriteStar / E735 FavoriteStarFill.
 		public static string StarGlyph(bool favorite) => favorite ? "" : "";
 		public static string FavoriteToolTip(bool favorite) => favorite ? "Remove from favorites" : "Add to favorites";
 		public static string HomeLabel(bool isHome) => isHome ? "Home site" : "Set as home";

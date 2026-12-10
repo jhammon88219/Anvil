@@ -145,7 +145,7 @@
                             <HyperlinkButton Grid.Column="5" Padding="8,2" MinWidth="0"
                                              NavigateUri="{x:Bind ViewModel.Discussions.ReaderUrl, Mode=OneWay}"
                                              ToolTipService.ToolTip="Open it on the issuer's site">
-                                <!-- E8A7 OpenInNewWindow - NOT verified on screen (the Outlook window uses it too). -->
+                                <!-- E8A7 OpenInNewWindow (the Outlook window uses it too). -->
                                 <FontIcon Glyph="&#xE8A7;" FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="13"/>
                             </HyperlinkButton>
                         </Grid>

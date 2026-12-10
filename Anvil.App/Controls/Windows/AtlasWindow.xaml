@@ -947,7 +947,7 @@
                                         </Grid>
                                     </StackPanel>
 
-                                    <!-- Holes, newest first. E8BD Message - Important: unverified codepoint, check on first run. -->
+                                    <!-- Holes, newest first. E8BD Message. -->
                                     <TextBlock Text="{x:Bind ViewModel.RadarAtlas.History.NoHolesText, Mode=OneWay}"
                                                FontSize="{StaticResource BodyFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                Visibility="{x:Bind VisibleWhenText(ViewModel.RadarAtlas.History.NoHolesText), Mode=OneWay}"/>
