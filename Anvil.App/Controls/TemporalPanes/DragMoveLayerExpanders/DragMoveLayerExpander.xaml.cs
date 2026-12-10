@@ -329,12 +329,14 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 			_dragging = true;
 			VisualStateManager.GoToState(this, "Lifted", false);
 			Grip.CapturePointer(e.Pointer);
+			Anvil.Controls.TemporalPanes.TemporalPaneCursorTrace.Start("layer row"); // cursor hunt (temporary)
 			e.Handled = true;
 		}
 
 		private void OnGripMoved(object sender, PointerRoutedEventArgs e)
 		{
 			if (_dragging && Host is { } host) { host.DragTo(e.GetCurrentPoint(host).Position.Y); }
+			if (_dragging) { Anvil.Controls.TemporalPanes.TemporalPaneCursorTrace.Note("move"); } // cursor hunt (temporary)
 		}
 
 		private void OnGripReleased(object sender, PointerRoutedEventArgs e)
@@ -348,6 +350,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 		private void EndDrag()
 		{
 			if (!_dragging) { return; }
+			Anvil.Controls.TemporalPanes.TemporalPaneCursorTrace.Stop("released"); // cursor hunt (temporary)
 			// Cleared FIRST: the host's Children.Move can cost the grip its capture, which re-enters here.
 			_dragging = false;
 			ProtectedCursor = null;
