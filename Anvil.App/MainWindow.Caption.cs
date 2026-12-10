@@ -114,6 +114,7 @@ namespace Anvil
 				return;
 			}
 
+			Anvil.Controls.TemporalPanes.TemporalPaneCursorTrace.Note("caption write", $"{bands.Length} bands"); // cursor hunt (temporary)
 			if (bands.Length == 0)
 			{
 				source.ClearRegionRects(NonClientRegionKind.Caption);
@@ -209,6 +210,7 @@ namespace Anvil
 			}
 
 			_notchRegions = next;
+			Anvil.Controls.TemporalPanes.TemporalPaneCursorTrace.Note("passthrough write", $"{next.Length} rects"); // cursor hunt (temporary)
 			var source = InputNonClientPointerSource.GetForWindowId(AppWindow.Id);
 			if (next.Length == 0)
 			{

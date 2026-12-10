@@ -228,6 +228,7 @@ namespace Anvil.Controls.TemporalPanes
 			_drop = DropAction.None;
 			_widthAtPress = FullWidth;
 			_grabOffset = Width - EdgeDistance(e);
+			TemporalPaneCursorTrace.Start(Mode.ToString()); // cursor hunt (temporary)
 			RaiseShield();
 			e.Handled = true;
 		}
@@ -272,6 +273,7 @@ namespace Anvil.Controls.TemporalPanes
 				GoToResizeState("ReleaseToOpen");
 			}
 			PlaceLabel(e);
+			TemporalPaneCursorTrace.Note("move", $"width {Width:0}"); // cursor hunt (temporary)
 			e.Handled = true;
 		}
 
@@ -306,6 +308,7 @@ namespace Anvil.Controls.TemporalPanes
 		private void OnGripCaptureLost(object sender, PointerRoutedEventArgs e)
 		{
 			if (_drag == DragKind.None) { return; }
+			TemporalPaneCursorTrace.Note("capture lost"); // cursor hunt (temporary)
 			var resized = _drag == DragKind.Resize;
 			EndDrag();
 			if (resized) { ViewModel?.SetPaneWidth(Mode, _fullWidth); }
@@ -313,6 +316,7 @@ namespace Anvil.Controls.TemporalPanes
 
 		private void EndDrag()
 		{
+			TemporalPaneCursorTrace.Stop("released"); // cursor hunt (temporary)
 			_drag = DragKind.None;
 			_drop = DropAction.None;
 			GoToResizeState("Idle");
