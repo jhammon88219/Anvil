@@ -27,6 +27,28 @@ namespace Anvil.Controls.TemporalPanes
 		[DllImport("user32.dll")]
 		private static extern IntPtr LoadCursor(IntPtr instance, IntPtr name);
 
+		[DllImport("user32.dll")]
+		private static extern IntPtr GetCapture();
+
+		[DllImport("user32.dll")]
+		private static extern IntPtr WindowFromPoint(Point point);
+
+		[DllImport("user32.dll", CharSet = CharSet.Unicode)]
+		private static extern int GetClassName(IntPtr window, System.Text.StringBuilder name, int max);
+
+		[StructLayout(LayoutKind.Sequential)]
+		private struct Point { public int X, Y; }
+
+		private static string Describe(IntPtr window)
+		{
+			if (window == IntPtr.Zero) { return "none"; }
+			var name = new System.Text.StringBuilder(128);
+			GetClassName(window, name, name.Capacity);
+			return $"{name} 0x{window.ToInt64():X}";
+		}
+
+		private static string _lastWindows = "";
+
 		private static readonly IntPtr Arrow = LoadCursor(IntPtr.Zero, (IntPtr)32512);
 		private static readonly IntPtr SizeWestEast = LoadCursor(IntPtr.Zero, (IntPtr)32644);
 
@@ -47,6 +69,7 @@ namespace Anvil.Controls.TemporalPanes
 			_start = Stopwatch.GetTimestamp();
 			_tailUntil = 0;
 			_last = IntPtr.Zero;
+			_lastWindows = "";
 			Note("press", pane);
 		}
 
@@ -79,6 +102,14 @@ namespace Anvil.Controls.TemporalPanes
 				}
 				_lastX = info.X;
 				_lastY = info.Y;
+
+				// Which window holds the pointer, and which is under it: Windows asks THAT window for the cursor.
+				var windows = $"capture {Describe(GetCapture())}, under {Describe(WindowFromPoint(new Point { X = info.X, Y = info.Y }))}";
+				if (windows != _lastWindows)
+				{
+					Note("windows", windows);
+					_lastWindows = windows;
+				}
 			}
 			if (_tailUntil != 0 && Stopwatch.GetTimestamp() > _tailUntil)
 			{
