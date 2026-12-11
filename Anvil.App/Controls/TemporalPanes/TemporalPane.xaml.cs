@@ -229,19 +229,39 @@ namespace Anvil.Controls.TemporalPanes
 		private void OnGripPressed(object sender, PointerRoutedEventArgs e)
 		{
 			if (ViewModel is null || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) { return; }
-			if (sender is not UIElement grip) { return; }
-			if (!TemporalPaneCursorTrace.SkipCapture && !grip.CapturePointer(e.Pointer)) { return; } // cursor hunt (temporary): capture switch
+			// The edge holds the pointer for the whole drag: its moves and its release come here wherever the pointer goes,
+			// and its two-way cursor applies everywhere (a captured pointer counts as over the edge).
+			if (sender is not UIElement grip || !grip.CapturePointer(e.Pointer)) { return; }
 			_drag = IsMinimized ? DragKind.Open : DragKind.Resize;
 			_drop = DropAction.None;
 			_widthAtPress = FullWidth;
 			_grabOffset = Width - EdgeDistance(e);
-			TemporalPaneCursorTrace.Start(Mode.ToString(), this); // cursor hunt (temporary)
-			// While the grip holds the pointer, WinUI showed the ARROW, not the grip's own cursor (the cursor trace,
-			// 2026-12-10). The layer rows' drag, which keeps its cursor, sets it on the control AROUND its grip - so the
-			// pane carries it for the whole drag (cleared in EndDrag).
-			ProtectedCursor = Microsoft.UI.Input.InputSystemCursor.Create(Microsoft.UI.Input.InputSystemCursorShape.SizeWestEast);
-			TemporalPaneCursorTrace.Note("cursor set", "pane SizeWestEast (press)"); // cursor hunt (temporary)
-			RaiseShield();
+			// A tooltip opening resets the cursor to the arrow (microsoft-ui-xaml PR #12479), so one already up closes now;
+			// the Dragging state keeps it from opening again until the release.
+			TemporalPaneResizeGripToolTip.IsOpen = false;
+			VisualStateManager.GoToState(this, "Dragging", false);
+			_escapeTarget = XamlRoot?.Content;
+			_escapeTarget?.AddHandler(KeyDownEvent, EscapeHandler, true);
+			e.Handled = true;
+		}
+
+		// ESCAPE cancels a drag: a resize goes back to the width at the press, a drag-open opens nothing. Listened for on the
+		// window's root while the edge is held (the edge has no keyboard focus).
+		private UIElement? _escapeTarget;
+		private KeyEventHandler? _escapeHandler;
+		private KeyEventHandler EscapeHandler => _escapeHandler ??= OnDragKeyDown;
+
+		private void OnDragKeyDown(object sender, KeyRoutedEventArgs e)
+		{
+			if (_drag == DragKind.None || e.Key != global::Windows.System.VirtualKey.Escape) { return; }
+			var resized = _drag == DragKind.Resize;
+			EndDrag();
+			TemporalPaneResizeGrip.ReleasePointerCaptures(); // after EndDrag, so the capture-lost it raises does nothing
+			if (resized)
+			{
+				SetFullWidth(_widthAtPress);
+				ViewModel?.SetPaneWidth(Mode, _fullWidth);
+			}
 			e.Handled = true;
 		}
 
@@ -285,7 +305,6 @@ namespace Anvil.Controls.TemporalPanes
 				GoToResizeState("ReleaseToOpen");
 			}
 			PlaceLabel(e);
-			TemporalPaneCursorTrace.Note("move", $"width {Width:0}"); // cursor hunt (temporary)
 			e.Handled = true;
 		}
 
@@ -316,39 +335,31 @@ namespace Anvil.Controls.TemporalPanes
 			e.Handled = true;
 		}
 
-		// Capture taken away mid-drag (another window, a lost pointer): keep the width reached, minimize or open nothing.
-		private void OnGripCaptureLost(object sender, PointerRoutedEventArgs e)
+		// Capture taken away mid-drag (another window, Alt+Tab, a lost pointer - it can come INSTEAD of the release): keep
+		// the width reached, minimize or open nothing.
+		private void OnGripCaptureLost(object sender, PointerRoutedEventArgs e) => AbandonDrag();
+
+		// The pane left the tree mid-drag (UserControl Unloaded, in the XAML): same as a lost capture, so no drag outlives it.
+		private void OnUnloaded(object sender, RoutedEventArgs e) => AbandonDrag();
+
+		private void AbandonDrag()
 		{
 			if (_drag == DragKind.None) { return; }
-			TemporalPaneCursorTrace.Note("capture lost"); // cursor hunt (temporary)
 			var resized = _drag == DragKind.Resize;
 			EndDrag();
 			if (resized) { ViewModel?.SetPaneWidth(Mode, _fullWidth); }
 		}
 
+		// Every way a drag ends comes through here; the state is cleared FIRST so a capture-lost raised by a release that
+		// follows finds no drag.
 		private void EndDrag()
 		{
-			TemporalPaneCursorTrace.Stop("released"); // cursor hunt (temporary)
-			ProtectedCursor = null;
-			TemporalPaneCursorTrace.Note("cursor set", "pane none (end)"); // cursor hunt (temporary)
 			_drag = DragKind.None;
 			_drop = DropAction.None;
+			_escapeTarget?.RemoveHandler(KeyDownEvent, EscapeHandler);
+			_escapeTarget = null;
 			GoToResizeState("Idle");
 			VisualStateManager.GoToState(this, "NotDragging", false);
-		}
-
-		// The drag cover's size comes from the pane LAYER (the window's map band), which XAML here can't see: a layer's
-		// width and height out on every side covers the whole window (the top bar and the strip too, for a whip that
-		// overshoots up or down) wherever this pane sits and however wide it grows. The element is declared in the XAML
-		// (TemporalPaneResizeShield).
-		private void RaiseShield()
-		{
-			var layer = Parent as FrameworkElement ?? this;
-			TemporalPaneResizeShield.Width = layer.ActualWidth * 3;
-			TemporalPaneResizeShield.Height = layer.ActualHeight * 3;
-			Canvas.SetLeft(TemporalPaneResizeShield, -layer.ActualWidth);
-			Canvas.SetTop(TemporalPaneResizeShield, -layer.ActualHeight);
-			VisualStateManager.GoToState(this, "Dragging", false);
 		}
 
 		// The outline and label follow the pointer, so their spot is computed here (geometry XAML can't express); both

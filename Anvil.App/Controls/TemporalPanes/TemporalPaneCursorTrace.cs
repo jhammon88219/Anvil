@@ -11,7 +11,9 @@ using Microsoft.UI.Xaml.Media;
 namespace Anvil.Controls.TemporalPanes
 {
 	/// <summary>
-	/// CURSOR TRACE (kept for history; hooked only while a hunt runs - grep "cursor hunt (temporary)" for the call sites).
+	/// CURSOR TRACE - UNHOOKED 2026-12-11, kept for history and for the next recheck (docs/bugs.md U15). To hook it again:
+	/// TemporalPaneCursorTrace.Start(label, this) right after a drag captures the pointer, Stop("released") first thing in
+	/// its EndDrag, and Note(...) anywhere else worth a line (mark each call "// cursor hunt (temporary)").
 	/// Runs from a press on a pane edge OR a layer-row grip until 1 s after release, and writes "ui cursor.trace" lines
 	/// to the diagnostics log:
 	/// <list type="bullet">
@@ -50,7 +52,16 @@ namespace Anvil.Controls.TemporalPanes
 	/// added to learn why WinUI answers ARROW. It showed the arrow over the SAME elements as the two-way cursor (grip,
 	/// shield and pane all carrying SizeWestEast) - so the elements are right and WinUI still picks the arrow; the Dcpp
 	/// window is CoreMessagingXP.dll (WinUI's dispatcher, Windows App Runtime 2.7). CURSOR SETS and POINTER EVENTS were
-	/// added to match each flip to what happened just before it.</para>
+	/// added to match each flip to what happened just before it. They showed no code of ours sets a cursor mid-drag
+	/// and every pointer event lands on the grip - same events before flips both ways.</para>
+	/// <para>ISOLATION TESTS: holding the caption / passthrough region writes during a drag cut the flips from ~80 in a
+	/// 10 s drag to a handful (kept: MainWindow.Caption holds them while a pane edge is held). Switching pointer capture
+	/// off froze the drag - the drag cover had no handlers of its own, so the release was never handled.</para>
+	/// <para>OUTCOME (2026-12-11): a deep-research pass matched all of this to a known, open WinUI bug: Windows App SDK
+	/// 2.x re-picks the cursor on layout passes and often lands on the arrow (microsoft-ui-xaml #11543, bisected to 2.0,
+	/// stable on 1.8; tooltips opening (PR #12479) do it too). Kept: capture on the edge, the region hold, the tooltip
+	/// closed at the press. Removed: the drag cover and the cursor on the pane (they did nothing). Accepted: live resize
+	/// with rare short flips until WinUI fixes it. Story in docs/bugs.md U15.</para>
 	/// </summary>
 	internal static class TemporalPaneCursorTrace
 	{
@@ -158,14 +169,6 @@ namespace Anvil.Controls.TemporalPanes
 
 		public static bool IsOn => _on;
 
-		/// <summary>
-		/// ISOLATION TEST 2 (2026-12-10): when true, a pane edge press does NOT capture the pointer - the drag cover
-		/// alone feeds the drag - to learn whether pointer capture causes the arrow flips left after the region-write
-		/// hold. (Test 1, holding the caption and passthrough region writes during a drag, cut the flips from ~80 in a
-		/// 10 s drag to a handful; that hold became real code in MainWindow.Caption.)
-		/// </summary>
-		public static readonly bool SkipCapture = false;
-
 		private static double Ms => Stopwatch.GetElapsedTime(_start).TotalMilliseconds;
 
 		public static void Start(string what, UIElement? from = null)
@@ -182,7 +185,7 @@ namespace Anvil.Controls.TemporalPanes
 			_last = IntPtr.Zero;
 			_lastThreadCursor = IntPtr.Zero;
 			_lastWindows = "";
-			Note("press", $"{what}, ui thread {GetCurrentThreadId()}, skip capture {SkipCapture}");
+			Note("press", $"{what}, ui thread {GetCurrentThreadId()}");
 			ListWindows();
 			HookThread();
 			WatchAncestors(from);
@@ -239,10 +242,10 @@ namespace Anvil.Controls.TemporalPanes
 
 		private static void HookPointerEvents()
 		{
-			if (_root is null || _root == _eventsRoot) { return; }
-			_eventsRoot = _root;
+			if (_root is not { } root || root == _eventsRoot) { return; }
+			_eventsRoot = root;
 			void Add(RoutedEvent routed, string name) =>
-				_root.AddHandler(routed, new Microsoft.UI.Xaml.Input.PointerEventHandler((_, e) => OnPointerEvent(name, e)), true);
+				root.AddHandler(routed, new Microsoft.UI.Xaml.Input.PointerEventHandler((_, e) => OnPointerEvent(name, e)), true);
 			Add(UIElement.PointerEnteredEvent, "entered");
 			Add(UIElement.PointerExitedEvent, "exited");
 			Add(UIElement.PointerMovedEvent, "moved");

@@ -313,16 +313,15 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 
 		private bool _dragging;
 
-		private void OnGripPointerEntered(object sender, PointerRoutedEventArgs e)
-		{
+		// A KNOWN WINUI BUG can still flip this cursor to the arrow mid-drag (Windows App SDK 2.x re-picks the cursor on
+		// layout passes, and the rows move live): microsoft-ui-xaml #11543. RECHECK on each Windows App SDK update -
+		// docs/bugs.md U15.
+		private void OnGripPointerEntered(object sender, PointerRoutedEventArgs e) =>
 			ProtectedCursor = InputSystemCursor.Create(InputSystemCursorShape.SizeNorthSouth);
-			Anvil.Controls.TemporalPanes.TemporalPaneCursorTrace.Note("cursor set", "layer row SizeNorthSouth (grip entered)"); // cursor hunt (temporary)
-		}
 
 		private void OnGripPointerExited(object sender, PointerRoutedEventArgs e)
 		{
 			if (!_dragging) { ProtectedCursor = null; }
-			Anvil.Controls.TemporalPanes.TemporalPaneCursorTrace.Note("cursor set", $"layer row grip exited, dragging {_dragging}"); // cursor hunt (temporary)
 		}
 
 		private void OnGripPressed(object sender, PointerRoutedEventArgs e)
@@ -333,14 +332,12 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 			_dragging = true;
 			VisualStateManager.GoToState(this, "Lifted", false);
 			Grip.CapturePointer(e.Pointer);
-			Anvil.Controls.TemporalPanes.TemporalPaneCursorTrace.Start("layer row", this); // cursor hunt (temporary)
 			e.Handled = true;
 		}
 
 		private void OnGripMoved(object sender, PointerRoutedEventArgs e)
 		{
 			if (_dragging && Host is { } host) { host.DragTo(e.GetCurrentPoint(host).Position.Y); }
-			if (_dragging) { Anvil.Controls.TemporalPanes.TemporalPaneCursorTrace.Note("move"); } // cursor hunt (temporary)
 		}
 
 		private void OnGripReleased(object sender, PointerRoutedEventArgs e)
@@ -354,11 +351,9 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 		private void EndDrag()
 		{
 			if (!_dragging) { return; }
-			Anvil.Controls.TemporalPanes.TemporalPaneCursorTrace.Stop("released"); // cursor hunt (temporary)
 			// Cleared FIRST: the host's Children.Move can cost the grip its capture, which re-enters here.
 			_dragging = false;
 			ProtectedCursor = null;
-			Anvil.Controls.TemporalPanes.TemporalPaneCursorTrace.Note("cursor set", "layer row none (end)"); // cursor hunt (temporary)
 			VisualStateManager.GoToState(this, "Normal", false);
 			Host?.EndDrag();
 		}

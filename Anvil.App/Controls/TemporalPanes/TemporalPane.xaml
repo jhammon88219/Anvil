@@ -38,7 +38,7 @@
      Important: THIS PANE CANNOT OUTLIVE ITS MODE: MapViewModel.OnTemporalModesChanged hides it when the mode stops, so
      nothing in these Contents needs to check whether its mode runs.
      Important: A CONTENT NEVER STARTS ITS MODE; that is the bar key's job. -->
-<UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPane"
+<UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPane" Unloaded="OnUnloaded"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:tp="using:Anvil.Controls.TemporalPanes"
@@ -84,12 +84,11 @@
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
-            <!-- While the edge is held, the drag cover is up (TemporalPaneResizeShield, below). -->
+            <!-- While the edge is held (press to release). -->
             <VisualStateGroup x:Name="TemporalPaneDragStates">
                 <VisualState x:Name="NotDragging"/>
                 <VisualState x:Name="Dragging">
                     <VisualState.Setters>
-                        <Setter Target="TemporalPaneResizeShield.Visibility" Value="Visible"/>
                         <!-- No tooltip mid-drag: the edge moves under the pointer, re-entering restarts the tooltip's timer,
                              and when the drag pauses the tooltip opens by the pointer with its own ARROW cursor. -->
                         <Setter Target="TemporalPaneResizeGripToolTip.IsEnabled" Value="False"/>
@@ -151,18 +150,16 @@
             </Border>
         </Canvas>
 
-        <!-- THE DRAG COVER: a see-through sheet with the same two-way cursor, up only while the edge is held, so the cursor
-             stays put when a fast drag outruns the edge (the pointer is then over the map or the pane, whose cursor would
-             show). A Canvas so it can spread over the whole pane layer; its size is set from the layer at the press.
-             The drag itself stays the edge's (pointer capture). -->
-        <Canvas HorizontalAlignment="Left" VerticalAlignment="Top">
-            <tp:TemporalPaneResizeGrip x:Name="TemporalPaneResizeShield" Visibility="Collapsed" Background="Transparent"/>
-        </Canvas>
-
         <!-- THE DRAG EDGE (2026-12-10; it replaced the header's minimize chevron and the key column's expand key): 8 px on
              the MAP side, half over the pane and half over the map, full height. Drag to resize (no upper limit yet);
              drag narrower than the minimum (Styles.xaml TemporalPaneWidth) and release to minimize; on a minimized pane,
-             drag out to open it again. Declared LAST so it is on top of the body and the key column. -->
+             drag out to open it again. Declared LAST so it is on top of the body and the key column.
+             CURSOR: the edge owns its two-way cursor and captures the pointer at the press; a captured pointer counts as
+             over the edge wherever it goes, so no drag cover is needed (the old one did nothing and is gone). A KNOWN
+             WINUI BUG still flips the cursor to the arrow now and then mid-drag: Windows App SDK 2.x re-picks the cursor on
+             layout passes (microsoft-ui-xaml #11543, open; fine on 1.8). Kept live resize anyway (2026-12-11). RECHECK on
+             each Windows App SDK update - docs/bugs.md U15. -->
+
         <tp:TemporalPaneResizeGrip x:Name="TemporalPaneResizeGrip" Width="8" Background="Transparent"
                                    HorizontalAlignment="{x:Bind GripAlignment(IsFore)}" Margin="{x:Bind GripMargin(IsFore)}"
                                    AutomationProperties.Name="Pane edge"
