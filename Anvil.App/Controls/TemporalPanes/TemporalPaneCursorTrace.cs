@@ -164,7 +164,7 @@ namespace Anvil.Controls.TemporalPanes
 		/// hold. (Test 1, holding the caption and passthrough region writes during a drag, cut the flips from ~80 in a
 		/// 10 s drag to a handful; that hold became real code in MainWindow.Caption.)
 		/// </summary>
-		public static readonly bool SkipCapture = true;
+		public static readonly bool SkipCapture = false;
 
 		private static double Ms => Stopwatch.GetElapsedTime(_start).TotalMilliseconds;
 
