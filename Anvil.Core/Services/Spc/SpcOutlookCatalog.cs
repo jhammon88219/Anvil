@@ -27,7 +27,6 @@ namespace Anvil.Services
 	public static class SpcOutlookCatalog
 	{
 		private const string Spc = "https://www.spc.noaa.gov/products/outlook/";
-		private const string SpcExp = "https://www.spc.noaa.gov/products/exper/day4-8/";
 
 		// Fire weather isn't published as GeoJSON on spc.noaa.gov (images only), so it
 		// comes from NOAA's ArcGIS SPC_firewx MapServer as a per-layer GeoJSON query.
@@ -64,11 +63,14 @@ namespace Anvil.Services
 			new SpcOutlookEndpoint("day3-probabilistic", 3, SpcOutlookType.ProbabilisticCombined, "Day 3 Probabilistic", Spc + "day3otlk_prob.lyr.geojson", null),
 
 			// ---- Convective extended probabilistic (Day 4-8) -------------------
-			new SpcOutlookEndpoint("day4-probabilistic", 4, SpcOutlookType.ExtendedProbabilistic, "Day 4 Probabilistic", SpcExp + "day4prob.lyr.geojson", null),
-			new SpcOutlookEndpoint("day5-probabilistic", 5, SpcOutlookType.ExtendedProbabilistic, "Day 5 Probabilistic", SpcExp + "day5prob.lyr.geojson", null),
-			new SpcOutlookEndpoint("day6-probabilistic", 6, SpcOutlookType.ExtendedProbabilistic, "Day 6 Probabilistic", SpcExp + "day6prob.lyr.geojson", null),
-			new SpcOutlookEndpoint("day7-probabilistic", 7, SpcOutlookType.ExtendedProbabilistic, "Day 7 Probabilistic", SpcExp + "day7prob.lyr.geojson", null),
-			new SpcOutlookEndpoint("day8-probabilistic", 8, SpcOutlookType.ExtendedProbabilistic, "Day 8 Probabilistic", SpcExp + "day8prob.lyr.geojson", null),
+			// Important: SPC MOVED Day 4-8 out of products/exper/day4-8/ (dayNprob.lyr.geojson) into products/outlook/
+			// (dayNotlk_prob.lyr.geojson, page day48otlk.html), the Day 1-3 naming. The old files still answer 200 but
+			// froze at the 0953Z Dec 2 2026 issue, so nothing failed - Anvil just showed a 9-day-old outlook (found 2026-12-11).
+			new SpcOutlookEndpoint("day4-probabilistic", 4, SpcOutlookType.ExtendedProbabilistic, "Day 4 Probabilistic", Spc + "day4otlk_prob.lyr.geojson", null),
+			new SpcOutlookEndpoint("day5-probabilistic", 5, SpcOutlookType.ExtendedProbabilistic, "Day 5 Probabilistic", Spc + "day5otlk_prob.lyr.geojson", null),
+			new SpcOutlookEndpoint("day6-probabilistic", 6, SpcOutlookType.ExtendedProbabilistic, "Day 6 Probabilistic", Spc + "day6otlk_prob.lyr.geojson", null),
+			new SpcOutlookEndpoint("day7-probabilistic", 7, SpcOutlookType.ExtendedProbabilistic, "Day 7 Probabilistic", Spc + "day7otlk_prob.lyr.geojson", null),
+			new SpcOutlookEndpoint("day8-probabilistic", 8, SpcOutlookType.ExtendedProbabilistic, "Day 8 Probabilistic", Spc + "day8otlk_prob.lyr.geojson", null),
 
 			// ---- Fire weather (Day 1-2) - NOAA ArcGIS SPC_firewx MapServer (GeoJSON)
 			new SpcOutlookEndpoint("day1-fire", 1, SpcOutlookType.FireWeather, "Day 1 Fire Weather", ArcFire + "1" + ArcQuery, null),

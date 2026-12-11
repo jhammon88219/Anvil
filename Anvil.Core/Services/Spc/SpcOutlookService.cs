@@ -752,7 +752,7 @@ namespace Anvil.Services
 				1 => "https://www.spc.noaa.gov/products/outlook/day1otlk.html",
 				2 => "https://www.spc.noaa.gov/products/outlook/day2otlk.html",
 				3 => "https://www.spc.noaa.gov/products/outlook/day3otlk.html",
-				>= 4 and <= 8 => "https://www.spc.noaa.gov/products/exper/day4-8/",
+				>= 4 and <= 8 => "https://www.spc.noaa.gov/products/outlook/day48otlk.html",
 				_ => null
 			};
 		}
