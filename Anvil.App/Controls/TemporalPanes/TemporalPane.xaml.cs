@@ -187,6 +187,8 @@ namespace Anvil.Controls.TemporalPanes
 		// The edge stands on the MAP side: the right edge for the left panes, the left edge for ForeCast.
 		public HorizontalAlignment GripAlignment(bool rightPane) => rightPane ? HorizontalAlignment.Left : HorizontalAlignment.Right;
 		public Thickness GripMargin(bool rightPane) => rightPane ? new Thickness(-4, 0, 0, 0) : new Thickness(0, 0, -4, 0);
+		/// <summary>The pinstripe drawing is laid out for a left pane; ForeCast (edge on its left) mirrors it.</summary>
+		public FlowDirection GripFlowDirection(bool rightPane) => rightPane ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
 		public string GripToolTip(bool minimized) => minimized
 			? "Drag out to open the pane."
 			: "Drag to resize. Drag narrower to minimize.";

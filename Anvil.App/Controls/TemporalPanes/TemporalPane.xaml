@@ -48,24 +48,54 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d">
 
+    <!-- The drag edge's RESTING hairline brushes (this control is their only user, so they live here, not in Styles.xaml).
+         Line = the two pinstripes; Tab = the tab's outline, a step brighter so the grab point can be found. -->
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Default">
+                    <SolidColorBrush x:Key="TemporalPaneResizeGripLineBrush" Color="#24FFFFFF"/>
+                    <SolidColorBrush x:Key="TemporalPaneResizeGripTabBrush" Color="#66FFFFFF"/>
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="TemporalPaneResizeGripLineBrush" Color="#24000000"/>
+                    <SolidColorBrush x:Key="TemporalPaneResizeGripTabBrush" Color="#66000000"/>
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="HighContrast">
+                    <SolidColorBrush x:Key="TemporalPaneResizeGripLineBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
+                    <SolidColorBrush x:Key="TemporalPaneResizeGripTabBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
     <!-- Dark surface fills the whole pane. -->
     <Grid Background="{ThemeResource OverlayBarSurfaceBrush}">
         <!-- THE DRAG EDGE's looks, one state at a time (TemporalPane.xaml.cs goes to them as the pointer moves):
-             Idle = only the grip handle (a short grey pill on the edge, so the edge can be found); Hover = the accent
-             line lights the whole edge at once; Resizing = the line +
-             the width label; ReleaseToMinimize = the pane dims, a dashed outline shows the key column it will become;
-             ReleaseToOpen = a dashed outline shows the pane it will open to. -->
+             Idle = the dim double pinstripe and its tab (so the edge can be found); Hover = the hairlines and the tab's
+             outline turn accent the whole height at once; Resizing = the same + the width label; ReleaseToMinimize = the
+             pane dims, the hairlines go back to dim, a dashed outline shows the key column it will become;
+             ReleaseToOpen = lit hairlines + a dashed outline of the pane it will open to.
+             Important: THE HAIRLINES CHANGE ONLY BRUSHES, never a size, Margin or Visibility. A layout pass mid-drag is what
+             flips the cursor to the arrow (WinUI #11543, docs/bugs.md U15); a brush change needs no layout. The tab
+             is never filled with accent: only the hairlines lift (the user's call, 2026-12-11). -->
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup x:Name="TemporalPaneResizeStates">
                 <VisualState x:Name="Idle"/>
                 <VisualState x:Name="Hover">
                     <VisualState.Setters>
-                        <Setter Target="TemporalPaneResizeGripLine.Opacity" Value="1"/>
+                        <Setter Target="TemporalPaneResizeGripInnerLine.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                        <Setter Target="TemporalPaneResizeGripOuterLineTop.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                        <Setter Target="TemporalPaneResizeGripOuterLineBottom.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                        <Setter Target="TemporalPaneResizeGripTab.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
                     </VisualState.Setters>
                 </VisualState>
                 <VisualState x:Name="Resizing">
                     <VisualState.Setters>
-                        <Setter Target="TemporalPaneResizeGripLine.Opacity" Value="1"/>
+                        <Setter Target="TemporalPaneResizeGripInnerLine.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                        <Setter Target="TemporalPaneResizeGripOuterLineTop.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                        <Setter Target="TemporalPaneResizeGripOuterLineBottom.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                        <Setter Target="TemporalPaneResizeGripTab.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
                         <Setter Target="TemporalPaneResizePreview.Visibility" Value="Visible"/>
                     </VisualState.Setters>
                 </VisualState>
@@ -78,7 +108,10 @@
                 </VisualState>
                 <VisualState x:Name="ReleaseToOpen">
                     <VisualState.Setters>
-                        <Setter Target="TemporalPaneResizeGripLine.Opacity" Value="1"/>
+                        <Setter Target="TemporalPaneResizeGripInnerLine.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                        <Setter Target="TemporalPaneResizeGripOuterLineTop.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                        <Setter Target="TemporalPaneResizeGripOuterLineBottom.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                        <Setter Target="TemporalPaneResizeGripTab.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
                         <Setter Target="TemporalPaneResizePreview.Visibility" Value="Visible"/>
                         <Setter Target="TemporalPaneResizeOutline.Visibility" Value="Visible"/>
                     </VisualState.Setters>
@@ -169,12 +202,29 @@
             <ToolTipService.ToolTip>
                 <ToolTip x:Name="TemporalPaneResizeGripToolTip" Content="{x:Bind GripToolTip(IsMinimized), Mode=OneWay}"/>
             </ToolTipService.ToolTip>
-            <!-- The handle: always drawn, halfway down the edge, so the edge reads as something to grab at rest. -->
-            <Rectangle x:Name="TemporalPaneResizeGripHandle" Width="4" Height="40" RadiusX="2" RadiusY="2"
-                       HorizontalAlignment="Center" VerticalAlignment="Center"
-                       Fill="{ThemeResource ControlStrongFillColorDefaultBrush}"/>
-            <Rectangle x:Name="TemporalPaneResizeGripLine" Width="3" RadiusX="1.5" RadiusY="1.5" Opacity="0"
-                       HorizontalAlignment="Center" Fill="{ThemeResource AccentFillColorDefaultBrush}"/>
+            <!-- THE DOUBLE PINSTRIPE (2026-12-11, canvas "Pane edge: double pinstripe grip", option F): two 1 px hairlines
+                 2 px apart, both on the PANE side of the edge (x 0 and 3 of the 8 px grip; the pane's edge is at x 4), full
+                 height. Halfway down the OUTER hairline steps 3 px out over the map for 44 px: the tab, filled with the
+                 pane's own surface so it reads as the pane reaching out. Drawn for a LEFT pane; FlowDirection mirrors the
+                 whole drawing for ForeCast, whose edge is on its left. Dim at rest, accent when live (states above). -->
+            <Grid x:Name="TemporalPaneResizeGripDrawing" FlowDirection="{x:Bind GripFlowDirection(IsFore)}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>  <!-- outer hairline, top half -->
+                    <RowDefinition Height="44"/> <!-- the tab -->
+                    <RowDefinition Height="*"/>  <!-- outer hairline, bottom half -->
+                </Grid.RowDefinitions>
+                <Rectangle x:Name="TemporalPaneResizeGripInnerLine" Grid.RowSpan="3" Width="1" HorizontalAlignment="Left"
+                           Fill="{ThemeResource TemporalPaneResizeGripLineBrush}"/>
+                <Rectangle x:Name="TemporalPaneResizeGripOuterLineTop" Grid.Row="0" Width="1" Margin="3,0,0,0"
+                           HorizontalAlignment="Left" Fill="{ThemeResource TemporalPaneResizeGripLineBrush}"/>
+                <Rectangle x:Name="TemporalPaneResizeGripOuterLineBottom" Grid.Row="2" Width="1" Margin="3,0,0,0"
+                           HorizontalAlignment="Left" Fill="{ThemeResource TemporalPaneResizeGripLineBrush}"/>
+                <!-- No inner side: the tab's open side faces the pane, so the outer hairline runs into it unbroken. -->
+                <Border x:Name="TemporalPaneResizeGripTab" Grid.Row="1" Width="4" Margin="3,0,0,0" HorizontalAlignment="Left"
+                        BorderThickness="0,1,1,1" CornerRadius="0,2,2,0"
+                        Background="{ThemeResource OverlayBarSurfaceBrush}"
+                        BorderBrush="{ThemeResource TemporalPaneResizeGripTabBrush}"/>
+            </Grid>
         </tp:TemporalPaneResizeGrip>
     </Grid>
 </UserControl>
