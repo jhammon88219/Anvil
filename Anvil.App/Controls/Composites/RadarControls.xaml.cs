@@ -123,9 +123,8 @@ namespace Anvil.Controls.Composites
 		public string PlayStopGlyph(bool isPlaying) => isPlaying ? "" : "";
 
 		// ===== THE STRIP'S FIXED WIDTHS (see the XAML header) =====
-		// Important: MainWindow.LayoutRadarStrip reads LeftNeed / RightNeed to decide whether a side fits beside a temporal pane,
-		// so these are CONSTANTS - a width that followed the text would make the panes jump as the clock or VCP changed.
-		// ModelConsole uses the SAME numbers (its slots say other things in the same places).
+		// CONSTANTS, so nothing on the strip moves as the clock or VCP text changes. ModelConsole uses the SAME numbers (its
+		// slots say other things in the same places).
 		public const double ClockBlockWidthPx = 220;
 		public const double FrameCountWidthPx = 56;
 		public const double ScanLineWidthPx = 260;
@@ -136,29 +135,9 @@ namespace Anvil.Controls.Composites
 		public double FrameCountWidth => FrameCountWidthPx;
 		public double ScanLineWidth => ScanLineWidthPx;
 
-		/// <summary>How far the strip must reach LEFT of the scrubber: gap + clock block + edge gap.</summary>
-		public static double LeftNeed => BlockGap + ClockBlockWidthPx + BlockGap;
-
-		/// <summary>How far the strip must reach RIGHT of the scrubber: the transport block (its own leading gap included;
-		/// fixed buttons + the reserved count, so its width never changes once laid out) + gap + the reserved scan line +
-		/// edge gap. 0 before layout (the host re-lays on this control's first SizeChanged).</summary>
-		public double RightNeed =>
-			TransportBlock.ActualWidth <= 0 ? 0
-				: TransportBlock.ActualWidth + TransportBlock.Margin.Left + BlockGap + ScanLineWidthPx + BlockGap;
-
-		/// <summary>Where the strip's ends are, measured from the window's edges (MainWindow sets it): the side blocks stay
-		/// inside them while the scrubber stays on the window's midpoint.</summary>
-		public Thickness SideInsets
-		{
-			get => (Thickness)GetValue(SideInsetsProperty);
-			set => SetValue(SideInsetsProperty, value);
-		}
-
-		public static readonly DependencyProperty SideInsetsProperty =
-			DependencyProperty.Register(nameof(SideInsets), typeof(Thickness), typeof(RadarControls), new PropertyMetadata(default(Thickness)));
-
-		// The scan line closes the strip on the right: its right end is the strip's, less the edge gap.
-		public Thickness RightBlockMargin(Thickness insets) => new(BlockGap, 0, insets.Right + BlockGap, 0);
+		// The scan line closes the strip on the right: its right end is the window's (the strip spans it), less the edge gap.
+		public static Thickness ScanLineMargin => new(BlockGap, 0, BlockGap, 0);
+		public Thickness RightBlockMargin => ScanLineMargin;
 
 		// "N / M" frame counter (1-based) beside the transport. Empty until there's a real multi-frame
 		// loop (max 0 = 0 or 1 frames, where the scrubber is disabled anyway) so it isn't a misleading "1 / 1".

@@ -119,17 +119,6 @@ namespace Anvil.Controls.Composites
 		public double FrameCountWidth => RadarControls.FrameCountWidthPx;
 		public double ScanLineWidth => RadarControls.ScanLineWidthPx;
 
-		/// <summary>The strip's ends from the window's edges - RadarControls.SideInsets, set by the same host.</summary>
-		public Thickness SideInsets
-		{
-			get => (Thickness)GetValue(SideInsetsProperty);
-			set => SetValue(SideInsetsProperty, value);
-		}
-
-		public static readonly DependencyProperty SideInsetsProperty =
-			DependencyProperty.Register(nameof(SideInsets), typeof(Thickness), typeof(ModelConsole), new PropertyMetadata(default(Thickness)));
-
-		public Thickness RightBlockMargin(Thickness insets) =>
-			new(RadarControls.BlockGap, 0, insets.Right + RadarControls.BlockGap, 0);
+		public Thickness RightBlockMargin => RadarControls.ScanLineMargin;
 	}
 }

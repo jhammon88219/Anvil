@@ -17,10 +17,11 @@
      - NO RULES ANYWHERE. Where chrome meets the MAP it simply stops: no shadow, no band (the map frame and its edge
        effect were removed 2026-12-10, the user's call). Where chrome meets chrome: the same face FLOWS IN (no seam);
        different faces just meet.
-     - THE TIME STRIP runs from the left temporal pane (or the window edge) to the ForeCast pane (or the window edge),
-       under the tab. The SCRUBBER is the WINDOW's midpoint (the user's call, 2026-11-20; "play = midpoint" is gone).
-       A side too short for its block (RadarControls.LeftNeed / RightNeed) runs to the window edge and THAT side's pane
-       stops on the strip's top instead (MainWindow.LayoutRadarStrip).
+     - THE PANES BETWEEN THE STRIPS (the user's call, 2026-12-11, canvas "Temporal panes between the strips"): the
+       TIME STRIP and the TOP ROW of pane headers run the WHOLE window width, and the temporal panes sit between them -
+       under the headers, on the strip's top (MainWindow.PlaceTemporalPanes) - so a pane and its drag edge never meet
+       chrome. A strip hidden gives its height back to the panes. The SCRUBBER is the WINDOW's midpoint (the user's
+       call, 2026-11-20; "play = midpoint" is gone).
      - "Radar" (Composites/RadarMenu) = the SITE PICKER (home + favorites). Don't re-add a Home key.
      - Atlas, Settings and the temporal modes are TOP MENU BAR items (2026-11-03); activity shows in each temporal
        pane's ACTIVITY EXPANDER (TemporalPaneActivityExpander, 2026-10-16).
@@ -35,9 +36,9 @@
      should set a size, corner radius or font per instance unless that element is the ONLY consumer of it. -->
 
 
-     <!-- TOP OF WINDOW (2026-11-20): the menu bar runs full width; under it the temporal panes (PastCast or NowCast on the
-     left, ForeCast on the right); between them each map pane's HEADER runs pane edge to pane edge, its content centred
-     on the PANE's centre. -->
+     <!-- TOP OF WINDOW (2026-11-20, panes between the strips 2026-12-11): the menu bar runs full width; under it each map
+     pane's HEADER runs across its whole pane cell, its content centred on the PANE's centre; under the headers the
+     temporal panes (PastCast or NowCast on the left, ForeCast on the right). -->
 <Window
     x:Class="Anvil.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -134,8 +135,9 @@
         </comp:NativeMapHost>
 
         <!-- ===== PANE HEADERS (the user's call, 2026-11-20, canvas "Pane headers + L strip") =====
-             One per pane: Composites/PaneHeader, a RAISED bar across the top of its pane that FLOWS INTO the temporal
-             panes (left pane's edge or the window's, to ForeCast pane's edge or the window's: the time strip's rule), its
+             One per pane: Composites/PaneHeader, a RAISED bar across the top of its pane. A TOP-ROW header spans its whole
+             cell and the temporal panes start under it (2026-12-11); Quad's bottom row, over the map at the crossing,
+             still stops at the panes' edges. Its
              product, legend and TILT (PaneNotchContent) CENTRED on the PANE CELL's centre (Single = the window's, the
              scrubber's line); it slides only as far as it must to stay on the visible map; plus a which-pane mark in
              Double / Quad. The top bar's View, Pane headers shows / hides all four (ArePaneSelectorsVisible). It replaced
@@ -587,8 +589,9 @@
         <!-- ===== TEMPORAL PANES ===== (TemporalPanes/TemporalPane: one class, three declarations, Mode set here ONCE)
              PastCast or NowCast on the left, ForeCast on the right, each as wide as the user dragged its edge (at
              least Styles.xaml TemporalPaneWidth, the Width below until the saved width is read; 40 MINIMIZED to its
-             keys: IsMinimized), flush to its edge and the TOP BAR's foot, down to the WINDOW BOTTOM.
-             The map and the map-tools tab sit between them.
+             keys: IsMinimized), flush to its edge, BETWEEN THE STRIPS: from the top row of pane headers' foot (the top
+             bar's while the headers are hidden) down to the time strip's top (the window bottom while it is hidden) -
+             each pane's Margin is MainWindow.PlaceTemporalPanes'. The map and the map-tools tab sit between them.
 
              OVERLAYS, not OS windows: they never resize or push the map. Past and Now share the LEFT edge, safe only
              because Past excludes Now. Each shows while its mode runs AND it isn't HIDDEN from the top bar's View menu
@@ -644,17 +647,15 @@
             </Grid>
 
             <!-- ===== THE TIME STRIP (the user's call, 2026-11-20, canvas "Pane headers + L strip", scan option 1) =====
-                 The strip's LEFT end = the left pane's edge (or the window's); RIGHT end = the ForeCast pane's edge (or
-                 the window's). The tools TAB stands on its top, centred, same face. The scrubber sits on the WINDOW's
-                 midpoint.
+                 The strip runs the WHOLE window width (2026-12-11, canvas "Temporal panes between the strips"); the
+                 temporal panes stop on its top. The tools TAB stands on its top, centred, same face. The scrubber sits on
+                 the WINDOW's midpoint.
 
                  40 tall (Styles.xaml RadarStripHeight), RAISED face, no map-side shade. The CONTENT
                  (RadarControls, ModelConsole over it in MODEL MODE) is laid out over the WHOLE window width so the
-                 scrubber sits on the window's midpoint; its SideInsets keep the side blocks inside the strip's ends.
-                 Important: A SIDE THAT DOESN'T FIT: when the gap between the scrubber and a temporal pane is shorter than
-                 that side's block (RadarControls.LeftNeed / RightNeed), the strip runs to the WINDOW edge on that side and
-                 the pane there STOPS ON THE STRIP'S TOP; nothing is covered. All of it is MainWindow.LayoutRadarStrip
-                 (code: it reads the window width + which panes show), which also sets the tools tab's margin and MaxWidth.
+                 scrubber sits on the window's midpoint and the side blocks reach the window's edges.
+                 MainWindow.LayoutRadarStrip (code: it reads the window width + which panes show) sets the tools tab's
+                 margin and MaxWidth and the panes' bottom.
                  Important: NO SITE, NO STRIP (the user's call, 2026-11-04, kept): it shows only while a radar site is
                  selected (Radar.HasRadarLoop, Now and Past alike) or a ForeCast model plays in it
                  (ShortRange.IsModelConsoleShown); View, Time strip hides it (IsRadarConsoleVisible, persisted). Hidden,
@@ -672,7 +673,6 @@
                 <Grid x:Name="RadarStripContent">
                     <comp:RadarControls x:Name="TimeModule"
                                         VerticalAlignment="Center"
-                                        SizeChanged="OnTimeModuleSizeChanged"
                                         Opacity="{x:Bind RadarConsoleOpacity(ViewModel.ShortRange.IsModelConsoleShown), Mode=OneWay}"
                                         IsHitTestVisible="{x:Bind IsRadarConsoleLive(ViewModel.ShortRange.IsModelConsoleShown), Mode=OneWay}"
                                         ViewModel="{x:Bind ViewModel.Radar}"/>

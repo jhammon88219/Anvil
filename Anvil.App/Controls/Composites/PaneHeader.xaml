@@ -9,10 +9,10 @@
 
      Single = one header; Double = one per column; Quad = four (two over the crossing). The content is the COMPACT form
      in Quad (no scale numbers), the same rule the floating selector had (IsCompact = layout is Quad).
-     Important: ENDS + CENTRE are MainWindow.PlacePaneHeaders' (2026-11-20, the time strip's rule): the bar runs from the
-     left temporal pane (or the window edge) to the ForeCast pane (or the window edge); it FLOWS INTO them, and the
-     map-tools rail stands under a top-row header. The content centres on the pane cell's centre (ContentPadding), and
-     slides only as far as it must to stay on the visible map (past the rail, clear of a pane).
+     Important: ENDS + CENTRE are MainWindow.PlacePaneHeaders': a TOP-ROW bar spans its whole pane cell and the temporal
+     panes start under it (2026-12-11, canvas "Temporal panes between the strips"); Quad's bottom row, over the map,
+     runs from the left temporal pane (or the window edge) to the ForeCast pane (or the window edge). The content
+     centres on the pane cell's centre (ContentPadding), and slides only as far as it must to stay on the bar.
      Important: HIDDEN = INVISIBLE, NOT COLLAPSED (the old selector's rule): the place search copies pane 0's content width.
      Host contract: Pane (RadarPaneViewModel), Radar (RadarViewModel), Model (ShortRangeViewModel). -->
 <UserControl x:Class="Anvil.Controls.Composites.PaneHeader"

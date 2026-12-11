@@ -35,6 +35,11 @@ namespace Anvil
 			};
 			PlacePaneHeaders();
 
+			// THE PANES' TOP follows the top row of headers: their height (first layout, Quad's compact form) and their
+			// showing / hiding (one rule for all four, read off pane 0's IsHitTestVisible - ArePaneHeadersShown).
+			foreach (var header in PaneHeaders) { header.SizeChanged += OnPaneHeaderSizeChanged; }
+			PaneHeaderPane0.RegisterPropertyChangedCallback(UIElement.IsHitTestVisibleProperty, (_, _) => PlaceTemporalPanes());
+
 			// THE TIME STRIP + TOOLS TAB (LayoutRadarStrip): the window's width, the strip showing / hiding and the tab
 			// showing / hiding.
 			TemporalPaneLayer.SizeChanged += (_, _) =>
@@ -55,13 +60,12 @@ namespace Anvil
 		}
 
 		// ===== THE TIME STRIP + THE MAP-TOOLS TAB (one raised block) =====
-		// The strip runs from the left temporal pane's edge (or the window's) to the ForeCast pane's edge (or the window's);
-		// its content's SCRUBBER stays on the WINDOW's midpoint. A side whose block (RadarControls.LeftNeed / RightNeed)
-		// doesn't fit between the scrubber and that side's pane runs to the window edge instead, and THAT pane stops on the
-		// strip's top (nothing is ever covered). The tools TAB stands on the strip's top (or the window bottom while the
-		// strip is hidden), centred on the window's midpoint, never wider than the room between the temporal panes. CODE,
-		// because it reads the window width and which panes show; called on the
-		// layer's size, the strip's visibility, the panes' shown flags and the time module's first layout.
+		// The strip runs the WHOLE window width (the user's call, 2026-12-11, canvas "Temporal panes between the strips":
+		// the panes' drag edge ran alongside the strip's ends and read as cutting into the chrome); its content's SCRUBBER
+		// stays on the WINDOW's midpoint. The temporal panes stop on its top (PlaceTemporalPanes). The tools TAB stands on
+		// the strip's top (or the window bottom while the strip is hidden), centred on the window's midpoint, never wider
+		// than the room between the temporal panes. CODE, because it reads the window width and which panes show; called on
+		// the layer's size, the strip's visibility and the panes' shown flags and widths.
 		private void LayoutRadarStrip()
 		{
 			var width = TemporalPaneLayer.ActualWidth;
@@ -71,40 +75,56 @@ namespace Anvil
 			}
 
 			var stripShown = RadarStrip.Visibility == Visibility.Visible;
-			var stripHeight = RadarStrip.Height;
 			var leftPane = ShownLeftPaneWidth;
 			var rightPane = ShownRightPaneWidth;
-
-			// Room each side of the scrubber (which sits on the window's midpoint) before that side's pane.
-			var half = RadarControls.ScrubberWidthPx / 2;
-			var leftFits = width / 2 - half - leftPane >= RadarControls.LeftNeed;
-			var rightNeed = TimeModule.RightNeed; // 0 before the module's first layout: assume it fits until measured
-			var rightFits = rightNeed <= 0 || width / 2 - half - rightPane >= rightNeed;
-			var stripLeft = leftFits ? leftPane : 0;
-			var stripRight = rightFits ? rightPane : 0;
-
-			// The strip's face spans its ends.
-			RadarStripSurface.Margin = new Thickness(stripLeft, 0, stripRight, 0);
-			var insets = new Thickness(stripLeft, 0, stripRight, 0);
-			TimeModule.SideInsets = insets;
-			ModelConsole.SideInsets = insets;
 
 			// The tools tab: standing ON the strip (or the window bottom), centred on the window's midpoint by its own
 			// alignment. MaxWidth = twice the room from the midpoint to the NEARER pane, so it stays centred and clear of
 			// both panes; a row wider than that is clipped at the ends rather than wrapped.
-			MapToolsTab.Margin = new Thickness(0, 0, 0, stripShown ? stripHeight : 0);
+			MapToolsTab.Margin = new Thickness(0, 0, 0, stripShown ? RadarStrip.Height : 0);
 			MapToolsTab.MaxWidth = Math.Max(0, 2 * Math.Min(width / 2 - leftPane, width / 2 - rightPane));
 
-			// A side the strip had to run under: that side's pane stops on the strip's top.
-			var leftPaneBottom = stripShown && !leftFits ? stripHeight : 0;
-			TemporalPanePastCast.Margin = new Thickness(0, 0, 0, leftPaneBottom);
-			TemporalPaneNowCast.Margin = new Thickness(0, 0, 0, leftPaneBottom);
-			TemporalPaneForeCast.Margin = new Thickness(0, 0, 0, stripShown && !rightFits ? stripHeight : 0);
-
+			PlaceTemporalPanes();
 		}
 
-		// The time module's transport block got its width (RightNeed is 0 until then).
-		private void OnTimeModuleSizeChanged(object sender, SizeChangedEventArgs e) => LayoutRadarStrip();
+		// ===== THE TEMPORAL PANES BETWEEN THE STRIPS (the user's call, 2026-12-11) =====
+		// Each pane starts under the top row of pane headers (while they show) and stops on the time strip's top (while it
+		// shows), so neither the pane nor its drag edge ever meets chrome. A strip hidden gives its height back. Called from
+		// LayoutRadarStrip and PlacePaneHeaders, which every change that moves either strip already calls.
+		private void PlaceTemporalPanes()
+		{
+			var top = ArePaneHeadersShown ? TopRowHeaderHeight : 0;
+			var bottom = RadarStrip.Visibility == Visibility.Visible ? RadarStrip.Height : 0;
+			var margin = new Thickness(0, top, 0, bottom);
+			TemporalPanePastCast.Margin = margin;
+			TemporalPaneNowCast.Margin = margin;
+			TemporalPaneForeCast.Margin = margin;
+		}
+
+		// The height of the TOP ROW of pane headers (Quad: panes 2 and 3; pane 0 is bottom left there), 0 before layout.
+		private double TopRowHeaderHeight
+		{
+			get
+			{
+				var layout = ViewModel.Radar.PaneLayout;
+				var headers = PaneHeaders;
+				var height = 0.0;
+				for (var i = 0; i < headers.Length; i++)
+				{
+					if (layout.CellOf(i).Row == 0 && headers[i].Visibility == Visibility.Visible)
+					{
+						height = Math.Max(height, headers[i].ActualHeight);
+					}
+				}
+				return height;
+			}
+		}
+
+		// A header's height changed (first layout, the compact Quad form): the panes' top follows it.
+		private void OnPaneHeaderSizeChanged(object sender, SizeChangedEventArgs e)
+		{
+			if (e.PreviousSize.Height != e.NewSize.Height) { PlaceTemporalPanes(); }
+		}
 
 		// The LEFT pane's width, read off the pane that shows (Past excludes Now): Styles.xaml TemporalPaneWidth, or 40 while
 		// it is MINIMIZED to its keys (TemporalPane owns its Width - so the two can't disagree). Before the panes exist it
@@ -127,15 +147,16 @@ namespace Anvil
 			UpdateNotchInputRegions();
 		}
 
-		// The temporal panes (and the map-tools tab in their layer) run from the TOP BAR's foot to the window bottom.
+		// The temporal panes' layer (the map-tools tab and the time strip are in it too) runs from the TOP BAR's foot to the
+		// window bottom; each pane's own margin then keeps it between the strips (PlaceTemporalPanes).
 		private void ApplyPaneLayerMargin() =>
 			// FULL-SCREEN (bolt-on): from the screen's top in full screen - the auto-hidden bar slides OVER the panes.
 			TemporalPaneLayer.Margin = new Thickness(0, IsTopBarOverlaid ? 0 : TopChrome.SurfaceHeight, 0, 0);
 
 		// ===== PANE HEADERS - each across the top of its pane, BETWEEN the temporal panes (the user's call, 2026-11-20) =====
-		// The top row sits under the top bar (its MEASURED height, or the screen top while full screen overlays the bar);
-		// the bottom row on the crossing. Each bar FLOWS INTO the temporal panes (the strip's rule: left pane's edge or the
-		// window's -> ForeCast pane's edge or the window's). Its content centres on the
+		// The top row sits under the top bar (its MEASURED height, or the screen top while full screen overlays the bar),
+		// across its whole cell, and the temporal panes start under it (2026-12-11); the bottom row sits on the crossing,
+		// over the map, running from the left pane's edge (or 0) to the ForeCast pane's edge (or W). Its content centres on the
 		// PANE CELL's centre (Single = the window's, the scrubber's line) via ContentPadding, sliding only to stay on the
 		// visible map. The elements are declared in XAML (PaneHeaderPane0...3); this sets their margins + padding. Compare with
 		// radar's corner labels move under the headers here too.
@@ -171,8 +192,7 @@ namespace Anvil
 
 			var layout = ViewModel.Radar.PaneLayout;
 			var top = IsTopBarOverlaid ? 0 : TopChrome.SurfaceHeight; // FULL-SCREEN (bolt-on): bar overlaid
-			// The bars FLOW INTO the temporal panes (the strip's rule): from the left pane's edge (or 0) to the ForeCast
-			// pane's edge (or the window's).
+			// The panes' edges, for the bottom row (Quad) and the compare labels.
 			var leftPane = ShownLeftPaneWidth;
 			var rightEdge = width - ShownRightPaneWidth;
 
@@ -184,8 +204,11 @@ namespace Anvil
 				// The cell's x run in the [*, gutter, *] grid (a span of 3 = the whole width).
 				var cellLeft = cell.Column == 0 ? 0 : columnWidth + PaneLayoutInfo.GutterPx;
 				var cellRight = cell.ColumnSpan == 3 || cell.Column == 2 ? width : columnWidth;
-				var barLeft = Math.Max(cellLeft, leftPane);
-				var barRight = Math.Min(cellRight, rightEdge);
+				// The TOP row spans its whole cell (the panes start under it); the bottom row (Quad's crossing) runs over
+				// the map, so it still stops at the panes.
+				var topRow = cell.Row == 0;
+				var barLeft = topRow ? cellLeft : Math.Max(cellLeft, leftPane);
+				var barRight = topRow ? cellRight : Math.Min(cellRight, rightEdge);
 				headers[i].Margin = new Thickness(barLeft - cellLeft, cell.Row == 0 ? top : 0, cellRight - barRight, 0);
 
 				// CENTRE on the cell's centre (Single = the window's, the scrubber's line); slide only as far as needed to
@@ -212,6 +235,8 @@ namespace Anvil
 
 			// The top bar casts its shadow only where it OVERLAYS the map (full screen); docked, it just stops at the map.
 			TopChrome.EdgeStyle = IsTopBarOverlaid ? BarEdgeStyle.CastShadow : BarEdgeStyle.None; // FULL-SCREEN (bolt-on)
+
+			PlaceTemporalPanes();
 		}
 
 		// ===== Pane notches =====

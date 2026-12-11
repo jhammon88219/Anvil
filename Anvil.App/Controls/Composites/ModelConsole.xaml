@@ -135,7 +135,7 @@
             <!-- Model, Run, Product - radar's scan-line slot, the model's facts. -->
             <Grid Grid.Column="2"
                   Width="{x:Bind ScanLineWidth}"
-                  Margin="{x:Bind RightBlockMargin(SideInsets), Mode=OneWay}"
+                  Margin="{x:Bind RightBlockMargin}"
                   VerticalAlignment="Center">
                 <TextBlock IsTextScaleFactorEnabled="False"
                            HorizontalAlignment="Right"
