@@ -1,9 +1,7 @@
 using System.ComponentModel;
-using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Media;
 using Anvil.ViewModels;
 
 namespace Anvil.Controls.TemporalPanes
@@ -13,18 +11,12 @@ namespace Anvil.Controls.TemporalPanes
 	/// </summary>
 	public sealed partial class TemporalPaneActivityExpanderFeedRow : UserControl
 	{
-		// State-dot literals (DATA colours, the expander's tone family): ok green, checking blue, failed red, waiting grey.
-		private static readonly SolidColorBrush OkBrush = new(ColorHelper.FromArgb(0xFF, 0x3F, 0xB9, 0x50));
-		private static readonly SolidColorBrush CheckingBrush = new(ColorHelper.FromArgb(0xFF, 0x5B, 0x8D, 0xEF));
-		private static readonly SolidColorBrush FailedBrush = new(ColorHelper.FromArgb(0xFF, 0xF8, 0x51, 0x49));
-		private static readonly SolidColorBrush WaitingBrush = new(ColorHelper.FromArgb(0xFF, 0x8A, 0x8F, 0x98));
-
 		private FeedStatus? _watched;
 
 		public TemporalPaneActivityExpanderFeedRow()
 		{
 			InitializeComponent();
-			Loaded += (_, _) => ApplyLastState();
+			Loaded += (_, _) => Watch(Status); // re-watch after an unload (Unloaded drops it)
 			Unloaded += (_, _) => Watch(null);
 		}
 
@@ -39,7 +31,7 @@ namespace Anvil.Controls.TemporalPanes
 			DependencyProperty.Register(nameof(Status), typeof(FeedStatus), typeof(TemporalPaneActivityExpanderFeedRow),
 				new PropertyMetadata(null, (d, e) => ((TemporalPaneActivityExpanderFeedRow)d).Watch(e.NewValue as FeedStatus)));
 
-		/// <summary>True = the table's fixed column labels (FEED, EVERY, LAST, NEXT); never lifts on hover.</summary>
+		/// <summary>True = the table's fixed column labels (FEED, LAST, NEXT); never lifts on hover.</summary>
 		public bool IsHeader
 		{
 			get => (bool)GetValue(IsHeaderProperty);
@@ -55,13 +47,8 @@ namespace Anvil.Controls.TemporalPanes
 
 		public Visibility RowShown(bool isHeader, FeedStatus? status) => !isHeader && status is not null ? Visibility.Visible : Visibility.Collapsed;
 
-		public Brush StateBrush(FeedState state) => state switch
-		{
-			FeedState.Ok => OkBrush,
-			FeedState.Checking => CheckingBrush,
-			FeedState.Failed => FailedBrush,
-			_ => WaitingBrush,
-		};
+		// The hover hint (how often the feed checks); none on the label row or before the first schedule.
+		public object? TipOf(string? hint) => string.IsNullOrEmpty(hint) ? null : hint;
 
 		// -- Hover lift (data rows only) --
 
@@ -73,22 +60,25 @@ namespace Anvil.Controls.TemporalPanes
 		private void OnPointerExited(object sender, PointerRoutedEventArgs e) =>
 			VisualStateManager.GoToState(this, "Normal", true);
 
-		// -- A failed feed's LAST goes red (LastStates) --
+		// -- A failed feed's row goes red (FailStates); the picked feed's row is shaded (PickStates) --
 
 		private void Watch(FeedStatus? status)
 		{
 			if (_watched is not null) _watched.PropertyChanged -= OnStatusChanged;
 			_watched = status;
 			if (_watched is not null) _watched.PropertyChanged += OnStatusChanged;
-			ApplyLastState();
+			ApplyStates();
 		}
 
 		private void OnStatusChanged(object? sender, PropertyChangedEventArgs e)
 		{
-			if (e.PropertyName == nameof(FeedStatus.State)) ApplyLastState();
+			if (e.PropertyName is nameof(FeedStatus.State) or nameof(FeedStatus.IsPicked)) ApplyStates();
 		}
 
-		private void ApplyLastState() =>
-			VisualStateManager.GoToState(this, _watched?.State == FeedState.Failed ? "LastFailed" : "LastNormal", false);
+		private void ApplyStates()
+		{
+			VisualStateManager.GoToState(this, _watched?.State == FeedState.Failed ? "Failed" : "Working", false);
+			VisualStateManager.GoToState(this, _watched?.IsPicked == true ? "Picked" : "NotPicked", false);
+		}
 	}
 }

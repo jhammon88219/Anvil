@@ -2,11 +2,14 @@
 <!-- TemporalPaneActivityExpanderFeedRow - ONE row of the activity expander's FEED table (a FeedStatus), or, with
      IsHeader, the table's fixed column labels. ONE control for both so the column widths are written ONCE.
 
-     Columns: state dot 10, FEED star, EVERY 56, LAST 92, NEXT 92 (ColumnSpacing 12, Padding 6,0, CornerRadius 4).
+     Columns: FEED star, LAST 92, NEXT 92 (ColumnSpacing 12, Padding 6,0, CornerRadius 4). The state dot and the EVERY
+     column went 2026-12-11 (canvas "Activity expander one-line summary", version B): how often a feed checks is the
+     row's HOVER HINT (FeedStatus.EveryHint), as PastCast's SOURCE is.
      IsHeader: 11 px small caps, never lifts. A feed row: 26 tall, 13 px; HOVER lifts the whole row
-     (ActivityRowHoverBrush) so the eye can follow it across (the user's call, 2026-10-19).
+     (ActivityRowHoverBrush) so the eye can follow it across (the user's call, 2026-10-19). The row the band's arrows
+     PICKED wears the same shade (PickSurface, under the hover).
 
-     The dot = the feed's state (green ok, blue checking, red failed, grey waiting): DATA colours, literal.
+     A FAILED feed's whole row reads in the failed red (a DATA colour, literal); a working one stays normal.
      LAST = when it last pulled data ("Checking" / "failed 12:00 PM"); NEXT = the CLOCK time of its next check.
      Important: CLOCK TIMES ONLY: no countdowns anywhere in the table (nothing ticks). TABULAR digits + fixed,
      right-aligned time columns, so a changing time never moves anything.
@@ -19,9 +22,7 @@
              mc:Ignorable="d"
              IsTabStop="False">
 
-    <Grid x:Name="RowSurface" MinHeight="26" Padding="6,0" CornerRadius="4" ColumnSpacing="12"
-          Background="Transparent"
-          PointerEntered="OnPointerEntered" PointerExited="OnPointerExited" PointerCanceled="OnPointerExited">
+    <Border x:Name="PickSurface" CornerRadius="4" Background="Transparent">
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup x:Name="HoverStates">
                 <VisualState x:Name="Normal"/>
@@ -31,53 +32,56 @@
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
-            <!-- A failed feed's LAST reads in the failed red (a DATA colour, literal - the dot's). -->
-            <VisualStateGroup x:Name="LastStates">
-                <VisualState x:Name="LastNormal"/>
-                <VisualState x:Name="LastFailed">
+            <VisualStateGroup x:Name="PickStates">
+                <VisualState x:Name="NotPicked"/>
+                <VisualState x:Name="Picked">
                     <VisualState.Setters>
+                        <Setter Target="PickSurface.Background" Value="{ThemeResource ActivityRowHoverBrush}"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+            <VisualStateGroup x:Name="FailStates">
+                <VisualState x:Name="Working"/>
+                <VisualState x:Name="Failed">
+                    <VisualState.Setters>
+                        <Setter Target="NameText.Foreground" Value="#FFF85149"/>
                         <Setter Target="LastText.Foreground" Value="#FFF85149"/>
+                        <Setter Target="NextText.Foreground" Value="#FFF85149"/>
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="10"/> <!-- state dot -->
-            <ColumnDefinition Width="*"/>  <!-- FEED -->
-            <ColumnDefinition Width="56"/> <!-- EVERY -->
-            <ColumnDefinition Width="92"/> <!-- LAST -->
-            <ColumnDefinition Width="92"/> <!-- NEXT -->
-        </Grid.ColumnDefinitions>
+        <Grid x:Name="RowSurface" MinHeight="26" Padding="6,0" CornerRadius="4" ColumnSpacing="12"
+              Background="Transparent"
+              ToolTipService.ToolTip="{x:Bind TipOf(Status.EveryHint), Mode=OneWay}"
+              PointerEntered="OnPointerEntered" PointerExited="OnPointerExited" PointerCanceled="OnPointerExited">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>  <!-- FEED -->
+                <ColumnDefinition Width="92"/> <!-- LAST -->
+                <ColumnDefinition Width="92"/> <!-- NEXT -->
+            </Grid.ColumnDefinitions>
 
-        <!-- THE LABELS (IsHeader). -->
-        <TextBlock Grid.Column="1" Text="FEED" Style="{StaticResource AtlasFieldLabelStyle}" VerticalAlignment="Center"
-                   Visibility="{x:Bind Shown(IsHeader), Mode=OneWay}"/>
-        <TextBlock Grid.Column="2" Text="EVERY" Style="{StaticResource AtlasFieldLabelStyle}" VerticalAlignment="Center"
-                   Visibility="{x:Bind Shown(IsHeader), Mode=OneWay}"/>
-        <TextBlock Grid.Column="3" Text="LAST" Style="{StaticResource AtlasFieldLabelStyle}" VerticalAlignment="Center"
-                   HorizontalAlignment="Right" Visibility="{x:Bind Shown(IsHeader), Mode=OneWay}"/>
-        <TextBlock Grid.Column="4" Text="NEXT" Style="{StaticResource AtlasFieldLabelStyle}" VerticalAlignment="Center"
-                   HorizontalAlignment="Right" Visibility="{x:Bind Shown(IsHeader), Mode=OneWay}"/>
+            <!-- THE LABELS (IsHeader). -->
+            <TextBlock Text="FEED" Style="{StaticResource AtlasFieldLabelStyle}" VerticalAlignment="Center"
+                       Visibility="{x:Bind Shown(IsHeader), Mode=OneWay}"/>
+            <TextBlock Grid.Column="1" Text="LAST" Style="{StaticResource AtlasFieldLabelStyle}" VerticalAlignment="Center"
+                       HorizontalAlignment="Right" Visibility="{x:Bind Shown(IsHeader), Mode=OneWay}"/>
+            <TextBlock Grid.Column="2" Text="NEXT" Style="{StaticResource AtlasFieldLabelStyle}" VerticalAlignment="Center"
+                       HorizontalAlignment="Right" Visibility="{x:Bind Shown(IsHeader), Mode=OneWay}"/>
 
-        <!-- THE ROW (a FeedStatus). -->
-        <Ellipse Width="8" Height="8" VerticalAlignment="Center" HorizontalAlignment="Left"
-                 Visibility="{x:Bind RowShown(IsHeader, Status), Mode=OneWay}"
-                 Fill="{x:Bind StateBrush(Status.State), Mode=OneWay}"/>
-        <TextBlock Grid.Column="1" Text="{x:Bind Status.Name, Mode=OneWay}" FontSize="{StaticResource BodyFontSize}" VerticalAlignment="Center"
-                   TextTrimming="CharacterEllipsis"
-                   Visibility="{x:Bind RowShown(IsHeader, Status), Mode=OneWay}"/>
-        <TextBlock Grid.Column="2" Text="{x:Bind Status.Every, Mode=OneWay}" FontSize="{StaticResource BodyFontSize}" VerticalAlignment="Center"
-                   Style="{StaticResource TabularNumberTextStyle}"
-                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                   Visibility="{x:Bind RowShown(IsHeader, Status), Mode=OneWay}"/>
-        <TextBlock x:Name="LastText" Grid.Column="3" Text="{x:Bind Status.LastText, Mode=OneWay}" FontSize="{StaticResource BodyFontSize}"
-                   VerticalAlignment="Center" TextAlignment="Right" TextTrimming="CharacterEllipsis"
-                   Style="{StaticResource TabularNumberTextStyle}"
-                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                   Visibility="{x:Bind RowShown(IsHeader, Status), Mode=OneWay}"/>
-        <TextBlock Grid.Column="4" Text="{x:Bind Status.NextText, Mode=OneWay}" FontSize="{StaticResource BodyFontSize}" VerticalAlignment="Center"
-                   TextAlignment="Right" Style="{StaticResource TabularNumberTextStyle}"
-                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                   Visibility="{x:Bind RowShown(IsHeader, Status), Mode=OneWay}"/>
-    </Grid>
+            <!-- THE ROW (a FeedStatus). -->
+            <TextBlock x:Name="NameText" Text="{x:Bind Status.Name, Mode=OneWay}" FontSize="{StaticResource BodyFontSize}" VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis"
+                       Visibility="{x:Bind RowShown(IsHeader, Status), Mode=OneWay}"/>
+            <TextBlock x:Name="LastText" Grid.Column="1" Text="{x:Bind Status.LastText, Mode=OneWay}" FontSize="{StaticResource BodyFontSize}"
+                       VerticalAlignment="Center" TextAlignment="Right" TextTrimming="CharacterEllipsis"
+                       Style="{StaticResource TabularNumberTextStyle}"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       Visibility="{x:Bind RowShown(IsHeader, Status), Mode=OneWay}"/>
+            <TextBlock x:Name="NextText" Grid.Column="2" Text="{x:Bind Status.NextText, Mode=OneWay}" FontSize="{StaticResource BodyFontSize}" VerticalAlignment="Center"
+                       TextAlignment="Right" Style="{StaticResource TabularNumberTextStyle}"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       Visibility="{x:Bind RowShown(IsHeader, Status), Mode=OneWay}"/>
+        </Grid>
+    </Border>
 </UserControl>

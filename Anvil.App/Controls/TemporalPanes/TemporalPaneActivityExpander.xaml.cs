@@ -19,7 +19,6 @@ namespace Anvil.Controls.TemporalPanes
 		private static readonly SolidColorBrush NeutralBrush = new(ColorHelper.FromArgb(0xFF, 0x8A, 0x8F, 0x98));
 		private static readonly SolidColorBrush DoneBrush = new(ColorHelper.FromArgb(0xFF, 0x3F, 0xB9, 0x50));
 		private static readonly SolidColorBrush FailedBrush = new(ColorHelper.FromArgb(0xFF, 0xF8, 0x51, 0x49));
-		private static readonly SolidColorBrush DownBrush = new(ColorHelper.FromArgb(0xFF, 0xD2, 0x99, 0x22)); // a live source lost
 
 		private const double IdleOpacity = 0.45;
 
@@ -28,6 +27,9 @@ namespace Anvil.Controls.TemporalPanes
 		public TemporalPaneActivityExpander()
 		{
 			InitializeComponent();
+			// Attach on Loaded too: the visual states only apply once the control is in the tree, and a pane that is
+			// unloaded and loaded again keeps the same Activity (no property change to re-attach it).
+			Loaded += (_, _) => AttachRadar();
 			Unloaded += (_, _) => DetachRadar();
 		}
 
@@ -43,6 +45,10 @@ namespace Anvil.Controls.TemporalPanes
 				new PropertyMetadata(null, (d, e) => ((TemporalPaneActivityExpander)d).AttachRadar()));
 
 		private void OnTabClicked(object sender, RoutedEventArgs e) => Activity?.Advance();
+
+		private void OnPickPreviousClick(object sender, RoutedEventArgs e) => Activity?.PickPrevious();
+
+		private void OnPickNextClick(object sender, RoutedEventArgs e) => Activity?.PickNext();
 
 		// -- x:Bind helpers --
 
@@ -70,8 +76,9 @@ namespace Anvil.Controls.TemporalPanes
 
 		public string TabHint(bool opensMore, bool past) => !opensMore ? "Show less" : past ? "Show what this event downloaded" : "Show every feed's times";
 
-		// Active = full strength; idle = dimmed, NEVER gone (the idle line stays readable).
-		public double LinesOpacity(bool active) => active ? 1 : IdleOpacity;
+		// Active = full strength; idle = dimmed, NEVER gone (the idle line stays readable). Only the RADAR's line dims: a
+		// picked feed's line is full strength (a failed one must read red, not a faded red).
+		public double LinesOpacity(bool active, bool radarPicked) => active || !radarPicked ? 1 : IdleOpacity;
 
 		// A busy bar keeps its slot (the height holds) and only shows while the radar is busy - the idle countdown fill
 		// is gone with every other countdown (2026-10-19).
@@ -91,28 +98,38 @@ namespace Anvil.Controls.TemporalPanes
 			_ => RadarBrush,
 		};
 
-		// The source line's dot: live = done green, down / needs an account = amber, off / connecting = neutral.
-		public Brush LinkBrush(Anvil.Services.LiveLinkState state) => state switch
-		{
-			Anvil.Services.LiveLinkState.Connected => DoneBrush,
-			Anvil.Services.LiveLinkState.Down or Anvil.Services.LiveLinkState.NeedsAccount => DownBrush,
-			_ => NeutralBrush,
-		};
-
-		// -- The tone edge follows the radar's tone --
+		// -- The tone edge follows the radar's tone; the red states follow the activity --
 
 		private void AttachRadar()
 		{
 			DetachRadar();
-			_radar = Activity?.Radar;
+			_activity = Activity;
+			if (_activity is not null) _activity.PropertyChanged += OnActivityPropertyChanged;
+			_radar = _activity?.Radar;
 			if (_radar is not null) _radar.PropertyChanged += OnRadarPropertyChanged;
 			ApplyTone();
+			ApplyFailedStates();
 		}
 
 		private void DetachRadar()
 		{
+			if (_activity is not null) _activity.PropertyChanged -= OnActivityPropertyChanged;
+			_activity = null;
 			if (_radar is not null) _radar.PropertyChanged -= OnRadarPropertyChanged;
 			_radar = null;
+		}
+
+		private TemporalActivityViewModel? _activity;
+
+		private void OnActivityPropertyChanged(object? sender, PropertyChangedEventArgs e)
+		{
+			if (e.PropertyName is nameof(TemporalActivityViewModel.PickedFailed) or nameof(TemporalActivityViewModel.LiveFailed)) ApplyFailedStates();
+		}
+
+		private void ApplyFailedStates()
+		{
+			VisualStateManager.GoToState(this, _activity?.PickedFailed == true ? "PickedFailed" : "PickedNormal", false);
+			VisualStateManager.GoToState(this, _activity?.LiveFailed == true ? "LiveFailed" : "LiveNormal", false);
 		}
 
 		private void OnRadarPropertyChanged(object? sender, PropertyChangedEventArgs e)

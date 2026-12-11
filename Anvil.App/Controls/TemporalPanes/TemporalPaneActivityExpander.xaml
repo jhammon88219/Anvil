@@ -10,17 +10,18 @@
      HIDDEN (ONE line, 2026-10-21; the same height as ForeCast's, idle or busy):
      - Busy: the progress RIDES THE TOP EDGE (EdgeProgress, 2 px).
      - NowCast's line (2026-12-11, canvas "Activity expander one-line summary"): ONE left-aligned line in ForeCast's
-       shape, BarActivityViewModel.Line: "Radar current, next scan ~<time>" at rest, "New scan, painting" while busy;
-       no failed-feed dot (removed 2026-12-11; a failed feed shows red in FULL's table). FULL shows the SAME line
-       (2026-12-11), with its bars under it.
-     - ForeCast / PastCast Hidden (no radar line) = the summary line instead: "Outlooks current, last ...".
+       shape, the PICKED stop's (TemporalActivityViewModel.PickedLine). By default the radar's: "Radar current, next scan
+       ~<time>" at rest, "New scan, painting" while busy. ARROWS + POSITION on its right ("1/8", version B) step it through
+       the radar, each feed, then the live source, wrapping; a failed pick reads red. No status dots anywhere. FULL shows
+       the SAME line and arrows, with the radar's bars under it.
+     - ForeCast / PastCast Hidden (no radar line, no arrows) = the summary line instead: "Outlooks current, last ...".
      FULL ("Less"), idea A, one table:
-     - The scan state line and its progress bar, a rule.
-     - The FEED table: fixed labels FEED, EVERY, LAST, NEXT (TemporalPaneActivityExpanderFeedRow IsHeader), then one row
-       per feed, each LIFTING on hover. Feeds are in the window's layer order; "live" = a live source carries it
-       (LiveFeedChannel).
-     - A rule, then THE SOURCE LINE (NowCast; LiveDataViewModel): "Live via IEM", or in amber "IEM lost at <time>,
-       polling until it's back" while it's down.
+     - The picked line and the radar's progress bars, a rule.
+     - THE SOURCE LINE (NowCast; LiveDataViewModel), ABOVE the column names: "Live via IEM", or in red "IEM lost at
+       <time>, polling until it's back" while it's down.
+     - The FEED table: fixed labels FEED, LAST, NEXT (TemporalPaneActivityExpanderFeedRow IsHeader), then one row per
+       feed, each LIFTING on hover, its hint saying how often it checks; a failed feed's row is red, the picked one shaded.
+       Feeds are in the window's layer order; "live" = a live source carries it (LiveFeedChannel).
 
      The band is the RAISED tier face (OverlayBarSurfaceRaisedBrush) so the tab (Raised, the main rail's tabs' face)
      blends into it with no seam. The top hairline turns the TONE colour while the radar is loud (blue = working, green =
@@ -59,9 +60,39 @@
         <DataTemplate x:Key="LoadRowTemplate" x:DataType="vm:PastLayerStatus">
             <tp:TemporalPaneActivityExpanderLoadRow Status="{x:Bind}"/>
         </DataTemplate>
+        <!-- The top line's two arrows (the warning tile's arrow look, narrower). -->
+        <Style x:Key="ActivityPickArrowStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+            <Setter Property="Width" Value="18"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
     </UserControl.Resources>
 
     <Grid>
+        <!-- Failed reads in the failed red (a DATA colour, literal), set from code-behind as the view model changes. -->
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="PickedStates">
+                <VisualState x:Name="PickedNormal"/>
+                <VisualState x:Name="PickedFailed">
+                    <VisualState.Setters>
+                        <Setter Target="PickedLineText.Foreground" Value="#FFF85149"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+            <VisualStateGroup x:Name="LiveStates">
+                <VisualState x:Name="LiveNormal"/>
+                <VisualState x:Name="LiveFailed">
+                    <VisualState.Setters>
+                        <Setter Target="SourceLineText.Foreground" Value="#FFF85149"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
         <!-- THE BAND. -->
         <Grid x:Name="Band" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}">
             <!-- The top hairline (themed), then THE TONE EDGE over it: code-behind sets its literal brush and fades its
@@ -92,16 +123,21 @@
                 <!-- ===== THE RADAR LINE (both states): busy = the activity, idle = the next check (dimmed). ===== -->
                 <StackPanel x:Name="RadarLine" Padding="6,0"
                             Visibility="{x:Bind Shown(Activity.HasRadar), Mode=OneWay}"
-                            Opacity="{x:Bind LinesOpacity(Activity.Radar.IsShown), Mode=OneWay}">
+                            Opacity="{x:Bind LinesOpacity(Activity.Radar.IsShown, Activity.IsRadarPicked), Mode=OneWay}">
                     <StackPanel.OpacityTransition>
                         <ScalarTransition Duration="0:0:0.25"/>
                     </StackPanel.OpacityTransition>
-                    <Grid MinHeight="20">
+                    <Grid MinHeight="20" ColumnSpacing="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <!-- BOTH states: ONE line, left-aligned, in ForeCast's shape (2026-12-11, canvas "Activity
-                                 expander one-line summary"; Full matched to Hidden the same day, artboard "Expanded radar
-                                 line matches collapsed"): "Radar current · next scan ~9:25:00 AM", "New scan · painting". -->
-                            <TextBlock Text="{x:Bind Activity.Radar.Line, Mode=OneWay}" FontSize="{StaticResource BodyFontSize}"
+                                 expander one-line summary"): the PICKED stop's line - the radar's ("Radar current · next
+                                 scan ~9:25:00 AM", "New scan · painting"), a feed's, or the live source's. Red when the
+                                 picked feed failed (PickedStates). -->
+                            <TextBlock x:Name="PickedLineText" Text="{x:Bind Activity.PickedLine, Mode=OneWay}" FontSize="{StaticResource BodyFontSize}"
                                        TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                                        Style="{StaticResource TabularNumberTextStyle}"/>
                             <Border Padding="5,0" CornerRadius="4" VerticalAlignment="Center"
@@ -111,6 +147,22 @@
                                            Style="{StaticResource TabularNumberTextStyle}"
                                            Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"/>
                             </Border>
+                        </StackPanel>
+                        <!-- THE ARROWS (2026-12-11, version B): step the line through radar, feeds, live source; wraps.
+                             Tight on purpose (18 px buttons) to leave the line its width. -->
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,-3"
+                                    Visibility="{x:Bind Shown(Activity.HasPicker), Mode=OneWay}">
+                            <Button x:Name="ActivityPickPreviousButton" Style="{StaticResource ActivityPickArrowStyle}"
+                                    Click="OnPickPreviousClick" ToolTipService.ToolTip="Show the previous line">
+                                <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="11" Glyph="&#xE76B;"/>
+                            </Button>
+                            <TextBlock Text="{x:Bind Activity.PickedPosition, Mode=OneWay}" FontSize="{StaticResource CaptionFontSize}"
+                                       VerticalAlignment="Center" Margin="1,0" Style="{StaticResource TabularNumberTextStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                            <Button x:Name="ActivityPickNextButton" Style="{StaticResource ActivityPickArrowStyle}"
+                                    Click="OnPickNextClick" ToolTipService.ToolTip="Show the next line">
+                                <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="11" Glyph="&#xE76C;"/>
+                            </Button>
                         </StackPanel>
                     </Grid>
 
@@ -157,6 +209,15 @@
                 <StackPanel x:Name="FeedTable" Visibility="{x:Bind Shown(Activity.IsFull), Mode=OneWay}">
                     <StackPanel x:Name="FeedRows" Visibility="{x:Bind Shown(Activity.HasFeedTable), Mode=OneWay}">
                         <Border Height="1" Margin="6,10,6,4" Background="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
+                        <!-- THE SOURCE LINE (idea B, 2026-10-19; moved ABOVE the column names, no dot, 2026-12-11): which
+                             live service the feeds' times come from, or why they poll; red while it's lost (LiveStates).
+                             NowCast only (Activity.HasLive). Words: LiveDataViewModel.SourceLine. -->
+                        <Grid MinHeight="26" Padding="6,0" Visibility="{x:Bind Shown(Activity.HasLive), Mode=OneWay}">
+                            <TextBlock x:Name="SourceLineText" Text="{x:Bind Activity.Live.SourceLine, Mode=OneWay}"
+                                       FontSize="{StaticResource BodyFontSize}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                       Style="{StaticResource TabularNumberTextStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        </Grid>
                         <tp:TemporalPaneActivityExpanderFeedRow x:Name="TemporalPaneActivityExpanderFeedRowHeader" IsHeader="True"/>
                         <tp:TemporalPaneActivityExpanderFeedRow x:Name="TemporalPaneActivityExpanderFeedRowRadar"
                                                                   Status="{x:Bind Activity.Radar.Status, Mode=OneWay}"
@@ -184,18 +245,6 @@
                         </StackPanel>
                     </StackPanel>
 
-                    <!-- THE SOURCE LINE (idea B, 2026-10-19): which live service the feeds' times come from, or why they
-                         poll. Full state only; NowCast only (Activity.HasLive). Words: LiveDataViewModel.SourceLine. -->
-                    <StackPanel x:Name="SourceLine" Visibility="{x:Bind Shown(Activity.HasLive), Mode=OneWay}">
-                        <Border Height="1" Margin="6,6,6,4" Background="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
-                        <StackPanel Orientation="Horizontal" Spacing="7" MinHeight="22" Padding="6,0">
-                            <Ellipse Width="8" Height="8" VerticalAlignment="Center"
-                                     Fill="{x:Bind LinkBrush(Activity.Live.LinkState), Mode=OneWay}"/>
-                            <TextBlock Text="{x:Bind Activity.Live.SourceLine, Mode=OneWay}" FontSize="{StaticResource BodyFontSize}" VerticalAlignment="Center"
-                                       TextTrimming="CharacterEllipsis" Style="{StaticResource TabularNumberTextStyle}"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                        </StackPanel>
-                    </StackPanel>
                 </StackPanel>
             </StackPanel>
         </Grid>

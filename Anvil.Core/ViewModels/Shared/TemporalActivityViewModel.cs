@@ -42,8 +42,91 @@ namespace Anvil.ViewModels
 			_state = ActivityExpanderStates.Normalize(readState());
 			foreach (var f in Feeds) f.PropertyChanged += OnFeedChanged;
 			foreach (var l in PastLayers) l.PropertyChanged += OnPastLayerChanged;
+			if (Radar is not null) Radar.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(BarActivityViewModel.Line)) RefreshPicked(); };
+			if (Live is not null) Live.PropertyChanged += (_, e) =>
+			{
+				if (e.PropertyName is nameof(LiveDataViewModel.SourceLine) or nameof(LiveDataViewModel.LinkState)) RefreshPicked();
+			};
+			Feeds.CollectionChanged += (_, _) => RefreshPicked();
 			RefreshSummary();
+			RefreshPicked();
 		}
+
+		// -- THE PICKED LINE (2026-12-11, canvas "Activity expander one-line summary", version B): the band's always-shown
+		// line steps with its arrows through the radar, each feed (layer order), then the live source, wrapping at both
+		// ends. NowCast only (it needs the radar line). The pick lasts the session; a feed that leaves falls back to radar. --
+
+		private object? _picked; // null = the radar; else a FeedStatus or Live
+		private string _pickedLine = string.Empty, _pickedPosition = string.Empty;
+		private bool _pickedFailed, _liveFailed, _hasPicker;
+
+		/// <summary>The arrows show: NowCast, with more than one stop.</summary>
+		public bool HasPicker { get => _hasPicker; private set => SetProperty(ref _hasPicker, value); }
+
+		/// <summary>The always-shown line: the radar's <see cref="BarActivityViewModel.Line"/>, a feed's
+		/// <see cref="FeedStatus.Line"/>, or the live source's line.</summary>
+		public string PickedLine { get => _pickedLine; private set => SetProperty(ref _pickedLine, value); }
+
+		/// <summary>"1/8" - where the pick sits among the stops.</summary>
+		public string PickedPosition { get => _pickedPosition; private set => SetProperty(ref _pickedPosition, value); }
+
+		/// <summary>The picked feed failed, or the picked live source is lost: the line reads red.</summary>
+		public bool PickedFailed { get => _pickedFailed; private set => SetProperty(ref _pickedFailed, value); }
+
+		/// <summary>The live source is down or needs an account: the table's source line reads red.</summary>
+		public bool LiveFailed { get => _liveFailed; private set => SetProperty(ref _liveFailed, value); }
+
+		public void PickNext() => Step(+1);
+
+		public void PickPrevious() => Step(-1);
+
+		private List<object?> Stops()
+		{
+			var stops = new List<object?>();
+			if (!HasRadar) return stops;
+			stops.Add(null);
+			stops.AddRange(Feeds);
+			if (Live is not null) stops.Add(Live);
+			return stops;
+		}
+
+		private void Step(int by)
+		{
+			var stops = Stops();
+			if (stops.Count < 2) return;
+			var at = Math.Max(0, stops.IndexOf(_picked));
+			_picked = stops[(at + by + stops.Count) % stops.Count];
+			RefreshPicked();
+		}
+
+		private void RefreshPicked()
+		{
+			var stops = Stops();
+			if (!stops.Contains(_picked)) _picked = null;
+			foreach (var f in Feeds) f.IsPicked = ReferenceEquals(f, _picked);
+			HasPicker = stops.Count > 1;
+			OnPropertyChanged(nameof(IsRadarPicked));
+			PickedPosition = stops.Count > 0 ? $"{stops.IndexOf(_picked) + 1}/{stops.Count}" : string.Empty;
+			LiveFailed = Live?.LinkState is Services.LiveLinkState.Down or Services.LiveLinkState.NeedsAccount;
+			switch (_picked)
+			{
+				case FeedStatus f:
+					PickedLine = f.Line;
+					PickedFailed = f.State == FeedState.Failed;
+					break;
+				case LiveDataViewModel l:
+					PickedLine = l.SourceLine;
+					PickedFailed = LiveFailed;
+					break;
+				default:
+					PickedLine = Radar?.Line ?? string.Empty;
+					PickedFailed = false;
+					break;
+			}
+		}
+
+		/// <summary>The radar is the picked stop (the default).</summary>
+		public bool IsRadarPicked => _picked is null;
 
 		// -- PastCast: what the loaded event downloaded --
 
@@ -108,7 +191,7 @@ namespace Anvil.ViewModels
 		/// <summary>Anything to show at all - false = a bare band with no tab.</summary>
 		public bool HasContent => HasRadar || HasFeeds || HasPastLayers;
 
-		/// <summary>The FEED, EVERY, LAST, NEXT table shows (NowCast, ForeCast) - PastCast has its own.</summary>
+		/// <summary>The FEED, LAST, NEXT table shows (NowCast, ForeCast) - PastCast has its own.</summary>
 		public bool HasFeedTable => HasRadar || HasFeeds;
 
 		/// <summary>There's a one-line <see cref="Summary"/> to show.</summary>
@@ -159,6 +242,7 @@ namespace Anvil.ViewModels
 			{
 				RefreshSummary();
 			}
+			if (e.PropertyName is nameof(FeedStatus.Line) or nameof(FeedStatus.State) && ReferenceEquals(sender, _picked)) RefreshPicked();
 		}
 
 		private void RefreshSummary()

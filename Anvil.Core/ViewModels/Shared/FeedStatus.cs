@@ -9,7 +9,7 @@ namespace Anvil.ViewModels
 	public enum FeedState { Waiting, Checking, Ok, Failed }
 
 	/// <summary>
-	/// ONE live feed's timing for the temporal pane's activity expander - a row of its FEED, EVERY, LAST, NEXT table
+	/// ONE live feed's timing for the temporal pane's activity expander - a row of its FEED, LAST, NEXT table
 	/// (warnings, watches, reports, cells, tropical, MDs, and the radar's live poll). Each feed VM owns one (<c>Status</c>);
 	/// its refresh LOOP ends every cycle with <c>LiveFeedChannel.Schedule(Status)</c> (-> <see cref="Scheduled"/> or
 	/// <see cref="Live"/>), its FETCH calls <see cref="Checking"/> /
@@ -38,6 +38,7 @@ namespace Anvil.ViewModels
 			LayerId = layerId;
 			Name = name;
 			_dispatcher = dispatcher;
+			_line = LineNow();
 		}
 
 		public string LayerId { get; }
@@ -45,8 +46,25 @@ namespace Anvil.ViewModels
 
 		public FeedState State { get => _state; private set => SetProperty(ref _state, value); }
 
-		/// <summary>The EVERY column: "15 s" / "2 min" / "scan" - how often the feed checks.</summary>
+		/// <summary>How often the feed checks: "15 s" / "2 min" / "scan" / "live". No column since 2026-12-11; the row's
+		/// hover hint says it (<see cref="EveryHint"/>).</summary>
 		public string Every { get => _every; private set => SetProperty(ref _every, value); }
+
+		/// <summary>The row's hover hint (the EVERY column moved here, 2026-12-11, as PastCast's SOURCE did):
+		/// "Checks every 2 min", "Checks each radar scan", "Live, arrives when issued"; empty before the first schedule.</summary>
+		public string EveryHint => _live ? "Live, arrives when issued"
+			: _every == "scan" ? "Checks each radar scan"
+			: _every.Length == 0 ? string.Empty
+			: $"Checks every {_every}";
+
+		private string _line = string.Empty;
+		/// <summary>This feed as the activity expander's ONE line, when the arrows pick it (2026-12-11):
+		/// "Watches current · next 11:01:27 AM", "Warnings live · last 10:59:57 AM", "Storm cells failed · retry 11:01:25 AM".</summary>
+		public string Line { get => _line; private set => SetProperty(ref _line, value); }
+
+		private bool _isPicked;
+		/// <summary>The expander's arrows picked this feed (TemporalActivityViewModel): its row is shaded.</summary>
+		public bool IsPicked { get => _isPicked; internal set => SetProperty(ref _isPicked, value); }
 
 		/// <summary>The LAST column: "12:04:31 PM" (last pulled data), "Checking", "failed 12:00 PM", "-".</summary>
 		public string LastText { get => _lastText; private set => SetProperty(ref _lastText, value); }
@@ -85,7 +103,8 @@ namespace Anvil.ViewModels
 		internal void Live() => Run(() =>
 		{
 			_nextCheck = null;
-			_live = true;			Every = "live";
+			_live = true;
+			Every = "live";
 			Refresh();
 		});
 
@@ -141,6 +160,22 @@ namespace Anvil.ViewModels
 				_ => _lastNote ?? (_lastUpdated is { } u ? Clock(u) : "—"),
 			};
 			NextText = _live ? "when issued" : _nextCheck is { } n ? Clock(n) : "—";
+			OnPropertyChanged(nameof(EveryHint));
+			Line = LineNow();
+		}
+
+		private string LineNow()
+		{
+			var next = _live ? null : _nextCheck is { } n ? Clock(n) : null;
+			return State switch
+			{
+				FeedState.Failed => next is null ? $"{Name} failed" : $"{Name} failed · retry {next}",
+				FeedState.Checking => $"{Name} checking",
+				FeedState.Ok when _lastNote is not null => $"{Name} {_lastNote}",
+				FeedState.Ok when _live && _lastUpdated is { } u => $"{Name} live · last {Clock(u)}",
+				FeedState.Ok => next is null ? $"{Name} current" : $"{Name} current · next {next}",
+				_ => next is null ? $"{Name} waiting" : $"{Name} waiting · next {next}",
+			};
 		}
 
 		/// <summary>The EVERY column's words for an interval: "15 s" under 90 s, else whole minutes ("2 min").</summary>

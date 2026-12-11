@@ -118,6 +118,69 @@ namespace Anvil.Tests
 			Assert.Equal("2 feeds failed: Warnings, Tropical", vm.Summary);
 		}
 
+		[Fact]
+		public void Arrows_step_radar_then_feeds_and_wrap()
+		{
+			var w = Feed(LayerOrder.Warnings, "Warnings");
+			var c = Feed(LayerOrder.Cells, "Storm cells");
+			var vm = new TemporalActivityViewModel(new BarActivityViewModel(), new[] { w, c }, () => "hidden", _ => { });
+			Assert.True(vm.HasPicker);
+			Assert.True(vm.IsRadarPicked);
+			Assert.Equal("1/3", vm.PickedPosition);
+
+			vm.PickNext();
+			Assert.Equal("2/3", vm.PickedPosition);
+			Assert.Equal(w.Line, vm.PickedLine);
+			Assert.True(w.IsPicked);
+
+			vm.PickNext();
+			vm.PickNext();                       // wraps back to the radar
+			Assert.True(vm.IsRadarPicked);
+			Assert.False(c.IsPicked);
+
+			vm.PickPrevious();                   // and backwards to the last feed
+			Assert.Equal("3/3", vm.PickedPosition);
+			Assert.True(c.IsPicked);
+		}
+
+		[Fact]
+		public void A_failed_pick_reads_red_and_follows_the_feed()
+		{
+			var c = Feed(LayerOrder.Cells, "Storm cells");
+			var vm = new TemporalActivityViewModel(new BarActivityViewModel(), new[] { c }, () => "hidden", _ => { });
+			vm.PickNext();
+			Assert.False(vm.PickedFailed);
+
+			c.Scheduled(TimeSpan.FromSeconds(60));
+			c.Failed();
+			Assert.True(vm.PickedFailed);
+			Assert.StartsWith("Storm cells failed · retry ", vm.PickedLine);
+
+			c.Succeeded();
+			Assert.False(vm.PickedFailed);
+			Assert.StartsWith("Storm cells current · next ", vm.PickedLine);
+		}
+
+		[Fact]
+		public void No_radar_no_arrows()
+		{
+			var vm = new TemporalActivityViewModel(null, new[] { Feed(LayerOrder.Warnings, "Warnings") }, () => "hidden", _ => { });
+			Assert.False(vm.HasPicker);
+		}
+
+		[Fact]
+		public void Every_moved_to_the_hover_hint()
+		{
+			var f = Feed(LayerOrder.Watches, "Watches");
+			Assert.Equal(string.Empty, f.EveryHint);
+			f.Scheduled(TimeSpan.FromMinutes(2));
+			Assert.Equal("Checks every 2 min", f.EveryHint);
+			f.Live();
+			Assert.Equal("Live, arrives when issued", f.EveryHint);
+			f.ScheduledAt(null, "scan");
+			Assert.Equal("Checks each radar scan", f.EveryHint);
+		}
+
 		[Theory]
 		[InlineData(15, "15 s")]
 		[InlineData(60, "60 s")]
