@@ -188,7 +188,8 @@
 
                 <!-- THE NINE TILES: TemporalPanes/TemporalPaneNowCastWarningTile, one control used nine times (x:Name = type
                      name + hazard), laid out by TemporalPanes/TemporalPaneNowCastWarningTilePanel: as many a row as fit at
-                     112 px, every row a FIXED whole-line height, the TOP ROW always the max, the rest opened by the grip.
+                     112 px, every row a FIXED whole-line height; the grip steps the top row from half height to full,
+                     then opens the rest.
                      THE ORDER HERE IS THE DEFAULT ORDER they flow in as the pane widens; the user can drag a card by its
                      name to a new place, and that order is saved (MapViewModel.NowCastWarningCardsOrder, by x:Name: renaming
                      a tile drops it to the end of a saved order).

@@ -1001,7 +1001,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>The NowCast warning cards' dragged height (0 = the top row only). Persisted; written on a drag's release.</summary>
+		/// <summary>The NowCast warning cards' dragged height (0 = nothing saved: the top row at full height). Persisted; written on a drag's release.</summary>
 		public double NowCastWarningCardsHeight
 		{
 			get => _settingsService.Settings.NowCastWarningCardsHeight;

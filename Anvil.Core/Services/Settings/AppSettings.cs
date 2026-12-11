@@ -490,9 +490,9 @@ namespace Anvil.Services
 		}
 
 		// THE NOWCAST WARNING CARDS (2026-12-11): how far the user dragged the tiles open, and whether they are collapsed to
-		// their strip. Height 0 = the top row only (the default).
+		// their strip. Height 0 = nothing saved: the top row alone at full height (the default).
 		private double _nowCastWarningCardsHeight;
-		/// <summary>The NowCast warning cards' dragged height in px (0 = the top row only).</summary>
+		/// <summary>The NowCast warning cards' dragged height in px (0 = nothing saved: the top row at full height).</summary>
 		public double NowCastWarningCardsHeight
 		{
 			get => _nowCastWarningCardsHeight;

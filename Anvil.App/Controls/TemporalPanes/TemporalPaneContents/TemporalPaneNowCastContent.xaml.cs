@@ -47,21 +47,23 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 				DragMoveLayerExpanderHost.PersistExpansion("now", ViewModel.IsSectionExpanded, ViewModel.SetSectionExpanded);
 				// The warning cards come back as they were left: their order, height and collapse.
 				TemporalPaneNowCastWarningTilePanel.ApplyOrder(ViewModel.NowCastWarningCardsOrder);
-				TemporalPaneNowCastWarningTilePanel.OpenHeight = ViewModel.NowCastWarningCardsHeight;
+				// Nothing saved (0) = the top row alone at its max, the cards as they first came.
+				var saved = ViewModel.NowCastWarningCardsHeight;
+				TemporalPaneNowCastWarningTilePanel.OpenHeight = saved > 0 ? saved : TemporalPaneNowCastWarningTilePanel.FullRowHeight;
 				SetCardsCollapsed(ViewModel.NowCastWarningCardsCollapsed);
 			};
 			Unloaded += (_, _) => EndCardsDrag(collapse: false);
 		}
 
 		// -- THE WARNING CARDS' GRIP (the rules are TemporalPaneNowCastWarningTilePanel's; the looks are the XAML's states) --
-		// Down opens the rows under the top one, live; up 24 px past the top row's bottom edge dims the tiles, and the
-		// release collapses them to the strip (the pane's own release-to-minimize). From the strip, a small drag down
-		// opens them again.
+		// Down grows the top row to its max, then opens the rows under it, live. Up runs that backwards; once the top row is
+		// at its min, 24 px more dims the tiles, and the release collapses them to the strip (the pane's own
+		// release-to-minimize). From the strip, a small drag down opens them again, the top row at its min.
 		// The height is saved on the release, never per move.
 
 		private const double CardsOpenSlop = 8;
-		// How far above the top row's bottom edge the drag must go to collapse (the user's call, 2026-12-11: soon after
-		// the last extra row goes, not up at the top row's titles).
+		// How far past the top row's MIN height the drag must go up to collapse (the user's call, 2026-12-11: soon after
+		// the cards reach their min, not up at the top row's titles).
 		private const double CardsCollapseSlop = 24;
 		private bool _cardsHeld;
 		private bool _cardsCollapsed;
@@ -121,15 +123,14 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 			if (_cardsCollapsed)
 			{
 				if (dy <= CardsOpenSlop) { return; }
-				// Out of the strip: the top row opens here, and the drag carries on from its full height.
 				SetCardsCollapsed(false);
 				panel.OpenHeight = 0;
-				_cardsHeightAtPress = TemporalPaneNowCastWarningTilePanel.FullRowHeight - dy;
+				// Out of the strip: the top row opens at its min here, and grows as the drag carries on.
+				_cardsHeightAtPress = TemporalPaneNowCastWarningTilePanel.MinRowHeight - dy;
 			}
 			var wanted = _cardsHeightAtPress + dy;
-			var full = TemporalPaneNowCastWarningTilePanel.FullRowHeight;
-			_dropCollapse = wanted < full - CardsCollapseSlop;
-			panel.OpenHeight = Math.Clamp(wanted, 0, Math.Max(panel.MaxOpenHeight, full));
+			_dropCollapse = wanted < TemporalPaneNowCastWarningTilePanel.MinRowHeight - CardsCollapseSlop;
+			panel.OpenHeight = Math.Clamp(wanted, 0, Math.Max(panel.MaxOpenHeight, TemporalPaneNowCastWarningTilePanel.FullRowHeight));
 			VisualStateManager.GoToState(this, _dropCollapse ? "WarningCardsGripReleaseToCollapse" : "WarningCardsGripDragging", false);
 			e.Handled = true;
 		}

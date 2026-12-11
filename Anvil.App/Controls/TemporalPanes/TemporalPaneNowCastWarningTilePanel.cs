@@ -20,11 +20,11 @@ namespace Anvil.Controls.TemporalPanes
 	/// - COLUMNS: as many as fit at <see cref="TileMinWidth"/> each with <see cref="Spacing"/> between, so a wider pane
 	///   gives every row one more tile and the tiles flow up from the rows below, in their order.
 	/// - FIXED HEIGHTS: a row is always one of <see cref="TemporalPaneNowCastWarningTile.HeightFor"/>'s whole-line steps,
-	///   whatever is in effect. The TOP ROW is always the max (three lines); the min (band and count) is the other rows'
-	///   first step.
-	/// - <see cref="OpenHeight"/> (the grip's drag) opens the other rows ONE AT A TIME, each at the min, once the grip has
-	///   gone half a row's room; with every row open they grow TOGETHER, a whole line at a time (a step is taken halfway
-	///   to it), up to the max: the section's max height (<see cref="MaxOpenHeight"/>).
+	///   whatever is in effect: the min (band and count), then one, two, three whole state lines (the max).
+	/// - <see cref="OpenHeight"/> (the grip's drag) first steps the TOP ROW alone from the min to the max; then opens the
+	///   other rows ONE AT A TIME, each at the min, once the grip has gone half a row's room; with every row open they grow
+	///   TOGETHER up to the max: the section's max height (<see cref="MaxOpenHeight"/>). Every step is taken when the grip
+	///   is halfway to it. The top row never shrinks while other rows show.
 	/// - <see cref="ShownHeight"/> is what that came to: the grip sits under it, so a drag starts from there.
 	///
 	/// Important: THE CARD DRAG (the layer list's way, DragMoveLayerExpanderHost): a tile's grip reports press / move /
@@ -42,6 +42,7 @@ namespace Anvil.Controls.TemporalPanes
 		private static readonly TimeSpan SlideTime = TimeSpan.FromMilliseconds(140);
 
 		private int _columns = 1;
+		private double _topRowHeight;
 		private int _shownExtraRows;
 		private double _extraRowHeight;
 		private Rect[] _slots = Array.Empty<Rect>();
@@ -51,7 +52,7 @@ namespace Anvil.Controls.TemporalPanes
 			_escapeHandler = OnEscape;
 		}
 
-		/// <summary>The height the grip asks for (px). Anything at or under the top row = the top row only.</summary>
+		/// <summary>The height the grip asks for (px). Up to the max = the top row alone at that (snapped) height.</summary>
 		public double OpenHeight
 		{
 			get => (double)GetValue(OpenHeightProperty);
@@ -67,7 +68,8 @@ namespace Anvil.Controls.TemporalPanes
 		/// <summary>The top row's height: a card's max.</summary>
 		public static double FullRowHeight => TemporalPaneNowCastWarningTile.HeightFor(TemporalPaneNowCastWarningTile.MaxLines);
 
-		private static double MinRowHeight => TemporalPaneNowCastWarningTile.HeightFor(0);
+		/// <summary>A row's least height: a card's band and count.</summary>
+		public static double MinRowHeight => TemporalPaneNowCastWarningTile.HeightFor(0);
 
 		/// <summary>Every row at the max: the most the grip can open the section to at this width.</summary>
 		public double MaxOpenHeight { get; private set; }
@@ -109,20 +111,22 @@ namespace Anvil.Controls.TemporalPanes
 			MaxOpenHeight = full + extraRows * (full + Spacing);
 
 			// One row at a time at the min (each once the grip is halfway through its room), then all of them together.
+			// The top row first, alone, from the min up to the max (2026-12-11, the user's call: it steps like the others).
+			_topRowHeight = Snap(OpenHeight);
 			var room = OpenHeight - full;
 			var unit = min + Spacing;
-			_shownExtraRows = Math.Clamp((int)Math.Floor((room + unit / 2) / unit), 0, extraRows);
+			_shownExtraRows = _topRowHeight < full ? 0 : Math.Clamp((int)Math.Floor((room + unit / 2) / unit), 0, extraRows);
 			_extraRowHeight = 0;
 			if (_shownExtraRows > 0)
 			{
 				_extraRowHeight = _shownExtraRows < extraRows ? min : Snap(room / _shownExtraRows - Spacing);
 			}
-			ShownHeight = full + _shownExtraRows * (_extraRowHeight + Spacing);
+			ShownHeight = _topRowHeight + _shownExtraRows * (_extraRowHeight + Spacing);
 
 			var shownCount = Math.Min(n, _columns * (1 + _shownExtraRows));
 			for (var i = 0; i < n; i++)
 			{
-				var h = i < _columns ? full : i < shownCount ? _extraRowHeight : 0;
+				var h = i < _columns ? _topRowHeight : i < shownCount ? _extraRowHeight : 0;
 				Children[i].Measure(new Size(h > 0 ? columnWidth : 0, h));
 			}
 			return new Size(width, ShownHeight);
@@ -146,7 +150,7 @@ namespace Anvil.Controls.TemporalPanes
 			if (n == 0) { return finalSize; }
 			var columnWidth = Math.Max(0, (finalSize.Width - Spacing * (_columns - 1)) / _columns);
 			var shownCount = Math.Min(n, _columns * (1 + _shownExtraRows));
-			var full = FullRowHeight;
+			var top = _topRowHeight;
 			_slots = new Rect[n];
 			for (var i = 0; i < n; i++)
 			{
@@ -155,8 +159,8 @@ namespace Anvil.Controls.TemporalPanes
 				_slots[i] = i >= shownCount
 					? new Rect(0, 0, 0, 0) // a hidden row: no size, no hit-testing
 					: new Rect(column * (columnWidth + Spacing),
-						row == 0 ? 0 : full + Spacing + (row - 1) * (_extraRowHeight + Spacing),
-						columnWidth, row == 0 ? full : _extraRowHeight);
+						row == 0 ? 0 : top + Spacing + (row - 1) * (_extraRowHeight + Spacing),
+						columnWidth, row == 0 ? top : _extraRowHeight);
 				Children[i].Arrange(_slots[i]);
 			}
 			return finalSize;
