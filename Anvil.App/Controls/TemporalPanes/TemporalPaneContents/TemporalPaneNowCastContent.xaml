@@ -188,8 +188,10 @@
 
                 <!-- THE NINE TILES: TemporalPanes/TemporalPaneNowCastWarningTile, one control used nine times (x:Name = type
                      name + hazard), laid out by TemporalPanes/TemporalPaneNowCastWarningTilePanel: as many a row as fit at
-                     112 px, the TOP ROW always at full height, the rest opened by the grip. THE ORDER HERE IS THE ORDER
-                     THEY FLOW IN as the pane widens.
+                     112 px, every row a FIXED whole-line height, the TOP ROW always the max, the rest opened by the grip.
+                     THE ORDER HERE IS THE DEFAULT ORDER they flow in as the pane widens; the user can drag a card by its
+                     name to a new place, and that order is saved (MapViewModel.NowCastWarningCardsOrder, by x:Name: renaming
+                     a tile drops it to the end of a saved order).
                      Band colours are DATA literals, never themed: DEEP band + BRIGHT ink per hazard. Important: The first
                      three Inks are MIRRORED as WarningsViewModel.TornadoFill/SevereFill/FlashFloodFill (the header square)
                      - change both. The six newer colours are the mock-up's own picks, kept apart from those three; Marine's
@@ -197,7 +199,7 @@
                      Important: the three TROPICAL tiles count ZONES in effect (TropicalViewModel; one landfall can be 25+),
                      not warnings, and have no arrows or state lines (TropicalViewModel.NoSteps). Squall and Dust are fetched
                      for these tiles only: the map and the Warnings list don't show them yet. -->
-                <tp:TemporalPaneNowCastWarningTilePanel x:Name="TemporalPaneNowCastWarningTilePanel">
+                <tp:TemporalPaneNowCastWarningTilePanel x:Name="TemporalPaneNowCastWarningTilePanel" Reordered="OnWarningCardsReordered">
                     <tp:TemporalPaneNowCastWarningTile x:Name="TemporalPaneNowCastWarningTileTornado"
                                                            Label="Tornado" Hazard="tornado"
                                                            BandFill="#611010" Ink="#FF2A2A"

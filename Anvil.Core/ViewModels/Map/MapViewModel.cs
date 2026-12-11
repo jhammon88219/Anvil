@@ -1008,6 +1008,13 @@ namespace Anvil.ViewModels
 			set => _settingsService.Settings.NowCastWarningCardsHeight = value;
 		}
 
+		/// <summary>The NowCast warning cards' dragged order (their x:Names, first first; empty = as declared). Persisted.</summary>
+		public IReadOnlyList<string> NowCastWarningCardsOrder
+		{
+			get => _settingsService.Settings.NowCastWarningCardsOrder.Split(',', StringSplitOptions.RemoveEmptyEntries);
+			set => _settingsService.Settings.NowCastWarningCardsOrder = string.Join(",", value);
+		}
+
 		/// <summary>Whether the NowCast warning cards are collapsed to their strip. Persisted.</summary>
 		public bool NowCastWarningCardsCollapsed
 		{

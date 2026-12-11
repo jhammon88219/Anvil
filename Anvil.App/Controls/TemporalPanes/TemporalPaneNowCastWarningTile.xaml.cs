@@ -8,7 +8,7 @@ namespace Anvil.Controls.TemporalPanes
 {
 	/// <summary>
 	/// One warning tile under the NowCast header (see the XAML header): a band with the label and < >, the count,
-	/// the state lines and the tag line. One control, three uses - Tornado / Severe / Flash flood.
+	/// the state lines and the tag line. One control, nine uses (TemporalPaneNowCastContent's warning cards).
 	/// </summary>
 	public sealed partial class TemporalPaneNowCastWarningTile : UserControl
 	{
@@ -118,5 +118,55 @@ namespace Anvil.Controls.TemporalPanes
 		private void OnForwardClick(object sender, RoutedEventArgs e) => ViewModel?.Forward();
 
 		private void OnCountTapped(object sender, TappedRoutedEventArgs e) => ViewModel?.Reset();
+
+		// -- THE FIXED HEIGHTS (the user's call, 2026-12-11) --
+		// Important: a card is one of FOUR heights, whatever is in effect: the band and count only (the MIN), then one,
+		// two or three WHOLE state lines (the MAX). TemporalPaneNowCastWarningTilePanel snaps every row to them. The band
+		// and count heights are bound in the XAML; the padding (6 over, 10 under) and the rule (1 + its 6 + 4 margins) are
+		// XAML literals that must match these.
+
+		/// <summary>The band: the 24 px arrows plus its 3 px padding over and under.</summary>
+		public static double BandHeight => 30;
+
+		/// <summary>The count's line (34 px SemiLight).</summary>
+		public static double CountHeight => 46;
+
+		/// <summary>One state line (TemporalPaneNowCastWarningTileStateLinesPanel stacks them at this).</summary>
+		public static double LineHeight => 26;
+
+		/// <summary>The most state lines a card is sized for.</summary>
+		public const int MaxLines = 3;
+
+		/// <summary>A card's height showing <paramref name="lines"/> whole state lines (0 = band and count only).</summary>
+		public static double HeightFor(int lines) =>
+			BandHeight + 6 + CountHeight + (lines > 0 ? 11 + lines * LineHeight : 0) + 10;
+
+		// -- Drag to a new place: the grip reports, the panel decides (the layer list's split) --
+
+		private TemporalPaneNowCastWarningTilePanel? Host => Parent as TemporalPaneNowCastWarningTilePanel;
+
+		private void OnGripPressed(object sender, PointerRoutedEventArgs e) => Host?.CardPressed(this, (UIElement)sender, e);
+
+		private void OnGripMoved(object sender, PointerRoutedEventArgs e) => Host?.CardMoved(this, e);
+
+		private void OnGripReleased(object sender, PointerRoutedEventArgs e) => Host?.CardReleased(this, (UIElement)sender, e);
+
+		private void OnGripCaptureLost(object sender, PointerRoutedEventArgs e) => Host?.CardCaptureLost(this);
+
+		/// <summary>The lifted look on or off. Also takes the tile's tooltip away while it is lifted: a tooltip opening
+		/// resets the cursor to the arrow (docs/bugs.md U15), the pane edge's fix.</summary>
+		internal void SetLifted(bool lifted)
+		{
+			VisualStateManager.GoToState(this, lifted ? "WarningTileLifted" : "WarningTileResting", false);
+			if (lifted)
+			{
+				WarningTileToolTip.IsOpen = false;
+				ToolTipService.SetToolTip(WarningTileBody, null);
+			}
+			else
+			{
+				ToolTipService.SetToolTip(WarningTileBody, WarningTileToolTip);
+			}
+		}
 	}
 }

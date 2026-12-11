@@ -45,7 +45,8 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 				_orderApplied = true;
 				DragMoveLayerExpanderHost.ApplyLayerOrder(ViewModel.LayerOrderFor(TemporalMode.Now));
 				DragMoveLayerExpanderHost.PersistExpansion("now", ViewModel.IsSectionExpanded, ViewModel.SetSectionExpanded);
-				// The warning cards come back as they were left.
+				// The warning cards come back as they were left: their order, height and collapse.
+				TemporalPaneNowCastWarningTilePanel.ApplyOrder(ViewModel.NowCastWarningCardsOrder);
 				TemporalPaneNowCastWarningTilePanel.OpenHeight = ViewModel.NowCastWarningCardsHeight;
 				SetCardsCollapsed(ViewModel.NowCastWarningCardsCollapsed);
 			};
@@ -53,11 +54,15 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 		}
 
 		// -- THE WARNING CARDS' GRIP (the rules are TemporalPaneNowCastWarningTilePanel's; the looks are the XAML's states) --
-		// Down opens the rows under the top one, live; up past half the top row dims the tiles, and the release collapses
-		// them to the strip (the pane's own release-to-minimize). From the strip, a small drag down opens them again.
+		// Down opens the rows under the top one, live; up 24 px past the top row's bottom edge dims the tiles, and the
+		// release collapses them to the strip (the pane's own release-to-minimize). From the strip, a small drag down
+		// opens them again.
 		// The height is saved on the release, never per move.
 
 		private const double CardsOpenSlop = 8;
+		// How far above the top row's bottom edge the drag must go to collapse (the user's call, 2026-12-11: soon after
+		// the last extra row goes, not up at the top row's titles).
+		private const double CardsCollapseSlop = 24;
 		private bool _cardsHeld;
 		private bool _cardsCollapsed;
 		private bool _dropCollapse;
@@ -69,6 +74,10 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 			_cardsCollapsed = collapsed;
 			VisualStateManager.GoToState(this, collapsed ? "WarningCardsCollapsed" : "WarningCardsOpen", false);
 		}
+
+		// A card dragged to a new place (the panel owns that drag): save the order.
+		private void OnWarningCardsReordered(object? sender, EventArgs e) =>
+			ViewModel.NowCastWarningCardsOrder = TemporalPaneNowCastWarningTilePanel.Order;
 
 		private void OnWarningCardsStripClick(object sender, RoutedEventArgs e)
 		{
@@ -95,7 +104,8 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 			_dropCollapse = false;
 			_cardsPressY = e.GetCurrentPoint(this).Position.Y;
 			var panel = TemporalPaneNowCastWarningTilePanel;
-			_cardsHeightAtPress = _cardsCollapsed ? 0 : Math.Max(panel.FullRowHeight, panel.OpenHeight);
+			// From what is SHOWING (the rows snap to whole lines), so the cards don't jump when the drag starts.
+			_cardsHeightAtPress = _cardsCollapsed ? 0 : panel.ShownHeight;
 			// A tooltip opening resets the cursor to the arrow (docs/bugs.md U15), so one already up closes now.
 			TemporalPaneNowCastWarningCardsGripToolTip.IsOpen = false;
 			ToolTipService.SetToolTip(TemporalPaneNowCastWarningCardsGrip, null);
@@ -114,11 +124,12 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 				// Out of the strip: the top row opens here, and the drag carries on from its full height.
 				SetCardsCollapsed(false);
 				panel.OpenHeight = 0;
-				_cardsHeightAtPress = panel.FullRowHeight - dy;
+				_cardsHeightAtPress = TemporalPaneNowCastWarningTilePanel.FullRowHeight - dy;
 			}
 			var wanted = _cardsHeightAtPress + dy;
-			_dropCollapse = wanted < panel.FullRowHeight / 2;
-			panel.OpenHeight = Math.Clamp(wanted, 0, Math.Max(panel.MaxOpenHeight, panel.FullRowHeight));
+			var full = TemporalPaneNowCastWarningTilePanel.FullRowHeight;
+			_dropCollapse = wanted < full - CardsCollapseSlop;
+			panel.OpenHeight = Math.Clamp(wanted, 0, Math.Max(panel.MaxOpenHeight, full));
 			VisualStateManager.GoToState(this, _dropCollapse ? "WarningCardsGripReleaseToCollapse" : "WarningCardsGripDragging", false);
 			e.Handled = true;
 		}
@@ -148,6 +159,11 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 				// Reopens at the height it had before this drag, not at the stub it was pushed up to.
 				panel.OpenHeight = Math.Max(0, _cardsHeightAtPress);
 				SetCardsCollapsed(true);
+			}
+			else
+			{
+				// Kept at what is showing, so the next drag and the saved height start where the grip really is.
+				panel.OpenHeight = panel.ShownHeight;
 			}
 			VisualStateManager.GoToState(this, "WarningCardsGripIdle", false);
 			ToolTipService.SetToolTip(TemporalPaneNowCastWarningCardsGrip, TemporalPaneNowCastWarningCardsGripToolTip);

@@ -2,7 +2,8 @@
 <!-- TemporalPaneNowCastWarningTile - ONE warning tile under the NowCast header. ONE control, nine uses
      (x:Name = type name + hazard: ...WarningTileTornado / ...Severe / ...FlashFlood / ...ExtremeWind and so on); only the
      CONTENTS differ: the label, the two band colours, and which WarningStepper / count / threat line it shows.
-     Its HEIGHT is its row's (TemporalPaneNowCastWarningTilePanel): a short row clips the state lines.
+     Its HEIGHT is its row's (TemporalPaneNowCastWarningTilePanel), always one of HeightFor's whole-line steps, and its
+     state lines show only the ones that fit whole. Its band's name side is the handle that drags it to a new place.
 
      Top to bottom:
      - THE BAND (variant B, 2026-10-07): BandFill = a DEEP shade of the warning colour; the Label + back/forward arrows
@@ -129,18 +130,45 @@
     </UserControl.Resources>
 
     <Grid Opacity="{x:Bind TileOpacity(Count), Mode=OneWay}">
-        <Border Style="{StaticResource WarningTileStyle}"
-                ToolTipService.ToolTip="{x:Bind TileTip(Hazard, CountTip), Mode=OneWay}">
+        <!-- LIFTED while the card is being dragged to a new place (TemporalPaneNowCastWarningTilePanel): the accent
+             outline fades in. Important: OPACITY ONLY, never a size or Visibility: a layout pass mid-drag can flip the
+             cursor to the arrow (WinUI #11543, docs/bugs.md U15). -->
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="WarningTileDragStates">
+                <VisualState x:Name="WarningTileResting"/>
+                <VisualState x:Name="WarningTileLifted">
+                    <VisualState.Setters>
+                        <Setter Target="WarningTileLiftOutline.Opacity" Value="1"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+        <Border x:Name="WarningTileBody" Style="{StaticResource WarningTileStyle}">
+            <ToolTipService.ToolTip>
+                <ToolTip x:Name="WarningTileToolTip" Content="{x:Bind TileTip(Hazard, CountTip), Mode=OneWay}"/>
+            </ToolTipService.ToolTip>
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/> <!-- the band: label, < > -->
-                    <RowDefinition Height="Auto"/> <!-- the count, the state lines, the tag -->
+                    <RowDefinition Height="*"/>    <!-- the count, the state lines: whatever height the row gives -->
                 </Grid.RowDefinitions>
-                <Border Grid.Row="0" Style="{StaticResource WarningTileBandStyle}" Background="{x:Bind BandFill, Mode=OneWay}">
+                <Border Grid.Row="0" Style="{StaticResource WarningTileBandStyle}" Background="{x:Bind BandFill, Mode=OneWay}"
+                        Height="{x:Bind tp:TemporalPaneNowCastWarningTile.BandHeight}">
                     <Grid>
-                        <TextBlock Text="{x:Bind Label, Mode=OneWay}" Style="{StaticResource WarningTileBandLabelStyle}"
-                                   Foreground="{x:Bind Ink, Mode=OneWay}"/>
-                        <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <!-- THE DRAG HANDLE: the band's name side (never the arrows). Press and drag = move this card to a
+                             new place; the panel owns the drag, the grip only reports to it (the layer list's pattern). -->
+                        <tp:TemporalPaneNowCastWarningTileGrip x:Name="WarningTileGrip" Background="Transparent" Margin="-10,-3,0,-3"
+                                                               Padding="10,0,0,0"
+                                                               PointerPressed="OnGripPressed" PointerMoved="OnGripMoved"
+                                                               PointerReleased="OnGripReleased" PointerCaptureLost="OnGripCaptureLost">
+                            <TextBlock Text="{x:Bind Label, Mode=OneWay}" Style="{StaticResource WarningTileBandLabelStyle}"
+                                       Foreground="{x:Bind Ink, Mode=OneWay}"/>
+                        </tp:TemporalPaneNowCastWarningTileGrip>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
                             <Button Style="{StaticResource WarningTileArrowStyle}"
                                     IsEnabled="{x:Bind ViewModel.CanBack, Mode=OneWay}"
                                     Click="OnBackClick"
@@ -160,23 +188,43 @@
                         </StackPanel>
                     </Grid>
                 </Border>
-                <StackPanel Grid.Row="1" Padding="10,6,10,10">
+                <!-- Important: the padding, the count's height and the rule's 1 + 6 + 4 are the tile's FIXED HEIGHTS
+                     (TemporalPaneNowCastWarningTile.HeightFor): change one, change the constants there too. -->
+                <Grid Grid.Row="1" Padding="10,6,10,10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/> <!-- the count -->
+                        <RowDefinition Height="Auto"/> <!-- the rule -->
+                        <RowDefinition Height="*"/>    <!-- the state lines: as many WHOLE ones as fit -->
+                        <RowDefinition Height="Auto"/> <!-- the tag line (off) -->
+                        <RowDefinition Height="Auto"/> <!-- the position line -->
+                    </Grid.RowDefinitions>
                     <TextBlock Text="{x:Bind Count, Mode=OneWay}" Style="{StaticResource WarningTileCountStyle}"
+                               Height="{x:Bind tp:TemporalPaneNowCastWarningTile.CountHeight}"
                                Tapped="OnCountTapped"/>
                     <!-- Important: The TAG LINE is OFF FOR NOW (the user's call, 2026-10-21): x:Load="False" keeps it declared -
                          flip it to True to bring it back. The STATE LINES came back the same day (the user's call). -->
-                    <Border Style="{StaticResource WarningTileRuleStyle}"
+                    <Border Grid.Row="1" Style="{StaticResource WarningTileRuleStyle}"
                             Visibility="{x:Bind NonZero(Count), Mode=OneWay}"/>
-                    <ItemsControl x:Name="WarningTileStateLines"
+                    <!-- WHOLE LINES ONLY (2026-12-11): the lines that don't fit the row's height are left out, never cut. -->
+                    <ItemsControl x:Name="WarningTileStateLines" Grid.Row="2"
                                   ItemsSource="{x:Bind ViewModel.States, Mode=OneWay}"
-                                  ItemTemplate="{StaticResource WarningStateLineTemplate}"/>
-                    <TextBlock x:Name="WarningTileTagLine" x:Load="False"
+                                  ItemTemplate="{StaticResource WarningStateLineTemplate}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <tp:TemporalPaneNowCastWarningTileStateLinesPanel/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                    <TextBlock x:Name="WarningTileTagLine" x:Load="False" Grid.Row="3"
                                Text="{x:Bind Threats, Mode=OneWay}" Style="{StaticResource WarningTileTagStyle}"
                                Visibility="{x:Bind Hidden(ViewModel.IsActive), Mode=OneWay}"/>
-                    <TextBlock Text="{x:Bind ViewModel.PositionText, Mode=OneWay}" Style="{StaticResource WarningTilePositionStyle}"
+                    <TextBlock Grid.Row="4" Text="{x:Bind ViewModel.PositionText, Mode=OneWay}" Style="{StaticResource WarningTilePositionStyle}"
                                Visibility="{x:Bind Shown(ViewModel.IsActive), Mode=OneWay}"/>
-                </StackPanel>
+                </Grid>
             </Grid>
         </Border>
+        <!-- The lifted card's accent outline (WarningTileLifted). Never hit-tested. -->
+        <Border x:Name="WarningTileLiftOutline" Opacity="0" IsHitTestVisible="False" CornerRadius="6" BorderThickness="1"
+                BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"/>
     </Grid>
 </UserControl>

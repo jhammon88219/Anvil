@@ -499,6 +499,15 @@ namespace Anvil.Services
 			set => SetProperty(ref _nowCastWarningCardsHeight, value);
 		}
 
+		private string _nowCastWarningCardsOrder = "";
+		/// <summary>The NowCast warning cards' order, dragged by the user: their x:Names, comma separated, first first.
+		/// Empty = the declared order.</summary>
+		public string NowCastWarningCardsOrder
+		{
+			get => _nowCastWarningCardsOrder;
+			set => SetProperty(ref _nowCastWarningCardsOrder, value ?? "");
+		}
+
 		private bool _nowCastWarningCardsCollapsed;
 		/// <summary>Whether the NowCast warning cards are collapsed to their "Warning Cards" strip.</summary>
 		public bool NowCastWarningCardsCollapsed
