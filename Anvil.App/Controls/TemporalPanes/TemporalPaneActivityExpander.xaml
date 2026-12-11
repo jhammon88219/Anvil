@@ -9,8 +9,9 @@
 
      HIDDEN (ONE line, 2026-10-21; the same height as ForeCast's, idle or busy):
      - Busy: the progress RIDES THE TOP EDGE (EdgeProgress, 2 px).
-     - The line: "Radar, next check <time>" on the left; on the right "Scan due ~<time>", or while busy "New scan" /
-       "<time> scan, painting"; a dot = a feed failed (its tooltip names it).
+     - NowCast's line (2026-12-11, canvas "Activity expander one-line summary"): ONE left-aligned line in ForeCast's
+       shape, BarActivityViewModel.Line: "Radar current, next scan ~<time>" at rest, "New scan, painting" while busy;
+       a dot = a feed failed (its tooltip names it). FULL keeps the title on the left and the detail on the right.
      - ForeCast / PastCast Hidden (no radar line) = the summary line instead: "Outlooks current, last ...".
      FULL ("Less"), idea A, one table:
      - The scan state line and its progress bar, a rule.
@@ -101,8 +102,16 @@
                             <ColumnDefinition Width="Auto"/> <!-- HIDDEN: the failed-feed dot -->
                         </Grid.ColumnDefinitions>
                         <StackPanel Orientation="Horizontal" Spacing="6">
+                            <!-- FULL: the title, with the detail in the next column. -->
                             <TextBlock Text="{x:Bind Activity.Radar.Title, Mode=OneWay}" FontSize="{StaticResource BodyFontSize}"
                                        TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                       Visibility="{x:Bind Shown(Activity.IsFull), Mode=OneWay}"
+                                       Style="{StaticResource TabularNumberTextStyle}"/>
+                            <!-- HIDDEN: ONE line, left-aligned, in ForeCast's shape (2026-12-11, canvas "Activity expander
+                                 one-line summary"): "Radar current · next scan ~9:25:00 AM", "New scan · painting". -->
+                            <TextBlock Text="{x:Bind Activity.Radar.Line, Mode=OneWay}" FontSize="{StaticResource BodyFontSize}"
+                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                       Visibility="{x:Bind Shown(Activity.IsHidden), Mode=OneWay}"
                                        Style="{StaticResource TabularNumberTextStyle}"/>
                             <Border Padding="5,0" CornerRadius="4" VerticalAlignment="Center"
                                     Background="{ThemeResource AccentFillColorDefaultBrush}"
@@ -113,7 +122,7 @@
                             </Border>
                         </StackPanel>
                         <TextBlock Grid.Column="1" Text="{x:Bind Activity.Radar.Detail, Mode=OneWay}" FontSize="{StaticResource BodyFontSize}"
-                                   VerticalAlignment="Center" Style="{StaticResource TabularNumberTextStyle}"
+                                   VerticalAlignment="Center" Visibility="{x:Bind Shown(Activity.IsFull), Mode=OneWay}" Style="{StaticResource TabularNumberTextStyle}"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                         <!-- HIDDEN only: the feed summary line is gone (one line, 2026-10-21), so a feed in trouble shows
                              as this red dot; its tooltip is the summary that names it. -->

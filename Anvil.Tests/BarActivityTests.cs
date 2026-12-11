@@ -65,6 +65,26 @@ namespace Anvil.Tests
 		}
 
 		[Fact]
+		public void The_collapsed_line_is_the_given_one_liner_or_the_title()
+		{
+			// NowCast's collapsed expander shows ONE line (2026-12-11): "New scan · painting", not the title + "9:25 AM scan · painting".
+			var delay = new ManualDelay();
+			var bar = new BarActivityViewModel(delay.Wait);
+
+			bar.Set(BarActivityKind.LiveFrame, "New scan", "9:25:02 AM scan · painting", 0.5, 1, line: "New scan · painting");
+			Assert.Equal("New scan · painting", bar.Line);
+			Assert.Equal("New scan", bar.Title);
+			Assert.Equal("9:25:02 AM scan · painting", bar.Detail);
+
+			bar.Flash(BarActivityKind.LiveFrame, "No new scan", "9:20 AM scan is the newest", BarActivityTone.Housekeeping, fullBar: false);
+			Assert.Equal("No new scan", bar.Line); // no one-liner given: the title alone
+
+			delay.Fire();
+			Assert.False(bar.IsShown);
+			Assert.Equal(bar.IdleLine, bar.Line); // at rest: the idle one-liner
+		}
+
+		[Fact]
 		public void There_is_no_loop_activity_any_more()
 		{
 			// The PastCast loop's bar line went with the gate's escape (2026-10-10) - don't bring it back.

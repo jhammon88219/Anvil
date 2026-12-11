@@ -44,7 +44,7 @@ namespace Anvil.ViewModels
 		private sealed class Entry
 		{
 			public bool Active, Flashing;
-			public string Title = string.Empty, Detail = string.Empty;
+			public string Title = string.Empty, Detail = string.Empty, Line = string.Empty;
 			public double Progress = -1, Secondary = -1; // < 0 = no such bar
 			public BarActivityTone Tone;
 			public int Version;
@@ -76,6 +76,13 @@ namespace Anvil.ViewModels
 		public string Title { get => _title; private set => SetProperty(ref _title, value); }
 		/// <summary>The right-hand count ("84 / 159", "3 of 9 chunks").</summary>
 		public string Detail { get => _detail; private set => SetProperty(ref _detail, value); }
+
+		private string _line = string.Empty;
+		/// <summary>The COLLAPSED expander's ONE line (NowCast, 2026-12-11, canvas "Activity expander one-line summary"), in
+		/// ForeCast's shape - what it is, its state, one time: "Radar current · next scan ~9:25:00 AM", "New scan · painting".
+		/// The expanded state keeps <see cref="Title"/> + <see cref="Detail"/>.</summary>
+		public string Line { get => _line; private set => SetProperty(ref _line, value); }
+
 		public bool HasProgress { get => _hasProgress; private set => SetProperty(ref _hasProgress, value); }
 		/// <summary>0-1, the main bar.</summary>
 		public double Progress { get => _progress; private set => SetProperty(ref _progress, value); }
@@ -113,13 +120,14 @@ namespace Anvil.ViewModels
 
 		// -- The stack ---------------------------------------------------------------------------------
 
-		/// <summary>Show (or update) an activity in progress. A pending flash for the same kind is dropped.</summary>
+		/// <summary>Show (or update) an activity in progress. A pending flash for the same kind is dropped. <paramref name="line"/>
+		/// = the collapsed one-liner (<see cref="Line"/>); null = the title alone.</summary>
 		internal void Set(BarActivityKind kind, string title, string detail, double progress = -1, double secondary = -1,
-			BarActivityTone tone = BarActivityTone.Radar)
+			BarActivityTone tone = BarActivityTone.Radar, string? line = null)
 		{
 			var e = _entries[(int)kind];
 			if (e.Flashing) { e.Flashing = false; e.Version++; }
-			e.Active = true; e.Title = title; e.Detail = detail;
+			e.Active = true; e.Title = title; e.Detail = detail; e.Line = line ?? title;
 			e.Progress = progress; e.Secondary = secondary; e.Tone = tone;
 			Recompute();
 		}
@@ -134,11 +142,11 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>The activity ended: hold a result line for <see cref="FlashMs"/>, then yield.</summary>
-		internal void Flash(BarActivityKind kind, string title, string detail, BarActivityTone tone, bool fullBar)
+		internal void Flash(BarActivityKind kind, string title, string detail, BarActivityTone tone, bool fullBar, string? line = null)
 		{
 			var e = _entries[(int)kind];
 			var version = ++e.Version;
-			e.Active = true; e.Flashing = true; e.Title = title; e.Detail = detail;
+			e.Active = true; e.Flashing = true; e.Title = title; e.Detail = detail; e.Line = line ?? title;
 			e.Progress = fullBar ? 1 : -1; e.Secondary = -1; e.Tone = tone;
 			Recompute();
 			_ = ExpireAsync(e, version);
@@ -172,7 +180,7 @@ namespace Anvil.ViewModels
 			}
 			var e = _entries[top];
 			Kind = (BarActivityKind)top;
-			Title = e.Title; Detail = e.Detail; Tone = e.Tone;
+			Title = e.Title; Detail = e.Detail; Line = e.Line; Tone = e.Tone;
 			LastFrameLine = string.Empty; // the idle line's; an activity's bars take its row
 			HasProgress = e.Progress >= 0; Progress = Math.Clamp(e.Progress, 0, 1);
 			HasSecondary = e.Secondary >= 0; Secondary = Math.Clamp(e.Secondary, 0, 1);
@@ -230,17 +238,20 @@ namespace Anvil.ViewModels
 							BarActivityTone.Failed, fullBar: false);
 						break;
 					case LiveFrameStage.Found:
-						Set(BarActivityKind.LiveFrame, "New scan", $"{scan} · downloaded", 0, 1);
+						Set(BarActivityKind.LiveFrame, "New scan", $"{scan} · downloaded", 0, 1, line: "New scan · downloaded");
 						break;
 					case LiveFrameStage.Decoding:
-						Set(BarActivityKind.LiveFrame, "New scan", $"{scan} · building", RadarViewModel.DecodingStep, 1);
+						Set(BarActivityKind.LiveFrame, "New scan", $"{scan} · building", RadarViewModel.DecodingStep, 1,
+							line: "New scan · building");
 						break;
 					case LiveFrameStage.Painting:
-						Set(BarActivityKind.LiveFrame, "New scan", $"{scan} · painting", RadarViewModel.LitStep, 1);
+						Set(BarActivityKind.LiveFrame, "New scan", $"{scan} · painting", RadarViewModel.LitStep, 1,
+							line: "New scan · painting");
 						break;
 					case LiveFrameStage.Shown:
 						// "Complete" only once DRAWN (the user's rule); built but not drawn (scrubbed back, a hidden window) = "Ready".
-						Flash(BarActivityKind.LiveFrame, $"New frame · {at}", a.Drawn ? "Complete" : "Ready", BarActivityTone.Done, fullBar: true);
+						Flash(BarActivityKind.LiveFrame, $"New frame · {at}", a.Drawn ? "Complete" : "Ready", BarActivityTone.Done, fullBar: true,
+							line: a.Drawn ? "New scan · complete" : "New scan · ready");
 						break;
 					default:
 						if (!IsFlashing(BarActivityKind.LiveFrame)) Clear(BarActivityKind.LiveFrame);
@@ -264,6 +275,7 @@ namespace Anvil.ViewModels
 			HasProgress = false;
 			Title = IdleTitle;
 			Detail = IdleDetail;
+			Line = IdleLine;
 			LastFrameLine = IdleLastFrame;
 			if (_liveRadar is { IsLivePolling: true } r)
 			{
@@ -284,6 +296,10 @@ namespace Anvil.ViewModels
 		public string IdleTitle { get => _idleTitle; private set => SetProperty(ref _idleTitle, value); }
 		/// <summary>"Scan due ~1:47:12 PM" (regime-aware) or "every 30 s" (fixed time).</summary>
 		public string IdleDetail { get => _idleDetail; private set => SetProperty(ref _idleDetail, value); }
+		private string _idleLine = string.Empty;
+		/// <summary>The collapsed one-liner at rest: "Radar current · next scan ~1:47:12 PM" (regime-aware), "Radar current ·
+		/// checks every 30 s" (fixed time); <see cref="NoSiteTitle"/> with no site loaded; empty otherwise.</summary>
+		public string IdleLine { get => _idleLine; private set => SetProperty(ref _idleLine, value); }
 		/// <summary>"Last frame: on screen 3.0 s after due" (regime-aware, after the first timed frame).</summary>
 		public string IdleLastFrame { get => _idleLastFrame; private set => SetProperty(ref _idleLastFrame, value); }
 
@@ -294,15 +310,16 @@ namespace Anvil.ViewModels
 				// A CLOCK TIME, never a countdown (the user's call, 2026-10-19): the line changes only when the poll does.
 				IdleTitle = $"Radar · next check {ClockTime(next)}";
 				IdleDetail = r.IsRegimeAwarePolling ? ScanDue(r.ExpectedNextScanAt) : $"every {r.RefreshIntervalSeconds:0} s";
+				IdleLine = "Radar current · " + (r.IsRegimeAwarePolling ? NextScan(r.ExpectedNextScanAt) : $"checks every {r.RefreshIntervalSeconds:0} s");
 				IdleLastFrame = r.IsRegimeAwarePolling ? _lastFrameText : string.Empty;
 				Status.ScheduledAt(next, r.IsRegimeAwarePolling ? "scan" : FeedStatus.EveryWords(TimeSpan.FromSeconds(r.RefreshIntervalSeconds)));
 			}
 			else
 			{
-				IdleTitle = IdleDetail = IdleLastFrame = string.Empty;
+				IdleTitle = IdleDetail = IdleLine = IdleLastFrame = string.Empty;
 				// No radar loaded in NowCast: the line says what to do instead of standing empty (the user's call, 2026-10-27).
 				if (_liveRadar is { IsPastEventMode: false } lr && lr.SelectedRadarOption?.Site is null)
-					IdleTitle = NoSiteTitle;
+					IdleTitle = IdleLine = NoSiteTitle;
 				Status.ScheduledAt(null, string.Empty);
 			}
 		}
@@ -318,6 +335,12 @@ namespace Anvil.ViewModels
 			at is not { } t ? "No scan prediction yet"
 			: t <= DateTimeOffset.Now ? "Scan due now"
 			: $"Scan due ~{ClockTime(t)}";
+
+		// The one-liner's half of the same prediction (IdleLine): "next scan ~1:47:12 PM", "scan due now".
+		private static string NextScan(DateTimeOffset? at) =>
+			at is not { } t ? "no scan prediction yet"
+			: t <= DateTimeOffset.Now ? "scan due now"
+			: $"next scan ~{ClockTime(t)}";
 
 		// Live-poll times carry SECONDS (the user's call, 2026-10-08): "due ~4:42" read as late from 4:42:00 while the
 		// scan was due 4:42:42, and SAILS / MESO-SAILS scans ~75 s apart can share a minute.
