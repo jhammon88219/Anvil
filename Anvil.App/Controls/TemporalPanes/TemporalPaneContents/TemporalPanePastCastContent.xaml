@@ -164,7 +164,7 @@
         <!-- ===================== STORM CELLS ===================== -->
         <!-- The radar's storm-cell attributes for the LOADED window and site, following the scrubber. Shared
              control (TemporalPanes/DragMoveLayerExpanders/DragMoveLayerExpanderStormCellsBody) with the Now window, like the storm reports below. -->
-        <dragMoveLayerExpanders:DragMoveLayerExpander Header="Storm cells" LayerId="cells"
+        <dragMoveLayerExpanders:DragMoveLayerExpander Header="Storm Cells" LayerId="cells"
                            Hint="{x:Bind ViewModel.PastCast.StormCellsHint, Mode=OneWay}"
                            ShowCheckBox="True"
                            IsChecked="{x:Bind ViewModel.StormCells.AllShown, Mode=OneWay}"
@@ -182,7 +182,7 @@
              temporal panes, and a window owns its own section structure while the control is just
              content. Putting it inside would give this section a heading in a window whose other
              sections might not have one. -->
-        <dragMoveLayerExpanders:DragMoveLayerExpander Header="Storm reports" LayerId="reports"
+        <dragMoveLayerExpanders:DragMoveLayerExpander Header="Storm Reports" LayerId="reports"
                            ShowCheckBox="True"
                            IsChecked="{x:Bind ViewModel.StormReports.AllShown, Mode=OneWay}"
                            CheckBoxClick="OnStormReportsHeaderClick"
@@ -202,7 +202,7 @@
              under the radar loop, and only some offices draw polygons.
              Important: The EF chips are the DAT's own polygon colours, literals mirrored from damage-surveys.js
              EF_COLORS - change both. Data colours, never themed. -->
-        <dragMoveLayerExpanders:DragMoveLayerExpander Header="Damage surveys" LayerId="damage"
+        <dragMoveLayerExpanders:DragMoveLayerExpander Header="Damage Surveys" LayerId="damage"
                            ShowCheckBox="True"
                            IsCheckBoxEnabled="{x:Bind ViewModel.DamageSurveys.IsReady, Mode=OneWay}"
                            IsChecked="{x:Bind ViewModel.DamageSurveys.AllShown, Mode=OneWay}"
@@ -339,7 +339,7 @@
         <!-- ===================== MESOSCALE DISCUSSIONS ===================== -->
         <!-- SPC MDs + WPC MPDs for the LOADED window: drawn as in effect at the displayed frame, all of them
              listed to read. Shared control with the Now window. A click on an MD's area opens THIS section. -->
-        <dragMoveLayerExpanders:DragMoveLayerExpander x:Name="DiscussionsSection" Header="Mesoscale discussions" LayerId="mds"
+        <dragMoveLayerExpanders:DragMoveLayerExpander x:Name="DiscussionsSection" Header="Meso Disc" LayerId="mds"
                            ShowCheckBox="True"
                            IsChecked="{x:Bind ViewModel.Discussions.AllShown, Mode=OneWay}"
                            CheckBoxClick="OnDiscussionsHeaderClick"
@@ -356,7 +356,7 @@
              hiding keeps Day / Product / Cycle, so ticking it back redraws the same outlook from cache.
              Important: The box works whatever the product, None included - it never greys. The opacity greys while
              hidden or None (nothing drawn to fade). -->
-        <dragMoveLayerExpanders:DragMoveLayerExpander Header="SPC outlook" LayerId="outlook"
+        <dragMoveLayerExpanders:DragMoveLayerExpander Header="SPC Outlook" LayerId="outlook"
                            Hint="{x:Bind ViewModel.PastCast.OutlookHint, Mode=OneWay}"
                            ShowCheckBox="True"
                            IsChecked="{x:Bind ViewModel.PastOutlook.IsShown, Mode=OneWay}"

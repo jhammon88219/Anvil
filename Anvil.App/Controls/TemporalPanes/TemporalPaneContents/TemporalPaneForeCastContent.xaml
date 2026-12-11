@@ -126,11 +126,11 @@
         <!-- ===================== GHOSTS: NowCast's layers, in the map's default spots ===================== -->
         <!-- Drag-only (IsGhost); boxes mirror the real show/hides, inert. Collapsed = still in the run, so the
              saved order keeps their places. The XAML order IS the map default (LayerOrder.Default). -->
-        <dragMoveLayerExpanders:DragMoveLayerExpander Header="Storm cells · NowCast" LayerId="cells"
+        <dragMoveLayerExpanders:DragMoveLayerExpander Header="Storm Cells · NowCast" LayerId="cells"
                            IsGhost="True" ShowCheckBox="True"
                            IsChecked="{x:Bind ViewModel.StormCells.AllShown, Mode=OneWay}"
                            Visibility="{x:Bind GhostVisibility(ViewModel.AreNowCastGhostsShown), Mode=OneWay}"/>
-        <dragMoveLayerExpanders:DragMoveLayerExpander Header="Storm reports · NowCast" LayerId="reports"
+        <dragMoveLayerExpanders:DragMoveLayerExpander Header="Storm Reports · NowCast" LayerId="reports"
                            IsGhost="True" ShowCheckBox="True"
                            IsChecked="{x:Bind ViewModel.StormReports.AllShown, Mode=OneWay}"
                            Visibility="{x:Bind GhostVisibility(ViewModel.AreNowCastGhostsShown), Mode=OneWay}"/>
@@ -142,7 +142,7 @@
                            IsGhost="True" ShowCheckBox="True"
                            IsChecked="{x:Bind ViewModel.Watches.AllShown, Mode=OneWay}"
                            Visibility="{x:Bind GhostVisibility(ViewModel.AreNowCastGhostsShown), Mode=OneWay}"/>
-        <dragMoveLayerExpanders:DragMoveLayerExpander Header="Mesoscale discussions · NowCast" LayerId="mds"
+        <dragMoveLayerExpanders:DragMoveLayerExpander Header="Meso Disc · NowCast" LayerId="mds"
                            IsGhost="True" ShowCheckBox="True"
                            IsChecked="{x:Bind ViewModel.Discussions.AllShown, Mode=OneWay}"
                            Visibility="{x:Bind GhostVisibility(ViewModel.AreNowCastGhostsShown), Mode=OneWay}"/>
@@ -151,7 +151,7 @@
         <!-- LayerId -> the grip. The header box is SHOW/HIDE (Outlook.IsShown, persisted) - NOT the mode, which
              is the bottom bar's ForeCast key; hiding keeps Day / Product. Works whatever the product, None
              included (PastCast's rule). Opacity greys while hidden or None: nothing drawn to fade. -->
-        <dragMoveLayerExpanders:DragMoveLayerExpander x:Name="OutlookSection" Header="SPC outlook" LayerId="outlook" IsExpanded="True"
+        <dragMoveLayerExpanders:DragMoveLayerExpander x:Name="OutlookSection" Header="SPC Outlook" LayerId="outlook" IsExpanded="True"
                           
                            ShowCheckBox="True"
                            IsChecked="{x:Bind ViewModel.Outlook.IsShown, Mode=OneWay}"
