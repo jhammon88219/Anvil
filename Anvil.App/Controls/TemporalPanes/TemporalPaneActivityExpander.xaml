@@ -11,7 +11,7 @@
      - Busy: the progress RIDES THE TOP EDGE (EdgeProgress, 2 px).
      - NowCast's line (2026-12-11, canvas "Activity expander one-line summary"): ONE left-aligned line in ForeCast's
        shape, BarActivityViewModel.Line: "Radar current, next scan ~<time>" at rest, "New scan, painting" while busy;
-       a dot = a feed failed (its tooltip names it). FULL keeps the title on the left and the detail on the right.
+       no failed-feed dot (removed 2026-12-11; a failed feed shows red in FULL's table). FULL keeps the title on the left and the detail on the right.
      - ForeCast / PastCast Hidden (no radar line) = the summary line instead: "Outlooks current, last ...".
      FULL ("Less"), idea A, one table:
      - The scan state line and its progress bar, a rule.
@@ -99,7 +99,6 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/> <!-- HIDDEN: the failed-feed dot -->
                         </Grid.ColumnDefinitions>
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <!-- FULL: the title, with the detail in the next column. -->
@@ -123,13 +122,7 @@
                         </StackPanel>
                         <TextBlock Grid.Column="1" Text="{x:Bind Activity.Radar.Detail, Mode=OneWay}" FontSize="{StaticResource BodyFontSize}"
                                    VerticalAlignment="Center" Visibility="{x:Bind Shown(Activity.IsFull), Mode=OneWay}" Style="{StaticResource TabularNumberTextStyle}"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                        <!-- HIDDEN only: the feed summary line is gone (one line, 2026-10-21), so a feed in trouble shows
-                             as this red dot; its tooltip is the summary that names it. -->
-                        <Ellipse Grid.Column="2" Width="8" Height="8" VerticalAlignment="Center" Fill="#FFF85149"
-                                 Visibility="{x:Bind ShownWhen(Activity.IsHidden, Activity.SummaryHasFailure), Mode=OneWay}"
-                                 ToolTipService.ToolTip="{x:Bind Activity.Summary, Mode=OneWay}"/>
-                    </Grid>
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>                    </Grid>
 
                     <!-- The busy bar + its thin download line: FULL only (Hidden's rides the top edge - EdgeProgress);
                          always laid out there, shown only while busy (no idle countdown fill - nothing counts down). -->
@@ -156,7 +149,7 @@
                 </StackPanel>
 
                 <!-- ===== HIDDEN without a radar line (ForeCast, PastCast): the one-line feed summary. NowCast's Hidden
-                     is the radar line ALONE (one line, 2026-10-21) - a failed feed is its red dot. ===== -->
+                     is the radar line ALONE (one line, 2026-10-21). ===== -->
                 <!-- No top margin: it never follows the radar line now, and 11 + 20 + 11 = the radar line's Hidden height. -->
                 <!-- RIGHT-aligned in ForeCast's pane (IsRightPane, 2026-11-20): clear of the time strip's scan line, which
                      ends at that pane's left edge. -->
