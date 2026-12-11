@@ -11,7 +11,8 @@
      - Busy: the progress RIDES THE TOP EDGE (EdgeProgress, 2 px).
      - NowCast's line (2026-12-11, canvas "Activity expander one-line summary"): ONE left-aligned line in ForeCast's
        shape, BarActivityViewModel.Line: "Radar current, next scan ~<time>" at rest, "New scan, painting" while busy;
-       no failed-feed dot (removed 2026-12-11; a failed feed shows red in FULL's table). FULL keeps the title on the left and the detail on the right.
+       no failed-feed dot (removed 2026-12-11; a failed feed shows red in FULL's table). FULL shows the SAME line
+       (2026-12-11), with its bars under it.
      - ForeCast / PastCast Hidden (no radar line) = the summary line instead: "Outlooks current, last ...".
      FULL ("Less"), idea A, one table:
      - The scan state line and its progress bar, a rule.
@@ -95,22 +96,13 @@
                     <StackPanel.OpacityTransition>
                         <ScalarTransition Duration="0:0:0.25"/>
                     </StackPanel.OpacityTransition>
-                    <Grid ColumnSpacing="8" MinHeight="20">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
+                    <Grid MinHeight="20">
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <!-- FULL: the title, with the detail in the next column. -->
-                            <TextBlock Text="{x:Bind Activity.Radar.Title, Mode=OneWay}" FontSize="{StaticResource BodyFontSize}"
-                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                                       Visibility="{x:Bind Shown(Activity.IsFull), Mode=OneWay}"
-                                       Style="{StaticResource TabularNumberTextStyle}"/>
-                            <!-- HIDDEN: ONE line, left-aligned, in ForeCast's shape (2026-12-11, canvas "Activity expander
-                                 one-line summary"): "Radar current · next scan ~9:25:00 AM", "New scan · painting". -->
+                            <!-- BOTH states: ONE line, left-aligned, in ForeCast's shape (2026-12-11, canvas "Activity
+                                 expander one-line summary"; Full matched to Hidden the same day, artboard "Expanded radar
+                                 line matches collapsed"): "Radar current · next scan ~9:25:00 AM", "New scan · painting". -->
                             <TextBlock Text="{x:Bind Activity.Radar.Line, Mode=OneWay}" FontSize="{StaticResource BodyFontSize}"
                                        TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                                       Visibility="{x:Bind Shown(Activity.IsHidden), Mode=OneWay}"
                                        Style="{StaticResource TabularNumberTextStyle}"/>
                             <Border Padding="5,0" CornerRadius="4" VerticalAlignment="Center"
                                     Background="{ThemeResource AccentFillColorDefaultBrush}"
@@ -120,9 +112,7 @@
                                            Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"/>
                             </Border>
                         </StackPanel>
-                        <TextBlock Grid.Column="1" Text="{x:Bind Activity.Radar.Detail, Mode=OneWay}" FontSize="{StaticResource BodyFontSize}"
-                                   VerticalAlignment="Center" Visibility="{x:Bind Shown(Activity.IsFull), Mode=OneWay}" Style="{StaticResource TabularNumberTextStyle}"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>                    </Grid>
+                    </Grid>
 
                     <!-- The busy bar + its thin download line: FULL only (Hidden's rides the top edge - EdgeProgress);
                          always laid out there, shown only while busy (no idle countdown fill - nothing counts down). -->

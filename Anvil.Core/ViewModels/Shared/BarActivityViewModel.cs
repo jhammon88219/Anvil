@@ -80,7 +80,8 @@ namespace Anvil.ViewModels
 		private string _line = string.Empty;
 		/// <summary>The COLLAPSED expander's ONE line (NowCast, 2026-12-11, canvas "Activity expander one-line summary"), in
 		/// ForeCast's shape - what it is, its state, one time: "Radar current · next scan ~9:25:00 AM", "New scan · painting".
-		/// The expanded state keeps <see cref="Title"/> + <see cref="Detail"/>.</summary>
+		/// The expanded state shows the same line (2026-12-11); <see cref="Title"/> + <see cref="Detail"/> are no longer drawn,
+		/// kept as the activity's full words for the tests.</summary>
 		public string Line { get => _line; private set => SetProperty(ref _line, value); }
 
 		public bool HasProgress { get => _hasProgress; private set => SetProperty(ref _hasProgress, value); }
