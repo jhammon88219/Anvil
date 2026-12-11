@@ -489,6 +489,24 @@ namespace Anvil.Services
 			set => SetProperty(ref _showForeCastGhostRows, value);
 		}
 
+		// THE NOWCAST WARNING CARDS (2026-12-11): how far the user dragged the tiles open, and whether they are collapsed to
+		// their strip. Height 0 = the top row only (the default).
+		private double _nowCastWarningCardsHeight;
+		/// <summary>The NowCast warning cards' dragged height in px (0 = the top row only).</summary>
+		public double NowCastWarningCardsHeight
+		{
+			get => _nowCastWarningCardsHeight;
+			set => SetProperty(ref _nowCastWarningCardsHeight, value);
+		}
+
+		private bool _nowCastWarningCardsCollapsed;
+		/// <summary>Whether the NowCast warning cards are collapsed to their "Warning Cards" strip.</summary>
+		public bool NowCastWarningCardsCollapsed
+		{
+			get => _nowCastWarningCardsCollapsed;
+			set => SetProperty(ref _nowCastWarningCardsCollapsed, value);
+		}
+
 		private bool _showNowCastGhostRows;
 		/// <summary>The ForeCast window's "Show NowCast ghost rows" box.</summary>
 		public bool ShowNowCastGhostRows

@@ -1001,6 +1001,20 @@ namespace Anvil.ViewModels
 			}
 		}
 
+		/// <summary>The NowCast warning cards' dragged height (0 = the top row only). Persisted; written on a drag's release.</summary>
+		public double NowCastWarningCardsHeight
+		{
+			get => _settingsService.Settings.NowCastWarningCardsHeight;
+			set => _settingsService.Settings.NowCastWarningCardsHeight = value;
+		}
+
+		/// <summary>Whether the NowCast warning cards are collapsed to their strip. Persisted.</summary>
+		public bool NowCastWarningCardsCollapsed
+		{
+			get => _settingsService.Settings.NowCastWarningCardsCollapsed;
+			set => _settingsService.Settings.NowCastWarningCardsCollapsed = value;
+		}
+
 		/// <summary>Whether NowCast's ForeCast ghost rows show: its box is on AND ForeCast runs.</summary>
 		public bool AreForeCastGhostsShown => ShowForeCastGhostRows && IsForeCast;
 

@@ -48,24 +48,8 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d">
 
-    <!-- The drag edge's RESTING hairline brush, for both pinstripes AND the tab's outline: one colour, so the tab reads
-         as the outer hairline stepping out, not a separate handle (the user's call, 2026-12-11). This control is its only
-         user, so it lives here, not in Styles.xaml. -->
-    <UserControl.Resources>
-        <ResourceDictionary>
-            <ResourceDictionary.ThemeDictionaries>
-                <ResourceDictionary x:Key="Default">
-                    <SolidColorBrush x:Key="TemporalPaneResizeGripLineBrush" Color="#24FFFFFF"/>
-                </ResourceDictionary>
-                <ResourceDictionary x:Key="Light">
-                    <SolidColorBrush x:Key="TemporalPaneResizeGripLineBrush" Color="#24000000"/>
-                </ResourceDictionary>
-                <ResourceDictionary x:Key="HighContrast">
-                    <SolidColorBrush x:Key="TemporalPaneResizeGripLineBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
-                </ResourceDictionary>
-            </ResourceDictionary.ThemeDictionaries>
-        </ResourceDictionary>
-    </UserControl.Resources>
+    <!-- The drag edge's RESTING hairline brush is Styles.xaml TemporalPaneGripLineBrush, shared with the NowCast warning
+         cards' grip. -->
 
     <!-- Dark surface fills the whole pane. -->
     <Grid Background="{ThemeResource OverlayBarSurfaceBrush}">
@@ -213,16 +197,16 @@
                     <RowDefinition Height="*"/>  <!-- outer hairline, bottom half -->
                 </Grid.RowDefinitions>
                 <Rectangle x:Name="TemporalPaneResizeGripInnerLine" Grid.RowSpan="3" Width="1" HorizontalAlignment="Left"
-                           Fill="{ThemeResource TemporalPaneResizeGripLineBrush}"/>
+                           Fill="{ThemeResource TemporalPaneGripLineBrush}"/>
                 <Rectangle x:Name="TemporalPaneResizeGripOuterLineTop" Grid.Row="0" Width="1" Margin="3,0,0,0"
-                           HorizontalAlignment="Left" Fill="{ThemeResource TemporalPaneResizeGripLineBrush}"/>
+                           HorizontalAlignment="Left" Fill="{ThemeResource TemporalPaneGripLineBrush}"/>
                 <Rectangle x:Name="TemporalPaneResizeGripOuterLineBottom" Grid.Row="2" Width="1" Margin="3,0,0,0"
-                           HorizontalAlignment="Left" Fill="{ThemeResource TemporalPaneResizeGripLineBrush}"/>
+                           HorizontalAlignment="Left" Fill="{ThemeResource TemporalPaneGripLineBrush}"/>
                 <!-- No inner side: the tab's open side faces the pane, so the outer hairline runs into it unbroken. -->
                 <Border x:Name="TemporalPaneResizeGripTab" Grid.Row="1" Width="5" Margin="3,0,0,0" HorizontalAlignment="Left"
                         BorderThickness="0,1,1,1" CornerRadius="0,2,2,0"
                         Background="{ThemeResource OverlayBarSurfaceBrush}"
-                        BorderBrush="{ThemeResource TemporalPaneResizeGripLineBrush}"/>
+                        BorderBrush="{ThemeResource TemporalPaneGripLineBrush}"/>
             </Grid>
         </tp:TemporalPaneResizeGrip>
     </Grid>

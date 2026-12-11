@@ -48,13 +48,15 @@ namespace Anvil.Services
 		// convective warning events. Returns a geo+json FeatureCollection with storm-based polygons; each
 		// alert's properties.id is the CAP URN (== WWA's cap_id). Fetched with Accept: application/geo+json.
 		private const string CapUrl =
-			"https://api.weather.gov/alerts/active?event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Special%20Marine%20Warning";
+			"https://api.weather.gov/alerts/active?event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Special%20Marine%20Warning," +
+			"Snow%20Squall%20Warning,Dust%20Storm%20Warning";
 
 		// CROSS-CHECK only (never rendered): the WWA mapservice id set for the same warnings, so the
 		// health log can compare the two independent NWS systems. cap_id, no geometry (lightweight).
 		private const string WwaCrossCheckUrl =
 			"https://mapservices.weather.noaa.gov/eventdriven/rest/services/WWA/watch_warn_adv/MapServer/1/query" +
-			"?where=sig%3D%27W%27%20AND%20%28phenom%3D%27TO%27%20OR%20phenom%3D%27SV%27%20OR%20phenom%3D%27FF%27%20OR%20phenom%3D%27MA%27%29" +
+			"?where=sig%3D%27W%27%20AND%20%28phenom%3D%27TO%27%20OR%20phenom%3D%27SV%27%20OR%20phenom%3D%27FF%27%20OR%20phenom%3D%27MA%27" +
+			"%20OR%20phenom%3D%27SQ%27%20OR%20phenom%3D%27DS%27%29" +
 			"&outFields=cap_id&returnGeometry=false&outSR=4326&f=geojson";
 
 		// A warning may linger this long past its stated expiration before we prune it (clock-skew grace;
@@ -141,9 +143,10 @@ namespace Anvil.Services
 			_health.Write(WarningsHealthLog.Reconcile(
 				DateTimeOffset.Now, _active.Keys, primaryIds, crossIds, _lastClassification));
 
-			var (tornado, severe, flashFlood, marine, threats) = CountByPhenom();
+			var (tornado, severe, flashFlood, marine, snowSquall, dustStorm, threats) = CountByPhenom();
 			var result = new WarningFetchResult(WarningFetchStatus.Updated, _active.Count, tornado, severe,
-				FlashFloodCount: flashFlood, MarineCount: marine, Threats: threats, Targets: TargetsOf(_active.Values.Select(w => w.Feature)));
+				FlashFloodCount: flashFlood, MarineCount: marine, Threats: threats, Targets: TargetsOf(_active.Values.Select(w => w.Feature)),
+				SnowSquallCount: snowSquall, DustStormCount: dustStorm);
 			RadarPerfCounters.EndFeed(feedT, "warnings");
 			return result;
 		}
@@ -186,14 +189,15 @@ namespace Anvil.Services
 			return list;
 		}
 
-		// Tallies the current active set by phenom (TO / SV / FF / MA) and by damage-threat tier for the UI readout.
-		private (int Tornado, int Severe, int FlashFlood, int Marine, WarningThreatCounts Threats) CountByPhenom()
+		// Tallies the current active set by phenom (TO / SV / FF / MA / SQ / DS) and by damage-threat tier for the UI readout.
+		private (int Tornado, int Severe, int FlashFlood, int Marine, int SnowSquall, int DustStorm, WarningThreatCounts Threats) CountByPhenom()
 		{
 			var tagged = _active.Values
 				.Select(w => (Phenom: Str(w.Feature["properties"]?["phenom"]), Tier: TierOf(w.Feature["properties"])))
 				.ToList();
 			return (tagged.Count(a => a.Phenom == "TO"), tagged.Count(a => a.Phenom == "SV"), tagged.Count(a => a.Phenom == "FF"),
-				tagged.Count(a => a.Phenom == "MA"), WarningThreatCounts.From(tagged));
+				tagged.Count(a => a.Phenom == "MA"), tagged.Count(a => a.Phenom == "SQ"), tagged.Count(a => a.Phenom == "DS"),
+				WarningThreatCounts.From(tagged));
 		}
 
 		private static int TierOf(JsonNode? props) =>
@@ -335,14 +339,18 @@ namespace Anvil.Services
 		private static string VtecString(JsonNode? parameters) =>
 			parameters?["VTEC"] is JsonArray arr && arr.Count > 0 ? Str(arr[0]) : Str(parameters?["VTEC"]);
 
-		// Maps a CAP event name to our phenom code (the four we query). Important: FF and MA are EXACT matches: "Flood
+		// Maps a CAP event name to our phenom code (the six we query). Important: FF and MA are EXACT matches: "Flood
 		// Warning" (areal, river) and "Flash Flood Statement" (a follow-up) are different products, and so is
 		// "Marine Weather Statement" (an SMW's follow-up; CAP re-issues the warning itself on a CON/EXT).
+		// SQ and DS (2026-12-11) are storm-based polygons too, but only the NowCast tiles use them so far: the map and the
+		// Warnings list draw TO / SV / FF / MA only (WarningsViewModel.IsListedPhenom).
 		private static string? PhenomForEvent(string evt) =>
 			evt.StartsWith("Tornado", StringComparison.OrdinalIgnoreCase) ? "TO" :
 			evt.StartsWith("Severe Thunderstorm", StringComparison.OrdinalIgnoreCase) ? "SV" :
 			evt.Equals("Flash Flood Warning", StringComparison.OrdinalIgnoreCase) ? "FF" :
 			evt.Equals("Special Marine Warning", StringComparison.OrdinalIgnoreCase) ? "MA" :
+			evt.Equals("Snow Squall Warning", StringComparison.OrdinalIgnoreCase) ? "SQ" :
+			evt.Equals("Dust Storm Warning", StringComparison.OrdinalIgnoreCase) ? "DS" :
 			null;
 
 		// The Impact-Based Warning damage-threat tag CAP carries in `parameters` (each value an array of one

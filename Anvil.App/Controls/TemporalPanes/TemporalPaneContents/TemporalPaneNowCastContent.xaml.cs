@@ -4,6 +4,7 @@ using System.Linq;
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Anvil.Controls.Primitives;
 using Anvil.ViewModels;
@@ -44,7 +45,115 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 				_orderApplied = true;
 				DragMoveLayerExpanderHost.ApplyLayerOrder(ViewModel.LayerOrderFor(TemporalMode.Now));
 				DragMoveLayerExpanderHost.PersistExpansion("now", ViewModel.IsSectionExpanded, ViewModel.SetSectionExpanded);
+				// The warning cards come back as they were left.
+				TemporalPaneNowCastWarningTilePanel.OpenHeight = ViewModel.NowCastWarningCardsHeight;
+				SetCardsCollapsed(ViewModel.NowCastWarningCardsCollapsed);
 			};
+			Unloaded += (_, _) => EndCardsDrag(collapse: false);
+		}
+
+		// -- THE WARNING CARDS' GRIP (the rules are TemporalPaneNowCastWarningTilePanel's; the looks are the XAML's states) --
+		// Down opens the rows under the top one, live; up past half the top row dims the tiles, and the release collapses
+		// them to the strip (the pane's own release-to-minimize). From the strip, a small drag down opens them again.
+		// The height is saved on the release, never per move.
+
+		private const double CardsOpenSlop = 8;
+		private bool _cardsHeld;
+		private bool _cardsCollapsed;
+		private bool _dropCollapse;
+		private double _cardsPressY;
+		private double _cardsHeightAtPress;
+
+		private void SetCardsCollapsed(bool collapsed)
+		{
+			_cardsCollapsed = collapsed;
+			VisualStateManager.GoToState(this, collapsed ? "WarningCardsCollapsed" : "WarningCardsOpen", false);
+		}
+
+		private void OnWarningCardsStripClick(object sender, RoutedEventArgs e)
+		{
+			SetCardsCollapsed(false);
+			ViewModel.NowCastWarningCardsCollapsed = false;
+		}
+
+		private void OnWarningCardsGripEntered(object sender, PointerRoutedEventArgs e)
+		{
+			if (!_cardsHeld) { VisualStateManager.GoToState(this, "WarningCardsGripHover", false); }
+		}
+
+		private void OnWarningCardsGripExited(object sender, PointerRoutedEventArgs e)
+		{
+			if (!_cardsHeld) { VisualStateManager.GoToState(this, "WarningCardsGripIdle", false); }
+		}
+
+		private void OnWarningCardsGripPressed(object sender, PointerRoutedEventArgs e)
+		{
+			if (ViewModel is null || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) { return; }
+			// The grip holds the pointer for the whole drag, so its up-down cursor applies everywhere (TemporalPane's rule).
+			if (sender is not UIElement grip || !grip.CapturePointer(e.Pointer)) { return; }
+			_cardsHeld = true;
+			_dropCollapse = false;
+			_cardsPressY = e.GetCurrentPoint(this).Position.Y;
+			var panel = TemporalPaneNowCastWarningTilePanel;
+			_cardsHeightAtPress = _cardsCollapsed ? 0 : Math.Max(panel.FullRowHeight, panel.OpenHeight);
+			// A tooltip opening resets the cursor to the arrow (docs/bugs.md U15), so one already up closes now.
+			TemporalPaneNowCastWarningCardsGripToolTip.IsOpen = false;
+			ToolTipService.SetToolTip(TemporalPaneNowCastWarningCardsGrip, null);
+			VisualStateManager.GoToState(this, "WarningCardsGripDragging", false);
+			e.Handled = true;
+		}
+
+		private void OnWarningCardsGripMoved(object sender, PointerRoutedEventArgs e)
+		{
+			if (!_cardsHeld) { return; }
+			var panel = TemporalPaneNowCastWarningTilePanel;
+			var dy = e.GetCurrentPoint(this).Position.Y - _cardsPressY;
+			if (_cardsCollapsed)
+			{
+				if (dy <= CardsOpenSlop) { return; }
+				// Out of the strip: the top row opens here, and the drag carries on from its full height.
+				SetCardsCollapsed(false);
+				panel.OpenHeight = 0;
+				_cardsHeightAtPress = panel.FullRowHeight - dy;
+			}
+			var wanted = _cardsHeightAtPress + dy;
+			_dropCollapse = wanted < panel.FullRowHeight / 2;
+			panel.OpenHeight = Math.Clamp(wanted, 0, Math.Max(panel.MaxOpenHeight, panel.FullRowHeight));
+			VisualStateManager.GoToState(this, _dropCollapse ? "WarningCardsGripReleaseToCollapse" : "WarningCardsGripDragging", false);
+			e.Handled = true;
+		}
+
+		private void OnWarningCardsGripReleased(object sender, PointerRoutedEventArgs e)
+		{
+			if (!_cardsHeld) { return; }
+			var collapse = _dropCollapse;
+			EndCardsDrag(collapse);
+			(sender as UIElement)?.ReleasePointerCapture(e.Pointer);
+			e.Handled = true;
+		}
+
+		// Capture taken away mid-drag (Alt+Tab, a lost pointer): keep the height reached, collapse nothing.
+		private void OnWarningCardsGripCaptureLost(object sender, PointerRoutedEventArgs e) => EndCardsDrag(collapse: false);
+
+		// Every way a drag ends comes through here; the flag is cleared FIRST so a capture-lost raised by the release that
+		// follows finds no drag.
+		private void EndCardsDrag(bool collapse)
+		{
+			if (!_cardsHeld) { return; }
+			_cardsHeld = false;
+			_dropCollapse = false;
+			var panel = TemporalPaneNowCastWarningTilePanel;
+			if (collapse)
+			{
+				// Reopens at the height it had before this drag, not at the stub it was pushed up to.
+				panel.OpenHeight = Math.Max(0, _cardsHeightAtPress);
+				SetCardsCollapsed(true);
+			}
+			VisualStateManager.GoToState(this, "WarningCardsGripIdle", false);
+			ToolTipService.SetToolTip(TemporalPaneNowCastWarningCardsGrip, TemporalPaneNowCastWarningCardsGripToolTip);
+			if (ViewModel is null) { return; }
+			ViewModel.NowCastWarningCardsHeight = panel.OpenHeight;
+			ViewModel.NowCastWarningCardsCollapsed = _cardsCollapsed;
 		}
 
 		private void OnLayersReordered(object? sender, System.EventArgs e) =>

@@ -73,6 +73,9 @@ namespace Anvil.ViewModels
 				TropicalProducts.All.Select(p => new TropicalKindRow(p, OnKindToggled)).ToList());
 			Warnings = Kinds.Where(k => k.Product.IsWarning).ToList();
 			Watches = Kinds.Where(k => !k.Product.IsWarning).ToList();
+			ExtremeWindWarning = Kinds.Single(k => k.Product.Id == "EW.W");
+			HurricaneWarning = Kinds.Single(k => k.Product.Id == "HU.W");
+			TropicalStormWarning = Kinds.Single(k => k.Product.Id == "TR.W");
 			_radar.PropertyChanged += OnRadarChanged;
 		}
 
@@ -85,6 +88,22 @@ namespace Anvil.ViewModels
 
 		/// <summary>The section's WATCHES rows.</summary>
 		public IReadOnlyList<TropicalKindRow> Watches { get; }
+
+		// -- The NowCast warning tiles' tropical three (2026-12-11) --
+		// Important: these are ZONE products, so a tile counts ZONES in effect (one landfall can be 25+), not warnings, and it
+		// has no state lines or arrows yet: TropicalZone carries no state or shape. NoSteps is the empty stepper they bind.
+
+		/// <summary>The Extreme Wind tile's count source.</summary>
+		public TropicalKindRow ExtremeWindWarning { get; }
+
+		/// <summary>The Hurricane tile's count source.</summary>
+		public TropicalKindRow HurricaneWarning { get; }
+
+		/// <summary>The Tropical Storm tile's count source.</summary>
+		public TropicalKindRow TropicalStormWarning { get; }
+
+		/// <summary>A stepper with nothing to step: the tropical tiles' arrows stay off and they list no states.</summary>
+		public WarningStepper NoSteps { get; } = new("", _ => Task.CompletedTask);
 
 		public bool AnyShown => Kinds.Any(k => k.IsShown);
 

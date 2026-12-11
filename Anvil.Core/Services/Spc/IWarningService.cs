@@ -37,7 +37,7 @@ namespace Anvil.Services
 	/// the UI readout), and a message. Per-type counts are meaningful only on <see cref="WarningFetchStatus.Updated"/>.</summary>
 	public sealed record WarningFetchResult(WarningFetchStatus Status, int ActiveCount = 0, int TornadoCount = 0, int SevereCount = 0, string? Message = null,
 		int FlashFloodCount = 0, WarningThreatCounts? Threats = null, System.Collections.Generic.IReadOnlyList<Models.WarningTarget>? Targets = null,
-		int MarineCount = 0);
+		int MarineCount = 0, int SnowSquallCount = 0, int DustStormCount = 0);
 
 	/// <summary>How many active warnings carry each ELEVATED damage-threat tag (the IBW tags CAP reports -
 	/// see <c>WarningService.ThreatTier</c>). Base-tagged warnings aren't counted here.</summary>

@@ -106,6 +106,10 @@
                  the DEFAULT column, and the column's values in a pale amber - "the defaults" at a glance. -->
             <SolidColorBrush x:Key="SettingsDefaultWellBrush" Color="#FF1A160E"/>
             <SolidColorBrush x:Key="SettingsDefaultValueForegroundBrush" Color="#FFD9C8A4"/>
+            <!-- A temporal pane's GRIPS at rest: the pane's map-side edge (TemporalPane) and the NowCast warning cards' edge
+                 (TemporalPaneNowCastContent). Both pinstripes AND the tab's outline take it, so the tab reads as the outer
+                 hairline stepping out (the user's call, 2026-12-11). Hover and drag swap in the accent. -->
+            <SolidColorBrush x:Key="TemporalPaneGripLineBrush" Color="#24FFFFFF"/>
 
         </ResourceDictionary>
         <ResourceDictionary x:Key="Light">
@@ -145,6 +149,7 @@
             <SolidColorBrush x:Key="SettingsRowSelectedBrush" Color="#16000000"/>
             <SolidColorBrush x:Key="SettingsDefaultWellBrush" Color="#FFFBF3E2"/>
             <SolidColorBrush x:Key="SettingsDefaultValueForegroundBrush" Color="#FF6B4E1A"/>
+            <SolidColorBrush x:Key="TemporalPaneGripLineBrush" Color="#24000000"/>
         </ResourceDictionary>
         <ResourceDictionary x:Key="HighContrast">
             <SolidColorBrush x:Key="OverlayBarSurfaceBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
@@ -181,6 +186,7 @@
             <SolidColorBrush x:Key="SettingsRowSelectedBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
             <SolidColorBrush x:Key="SettingsDefaultWellBrush" Color="Transparent"/>
             <SolidColorBrush x:Key="SettingsDefaultValueForegroundBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
+            <SolidColorBrush x:Key="TemporalPaneGripLineBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 

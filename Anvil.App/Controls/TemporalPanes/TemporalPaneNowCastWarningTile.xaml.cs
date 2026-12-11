@@ -95,7 +95,16 @@ namespace Anvil.Controls.TemporalPanes
 		// The rule above the state lines: only when there are warnings (a zero tile keeps its old shape).
 		public Visibility NonZero(int count) => count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-		public string TileTip(string hazard) =>
+		/// <summary>The tile's own tooltip, when its count is not "warnings in effect" (the tropical tiles count zones).</summary>
+		public string CountTip
+		{
+			get => (string)GetValue(CountTipProperty);
+			set => SetValue(CountTipProperty, value);
+		}
+		public static readonly DependencyProperty CountTipProperty =
+			DependencyProperty.Register(nameof(CountTip), typeof(string), typeof(TemporalPaneNowCastWarningTile), new PropertyMetadata(""));
+
+		public string TileTip(string hazard, string countTip) => countTip.Length > 0 ? countTip :
 			$"{Capitalized(hazard)} warnings in effect nationwide — all of them, whatever the Warnings rows below show";
 		public string BackTip(string hazard) => $"Back to the last {hazard} warning you visited";
 		public string ForwardTip(string hazard) => $"Fly to the next {hazard} warning (worst first)";

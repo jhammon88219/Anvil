@@ -46,14 +46,15 @@ namespace Anvil.ViewModels
 			TornadoStepper = new WarningStepper("TO", FlyToAsync);
 			SevereStepper = new WarningStepper("SV", FlyToAsync);
 			FlashFloodStepper = new WarningStepper("FF", FlyToAsync);
+			MarineStepper = new WarningStepper("MA", FlyToAsync);
+			SnowSquallStepper = new WarningStepper("SQ", FlyToAsync);
+			DustStormStepper = new WarningStepper("DS", FlyToAsync);
 			// NowCast turning OFF forgets every tile's place and history (its window closes with it).
 			PropertyChanged += (_, e) =>
 			{
 				if (e.PropertyName == nameof(IsModeActive) && !IsModeActive)
 				{
-					TornadoStepper.Reset();
-					SevereStepper.Reset();
-					FlashFloodStepper.Reset();
+					foreach (var s in Steppers) { s.Reset(); }
 				}
 				else if (e.PropertyName == nameof(IsModeActive))
 				{
@@ -74,6 +75,33 @@ namespace Anvil.ViewModels
 
 		/// <summary>The Flash flood tile's arrows.</summary>
 		public WarningStepper FlashFloodStepper { get; }
+
+		/// <summary>The Marine tile's arrows (Special Marine Warnings).</summary>
+		public WarningStepper MarineStepper { get; }
+
+		/// <summary>The Squall tile's arrows (Snow Squall Warnings).</summary>
+		public WarningStepper SnowSquallStepper { get; }
+
+		/// <summary>The Dust tile's arrows (Dust Storm Warnings).</summary>
+		public WarningStepper DustStormStepper { get; }
+
+		private IEnumerable<WarningStepper> Steppers =>
+			new[] { TornadoStepper, SevereStepper, FlashFloodStepper, MarineStepper, SnowSquallStepper, DustStormStepper };
+
+		// -- The two tile-only types (2026-12-11): fetched and counted for the NowCast tiles, not drawn or listed yet --
+
+		private int _snowSquallCount;
+		private int _dustStormCount;
+
+		/// <summary>Snow Squall Warnings in effect nationwide (the Squall tile).</summary>
+		public int SnowSquallCount { get => _snowSquallCount; private set => SetProperty(ref _snowSquallCount, value); }
+
+		/// <summary>Dust Storm Warnings in effect nationwide (the Dust tile).</summary>
+		public int DustStormCount { get => _dustStormCount; private set => SetProperty(ref _dustStormCount, value); }
+
+		/// <summary>The types the map and the Warnings list show. SQ and DS reach only the tiles, so the list never holds a
+		/// row the map can't draw. Internal for tests.</summary>
+		internal static bool IsListedPhenom(string phenom) => phenom is "TO" or "SV" or "FF" or "MA";
 
 		// Important: Flies even when that type's row is UNTICKED (or the layer is hidden): the page flashes the polygons
 		// from the geometry handed here, not from the warning layer - so you never land on an empty map.
@@ -259,12 +287,12 @@ namespace Anvil.ViewModels
 							OnPropertyChanged(nameof(SevereThreats));
 							OnPropertyChanged(nameof(FlashFloodThreats));
 						ApplyRefreshed(result.ActiveCount, result.TornadoCount, result.SevereCount, result.FlashFloodCount, result.MarineCount);
+						SnowSquallCount = result.SnowSquallCount;
+						DustStormCount = result.DustStormCount;
 						RaiseHeaderSquare();
 						var targets = result.Targets ?? Array.Empty<Models.WarningTarget>();
-						TornadoStepper.Update(targets);
-						SevereStepper.Update(targets);
-						FlashFloodStepper.Update(targets);
-						_day.SetActive(targets, DateTimeOffset.UtcNow);
+						foreach (var s in Steppers) { s.Update(targets); }
+						_day.SetActive(targets.Where(t => IsListedPhenom(t.Phenom)).ToList(), DateTimeOffset.UtcNow);
 						RebuildAlertList();
 						RepushSource();
 					});

@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TemporalPaneNowCastWarningTile - ONE warning tile under the NowCast header. ONE control, three uses
-     (x:Name = type name + hazard: ...WarningTileTornado / ...Severe / ...FlashFlood); only the CONTENTS differ: the
-     label, the two band colours, and which WarningStepper / count / threat line it shows.
+<!-- TemporalPaneNowCastWarningTile - ONE warning tile under the NowCast header. ONE control, nine uses
+     (x:Name = type name + hazard: ...WarningTileTornado / ...Severe / ...FlashFlood / ...ExtremeWind and so on); only the
+     CONTENTS differ: the label, the two band colours, and which WarningStepper / count / threat line it shows.
+     Its HEIGHT is its row's (TemporalPaneNowCastWarningTilePanel): a short row clips the state lines.
 
      Top to bottom:
      - THE BAND (variant B, 2026-10-07): BandFill = a DEEP shade of the warning colour; the Label + back/forward arrows
@@ -129,7 +130,7 @@
 
     <Grid Opacity="{x:Bind TileOpacity(Count), Mode=OneWay}">
         <Border Style="{StaticResource WarningTileStyle}"
-                ToolTipService.ToolTip="{x:Bind TileTip(Hazard), Mode=OneWay}">
+                ToolTipService.ToolTip="{x:Bind TileTip(Hazard, CountTip), Mode=OneWay}">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/> <!-- the band: label, < > -->
