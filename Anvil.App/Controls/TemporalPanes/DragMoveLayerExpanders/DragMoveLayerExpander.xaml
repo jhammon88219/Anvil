@@ -8,10 +8,11 @@
      - grip: drag to re-order; ALWAYS there (LayerId is required).
      - chevron: expand / collapse (hidden when there is no Body; the column stays).
      - ShowCheckBox: the layer's show/hide or select-all (IsChecked ONE-WAY, CheckBoxClick to the VM).
-     - title: FIXED 118 px when a slider follows, so sliders line up down the window.
-     - ShowOpacity: the layer's opacity, IN THE HEADER, live while closed. AT LEAST 148 px (2026-12-08: 25% shorter, to
-       narrow the panes) and it STRETCHES to the header's right end as the pane widens (2026-12-11); no readout column,
-       the percent shows in the slider's bubble while dragging.
+     - title: AT LEAST 118 px, and it takes all the spare width as the pane widens (2026-12-11), so the gap between the
+       name and the slider grows while the slider keeps its size.
+     - ShowOpacity: the layer's opacity, IN THE HEADER, live while closed. FIXED 148 px (2026-12-08: 25% shorter, to
+       narrow the panes), pinned to the header's right end, so sliders line up down the window at any width; no readout
+       column, the percent shows in the slider's bubble while dragging.
      The body sits below on the window's ground.
 
      Important: NO SUBTITLE (removed 2026-10-21): it made that row's slider shorter. Every slider is the same length; a
@@ -97,9 +98,9 @@
                     <ColumnDefinition Width="18"/> <!-- grip -->
                     <ColumnDefinition Width="24"/> <!-- chevron -->
                     <ColumnDefinition Width="{x:Bind BoxWidth(ShowCheckBox), Mode=OneWay}"/>
-                    <ColumnDefinition Width="{x:Bind TitleWidth(ShowOpacity), Mode=OneWay}"/>
-                    <ColumnDefinition Width="{x:Bind SliderWidth(ShowOpacity), Mode=OneWay}"
-                                      MinWidth="{x:Bind SliderMinWidth(ShowOpacity), Mode=OneWay}"/> <!-- slider: fills the rest -->
+                    <ColumnDefinition Width="{x:Bind TitleWidth(ShowOpacity), Mode=OneWay}"
+                                      MinWidth="{x:Bind TitleMinWidth(ShowOpacity), Mode=OneWay}"/> <!-- title: takes the spare width -->
+                    <ColumnDefinition Width="{x:Bind SliderWidth(ShowOpacity), Mode=OneWay}"/> <!-- slider: fixed 148 -->
 
                 </Grid.ColumnDefinitions>
 
