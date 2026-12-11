@@ -48,22 +48,20 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d">
 
-    <!-- The drag edge's RESTING hairline brushes (this control is their only user, so they live here, not in Styles.xaml).
-         Line = the two pinstripes; Tab = the tab's outline, a step brighter so the grab point can be found. -->
+    <!-- The drag edge's RESTING hairline brush, for both pinstripes AND the tab's outline: one colour, so the tab reads
+         as the outer hairline stepping out, not a separate handle (the user's call, 2026-12-11). This control is its only
+         user, so it lives here, not in Styles.xaml. -->
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Default">
                     <SolidColorBrush x:Key="TemporalPaneResizeGripLineBrush" Color="#24FFFFFF"/>
-                    <SolidColorBrush x:Key="TemporalPaneResizeGripTabBrush" Color="#66FFFFFF"/>
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Light">
                     <SolidColorBrush x:Key="TemporalPaneResizeGripLineBrush" Color="#24000000"/>
-                    <SolidColorBrush x:Key="TemporalPaneResizeGripTabBrush" Color="#66000000"/>
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="HighContrast">
                     <SolidColorBrush x:Key="TemporalPaneResizeGripLineBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
-                    <SolidColorBrush x:Key="TemporalPaneResizeGripTabBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
         </ResourceDictionary>
@@ -204,7 +202,8 @@
             </ToolTipService.ToolTip>
             <!-- THE DOUBLE PINSTRIPE (2026-12-11, canvas "Pane edge: double pinstripe grip", option F): two 1 px hairlines
                  2 px apart, both on the PANE side of the edge (x 0 and 3 of the 8 px grip; the pane's edge is at x 4), full
-                 height. Halfway down the OUTER hairline steps 3 px out over the map for 44 px: the tab, filled with the
+                 height. Halfway down the OUTER hairline steps 4 px out over the map for 44 px (to the grip's outer edge, so
+                 the hit area is unchanged): the tab, filled with the
                  pane's own surface so it reads as the pane reaching out. Drawn for a LEFT pane; FlowDirection mirrors the
                  whole drawing for ForeCast, whose edge is on its left. Dim at rest, accent when live (states above). -->
             <Grid x:Name="TemporalPaneResizeGripDrawing" FlowDirection="{x:Bind GripFlowDirection(IsFore)}">
@@ -220,10 +219,10 @@
                 <Rectangle x:Name="TemporalPaneResizeGripOuterLineBottom" Grid.Row="2" Width="1" Margin="3,0,0,0"
                            HorizontalAlignment="Left" Fill="{ThemeResource TemporalPaneResizeGripLineBrush}"/>
                 <!-- No inner side: the tab's open side faces the pane, so the outer hairline runs into it unbroken. -->
-                <Border x:Name="TemporalPaneResizeGripTab" Grid.Row="1" Width="4" Margin="3,0,0,0" HorizontalAlignment="Left"
+                <Border x:Name="TemporalPaneResizeGripTab" Grid.Row="1" Width="5" Margin="3,0,0,0" HorizontalAlignment="Left"
                         BorderThickness="0,1,1,1" CornerRadius="0,2,2,0"
                         Background="{ThemeResource OverlayBarSurfaceBrush}"
-                        BorderBrush="{ThemeResource TemporalPaneResizeGripTabBrush}"/>
+                        BorderBrush="{ThemeResource TemporalPaneResizeGripLineBrush}"/>
             </Grid>
         </tp:TemporalPaneResizeGrip>
     </Grid>

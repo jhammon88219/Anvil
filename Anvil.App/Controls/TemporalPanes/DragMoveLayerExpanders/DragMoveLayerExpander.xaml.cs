@@ -185,15 +185,18 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 
 		// -- x:Bind functions (layout) ----------------------------------------------------------------
 
-		// SliderColumn: FIXED (2026-12-08), 25% shorter than the 198 px it filled at the old 480 px pane width, and no
-		// longer stretching. Important: Styles.xaml TemporalPaneWidth is sized from these columns; widen one and the
-		// pane must widen too.
+		// SliderColumn: the slider's SHORTEST length (148 px, set 2026-12-08). Since 2026-12-11 the slider STRETCHES to fill
+		// the header as the user widens the pane; the title stays a fixed 118 so every slider still starts at the same x
+		// and they all grow together. Important: Styles.xaml TemporalPaneWidth is sized from these columns at their
+		// minimums; widen one and the pane's minimum must widen too.
 		private const double BoxColumn = 28, TitleColumn = 118, SliderColumn = 148;
 
 		public GridLength BoxWidth(bool showBox) => new(showBox ? BoxColumn : 0);
 		public GridLength TitleWidth(bool showOpacity) =>
 			showOpacity ? new GridLength(TitleColumn) : new GridLength(1, GridUnitType.Star);
-		public GridLength SliderWidth(bool showOpacity) => new(showOpacity ? SliderColumn : 0);
+		public GridLength SliderWidth(bool showOpacity) =>
+			showOpacity ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+		public double SliderMinWidth(bool showOpacity) => showOpacity ? SliderColumn : 0;
 
 		// Round only the header's top corners while the body shows beneath it.
 		public CornerRadius HeaderCorners(bool expanded, object? body) =>
