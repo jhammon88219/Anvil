@@ -1152,9 +1152,11 @@
         </Setter>
     </Style>
 
-    <!-- The FIXED block at the top of the PastCast (Timeframe) and NowCast (clock + warning tiles) windows -
-         one MinHeight so the two read as the same band. PastCast's pickers set its natural height; this is
-         tuned to it. If the two differ on screen, change THIS value (NowCast's tiles absorb the slack). -->
+    <!-- The FIXED block at the top of the PastCast window (Timeframe). It was shared with NowCast's header so the two
+         read as the same band; since 2026-12-11 NowCast's warning cards are sized by their own grip and NowCast takes
+         no MinHeight (its gap under the cards must stay constant, the user's call). PastCast's pickers set its natural
+         height; this is tuned to it. -->
+
     <x:Double x:Key="TemporalHeaderMinHeight">264</x:Double>
 
     <!-- A temporal pane's width (TemporalPanes/TemporalPane, in MainWindow's map band). The map-tools rail docks to a left
