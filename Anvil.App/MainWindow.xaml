@@ -762,5 +762,26 @@
                        Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
         </Border>
         <!-- /FULL-SCREEN (bolt-on) -->
+
+        <!-- THEME TUNER PICK LAYER (Debug only; MainWindow.ThemeTuner.cs). Shown only while the tuner's Pick is on: it
+             covers the whole window and catches every click, so a click picks a brush instead of reaching Anvil, and
+             the outline follows the element a click would pick. Declared LAST so it sits over everything, the top bar
+             included. The outline and the hint are hard-coded colours on purpose: the layer is the tuner's, left out
+             of its scans, so it must not recolour along with what is being tuned. -->
+        <Grid x:Name="ThemeTunerPickLayer"
+              Visibility="Collapsed"
+              Background="Transparent"
+              PointerPressed="OnThemeTunerPickLayerPressed"
+              PointerMoved="OnThemeTunerPickLayerMoved"
+              PointerExited="OnThemeTunerPickLayerExited">
+            <Canvas IsHitTestVisible="False">
+                <Border x:Name="ThemeTunerPickOutline" Visibility="Collapsed" BorderThickness="2" BorderBrush="#FFFF00FF"/>
+            </Canvas>
+            <Border HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,24" Padding="14,8" CornerRadius="8"
+                    IsHitTestVisible="False" Background="#E6202020" BorderBrush="#FFFF00FF" BorderThickness="1">
+                <TextBlock Text="Picking: click anything to edit its colour. Press Stop picking in the tuner to finish."
+                           FontSize="{StaticResource CaptionFontSize}" Foreground="#FFFFFFFF"/>
+            </Border>
+        </Grid>
     </Grid>
 </Window>

@@ -80,6 +80,7 @@ namespace Anvil.Diagnostics
 
 		private List<ThemeTunerBrush> _picked = new();
 		private string _pickedTitle = PickedGroupTitle;
+		private string _pickedNote = "";
 		private readonly List<FrameworkElement> _pickRoots = new();
 		private readonly PointerEventHandler _pickHandler;
 
@@ -178,7 +179,7 @@ namespace Anvil.Diagnostics
 
 		private bool _isPicking;
 
-		/// <summary>Waiting for a click in Anvil to list what is under it.</summary>
+		/// <summary>Pick is on: every click in Anvil selects the brush under it, until Pick is pressed again.</summary>
 		public bool IsPicking
 		{
 			get => _isPicking;
@@ -376,6 +377,8 @@ namespace Anvil.Diagnostics
 
 		private void WalkTree(DependencyObject node, string owner, Dictionary<SolidColorBrush, (int, List<string>)> usage, bool countUsage)
 		{
+			if (PickLayer is not null && ReferenceEquals(node, PickLayer)) return; // the pick layer is the tuner's, not Anvil's
+
 			if (node is UserControl control)
 			{
 				owner = control.GetType().Name;
@@ -525,7 +528,7 @@ namespace Anvil.Diagnostics
 
 			if (_picked.Count > 0)
 			{
-				AddGroup(_pickedTitle, "The brushes of what you clicked, top-most first.", _picked.Where(Keep).ToList(), forceOpen: true);
+				AddGroup(_pickedTitle, _pickedNote, _picked.Where(Keep).ToList(), forceOpen: true);
 			}
 
 			// Used by Anvil: Anvil's own always; WinUI's only when on screen. Everything: all of both.
@@ -676,18 +679,31 @@ namespace Anvil.Diagnostics
 
 		// ===== Pick ======================================================================================
 
-		/// <summary>Arms Pick: the next click in Anvil (main window or any panel) lists the brushes under it. The click
-		/// itself still reaches what you clicked (WinUI has no way to swallow it first).</summary>
+		// PICK (exact, sticky; 2026-12-11). While on, every click in Anvil selects THE brush painting the pixel under it
+		// (see Probe for the rule) and lists everything else under the click below it. It stays on until Pick is pressed
+		// again or the tuner closes.
+		// - Main window: MainWindow shows a click-catching layer (PickLayer) that hands clicks and moves to PickAt and
+		//   HoverBounds, so the click never reaches Anvil (no menu opens) and an outline follows the pointer. While it is
+		//   up, MainWindow also drops the caption band, so the empty menu bar picks instead of dragging the window.
+		// - Panel windows: a handler on each root (handledEventsToo). The click still goes through there, and no outline.
+
+		/// <summary>The main window's click-catching layer while picking (set by MainWindow). Left out of scans and hit
+		/// tests, so it never shows up as what was clicked.</summary>
+		public UIElement? PickLayer { get; set; }
+
+		/// <summary>Turns Pick on: it stays on until <see cref="StopPick"/>.</summary>
 		public void StartPick()
 		{
 			StopPick();
+			var main = _mainRoot();
 			foreach (var root in Roots())
 			{
-				if (root is Controls.Windows.ThemeTunerWindow) continue;
+				// The tuner's own window is never picked from; the main window picks through PickLayer instead.
+				if (root is Controls.Windows.ThemeTunerWindow || (PickLayer is not null && ReferenceEquals(root, main))) continue;
 				root.AddHandler(UIElement.PointerPressedEvent, _pickHandler, handledEventsToo: true);
 				_pickRoots.Add(root);
 			}
-			IsPicking = _pickRoots.Count > 0;
+			IsPicking = true;
 		}
 
 		public void StopPick()
@@ -705,29 +721,121 @@ namespace Anvil.Diagnostics
 
 		private void OnPickPressed(object sender, PointerRoutedEventArgs e)
 		{
-			if (sender is not FrameworkElement root) return;
-			var point = e.GetCurrentPoint(root).Position;
-			StopPick();
+			if (sender is UIElement root) PickAt(e.GetCurrentPoint(root).Position, root);
+		}
+
+		/// <summary>Picks at a point in <paramref name="root"/>'s coordinates (a window's content): selects the brush
+		/// painting there, and lists it first, then every other brush under the point, top-most first.</summary>
+		public void PickAt(Windows.Foundation.Point point, UIElement root)
+		{
+			if (!IsPicking) return;
 			Rescan(); // fresh instances and counts first, so the picked rows are current
 
+			var probe = Probe(point, root);
 			var picked = new List<ThemeTunerBrush>();
-			string top = "";
-			foreach (var element in VisualTreeHelper.FindElementsInHostCoordinates(point, root).Take(12))
+			void Add(SolidColorBrush brush)
 			{
-				if (top.Length == 0) top = element is FrameworkElement { Name.Length: > 0 } fe ? $"{element.GetType().Name} {fe.Name}" : element.GetType().Name;
-				foreach (var brush in BrushesOf(element))
-				{
-					var owners = _rowsByInstance.TryGetValue(brush, out var list) ? list
-						: new List<ThemeTunerBrush> { Register(UnnamedSource, ThemeTunerBrush.ToHex(brush.Color), brush, false) };
-					foreach (var row in owners) if (!picked.Contains(row)) picked.Add(row);
-				}
+				foreach (var row in OwnersOf(brush)) if (!picked.Contains(row)) picked.Add(row);
 			}
+
+			if (probe.Brush is not null) Add(probe.Brush);
+			int winners = picked.Count;
+			foreach (var element in probe.Hits)
+			{
+				foreach (var brush in BrushesOf(element)) Add(brush);
+			}
+
+			var at = probe.Element ?? probe.Hits.FirstOrDefault();
 			_picked = picked;
-			_pickedTitle = top.Length > 0 ? $"{PickedGroupTitle}: {top}" : PickedGroupTitle;
-			Selected = picked.FirstOrDefault(r => r.IsTunable) ?? picked.FirstOrDefault();
+			_pickedTitle = at is null ? PickedGroupTitle : $"{PickedGroupTitle}: {Describe(at)}";
+			_pickedNote = probe.Brush is not null
+				? $"First: the colour under the click ({probe.Part} of {Describe(probe.Element!)}). Then everything else under it, top-most first."
+				: "Nothing under the click paints with a plain colour brush (an image, the map, a gradient or acrylic). Everything under it, top-most first.";
+
+			// The most specific owner of the winning instance: the control's own copy, then App, then WinUI. (An alias
+			// edits the same instance whichever row is picked; this only chooses which key the edit is saved under.)
+			Selected = picked.Take(winners).OrderBy(r => r.IsWinUi ? 2 : r.Source == AppSource ? 1 : 0).FirstOrDefault();
 			Rebuild();
 			Picked?.Invoke(this, EventArgs.Empty);
 		}
+
+		/// <summary>The bounds, in <paramref name="root"/>'s coordinates, of the element a click at this point would pick
+		/// (for the hover outline), or null over nothing.</summary>
+		public Windows.Foundation.Rect? HoverBounds(Windows.Foundation.Point point, UIElement root)
+		{
+			var probe = Probe(point, root);
+			if ((probe.Element ?? probe.Hits.FirstOrDefault()) is not FrameworkElement fe || fe.ActualWidth <= 0) return null;
+			return fe.TransformToVisual(root).TransformBounds(new Windows.Foundation.Rect(0, 0, fe.ActualWidth, fe.ActualHeight));
+		}
+
+		private List<ThemeTunerBrush> OwnersOf(SolidColorBrush brush) =>
+			_rowsByInstance.TryGetValue(brush, out var list) ? list
+				: new List<ThemeTunerBrush> { Register(UnnamedSource, ThemeTunerBrush.ToHex(brush.Color), brush, false) };
+
+		private static string Describe(UIElement element) =>
+			element is FrameworkElement { Name.Length: > 0 } fe ? $"{element.GetType().Name} {fe.Name}" : element.GetType().Name;
+
+		/// <summary>
+		/// THE RULE: what paints the pixel under a point. Walks the elements under it top-most first (at most 12) and
+		/// stops at the first one VISIBLY painting there:
+		/// - its text or icon colour, only when it is the very top element and draws text or an icon;
+		/// - its border, only when the point is inside the border's band;
+		/// - its background or fill, when not fully transparent;
+		/// - a shape's stroke, when its fill is empty.
+		/// A visible paint that is not a plain colour (an image, a gradient, acrylic) also stops the walk, with no brush:
+		/// whatever lies under it is not what the eye sees there.
+		/// Limits: an element's opacity is checked, its ancestors' are not; a part drawn half-transparent over another
+		/// counts as the top one.
+		/// </summary>
+		private (UIElement? Element, SolidColorBrush? Brush, string Part, List<UIElement> Hits) Probe(Windows.Foundation.Point point, UIElement root)
+		{
+			var hits = VisualTreeHelper.FindElementsInHostCoordinates(point, root)
+				.Where(e => PickLayer is null || !ReferenceEquals(e, PickLayer))
+				.Take(12).ToList();
+
+			for (int i = 0; i < hits.Count; i++)
+			{
+				var element = hits[i];
+				if (element.Visibility != Visibility.Visible || element.Opacity <= 0) continue;
+				var (fill, edge, edgeWidth, text) = PaintsOf(element);
+
+				if (i == 0 && text is not null && Shows(text)) return Found(element, text, "text colour");
+				if (edge is not null && Shows(edge) && InBand(element, edgeWidth, point, root)) return Found(element, edge, "border");
+				if (fill is not null && Shows(fill)) return Found(element, fill, element is Shape ? "fill" : "background");
+				if (element is Shape { Stroke: { } stroke } && Shows(stroke)) return Found(element, stroke, "stroke");
+			}
+			return (null, null, "", hits);
+
+			(UIElement?, SolidColorBrush?, string, List<UIElement>) Found(UIElement element, Brush brush, string part) =>
+				(element, brush as SolidColorBrush, part, hits);
+		}
+
+		private static bool Shows(Brush brush) => brush.Opacity > 0 && (brush is not SolidColorBrush solid || solid.Color.A > 0);
+
+		private static bool InBand(UIElement element, Thickness width, Windows.Foundation.Point point, UIElement root)
+		{
+			if (element is not FrameworkElement fe || width.Left + width.Top + width.Right + width.Bottom <= 0) return false;
+			var local = root.TransformToVisual(element).TransformPoint(point);
+			return local.X < width.Left || local.Y < width.Top
+				|| local.X > fe.ActualWidth - width.Right || local.Y > fe.ActualHeight - width.Bottom;
+		}
+
+		// What an element paints with, for Probe. Unlike BrushesOf, a Control's Background is left out: its template's
+		// parts draw it, and they come first in the hit list.
+		private static (Brush? Fill, Brush? Edge, Thickness EdgeWidth, Brush? Text) PaintsOf(UIElement element) => element switch
+		{
+			Border b => (b.Background, b.BorderBrush, b.BorderThickness, null),
+			Grid g => (g.Background, g.BorderBrush, g.BorderThickness, null),
+			StackPanel s => (s.Background, s.BorderBrush, s.BorderThickness, null),
+			RelativePanel r => (r.Background, r.BorderBrush, r.BorderThickness, null),
+			Panel p => (p.Background, null, default, null),
+			ContentPresenter c => (c.Background, c.BorderBrush, c.BorderThickness, null),
+			Shape sh => (sh.Fill, null, default, null),
+			TextBlock t => (null, null, default, t.Foreground),
+			RichTextBlock rt => (null, null, default, rt.Foreground),
+			IconElement ic => (null, null, default, ic.Foreground),
+			_ => (null, null, default, null),
+		};
 
 		// ===== Saving and copying ========================================================================
 

@@ -17,8 +17,16 @@ namespace Anvil.Controls.Windows
 			InitializeComponent();
 			// A fresh scan each time the window opens: the list is what is on screen NOW.
 			Loaded += (_, _) => Tuner?.Rescan();
-			Unloaded += (_, _) => Tuner?.StopPick();
+			Unloaded += (_, _) =>
+			{
+				Tuner?.StopPick();
+				if (Tuner is not null) Tuner.Picked -= OnTunerPicked;
+			};
+			// A pick lists its rows in the first group: scroll up to show them.
+			Loaded += (_, _) => { if (Tuner is not null) { Tuner.Picked -= OnTunerPicked; Tuner.Picked += OnTunerPicked; } };
 		}
+
+		private void OnTunerPicked(object? sender, System.EventArgs e) => ThemeTunerList.ScrollToTop();
 
 		/// <summary>The tuner engine. Set by MainWindow before the window loads (Debug builds only).</summary>
 		public ThemeTuner Tuner
@@ -43,10 +51,10 @@ namespace Anvil.Controls.Windows
 
 		public static string Chevron(bool expanded) => expanded ? "" : "";
 
-		public static string PickLabel(bool picking) => picking ? "Picking..." : "Pick";
+		public static string PickLabel(bool picking) => picking ? "Stop picking" : "Pick";
 
 		public static string ScanLine(string scan, bool picking) =>
-			picking ? "Click anything in Anvil to list the brushes under it." : scan;
+			picking ? "Picking: each click in Anvil selects the colour under it. Panel windows still get the click." : scan;
 
 		public static string UsedByLine(string? usedBy) => "Used by: " + (usedBy ?? "");
 

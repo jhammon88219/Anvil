@@ -1,6 +1,9 @@
+using System;
 using System.Linq;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Anvil.Windowing;
 
 namespace Anvil
@@ -17,6 +20,11 @@ namespace Anvil
 		private Diagnostics.ThemeTuner? _themeTuner;
 #endif
 
+		// True while the tuner's Pick is on (always false in Release). UpdateCaptionBand and UpdateNotchInputRegions then
+		// write full screen's layout (no caption band, the whole window passthrough), so the empty menu bar reaches the
+		// pick layer instead of dragging the window. Cost while picking: the window can't be dragged or resized from the top.
+		private bool _isThemeTunerPicking = false;
+
 		// Called from the constructor, after RegisterPanelWindows.
 		private void InitThemeTuner()
 		{
@@ -28,6 +36,11 @@ namespace Anvil
 				dispatcher: DispatcherQueue,
 				logger: _logger);
 			_themeTuner.Picked += (_, _) => _windows.BringToFront(ThemeTunerWindowId);
+			_themeTuner.PickLayer = ThemeTunerPickLayer;
+			_themeTuner.PropertyChanged += (_, e) =>
+			{
+				if (e.PropertyName == nameof(Diagnostics.ThemeTuner.IsPicking)) OnThemeTunerPickingChanged(_themeTuner.IsPicking);
+			};
 
 			_windows.Register(
 				id: ThemeTunerWindowId,
@@ -71,6 +84,57 @@ namespace Anvil
 			if (_themeTuner is { } tuner && (tuner.HasSavedEdits || ViewModel.IsThemeTunerOpen)) tuner.Rescan();
 		}
 #endif
+
+#if DEBUG
+		private void OnThemeTunerPickingChanged(bool picking)
+		{
+			_isThemeTunerPicking = picking;
+			ThemeTunerPickLayer.Visibility = picking ? Visibility.Visible : Visibility.Collapsed;
+			ThemeTunerPickOutline.Visibility = Visibility.Collapsed;
+			// Swap the non-client layout now rather than at the next layout pass. Going back, both compare against what
+			// picking wrote, so the caption band and the passthrough holes are written again.
+			UpdateCaptionBand();
+			UpdateNotchInputRegions();
+		}
+#endif
+
+		// ----- The pick layer (XAML names these, so they exist in Release too, where the layer is never shown) -----
+
+		private void OnThemeTunerPickLayerPressed(object sender, PointerRoutedEventArgs e)
+		{
+#if DEBUG
+			if (_themeTuner is { } tuner && Content is UIElement root)
+			{
+				tuner.PickAt(e.GetCurrentPoint(root).Position, root);
+				e.Handled = true;
+			}
+#endif
+		}
+
+		private void OnThemeTunerPickLayerMoved(object sender, PointerRoutedEventArgs e)
+		{
+#if DEBUG
+			if (_themeTuner is not { } tuner || Content is not UIElement root) return;
+			var point = e.GetCurrentPoint(root).Position;
+			// The outline is placed in code because its rect is computed from whatever lies under the pointer; the
+			// element itself is declared in MainWindow.xaml.
+			if (tuner.HoverBounds(point, root) is not { } bounds)
+			{
+				ThemeTunerPickOutline.Visibility = Visibility.Collapsed;
+				return;
+			}
+			Canvas.SetLeft(ThemeTunerPickOutline, bounds.X);
+			Canvas.SetTop(ThemeTunerPickOutline, bounds.Y);
+			ThemeTunerPickOutline.Width = Math.Max(bounds.Width, 2);
+			ThemeTunerPickOutline.Height = Math.Max(bounds.Height, 2);
+			ThemeTunerPickOutline.Visibility = Visibility.Visible;
+#endif
+		}
+
+		private void OnThemeTunerPickLayerExited(object sender, PointerRoutedEventArgs e)
+		{
+			ThemeTunerPickOutline.Visibility = Visibility.Collapsed;
+		}
 
 		// Dev menu, Theme Tuner: closes it if open, else opens it.
 		private void OnDevThemeTunerClick(object sender, RoutedEventArgs e)

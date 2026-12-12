@@ -97,9 +97,11 @@ namespace Anvil
 			{
 				return;
 			}
-			if (_isFullScreen)
+			// FULL-SCREEN (bolt-on): no caption, the whole window passthrough. The Theme Tuner's Pick (Debug) borrows the
+			// same layout so the menu bar's empty run reaches its pick layer (MainWindow.ThemeTuner.cs).
+			if (_isFullScreen || _isThemeTunerPicking)
 			{
-				ApplyFullScreenRegions(); // FULL-SCREEN (bolt-on): no caption, the whole window passthrough
+				ApplyFullScreenRegions();
 				return;
 			}
 
@@ -154,7 +156,8 @@ namespace Anvil
 		{
 			// FULL-SCREEN (bolt-on): never written mid presenter switch (the first attempt's crash) - re-written after it.
 			// FULL-SCREEN (bolt-on): in full screen the whole window is ONE passthrough rect (UpdateCaptionBand) - no holes.
-			if (_isClosed || _isSwitchingPresenter || _isFullScreen)
+			// Theme Tuner Pick (Debug): the same, while UpdateCaptionBand holds full screen's layout for it.
+			if (_isClosed || _isSwitchingPresenter || _isFullScreen || _isThemeTunerPicking)
 			{
 				return;
 			}

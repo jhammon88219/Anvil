@@ -173,7 +173,7 @@
                     </StackPanel>
                 </Button>
                 <!-- EF3C Eyedropper. -->
-                <Button Grid.Column="2" Click="OnPickClick" ToolTipService.ToolTip="Click anything in Anvil to list its brushes (the click still goes through)">
+                <Button Grid.Column="2" Click="OnPickClick" ToolTipService.ToolTip="Stays on: each click in Anvil selects the colour under it (the main window swallows the click; panel windows still get it)">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon Glyph="&#xEF3C;" FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="12"/>
                         <TextBlock Text="{x:Bind local:ThemeTunerWindow.PickLabel(Tuner.IsPicking), Mode=OneWay}"/>
@@ -197,7 +197,7 @@
         </StackPanel>
 
         <!-- THE LIST. Margin right -12 + the 16 padding: the PanelScroller bleed rule (its gutter ends 4 from the edge). -->
-        <ctl:PanelScroller Grid.Row="2" Margin="16,0,4,8">
+        <ctl:PanelScroller x:Name="ThemeTunerList" Grid.Row="2" Margin="16,0,4,8">
             <ItemsRepeater ItemsSource="{x:Bind Tuner.Groups}" ItemTemplate="{StaticResource ThemeTunerGroupTemplate}"/>
         </ctl:PanelScroller>
 
