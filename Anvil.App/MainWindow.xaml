@@ -616,6 +616,13 @@
                                                           Click="OnDevThemeTunerClick">
                                         <ToggleMenuFlyoutItem.Icon><FontIcon Glyph="&#xE790;"/></ToggleMenuFlyoutItem.Icon>
                                     </ToggleMenuFlyoutItem>
+                                    <!-- Map Tuner: Diagnostics/MapTuner. E826 Map. -->
+                                    <ToggleMenuFlyoutItem x:Name="DevMenuMapTunerItem" Text="Map Tuner"
+                                                          KeyboardAcceleratorTextOverride="Debug only"
+                                                          IsChecked="{x:Bind ViewModel.IsMapTunerOpen, Mode=OneWay}"
+                                                          Click="OnDevMapTunerClick">
+                                        <ToggleMenuFlyoutItem.Icon><FontIcon Glyph="&#xE826;"/></ToggleMenuFlyoutItem.Icon>
+                                    </ToggleMenuFlyoutItem>
                                 </MenuFlyout>
                             </Button.Flyout>
                         </Button>

@@ -1296,6 +1296,17 @@ namespace Anvil.ViewModels
 			set => SetProperty(ref _isThemeTunerOpen, value);
 		}
 
+		// ===== The Map Tuner window (Debug builds only) =================================================
+		// The Dev menu opens it; MainWindow registers the window only under #if DEBUG, like the Theme Tuner's. Not saved.
+		private bool _isMapTunerOpen;
+
+		/// <summary>Whether the Debug-only Map Tuner window is open.</summary>
+		public bool IsMapTunerOpen
+		{
+			get => _isMapTunerOpen;
+			set => SetProperty(ref _isMapTunerOpen, value);
+		}
+
 		// ===== The Outlook Discussion window ===========================================================
 		// SPC's forecast discussion for the outlook ON THE MAP, opened by the "Discussion." button on the Product
 		// row of BOTH outlook sections (ForeCast + PastCast). ONE window: Past excludes Fore, so at most one

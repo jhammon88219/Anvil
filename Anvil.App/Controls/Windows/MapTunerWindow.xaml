@@ -1,0 +1,511 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MapTunerWindow - the DEBUG-ONLY Map Tuner, in its own OS window (WindowManager, RightTool anchor: 500 wide, full
+     height, against the main window's right edge), like the Theme Tuner. Opened from the menu bar's Dev menu.
+     Everything it shows and does is Diagnostics/MapTuner (the engine's header has the rules: the two modes, how an edit
+     goes live, palette links, picking, the overrides file).
+
+     - The BAND (raised): title, and which map palette is being edited.
+     - The TOOLBAR: the mode switch (Palette, Layers), Pick; the status line; the filter and Edited only.
+     - The LIST: one section per group. Palette rows: edited dot, swatch, path, how many layers it feeds, value.
+       Layer rows: edited dot, kind letter, id, the palette value behind its colour, swatch; faded when not drawn at
+       the map's zoom. Tapping a row opens its editor INSIDE the list, under the row; tapping it again, its close
+       button or Esc closes it.
+     - The FOOTER: the edit count, Reset all (asks first), Copy changes.
+
+     Important: the editors are x:Load'ed by IsSelected, so only the open row builds its colour field and controls. -->
+<UserControl x:Class="Anvil.Controls.Windows.MapTunerWindow"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Anvil.Controls.Primitives"
+             xmlns:local="using:Anvil.Controls.Windows"
+             xmlns:diag="using:Anvil.Diagnostics"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <!-- A small swatch over a checkerboard, so alpha shows. Used by both row kinds. -->
+        <Style x:Key="MapTunerCheckerStyle" TargetType="Grid">
+            <Setter Property="Width" Value="24"/>
+            <Setter Property="Height" Value="16"/>
+            <Setter Property="CornerRadius" Value="3"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <!-- ===== One stop of a zoom value: zoom, value, remove. ===== -->
+        <DataTemplate x:Key="MapTunerStopTemplate" x:DataType="diag:MapTunerStop">
+            <Grid ColumnSpacing="6" Margin="0,0,0,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="70"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="z" VerticalAlignment="Center" FontSize="{StaticResource CaptionFontSize}"
+                           Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                <TextBox Grid.Column="1" Text="{x:Bind ZoomText, Mode=OneWay}" Tag="{x:Bind}" MinWidth="0"
+                         FontFamily="Cascadia Mono,Consolas" KeyDown="OnStopZoomKeyDown" LostFocus="OnStopZoomLostFocus"/>
+                <TextBlock Grid.Column="2" Text="value" VerticalAlignment="Center" FontSize="{StaticResource CaptionFontSize}"
+                           Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                <TextBox Grid.Column="3" Text="{x:Bind ValueText, Mode=OneWay}" Tag="{x:Bind}" MinWidth="0"
+                         FontFamily="Cascadia Mono,Consolas" KeyDown="OnStopValueKeyDown" LostFocus="OnStopValueLostFocus"/>
+                <!-- E738 Remove. -->
+                <Button Grid.Column="4" Padding="0" Width="28" Height="28" MinWidth="0" Background="Transparent" BorderThickness="0"
+                        Click="OnRemoveStopClick" Tag="{x:Bind}" ToolTipService.ToolTip="Remove this stop">
+                    <FontIcon Glyph="&#xE738;" FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="12"/>
+                </Button>
+            </Grid>
+        </DataTemplate>
+
+        <!-- ===== One property of the open layer: its name, then the editor its kind needs, then where it comes from.
+             Only the open layer's properties are built, so each kind's editor is simply shown or collapsed. ===== -->
+        <DataTemplate x:Key="MapTunerPropertyTemplate" x:DataType="diag:MapTunerLayerProperty">
+            <Grid ColumnSpacing="10" Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="104"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="2" Margin="0,6,0,0">
+                    <TextBlock Text="{x:Bind Label}" FontSize="{StaticResource CaptionFontSize}" TextWrapping="Wrap"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    <Ellipse Width="6" Height="6" HorizontalAlignment="Left" Fill="{ThemeResource SettingsCautionForegroundBrush}"
+                             Visibility="{x:Bind local:MapTunerWindow.Vis(IsEdited), Mode=OneWay}"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Spacing="4">
+                    <!-- Colour: a swatch that opens the colour field, and the hex. -->
+                    <Grid ColumnSpacing="8" Visibility="{x:Bind local:MapTunerWindow.Vis(IsColor)}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Button Padding="0" Width="40" Height="30" MinWidth="0" ToolTipService.ToolTip="Open the colour field">
+                            <Border Width="30" Height="20" CornerRadius="3" Background="{x:Bind Preview}"
+                                    BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}" BorderThickness="1"/>
+                            <Button.Flyout>
+                                <Flyout Placement="Left">
+                                    <ColorPicker Width="220" Tag="{x:Bind}"
+                                                 ColorSpectrumShape="Box"
+                                                 IsAlphaEnabled="True"
+                                                 IsAlphaSliderVisible="True"
+                                                 IsAlphaTextInputVisible="False"
+                                                 IsColorSliderVisible="True"
+                                                 IsColorChannelTextInputVisible="False"
+                                                 IsHexInputVisible="False"
+                                                 IsColorPreviewVisible="False"
+                                                 IsMoreButtonVisible="False"
+                                                 Color="{x:Bind NowColor, Mode=OneWay}"
+                                                 ColorChanged="OnPropertyColorChanged"/>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                        <TextBox Grid.Column="1" Text="{x:Bind NowText, Mode=OneWay}" Tag="{x:Bind}" FontFamily="Cascadia Mono,Consolas"
+                                 KeyDown="OnPropertyTextKeyDown" LostFocus="OnPropertyTextLostFocus"/>
+                    </Grid>
+
+                    <!-- A number, a font name, an offset (x, y) or dashes: one text box. -->
+                    <TextBox Text="{x:Bind NowText, Mode=OneWay}" Tag="{x:Bind}" FontFamily="Cascadia Mono,Consolas"
+                             Visibility="{x:Bind local:MapTunerWindow.Vis(IsText)}"
+                             KeyDown="OnPropertyTextKeyDown" LostFocus="OnPropertyTextLostFocus"/>
+
+                    <ToggleSwitch IsOn="{x:Bind NowBool, Mode=OneWay}" Tag="{x:Bind}" MinWidth="0" OnContent="On" OffContent="Off"
+                                  Visibility="{x:Bind local:MapTunerWindow.Vis(IsBool)}" Toggled="OnPropertyToggled"/>
+
+                    <ComboBox ItemsSource="{x:Bind Options}" SelectedIndex="{x:Bind NowIndex, Mode=OneWay}" Tag="{x:Bind}"
+                              HorizontalAlignment="Stretch" Visibility="{x:Bind local:MapTunerWindow.Vis(IsEnum)}"
+                              SelectionChanged="OnPropertyChoiceChanged"/>
+
+                    <!-- A zoom value, constant: the number, and Vary by zoom. -->
+                    <Grid ColumnSpacing="8" Visibility="{x:Bind local:MapTunerWindow.Vis(IsConstant), Mode=OneWay}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox Text="{x:Bind NowText, Mode=OneWay}" Tag="{x:Bind}" FontFamily="Cascadia Mono,Consolas"
+                                 KeyDown="OnPropertyTextKeyDown" LostFocus="OnPropertyTextLostFocus"/>
+                        <Button Grid.Column="1" Content="Vary by zoom" Tag="{x:Bind}" Click="OnMakeVaryingClick"
+                                ToolTipService.ToolTip="Turn it into stops (the same value at zoom 0 and 22) to shape by zoom"/>
+                    </Grid>
+
+                    <!-- A zoom value with stops: the curve (with the map's zoom marked), the base, the stops. -->
+                    <StackPanel Spacing="6" Padding="8" CornerRadius="4" BorderThickness="1"
+                                BorderBrush="{ThemeResource SectionBorderBrush}"
+                                Visibility="{x:Bind local:MapTunerWindow.Vis(IsVarying), Mode=OneWay}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{x:Bind NowLabel, Mode=OneWay}" FontSize="11"
+                                       Foreground="{ThemeResource SettingsCautionForegroundBrush}"/>
+                            <TextBlock Grid.Column="1" Text="{x:Bind RangeLabel, Mode=OneWay}" FontSize="11"
+                                       Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                        </Grid>
+                        <!-- 400 x 72, zoom 0 to 24 across: the numbers are MapTunerLayerProperty.CurveWidth / CurveHeight. -->
+                        <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left">
+                            <Grid Width="400" Height="72" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                <Polyline Points="{x:Bind CurvePoints, Mode=OneWay}" Stroke="{ThemeResource AccentFillColorDefaultBrush}" StrokeThickness="2"/>
+                                <Line X1="{x:Bind NowX, Mode=OneWay}" X2="{x:Bind NowX, Mode=OneWay}" Y1="0" Y2="72"
+                                      Stroke="{ThemeResource SettingsCautionForegroundBrush}" StrokeThickness="1" StrokeDashArray="3 3"/>
+                            </Grid>
+                        </Viewbox>
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="70"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Curve base" VerticalAlignment="Center" FontSize="{StaticResource CaptionFontSize}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       ToolTipService.ToolTip="1 is a straight line between stops; above 1 grows faster toward each next stop"/>
+                            <TextBox Grid.Column="1" Text="{x:Bind BaseText, Mode=OneWay}" Tag="{x:Bind}" MinWidth="0"
+                                     FontFamily="Cascadia Mono,Consolas" KeyDown="OnBaseKeyDown" LostFocus="OnBaseLostFocus"/>
+                        </Grid>
+                        <ItemsRepeater ItemsSource="{x:Bind Stops}" ItemTemplate="{StaticResource MapTunerStopTemplate}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="Add stop" Tag="{x:Bind}" Click="OnAddStopClick"/>
+                            <Button Content="Make constant" Tag="{x:Bind}" Click="OnMakeConstantClick"
+                                    ToolTipService.ToolTip="One value at every zoom: the value at the map's zoom now"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Where it comes from, and the reset when it is edited. -->
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{x:Bind Note, Mode=OneWay}" TextWrapping="Wrap" FontSize="11" VerticalAlignment="Center"
+                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                        <HyperlinkButton Grid.Column="1" Content="Reset" Padding="4,0" FontSize="11" Tag="{x:Bind}"
+                                         Visibility="{x:Bind local:MapTunerWindow.Vis(IsEdited), Mode=OneWay}"
+                                         Click="OnResetPropertyClick"/>
+                    </Grid>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
+        <!-- ===== Palette row: edited dot, swatch, path, layers fed, value; its editor under it when open. ===== -->
+        <DataTemplate x:Key="MapTunerValueTemplate" x:DataType="diag:MapTunerPaletteValue">
+            <StackPanel>
+                <Grid MinHeight="30" Background="Transparent" Tapped="OnValueTapped" Tag="{x:Bind}"
+                      ToolTipService.ToolTip="{x:Bind UsedByText, Mode=OneWay}">
+                    <Border CornerRadius="4" Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                            Opacity="{x:Bind local:MapTunerWindow.SelectedOpacity(IsSelected), Mode=OneWay}"/>
+                    <Grid ColumnSpacing="8" Padding="6,3">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="6"/>
+                            <ColumnDefinition Width="24"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="86"/>
+                        </Grid.ColumnDefinitions>
+                        <Ellipse Width="6" Height="6" VerticalAlignment="Center" Fill="{ThemeResource SettingsCautionForegroundBrush}"
+                                 Visibility="{x:Bind local:MapTunerWindow.Vis(IsEdited), Mode=OneWay}"/>
+                        <Grid Grid.Column="1" Style="{StaticResource MapTunerCheckerStyle}" Visibility="{x:Bind local:MapTunerWindow.Vis(IsColor)}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition/>
+                                <ColumnDefinition/>
+                                <ColumnDefinition/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition/>
+                                <RowDefinition/>
+                            </Grid.RowDefinitions>
+                            <Rectangle Grid.Column="0" Grid.Row="0" Fill="#FFCCCCCC"/>
+                            <Rectangle Grid.Column="1" Grid.Row="0" Fill="#FF777777"/>
+                            <Rectangle Grid.Column="2" Grid.Row="0" Fill="#FFCCCCCC"/>
+                            <Rectangle Grid.Column="0" Grid.Row="1" Fill="#FF777777"/>
+                            <Rectangle Grid.Column="1" Grid.Row="1" Fill="#FFCCCCCC"/>
+                            <Rectangle Grid.Column="2" Grid.Row="1" Fill="#FF777777"/>
+                            <Border Grid.ColumnSpan="3" Grid.RowSpan="2" Background="{x:Bind Preview}"
+                                    BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}" BorderThickness="1" CornerRadius="3"/>
+                        </Grid>
+                        <!-- E9E9 a width (numbers have no swatch). -->
+                        <FontIcon Grid.Column="1" Glyph="&#xE9E9;" FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="12"
+                                  Visibility="{x:Bind local:MapTunerWindow.Vis(IsNumber)}"/>
+                        <TextBlock Grid.Column="2" Text="{x:Bind Path}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                   FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+                        <TextBlock Grid.Column="3" Text="{x:Bind UsedByCount, Mode=OneWay}" VerticalAlignment="Center"
+                                   FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                        <TextBlock Grid.Column="4" Text="{x:Bind NowText, Mode=OneWay}" VerticalAlignment="Center"
+                                   FontFamily="Cascadia Mono,Consolas" FontSize="{StaticResource CaptionFontSize}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    </Grid>
+                </Grid>
+
+                <!-- The editor, built only while the row is open. -->
+                <Border x:Name="MapTunerValueEditor" x:Load="{x:Bind IsSelected, Mode=OneWay}"
+                        Margin="0,4,0,8" Padding="12" CornerRadius="4" BorderThickness="1"
+                        BorderBrush="{ThemeResource SectionBorderBrush}" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}">
+                    <StackPanel Spacing="10">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{x:Bind Path}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <!-- E711 Cancel. -->
+                            <Button Grid.Column="1" Padding="0" Width="28" Height="28" MinWidth="0" Background="Transparent" BorderThickness="0"
+                                    Click="OnEditorCloseClick" ToolTipService.ToolTip="Close the editor (Esc). Edits stay.">
+                                <FontIcon Glyph="&#xE711;" FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="12"/>
+                            </Button>
+                        </Grid>
+                        <TextBlock Text="{x:Bind local:MapTunerWindow.UsedByLine(UsedByText), Mode=OneWay}" TextWrapping="Wrap"
+                                   FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+
+                        <!-- An optional colour: on, or off (drawn like the value it stands in for). -->
+                        <ToggleSwitch Header="Own colour" IsOn="{x:Bind IsOn, Mode=OneWay}" Tag="{x:Bind}"
+                                      OnContent="On" OffContent="Off, drawn like the value it stands in for"
+                                      Visibility="{x:Bind local:MapTunerWindow.Vis(IsOptional)}" Toggled="OnValueToggled"/>
+
+                        <Grid ColumnSpacing="16" Visibility="{x:Bind local:MapTunerWindow.Vis(ShowsColorEditor), Mode=OneWay}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <ColorPicker Width="210" Tag="{x:Bind}"
+                                         ColorSpectrumShape="Box"
+                                         IsAlphaEnabled="True"
+                                         IsAlphaSliderVisible="True"
+                                         IsAlphaTextInputVisible="False"
+                                         IsColorSliderVisible="True"
+                                         IsColorChannelTextInputVisible="False"
+                                         IsHexInputVisible="False"
+                                         IsColorPreviewVisible="False"
+                                         IsMoreButtonVisible="False"
+                                         Color="{x:Bind NowColor, Mode=OneWay}"
+                                         ColorChanged="OnValueColorChanged"/>
+                            <StackPanel Grid.Column="1" Spacing="10">
+                                <Grid ColumnSpacing="8" RowSpacing="2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition/>
+                                        <ColumnDefinition/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="28"/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Text="Original" FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                                    <TextBlock Grid.Column="1" Text="Now" FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                                    <Border Grid.Row="1" CornerRadius="4" BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}"
+                                            Background="{x:Bind OriginalPreview}"/>
+                                    <Border Grid.Row="1" Grid.Column="1" CornerRadius="4" BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}"
+                                            Background="{x:Bind Preview}"/>
+                                </Grid>
+                                <Button HorizontalAlignment="Stretch" Content="Step darker" Tag="{x:Bind}" Click="OnValueDarkerClick"/>
+                                <Button HorizontalAlignment="Stretch" Content="Step lighter" Tag="{x:Bind}" Click="OnValueLighterClick"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <Slider Header="Width, pixels" Minimum="0" Maximum="6" StepFrequency="0.05" Tag="{x:Bind}"
+                                Value="{x:Bind NowNumber, Mode=OneWay}" ValueChanged="OnValueSliderChanged"
+                                Visibility="{x:Bind local:MapTunerWindow.Vis(IsNumber)}"/>
+
+                        <TextBox Header="{x:Bind local:MapTunerWindow.ValueHeader(IsNumber)}" Text="{x:Bind NowText, Mode=OneWay}" Tag="{x:Bind}"
+                                 FontFamily="Cascadia Mono,Consolas" KeyDown="OnValueTextKeyDown" LostFocus="OnValueTextLostFocus"/>
+
+                        <TextBlock Text="{x:Bind local:MapTunerWindow.OriginalLine(OriginalText)}" FontSize="11"
+                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+
+                        <ctl:CautionResetButton Text="Reset this value" Tag="{x:Bind}" Click="OnResetValueClick"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- ===== Layer row: edited dot, kind, id, palette value behind its colour, swatch; its editor under it. ===== -->
+        <DataTemplate x:Key="MapTunerLayerTemplate" x:DataType="diag:MapTunerLayer">
+            <StackPanel>
+                <Grid MinHeight="28" Background="Transparent" Tapped="OnLayerTapped" Tag="{x:Bind}">
+                    <Border CornerRadius="4" Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                            Opacity="{x:Bind local:MapTunerWindow.SelectedOpacity(IsSelected), Mode=OneWay}"/>
+                    <Grid ColumnSpacing="8" Padding="6,3" Opacity="{x:Bind local:MapTunerWindow.RowOpacity(IsDrawn), Mode=OneWay}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="6"/>
+                            <ColumnDefinition Width="24"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="24"/>
+                        </Grid.ColumnDefinitions>
+                        <Ellipse Width="6" Height="6" VerticalAlignment="Center" Fill="{ThemeResource SettingsCautionForegroundBrush}"
+                                 Visibility="{x:Bind local:MapTunerWindow.Vis(IsEdited), Mode=OneWay}"/>
+                        <Border Grid.Column="1" Height="18" CornerRadius="3" Background="{ThemeResource SubtleFillColorTertiaryBrush}">
+                            <TextBlock Text="{x:Bind KindLetter, Mode=OneWay}" FontSize="10" FontWeight="SemiBold"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        </Border>
+                        <TextBlock Grid.Column="2" Text="{x:Bind Id}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                   FontFamily="Cascadia Mono,Consolas" FontSize="{StaticResource CaptionFontSize}"
+                                   Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+                        <TextBlock Grid.Column="3" Text="{x:Bind FromText, Mode=OneWay}" VerticalAlignment="Center"
+                                   FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                        <Border Grid.Column="4" Width="20" Height="14" CornerRadius="3" VerticalAlignment="Center"
+                                Background="{x:Bind Preview}" BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}" BorderThickness="1"
+                                Visibility="{x:Bind local:MapTunerWindow.Vis(HasPreview)}"/>
+                    </Grid>
+                </Grid>
+
+                <!-- The editor, built only while the row is open. -->
+                <Border x:Name="MapTunerLayerEditor" x:Load="{x:Bind IsSelected, Mode=OneWay}"
+                        Margin="0,4,0,8" Padding="12" CornerRadius="4" BorderThickness="1"
+                        BorderBrush="{ThemeResource SectionBorderBrush}" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}">
+                    <StackPanel Spacing="10">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{x:Bind Id}" FontWeight="SemiBold" FontFamily="Cascadia Mono,Consolas"
+                                       TextWrapping="Wrap" VerticalAlignment="Center"/>
+                            <!-- E711 Cancel. -->
+                            <Button Grid.Column="1" Padding="0" Width="28" Height="28" MinWidth="0" Background="Transparent" BorderThickness="0"
+                                    Click="OnEditorCloseClick" ToolTipService.ToolTip="Close the editor (Esc). Edits stay.">
+                                <FontIcon Glyph="&#xE711;" FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="12"/>
+                            </Button>
+                        </Grid>
+                        <TextBlock Text="{x:Bind About, Mode=OneWay}" TextWrapping="Wrap" Margin="0,-8,0,0"
+                                   FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+
+                        <ItemsRepeater ItemsSource="{x:Bind Properties}" ItemTemplate="{StaticResource MapTunerPropertyTemplate}"/>
+
+                        <Grid ColumnSpacing="6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Button Content="Show me" Tag="{x:Bind}" Click="OnShowMeClick"
+                                    ToolTipService.ToolTip="Flash it magenta on the map"/>
+                            <Button Grid.Column="1" Content="{x:Bind HideLabel, Mode=OneWay}" Tag="{x:Bind}" Click="OnHideClick"
+                                    ToolTipService.ToolTip="Leave it out of the map (saved like an edit)"/>
+                            <ctl:CautionResetButton Grid.Column="2" HorizontalAlignment="Right" Text="Reset this layer"
+                                                    Tag="{x:Bind}" Click="OnResetLayerClick"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- ===== One group: a section card, a 40 tall header that opens and closes it, an optional note, rows. ===== -->
+        <DataTemplate x:Key="MapTunerGroupTemplate" x:DataType="diag:MapTunerGroup">
+            <Border Margin="0,0,0,8" CornerRadius="6" BorderThickness="1"
+                    BorderBrush="{ThemeResource SectionBorderBrush}" Background="{ThemeResource SectionBodyBackground}">
+                <StackPanel>
+                    <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" MinHeight="40" Padding="12,0"
+                            CornerRadius="5" BorderThickness="0" Background="{ThemeResource SectionHeaderBackground}"
+                            Click="OnGroupHeaderClick" Tag="{x:Bind}">
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" FontSize="{StaticResource BodyFontSize}"
+                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Grid.Column="1" Text="{x:Bind Summary, Mode=OneWay}" VerticalAlignment="Center"
+                                       FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                            <!-- E70D ChevronDown / E70E ChevronUp. -->
+                            <FontIcon Grid.Column="2" FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="11"
+                                      Glyph="{x:Bind local:MapTunerWindow.Chevron(IsExpanded), Mode=OneWay}"/>
+                        </Grid>
+                    </Button>
+                    <StackPanel Padding="6,6,6,8" Visibility="{x:Bind local:MapTunerWindow.Vis(IsExpanded), Mode=OneWay}">
+                        <TextBlock Text="{x:Bind Note}" Margin="6,0,6,6" TextWrapping="Wrap"
+                                   FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                   Visibility="{x:Bind local:MapTunerWindow.Vis(HasNote)}"/>
+                        <ItemsRepeater ItemsSource="{x:Bind Values}" ItemTemplate="{StaticResource MapTunerValueTemplate}"/>
+                        <ItemsRepeater ItemsSource="{x:Bind Layers}" ItemTemplate="{StaticResource MapTunerLayerTemplate}"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid Background="{ThemeResource OverlayBarSurfaceBrush}">
+        <Grid.KeyboardAccelerators>
+            <KeyboardAccelerator Key="Escape" Invoked="OnEscapeInvoked"/>
+        </Grid.KeyboardAccelerators>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/> <!-- the band -->
+            <RowDefinition Height="Auto"/> <!-- the toolbar -->
+            <RowDefinition Height="*"/>    <!-- the list -->
+            <RowDefinition Height="Auto"/> <!-- the footer -->
+        </Grid.RowDefinitions>
+
+        <!-- THE BAND (raised). Important: Right 124 + the Padding's 16 = the 140 px caption corner (the Atlas band's rule). -->
+        <Border Grid.Row="0" Padding="16,12,16,12" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}">
+            <Grid ColumnSpacing="10" Margin="0,0,124,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <!-- E826 Map. -->
+                <FontIcon Glyph="&#xE826;" FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="20" VerticalAlignment="Center"/>
+                <StackPanel Grid.Column="1" Spacing="2">
+                    <TextBlock Text="Map Tuner" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"
+                               Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+                    <TextBlock Text="{x:Bind Tuner.EditingText, Mode=OneWay}" FontSize="{StaticResource CaptionFontSize}"
+                               TextTrimming="CharacterEllipsis" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- THE TOOLBAR -->
+        <StackPanel Grid.Row="1" Padding="16,12,16,8" Spacing="8">
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <ctl:SegmentedPicker HorizontalAlignment="Stretch"
+                                     ItemsSource="{x:Bind Tuner.ModeLabels}"
+                                     SelectedIndex="{x:Bind Tuner.ModeIndex, Mode=TwoWay}"/>
+                <!-- EF3C Eyedropper. -->
+                <Button Grid.Column="1" Click="OnPickClick" ToolTipService.ToolTip="Stays on: each click on the map lists the layers drawn there (overlay cards don't open meanwhile)">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xEF3C;" FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="12"/>
+                        <TextBlock Text="{x:Bind local:MapTunerWindow.PickLabel(Tuner.IsPicking), Mode=OneWay}"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <TextBlock Text="{x:Bind Tuner.StatusText, Mode=OneWay}" TextWrapping="Wrap"
+                       FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBox PlaceholderText="Filter by name or palette value"
+                         Text="{x:Bind Tuner.Filter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                <CheckBox Grid.Column="1" Content="Edited only" MinWidth="0"
+                          IsChecked="{x:Bind Tuner.EditedOnly, Mode=TwoWay}"/>
+            </Grid>
+        </StackPanel>
+
+        <!-- THE LIST. Margin right -12 + the 16 padding: the PanelScroller bleed rule (its gutter ends 4 from the edge). -->
+        <ctl:PanelScroller x:Name="MapTunerList" Grid.Row="2" Margin="16,0,4,8">
+            <ItemsRepeater ItemsSource="{x:Bind Tuner.Groups}" ItemTemplate="{StaticResource MapTunerGroupTemplate}"/>
+        </ctl:PanelScroller>
+
+        <!-- THE FOOTER -->
+        <Grid Grid.Row="3" Padding="16,10" ColumnSpacing="8" BorderThickness="0,1,0,0"
+              BorderBrush="{ThemeResource SectionBorderBrush}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="{x:Bind Tuner.FooterText, Mode=OneWay}" VerticalAlignment="Center" TextWrapping="Wrap"
+                       FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+            <ctl:CautionResetButton x:Name="MapTunerResetAll" Grid.Column="1" Width="110" Text="Reset all"
+                                    IsEnabled="{x:Bind Tuner.HasEdits, Mode=OneWay}" Click="OnResetAllClick"/>
+            <Button Grid.Column="2" Style="{StaticResource AccentButtonStyle}" MinHeight="36" Content="Copy changes"
+                    IsEnabled="{x:Bind Tuner.HasEdits, Mode=OneWay}" Click="OnCopyClick"
+                    ToolTipService.ToolTip="Put this palette's edits on the clipboard, with the old values beside them"/>
+        </Grid>
+    </Grid>
+</UserControl>

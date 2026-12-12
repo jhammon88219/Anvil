@@ -80,6 +80,17 @@ namespace Anvil.Map
 			_sourceVersion++; // an open still in flight disposes what it opens
 		}
 
+		/// <summary>
+		/// The Debug-only Map Tuner's palette hook: given the picked palette, returns it with the tuner's edits (or the
+		/// same instance when there are none). Null outside Debug builds.
+		/// </summary>
+		public Func<ProtomapsPalette, ProtomapsPalette>? PaletteTuning { get; set; }
+
+		// The theme built from the last tuned palette, kept while the tuned palette instance and water opacity hold.
+		private ProtomapsPalette? _tunedPalette;
+		private float _tunedWaterOpacity = -1;
+		private NativeMapStyle? _tunedTheme;
+
 		/// <summary>The theme for the picked style (see the file header).</summary>
 		public NativeMapStyle Theme()
 		{
@@ -91,7 +102,22 @@ namespace Anvil.Map
 				"dataVizGrayscale" => (ProtomapsTheme.Grayscale, ProtomapsPalette.Grayscale),
 				_ => (ProtomapsTheme.DataVizBlack, ProtomapsPalette.DataVizBlack),
 			};
-			if (_viewModel.Theme.SelectedBackdrop.Kind == BackdropKind.None)
+			var seeThroughWater = _viewModel.Theme.SelectedBackdrop.Kind != BackdropKind.None;
+
+			// Map Tuner (Debug): an edited palette gets its own theme, rebuilt only when the edits or the tint change.
+			if (PaletteTuning?.Invoke(palette) is { } tuned && !ReferenceEquals(tuned, palette))
+			{
+				var opacity = seeThroughWater ? (float)(_viewModel.Theme.WaterTint / 100) : 1f;
+				if (!ReferenceEquals(tuned, _tunedPalette) || opacity != _tunedWaterOpacity || _tunedTheme is null)
+				{
+					_tunedTheme = ProtomapsTheme.Create(tuned, waterOpacity: opacity);
+					_tunedPalette = tuned;
+					_tunedWaterOpacity = opacity;
+				}
+				return _tunedTheme;
+			}
+
+			if (!seeThroughWater)
 				return solid;
 			// Built once per palette and tint: the style is rebuilt on every overlay change.
 			var tint = _viewModel.Theme.WaterTint;

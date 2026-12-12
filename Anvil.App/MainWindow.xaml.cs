@@ -314,6 +314,7 @@ namespace Anvil
 
 			RegisterPanelWindows();
 			InitThemeTuner(); // Debug only: the Dev menu's Theme Tuner (MainWindow.ThemeTuner.cs)
+			InitMapTuner(); // Debug only: the Dev menu's Map Tuner (MainWindow.MapTuner.cs)
 			InitLaunchTiming();
 
 			// Start maximized.

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace NativeMaps.Core.Styles
@@ -25,6 +26,12 @@ namespace NativeMaps.Core.Styles
 		}
 
 		public bool IsConstant => _stops.Length == 1;
+
+		/// <summary>The (zoom, value) stops, lowest zoom first; a constant has one stop.</summary>
+		public IReadOnlyList<(double Zoom, double Value)> Stops => _stops;
+
+		/// <summary>The interpolation base: 1 is linear, above 1 grows faster toward each next stop.</summary>
+		public double Base => _base;
 
 		public static ZoomValue Constant(double value) => new([(0, value)], 1);
 

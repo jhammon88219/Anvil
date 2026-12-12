@@ -22,6 +22,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Anvil.Controls.Composites;
 using Microsoft.Extensions.Logging;
+using NativeMaps.Core.Styles.StyleLayers;
 using NativeMaps.WinUI;
 using NativeMapStyle = NativeMaps.Core.Styles.MapStyle;
 using NativeMapView = NativeMaps.WinUI.MapView;
@@ -48,17 +49,41 @@ namespace Anvil.Map
 		/// <summary>Raised when any overlay's layers changed: the map's style must be rebuilt.</summary>
 		public event EventHandler? Changed;
 
+		/// <summary>
+		/// Which overlay added each overlay layer in the last composed style, by layer id: the overlay's class name without
+		/// "MapOverlay" ("States", "Alerts"). Basemap layers are not in it. Read by the Debug-only Map Tuner to group layers.
+		/// </summary>
+		public IReadOnlyDictionary<string, string> LayerOwners => _layerOwners;
+
+		private Dictionary<string, string> _layerOwners = new();
+
+		/// <summary>
+		/// True while the Debug-only Map Tuner is picking on the map: clicks then go to the tuner, not to the overlays,
+		/// so no card opens.
+		/// </summary>
+		public bool ClicksPaused { get; set; }
+
 		/// <summary>The map's whole style: the theme with every overlay's layers in their places.</summary>
 		public NativeMapStyle ComposeStyle(NativeMapStyle theme)
 		{
+			var owners = new Dictionary<string, string>();
+			List<StyleLayer> LayersOf(MapOverlay overlay, NativeMapStyle basemap)
+			{
+				var layers = overlay.Layers(basemap).ToList();
+				var name = overlay.GetType().Name.Replace("MapOverlay", "", StringComparison.Ordinal);
+				foreach (var layer in layers) owners[layer.Id] = name;
+				return layers;
+			}
+
 			var basemapLayers = theme.Layers.ToList();
 			var boundaries = basemapLayers.FindIndex(l => l.Id.StartsWith("boundaries", StringComparison.Ordinal));
 			var under = _overlays.Where(o => o.Zone == MapOverlayZone.UnderBoundaries).ToList();
 			basemapLayers.InsertRange(boundaries < 0 ? basemapLayers.Count : boundaries,
-				under.SelectMany(o => o.Layers(theme)).ToList());
+				under.SelectMany(o => LayersOf(o, theme)).ToList());
 			var basemap = new NativeMapStyle(theme.Name, basemapLayers);
 
-			var top = _overlays.Where(o => o.Zone == MapOverlayZone.Top).SelectMany(o => o.Layers(basemap)).ToList();
+			var top = _overlays.Where(o => o.Zone == MapOverlayZone.Top).SelectMany(o => LayersOf(o, basemap)).ToList();
+			_layerOwners = owners;
 			return new NativeMapStyle(basemap.Name, basemap.Layers.Concat(top));
 		}
 
@@ -79,7 +104,7 @@ namespace Anvil.Map
 
 		private async void OnMapClicked(object? sender, MapPointerEventArgs e)
 		{
-			if (sender is not NativeMapView view) return;
+			if (sender is not NativeMapView view || ClicksPaused) return;
 			try
 			{
 				var topFirst = Enumerable.Reverse(_overlays).ToList();

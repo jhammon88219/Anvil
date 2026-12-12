@@ -120,8 +120,16 @@ namespace Anvil
 			];
 		}
 
-		// The map's whole style: the basemap theme with every overlay in its place.
-		private NativeMapStyle ComposeNativeStyle() => _overlays.ComposeStyle(_basemap.Theme());
+		// The map's whole style: the basemap theme with every overlay in its place. In Debug, the Map Tuner's layer edits
+		// go on last (its palette edits are already in the theme, through MapBasemap.PaletteTuning).
+		private NativeMapStyle ComposeNativeStyle()
+		{
+			var style = _overlays.ComposeStyle(_basemap.Theme());
+#if DEBUG
+			if (_mapTuner is { } tuner) style = tuner.TuneLayers(style, _overlays.LayerOwners);
+#endif
+			return style;
+		}
 
 		// Re-composes the style onto the view, if it is loaded yet (its first load composes it anyway).
 		private void RefreshNativeStyle()
@@ -209,6 +217,9 @@ namespace Anvil
 		{
 			if (sender is NativeMapView view)
 				_nativeCamera = new MapCameraState(view.CenterLongitude, view.CenterLatitude, view.Zoom, view.Bearing, view.Pitch);
+#if DEBUG
+			_mapTuner?.OnZoomChanged(); // its faded rows follow the zoom
+#endif
 		}
 	}
 }
