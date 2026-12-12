@@ -54,27 +54,25 @@ namespace Anvil.ViewModels
 		/// <summary>< is live once > has been used AND something visited is still active.</summary>
 		public bool CanBack => _back.Any(id => IndexOf(id) >= 0);
 
-		/// <summary>Whether the tile has you somewhere - on one warning, or on a clicked state (the tag line then says where).</summary>
+		/// <summary>Whether the tile has you somewhere - on one warning, or on a clicked state (the tag line, off for now, hides then).</summary>
 		public bool IsActive => _focusedState is not null || Current is not null;
 
-		/// <summary>"2 of 3, Cleveland, OK, PDS" on a warning, "All 3 in Oklahoma" on a state; empty otherwise.</summary>
-		public string PositionText
+		/// <summary>The pager between the arrows (the user's design, 2026-12-11; canvas "Pager beside the count"): the
+		/// warning the arrows have you on over the tile's total, "2/3"; "0/3" while they have you on none, "0/0" with
+		/// none in effect. A clicked state line leaves it as it was (the clicks never move the arrows). It replaced the
+		/// accent position line under the state lines; the LIT state line says where you are.</summary>
+		public string PagerText
 		{
 			get
 			{
-				if (_focusedState is { } state)
-				{
-					var n = _ordered.Count(t => t.StateName == state);
-					return n == 1 ? $"1 in {state}" : $"All {n.ToString(CultureInfo.InvariantCulture)} in {state}";
-				}
-				if (Current is not { } t1) { return string.Empty; }
-				var i = IndexOf(t1.Id);
-				var parts = new List<string>(3) { $"{i + 1} of {_ordered.Count}" };
-				if (t1.Place.Length > 0) { parts.Add(t1.Place); }
-				if (TierTag(t1.Phenom, t1.Tier) is { Length: > 0 } tag) { parts.Add(tag); }
-				return string.Join(" · ", parts);
+				var total = _ordered.Count.ToString(CultureInfo.InvariantCulture);
+				var at = Current is { } t ? IndexOf(t.Id) + 1 : 0;
+				return $"{at.ToString(CultureInfo.InvariantCulture)}/{total}";
 			}
 		}
+
+		/// <summary>Whether the arrows have you on a warning (the pager then reads in full white).</summary>
+		public bool IsOnWarning => Current is not null;
 
 		/// <summary>The state lit on the tile: the clicked one, else the state of the warning you're on; null if neither.</summary>
 		public string? LitState => _focusedState ?? Current?.StateName;
@@ -179,23 +177,13 @@ namespace Anvil.ViewModels
 			return -1;
 		}
 
-		// The elevated tag in the tile's words - the same names WarningThreatCounts uses on the card.
-		private static string TierTag(string phenom, int tier) => (phenom, tier) switch
-		{
-			("TO", 2) => "Emergency",
-			("TO", 1) => "PDS",
-			("SV", 2) => "Destructive",
-			("FF", 2) => "Emergency",
-			("FF", 1) => "Considerable",
-			_ => string.Empty,
-		};
-
 		private void Raise(bool rebuildStates = false)
 		{
 			OnPropertyChanged(nameof(CanForward));
 			OnPropertyChanged(nameof(CanBack));
 			OnPropertyChanged(nameof(IsActive));
-			OnPropertyChanged(nameof(PositionText));
+			OnPropertyChanged(nameof(PagerText));
+			OnPropertyChanged(nameof(IsOnWarning));
 			var lit = LitState;
 			if (rebuildStates || lit != _shownLit)
 			{

@@ -88,7 +88,10 @@ namespace Anvil.Controls.TemporalPanes
 		/// <summary>An arrow's glyph wears Ink, which the button's disabled grey can't reach - so a disabled arrow dims itself.</summary>
 		public double ArrowOpacity(bool enabled) => enabled ? 1.0 : 0.35;
 
-		// The tag line <-> the "2 of 3, place" line, by whether the arrows have you on a warning.
+		/// <summary>The pager's "x/x": full white on a warning, secondary strength (0.62 of white) otherwise.</summary>
+		public double PagerOpacity(bool onWarning) => onWarning ? 1.0 : 0.62;
+
+		// The tag line (off for now) hides while the arrows have you somewhere.
 		public Visibility Shown(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
 		public Visibility Hidden(bool on) => on ? Visibility.Collapsed : Visibility.Visible;
 

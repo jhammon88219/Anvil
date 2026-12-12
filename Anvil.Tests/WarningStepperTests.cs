@@ -48,7 +48,7 @@ namespace Anvil.Tests
 			s.Forward(); s.Forward(); s.Forward();         // a, b, then WRAP to a (the SV one is another tile's)
 			Assert.Equal(new[] { "a", "b", "a" }, flown);
 			Assert.True(s.CanBack);
-			Assert.Equal("1 of 2", s.PositionText);
+			Assert.Equal("1/2", s.PagerText);
 		}
 
 		[Fact]
@@ -70,7 +70,7 @@ namespace Anvil.Tests
 			s.Update(new[] { W("b", 0, 2), W("c", 0, 3) }); // a expires
 			s.Update(new[] { W("c", 0, 3) });               // ...and b, the one we're on
 			Assert.False(s.IsActive);
-			Assert.Equal(string.Empty, s.PositionText);
+			Assert.Equal("0/1", s.PagerText);
 			Assert.False(s.CanBack);                        // everything visited is gone
 
 			s.Forward();                                    // b's slot (1) wraps onto the one left: c
@@ -82,13 +82,15 @@ namespace Anvil.Tests
 		{
 			var (s, flown) = Make(W("a", 2, 1, place: "Cleveland, OK"));
 			s.Forward();
-			Assert.Equal("1 of 1 · Cleveland, OK · Emergency", s.PositionText);
+			Assert.Equal("1/1", s.PagerText);
 			s.Reset();
 			Assert.False(s.IsActive);
+			Assert.Equal("0/1", s.PagerText);              // back to 0 of the total
 			Assert.False(s.CanBack);
 
 			var (empty, _) = Make();
 			Assert.False(empty.CanForward);
+			Assert.Equal("0/0", empty.PagerText);           // none in effect still reads 0/0
 			empty.Forward();                                // a no-op, never a throw
 		}
 
@@ -117,12 +119,12 @@ namespace Anvil.Tests
 
 			s.States.Single(l => l.Name == "Kansas").Fly();
 			Assert.Equal("b", flown[^1]);
-			Assert.Equal("1 in Kansas", s.PositionText);
+			Assert.Equal("1/3", s.PagerText);                  // a state click leaves the pager on a
 			Assert.Equal("Kansas", s.States.Single(l => l.IsLit).Name);
 
 			s.States.Single(l => l.Name == "Oklahoma").Fly();
 			Assert.Equal("a+c", flown[^1]);                             // every Oklahoma one, at once
-			Assert.Equal("All 2 in Oklahoma", s.PositionText);
+			Assert.Equal("1/3", s.PagerText);
 
 			s.Forward();                                                // carries on from a, not narrowed to OK
 			Assert.Equal("b", flown[^1]);

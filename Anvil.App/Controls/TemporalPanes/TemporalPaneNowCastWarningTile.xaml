@@ -9,10 +9,11 @@
      - THE BAND (variant B, 2026-10-07): BandFill = a DEEP shade of the warning colour; the Label in Ink, the BRIGHT
        colour (the Outlook Discussion risk cards' title band, OutlookRiskCard.Deep: the same hue at 38% brightness).
        DATA literals, never themed.
-     - The count, 34 SemiLight (tap = Reset), with the stacked up (back) / down (forward) arrows on its right, as tall
-       as its digits (the user's call, 2026-12-11: the name gets the whole band); a rule while any are in effect.
-     - The STATE LINES (Stepper.States): whole-row buttons, click = fly there; LIT = accent wash.
-     - The accent position line ("2 of 5, <place>"), only while the arrows have you on a warning.
+     - The count, 34 SemiLight (tap = Reset), with the PAGER beside its digits and centred on them: back, "2/3",
+       forward (the user's call, 2026-12-11: the name gets the whole band); a rule while any are in effect. The pager
+       reads 0/total while not stepping, 0/0 with none.
+     - The STATE LINES (Stepper.States): whole-row buttons, click = fly there; LIT = accent wash. The lit line is
+       where you are: the accent position line that sat under them ("2 of 5, <place>") is gone (2026-12-11).
      Important: OFF FOR NOW (2026-10-21, x:Load="False"): the TAG line (Threats, "1 emergency, 2 PDS"), still declared
      below. The state lines were off too and came back the same day (the user's call).
      A tile with nothing in effect DIMS (40%), never hides: the three keep their places.
@@ -20,7 +21,7 @@
      Important: the arrows drive the tile's WarningStepper (Forward / Back); tapping the COUNT resets it (Reset). Their
      glyphs take Ink, so a DISABLED arrow dims itself (ArrowOpacity): the template's grey can't reach an explicit
      Foreground.
-     Important: NO OUTLINE (the user's call, 2026-09-30). Glyphs E70E / E70D are NOT verified by rendering. -->
+     Important: NO OUTLINE (the user's call, 2026-09-30). Glyphs E76B / E76C are the activity expander's. -->
 
 <UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPaneNowCastWarningTile"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -112,18 +113,13 @@
             <Setter Property="Margin" Value="0,6,0,4"/>
             <Setter Property="Background" Value="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
         </Style>
-        <!-- "2 of 3, Cleveland, OK, PDS" - the tag line's place while the arrows have you on a warning. -->
-        <Style x:Key="WarningTilePositionStyle" TargetType="TextBlock" BasedOn="{StaticResource WarningTileTagStyle}">
-            <Setter Property="Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
-        </Style>
-        <!-- One of the stacked up / down step arrows beside the count. The stock button's template (its hover/pressed/
-             disabled faces), made transparent at rest so it sits on the tile rather than on a plate of its own. Its
-             height comes from the digits (the count row); each button's negative margin makes it easier to hit than the
-             small drawn glyph, without changing the pair's layout height. -->
+        <!-- One of the pager's back / forward arrows beside the count: the activity expander's size (18 by 26). The
+             stock button's template (its hover/pressed/disabled faces), made transparent at rest so it sits on the tile
+             rather than on a plate of its own. -->
         <Style x:Key="WarningTileArrowStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
-            <Setter Property="Width" Value="24"/>
-            <Setter Property="HorizontalAlignment" Value="Stretch"/>
-            <Setter Property="VerticalAlignment" Value="Stretch"/>
+            <Setter Property="Width" Value="18"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="MinWidth" Value="0"/>
             <Setter Property="MinHeight" Value="0"/>
             <Setter Property="Padding" Value="0"/>
@@ -177,42 +173,43 @@
                         <RowDefinition Height="Auto"/> <!-- the rule -->
                         <RowDefinition Height="*"/>    <!-- the state lines: as many WHOLE ones as fit -->
                         <RowDefinition Height="Auto"/> <!-- the tag line (off) -->
-                        <RowDefinition Height="Auto"/> <!-- the position line -->
                     </Grid.RowDefinitions>
-                    <!-- THE COUNT ROW: the count, and the stacked up / down step arrows hugging its digits' right side.
-                         Important: the pair is exactly as TALL AS THE DIGITS: the count uses TextLineBounds Tight (its box
-                         is cap top to baseline, the digits' ink), the inner Grid's Auto row takes that height, and the
-                         arrow column stretches to it. The pair follows the digits, so a two-digit count pushes it right. -->
+                    <!-- THE COUNT ROW: the count, then the PAGER beside its digits: back, "x/x", forward, in a row (option A,
+                         the user's pick, 2026-12-11; canvas "Pager beside the count"; the activity expander's < x/x >).
+                         Important: the pager is CENTRED ON THE DIGITS, not the line: the count uses TextLineBounds Tight
+                         (its box is cap top to baseline, the digits' ink), the inner Grid's Auto row takes that height,
+                         and the pager centres in it. It follows the digits, so a two-digit count pushes it right. -->
                     <Grid Height="{x:Bind tp:TemporalPaneNowCastWarningTile.CountHeight}">
                         <Grid HorizontalAlignment="Left" VerticalAlignment="Center" ColumnSpacing="4">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/> <!-- the count -->
-                                <ColumnDefinition Width="Auto"/> <!-- up / down -->
+                                <ColumnDefinition Width="Auto"/> <!-- the pager -->
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="{x:Bind Count, Mode=OneWay}" Style="{StaticResource WarningTileCountStyle}"
                                        TextLineBounds="Tight" Tapped="OnCountTapped"/>
-                            <Grid Grid.Column="1" RowSpacing="2">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="*"/> <!-- up: back -->
-                                    <RowDefinition Height="*"/> <!-- down: forward -->
-                                </Grid.RowDefinitions>
-                                <Button Style="{StaticResource WarningTileArrowStyle}" Margin="-3,-8,-3,0" VerticalContentAlignment="Bottom"
+                            <StackPanel x:Name="WarningTilePager" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Style="{StaticResource WarningTileArrowStyle}"
                                         IsEnabled="{x:Bind ViewModel.CanBack, Mode=OneWay}"
                                         Click="OnBackClick"
                                         ToolTipService.ToolTip="{x:Bind BackTip(Hazard), Mode=OneWay}">
-                                    <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="10" Glyph="&#xE70E;"
+                                    <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="11" Glyph="&#xE76B;"
                                               Foreground="{x:Bind Ink, Mode=OneWay}"
                                               Opacity="{x:Bind ArrowOpacity(ViewModel.CanBack), Mode=OneWay}"/>
                                 </Button>
-                                <Button Grid.Row="1" Style="{StaticResource WarningTileArrowStyle}" Margin="-3,0,-3,-8" VerticalContentAlignment="Top"
+                                <!-- "2/3": white while the arrows have you on a warning, secondary-strength otherwise. -->
+                                <TextBlock Text="{x:Bind ViewModel.PagerText, Mode=OneWay}" FontSize="{StaticResource CaptionFontSize}"
+                                           VerticalAlignment="Center" Margin="1,0" Style="{StaticResource TabularNumberTextStyle}"
+                                           Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                           Opacity="{x:Bind PagerOpacity(ViewModel.IsOnWarning), Mode=OneWay}"/>
+                                <Button Style="{StaticResource WarningTileArrowStyle}"
                                         IsEnabled="{x:Bind ViewModel.CanForward, Mode=OneWay}"
                                         Click="OnForwardClick"
                                         ToolTipService.ToolTip="{x:Bind ForwardTip(Hazard), Mode=OneWay}">
-                                    <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="10" Glyph="&#xE70D;"
+                                    <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="11" Glyph="&#xE76C;"
                                               Foreground="{x:Bind Ink, Mode=OneWay}"
                                               Opacity="{x:Bind ArrowOpacity(ViewModel.CanForward), Mode=OneWay}"/>
                                 </Button>
-                            </Grid>
+                            </StackPanel>
                         </Grid>
                     </Grid>
                     <!-- Important: The TAG LINE is OFF FOR NOW (the user's call, 2026-10-21): x:Load="False" keeps it declared -
@@ -232,8 +229,6 @@
                     <TextBlock x:Name="WarningTileTagLine" x:Load="False" Grid.Row="3"
                                Text="{x:Bind Threats, Mode=OneWay}" Style="{StaticResource WarningTileTagStyle}"
                                Visibility="{x:Bind Hidden(ViewModel.IsActive), Mode=OneWay}"/>
-                    <TextBlock Grid.Row="4" Text="{x:Bind ViewModel.PositionText, Mode=OneWay}" Style="{StaticResource WarningTilePositionStyle}"
-                               Visibility="{x:Bind Shown(ViewModel.IsActive), Mode=OneWay}"/>
                 </Grid>
             </Grid>
         </Border>
