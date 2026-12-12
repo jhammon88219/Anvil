@@ -38,6 +38,9 @@ namespace Anvil.Diagnostics
 			var t = text.Trim();
 			if (!t.StartsWith('#')) t = "#" + t;
 			if (t.Length is not (4 or 7 or 9)) return false;
+			// Checked first so a font name or a number asked "is this a colour?" doesn't throw and catch every time.
+			for (var i = 1; i < t.Length; i++)
+				if (!Uri.IsHexDigit(t[i])) return false;
 			try
 			{
 				color = ColorRgba.FromHex(t);

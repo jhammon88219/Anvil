@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 
 namespace Anvil.Controls.Windows
 {
@@ -51,6 +52,15 @@ namespace Anvil.Controls.Windows
 
 		// A layer not drawn at the map's zoom (or hidden) is listed faded.
 		public static double RowOpacity(bool drawn) => drawn ? 1 : 0.5;
+
+		// Computed geometry: a NEW PointCollection for each Polyline, since one collection can belong to one Polyline
+		// only (sharing one threw "The parameter is incorrect" when a picked layer's editor was built twice).
+		public static PointCollection Curve(global::Windows.Foundation.Point[] points)
+		{
+			var collection = new PointCollection();
+			foreach (var p in points) collection.Add(p);
+			return collection;
+		}
 
 		public static string Chevron(bool expanded) => expanded ? "" : "";
 

@@ -177,10 +177,13 @@ namespace Anvil.Diagnostics
 			set => SetProperty(ref _baseText, value);
 		}
 
-		private PointCollection _curvePoints = new();
+		private Point[] _curvePoints = [];
 
-		/// <summary>The value against zoom 0 to 24, in the curve box (computed geometry; the Polyline is in the XAML).</summary>
-		public PointCollection CurvePoints
+		/// <summary>The value against zoom 0 to 24, in the curve box (computed geometry; the Polyline is in the XAML).
+		/// Plain points, not a PointCollection: a PointCollection can belong to one Polyline only, and the same layer's
+		/// editor can be built twice (its home group and the Picked group), so each Polyline gets its own collection from
+		/// MapTunerWindow.Curve.</summary>
+		public Point[] CurvePoints
 		{
 			get => _curvePoints;
 			private set => SetProperty(ref _curvePoints, value);
@@ -245,10 +248,9 @@ namespace Anvil.Diagnostics
 			var low = Math.Min(0, samples.Min(s => s.V));
 			var high = Math.Max(samples.Max(s => s.V), low + 0.001);
 			// Computed geometry: the curve's points come from the value, so they are made here; the Polyline is in XAML.
-			var points = new PointCollection();
-			foreach (var (z, v) in samples)
-				points.Add(new Point(z / CurveMaxZoom * CurveWidth, CurveHeight - 4 - (v - low) / (high - low) * (CurveHeight - 8)));
-			CurvePoints = points;
+			CurvePoints = samples
+				.Select(s => new Point(s.Z / CurveMaxZoom * CurveWidth, CurveHeight - 4 - (s.V - low) / (high - low) * (CurveHeight - 8)))
+				.ToArray();
 			NowX = Math.Clamp(zoom / CurveMaxZoom * CurveWidth, 0, CurveWidth);
 			NowLabel = $"{MapTunerText.Number(value.Evaluate(zoom))} at z{zoom:0.0}";
 			RangeLabel = $"{MapTunerText.Number(low)} to {MapTunerText.Number(high)}";

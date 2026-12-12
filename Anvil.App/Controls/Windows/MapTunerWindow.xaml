@@ -145,7 +145,7 @@
                         <!-- 400 x 72, zoom 0 to 24 across: the numbers are MapTunerLayerProperty.CurveWidth / CurveHeight. -->
                         <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left">
                             <Grid Width="400" Height="72" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
-                                <Polyline Points="{x:Bind CurvePoints, Mode=OneWay}" Stroke="{ThemeResource AccentFillColorDefaultBrush}" StrokeThickness="2"/>
+                                <Polyline Points="{x:Bind local:MapTunerWindow.Curve(CurvePoints), Mode=OneWay}" Stroke="{ThemeResource AccentFillColorDefaultBrush}" StrokeThickness="2"/>
                                 <Line X1="{x:Bind NowX, Mode=OneWay}" X2="{x:Bind NowX, Mode=OneWay}" Y1="0" Y2="72"
                                       Stroke="{ThemeResource SettingsCautionForegroundBrush}" StrokeThickness="1" StrokeDashArray="3 3"/>
                             </Grid>
