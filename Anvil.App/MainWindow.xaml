@@ -307,6 +307,29 @@
                         EdgeStyle="CastShadow"
                         SizeChanged="OnTopChromeSizeChanged"
                         GotFocus="OnTopChromeGotFocus">
+            <!-- THE TOP BAR'S OWN FACE (the user's trial, 2026-12-11: "lighten it 2 steps"): in dark, two steps up the
+                 bar ramp (000000, 141414, 1A1A1A, 242424, 2B2B2B) from pure black, for THIS bar only; every other surface
+                 keeps the app's OverlayBarSurfaceBrush. The hover moves up the same two steps so the caption key's hover
+                 still shows against the lighter bar. Light and high contrast repeat the app's own values unchanged.
+                 Note: these keys shadow Styles.xaml's for everything inside the bar, which is the point. -->
+            <ctl:OverlayBar.Resources>
+                <ResourceDictionary>
+                    <ResourceDictionary.ThemeDictionaries>
+                        <ResourceDictionary x:Key="Default">
+                            <SolidColorBrush x:Key="OverlayBarSurfaceBrush" Color="#FF1A1A1A"/>
+                            <SolidColorBrush x:Key="OverlayBarSurfaceHoverBrush" Color="#FF2B2B2B"/>
+                        </ResourceDictionary>
+                        <ResourceDictionary x:Key="Light">
+                            <SolidColorBrush x:Key="OverlayBarSurfaceBrush" Color="#FFF3F3F3"/>
+                            <SolidColorBrush x:Key="OverlayBarSurfaceHoverBrush" Color="#FFE4E4E4"/>
+                        </ResourceDictionary>
+                        <ResourceDictionary x:Key="HighContrast">
+                            <SolidColorBrush x:Key="OverlayBarSurfaceBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
+                            <SolidColorBrush x:Key="OverlayBarSurfaceHoverBrush" Color="{ThemeResource SystemColorHighlightColor}"/>
+                        </ResourceDictionary>
+                    </ResourceDictionary.ThemeDictionaries>
+                </ResourceDictionary>
+            </ctl:OverlayBar.Resources>
             <!-- FULL-SCREEN (bolt-on): the auto-hide SLIDE - WinUI's implicit transition on Translation (0 = in place; the
                  code sets -height to hide). Dropped in code while Windows' "Animation effects" is off. -->
             <ctl:OverlayBar.TranslationTransition>
