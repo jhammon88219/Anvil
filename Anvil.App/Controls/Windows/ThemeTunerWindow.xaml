@@ -8,7 +8,7 @@
      - The TOOLBAR: the mode switch (Used by Anvil, Everything), Rescan, Pick; the scan line; the filter and Edited only.
      - The LIST: one section per group, rows of edited dot, swatch, key, on-screen count, hex, and Show me.
      - The EDITOR (when a row is selected): the colour field, Original against Now, Hex, the Used by line, Darker /
-       Lighter steps, Reset this brush.
+       Lighter steps, Reset this brush. The close button, Esc or tapping the selected row again hides it.
      - The FOOTER: the edit count, Reset all (asks first), Copy changes (XAML to the clipboard).
 
      Important: the tuner's own surfaces use the theme brushes too, so it recolours along with Anvil; its own tree is
@@ -225,8 +225,25 @@
                              ColorChanged="OnPickerColorChanged"/>
 
                 <StackPanel Grid.Column="1" Spacing="10">
-                    <TextBlock Text="{x:Bind Tuner.Selected.Key, Mode=OneWay}" FontWeight="SemiBold" TextWrapping="Wrap"
-                               FontSize="{StaticResource BodyFontSize}"/>
+                    <!-- The key, and the close button: it clears the selection, which hides the editor (edits stay).
+                         Esc does the same (the accelerator), and so does tapping the selected row again. -->
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{x:Bind Tuner.Selected.Key, Mode=OneWay}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                   FontSize="{StaticResource BodyFontSize}" VerticalAlignment="Center"/>
+                        <!-- E711 Cancel. -->
+                        <Button x:Name="ThemeTunerEditorClose" Grid.Column="1" Padding="0" Width="28" Height="28" MinWidth="0"
+                                VerticalAlignment="Top" Background="Transparent" BorderThickness="0"
+                                Click="OnEditorCloseClick" ToolTipService.ToolTip="Close the editor (Esc). Edits stay.">
+                            <Button.KeyboardAccelerators>
+                                <KeyboardAccelerator Key="Escape" Invoked="OnEditorEscapeInvoked"/>
+                            </Button.KeyboardAccelerators>
+                            <FontIcon Glyph="&#xE711;" FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="12"/>
+                        </Button>
+                    </Grid>
                     <TextBlock Text="{x:Bind Tuner.Selected.Source, Mode=OneWay}" FontSize="{StaticResource CaptionFontSize}"
                                Foreground="{ThemeResource TextFillColorTertiaryBrush}" Margin="0,-8,0,0"/>
 

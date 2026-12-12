@@ -56,7 +56,19 @@ namespace Anvil.Controls.Windows
 
 		private void OnRowTapped(object sender, TappedRoutedEventArgs e)
 		{
-			if (sender is FrameworkElement { Tag: ThemeTunerBrush row }) Tuner.Selected = row;
+			// Tapping the selected row again closes the editor.
+			if (sender is FrameworkElement { Tag: ThemeTunerBrush row }) Tuner.Selected = ReferenceEquals(Tuner.Selected, row) ? null : row;
+		}
+
+		private void OnEditorCloseClick(object sender, RoutedEventArgs e) => Tuner.Selected = null;
+
+		// Esc closes the editor, except while a text box has focus (Esc there is left to the box, so a half-typed hex
+		// or filter isn't lost to a stray key). The accelerator only fires while the editor is showing.
+		private void OnEditorEscapeInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+		{
+			if (XamlRoot is not null && FocusManager.GetFocusedElement(XamlRoot) is TextBox) return;
+			Tuner.Selected = null;
+			args.Handled = true;
 		}
 
 		private void OnShowMeClick(object sender, RoutedEventArgs e)
