@@ -3,7 +3,8 @@
      the canvas "Strip + pickers in sync"). The pane's Timeframe card opens it.
 
      Top to bottom:
-     - "Timeframe" and the line "Pick the day, then drag the window on the strip or use the pickers. They follow each
+     - "Timeframe", then the Show choice as an "or" bar (Radar + reports or Reports only, each half with what it gives),
+       then the line "Pick the day, then drag the window on the strip or use the pickers. They follow each
        other. Your local time."
      - The pickers: Month, Year, Start, End (End reads e.g. "12:30 AM next day, 2h").
      - Left: the month calendar. Right: the long-load warning (only past 3 h) and the "Estimated load time" box
@@ -58,6 +59,79 @@
             </ResourceDictionary>
         </ResourceDictionary.ThemeDictionaries>
         <x:Double x:Key="ContentDialogMaxWidth">780</x:Double>
+
+        <!-- One half of the Show "or" bar: a RadioButton drawn flat. The icon (glyph = Tag) and the picked look live in
+             the template so its states can reach them; the words are the content and take the presenter's Foreground.
+             Picked: accent outline + a light accent wash, icon in accent, words primary. Not picked: icon tertiary, words
+             secondary. Hover and press: the subtle fills. All brushes are theme resources in STATES. -->
+        <Style x:Key="PastCastTimeframeDialogShowDoorStyle" TargetType="RadioButton">
+            <Setter Property="MinHeight" Value="58"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="VerticalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
+            <Setter Property="UseSystemFocusVisuals" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid x:Name="RootGrid" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal"/>
+                                    <VisualState x:Name="PointerOver">
+                                        <VisualState.Setters>
+                                            <Setter Target="HoverFill.Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}"/>
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <VisualState.Setters>
+                                            <Setter Target="HoverFill.Background" Value="{ThemeResource SubtleFillColorTertiaryBrush}"/>
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Disabled">
+                                        <VisualState.Setters>
+                                            <Setter Target="RootGrid.Opacity" Value="0.4"/>
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                                <VisualStateGroup x:Name="CheckStates">
+                                    <VisualState x:Name="Checked">
+                                        <VisualState.Setters>
+                                            <Setter Target="PickedWash.Opacity" Value="0.10"/>
+                                            <Setter Target="PickedEdge.Opacity" Value="1"/>
+                                            <Setter Target="DoorIcon.Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                                            <Setter Target="DoorWords.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Unchecked"/>
+                                    <VisualState x:Name="Indeterminate"/>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                            <Border x:Name="PickedWash" Opacity="0" CornerRadius="{TemplateBinding CornerRadius}"
+                                    Background="{ThemeResource AccentFillColorDefaultBrush}"/>
+                            <Border x:Name="HoverFill" CornerRadius="{TemplateBinding CornerRadius}"/>
+                            <Border x:Name="PickedEdge" Opacity="0" CornerRadius="{TemplateBinding CornerRadius}" BorderThickness="1"
+                                    BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"/>
+                            <Grid Padding="{TemplateBinding Padding}" ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <FontIcon x:Name="DoorIcon" FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="20"
+                                          VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                          Glyph="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/>
+                                <ContentPresenter x:Name="DoorWords" Grid.Column="1" VerticalAlignment="Center"
+                                                  Foreground="{TemplateBinding Foreground}"
+                                                  Content="{TemplateBinding Content}"
+                                                  ContentTemplate="{TemplateBinding ContentTemplate}"/>
+                            </Grid>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
         <!-- The calendar's cells (option B, the user's pick, 2026-12-08; canvas "PastCast Reports only range picker,
              option B"). ONE template: a cell is a Button holding one layer per look, and each layer shows only for the
@@ -204,7 +278,7 @@
 
     <Grid x:Name="PastCastTimeframeDialogBody" Width="700" RowSpacing="14">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/> <!-- the Show switch -->
+            <RowDefinition Height="Auto"/> <!-- the Show switch: the "or" bar -->
             <RowDefinition Height="Auto"/> <!-- the one-line how-to -->
             <RowDefinition Height="Auto"/> <!-- calendar | pickers, note, estimate (or the range) -->
             <RowDefinition Height="Auto"/> <!-- the strip (Radar + reports only) -->
@@ -212,15 +286,55 @@
         </Grid.RowDefinitions>
 
         <!-- THE SHOW SWITCH (the user's design, 2026-12-07): Radar + reports is one timeframe of 12 hours or less on the
-             strip; Reports only is up to seven whole days with no radar, and the strip goes away. -->
-        <StackPanel x:Name="PastCastTimeframeDialogShow" Orientation="Horizontal" Spacing="12">
-            <TextBlock Text="Show" VerticalAlignment="Center" Style="{StaticResource SettingsFieldLabelStyle}"/>
-            <RadioButtons x:Name="PastCastTimeframeDialogShowChoices" MaxColumns="2"
-                          SelectedIndex="{x:Bind Draft.ShowIndex, Mode=TwoWay}">
-                <x:String>Radar + reports</x:String>
-                <x:String>Reports only</x:String>
-            </RadioButtons>
-        </StackPanel>
+             strip; Reports only is up to seven whole days with no radar, and the strip goes away.
+             THE "OR" BAR (option C, the user's pick, 2026-12-11; canvas "Timeframe window: or-bar for Show"): the casting
+             card's foot made a choice. Two halves split by a hairline with the "or" badge on it; each half is a RadioButton
+             (one group) with its name and what it gives. Picked = an accent outline and wash, its icon in accent.
+             Important: XYFocusKeyboardNavigation lets the arrow keys move between the halves and TabFocusNavigation Once
+             makes the bar one Tab stop, as the RadioButtons control it replaced did; Space picks the focused half. -->
+        <Border x:Name="PastCastTimeframeDialogShow" CornerRadius="6" BorderThickness="1"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}"
+                Background="{ThemeResource SolidBackgroundFillColorBaseBrush}">
+            <!-- The bar's fill: the base fill (#202020 dark, #F3F3F3 light), a step darker than the window like the card's
+                 foot in the pane. Not OverlayBarSurfaceBrush: that is pure black in dark and too heavy on the dialog. -->
+            <Grid XYFocusKeyboardNavigation="Enabled" TabFocusNavigation="Once">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="1"/> <!-- the hairline -->
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <!-- Tag = the icon's glyph (EC05 the radar mark, as on the Atlas and the Settings menu; E707 a map pin).
+                     Each half keeps 22 px clear on the badge's side. -->
+                <RadioButton x:Name="PastCastTimeframeDialogShowRadar" Grid.Column="0" GroupName="PastCastTimeframeDialogShowGroup"
+                             Style="{StaticResource PastCastTimeframeDialogShowDoorStyle}" CornerRadius="5,0,0,5" Padding="14,0,22,0"
+                             Tag="&#xEC05;" IsChecked="{x:Bind Draft.IsRadar, Mode=OneWay}" Checked="OnShowRadarChecked"
+                             AutomationProperties.Name="Radar and reports: one day, up to 12 hours, with a radar loop">
+                    <StackPanel>
+                        <TextBlock Text="Radar + reports" FontWeight="SemiBold"/>
+                        <TextBlock Text="One day, up to 12 hours, with a radar loop" Style="{StaticResource CaptionTextStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                </RadioButton>
+                <Border Grid.Column="1" Background="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
+                <RadioButton x:Name="PastCastTimeframeDialogShowReportsOnly" Grid.Column="2" GroupName="PastCastTimeframeDialogShowGroup"
+                             Style="{StaticResource PastCastTimeframeDialogShowDoorStyle}" CornerRadius="0,5,5,0" Padding="22,0,14,0"
+                             Tag="&#xE707;" IsChecked="{x:Bind Draft.IsReportsOnly, Mode=OneWay}" Checked="OnShowReportsOnlyChecked"
+                             AutomationProperties.Name="Reports only: up to seven days of reports, no radar">
+                    <StackPanel>
+                        <TextBlock Text="Reports only" FontWeight="SemiBold"/>
+                        <TextBlock Text="Up to seven days of reports, no radar" Style="{StaticResource CaptionTextStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                </RadioButton>
+                <!-- THE "OR" BADGE on the hairline: the window's own fill so it sits ON the line. Never hit-tested. -->
+                <Border Grid.ColumnSpan="3" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Padding="6,0,6,1" CornerRadius="9" BorderThickness="1" IsHitTestVisible="False"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}"
+                        Background="{ThemeResource ContentDialogBackground}">
+                    <TextBlock Text="or" FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                </Border>
+            </Grid>
+        </Border>
 
         <TextBlock Grid.Row="1" Style="{StaticResource BodyTextStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
                    Visibility="{x:Bind ShownWhen(Draft.IsRadar), Mode=OneWay}"

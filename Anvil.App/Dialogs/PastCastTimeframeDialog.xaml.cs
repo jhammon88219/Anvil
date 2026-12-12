@@ -65,6 +65,12 @@ namespace Anvil.Dialogs
 
 		public Visibility HasText(string? text) => string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
 
+		// ===== The Show doors: behaviour only =====
+		// Two RadioButtons in one group (the window's "or" bar). Each one's tick follows the draft (one-way bind); a click
+		// that checks one hands the choice to the draft, which flips the other.
+		private void OnShowRadarChecked(object sender, RoutedEventArgs e) => Draft.ShowIndex = 0;
+		private void OnShowReportsOnlyChecked(object sender, RoutedEventArgs e) => Draft.ShowIndex = 1;
+
 		// ===== The calendar: behaviour only =====
 
 		// PointerExited bubbles: leaving one day arrives here too, with the pointer still over the grid. Clear only when
