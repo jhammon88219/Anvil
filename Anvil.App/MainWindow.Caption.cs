@@ -111,7 +111,8 @@ namespace Anvil
 				: Array.Empty<RectInt32>();
 
 			var source = InputNonClientPointerSource.GetForWindowId(AppWindow.Id);
-			if (SameRegions(source.GetRegionRects(NonClientRegionKind.Caption), bands))
+			// Null when no caption rects are set (after full screen or the Theme Tuner's Pick cleared them).
+			if (SameRegions(source.GetRegionRects(NonClientRegionKind.Caption) ?? Array.Empty<RectInt32>(), bands))
 			{
 				return;
 			}

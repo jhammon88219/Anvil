@@ -159,7 +159,9 @@ namespace Anvil
 		{
 			var whole = new[] { new RectInt32(0, 0, AppWindow.Size.Width, AppWindow.Size.Height) };
 			var source = InputNonClientPointerSource.GetForWindowId(AppWindow.Id);
-			if (source.GetRegionRects(NonClientRegionKind.Caption).Length > 0)
+			// GetRegionRects returns NULL, not an empty array, once a kind has no rects (seen 2026-12-12 when the Theme
+			// Tuner's Pick wrote this layout twice: the second call read the caption it had just cleared).
+			if (source.GetRegionRects(NonClientRegionKind.Caption) is { Length: > 0 })
 			{
 				source.ClearRegionRects(NonClientRegionKind.Caption);
 			}
