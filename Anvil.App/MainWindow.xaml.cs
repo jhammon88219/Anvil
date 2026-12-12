@@ -313,6 +313,7 @@ namespace Anvil
 			InitNativeMap();
 
 			RegisterPanelWindows();
+			InitThemeTuner(); // Debug only: the Dev menu's Theme Tuner (MainWindow.ThemeTuner.cs)
 			InitLaunchTiming();
 
 			// Start maximized.
@@ -457,6 +458,7 @@ namespace Anvil
 			// Important: A panel window is its own top-level XAML tree and takes its palette once, when it opens -
 			// nothing propagates a later change, so open ones have to be told.
 			_windows.ApplyOwnerTheme();
+			OnThemeTunerThemeChanged(); // Debug only: re-apply the other theme's tuner edits (MainWindow.ThemeTuner.cs)
 		}
 	}
 }

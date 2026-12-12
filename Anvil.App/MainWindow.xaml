@@ -602,6 +602,23 @@
                                         Margin="0,3"
                                         IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
                                         ViewModel="{x:Bind ViewModel}"/>
+
+                        <!-- ===== DEV (Debug builds only, 2026-12-11) =====
+                             After Radar, which stays the last menu users ever see: Release collapses this one (DevOnly).
+                             The home of dev tools that get their own window. Theme Tuner: Diagnostics/ThemeTuner. -->
+                        <Button x:Name="DevMenuButton" Content="Dev" Style="{StaticResource MenuBarTitleButtonStyle}"
+                                Visibility="{x:Bind DevOnly}">
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedLeft" ShouldConstrainToRootBounds="False">
+                                    <ToggleMenuFlyoutItem x:Name="DevMenuThemeTunerItem" Text="Theme Tuner"
+                                                          KeyboardAcceleratorTextOverride="Debug only"
+                                                          IsChecked="{x:Bind ViewModel.IsThemeTunerOpen, Mode=OneWay}"
+                                                          Click="OnDevThemeTunerClick">
+                                        <ToggleMenuFlyoutItem.Icon><FontIcon Glyph="&#xE790;"/></ToggleMenuFlyoutItem.Icon>
+                                    </ToggleMenuFlyoutItem>
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
                     </StackPanel>
 
                     <!-- PLACE SEARCH, CENTRED on the window (spans every column; declared before the caption key so the

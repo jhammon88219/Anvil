@@ -1,0 +1,298 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ThemeTunerWindow - the DEBUG-ONLY Theme Tuner, in its own OS window (WindowManager, RightTool anchor: 500 wide,
+     full height, against the main window's right edge). Opened from the menu bar's Dev menu, which only Debug builds show.
+     Everything it shows and does is Diagnostics/ThemeTuner (the engine's header has the rules: live brush mutation,
+     where brushes live, aliases, what the scan can and cannot see, the overrides file).
+
+     - The BAND (raised): title, and which theme is being edited (the DRAWN one).
+     - The TOOLBAR: the mode switch (Used by Anvil, Everything), Rescan, Pick; the scan line; the filter and Edited only.
+     - The LIST: one section per group, rows of edited dot, swatch, key, on-screen count, hex, and Show me.
+     - The EDITOR (when a row is selected): the colour field, Original against Now, Hex, the Used by line, Darker /
+       Lighter steps, Reset this brush.
+     - The FOOTER: the edit count, Reset all (asks first), Copy changes (XAML to the clipboard).
+
+     Important: the tuner's own surfaces use the theme brushes too, so it recolours along with Anvil; its own tree is
+     left out of the on-screen counts. -->
+<UserControl x:Class="Anvil.Controls.Windows.ThemeTunerWindow"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Anvil.Controls.Primitives"
+             xmlns:local="using:Anvil.Controls.Windows"
+             xmlns:diag="using:Anvil.Diagnostics"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <!-- One brush row, 30 tall: edited dot, swatch over a checkerboard (so alpha shows), key (and what it shares a
+             brush with), on-screen count, hex, Show me. Tapping it selects it for the editor. -->
+        <DataTemplate x:Key="ThemeTunerRowTemplate" x:DataType="diag:ThemeTunerBrush">
+            <Grid MinHeight="30" Background="Transparent" Tapped="OnRowTapped" Tag="{x:Bind}"
+                  ToolTipService.ToolTip="{x:Bind UsedByText, Mode=OneWay}">
+                <Border CornerRadius="4" Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                        Opacity="{x:Bind local:ThemeTunerWindow.SelectedOpacity(IsSelected), Mode=OneWay}"/>
+                <Grid ColumnSpacing="8" Padding="6,3"
+                      Opacity="{x:Bind local:ThemeTunerWindow.RowOpacity(IsOnScreen), Mode=OneWay}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="6"/>
+                        <ColumnDefinition Width="24"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="78"/>
+                        <ColumnDefinition Width="24"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Ellipse Grid.Column="0" Width="6" Height="6" VerticalAlignment="Center"
+                             Fill="{ThemeResource SettingsCautionForegroundBrush}"
+                             Visibility="{x:Bind local:ThemeTunerWindow.Vis(IsEdited), Mode=OneWay}"/>
+
+                    <Grid Grid.Column="1" Width="24" Height="16" VerticalAlignment="Center" CornerRadius="3">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition/>
+                            <ColumnDefinition/>
+                            <ColumnDefinition/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition/>
+                            <RowDefinition/>
+                        </Grid.RowDefinitions>
+                        <Rectangle Grid.Column="0" Grid.Row="0" Fill="#FFCCCCCC"/>
+                        <Rectangle Grid.Column="1" Grid.Row="0" Fill="#FF777777"/>
+                        <Rectangle Grid.Column="2" Grid.Row="0" Fill="#FFCCCCCC"/>
+                        <Rectangle Grid.Column="0" Grid.Row="1" Fill="#FF777777"/>
+                        <Rectangle Grid.Column="1" Grid.Row="1" Fill="#FFCCCCCC"/>
+                        <Rectangle Grid.Column="2" Grid.Row="1" Fill="#FF777777"/>
+                        <Border Grid.ColumnSpan="3" Grid.RowSpan="2" Background="{x:Bind Preview}"
+                                BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}" BorderThickness="1" CornerRadius="3"/>
+                    </Grid>
+
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                        <TextBlock Text="{x:Bind Key}" FontSize="{StaticResource CaptionFontSize}" TextTrimming="CharacterEllipsis"
+                                   Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+                        <TextBlock Text="{x:Bind AliasOf, Mode=OneWay}" FontSize="11" TextTrimming="CharacterEllipsis"
+                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                   Visibility="{x:Bind local:ThemeTunerWindow.VisText(AliasOf), Mode=OneWay}"/>
+                    </StackPanel>
+
+                    <TextBlock Grid.Column="3" Text="{x:Bind CountText, Mode=OneWay}" VerticalAlignment="Center"
+                               FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               ToolTipService.ToolTip="Elements on screen drawing with it at the last scan"/>
+
+                    <TextBlock Grid.Column="4" Text="{x:Bind Hex, Mode=OneWay}" VerticalAlignment="Center"
+                               FontFamily="Cascadia Mono,Consolas" FontSize="{StaticResource CaptionFontSize}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+
+                    <!-- E7B3 RedEye: flash it magenta where it is drawn. -->
+                    <Button Grid.Column="5" Padding="0" Width="24" Height="22" MinWidth="0" Background="Transparent" BorderThickness="0"
+                            Click="OnShowMeClick" Tag="{x:Bind}" ToolTipService.ToolTip="Show me: flash it where it is drawn"
+                            Visibility="{x:Bind local:ThemeTunerWindow.Vis(IsOnScreen), Mode=OneWay}">
+                        <FontIcon Glyph="&#xE7B3;" FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="12"/>
+                    </Button>
+                </Grid>
+            </Grid>
+        </DataTemplate>
+
+        <!-- One group: a section card (the SettingsExpander look): a 40 tall header that opens and closes it, an
+             optional note, then its rows. -->
+        <DataTemplate x:Key="ThemeTunerGroupTemplate" x:DataType="diag:ThemeTunerGroup">
+            <Border Margin="0,0,0,8" CornerRadius="6" BorderThickness="1"
+                    BorderBrush="{ThemeResource SectionBorderBrush}" Background="{ThemeResource SectionBodyBackground}">
+                <StackPanel>
+                    <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" MinHeight="40" Padding="12,0"
+                            CornerRadius="5" BorderThickness="0" Background="{ThemeResource SectionHeaderBackground}"
+                            Click="OnGroupHeaderClick" Tag="{x:Bind}">
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" FontSize="{StaticResource BodyFontSize}"
+                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Grid.Column="1" Text="{x:Bind Summary, Mode=OneWay}" VerticalAlignment="Center"
+                                       FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                            <!-- E70D ChevronDown / E70E ChevronUp. -->
+                            <FontIcon Grid.Column="2" FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="11"
+                                      Glyph="{x:Bind local:ThemeTunerWindow.Chevron(IsExpanded), Mode=OneWay}"/>
+                        </Grid>
+                    </Button>
+                    <StackPanel Padding="6,6,6,8" Visibility="{x:Bind local:ThemeTunerWindow.Vis(IsExpanded), Mode=OneWay}">
+                        <TextBlock Text="{x:Bind Note}" Margin="6,0,6,6" TextWrapping="Wrap"
+                                   FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                   Visibility="{x:Bind local:ThemeTunerWindow.Vis(HasNote)}"/>
+                        <ItemsRepeater ItemsSource="{x:Bind Rows}" ItemTemplate="{StaticResource ThemeTunerRowTemplate}"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid Background="{ThemeResource OverlayBarSurfaceBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/> <!-- the band -->
+            <RowDefinition Height="Auto"/> <!-- the toolbar -->
+            <RowDefinition Height="*"/>    <!-- the list -->
+            <RowDefinition Height="Auto"/> <!-- the editor -->
+            <RowDefinition Height="Auto"/> <!-- the footer -->
+        </Grid.RowDefinitions>
+
+        <!-- THE BAND (raised). Important: Right 124 + the Padding's 16 = the 140 px caption corner (the Atlas band's rule). -->
+        <Border Grid.Row="0" Padding="16,12,16,12" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}">
+            <Grid ColumnSpacing="10" Margin="0,0,124,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <!-- E790 Color (a palette). -->
+                <FontIcon Glyph="&#xE790;" FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="20" VerticalAlignment="Center"/>
+                <StackPanel Grid.Column="1" Spacing="2">
+                    <TextBlock Text="Theme Tuner" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"
+                               Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+                    <TextBlock Text="{x:Bind Tuner.EditingText, Mode=OneWay}" FontSize="{StaticResource CaptionFontSize}"
+                               TextTrimming="CharacterEllipsis" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- THE TOOLBAR -->
+        <StackPanel Grid.Row="1" Padding="16,12,16,8" Spacing="8">
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <ctl:SegmentedPicker HorizontalAlignment="Stretch"
+                                     ItemsSource="{x:Bind Tuner.ModeLabels}"
+                                     SelectedIndex="{x:Bind Tuner.ModeIndex, Mode=TwoWay}"/>
+                <!-- E72C Refresh. -->
+                <Button Grid.Column="1" Click="OnRescanClick" ToolTipService.ToolTip="Scan again: what is on screen now, and re-apply edits to controls loaded since">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE72C;" FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="12"/>
+                        <TextBlock Text="Rescan"/>
+                    </StackPanel>
+                </Button>
+                <!-- EF3C Eyedropper. -->
+                <Button Grid.Column="2" Click="OnPickClick" ToolTipService.ToolTip="Click anything in Anvil to list its brushes (the click still goes through)">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xEF3C;" FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="12"/>
+                        <TextBlock Text="{x:Bind local:ThemeTunerWindow.PickLabel(Tuner.IsPicking), Mode=OneWay}"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <TextBlock FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       Text="{x:Bind local:ThemeTunerWindow.ScanLine(Tuner.ScanText, Tuner.IsPicking), Mode=OneWay}"/>
+
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBox PlaceholderText="Filter by key or source"
+                         Text="{x:Bind Tuner.Filter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                <CheckBox Grid.Column="1" Content="Edited only" MinWidth="0"
+                          IsChecked="{x:Bind Tuner.EditedOnly, Mode=TwoWay}"/>
+            </Grid>
+        </StackPanel>
+
+        <!-- THE LIST. Margin right -12 + the 16 padding: the PanelScroller bleed rule (its gutter ends 4 from the edge). -->
+        <ctl:PanelScroller Grid.Row="2" Margin="16,0,4,8">
+            <ItemsRepeater ItemsSource="{x:Bind Tuner.Groups}" ItemTemplate="{StaticResource ThemeTunerGroupTemplate}"/>
+        </ctl:PanelScroller>
+
+        <!-- THE EDITOR: only while a row is selected. -->
+        <Border Grid.Row="3" Padding="16,12" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}"
+                Visibility="{x:Bind local:ThemeTunerWindow.Vis(Tuner.HasSelection), Mode=OneWay}">
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <ColorPicker x:Name="ThemeTunerColorPicker" Width="210"
+                             ColorSpectrumShape="Box"
+                             IsAlphaEnabled="True"
+                             IsAlphaSliderVisible="True"
+                             IsAlphaTextInputVisible="False"
+                             IsColorSliderVisible="True"
+                             IsColorChannelTextInputVisible="False"
+                             IsHexInputVisible="False"
+                             IsColorPreviewVisible="False"
+                             IsMoreButtonVisible="False"
+                             IsEnabled="{x:Bind Tuner.SelectedIsTunable, Mode=OneWay}"
+                             Color="{x:Bind local:ThemeTunerWindow.PickerColor(Tuner.Selected.NowColor), Mode=OneWay}"
+                             ColorChanged="OnPickerColorChanged"/>
+
+                <StackPanel Grid.Column="1" Spacing="10">
+                    <TextBlock Text="{x:Bind Tuner.Selected.Key, Mode=OneWay}" FontWeight="SemiBold" TextWrapping="Wrap"
+                               FontSize="{StaticResource BodyFontSize}"/>
+                    <TextBlock Text="{x:Bind Tuner.Selected.Source, Mode=OneWay}" FontSize="{StaticResource CaptionFontSize}"
+                               Foreground="{ThemeResource TextFillColorTertiaryBrush}" Margin="0,-8,0,0"/>
+
+                    <!-- Original (the XAML value) against Now. -->
+                    <Grid ColumnSpacing="8" RowSpacing="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition/>
+                            <ColumnDefinition/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="28"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="Original (XAML)" FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                        <TextBlock Grid.Column="1" Text="Now" FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                        <Border Grid.Row="1" CornerRadius="4" BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}"
+                                Background="{x:Bind Tuner.Selected.OriginalPreview, Mode=OneWay}"/>
+                        <Border Grid.Row="1" Grid.Column="1" CornerRadius="4" BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}"
+                                Background="{x:Bind Tuner.Selected.Preview, Mode=OneWay}"/>
+                        <TextBlock Grid.Row="2" Text="{x:Bind Tuner.Selected.OriginalHex, Mode=OneWay}" FontFamily="Cascadia Mono,Consolas" FontSize="11"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{x:Bind Tuner.Selected.Hex, Mode=OneWay}" FontFamily="Cascadia Mono,Consolas" FontSize="11"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    </Grid>
+
+                    <TextBox Header="Hex (#AARRGGBB or #RRGGBB, Enter to apply)" FontFamily="Cascadia Mono,Consolas"
+                             IsEnabled="{x:Bind Tuner.SelectedIsTunable, Mode=OneWay}"
+                             Text="{x:Bind Tuner.Selected.Hex, Mode=OneWay}"
+                             KeyDown="OnHexKeyDown" LostFocus="OnHexLostFocus"/>
+
+                    <TextBlock TextWrapping="Wrap" FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               Text="{x:Bind local:ThemeTunerWindow.UsedByLine(Tuner.Selected.UsedByText), Mode=OneWay}"/>
+
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition/>
+                            <ColumnDefinition/>
+                        </Grid.ColumnDefinitions>
+                        <Button HorizontalAlignment="Stretch" Content="Step darker" Click="OnDarkerClick"
+                                IsEnabled="{x:Bind Tuner.SelectedIsTunable, Mode=OneWay}"/>
+                        <Button Grid.Column="1" HorizontalAlignment="Stretch" Content="Step lighter" Click="OnLighterClick"
+                                IsEnabled="{x:Bind Tuner.SelectedIsTunable, Mode=OneWay}"/>
+                    </Grid>
+
+                    <ctl:CautionResetButton Text="Reset this brush" Click="OnResetBrushClick"
+                                            IsEnabled="{x:Bind Tuner.SelectedIsTunable, Mode=OneWay}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- THE FOOTER -->
+        <Grid Grid.Row="4" Padding="16,10" ColumnSpacing="8" BorderThickness="0,1,0,0"
+              BorderBrush="{ThemeResource SectionBorderBrush}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="{x:Bind Tuner.FooterText, Mode=OneWay}" VerticalAlignment="Center"
+                       FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+            <ctl:CautionResetButton x:Name="ThemeTunerResetAll" Grid.Column="1" Width="110" Text="Reset all"
+                                    IsEnabled="{x:Bind Tuner.HasEdits, Mode=OneWay}" Click="OnResetAllClick"/>
+            <Button Grid.Column="2" Style="{StaticResource AccentButtonStyle}" MinHeight="36" Content="Copy changes"
+                    IsEnabled="{x:Bind Tuner.HasEdits, Mode=OneWay}" Click="OnCopyClick"
+                    ToolTipService.ToolTip="Put every edit on the clipboard as XAML, with the old value beside it"/>
+        </Grid>
+    </Grid>
+</UserControl>

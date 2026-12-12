@@ -63,12 +63,17 @@ namespace Anvil.Windowing
 	// (Multi will likely want panels UN-owned, so one can live on a second screen while Anvil is minimized.)
 
 	/// <summary>Where a panel window opens relative to the main window. See the PLACEMENT block above.</summary>
-	/// <remarks>Only Center is left: the Left / Right edge windows became the in-window temporal panes
-	/// (TemporalPanes/TemporalPane). Kept as the seam a new placement would add to.</remarks>
+	/// <remarks>The Left / Right edge windows became the in-window temporal panes (TemporalPanes/TemporalPane).
+	/// RightTool is the one placement added since, for a narrow dev tool.</remarks>
 	public enum WindowAnchor
 	{
 		/// <summary>Centred, ~16:9, sized between the two temporal-pane strips (Settings, Radar Atlas).</summary>
 		Center,
+
+		/// <summary>A narrow, full-height tool window against the main window's RIGHT edge (the Debug-only Theme
+		/// Tuner): ToolWidth wide, top margin down to the bottom chrome. It covers the ForeCast pane on purpose, so the
+		/// map and the left pane stay in view while tuning.</summary>
+		RightTool,
 	}
 
 	/// <summary>
@@ -85,6 +90,7 @@ namespace Anvil.Windowing
 		private const double EdgeWidth = 480;
 		private const double CenterMinWidth = 520;
 		private const double CenterMinHeight = 400;
+		private const double ToolWidth = 500;
 
 		private sealed class Registration
 		{
@@ -219,6 +225,21 @@ namespace Anvil.Windowing
 					content.RequestedTheme = ownerRoot.ActualTheme;
 				}
 			}
+		}
+
+		/// <summary>Every panel window open right now (the Theme Tuner walks their trees).</summary>
+		public IEnumerable<Window> OpenWindows => _windows.Values;
+
+		/// <summary>Brings an OPEN panel window to the front (restoring it if minimized). Does nothing when it is
+		/// closed: opening is always the IsOpen flag's job.</summary>
+		public void BringToFront(string id)
+		{
+			if (!_windows.TryGetValue(id, out var window)) return;
+			if (window.AppWindow?.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter)
+			{
+				presenter.Restore();
+			}
+			window.Activate();
 		}
 
 		private void OpenWindow(Registration reg)
@@ -364,6 +385,12 @@ namespace Anvil.Windowing
 			double x, y, w, h;
 			switch (anchor)
 			{
+				case WindowAnchor.RightTool:
+					w = Math.Min(ToolWidth, ownerWidth - 2 * Margin);
+					h = bandHeight;
+					x = ownerWidth - Margin - w;
+					y = Margin;
+					break;
 				default:
 					// Important: Sized as if BOTH strips were occupied, whether or not they are - see PLACEMENT.
 					double reserved = 2 * (Margin + EdgeWidth + Margin);

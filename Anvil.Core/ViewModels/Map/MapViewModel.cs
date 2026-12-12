@@ -1284,6 +1284,18 @@ namespace Anvil.ViewModels
 			}
 		}
 
+		// ===== The Theme Tuner window (Debug builds only) ===============================================
+		// The menu bar's Dev menu opens it; MainWindow registers the window only under #if DEBUG, so in Release this flag
+		// has no window and nothing sets it. Not saved: the tuner always starts closed.
+		private bool _isThemeTunerOpen;
+
+		/// <summary>Whether the Debug-only Theme Tuner window is open.</summary>
+		public bool IsThemeTunerOpen
+		{
+			get => _isThemeTunerOpen;
+			set => SetProperty(ref _isThemeTunerOpen, value);
+		}
+
 		// ===== The Outlook Discussion window ===========================================================
 		// SPC's forecast discussion for the outlook ON THE MAP, opened by the "Discussion." button on the Product
 		// row of BOTH outlook sections (ForeCast + PastCast). ONE window: Past excludes Fore, so at most one

@@ -1,0 +1,119 @@
+using Anvil.Diagnostics;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Windows.UI;
+
+namespace Anvil.Controls.Windows
+{
+	/// <summary>
+	/// The Debug-only Theme Tuner window's content (see the XAML header). Bound to <see cref="ThemeTuner"/>; this file
+	/// only forwards clicks to it and holds the small x:Bind helpers.
+	/// </summary>
+	public sealed partial class ThemeTunerWindow : UserControl
+	{
+		public ThemeTunerWindow()
+		{
+			InitializeComponent();
+			// A fresh scan each time the window opens: the list is what is on screen NOW.
+			Loaded += (_, _) => Tuner?.Rescan();
+			Unloaded += (_, _) => Tuner?.StopPick();
+		}
+
+		/// <summary>The tuner engine. Set by MainWindow before the window loads (Debug builds only).</summary>
+		public ThemeTuner Tuner
+		{
+			get => (ThemeTuner)GetValue(TunerProperty);
+			set => SetValue(TunerProperty, value);
+		}
+
+		public static readonly DependencyProperty TunerProperty =
+			DependencyProperty.Register(nameof(Tuner), typeof(ThemeTuner), typeof(ThemeTunerWindow), new PropertyMetadata(null));
+
+		// ----- x:Bind helpers -----
+
+		public static Visibility Vis(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
+
+		public static Visibility VisText(string? text) => string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
+
+		public static double SelectedOpacity(bool selected) => selected ? 1 : 0;
+
+		// A brush nothing on screen draws with is listed faded.
+		public static double RowOpacity(bool onScreen) => onScreen ? 1 : 0.55;
+
+		public static string Chevron(bool expanded) => expanded ? "" : "";
+
+		public static string PickLabel(bool picking) => picking ? "Picking..." : "Pick";
+
+		public static string ScanLine(string scan, bool picking) =>
+			picking ? "Click anything in Anvil to list the brushes under it." : scan;
+
+		public static string UsedByLine(string? usedBy) => "Used by: " + (usedBy ?? "");
+
+		public static Color PickerColor(Color color) => color;
+
+		// ----- Handlers -----
+
+		private void OnRowTapped(object sender, TappedRoutedEventArgs e)
+		{
+			if (sender is FrameworkElement { Tag: ThemeTunerBrush row }) Tuner.Selected = row;
+		}
+
+		private void OnShowMeClick(object sender, RoutedEventArgs e)
+		{
+			if (sender is FrameworkElement { Tag: ThemeTunerBrush row }) Tuner.ShowMe(row);
+		}
+
+		private void OnGroupHeaderClick(object sender, RoutedEventArgs e)
+		{
+			if (sender is FrameworkElement { Tag: ThemeTunerGroup group }) group.IsExpanded = !group.IsExpanded;
+		}
+
+		private void OnRescanClick(object sender, RoutedEventArgs e) => Tuner.Rescan();
+
+		private void OnPickClick(object sender, RoutedEventArgs e)
+		{
+			if (Tuner.IsPicking) Tuner.StopPick();
+			else Tuner.StartPick();
+		}
+
+		private void OnPickerColorChanged(ColorPicker sender, ColorChangedEventArgs args) => Tuner.SetSelectedColor(args.NewColor);
+
+		private void OnHexKeyDown(object sender, KeyRoutedEventArgs e)
+		{
+			if (e.Key == global::Windows.System.VirtualKey.Enter && sender is TextBox box)
+			{
+				ApplyHex(box);
+				e.Handled = true;
+			}
+		}
+
+		private void OnHexLostFocus(object sender, RoutedEventArgs e)
+		{
+			if (sender is TextBox box) ApplyHex(box);
+		}
+
+		// A hex that doesn't parse puts the current value back.
+		private void ApplyHex(TextBox box)
+		{
+			if (!Tuner.TrySetSelectedHex(box.Text) && Tuner.Selected is { } row) box.Text = row.Hex;
+		}
+
+		private void OnDarkerClick(object sender, RoutedEventArgs e) => Tuner.StepSelected(-0.04);
+
+		private void OnLighterClick(object sender, RoutedEventArgs e) => Tuner.StepSelected(0.04);
+
+		private void OnResetBrushClick(object sender, RoutedEventArgs e) => Tuner.ResetSelected();
+
+		private async void OnResetAllClick(object sender, RoutedEventArgs e)
+		{
+			if (await Dialogs.ConfirmResetDialog.ConfirmAsync(ThemeTunerResetAll, "Reset every edit?",
+				"Every brush edited in this theme goes back to its XAML value, and the overrides file forgets them.", "Reset all"))
+			{
+				Tuner.ResetAll();
+			}
+		}
+
+		private void OnCopyClick(object sender, RoutedEventArgs e) => Tuner.CopyChanges();
+	}
+}
