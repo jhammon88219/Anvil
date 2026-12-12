@@ -589,6 +589,25 @@ namespace Anvil.ViewModels
 			SetWindow(_startMinutes, Snap(minutes - _startMinutes));
 		}
 
+		// The FREE positions: where a dragged part is DRAWN while the pointer holds it. The same limits as the three drags
+		// above, but not snapped, so the part follows the pointer smoothly; the value itself still moves in steps, and the
+		// part settles onto it when the drag ends.
+
+		/// <summary>Where the window's start is drawn while its middle is dragged to <paramref name="minutes"/>.</summary>
+		public double FreeWindowStart(double minutes) => Math.Clamp(minutes, 0, DayMinutes - StepMinutes);
+
+		/// <summary>Where the start handle is drawn while it is dragged to <paramref name="minutes"/>; the end stays put.</summary>
+		public double FreeStart(double minutes)
+		{
+			var end = _startMinutes + DurationMinutes;
+			var hi = Math.Min(DayMinutes - StepMinutes, end - MinLength);
+			var lo = Math.Min(hi, Math.Max(0, end - MaxLength));
+			return Math.Clamp(minutes, lo, hi);
+		}
+
+		/// <summary>Where the end handle is drawn while it is dragged to <paramref name="minutes"/>; the start stays put.</summary>
+		public double FreeEnd(double minutes) => Math.Clamp(minutes, _startMinutes + MinLength, _startMinutes + MaxLength);
+
 		/// <summary>An arrow key on the window's middle: one step later (+1) or earlier (-1).</summary>
 		public void NudgeWindow(int steps) => MoveWindowTo(_startMinutes + steps * StepMinutes);
 

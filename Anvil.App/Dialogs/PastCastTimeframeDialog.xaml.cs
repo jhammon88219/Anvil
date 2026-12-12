@@ -30,6 +30,17 @@ namespace Anvil.Dialogs
 		// Where in the window the pointer grabbed it, in minutes from the window's start (so a drag doesn't jump).
 		private double _grab;
 
+		// Where the window is DRAWN, in minutes along the strip. While a part is dragged these follow the pointer (the
+		// draft's free positions); otherwise they glide to the draft's own (snapped) start and end over SettleTime.
+		private double _drawStart, _drawEnd;
+		private double _settleFromStart, _settleFromEnd;
+		private readonly System.Diagnostics.Stopwatch _settleClock = new();
+		private bool _settling;
+		private static readonly TimeSpan SettleTime = TimeSpan.FromMilliseconds(140);
+
+		// Whether the pointer is over each handle (for the lift).
+		private bool _overStart, _overEnd;
+
 		public PastCastTimeframeDialog(PastCastTimeframeDraft draft)
 		{
 			Draft = draft; // before InitializeComponent, or x:Bind silently breaks
@@ -40,6 +51,10 @@ namespace Anvil.Dialogs
 			PastCastTimeframeDialogStripTrack.AddHandler(PointerPressedEvent, new PointerEventHandler(OnStripPointerPressed), true);
 			// The draft lives exactly as long as this window, so the subscription needs no removal.
 			Draft.PropertyChanged += OnDraftChanged;
+			_drawStart = Draft.StartMinutes;
+			_drawEnd = Draft.StartMinutes + Draft.DurationMinutes;
+			// A glide still running when the window closes stops with it.
+			Closed += (_, _) => StopSettling();
 		}
 
 		public PastCastTimeframeDraft Draft { get; }
@@ -62,6 +77,11 @@ namespace Anvil.Dialogs
 		// ===== x:Bind functions =====
 
 		public Visibility ShownWhen(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
+
+		// The two Show modes' parts are hidden by OPACITY, not collapsed, so both keep their space and switching modes
+		// never resizes the window (the user's ask, 2026-12-11). The hidden mode's parts also drop out of hit testing
+		// and the Tab order (bound in the XAML).
+		public double ShownOpacity(bool on) => on ? 1 : 0;
 
 		public Visibility HasText(string? text) => string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
 
@@ -97,10 +117,15 @@ namespace Anvil.Dialogs
 		// handle goes, so this is code. The length rides centred above the window. The time labels point outward (start
 		// to the left of its handle, end to the right) and are pushed back inside at the strip's ends.
 
+		// While a part is dragged the pointer moves already set where it is drawn; any other change (a picker, an arrow key,
+		// the end of a drag) glides there.
 		private void OnDraftChanged(object? sender, PropertyChangedEventArgs e)
 		{
-			if (e.PropertyName is nameof(PastCastTimeframeDraft.StartFraction) or nameof(PastCastTimeframeDraft.EndFraction)
-				or nameof(PastCastTimeframeDraft.IsRadar)) PlaceStrip();
+			if (e.PropertyName is nameof(PastCastTimeframeDraft.StartFraction) or nameof(PastCastTimeframeDraft.EndFraction))
+			{
+				if (_drag == DragPart.None) SettleToDraft();
+				else PlaceStrip();
+			}
 		}
 
 		private void OnStripTrackSizeChanged(object sender, SizeChangedEventArgs e) => PlaceStrip();
@@ -108,16 +133,48 @@ namespace Anvil.Dialogs
 		// The length label is centred on its own width, which changes with its text ("2 h" to "1 h 30 min").
 		private void OnStripLengthLabelSizeChanged(object sender, SizeChangedEventArgs e) => PlaceStrip();
 
+		// ===== The glide: from where the window is drawn to the draft's start and end, easing out =====
+		// Note: per-frame placement, because the window's WIDTH changes too and its parts are placed by PlaceStrip; a
+		// storyboard can't animate Canvas positions computed from the strip's width.
+
+		private void SettleToDraft()
+		{
+			_settleFromStart = _drawStart;
+			_settleFromEnd = _drawEnd;
+			_settleClock.Restart();
+			if (!_settling) { _settling = true; CompositionTarget.Rendering += OnSettleFrame; }
+		}
+
+		private void OnSettleFrame(object? sender, object e)
+		{
+			var t = Math.Min(1, _settleClock.Elapsed / SettleTime);
+			var ease = 1 - Math.Pow(1 - t, 3);
+			double toStart = Draft.StartMinutes, toEnd = Draft.StartMinutes + Draft.DurationMinutes;
+			_drawStart = _settleFromStart + (toStart - _settleFromStart) * ease;
+			_drawEnd = _settleFromEnd + (toEnd - _settleFromEnd) * ease;
+			PlaceStrip();
+			if (t >= 1) StopSettling();
+		}
+
+		private void StopSettling()
+		{
+			if (!_settling) return;
+			_settling = false;
+			CompositionTarget.Rendering -= OnSettleFrame;
+		}
+
 		private void PlaceStrip()
 		{
 			var w = PastCastTimeframeDialogStripParts.ActualWidth;
 			if (w <= 0) return;
-			var x0 = w * Draft.StartFraction;
-			var x1 = w * Draft.EndFraction;
+			var perMinute = w / PastCastTimeframeDraft.SpanMinutes;
+			var x0 = _drawStart * perMinute;
+			var x1 = _drawEnd * perMinute;
+			var xLong = (_drawStart + Math.Min(_drawEnd - _drawStart, PastCastTimeframeDraft.LongMinutes)) * perMinute;
 
 			Canvas.SetLeft(PastCastTimeframeDialogStripWindow, x0);
 			PastCastTimeframeDialogStripWindow.Width = Math.Max(1, x1 - x0);
-			PastCastTimeframeDialogStripHatch.Width = Math.Max(0, x1 - w * Draft.LongFraction);
+			PastCastTimeframeDialogStripHatch.Width = Math.Max(0, x1 - xLong);
 			Canvas.SetLeft(PastCastTimeframeDialogStripStartHandle, x0 - PastCastTimeframeDialogStripStartHandle.Width / 2);
 			Canvas.SetLeft(PastCastTimeframeDialogStripEndHandle, x1 - PastCastTimeframeDialogStripEndHandle.Width / 2);
 
@@ -154,18 +211,20 @@ namespace Anvil.Dialogs
 		{
 			var at = MinutesAt(e);
 			if (double.IsNaN(at)) return;
+			StopSettling();
 			_drag = PartUnder(e.OriginalSource as DependencyObject);
 			switch (_drag)
 			{
 				case DragPart.Window:
-					_grab = at - Draft.StartMinutes;
+					_grab = at - _drawStart;
 					break;
 				case DragPart.None:
 					_drag = DragPart.Window;
 					_grab = Draft.DurationMinutes / 2.0;
-					Draft.MoveWindowTo(at - _grab);
+					DragTo(at);
 					break;
 			}
+			UpdateLift();
 			// The pressed part takes focus, so the arrow keys carry on from it (a ContentControl doesn't focus on a click).
 			var part = _drag switch
 			{
@@ -181,23 +240,82 @@ namespace Anvil.Dialogs
 		private void OnStripPointerMoved(object sender, PointerRoutedEventArgs e)
 		{
 			if (_drag == DragPart.None) return;
-			var at = MinutesAt(e);
+			DragTo(MinutesAt(e));
+			e.Handled = true;
+		}
+
+		// The dragged part is DRAWN at the pointer (the draft's free position, inside the same limits) and the draft takes
+		// the snapped value, so the times and the length still read in half-hour steps.
+		private void DragTo(double at)
+		{
+			if (double.IsNaN(at)) return;
 			switch (_drag)
 			{
-				case DragPart.Window: Draft.MoveWindowTo(at - _grab); break;
-				case DragPart.Start: Draft.DragStartTo(at); break;
-				case DragPart.End: Draft.DragEndTo(at); break;
+				case DragPart.Window:
+					_drawStart = Draft.FreeWindowStart(at - _grab);
+					_drawEnd = _drawStart + Draft.DurationMinutes;
+					Draft.MoveWindowTo(at - _grab);
+					break;
+				case DragPart.Start:
+					_drawStart = Draft.FreeStart(at);
+					Draft.DragStartTo(at);
+					_drawEnd = Draft.StartMinutes + Draft.DurationMinutes;
+					break;
+				case DragPart.End:
+					_drawEnd = Draft.FreeEnd(at);
+					Draft.DragEndTo(at);
+					_drawStart = Draft.StartMinutes;
+					break;
 			}
-			e.Handled = true;
+			PlaceStrip();
 		}
 
 		private void OnStripPointerReleased(object sender, PointerRoutedEventArgs e)
 		{
-			_drag = DragPart.None;
 			PastCastTimeframeDialogStripTrack.ReleasePointerCapture(e.Pointer);
+			EndDrag(e);
 		}
 
-		private void OnStripPointerCaptureLost(object sender, PointerRoutedEventArgs e) => _drag = DragPart.None;
+		private void OnStripPointerCaptureLost(object sender, PointerRoutedEventArgs e) => EndDrag(e);
+
+		// The drag is over: the window glides onto its snapped place, and each handle's lift follows the pointer again
+		// (while the track held the pointer the handles heard no enter or leave).
+		private void EndDrag(PointerRoutedEventArgs e)
+		{
+			if (_drag == DragPart.None) return;
+			_drag = DragPart.None;
+			_overStart = IsOver(PastCastTimeframeDialogStripStartHandle, e);
+			_overEnd = IsOver(PastCastTimeframeDialogStripEndHandle, e);
+			UpdateLift();
+			SettleToDraft();
+		}
+
+		// ===== The handles' lift: behaviour only (its look is the handle style's LiftStates) =====
+		// Note: a ContentControl has no pointer-over state of its own, so the enter and leave are heard here. A handle
+		// stays lifted while it is dragged.
+
+		private void OnStripHandlePointerEntered(object sender, PointerRoutedEventArgs e) => SetOver(sender, true);
+
+		private void OnStripHandlePointerExited(object sender, PointerRoutedEventArgs e) => SetOver(sender, false);
+
+		private void SetOver(object handle, bool over)
+		{
+			if (handle == PastCastTimeframeDialogStripStartHandle) _overStart = over;
+			else _overEnd = over;
+			UpdateLift();
+		}
+
+		private void UpdateLift()
+		{
+			VisualStateManager.GoToState(PastCastTimeframeDialogStripStartHandle, _overStart || _drag == DragPart.Start ? "Lifted" : "Resting", true);
+			VisualStateManager.GoToState(PastCastTimeframeDialogStripEndHandle, _overEnd || _drag == DragPart.End ? "Lifted" : "Resting", true);
+		}
+
+		private static bool IsOver(FrameworkElement element, PointerRoutedEventArgs e)
+		{
+			var at = e.GetCurrentPoint(element).Position;
+			return at.X >= 0 && at.Y >= 0 && at.X < element.ActualWidth && at.Y < element.ActualHeight;
+		}
 
 		// Which grab part the press landed on (walking up from what was hit to the track).
 		private DragPart PartUnder(DependencyObject? hit)

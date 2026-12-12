@@ -59,6 +59,22 @@ namespace Anvil.Tests
 		}
 
 		[Fact]
+		public void FreePositionsFollowThePointerWithinTheDragLimits()
+		{
+			var d = Draft(new DateOnly(2024, 5, 6), start: 18 * 60, duration: 3); // 6 PM to 8 PM
+			Assert.Equal(16 * 60 + 40, d.FreeStart(16 * 60 + 40)); // not snapped
+			Assert.Equal(19 * 60 + 30, d.FreeStart(20 * 60));      // stops 30 min before the end
+			Assert.Equal(8 * 60, d.FreeStart(0));                  // stops at 12 h
+			Assert.Equal(21 * 60 + 10, d.FreeEnd(21 * 60 + 10));
+			Assert.Equal(18 * 60 + 30, d.FreeEnd(0));              // 30 min after the start
+			Assert.Equal(30 * 60, d.FreeEnd(PastCastTimeframeDraft.SpanMinutes)); // 12 h
+			Assert.Equal(0, d.FreeWindowStart(-50));
+			Assert.Equal(23 * 60 + 30, d.FreeWindowStart(30 * 60));
+			Assert.Equal(18 * 60, d.StartMinutes);                 // none of them moves the value
+			Assert.Equal(120, d.DurationMinutes);
+		}
+
+		[Fact]
 		public void TheEndPickerAndTheStripAreOneValue()
 		{
 			var d = Draft(new DateOnly(2024, 5, 6), start: 10 * 60, duration: 3);

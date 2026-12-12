@@ -23,7 +23,11 @@
      Note: the readout sits at the foot of the body, just over the buttons: a ContentDialog's button row takes no content.
      Note: the strip's moving parts (window, handles, time labels and their brackets) are DECLARED here and PLACED by
      code (PlaceStrip): their positions are computed geometry from the draft and the strip's width. Everything else is
-     plain layout.
+     plain layout. A dragged part follows the pointer smoothly (the draft's free positions) while the value moves in
+     half-hour steps; on release, and on any picker or arrow-key change, the window glides onto its step.
+     Important: ONE SIZE FOR BOTH MODES (the user's ask, 2026-12-11). Each mode's parts are hidden by opacity, not
+     collapsed (ShownOpacity), so the window keeps the taller mode's height; in Reports only the strip's space stays
+     empty. The hidden parts are also out of hit testing and the Tab order.
      Note: the load-time estimate is a STAND-IN (the draft's constants) until real loads are measured.
      Note: storm-report dots and ticks (in the mock-up) are NOT built yet: they need the reports fetched per day.
      Draft is set BEFORE InitializeComponent (x:Bind). -->
@@ -245,6 +249,9 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- A handle. LIFT (the user's ask, 2026-12-11): under the pointer, and while dragged, the handle rises 2 px and
+             grows a little, and a soft shadow shows under it. The code-behind picks Lifted or Resting (a ContentControl
+             has no pointer-over state of its own); the look is all here. -->
         <Style x:Key="PastCastTimeframeDialogHandleStyle" TargetType="ContentControl" BasedOn="{StaticResource PastCastTimeframeDialogStripPartStyle}">
             <Setter Property="Width" Value="14"/>
             <Setter Property="Height" Value="48"/>
@@ -252,6 +259,49 @@
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Background" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
             <Setter Property="BorderBrush" Value="{ThemeResource SolidBackgroundFillColorBaseBrush}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContentControl">
+                        <Grid>
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="LiftStates">
+                                    <VisualStateGroup.Transitions>
+                                        <VisualTransition GeneratedDuration="0:0:0.12">
+                                            <VisualTransition.GeneratedEasingFunction>
+                                                <CubicEase EasingMode="EaseOut"/>
+                                            </VisualTransition.GeneratedEasingFunction>
+                                        </VisualTransition>
+                                    </VisualStateGroup.Transitions>
+                                    <VisualState x:Name="Resting"/>
+                                    <VisualState x:Name="Lifted">
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="HandleLift" Storyboard.TargetProperty="TranslateY" To="-2" Duration="0"/>
+                                            <DoubleAnimation Storyboard.TargetName="HandleLift" Storyboard.TargetProperty="ScaleX" To="1.12" Duration="0"/>
+                                            <DoubleAnimation Storyboard.TargetName="HandleLift" Storyboard.TargetProperty="ScaleY" To="1.06" Duration="0"/>
+                                            <DoubleAnimation Storyboard.TargetName="HandleShadow" Storyboard.TargetProperty="Opacity" To="1" Duration="0"/>
+                                        </Storyboard>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                            <!-- The shadow stays on the track while the handle rises off it. -->
+                            <Border x:Name="HandleShadow" Opacity="0" Margin="-1,3,-1,-3" CornerRadius="8"
+                                    Background="{ThemeResource SmokeFillColorDefaultBrush}"/>
+                            <ContentPresenter RenderTransformOrigin="0.5,0.5"
+                                              Content="{TemplateBinding Content}"
+                                              Background="{TemplateBinding Background}"
+                                              BorderBrush="{TemplateBinding BorderBrush}"
+                                              BorderThickness="{TemplateBinding BorderThickness}"
+                                              CornerRadius="{TemplateBinding CornerRadius}"
+                                              HorizontalContentAlignment="Stretch"
+                                              VerticalContentAlignment="Stretch">
+                                <ContentPresenter.RenderTransform>
+                                    <CompositeTransform x:Name="HandleLift"/>
+                                </ContentPresenter.RenderTransform>
+                            </ContentPresenter>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <!-- A handle's grip: two short lines. -->
         <Style x:Key="PastCastTimeframeDialogGripLineStyle" TargetType="Rectangle">
@@ -337,10 +387,10 @@
         </Border>
 
         <TextBlock Grid.Row="1" Style="{StaticResource BodyTextStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
-                   Visibility="{x:Bind ShownWhen(Draft.IsRadar), Mode=OneWay}"
+                   Opacity="{x:Bind ShownOpacity(Draft.IsRadar), Mode=OneWay}" IsHitTestVisible="{x:Bind Draft.IsRadar, Mode=OneWay}"
                    Text="Pick the day, then drag the window on the strip or use the pickers. They follow each other. Your local time."/>
         <TextBlock Grid.Row="1" Style="{StaticResource BodyTextStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
-                   Visibility="{x:Bind ShownWhen(Draft.IsReportsOnly), Mode=OneWay}"
+                   Opacity="{x:Bind ShownOpacity(Draft.IsReportsOnly), Mode=OneWay}" IsHitTestVisible="{x:Bind Draft.IsReportsOnly, Mode=OneWay}"
                    Text="Click the first day, then the last. Up to seven days of storm reports, warnings, discussions, damage surveys and tropical, with no radar."/>
 
         <Grid Grid.Row="2" ColumnSpacing="28">
@@ -401,7 +451,7 @@
             <!-- THE TIMES: Start and End on Month and Year's line, then the long-window note and the estimate. -->
             <!-- THE RANGE (Reports only): what the calendar has marked, and what the next click does. -->
             <StackPanel x:Name="PastCastTimeframeDialogRange" Grid.Column="1" Spacing="10"
-                        Visibility="{x:Bind ShownWhen(Draft.IsReportsOnly), Mode=OneWay}">
+                        Opacity="{x:Bind ShownOpacity(Draft.IsReportsOnly), Mode=OneWay}" IsHitTestVisible="{x:Bind Draft.IsReportsOnly, Mode=OneWay}">
                 <TextBlock Text="Days" Style="{StaticResource SettingsFieldLabelStyle}"/>
                 <!-- The range (or, while pointing, the range a click would make) and a tag saying which. -->
                 <StackPanel Orientation="Horizontal" Spacing="10">
@@ -416,7 +466,7 @@
                 <!-- What a click would do, in words. Two lines kept, so the card under it doesn't jump. -->
                 <TextBlock Text="{x:Bind Draft.RangeHint, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap"
                            MinHeight="32"/>
-                <HyperlinkButton Content="Start over" Padding="0" Visibility="{x:Bind Draft.CanStartOver, Mode=OneWay}"
+                <HyperlinkButton Content="Start over" Padding="0" IsTabStop="{x:Bind Draft.IsReportsOnly, Mode=OneWay}" Visibility="{x:Bind Draft.CanStartOver, Mode=OneWay}"
                                  Click="{x:Bind Draft.StartOver}"/>
                 <Border Padding="12,10" CornerRadius="6" BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
                     <TextBlock Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
@@ -425,7 +475,7 @@
             </StackPanel>
 
             <StackPanel x:Name="PastCastTimeframeDialogTimes" Grid.Column="1" Spacing="14"
-                        Visibility="{x:Bind ShownWhen(Draft.IsRadar), Mode=OneWay}">
+                        Opacity="{x:Bind ShownOpacity(Draft.IsRadar), Mode=OneWay}" IsHitTestVisible="{x:Bind Draft.IsRadar, Mode=OneWay}">
                 <Grid ColumnSpacing="12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="140"/>
@@ -433,14 +483,14 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Spacing="4">
                         <TextBlock Text="Start" Style="{StaticResource SettingsFieldLabelStyle}"/>
-                        <ComboBox x:Name="PastCastTimeframeDialogStart" HorizontalAlignment="Stretch" MaxDropDownHeight="360"
+                        <ComboBox x:Name="PastCastTimeframeDialogStart" IsTabStop="{x:Bind Draft.IsRadar, Mode=OneWay}" HorizontalAlignment="Stretch" MaxDropDownHeight="360"
                                   ItemsSource="{x:Bind Draft.StartOptions}"
                                   ItemTemplate="{StaticResource PastCastTimeframeDialogStartTime}"
                                   SelectedIndex="{x:Bind Draft.StartIndex, Mode=TwoWay}"/>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="4">
                         <TextBlock Text="End" Style="{StaticResource SettingsFieldLabelStyle}"/>
-                        <ComboBox x:Name="PastCastTimeframeDialogEnd" HorizontalAlignment="Stretch" MaxDropDownHeight="360"
+                        <ComboBox x:Name="PastCastTimeframeDialogEnd" IsTabStop="{x:Bind Draft.IsRadar, Mode=OneWay}" HorizontalAlignment="Stretch" MaxDropDownHeight="360"
                                   ItemsSource="{x:Bind Draft.EndChoices}"
                                   ItemTemplate="{StaticResource PastCastTimeframeDialogEndChoice}"
                                   SelectedIndex="{x:Bind Draft.DurationIndex, Mode=TwoWay}"/>
@@ -484,7 +534,7 @@
         <!-- THE STRIP: the picked day plus the next morning (36 h). Rows: the length over its bracket, the time labels, the
              track, the hour axis, the day names, a hint. -->
         <StackPanel x:Name="PastCastTimeframeDialogStrip" Grid.Row="3" Spacing="0"
-                    Visibility="{x:Bind ShownWhen(Draft.IsRadar), Mode=OneWay}">
+                    Opacity="{x:Bind ShownOpacity(Draft.IsRadar), Mode=OneWay}" IsHitTestVisible="{x:Bind Draft.IsRadar, Mode=OneWay}">
             <!-- The length ("1 h 30 min"), centred over the window on a bracket that spans it from handle to handle
                  (the user's call, 2026-12-07: inside the window it was cut off). Placed by PlaceStrip. -->
             <Canvas x:Name="PastCastTimeframeDialogStripLength" Height="22">
@@ -540,7 +590,7 @@
                            Fill="{ThemeResource TextFillColorTertiaryBrush}"/>
 
                 <Canvas x:Name="PastCastTimeframeDialogStripParts" Grid.ColumnSpan="2">
-                    <ContentControl x:Name="PastCastTimeframeDialogStripWindow" Style="{StaticResource PastCastTimeframeDialogStripPartStyle}"
+                    <ContentControl x:Name="PastCastTimeframeDialogStripWindow" IsTabStop="{x:Bind Draft.IsRadar, Mode=OneWay}" Style="{StaticResource PastCastTimeframeDialogStripPartStyle}"
                             Canvas.Top="7" Height="40" CornerRadius="6" BorderThickness="2"
                             BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
                             AutomationProperties.Name="Move the whole timeframe"
@@ -561,8 +611,9 @@
                             </Rectangle>
                         </Grid>
                     </ContentControl>
-                    <ContentControl x:Name="PastCastTimeframeDialogStripStartHandle" Style="{StaticResource PastCastTimeframeDialogHandleStyle}"
+                    <ContentControl x:Name="PastCastTimeframeDialogStripStartHandle" IsTabStop="{x:Bind Draft.IsRadar, Mode=OneWay}" Style="{StaticResource PastCastTimeframeDialogHandleStyle}"
                             Canvas.Top="3"
+                            PointerEntered="OnStripHandlePointerEntered" PointerExited="OnStripHandlePointerExited"
                             AutomationProperties.Name="Start of the timeframe"
                             ToolTipService.ToolTip="Drag to change the start (or use the arrow keys)"
                             PreviewKeyDown="OnStripStartKeyDown">
@@ -571,8 +622,9 @@
                             <Rectangle Style="{StaticResource PastCastTimeframeDialogGripLineStyle}"/>
                         </StackPanel>
                     </ContentControl>
-                    <ContentControl x:Name="PastCastTimeframeDialogStripEndHandle" Style="{StaticResource PastCastTimeframeDialogHandleStyle}"
+                    <ContentControl x:Name="PastCastTimeframeDialogStripEndHandle" IsTabStop="{x:Bind Draft.IsRadar, Mode=OneWay}" Style="{StaticResource PastCastTimeframeDialogHandleStyle}"
                             Canvas.Top="3"
+                            PointerEntered="OnStripHandlePointerEntered" PointerExited="OnStripHandlePointerExited"
                             AutomationProperties.Name="End of the timeframe"
                             ToolTipService.ToolTip="Drag to change the end (or use the arrow keys)"
                             PreviewKeyDown="OnStripEndKeyDown">
@@ -613,13 +665,13 @@
 
         <!-- THE READOUT: the one place the chosen timeframe is spelled out. -->
         <StackPanel x:Name="PastCastTimeframeDialogRangeReadout" Grid.Row="4" Spacing="2"
-                    Visibility="{x:Bind ShownWhen(Draft.IsReportsOnly), Mode=OneWay}">
+                    Opacity="{x:Bind ShownOpacity(Draft.IsReportsOnly), Mode=OneWay}" IsHitTestVisible="{x:Bind Draft.IsReportsOnly, Mode=OneWay}">
             <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{x:Bind Draft.RangeText, Mode=OneWay}"/>
             <TextBlock Text="Reports only · no radar" Style="{StaticResource CaptionTextStyle}"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
         </StackPanel>
         <StackPanel x:Name="PastCastTimeframeDialogReadout" Grid.Row="4" Spacing="2"
-                    Visibility="{x:Bind ShownWhen(Draft.IsRadar), Mode=OneWay}">
+                    Opacity="{x:Bind ShownOpacity(Draft.IsRadar), Mode=OneWay}" IsHitTestVisible="{x:Bind Draft.IsRadar, Mode=OneWay}">
             <TextBlock FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" TextWrapping="Wrap">
                 <Run Text="{x:Bind Draft.SummaryDay, Mode=OneWay}"/><Run Text=" · "/><Run Text="{x:Bind Draft.StartClock.Time, Mode=OneWay}"/><Run Text="{x:Bind Draft.StartClock.AmText, Mode=OneWay}" Foreground="{ThemeResource SystemFillColorCautionBrush}"/><Run Text="{x:Bind Draft.StartClock.PmText, Mode=OneWay}" Foreground="{ThemeResource PastCastTimeframeDialogPmBrush}"/><Run Text=" to "/><Run Text="{x:Bind Draft.EndClock.Time, Mode=OneWay}"/><Run Text="{x:Bind Draft.EndClock.AmText, Mode=OneWay}" Foreground="{ThemeResource SystemFillColorCautionBrush}"/><Run Text="{x:Bind Draft.EndClock.PmText, Mode=OneWay}" Foreground="{ThemeResource PastCastTimeframeDialogPmBrush}"/><Run Text="{x:Bind Draft.NextDayText, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
             </TextBlock>
