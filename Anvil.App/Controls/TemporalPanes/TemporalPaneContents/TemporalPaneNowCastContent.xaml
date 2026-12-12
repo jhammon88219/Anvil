@@ -11,14 +11,14 @@
      - THE WARNING CARDS (2026-12-11; the band of 2026-10-07 grew from three tiles to nine): Tornado, Severe, Flash
        Flood always on the top row; Extreme Wind, Hurricane, Tropical Storm, Snow Squall, Dust Storm, Special Marine
        under them, opened by the grip below the tiles, and flowing up as the pane widens. The grip collapses them to a
-       "Warning Cards" strip. Each tile: a DEEP shade of the warning colour, the name + back/forward stepper arrows in
-       the BRIGHT colour (risk-card style), the count, a rule, then the STATE LINES.
-     - "Show ForeCast ghost rows": persisted, default off; doesn't scroll.
+       "Warning Cards" strip. Each tile: a DEEP shade of the warning colour, the name in the BRIGHT colour (risk-card
+       style), the count with the stacked back/forward stepper arrows beside it, a rule, then the STATE LINES.
+     - (The "Show ForeCast ghost rows" box that sat here moved to the top bar's View menu, Ghost rows, 2026-12-11.)
      - The layer sections in a PanelScroller (a 16 px gutter on the right ALWAYS claimed; its thumb draws only once they
        overflow; the header above does not scroll). TOP of the list = TOP of the map. Default order: Storm cells, Storm
        reports, Warnings (its card + type rows), Watches, Tropical (hurricane / TS / surge / extreme-wind ZONES, NWS
        colours, DragMoveLayerExpanderTropicalBody), Mesoscale discussions (MDs + MPDs: areas + what's in effect; reader
-       = MD window), the SPC outlook GHOST (IsGhost: ForeCast's layer, 25%, drag-only; only while the box is on AND
+       = MD window), the SPC outlook GHOST (IsGhost: ForeCast's layer, 25%, drag-only; only while View's tick is on AND
        ForeCast runs; Now + Fore = ONE order), then Radar (no body: nothing to open). A partly-ticked box shows the
        indeterminate state.
 
@@ -140,13 +140,12 @@
 
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/> <!-- the header: clock + warning tiles, always there -->
-            <RowDefinition Height="Auto"/> <!-- "Show ForeCast ghost rows" -->
             <RowDefinition Height="*"/>    <!-- the sections, in the scroller -->
         </Grid.RowDefinitions>
 
         <!-- ===================== HEADER: clock, then the three warning tiles ===================== -->
-        <!-- Bottom 12 + the ghost box's row = the gap before the first section header (it was a bare 24 before
-             that row arrived).
+        <!-- Bottom 12 = the gap from the cards' grip to the first section header (the ghost rows box that sat between
+             them moved to View, Ghost rows, 2026-12-11).
              Important: LEFT 0 / RIGHT 4 = the section STACK's own edges (the user's call, 2026-10-02 - it was inset 12 to the
              section bodies): PanelScroller.GutterWidth (16) - the scroller's 12 px bleed = 4 short of the right.
              PastCast's Timeframe rule exactly. Change them together.
@@ -291,14 +290,7 @@
          the sections overflow yet (the user's call, 2026-09-30): its gutter is always claimed, the thumb only
          draws on overflow. Important: Margin right -12 BLEEDS the gutter into the window's 16 px body margin (see the
          PanelScroller header): the gutter ends 4 px from the window edge, as in PastCast. -->
-    <!-- GHOST ROWS box: ForeCast's layers (the outlook) as dimmed, drag-only rows among these, so you can say
-         where the outlook draws. Persisted, default off; the rows show only while ForeCast runs too
-         (MapViewModel's GHOST ROWS block). Above the sections - it isn't one of them, so it doesn't scroll. -->
-    <CheckBox x:Name="ShowForeCastGhostRowsCheckBox" Grid.Row="1" Margin="0,0,0,8" Content="Show ForeCast ghost rows"
-              IsChecked="{x:Bind ViewModel.ShowForeCastGhostRows, Mode=TwoWay}"
-              ToolTipService.ToolTip="List ForeCast's layers here, dimmed, so you can drag NowCast's around them (shown while ForeCast is on)"/>
-
-    <prim:PanelScroller Grid.Row="2" Margin="0,0,-12,0">
+    <prim:PanelScroller Grid.Row="1" Margin="0,0,-12,0">
     <!-- Important: TemporalPanes/DragMoveLayerExpanders/DragMoveLayerExpanderHost: its CHILD ORDER is the display order AND the map's z-order; it
          owns the drag, the saved order and the open/closed state. It holds ONLY DragMoveLayerExpanders. -->
     <dragMoveLayerExpanders:DragMoveLayerExpanderHost x:Name="DragMoveLayerExpanderHost" VerticalAlignment="Top" Spacing="8" Margin="{StaticResource TemporalListEndClearance}" Reordered="OnLayersReordered">

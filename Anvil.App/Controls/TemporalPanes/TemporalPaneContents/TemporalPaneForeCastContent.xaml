@@ -8,9 +8,9 @@
      Top to bottom:
      - THE NAME ROW (Past/Now's, matched): the square = the HIGHEST category in the shown outlook, in its SPC colour
        (blue = no areas); "ForeCast" over the day; the readout = that category + the refresh countdown.
-     - "Show NowCast ghost rows": persisted, default off; fixed (doesn't scroll).
+     - (The "Show NowCast ghost rows" box that sat here moved to the top bar's View menu, Ghost rows, 2026-12-11.)
      - The layer run in a PanelScroller (a 16 px gutter always claimed, thumb only on overflow):
-       - GHOSTS (DragMoveLayerExpander IsGhost): NowCast's layers, 25%, drag-only; only while the box is on AND NowCast
+       - GHOSTS (DragMoveLayerExpander IsGhost): NowCast's layers, 25%, drag-only; only while View's tick is on AND NowCast
          runs. ONE shared Now + Fore order: a drag here moves NowCast's window too, and vice versa.
        - SPC outlook: the card (which outlook is drawn, when SPC issued it, the refresh countdown); then COMPACT
          pickers with no row labels (the user's call, 2026-10-28) in ONE grid: column 0 (212) = Day over the Cycle
@@ -89,7 +89,6 @@
     <Grid x:Name="Root">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/> <!-- THE NAME ROW: square, ForeCast over the day | highest risk -->
-            <RowDefinition Height="Auto"/> <!-- "Show NowCast ghost rows" -->
             <RowDefinition Height="*"/>    <!-- the layer run in PanelScroller: fills the space, scrolls when it can't -->
         </Grid.RowDefinitions>
 
@@ -106,13 +105,6 @@
                                    StatusFill="#FF2F81F7"
                                    Subtitle="{x:Bind ViewModel.Outlook.HeaderDayText, Mode=OneWay}"/>
 
-        <!-- GHOST ROWS box: NowCast's layers as dimmed, drag-only rows around the outlook, so you can say where the
-             outlook draws among them (ONE shared Now + Fore order). Persisted, default off; the rows show only
-             while NowCast runs too (MapViewModel's GHOST ROWS block). -->
-        <CheckBox x:Name="ShowNowCastGhostRowsCheckBox" Grid.Row="1" Margin="0,0,0,8" Content="Show NowCast ghost rows"
-                  IsChecked="{x:Bind ViewModel.ShowNowCastGhostRows, Mode=TwoWay}"
-                  ToolTipService.ToolTip="List NowCast's layers here, dimmed, so you can drag the outlook among them (shown while NowCast is on)"/>
-
         <!-- ===================== THE LAYER RUN: one contiguous block of layer sections ===================== -->
         <!-- Important: In Primitives/PanelScroller, like Past/Now's sections - present whether or not the outlook overflows
              yet (the user's call, 2026-09-30): the gutter is always claimed, the thumb only draws on overflow.
@@ -120,7 +112,7 @@
              Important: A TemporalPanes/DragMoveLayerExpanders/DragMoveLayerExpanderHost of its own (like Past/Now's): the outlook + NowCast's ghost
              rows. With the ghosts hidden the outlook is alone, so its grip shows but a drag never starts
              (the host needs 2 visible). Reordered -> SetLayerOrder(Now): the shared Now + Fore order. -->
-        <prim:PanelScroller Grid.Row="2" Margin="0,0,-12,0">
+        <prim:PanelScroller Grid.Row="1" Margin="0,0,-12,0">
         <dragMoveLayerExpanders:DragMoveLayerExpanderHost x:Name="DragMoveLayerExpanderHost" VerticalAlignment="Top" Spacing="8" Margin="{StaticResource TemporalListEndClearance}" Reordered="OnLayersReordered">
 
         <!-- ===================== GHOSTS: NowCast's layers, in the map's default spots ===================== -->

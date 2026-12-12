@@ -27,6 +27,8 @@ namespace Anvil
 		// Greyed while the PastCast loading screen is up (Radar.AreControlsLocked) - Isolation too.
 		public bool Free(bool locked) => !locked;
 		public bool FreeAnd(bool can, bool locked) => can && !locked;
+		// View, Ghost rows: the ticks only matter while NowCast and ForeCast both run (ghost rows show only then).
+		public bool BothCasts(bool now, bool fore) => now && fore;
 
 		// x:Bind can't compare against an enum literal, so the XAML passes the member's ordinal.
 		public bool IsPaneLayout(PaneLayout layout, int ordinal) => (int)layout == ordinal;

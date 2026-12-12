@@ -3,13 +3,14 @@
      (x:Name = type name + hazard: ...WarningTileTornado / ...Severe / ...FlashFlood / ...ExtremeWind and so on); only the
      CONTENTS differ: the label, the two band colours, and which WarningStepper / count / threat line it shows.
      Its HEIGHT is its row's (TemporalPaneNowCastWarningTilePanel), always one of HeightFor's whole-line steps, and its
-     state lines show only the ones that fit whole. Its band's name side is the handle that drags it to a new place.
+     state lines show only the ones that fit whole. Its whole band is the handle that drags it to a new place.
 
      Top to bottom:
-     - THE BAND (variant B, 2026-10-07): BandFill = a DEEP shade of the warning colour; the Label + back/forward arrows
-       in Ink, the BRIGHT colour (the Outlook Discussion risk cards' title band, OutlookRiskCard.Deep: the same hue at
-       38% brightness). DATA literals, never themed.
-     - The count, 34 SemiLight (tap = Reset); a rule while any are in effect.
+     - THE BAND (variant B, 2026-10-07): BandFill = a DEEP shade of the warning colour; the Label in Ink, the BRIGHT
+       colour (the Outlook Discussion risk cards' title band, OutlookRiskCard.Deep: the same hue at 38% brightness).
+       DATA literals, never themed.
+     - The count, 34 SemiLight (tap = Reset), with the stacked up (back) / down (forward) arrows on its right, as tall
+       as its digits (the user's call, 2026-12-11: the name gets the whole band); a rule while any are in effect.
      - The STATE LINES (Stepper.States): whole-row buttons, click = fly there; LIT = accent wash.
      - The accent position line ("2 of 5, <place>"), only while the arrows have you on a warning.
      Important: OFF FOR NOW (2026-10-21, x:Load="False"): the TAG line (Threats, "1 emergency, 2 PDS"), still declared
@@ -19,7 +20,7 @@
      Important: the arrows drive the tile's WarningStepper (Forward / Back); tapping the COUNT resets it (Reset). Their
      glyphs take Ink, so a DISABLED arrow dims itself (ArrowOpacity): the template's grey can't reach an explicit
      Foreground.
-     Important: NO OUTLINE (the user's call, 2026-09-30). Glyphs E76B / E76C are NOT verified by rendering. -->
+     Important: NO OUTLINE (the user's call, 2026-09-30). Glyphs E70E / E70D are NOT verified by rendering. -->
 
 <UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPaneNowCastWarningTile"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -115,11 +116,14 @@
         <Style x:Key="WarningTilePositionStyle" TargetType="TextBlock" BasedOn="{StaticResource WarningTileTagStyle}">
             <Setter Property="Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
         </Style>
-        <!-- The < > pair in the tile's top-right. The stock button's template (its hover/pressed/disabled faces),
-             shrunk and made transparent at rest so it sits on the tile rather than on a plate of its own. -->
+        <!-- One of the stacked up / down step arrows beside the count. The stock button's template (its hover/pressed/
+             disabled faces), made transparent at rest so it sits on the tile rather than on a plate of its own. Its
+             height comes from the digits (the count row); each button's negative margin makes it easier to hit than the
+             small drawn glyph, without changing the pair's layout height. -->
         <Style x:Key="WarningTileArrowStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
             <Setter Property="Width" Value="24"/>
-            <Setter Property="Height" Value="24"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="VerticalAlignment" Value="Stretch"/>
             <Setter Property="MinWidth" Value="0"/>
             <Setter Property="MinHeight" Value="0"/>
             <Setter Property="Padding" Value="0"/>
@@ -154,39 +158,16 @@
                 </Grid.RowDefinitions>
                 <Border Grid.Row="0" Style="{StaticResource WarningTileBandStyle}" Background="{x:Bind BandFill, Mode=OneWay}"
                         Height="{x:Bind tp:TemporalPaneNowCastWarningTile.BandHeight}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <!-- THE DRAG HANDLE: the band's name side (never the arrows). Press and drag = move this card to a
-                             new place; the panel owns the drag, the grip only reports to it (the layer list's pattern). -->
-                        <tp:TemporalPaneNowCastWarningTileGrip x:Name="WarningTileGrip" Background="Transparent" Margin="-10,-3,0,-3"
-                                                               Padding="10,0,0,0"
-                                                               PointerPressed="OnGripPressed" PointerMoved="OnGripMoved"
-                                                               PointerReleased="OnGripReleased" PointerCaptureLost="OnGripCaptureLost">
-                            <TextBlock Text="{x:Bind Label, Mode=OneWay}" Style="{StaticResource WarningTileBandLabelStyle}"
-                                       Foreground="{x:Bind Ink, Mode=OneWay}"/>
-                        </tp:TemporalPaneNowCastWarningTileGrip>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-                            <Button Style="{StaticResource WarningTileArrowStyle}"
-                                    IsEnabled="{x:Bind ViewModel.CanBack, Mode=OneWay}"
-                                    Click="OnBackClick"
-                                    ToolTipService.ToolTip="{x:Bind BackTip(Hazard), Mode=OneWay}">
-                                <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="12" Glyph="&#xE76B;"
-                                          Foreground="{x:Bind Ink, Mode=OneWay}"
-                                          Opacity="{x:Bind ArrowOpacity(ViewModel.CanBack), Mode=OneWay}"/>
-                            </Button>
-                            <Button Style="{StaticResource WarningTileArrowStyle}"
-                                    IsEnabled="{x:Bind ViewModel.CanForward, Mode=OneWay}"
-                                    Click="OnForwardClick"
-                                    ToolTipService.ToolTip="{x:Bind ForwardTip(Hazard), Mode=OneWay}">
-                                <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="12" Glyph="&#xE76C;"
-                                          Foreground="{x:Bind Ink, Mode=OneWay}"
-                                          Opacity="{x:Bind ArrowOpacity(ViewModel.CanForward), Mode=OneWay}"/>
-                            </Button>
-                        </StackPanel>
-                    </Grid>
+                    <!-- THE DRAG HANDLE: the whole band (the name has it to itself since the arrows moved beside the
+                         count, 2026-12-11). Press and drag = move this card to a new place; the panel owns the drag, the
+                         grip only reports to it (the layer list's pattern). Its margin cancels the band's padding. -->
+                    <tp:TemporalPaneNowCastWarningTileGrip x:Name="WarningTileGrip" Background="Transparent" Margin="-10,-3,-4,-3"
+                                                           Padding="10,0,4,0"
+                                                           PointerPressed="OnGripPressed" PointerMoved="OnGripMoved"
+                                                           PointerReleased="OnGripReleased" PointerCaptureLost="OnGripCaptureLost">
+                        <TextBlock Text="{x:Bind Label, Mode=OneWay}" Style="{StaticResource WarningTileBandLabelStyle}"
+                                   Foreground="{x:Bind Ink, Mode=OneWay}"/>
+                    </tp:TemporalPaneNowCastWarningTileGrip>
                 </Border>
                 <!-- Important: the padding, the count's height and the rule's 1 + 6 + 4 are the tile's FIXED HEIGHTS
                      (TemporalPaneNowCastWarningTile.HeightFor): change one, change the constants there too. -->
@@ -198,9 +179,42 @@
                         <RowDefinition Height="Auto"/> <!-- the tag line (off) -->
                         <RowDefinition Height="Auto"/> <!-- the position line -->
                     </Grid.RowDefinitions>
-                    <TextBlock Text="{x:Bind Count, Mode=OneWay}" Style="{StaticResource WarningTileCountStyle}"
-                               Height="{x:Bind tp:TemporalPaneNowCastWarningTile.CountHeight}"
-                               Tapped="OnCountTapped"/>
+                    <!-- THE COUNT ROW: the count, and the stacked up / down step arrows hugging its digits' right side.
+                         Important: the pair is exactly as TALL AS THE DIGITS: the count uses TextLineBounds Tight (its box
+                         is cap top to baseline, the digits' ink), the inner Grid's Auto row takes that height, and the
+                         arrow column stretches to it. The pair follows the digits, so a two-digit count pushes it right. -->
+                    <Grid Height="{x:Bind tp:TemporalPaneNowCastWarningTile.CountHeight}">
+                        <Grid HorizontalAlignment="Left" VerticalAlignment="Center" ColumnSpacing="4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/> <!-- the count -->
+                                <ColumnDefinition Width="Auto"/> <!-- up / down -->
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{x:Bind Count, Mode=OneWay}" Style="{StaticResource WarningTileCountStyle}"
+                                       TextLineBounds="Tight" Tapped="OnCountTapped"/>
+                            <Grid Grid.Column="1" RowSpacing="2">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*"/> <!-- up: back -->
+                                    <RowDefinition Height="*"/> <!-- down: forward -->
+                                </Grid.RowDefinitions>
+                                <Button Style="{StaticResource WarningTileArrowStyle}" Margin="-3,-8,-3,0" VerticalContentAlignment="Bottom"
+                                        IsEnabled="{x:Bind ViewModel.CanBack, Mode=OneWay}"
+                                        Click="OnBackClick"
+                                        ToolTipService.ToolTip="{x:Bind BackTip(Hazard), Mode=OneWay}">
+                                    <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="10" Glyph="&#xE70E;"
+                                              Foreground="{x:Bind Ink, Mode=OneWay}"
+                                              Opacity="{x:Bind ArrowOpacity(ViewModel.CanBack), Mode=OneWay}"/>
+                                </Button>
+                                <Button Grid.Row="1" Style="{StaticResource WarningTileArrowStyle}" Margin="-3,0,-3,-8" VerticalContentAlignment="Top"
+                                        IsEnabled="{x:Bind ViewModel.CanForward, Mode=OneWay}"
+                                        Click="OnForwardClick"
+                                        ToolTipService.ToolTip="{x:Bind ForwardTip(Hazard), Mode=OneWay}">
+                                    <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="10" Glyph="&#xE70D;"
+                                              Foreground="{x:Bind Ink, Mode=OneWay}"
+                                              Opacity="{x:Bind ArrowOpacity(ViewModel.CanForward), Mode=OneWay}"/>
+                                </Button>
+                            </Grid>
+                        </Grid>
+                    </Grid>
                     <!-- Important: The TAG LINE is OFF FOR NOW (the user's call, 2026-10-21): x:Load="False" keeps it declared -
                          flip it to True to bring it back. The STATE LINES came back the same day (the user's call). -->
                     <Border Grid.Row="1" Style="{StaticResource WarningTileRuleStyle}"

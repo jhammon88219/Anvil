@@ -395,6 +395,22 @@
                                             <KeyboardAccelerator Modifiers="Control" Key="Number3"/>
                                         </ToggleMenuFlyoutItem.KeyboardAccelerators>
                                     </ToggleMenuFlyoutItem>
+                                    <!-- GHOST ROWS (the user's call, 2026-12-11: moved here from a checkbox atop each pane): one
+                                         pane's layers listed, dimmed and drag-only, among the other's, to order the shared Now +
+                                         Fore layer list (MapViewModel's GHOST ROWS block). Saved. The ticks grey out unless
+                                         NowCast and ForeCast both run, the only time ghost rows show. -->
+                                    <MenuFlyoutSeparator/>
+                                    <MenuFlyoutSubItem x:Name="ViewGhostRowsItem" Text="Ghost rows"
+                                                       IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}">
+                                        <ToggleMenuFlyoutItem x:Name="ViewGhostRowsForeCastInNowCastItem" Text="ForeCast rows in NowCast"
+                                                              IsEnabled="{x:Bind BothCasts(ViewModel.IsNowCast, ViewModel.IsForeCast), Mode=OneWay}"
+                                                              IsChecked="{x:Bind ViewModel.ShowForeCastGhostRows, Mode=TwoWay}"
+                                                              ToolTipService.ToolTip="List ForeCast's layers in the NowCast pane, dimmed, so you can drag NowCast's layers around them"/>
+                                        <ToggleMenuFlyoutItem x:Name="ViewGhostRowsNowCastInForeCastItem" Text="NowCast rows in ForeCast"
+                                                              IsEnabled="{x:Bind BothCasts(ViewModel.IsNowCast, ViewModel.IsForeCast), Mode=OneWay}"
+                                                              IsChecked="{x:Bind ViewModel.ShowNowCastGhostRows, Mode=TwoWay}"
+                                                              ToolTipService.ToolTip="List NowCast's layers in the ForeCast pane, dimmed, so you can drag the outlook among them"/>
+                                    </MenuFlyoutSubItem>
                                     <MenuFlyoutSeparator/>
                                     <ToggleMenuFlyoutItem x:Name="ViewPaneHeadersItem" Text="Pane headers"
                                                           IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
