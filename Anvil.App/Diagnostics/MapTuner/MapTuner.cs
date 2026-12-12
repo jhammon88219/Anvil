@@ -121,7 +121,9 @@ namespace Anvil.Diagnostics
 
 		// ===== What the window binds to =================================================================
 
-		public ObservableCollection<MapTunerGroup> Groups { get; } = new();
+		/// <summary>The list's groups. Important: a NEW collection for each opening of the window (see ForgetRows); the
+		/// window binds it once, when it loads.</summary>
+		public ObservableCollection<MapTunerGroup> Groups { get; private set; } = new();
 
 		/// <summary>The mode switch's labels: 0 Palette, 1 Layers.</summary>
 		public IReadOnlyList<string> ModeLabels { get; } = new[] { "Palette", "Layers" };
@@ -217,8 +219,27 @@ namespace Anvil.Diagnostics
 					StopPick();
 					_saveTimer.Stop();
 					Save();
+					ForgetRows();
 				}
 			}
+		}
+
+		// The closed window's list stays subscribed to the collection, groups and rows it was showing; changing them
+		// after it closed calls into a dead window ("Unspecified error" from Groups.Clear on reopening). So on close
+		// the tuner lets go of all of them and the next window gets new ones. Edits live in the overrides, not the rows.
+		private void ForgetRows()
+		{
+			// The fields, not the setters: a setter would tell the old row (and the closing window) it was deselected.
+			_selectedValue = null;
+			_selectedLayer = null;
+			foreach (var group in Groups) group.PropertyChanged -= OnGroupChanged;
+			Groups = new ObservableCollection<MapTunerGroup>();
+			_groupsSignature = "";
+			_picked = new List<MapTunerLayer>();
+			_pickedTitle = PickedGroupTitle;
+			_layerRows.Clear();
+			_paletteRows.Clear();
+			_paletteRowsFor = null;
 		}
 
 		private MapTunerPaletteValue? _selectedValue;
