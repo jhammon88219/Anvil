@@ -9,8 +9,9 @@
 
      THE DOORS ARE THE CARD'S FOOT (the user's pick, Doors C on the mock-up canvas, 2026-12-10; the two separate
      buttons with "or" between them cut their words off once the panes narrowed): one flat bar edge to edge, a
-     hairline between its halves and a small "or" badge sitting on that line. Words: "Own timeframe" / "Atlas event"
-     with nothing loaded, "New timeframe" / "Other event" once something is.
+     hairline between its halves and a small "or" badge sitting on that line. Words: "Own timeframe" / "Atlas Event"
+     with nothing loaded, "New timeframe" / "Atlas Event" once something is (the Atlas door never changes: the user's call,
+     2026-12-11, it was "Other event" while one played).
 
      Important: the readout shows the PICKERS' values (PastEventDateText / PastEventRangeText), which are the loaded
      window once a load has run: the pickers are written only by the Timeframe window, a saved event, or Clear.
@@ -216,7 +217,7 @@
                             <!-- EC05, the Atlas's mark. -->
                             <FontIcon Glyph="&#xEC05;" FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="14"
                                       VerticalAlignment="Center" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
-                            <TextBlock Text="{x:Bind AtlasDoorText(ViewModel.SavedEvents.HasPlaying), Mode=OneWay}"
+                            <TextBlock Text="Atlas Event"
                                        VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                     </Button>
