@@ -93,14 +93,7 @@ namespace Anvil.Diagnostics
 		}
 
 		/// <summary>Start the probe (once). Call ON THE UI THREAD.</summary>
-		public static void Start()
-		{
-			_instance ??= new UiThreadProbe();
-			FirstPaintTrace.Install(GetCurrentThreadId()); // first-paint hunt (temporary)
-		}
-
-		[DllImport("kernel32.dll")]
-		private static extern uint GetCurrentThreadId(); // first-paint hunt (temporary): the UI thread's id in .NET's runtime events
+		public static void Start() => _instance ??= new UiThreadProbe();
 
 		private void OnTick(DispatcherQueueTimer sender, object args)
 		{

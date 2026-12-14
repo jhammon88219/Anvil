@@ -132,15 +132,7 @@ namespace Anvil.Map.MapOverlays
 			radar.Post = change =>
 			{
 				if (dispatcher.HasThreadAccess) change();
-				else
-				{
-					var posted = Stopwatch.GetTimestamp(); // first-paint hunt (temporary): the hop's wait for the UI thread
-					dispatcher.TryEnqueue(() =>
-					{
-						FirstPaintTrace.Mark("mirror.hop", ("waitedMs", Math.Round(Stopwatch.GetElapsedTime(posted).TotalMilliseconds, 1))); // first-paint hunt (temporary)
-						change();
-					});
-				}
+				else dispatcher.TryEnqueue(() => change());
 			};
 			radar.PropertyChanged += OnRadarChanged;
 			radar.FrameRenamed += OnFrameRenamed;
@@ -375,8 +367,6 @@ namespace Anvil.Map.MapOverlays
 		// freshest cut early.
 		private void PumpDecodes()
 		{
-			FirstPaintTrace.Mark("pump", ("site", _radar?.Site is not null), ("view", _host.View is not null), // first-paint hunt (temporary)
-				("urls", _radar?.Frames.OfType<string>().Count()), ("shownIdx", _radar?.ShownIndex), ("decoding", _decoding.Count));
 			if (_radar is not { Site: { } site } radar || _host.View is null) return;
 			MaybeArmFullPrefetch();
 			var wanted = WantedProducts();
@@ -437,9 +427,6 @@ namespace Anvil.Map.MapOverlays
 			DecodeMeasure? measure = null;
 			Exception? failure = null;
 			var asked = Stopwatch.GetTimestamp(); // the frame line's waitMs / roundMs (MapOverlayRadar.Diagnostics.cs)
-			var traceIndex = IndexOfFrame(url); // first-paint hunt (temporary)
-			var traceDone = 0L; // first-paint hunt (temporary): when the decode thread finished
-			FirstPaintTrace.Mark("decode.ask", ("idx", traceIndex), ("products", string.Join(",", products.Select(p => p.Id))), ("decoding", _decoding.Count)); // first-paint hunt (temporary)
 			try
 			{
 				var path = RadarPath(url);
@@ -452,7 +439,6 @@ namespace Anvil.Map.MapOverlays
 				(decoded, grids, var wind, reach, measure) = await Task.Run(() =>
 				{
 					var waitedMs = Stopwatch.GetElapsedTime(asked).TotalMilliseconds;
-					FirstPaintTrace.Mark("decode.start", ("idx", traceIndex), ("waitedMs", Math.Round(waitedMs, 1))); // first-paint hunt (temporary)
 					// BELOW NORMAL, as every radar CPU job (RadarCpuWork): at launch several frames decode beside the record
 					// walks, and at normal priority they took cores from the UI thread's map draws (startup freeze hunt,
 					// 2026-12-03). The UI thread now runs first; an idle machine still decodes at full speed.
@@ -467,11 +453,8 @@ namespace Anvil.Map.MapOverlays
 					finally
 					{
 						thread.Priority = priority;
-						traceDone = Stopwatch.GetTimestamp(); // first-paint hunt (temporary)
 					}
 				});
-				FirstPaintTrace.Mark("decode.back", ("idx", traceIndex), // first-paint hunt (temporary): the wait to resume on the UI thread
-					("uiWaitMs", traceDone == 0 ? (object?)null : Math.Round(Stopwatch.GetElapsedTime(traceDone).TotalMilliseconds, 1)));
 				// The loop's dealias seed: the wind profile of the latest frame (by index) decoded so far (radar.js
 				// applyFrameResult: backfill runs newest-first, so it settles on the freshest cut).
 				if (wind is { Count: > 0 } && _radar is { } mirror && mirror.Loop == loop)
@@ -527,7 +510,6 @@ namespace Anvil.Map.MapOverlays
 				}
 				if (changed)
 				{
-					FirstPaintTrace.NoteShown($"idx {traceIndex} {string.Join(",", decoded.Keys)}"); // first-paint hunt (temporary)
 					var part = Stopwatch.GetTimestamp();
 					RaiseChanged(); // MainWindow rebuilds the map's style at once, so this times that
 					styleMs = Stopwatch.GetElapsedTime(part).TotalMilliseconds;
@@ -550,9 +532,6 @@ namespace Anvil.Map.MapOverlays
 			PumpDecodes();
 			var pumpMs = Stopwatch.GetElapsedTime(pumpStarted).TotalMilliseconds;
 			var uiMs = Stopwatch.GetElapsedTime(uiStarted).TotalMilliseconds;
-			FirstPaintTrace.Mark("decode.applied", ("idx", traceIndex), ("uiMs", Math.Round(uiMs, 1)), // first-paint hunt (temporary)
-				("styleMs", Math.Round(styleMs, 1)), ("layersMs", Math.Round(layersMs, 1)), ("reportsMs", Math.Round(reportsMs, 1)),
-				("pumpMs", Math.Round(pumpMs, 1)), ("failed", failure?.Message));
 			if (uiMs >= 5)
 			{
 				RadarDiagnostics.Log("v2", "frame.ui", ("frame", Path.GetFileName(url)), ("ms", Math.Round(uiMs, 1)),

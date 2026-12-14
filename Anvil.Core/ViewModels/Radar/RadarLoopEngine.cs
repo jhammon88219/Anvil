@@ -939,12 +939,10 @@ namespace Anvil.ViewModels
 				(keys, headStart) = await Task.Run(async () =>
 				{
 					var listed = await _vm._radarService.GetRecentKeysAsync(site, loopLength, ct).ConfigureAwait(false);
-					Anvil.Services.FirstPaintTrace.Mark("eng.listed", ("count", listed.Count)); // first-paint hunt (temporary)
 					if (!baseTilt || listed.Count == 0) return (listed, (Task?)null);
 					var newestVolume = listed[^1];
 					var counts = await _vm._radarService.GetBasePassCountsAsync(site, new[] { newestVolume }, ct).ConfigureAwait(false);
 					var newestPasses = counts is not null && counts.TryGetValue(newestVolume, out var n) ? n : 1;
-					Anvil.Services.FirstPaintTrace.Mark("eng.probed", ("passes", newestPasses)); // first-paint hunt (temporary)
 					Task fetch = _vm._radarService.EnsureCachedAsync(site, RadarFrameKey.Of(newestVolume, newestPasses),
 						prioritized: true, cancellationToken: ct);
 					return (listed, (Task?)fetch);
@@ -966,7 +964,6 @@ namespace Anvil.ViewModels
 			}
 
 			Services.RadarDiagnostics.Log("vm", "loop.keys", ("count", keys.Count), ("newest", keys[^1]));
-			Services.FirstPaintTrace.Mark("eng.keys.back"); // first-paint hunt (temporary): the head start's result, back on this thread
 
 			try
 			{
@@ -976,7 +973,6 @@ namespace Anvil.ViewModels
 			{
 				return;
 			}
-			Services.FirstPaintTrace.Mark("eng.livekeys", ("count", keys.Count)); // first-paint hunt (temporary)
 
 			// Size the loop for the archive frames only; the live frame (if it turns out to be
 			// fresher) is appended afterwards by RefreshLiveFrameAsync. Loading archive first
@@ -1010,7 +1006,6 @@ namespace Anvil.ViewModels
 			// The loop (and its JS token) is now (re)started - frame-ready events from here on
 			// belong to this selection, so first-frame timing can trust them.
 			_vm._loopRenderBegun = true;
-			Services.FirstPaintTrace.Mark("eng.loop.begun"); // first-paint hunt (temporary)
 
 			// Newest archive frame first (immediate display) - prioritized: its prefix downloads over several
 			// parallel S3 streams, since it's fetched ALONE and gates first paint (a single stream is slow +
@@ -1030,10 +1025,8 @@ namespace Anvil.ViewModels
 				catch
 				{
 				}
-				Services.FirstPaintTrace.Mark("eng.headstart.done"); // first-paint hunt (temporary)
 			}
 			var newestLoaded = await EnsureAndAddFrameAsync(site, keys, _vm._archiveCount - 1, ct, prioritized: true);
-			Services.FirstPaintTrace.Mark("eng.newest.added", ("ok", newestLoaded)); // first-paint hunt (temporary)
 
 			// A VCP's designed elevation table can promise tilts the volumes don't actually contain, so a
 			// tilt offered in the combo may have nothing behind it. Measured with tools/TiltCheck: KTLX in
@@ -1436,9 +1429,7 @@ namespace Anvil.ViewModels
 		{
 			try
 			{
-				Services.FirstPaintTrace.Mark("eng.frame.ensure", ("idx", index), ("urgent", prioritized)); // first-paint hunt (temporary)
 				var volume = await _vm._radarService.EnsureCachedAsync(site, keys[index], _vm._selectedTiltAngle, prioritized, ct);
-				Services.FirstPaintTrace.Mark("eng.frame.cached", ("idx", index), ("ok", volume is not null)); // first-paint hunt (temporary)
 				if (volume is null || ct.IsCancellationRequested || !ReferenceEquals(_vm._selectedRadarOption?.Site, site))
 				{
 					// No volume, still the same load: this scan isn't in the archive (a planned pass the volume never scanned,
@@ -1472,7 +1463,6 @@ namespace Anvil.ViewModels
 				_vm.UpdateLoopGate(); // the gate's "downloaded" bar counts these slots
 				_vm.RefreshSegmentFill(); // ...and the dot-matrix scrubber's dots fill their download half
 				Services.RadarDiagnostics.RegisterFrameSource(index, "archive", FrameCacheFile(volume), volume.VolumeTime);
-				Services.FirstPaintTrace.Mark("eng.frame.add", ("idx", index), ("mapReady", _vm._isMapReady)); // first-paint hunt (temporary)
 				if (_vm._isMapReady)
 				{
 					await _vm._mapService.AddRadarFrameAsync(volume.LocalUrl, index);

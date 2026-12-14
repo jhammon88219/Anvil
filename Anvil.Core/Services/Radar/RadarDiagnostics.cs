@@ -131,7 +131,6 @@ namespace Anvil.Services
 		/// Returns the new session id.</summary>
 		public static long BeginSession(string? siteId)
 		{
-			FirstPaintTrace.Arm(siteId); // first-paint hunt (temporary)
 			using (Gate.Hold())
 			{
 				if (siteId is null)
