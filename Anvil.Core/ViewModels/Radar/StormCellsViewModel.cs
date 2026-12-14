@@ -342,14 +342,24 @@ namespace Anvil.ViewModels
 			CardContext = scan is null
 				? _loadedKey.Site
 				: $"Scan {UnitFormat.Clock(scan.Valid)}{(_loadedKey.Live ? string.Empty : $" · {UnitFormat.DateFull(scan.Valid)}")} · {_loadedKey.Site}";
-			if (_cardMessage.Length == 0 || _cardMessage == NoScanMessage)
-			{
-				SetMessage(scan is null && _frameTime is not null ? NoScanMessage : string.Empty);
-			}
+			// A good fetch with no scans at all is a quiet site, not a gap at this frame - say so.
+			var auto = _scans.Count == 0 ? QuietMessage(_loadedKey)
+				: scan is null && _frameTime is not null ? NoScanMessage
+				: string.Empty;
+			if (_cardMessage.Length == 0 || _cardMessage == _autoMessage) { SetMessage(auto); }
+			_autoMessage = auto;
 		}
+
+		// The last message ApplyScan wrote itself, so the next scan may replace it (but never a loading or failure line).
+		private string _autoMessage = string.Empty;
 
 		private static readonly string NoScanMessage =
 			$"No scan within {StormCellThresholds.MaxFrameLag.TotalMinutes:0} minutes of this frame.";
+
+		// "Tracked", not "no storms": IEM answers the same when the radar was down, and the radar's own row shows that.
+		private static string QuietMessage(FetchKey key) => key.Live
+			? $"No storms tracked by {key.Site} in the last {LiveSpan.TotalHours:0} hours."
+			: $"No storms tracked by {key.Site} in this window.";
 
 		private async Task ClearAsync()
 		{

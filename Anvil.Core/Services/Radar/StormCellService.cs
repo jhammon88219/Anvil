@@ -70,7 +70,8 @@ namespace Anvil.Services
 				}
 
 				// Important: An unknown site or a bad query comes back as an HTML error page, not an HTTP error.
-				if (!csv.StartsWith("VALID", StringComparison.OrdinalIgnoreCase))
+				// A quiet site's "no results found" line is a good answer with zero scans: it is cached and parses to none.
+				if (!csv.StartsWith("VALID", StringComparison.OrdinalIgnoreCase) && !StormCellTracks.IsNoResultsReply(csv))
 				{
 					return StormCellFetch.Failed("IEM storm attributes unavailable for this site.");
 				}

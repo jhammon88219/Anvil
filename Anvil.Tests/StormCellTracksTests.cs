@@ -59,6 +59,17 @@ namespace Anvil.Tests
 		}
 
 		[Fact]
+		public void IsNoResultsReply_QuietSiteIsNotAFailure_ButAnErrorPageStillIs()
+		{
+			const string quiet = "ERROR: no results found for your query";
+			Assert.True(StormCellTracks.IsNoResultsReply(quiet));
+			Assert.Empty(StormCellTracks.ParseCsv(quiet)); // a quiet site parses to zero scans
+
+			Assert.False(StormCellTracks.IsNoResultsReply(Moore));
+			Assert.False(StormCellTracks.IsNoResultsReply("<!DOCTYPE html><html>404</html>"));
+		}
+
+		[Fact]
 		public void SelectScan_NewestAtOrBeforeTheFrame_WithinTheLag()
 		{
 			var scans = StormCellTracks.ParseCsv(Moore);

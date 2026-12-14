@@ -86,6 +86,16 @@ namespace Anvil.Services
 		}
 
 		/// <summary>
+		/// True when IEM answered "no results found" - an HTTP 200 whose body is that one line instead of the CSV.
+		/// That is a QUIET site (no storms tracked in the window), not a failed feed.
+		/// </summary>
+		/// <remarks>Important: checked 2026-12-14 - ABR on a calm morning returns
+		/// <c>ERROR: no results found for your query</c>. A bad query or unknown site still returns an HTML page, which
+		/// this does not match, so those stay failures.</remarks>
+		public static bool IsNoResultsReply(string body) =>
+			body.TrimStart().StartsWith("ERROR: no results found", StringComparison.OrdinalIgnoreCase);
+
+		/// <summary>
 		/// The scan a frame at <paramref name="frameUtc"/> should show: the newest scan at or before the frame
 		/// (a minute of slack for a scan stamped a hair after its frame), and only if it is within
 		/// <see cref="StormCellThresholds.MaxFrameLag"/>. -1 = show nothing. Scans must be oldest first.
