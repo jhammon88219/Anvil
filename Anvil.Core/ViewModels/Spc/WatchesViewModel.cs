@@ -51,12 +51,12 @@ namespace Anvil.ViewModels
 		public override string TornadoColor => WatchTornadoColor;
 		public override string SevereColor => WatchSevereColor;
 
-		/// <summary>The map's tornado and severe WATCH colours (MapOverlayAlerts' watch look) - kept apart from the
-		/// warnings' official colours, so a watch never reads as a warning.</summary>
-		public const string WatchTornadoColor = "#FF3B30";
+		/// <summary>The map's tornado and severe WATCH colours (MapOverlayAlerts' watch look) - the NWS's official ones
+		/// (2026-12-14, the user's call: official NWS colours whenever possible), so a watch never reads as a warning.</summary>
+		public const string WatchTornadoColor = "#FFFF00"; // Yellow
 
 		/// <inheritdoc cref="WatchTornadoColor"/>
-		public const string WatchSevereColor = "#FFD21A";
+		public const string WatchSevereColor = "#DB7093";  // PaleVioletRed
 
 		protected override string ItemNounSingular => "watch";
 		protected override string ItemNounPlural => "watches";

@@ -31,9 +31,10 @@
      on when either type is on AND its mode runs (PhenomOverlayViewModel.AnyShown + IsModeActive). The
      select-all lives in the HOST's section header (TemporalPaneNowCastContent), not here.
 
-     Important: the swatch colours are the phenom colours the map draws (watches.js / warnings.js, both TO red /
-     SV yellow; warnings.js FF green; watches.js FA sea green = WatchFlood.Color). They are literals in both
-     places: change one, change the other.
+     Important: the swatch colours are the NWS's official colours the map draws, per overlay: the tornado, severe and
+     flood rows bind the view model's TornadoColor / SevereColor / FloodColor (warnings: WarningsViewModel's fills;
+     watches: WatchesViewModel's and WatchFlood.Color). The marine and snow squall rows are warnings only and keep
+     literals equal to WarningsViewModel.MarineFill / SnowSquallFill: change one, change the other.
 
      Important: THE SECTION HEADING IS NOT HERE; the host draws its own above this control (TemporalPaneNowCastContent
      writes "Watches" over one instance and "Warnings" over the other). The window owns its section structure;
