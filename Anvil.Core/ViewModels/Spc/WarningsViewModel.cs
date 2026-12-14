@@ -88,20 +88,17 @@ namespace Anvil.ViewModels
 		private IEnumerable<WarningStepper> Steppers =>
 			new[] { TornadoStepper, SevereStepper, FlashFloodStepper, MarineStepper, SnowSquallStepper, DustStormStepper };
 
-		// -- The two tile-only types (2026-12-11): fetched and counted for the NowCast tiles, not drawn or listed yet --
+		// -- The one tile-only type (2026-12-11): fetched and counted for the NowCast tile, not drawn or listed yet. SQ
+		// joined the map, the card and the list on 2026-12-14 (its count is the base's SnowSquallCount). --
 
-		private int _snowSquallCount;
 		private int _dustStormCount;
-
-		/// <summary>Snow Squall Warnings in effect nationwide (the Squall tile).</summary>
-		public int SnowSquallCount { get => _snowSquallCount; private set => SetProperty(ref _snowSquallCount, value); }
 
 		/// <summary>Dust Storm Warnings in effect nationwide (the Dust tile).</summary>
 		public int DustStormCount { get => _dustStormCount; private set => SetProperty(ref _dustStormCount, value); }
 
-		/// <summary>The types the map and the Warnings list show. SQ and DS reach only the tiles, so the list never holds a
+		/// <summary>The types the map and the Warnings list show. DS reaches only its tile, so the list never holds a
 		/// row the map can't draw. Internal for tests.</summary>
-		internal static bool IsListedPhenom(string phenom) => phenom is "TO" or "SV" or "FF" or "MA";
+		internal static bool IsListedPhenom(string phenom) => phenom is "TO" or "SV" or "FF" or "MA" or "SQ";
 
 		// Important: Flies even when that type's row is UNTICKED (or the layer is hidden): the page flashes the polygons
 		// from the geometry handed here, not from the warning layer - so you never land on an empty map.
@@ -198,6 +195,7 @@ namespace Anvil.ViewModels
 
 		public override bool SupportsFlashFlood => true;
 		public override bool SupportsMarine => true;
+		public override bool SupportsSnowSquall => true;
 
 		// The elevated damage-threat tags from the latest fetch (see WarningService.ThreatTier).
 		private WarningThreatCounts _threats = WarningThreatCounts.None;
@@ -223,6 +221,9 @@ namespace Anvil.ViewModels
 		public const string SevereFill = "#FFD21A";
 		public const string FlashFloodFill = "#2EE05A";
 		public const string MarineFill = "#FFA500";
+		// NWS's own Snow Squall Warning MediumVioletRed. The map and the Alerts body's snow squall row only: the Squall
+		// tile keeps its own ice-blue Ink, and the header square doesn't rank SQ.
+		public const string SnowSquallFill = "#C71585";
 
 		public string HeaderSquareFill =>
 			TornadoCount > 0 ? TornadoFill :
@@ -286,8 +287,8 @@ namespace Anvil.ViewModels
 							OnPropertyChanged(nameof(TornadoThreats));
 							OnPropertyChanged(nameof(SevereThreats));
 							OnPropertyChanged(nameof(FlashFloodThreats));
-						ApplyRefreshed(result.ActiveCount, result.TornadoCount, result.SevereCount, result.FlashFloodCount, result.MarineCount);
-						SnowSquallCount = result.SnowSquallCount;
+						ApplyRefreshed(result.ActiveCount, result.TornadoCount, result.SevereCount, result.FlashFloodCount, result.MarineCount,
+							result.SnowSquallCount);
 						DustStormCount = result.DustStormCount;
 						RaiseHeaderSquare();
 						var targets = result.Targets ?? Array.Empty<Models.WarningTarget>();

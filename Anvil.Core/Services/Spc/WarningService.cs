@@ -342,8 +342,8 @@ namespace Anvil.Services
 		// Maps a CAP event name to our phenom code (the six we query). Important: FF and MA are EXACT matches: "Flood
 		// Warning" (areal, river) and "Flash Flood Statement" (a follow-up) are different products, and so is
 		// "Marine Weather Statement" (an SMW's follow-up; CAP re-issues the warning itself on a CON/EXT).
-		// SQ and DS (2026-12-11) are storm-based polygons too, but only the NowCast tiles use them so far: the map and the
-		// Warnings list draw TO / SV / FF / MA only (WarningsViewModel.IsListedPhenom).
+		// SQ and DS (2026-12-11) are storm-based polygons too. SQ joined the map and the Warnings list on 2026-12-14; DS
+		// still reaches only its NowCast tile (WarningsViewModel.IsListedPhenom).
 		private static string? PhenomForEvent(string evt) =>
 			evt.StartsWith("Tornado", StringComparison.OrdinalIgnoreCase) ? "TO" :
 			evt.StartsWith("Severe Thunderstorm", StringComparison.OrdinalIgnoreCase) ? "SV" :

@@ -182,6 +182,16 @@
                     ToolTipService.ToolTip="{x:Bind MarineTooltip(AlertNoun), Mode=OneWay}">
                 <Border Width="11" Height="11" CornerRadius="2" Background="#FFA500"/>
             </dragMoveLayerExpanders:DragMoveLayerExpanderCountRow>
+
+            <!-- The snow squall row (SQ, Snow Squall Warning): NowCast warnings only - collapses elsewhere
+                 (SupportsSnowSquall). NWS's own SQW violet-red = WarningsViewModel.SnowSquallFill. -->
+            <dragMoveLayerExpanders:DragMoveLayerExpanderCountRow Label="Snow squall"
+                    Visibility="{x:Bind Shown(ViewModel.SupportsSnowSquall), Mode=OneWay}"
+                    IsChecked="{x:Bind ViewModel.ShowSnowSquall, Mode=TwoWay}"
+                    Count="{x:Bind Fmt(ViewModel.SnowSquallCount), Mode=OneWay}"
+                    ToolTipService.ToolTip="{x:Bind SnowSquallTooltip(AlertNoun), Mode=OneWay}">
+                <Border Width="11" Height="11" CornerRadius="2" Background="#C71585"/>
+            </dragMoveLayerExpanders:DragMoveLayerExpanderCountRow>
         </StackPanel>
 
         <!-- THE DAY LIST = TWO LISTS (the storm-reports list's shape): IN EFFECT (newest issued first, click -> fly) over

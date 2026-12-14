@@ -121,13 +121,35 @@ namespace Anvil.ViewModels
 		// The MA tick as it counts toward the aggregates - always false on an overlay without a marine type.
 		private bool MarineOn => SupportsMarine && _showMarine;
 
+		private bool _showSnowSquall = true;
+
+		/// <summary>
+		/// Whether this overlay HAS a fifth, SNOW SQUALL type - the Snow Squall Warning (SQ.W), a storm-based polygon.
+		/// NowCast warnings only (2026-12-14): PastCast's archive doesn't carry it yet. Important: When false the tick is
+		/// ignored by every aggregate below, exactly like <see cref="SupportsMarine"/>.
+		/// </summary>
+		public virtual bool SupportsSnowSquall => false;
+
+		/// <summary>Draw snow-squall (SQ) features while the mode is on. Ticked by default; meaningful only when
+		/// <see cref="SupportsSnowSquall"/>.</summary>
+		public bool ShowSnowSquall
+		{
+			get => _showSnowSquall;
+			set { if (SetProperty(ref _showSnowSquall, value)) { OnKindsChanged(); } }
+		}
+
+		/// <summary>The SQ tick as it counts toward the aggregates - always false on an overlay without a snow squall
+		/// type. Public for the native map's layer pick.</summary>
+		public bool SnowSquallOn => SupportsSnowSquall && _showSnowSquall;
+
 		/// <summary>Whether any type is ticked - the gate on the opacity slider and the card's footer.
 		/// NOT the same as "on the map": that also needs <see cref="IsModeActive"/>.</summary>
-		public bool AnyShown => _showTornado || _showSevere || FlashFloodOn || MarineOn;
+		public bool AnyShown => _showTornado || _showSevere || FlashFloodOn || MarineOn || SnowSquallOn;
 
 		/// <summary>The section header's tri-state: true = every type ticked, false = none, null = some.</summary>
 		public bool? AllShown =>
 			_showTornado && _showSevere && (!SupportsFlashFlood || _showFlashFlood) && (!SupportsMarine || _showMarine)
+				&& (!SupportsSnowSquall || _showSnowSquall)
 				? true : AnyShown ? null : false;
 
 		/// <summary>
@@ -140,15 +162,18 @@ namespace Anvil.ViewModels
 			// Fields, then ONE OnKindsChanged - going through the setters would push a half-applied filter.
 			var ffSame = !SupportsFlashFlood || _showFlashFlood == on;
 			var maSame = !SupportsMarine || _showMarine == on;
-			if (_showTornado == on && _showSevere == on && ffSame && maSame) { return; }
+			var sqSame = !SupportsSnowSquall || _showSnowSquall == on;
+			if (_showTornado == on && _showSevere == on && ffSame && maSame && sqSame) { return; }
 			_showTornado = on;
 			_showSevere = on;
 			if (SupportsFlashFlood) { _showFlashFlood = on; }
 			if (SupportsMarine) { _showMarine = on; }
+			if (SupportsSnowSquall) { _showSnowSquall = on; }
 			OnPropertyChanged(nameof(ShowTornado));
 			OnPropertyChanged(nameof(ShowSevere));
 			OnPropertyChanged(nameof(ShowFlashFlood));
 			OnPropertyChanged(nameof(ShowMarine));
+			OnPropertyChanged(nameof(ShowSnowSquall));
 			OnKindsChanged();
 		}
 
@@ -238,6 +263,7 @@ namespace Anvil.ViewModels
 			"TO" => _showTornado,
 			"SV" => _showSevere,
 			"MA" => MarineOn,
+			"SQ" => SnowSquallOn,
 			_ => IsFloodPhenom(phenom) && FlashFloodOn,
 		};
 
@@ -303,6 +329,15 @@ namespace Anvil.ViewModels
 			private set => SetProperty(ref _marineCount, value);
 		}
 
+		private int _snowSquallCount;
+
+		/// <summary>Active snow-squall (SQ) features - the count on the snow squall row and the NowCast Squall tile.</summary>
+		public int SnowSquallCount
+		{
+			get => _snowSquallCount;
+			private set => SetProperty(ref _snowSquallCount, value);
+		}
+
 		// -- The card --
 
 		private DateTimeOffset? _lastUpdated;
@@ -316,12 +351,14 @@ namespace Anvil.ViewModels
 		/// A cycle that actually pulled data: the counts, the "updated" stamp, and a cleared error.
 		/// Important: Call on the UI thread - the refresh loops run on background timers.
 		/// </summary>
-		protected void ApplyRefreshed(int activeCount, int tornadoCount, int severeCount, int flashFloodCount = 0, int marineCount = 0)
+		protected void ApplyRefreshed(int activeCount, int tornadoCount, int severeCount, int flashFloodCount = 0, int marineCount = 0,
+			int snowSquallCount = 0)
 		{
 			TornadoCount = tornadoCount;
 			SevereCount = severeCount;
 			FlashFloodCount = flashFloodCount;
 			MarineCount = marineCount;
+			SnowSquallCount = snowSquallCount;
 			_lastUpdated = DateTimeOffset.Now;
 			OnPropertyChanged(nameof(LastUpdated));
 			_errorMessage = string.Empty;

@@ -120,7 +120,7 @@ namespace Anvil.Services
 			}
 		}
 
-		/// <summary>sbw_interval GeoJSON -> one <see cref="WarningTarget"/> per TO/SV/FF/MA warning EVENT (advisories and the
+		/// <summary>sbw_interval GeoJSON -> one <see cref="WarningTarget"/> per TO/SV/FF/MA/SQ warning EVENT (advisories and the
 		/// rest dropped). Null if the body isn't a FeatureCollection. Pure + internal for tests.</summary>
 		internal static List<WarningTarget>? ParseWarningDay(string json)
 		{
@@ -130,7 +130,7 @@ namespace Anvil.Services
 			{
 				var p = f?["properties"];
 				var phenom = Text(p?["phenomena"]);
-				if (Text(p?["significance"]) != "W" || phenom is not ("TO" or "SV" or "FF" or "MA")) { continue; }
+				if (Text(p?["significance"]) != "W" || phenom is not ("TO" or "SV" or "FF" or "MA" or "SQ")) { continue; }
 				if (p?["eventid"] is not JsonValue idv || !idv.TryGetValue<int>(out var etn)) { continue; }
 				var key = Vtec.KeyOf(Text(p["wfo"]), phenom, "W", etn);
 				if (byKey.ContainsKey(key)) { continue; }

@@ -586,6 +586,8 @@ namespace Anvil.Services
 		public bool? WarningsShowFlashFlood { get => _warningsShowFlashFlood; set => SetProperty(ref _warningsShowFlashFlood, value); }
 		private bool? _warningsShowMarine;
 		public bool? WarningsShowMarine { get => _warningsShowMarine; set => SetProperty(ref _warningsShowMarine, value); }
+		private bool? _warningsShowSnowSquall;
+		public bool? WarningsShowSnowSquall { get => _warningsShowSnowSquall; set => SetProperty(ref _warningsShowSnowSquall, value); }
 		private double? _warningsOpacity;
 		public double? WarningsOpacity { get => _warningsOpacity; set => SetProperty(ref _warningsOpacity, value); }
 		private bool? _warningsShowEnded;

@@ -33,6 +33,9 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 		/// <summary>Tooltip for the marine row, e.g. "Show special marine warnings".</summary>
 		public string MarineTooltip(string noun) => $"Show special marine {noun}";
 
+		/// <summary>Tooltip for the snow squall row, e.g. "Show snow squall warnings".</summary>
+		public string SnowSquallTooltip(string noun) => $"Show snow squall {noun}";
+
 		// x:Bind helper: the flood row exists only on an overlay that has that type.
 		public Visibility Shown(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
 
@@ -48,6 +51,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 				"TO" => WarningsViewModel.TornadoFill,
 				"SV" => WarningsViewModel.SevereFill,
 				"MA" => WarningsViewModel.MarineFill,
+				"SQ" => WarningsViewModel.SnowSquallFill,
 				_ => WarningsViewModel.FlashFloodFill,
 			}));
 

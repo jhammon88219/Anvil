@@ -4,7 +4,7 @@
 // from disk into a GeoJsonSource of its own, with the looks of warnings.js and watches.js (past-alerts.js reuses both):
 //
 //               fill             outline                            bottom to top (the .js sortKey)
-//   warnings    0.05 x opacity   1.0 x opacity, 2.5/3.75/5 px by tier   FF, MA, SV, TO, then higher tier on top
+//   warnings    0.05 x opacity   1.0 x opacity, 2.5/3.75/5 px by tier   FF, MA, SQ, SV, TO, then higher tier on top
 //   watches     0.08 x opacity   0.9 x opacity, 2 px                    flood (FA/FL/FF), SV, TO
 //
 //   NowCast   WarningService / SpcWatchService's cache file    read on view load + every LastUpdated change (a refresh
@@ -73,6 +73,7 @@ namespace Anvil.Map.MapOverlays
 			[
 				("FF", ["FF"], WarningsViewModel.FlashFloodFill),
 				("MA", ["MA"], WarningsViewModel.MarineFill),
+				("SQ", ["SQ"], WarningsViewModel.SnowSquallFill),
 				("SV", ["SV"], WarningsViewModel.SevereFill),
 				("TO", ["TO"], WarningsViewModel.TornadoFill),
 			],
@@ -123,6 +124,7 @@ namespace Anvil.Map.MapOverlays
 					"TO" => viewModel.ShowTornado,
 					"SV" => viewModel.ShowSevere,
 					"FF" => viewModel.ShowFlashFlood,
+					"SQ" => viewModel.SnowSquallOn,
 					_ => viewModel.ShowMarine,
 				}).ToList();
 
@@ -235,7 +237,8 @@ namespace Anvil.Map.MapOverlays
 		private static bool IsAlertLookProperty(string? name) =>
 			name is nameof(PhenomOverlayViewModel.IsVisible) or nameof(PhenomOverlayViewModel.Opacity)
 				or nameof(PhenomOverlayViewModel.ShowTornado) or nameof(PhenomOverlayViewModel.ShowSevere)
-				or nameof(PhenomOverlayViewModel.ShowFlashFlood) or nameof(PhenomOverlayViewModel.ShowMarine);
+				or nameof(PhenomOverlayViewModel.ShowFlashFlood) or nameof(PhenomOverlayViewModel.ShowMarine)
+				or nameof(PhenomOverlayViewModel.ShowSnowSquall);
 
 		// The page loads https://pastalerts/<file>; the same file sits in PastAlertService's cache folder. Empty = no window.
 		private string? PastAlertFile(string url) =>
