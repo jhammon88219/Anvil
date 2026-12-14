@@ -13,7 +13,9 @@ namespace Anvil.ViewModels
 	/// Search ranks FIRST: it answers a gesture the user just made, so it must never wait behind a "+n". LiveFrame
 	/// ranks LAST: it is news every few minutes, never a reason to hide anything else.</summary>
 	/// Important: NO "Loop" (removed 2026-10-10): it carried a PastCast load escaped from the gate, and there is no escape now.
-	public enum BarActivityKind { Search, SiteCheck, LiveFrame }
+	/// SiteLoad (2026-12-14) is a NowCast site click's wait for its first frame: second, as it answers a click too, and it
+	/// is the reason the map looks unfinished.
+	public enum BarActivityKind { Search, SiteLoad, SiteCheck, LiveFrame }
 
 	/// <summary>The readout's colour: the mark and the bar. Radar = loop work (the gate's built-bar blue),
 	/// Housekeeping = app chores, Done = the finish flash, Failed = a flash that says something didn't work,
@@ -259,6 +261,73 @@ namespace Anvil.ViewModels
 						break;
 				}
 			};
+		}
+
+		// -- Source: a NowCast SITE LOAD (2026-12-14, canvas "Activity band site-load phases") ---------------------------
+		// The click to the newest frame on screen. The main bar is the whole wait in fixed shares - finding 5%, the
+		// download 5-70% by its real bytes, building 78% - and the thin line is the download alone. Building has no real
+		// fraction (the page reports none), so its bar stands still rather than creep. Ends on a green "on screen in 2.3 s"
+		// or a red line, held for FlashMs.
+
+		internal const double SiteLoadFinding = 0.05, SiteLoadDownloadShare = 0.65, SiteLoadBuilding = 0.78;
+
+		/// <summary>A site load began - the band's picker jumps back to the radar line so the click is answered where the
+		/// user is looking.</summary>
+		public event EventHandler? SiteLoadStarted;
+
+		internal void WatchSiteLoad(RadarViewModel radar)
+		{
+			radar.SiteLoadActivity += (_, a) => ShowSiteLoad(a);
+		}
+
+		internal void ShowSiteLoad(SiteLoadActivity a)
+		{
+			var site = a.SiteId;
+			var scan = a.ScanTime is { } t ? $"{site} {Models.UnitFormat.Clock(t)} scan" : site;
+			switch (a.Stage)
+			{
+				case SiteLoadStage.Finding:
+					// The feed row is left alone until the load ends: a "checking" row would stick if the load is dropped.
+					Set(BarActivityKind.SiteLoad, $"Loading {site}", "finding the newest scan", SiteLoadFinding,
+						line: $"{site} · finding the newest scan");
+					SiteLoadStarted?.Invoke(this, EventArgs.Empty);
+					break;
+				case SiteLoadStage.Downloading:
+				{
+					var sized = a.ExpectedBytes > 0;
+					var part = sized ? Math.Min(1, (double)a.Bytes / a.ExpectedBytes) : 0;
+					var words = sized ? $"{Mb(a.Bytes)} of {Mb(a.ExpectedBytes)} MB" : "downloading";
+					Set(BarActivityKind.SiteLoad, $"Loading {site}", words, SiteLoadFinding + SiteLoadDownloadShare * part,
+						sized ? part : -1, line: $"{scan} · {words}");
+					break;
+				}
+				case SiteLoadStage.Building:
+					Set(BarActivityKind.SiteLoad, $"Loading {site}", "building", SiteLoadBuilding, 1, line: $"{scan} · building");
+					break;
+				case SiteLoadStage.Shown:
+				{
+					Status.Succeeded();
+					var s = a.Elapsed.TotalSeconds.ToString("0.0", System.Globalization.CultureInfo.CurrentCulture);
+					Flash(BarActivityKind.SiteLoad, $"{site} loaded", $"on screen in {s} s", BarActivityTone.Done, fullBar: true,
+						line: $"{scan} · on screen in {s} s");
+					break;
+				}
+				case SiteLoadStage.NotFound:
+					Status.Failed();
+					Flash(BarActivityKind.SiteLoad, $"Couldn't load {site}", "couldn't find a recent scan", BarActivityTone.Failed,
+						fullBar: false, line: $"{site} · couldn't find a recent scan");
+					break;
+				case SiteLoadStage.Failed:
+					Status.Failed();
+					Flash(BarActivityKind.SiteLoad, $"Couldn't load {site}", "the newest scan didn't load", BarActivityTone.Failed,
+						fullBar: false, line: $"{site} · the newest scan didn't load");
+					break;
+				default:
+					if (!IsFlashing(BarActivityKind.SiteLoad)) Clear(BarActivityKind.SiteLoad);
+					break;
+			}
+
+			static string Mb(long b) => (b / 1_000_000.0).ToString("0.0", System.Globalization.CultureInfo.CurrentCulture);
 		}
 
 		// -- IDLE: the slot never disappears (the user's call, 2026-10-07: "so the user always knows to look there") --

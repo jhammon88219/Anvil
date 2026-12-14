@@ -91,6 +91,7 @@ namespace Anvil.ViewModels
 			Activity = new BarActivityViewModel();
 			Activity.WatchSiteCheck(Radar);
 			Activity.WatchLiveFrame(Radar);
+			Activity.WatchSiteLoad(Radar);
 			// ONE live-feed hub schedules every NowCast feed and ForeCast's outlooks (Settings -> Live Data). Tests get one
 			// that never starts.
 			LiveFeed = liveFeed ?? new LiveFeedHub(settingsService, null, null, loggerFactory.CreateLogger<LiveFeedHub>());

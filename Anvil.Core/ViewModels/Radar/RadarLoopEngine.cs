@@ -80,6 +80,7 @@ namespace Anvil.ViewModels
 			// Note: no flyTo - load the radar at the user's current view; they pan/zoom freely.
 			var cts = new CancellationTokenSource();
 			_vm._loopCts = cts;
+			_vm.BeginSiteLoad(site.Id, cts.Token); // the activity band follows this load to its first frame
 
 			await LoadLoopAsync(site, cts.Token);
 
@@ -943,7 +944,9 @@ namespace Anvil.ViewModels
 					var newestVolume = listed[^1];
 					var counts = await _vm._radarService.GetBasePassCountsAsync(site, new[] { newestVolume }, ct).ConfigureAwait(false);
 					var newestPasses = counts is not null && counts.TryGetValue(newestVolume, out var n) ? n : 1;
-					Task fetch = _vm._radarService.EnsureCachedAsync(site, RadarFrameKey.Of(newestVolume, newestPasses),
+					var newestKey = RadarFrameKey.Of(newestVolume, newestPasses);
+					_vm.NoteSiteLoadKey(newestKey); // a plain field write: the activity band reads its download meter
+					Task fetch = _vm._radarService.EnsureCachedAsync(site, newestKey,
 						prioritized: true, cancellationToken: ct);
 					return (listed, (Task?)fetch);
 				}, ct);
@@ -954,12 +957,17 @@ namespace Anvil.ViewModels
 			}
 			catch
 			{
+				if (ReferenceEquals(_vm._selectedRadarOption?.Site, site)) _vm.FailSiteLoad(SiteLoadStage.NotFound);
 				return;
 			}
 
 			if (ct.IsCancellationRequested || keys.Count == 0 || !ReferenceEquals(_vm._selectedRadarOption?.Site, site))
 			{
 				Services.RadarDiagnostics.Log("vm", "loop.abort", ("keys", keys.Count), ("cancelled", ct.IsCancellationRequested));
+				if (!ct.IsCancellationRequested && ReferenceEquals(_vm._selectedRadarOption?.Site, site))
+				{
+					_vm.FailSiteLoad(SiteLoadStage.NotFound); // no scans listed: say so instead of a silent empty map
+				}
 				return;
 			}
 
@@ -1006,6 +1014,7 @@ namespace Anvil.ViewModels
 			// The loop (and its JS token) is now (re)started - frame-ready events from here on
 			// belong to this selection, so first-frame timing can trust them.
 			_vm._loopRenderBegun = true;
+			_vm.NoteSiteLoadLoopBegun(_vm._archiveCount - 1); // the activity band now watches this slot arrive and draw
 
 			// Newest archive frame first (immediate display) - prioritized: its prefix downloads over several
 			// parallel S3 streams, since it's fetched ALONE and gates first paint (a single stream is slow +
@@ -1045,6 +1054,10 @@ namespace Anvil.ViewModels
 				SetTiltToBase(missing);
 				await LoadLoopCoreAsync(site, ct);
 				return;
+			}
+			if (!newestLoaded && !ct.IsCancellationRequested && ReferenceEquals(_vm._selectedRadarOption?.Site, site))
+			{
+				_vm.FailSiteLoad(SiteLoadStage.Failed); // the older frames still load below; the band says the newest didn't
 			}
 
 			// First paint is up (reflectivity). Per docs/radar-loop-flow.md, arm the loop to build COMPLETE
@@ -1626,6 +1639,7 @@ namespace Anvil.ViewModels
 				_vm.RaiseRadarReadout();
 				_vm.RaiseFirstFrameShown();
 			}
+			_vm.NoteSiteLoadFrameReady(index); // the activity band's "on screen" (the newest frame only)
 
 			_vm.RaisePropertyChangedFor(nameof(RadarViewModel.CurrentFrameTimeText));
 			if (_vm.AllFramesSettled())

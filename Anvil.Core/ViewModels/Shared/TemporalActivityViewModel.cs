@@ -42,7 +42,20 @@ namespace Anvil.ViewModels
 			_state = ActivityExpanderStates.Normalize(readState());
 			foreach (var f in Feeds) f.PropertyChanged += OnFeedChanged;
 			foreach (var l in PastLayers) l.PropertyChanged += OnPastLayerChanged;
-			if (Radar is not null) Radar.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(BarActivityViewModel.Line)) RefreshPicked(); };
+			if (Radar is not null)
+			{
+				Radar.PropertyChanged += (_, e) =>
+				{
+					if (e.PropertyName is nameof(BarActivityViewModel.Line) or nameof(BarActivityViewModel.Tone)
+						or nameof(BarActivityViewModel.IsShown)) RefreshPicked();
+				};
+				// A site click answers on the radar line, whatever was picked (canvas "Activity band site-load phases").
+				Radar.SiteLoadStarted += (_, _) =>
+				{
+					_picked = null;
+					RefreshPicked();
+				};
+			}
 			if (Live is not null) Live.PropertyChanged += (_, e) =>
 			{
 				if (e.PropertyName is nameof(LiveDataViewModel.SourceLine) or nameof(LiveDataViewModel.LinkState)) RefreshPicked();
@@ -70,7 +83,8 @@ namespace Anvil.ViewModels
 		/// <summary>"1/8" - where the pick sits among the stops.</summary>
 		public string PickedPosition { get => _pickedPosition; private set => SetProperty(ref _pickedPosition, value); }
 
-		/// <summary>The picked feed failed, or the picked live source is lost: the line reads red.</summary>
+		/// <summary>The picked feed failed, the picked live source is lost, or the radar is flashing a failure: the line
+		/// reads red.</summary>
 		public bool PickedFailed { get => _pickedFailed; private set => SetProperty(ref _pickedFailed, value); }
 
 		/// <summary>The live source is down or needs an account: the table's source line reads red.</summary>
@@ -120,7 +134,7 @@ namespace Anvil.ViewModels
 					break;
 				default:
 					PickedLine = Radar?.Line ?? string.Empty;
-					PickedFailed = false;
+					PickedFailed = Radar is { IsShown: true, Tone: BarActivityTone.Failed }; // a failed flash reads red
 					break;
 			}
 		}
