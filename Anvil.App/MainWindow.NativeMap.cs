@@ -193,6 +193,7 @@ namespace Anvil
 			if (sender is not NativeMapView view) return;
 			var t = view.LastDrawTimings;
 			RadarPerfCounters.NoteMapDraw(t.Total, t.Tiles, t.Labels, t.Layers, t.Present, t.NewGpuTiles);
+			FirstPaintTrace.NoteMapDraw(t.Total.TotalMilliseconds); // first-paint hunt (temporary)
 		}
 
 		private static void ApplyNativeCamera(NativeMapView view, MapCameraState camera)
