@@ -21,10 +21,11 @@ namespace Anvil.Controls.TemporalPanes
 	///   gives every row one more tile and the tiles flow up from the rows below, in their order.
 	/// - FIXED HEIGHTS: a row is always one of <see cref="TemporalPaneNowCastWarningTile.HeightFor"/>'s whole-line steps,
 	///   whatever is in effect: the min (band and count), then one, two, three whole state lines (the max).
-	/// - <see cref="OpenHeight"/> (the grip's drag) first steps the TOP ROW alone from the min to the max; then opens the
-	///   other rows ONE AT A TIME, each at the min, once the grip has gone half a row's room; with every row open they grow
-	///   TOGETHER up to the max: the section's max height (<see cref="MaxOpenHeight"/>). Every step is taken when the grip
-	///   is halfway to it. The top row never shrinks while other rows show.
+	/// - <see cref="OpenHeight"/> (the grip's drag) fills the rows ONE AT A TIME, top first (2026-12-14, the user's call):
+	///   a row steps from the min through every whole-line step to the max before the next row shows, and that row then
+	///   opens at the min (once the grip has gone half its room) and steps up the same way. All rows at the max is the
+	///   section's max height (<see cref="MaxOpenHeight"/>). Every step is taken when the grip is halfway to it. Dragging
+	///   smaller runs the same steps backwards: the last row shrinks to the min and goes before the row above it shrinks.
 	/// - <see cref="ShownHeight"/> is what that came to: the grip sits under it, so a drag starts from there.
 	///
 	/// Important: THE CARD DRAG (the layer list's way, DragMoveLayerExpanderHost): a tile's grip reports press / move /
@@ -42,9 +43,7 @@ namespace Anvil.Controls.TemporalPanes
 		private static readonly TimeSpan SlideTime = TimeSpan.FromMilliseconds(140);
 
 		private int _columns = 1;
-		private double _topRowHeight;
-		private int _shownExtraRows;
-		private double _extraRowHeight;
+		private double[] _rowHeights = Array.Empty<double>(); // the rows showing, top first
 		private Rect[] _slots = Array.Empty<Rect>();
 
 		public TemporalPaneNowCastWarningTilePanel()
@@ -110,23 +109,22 @@ namespace Anvil.Controls.TemporalPanes
 			var extraRows = (n + _columns - 1) / _columns - 1;
 			MaxOpenHeight = full + extraRows * (full + Spacing);
 
-			// One row at a time at the min (each once the grip is halfway through its room), then all of them together.
-			// The top row first, alone, from the min up to the max (2026-12-11, the user's call: it steps like the others).
-			_topRowHeight = Snap(OpenHeight);
+			// One row at a time, each filled min to max before the next opens. The top row always shows; a further row
+			// opens (at the min) once the grip has gone half of the min row's room past the row above at its max.
+			var rows = new List<double> { Snap(OpenHeight) };
 			var room = OpenHeight - full;
-			var unit = min + Spacing;
-			_shownExtraRows = _topRowHeight < full ? 0 : Math.Clamp((int)Math.Floor((room + unit / 2) / unit), 0, extraRows);
-			_extraRowHeight = 0;
-			if (_shownExtraRows > 0)
+			while (rows[^1] >= full && rows.Count <= extraRows && room >= (min + Spacing) / 2)
 			{
-				_extraRowHeight = _shownExtraRows < extraRows ? min : Snap(room / _shownExtraRows - Spacing);
+				rows.Add(Snap(room - Spacing));
+				room -= full + Spacing;
 			}
-			ShownHeight = _topRowHeight + _shownExtraRows * (_extraRowHeight + Spacing);
+			_rowHeights = rows.ToArray();
+			ShownHeight = _rowHeights.Sum() + (_rowHeights.Length - 1) * Spacing;
 
-			var shownCount = Math.Min(n, _columns * (1 + _shownExtraRows));
 			for (var i = 0; i < n; i++)
 			{
-				var h = i < _columns ? _topRowHeight : i < shownCount ? _extraRowHeight : 0;
+				var row = i / _columns;
+				var h = row < _rowHeights.Length ? _rowHeights[row] : 0;
 				Children[i].Measure(new Size(h > 0 ? columnWidth : 0, h));
 			}
 			return new Size(width, ShownHeight);
@@ -149,18 +147,16 @@ namespace Anvil.Controls.TemporalPanes
 			var n = Children.Count;
 			if (n == 0) { return finalSize; }
 			var columnWidth = Math.Max(0, (finalSize.Width - Spacing * (_columns - 1)) / _columns);
-			var shownCount = Math.Min(n, _columns * (1 + _shownExtraRows));
-			var top = _topRowHeight;
+			var rowTops = new double[_rowHeights.Length];
+			for (var r = 1; r < rowTops.Length; r++) { rowTops[r] = rowTops[r - 1] + _rowHeights[r - 1] + Spacing; }
 			_slots = new Rect[n];
 			for (var i = 0; i < n; i++)
 			{
 				var row = i / _columns;
 				var column = i % _columns;
-				_slots[i] = i >= shownCount
+				_slots[i] = row >= _rowHeights.Length
 					? new Rect(0, 0, 0, 0) // a hidden row: no size, no hit-testing
-					: new Rect(column * (columnWidth + Spacing),
-						row == 0 ? 0 : top + Spacing + (row - 1) * (_extraRowHeight + Spacing),
-						columnWidth, row == 0 ? top : _extraRowHeight);
+					: new Rect(column * (columnWidth + Spacing), rowTops[row], columnWidth, _rowHeights[row]);
 				Children[i].Arrange(_slots[i]);
 			}
 			return finalSize;
