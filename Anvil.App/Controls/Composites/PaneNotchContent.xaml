@@ -2,12 +2,13 @@
 <!-- PaneNotchContent - what sits inside one pane's notch: everything that describes THIS pane, and
      nothing that describes the loop.
 
-     RADAR FORM: product selector, the legend (ramp, scale, inspect tick), tilt. FULL (single / two across) puts the scale
-     ABOVE the ramp with the unit centred (ProductColorRamp); COMPACT (quad) drops the scale numbers.
+     RADAR FORM: product selector, the legend (the bare ramp and the inspect tick), tilt. The legend has NO text
+     (the user's call, 2026-12-14): its unit and bookend values are in its hover hint (ProductColorRamp), which keeps
+     the pane header tab one line, 32 tall. FULL (single / two across) = the 216 px ramp; COMPACT (quad) = 126 px.
 
      MODEL FORM, while a ForeCast model is drawing (Model.IsDrawing; NowCast is off then, so the radar form has
      nothing to say). Plain text, NOTHING to pick: the product is picked in the Short Range section, one place.
-     FULL = model name over product, then the model's legend; COMPACT = one line, no scale numbers.
+     ONE line in both forms ("HRRR Composite"), then the model's legend: the tab has no room for a second line.
 
      Important: PER PANE: while COMPARING with radar only pane 1 shows the model (and its notch this form); pane 0 keeps
      the radar form (ShortRangeViewModel.ModelInPane; the page splits by the same rule).
@@ -40,7 +41,7 @@
 
     <UserControl.Resources>
         <!-- Both forms' text, +2 over the old sizes (the user's call, 2026-10-21): pickers 14 -> 16, model name 12 -> 16 /
-             product 12 -> 14; the ramp's scale numbers went 11 -> 13 inside ProductColorRamp. -->
+             product 12 -> 14. -->
         <StaticResource x:Key="NotchFontSize" ResourceKey="BodyLargeFontSize"/>
         <StaticResource x:Key="NotchSecondaryFontSize" ResourceKey="BodyFontSize"/>
         <!-- Thin vertical rule between the three groups, matching the bar's divider. -->
@@ -83,13 +84,10 @@
 
         <!-- The legend for this pane's product. Width is fixed per form rather than left to stretch: the
              notch is content-sized, so a ramp free to size itself would make the notch's width follow the
-             ramp's contents and shift the whole island sideways under the pane's centre. Compact drops the
-             scale numbers with ShowScale, which is also what takes the second row out of the notch and
-             halves its height. -->
+             ramp's contents and shift the whole tab sideways on the pane's centre. Compact is shorter. -->
         <ctl:ProductColorRamp Grid.Column="2"
                               VerticalAlignment="Center"
                               Width="{x:Bind RampWidth(IsCompact), Mode=OneWay}"
-                              ShowScale="{x:Bind ShowScale(IsCompact), Mode=OneWay}"
                               Ramp="{x:Bind Pane.Ramp, Mode=OneWay}"
                               InspectFraction="{x:Bind Pane.InspectFraction, Mode=OneWay}"
                               IsInspectVisible="{x:Bind Pane.IsInspectMarkerVisible, Mode=OneWay}"/>
@@ -124,12 +122,14 @@
                     Grid.Column="0"
                     Width="{x:Bind ModelNameWidth(IsCompact), Mode=OneWay}"
                     VerticalAlignment="Center"
-                    Orientation="{x:Bind ModelNameOrientation(IsCompact), Mode=OneWay}"
-                    Spacing="{x:Bind ModelNameSpacing(IsCompact), Mode=OneWay}">
+                    Orientation="Horizontal"
+                    Spacing="5">
             <TextBlock Text="{x:Bind Model.Playback.ModelText, Mode=OneWay}"
+                       VerticalAlignment="Center"
                        FontSize="{StaticResource NotchFontSize}" FontWeight="SemiBold"
                        Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
             <TextBlock Text="{x:Bind Model.Playback.ProductText, Mode=OneWay}"
+                       VerticalAlignment="Center"
                        FontSize="{StaticResource NotchSecondaryFontSize}" TextTrimming="CharacterEllipsis"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
         </StackPanel>
@@ -139,7 +139,6 @@
         <ctl:ProductColorRamp Grid.Column="2"
                               VerticalAlignment="Center"
                               Width="{x:Bind RampWidth(IsCompact), Mode=OneWay}"
-                              ShowScale="{x:Bind ShowScale(IsCompact), Mode=OneWay}"
                               Ramp="{x:Bind Model.Legend, Mode=OneWay}"
                               IsInspectVisible="False"/>
     </Grid>

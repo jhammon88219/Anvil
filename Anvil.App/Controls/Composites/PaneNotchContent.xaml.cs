@@ -65,17 +65,15 @@ namespace Anvil.Controls.Composites
 		public Visibility ModelFormVisibility(bool drawing, bool comparing, int pane) =>
 			ShortRangeViewModel.ModelInPane(drawing, comparing, pane) ? Visibility.Visible : Visibility.Collapsed;
 
-		/// <summary>The model name column's width - FIXED per form, for the same reason as <see cref="RampWidth"/>.</summary>
-		public double ModelNameWidth(bool compact) => compact ? 132 : 110;
-
-		/// <summary>Full = model over product; compact = one line ("HRRR Composite"), like the radar form's one line.</summary>
-		public Orientation ModelNameOrientation(bool compact) => compact ? Orientation.Horizontal : Orientation.Vertical;
-
-		public double ModelNameSpacing(bool compact) => compact ? 5 : 0;
+		/// <summary>
+		/// The model name line's width ("HRRR Composite", one line in both forms since the header became a 32 px tab) -
+		/// FIXED per form, for the same reason as <see cref="RampWidth"/>. Full got the room the two-line form used to have.
+		/// </summary>
+		public double ModelNameWidth(bool compact) => compact ? 132 : 180;
 
 		/// <summary>
-		/// The tighter form: no scale numbers under the ramp and a shorter ramp. Set by the host for the
-		/// layouts where a pane is only half the window wide (quad today).
+		/// The tighter form: a shorter ramp. Set by the host for the layouts where a pane is only half the window wide
+		/// (quad today).
 		/// </summary>
 		public bool IsCompact
 		{
@@ -118,9 +116,6 @@ namespace Anvil.Controls.Composites
 		/// </para>
 		/// </summary>
 		public double RampWidth(bool compact) => compact ? 126 : 216;
-
-		/// <summary>Compact hides the min/max row, which is also what takes the notch down to one line.</summary>
-		public bool ShowScale(bool compact) => !compact;
 
 		/// <summary>
 		/// Dim the whole row while the notch is DORMANT - up on screen, but with no loop behind it, so

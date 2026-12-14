@@ -1,22 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ProductColorRamp - a radar product's color scale as a compact bar: the ramp itself (generated from the
-     WebView's own stops via RampToBrushConverter, so it can't drift from the painted gates), the min/max
-     values, and the live Inspect tick. Hovering the bar reads the value at that point (a tooltip),
-     which is why this is a CONTROL and not just a Style: a Style can't carry pointer logic.
+<!-- ProductColorRamp - a radar product's color scale as a bare bar: the ramp itself (generated from the WebView's own
+     stops via RampToBrushConverter, so it can't drift from the painted gates) and the live Inspect tick. Hovering the
+     bar shows the HOVER HINT: the value under the pointer, then the product's name and range ("Reflectivity, 5 to
+     75 dBZ"), which is why this is a CONTROL and not just a Style: a Style can't carry pointer logic.
 
-     Row 0: min, unit CENTRED, max, ABOVE the ramp (ShowScale only; the user's call, 2026-10-21), tabular digits.
-     Row 1: the ramp, with the live Inspect tick placed by proportional star columns.
-     With no ramp yet, a muted ghost bar holds the footprint so nothing jumps when one arrives.
+     NO TEXT ON THE BAR (the user's call, 2026-12-14, canvas "Pane picker tabs + hover legends"): the min / unit / max
+     row that sat above the ramp (2026-10-21) is gone, and what it said is the hint's second line. That keeps the pane
+     header tab one line, 32 tall.
+     With no ramp yet, a muted ghost bar holds the footprint so nothing jumps when one arrives; it has no hint.
 
-     THE LEGEND, STANDING ALONE. It used to be parted out of the product selector so the two could share
-     one 160px chip in the bottom bar: the selector WAS the scale. In the pane notch they are separate
-     controls side by side (see ProductComboBox), so this is simply the legend for whatever its host pane
-     is drawing: ramp, scale, inspect tick, hover read-out. ShowScale is what a cramped host turns off.
-
-     Important: StripAlignMargin is still published for a sibling that wants to line up with the STRIP rather than
-     with this control's overall centre (the min/max row drags that centre away from the strip). The
-     selector used it when the two were one control; keep it: the notch's tilt combo has the same problem
-     the moment anything wants to sit level with the ramp itself. -->
+     THE LEGEND, STANDING ALONE. It used to be parted out of the product selector so the two could share one 160px
+     chip in the bottom bar: the selector WAS the scale. In the pane header they are separate controls side by side
+     (see ProductComboBox), so this is simply the legend for whatever its host pane is drawing. -->
 <UserControl
     x:Class="Anvil.Controls.Primitives.ProductColorRamp"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -25,60 +20,57 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
-    <Grid x:Name="Root" RowSpacing="2" SizeChanged="OnLayoutSizeChanged">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/> <!-- min, unit, max (ShowScale) -->
-            <RowDefinition Height="Auto"/> <!-- ramp + inspect tick -->
-        </Grid.RowDefinitions>
+    <!-- Bar + tick share one cell. The tick is placed by proportional star columns, so it tracks the value at any bar
+         width. A muted "ghost" holds the footprint until a ramp is known. -->
+    <Grid x:Name="BarHost" Height="11"
+          PointerMoved="OnBarPointerMoved">
+        <Border CornerRadius="2"
+                BorderThickness="0.5"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                Background="{ThemeResource ControlFillColorSecondaryBrush}"
+                Visibility="{x:Bind GhostVisibility(Ramp), Mode=OneWay}"/>
 
-        <!-- min, unit, max: the unit names the whole scale, so it sits centred over it, not on one end. -->
-        <Grid Grid.Row="0" Visibility="{x:Bind VisibleWhen(ShowScale), Mode=OneWay}">
-            <TextBlock IsTextScaleFactorEnabled="False" Text="{x:Bind ScaleMin(Ramp), Mode=OneWay}"
-                       FontSize="{StaticResource BodyFontSize}" Typography.NumeralAlignment="Tabular"
-                       HorizontalAlignment="Left"
-                       Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
-            <TextBlock IsTextScaleFactorEnabled="False" Text="{x:Bind ScaleUnit(Ramp), Mode=OneWay}"
-                       FontSize="{StaticResource BodyFontSize}"
-                       HorizontalAlignment="Center"
-                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-            <TextBlock IsTextScaleFactorEnabled="False" Text="{x:Bind ScaleMax(Ramp), Mode=OneWay}"
-                       FontSize="{StaticResource BodyFontSize}" Typography.NumeralAlignment="Tabular"
-                       HorizontalAlignment="Right"
-                       Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
-        </Grid>
+        <!-- The ramp. Important: THE HOVER HINT HANGS ON THIS BORDER, NOT ON BarHost: the border is collapsed while there
+             is no ramp, so the ghost bar shows no empty hint. The pointer is read on BarHost (OnBarPointerMoved), which
+             sets the hint's first line. -->
+        <Border x:Name="ProductColorRampBar"
+                CornerRadius="2"
+                BorderThickness="0.5"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                Background="{x:Bind RampBrush(Ramp), Mode=OneWay}"
+                Visibility="{x:Bind VisibleWhen(HasRamp), Mode=OneWay}">
+            <ToolTipService.ToolTip>
+                <ToolTip x:Name="ProductColorRampHint">
+                    <StackPanel x:Name="ProductColorRampHintRows" Spacing="2">
+                        <!-- The value under the pointer, with its unit ("42.5 dBZ"). -->
+                        <TextBlock x:Name="ProductColorRampHintValue"
+                                   Text="{x:Bind HoverValue, Mode=OneWay}"
+                                   FontSize="{StaticResource BodyLargeFontSize}" FontWeight="SemiBold"
+                                   Typography.NumeralAlignment="Tabular"
+                                   Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+                        <!-- What the bar is and its whole range: what the scale row used to say. -->
+                        <TextBlock x:Name="ProductColorRampHintScale"
+                                   Text="{x:Bind ScaleSummary(Ramp), Mode=OneWay}"
+                                   FontSize="{StaticResource BodyFontSize}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    </StackPanel>
+                </ToolTip>
+            </ToolTipService.ToolTip>
+        </Border>
 
-        <!-- Bar + tick share one cell. The tick is placed by proportional star columns, so it tracks the
-             value at any bar width. A muted "ghost" holds the footprint until a ramp is known.
-             Its size also feeds StripAlignMargin, so siblings can line up with the STRIP (see the
-             code-behind) rather than with this control's overall centre. -->
-        <Grid x:Name="BarHost" Grid.Row="1" Height="11"
-              SizeChanged="OnLayoutSizeChanged"
-              PointerMoved="OnBarPointerMoved"
-              PointerExited="OnBarPointerExited">
-            <Border CornerRadius="2"
-                    BorderThickness="0.5"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    Background="{ThemeResource ControlFillColorSecondaryBrush}"
-                    Visibility="{x:Bind GhostVisibility(Ramp), Mode=OneWay}"/>
-            <Border CornerRadius="2"
-                    BorderThickness="0.5"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    Background="{x:Bind RampBrush(Ramp), Mode=OneWay}"
-                    Visibility="{x:Bind VisibleWhen(HasRamp), Mode=OneWay}"/>
-
-            <!-- Live Inspect marker: a thin tick at the cursor value's fraction along the ramp. -->
-            <Grid Visibility="{x:Bind VisibleWhen(IsInspectVisible), Mode=OneWay}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="{x:Bind LeftStar(InspectFraction), Mode=OneWay}"/>
-                    <ColumnDefinition Width="{x:Bind RightStar(InspectFraction), Mode=OneWay}"/>
-                </Grid.ColumnDefinitions>
-                <Border Grid.Column="1"
-                        Width="2"
-                        Height="15"
-                        HorizontalAlignment="Left"
-                        Margin="-1,0,0,0"
-                        Background="{ThemeResource TextFillColorPrimaryBrush}"/>
-            </Grid>
+        <!-- Live Inspect marker: a thin tick at the cursor value's fraction along the ramp. -->
+        <Grid Visibility="{x:Bind VisibleWhen(IsInspectVisible), Mode=OneWay}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="{x:Bind LeftStar(InspectFraction), Mode=OneWay}"/>
+                <ColumnDefinition Width="{x:Bind RightStar(InspectFraction), Mode=OneWay}"/>
+            </Grid.ColumnDefinitions>
+            <Border Grid.Column="1"
+                    Width="2"
+                    Height="15"
+                    HorizontalAlignment="Left"
+                    Margin="-1,0,0,0"
+                    IsHitTestVisible="False"
+                    Background="{ThemeResource TextFillColorPrimaryBrush}"/>
         </Grid>
     </Grid>
 </UserControl>

@@ -35,11 +35,6 @@ namespace Anvil
 			};
 			PlacePaneHeaders();
 
-			// THE PANES' TOP follows the top row of headers: their height (first layout, Quad's compact form) and their
-			// showing / hiding (one rule for all four, read off pane 0's IsHitTestVisible - ArePaneHeadersShown).
-			foreach (var header in PaneHeaders) { header.SizeChanged += OnPaneHeaderSizeChanged; }
-			PaneHeaderPane0.RegisterPropertyChangedCallback(UIElement.IsHitTestVisibleProperty, (_, _) => PlaceTemporalPanes());
-
 			// THE TIME STRIP + TOOLS TAB (LayoutRadarStrip): the window's width, the strip showing / hiding and the tab
 			// showing / hiding.
 			TemporalPaneLayer.SizeChanged += (_, _) =>
@@ -88,30 +83,36 @@ namespace Anvil
 		}
 
 		// ===== THE TEMPORAL PANES BETWEEN THE STRIPS (the user's call, 2026-12-11) =====
-		// Each pane starts under the top row of pane headers (while they show) and stops on the time strip's top (while it
-		// shows), so neither the pane nor its drag edge ever meets chrome. A strip hidden gives its height back. Called from
-		// LayoutRadarStrip and PlacePaneHeaders, which every change that moves either strip already calls.
+		// Each pane starts at the top bar's foot (its layer's top: ApplyPaneLayerMargin) and stops on the time strip's top
+		// (while it shows), so neither the pane nor its drag edge ever meets chrome. A strip hidden gives its height back.
+		// (Until 2026-12-14 the panes started under the top row of pane headers; the headers are tabs now, and a pane
+		// covers a tab it overlaps.) Called from LayoutRadarStrip and PlacePaneHeaders, which every change that moves
+		// either strip already calls.
 		private void PlaceTemporalPanes()
 		{
-			var top = ArePaneHeadersShown ? TopRowHeaderHeight : 0;
 			var bottom = RadarStrip.Visibility == Visibility.Visible ? RadarStrip.Height : 0;
-			var margin = new Thickness(0, top, 0, bottom);
+			var margin = new Thickness(0, 0, 0, bottom);
 			TemporalPanePastCast.Margin = margin;
 			TemporalPaneNowCast.Margin = margin;
 			TemporalPaneForeCast.Margin = margin;
-			PlaceChromeHairlines(top, bottom);
+			PlaceChromeHairlines(bottom);
 		}
 
 		// ===== THE CHROME HAIRLINE FRAME (the user's call, 2026-12-14; declared in MainWindow.xaml) =====
-		// The top line sits on the panes' top, the bottom line on their bottom. Each runs from the left pane's OUTER
-		// hairline (its last column: width - 1) to the ForeCast pane's (its first column: width - 1 in from the right), or
-		// to the window edge where no pane shows, which drops that side's stub and corner. The bottom line and the tools
-		// tab's outline hide while the time strip does: the panes then reach the window bottom and there is no chrome to
-		// line. Code because it reads the pane widths and the strips; called with the panes' own margins, so it moves in
-		// the same layout pass as a pane being dragged wider.
+		// The top line sits on the panes' top (the top bar's foot), the bottom line on their bottom. Each runs from the
+		// left pane's OUTER hairline (its last column: width - 1) to the ForeCast pane's (its first column: width - 1 in from
+		// the right), or to the window edge where no pane shows, which drops that side's stub and corner. The TOP line is
+		// three pieces: a corner per pane (over the panes) and the straight run between them, which sits under the pane
+		// header tabs so each tab's face covers it (MainWindow.xaml, PaneNotchLayer). The bottom line and the tools tab's
+		// outline hide while the time strip does: the panes then reach the window bottom and there is no chrome to line.
+		// Code because it reads the pane widths and the strips; called with the panes' own margins, so it moves in the same
+		// layout pass as a pane being dragged wider.
 		private const double ChromeHairlineCorner = 3;
 
-		private void PlaceChromeHairlines(double top, double bottom)
+		// The corner pieces' size: the 3 px curve plus the 1 px stub that meets the pane's shortened outer hairline.
+		private const double ChromeHairlineCornerBox = 4;
+
+		private void PlaceChromeHairlines(double bottom)
 		{
 			var left = ShownLeftPaneWidth;
 			var right = ShownRightPaneWidth;
@@ -122,9 +123,16 @@ namespace Anvil
 			var leftCorner = left > 0 ? ChromeHairlineCorner : 0;
 			var rightCorner = right > 0 ? ChromeHairlineCorner : 0;
 
-			ChromeHairlineTop.Margin = new Thickness(leftInset, top, rightInset, 0);
-			ChromeHairlineTop.BorderThickness = new Thickness(leftSide, 1, rightSide, 0);
-			ChromeHairlineTop.CornerRadius = new CornerRadius(leftCorner, rightCorner, 0, 0);
+			// The top run starts where each corner piece ends (or at the window edge), on the top bar's foot - the same
+			// top the top-row tabs hang from (PlacePaneHeaders), the screen top while full screen overlays the bar.
+			var top = IsTopBarOverlaid ? 0 : TopChrome.SurfaceHeight; // FULL-SCREEN (bolt-on): bar overlaid
+			ChromeHairlineTop.Margin = new Thickness(
+				left > 0 ? leftInset + ChromeHairlineCornerBox : 0, top,
+				right > 0 ? rightInset + ChromeHairlineCornerBox : 0, 0);
+			ChromeHairlineTopLeftCorner.Visibility = left > 0 ? Visibility.Visible : Visibility.Collapsed;
+			ChromeHairlineTopLeftCorner.Margin = new Thickness(leftInset, 0, 0, 0);
+			ChromeHairlineTopRightCorner.Visibility = right > 0 ? Visibility.Visible : Visibility.Collapsed;
+			ChromeHairlineTopRightCorner.Margin = new Thickness(0, 0, rightInset, 0);
 
 			var stripShown = bottom > 0;
 			ChromeHairlineBottom.Visibility = stripShown ? Visibility.Visible : Visibility.Collapsed;
@@ -132,31 +140,6 @@ namespace Anvil
 			ChromeHairlineBottom.Margin = new Thickness(leftInset, 0, rightInset, bottom);
 			ChromeHairlineBottom.BorderThickness = new Thickness(leftSide, 0, rightSide, 1);
 			ChromeHairlineBottom.CornerRadius = new CornerRadius(0, 0, rightCorner, leftCorner);
-		}
-
-		// The height of the TOP ROW of pane headers (Quad: panes 2 and 3; pane 0 is bottom left there), 0 before layout.
-		private double TopRowHeaderHeight
-		{
-			get
-			{
-				var layout = ViewModel.Radar.PaneLayout;
-				var headers = PaneHeaders;
-				var height = 0.0;
-				for (var i = 0; i < headers.Length; i++)
-				{
-					if (layout.CellOf(i).Row == 0 && headers[i].Visibility == Visibility.Visible)
-					{
-						height = Math.Max(height, headers[i].ActualHeight);
-					}
-				}
-				return height;
-			}
-		}
-
-		// A header's height changed (first layout, the compact Quad form): the panes' top follows it.
-		private void OnPaneHeaderSizeChanged(object sender, SizeChangedEventArgs e)
-		{
-			if (e.PreviousSize.Height != e.NewSize.Height) { PlaceTemporalPanes(); }
 		}
 
 		// The LEFT pane's width, read off the pane that shows (Past excludes Now): Styles.xaml TemporalPaneWidth, or 40 while
@@ -186,13 +169,12 @@ namespace Anvil
 			// FULL-SCREEN (bolt-on): from the screen's top in full screen - the auto-hidden bar slides OVER the panes.
 			TemporalPaneLayer.Margin = new Thickness(0, IsTopBarOverlaid ? 0 : TopChrome.SurfaceHeight, 0, 0);
 
-		// ===== PANE HEADERS - each across the top of its pane, BETWEEN the temporal panes (the user's call, 2026-11-20) =====
-		// The top row sits under the top bar (its MEASURED height, or the screen top while full screen overlays the bar),
-		// across its whole cell, and the temporal panes start under it (2026-12-11); the bottom row sits on the crossing,
-		// over the map, running from the left pane's edge (or 0) to the ForeCast pane's edge (or W). Its content centres on the
-		// PANE CELL's centre (Single = the window's, the scrubber's line) via ContentPadding, sliding only to stay on the
-		// visible map. The elements are declared in XAML (PaneHeaderPane0...3); this sets their margins + padding. Compare with
-		// radar's corner labels move under the headers here too.
+		// ===== PANE HEADER TABS (the user's call, 2026-12-14, canvas "Pane picker tabs + hover legends", option C) =====
+		// Each header spans its pane cell and centres its tab there itself (PaneHeader.xaml), so the tab NEVER MOVES - not
+		// for a temporal pane opening, resizing or covering it. This sets only the TOP: the top row hangs from the top bar
+		// (its MEASURED height, or the screen top while full screen overlays the bar); Quad's bottom row hangs from its own
+		// cell's top, the line between the rows. The elements are declared in XAML (PaneHeaderPane0...3). Compare with
+		// radar's corner labels move under the tabs here too.
 		private const double CompareLabelGap = 8;    // below the header
 		private const double CompareLabelInset = 12; // in from the pane's left edge (or the left temporal pane's)
 
@@ -207,61 +189,27 @@ namespace Anvil
 			}
 		}
 
-		// A header's row changed size: re-centre it.
-		private void OnPaneHeaderRowSizeChanged(object? sender, EventArgs e) => PlacePaneHeaders();
-
 		private PaneHeader[] PaneHeaders => new[] { PaneHeaderPane0, PaneHeaderPane1, PaneHeaderPane2, PaneHeaderPane3 };
-
-		// The headers show (one rule for all four - IsNotchShown, bound in XAML).
-		private bool ArePaneHeadersShown => PaneHeaderPane0.IsHitTestVisible;
 
 		private void PlacePaneHeaders()
 		{
-			var width = PaneNotchLayer.ActualWidth;
-			if (width <= 0)
+			if (PaneNotchLayer.ActualWidth <= 0)
 			{
 				return;
 			}
 
 			var layout = ViewModel.Radar.PaneLayout;
 			var top = IsTopBarOverlaid ? 0 : TopChrome.SurfaceHeight; // FULL-SCREEN (bolt-on): bar overlaid
-			// The panes' edges, for the bottom row (Quad) and the compare labels.
+			// The left pane's edge, for the compare labels.
 			var leftPane = ShownLeftPaneWidth;
-			var rightEdge = width - ShownRightPaneWidth;
 
 			var headers = PaneHeaders;
-			var columnWidth = (width - PaneLayoutInfo.GutterPx) / 2;
 			for (var i = 0; i < headers.Length; i++)
 			{
-				var cell = layout.CellOf(i);
-				// The cell's x run in the [*, gutter, *] grid (a span of 3 = the whole width).
-				var cellLeft = cell.Column == 0 ? 0 : columnWidth + PaneLayoutInfo.GutterPx;
-				var cellRight = cell.ColumnSpan == 3 || cell.Column == 2 ? width : columnWidth;
-				// The TOP row spans its whole cell (the panes start under it); the bottom row (Quad's crossing) runs over
-				// the map, so it still stops at the panes.
-				var topRow = cell.Row == 0;
-				var barLeft = topRow ? cellLeft : Math.Max(cellLeft, leftPane);
-				var barRight = topRow ? cellRight : Math.Min(cellRight, rightEdge);
-				headers[i].Margin = new Thickness(barLeft - cellLeft, cell.Row == 0 ? top : 0, cellRight - barRight, 0);
-
-				// CENTRE on the cell's centre (Single = the window's, the scrubber's line); slide only as far as needed to
-				// keep the row on the map you can see (clear of a pane).
-				var seenLeft = barLeft;
-				var row = headers[i].RowWidth;
-				var centre = (cellLeft + cellRight) / 2;
-				if (row > 0 && row <= barRight - seenLeft)
-				{
-					centre = Math.Clamp(centre, seenLeft + row / 2, barRight - row / 2);
-				}
-				else if (row > 0)
-				{
-					centre = (seenLeft + barRight) / 2; // doesn't fit at all: the middle of what's seen
-				}
-				var skew = 2 * (centre - (barLeft + barRight) / 2); // + = pad left, - = pad right
-				headers[i].ContentPadding = new Thickness(Math.Max(0, skew), 0, Math.Max(0, -skew), 0);
+				headers[i].Margin = new Thickness(0, layout.CellOf(i).Row == 0 ? top : 0, 0, 0);
 			}
 
-			// Compare with radar (two across): each corner label just under its pane's header, clear of a pane.
+			// Compare with radar (two across): each corner label just under its pane's tab, clear of a pane.
 			var labelTop = top + PaneHeaderPane0.ActualHeight + CompareLabelGap;
 			CompareRadarPaneLabel.Margin = new Thickness(CompareLabelInset + leftPane, labelTop, 0, 0);
 			CompareModelPaneLabel.Margin = new Thickness(CompareLabelInset, labelTop, 0, 0);

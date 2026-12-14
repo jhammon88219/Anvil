@@ -1,18 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- PaneHeader - one map pane's HEADER (2026-11-20, canvas "Pane headers + L strip"; it replaced the FLOATING pane
-     selector, an OverlayBar island that read as a wart on the map). A full-width RAISED bar across the TOP of its pane's
-     part between the temporal panes, its content CENTRED on the PANE's centre (Single = the window's, the scrubber's line).
+<!-- PaneHeader - one map pane's header TAB (the user's call, 2026-12-14, canvas "Pane picker tabs + hover legends",
+     option C). It replaced the full-width raised bar across the top of each pane (2026-11-20, canvas "Pane headers +
+     L strip"), which in turn replaced the floating pane selector.
+
+     A TAB, like the map-tools tab but hanging DOWN: 32 tall, as wide as its row plus 12 px each side, square top
+     corners, 8 px bottom corners, the chrome hairline on its sides and bottom. The top row hangs from the top bar's
+     foot, wearing the top bar's face so the two read as one piece (the chrome's top hairline runs UNDER the tab, so
+     the line steps down around it); Quad's bottom row hangs from the line between the rows.
 
      Holds, left to right: the which-pane MARK (multi-pane only: the layout's cells, THIS pane's lit), then
-     PaneNotchContent unchanged (product, the legend, TILT; tilt stays BESIDE the ramp, the user's rule, so it is never
-     hunted for).
+     PaneNotchContent (product, the legend, TILT; tilt stays BESIDE the ramp, the user's rule, so it is never hunted
+     for). The legend is the bare ramp: its unit and bookends are in its hover hint (ProductColorRamp).
 
-     Single = one header; Double = one per column; Quad = four (two over the crossing). The content is the COMPACT form
-     in Quad (no scale numbers), the same rule the floating selector had (IsCompact = layout is Quad).
-     Important: ENDS + CENTRE are MainWindow.PlacePaneHeaders': a TOP-ROW bar spans its whole pane cell and the temporal
-     panes start under it (2026-12-11, canvas "Temporal panes between the strips"); Quad's bottom row, over the map,
-     runs from the left temporal pane (or the window edge) to the ForeCast pane (or the window edge). The content
-     centres on the pane cell's centre (ContentPadding), and slides only as far as it must to stay on the bar.
+     Single = one tab; Double = one per column; Quad = four. The content is the COMPACT form in Quad (126 px ramp),
+     the same rule the floating selector had (IsCompact = layout is Quad).
+     Important: THE TAB NEVER MOVES (the user's call, 2026-12-14): it is centred on its PANE CELL (this control spans
+     the cell; MainWindow.PlacePaneHeaders sets only its top), even where a temporal pane covers it. The panes are
+     declared after the headers, so a pane paints over a tab it overlaps.
+     Important: the control spans its cell but has NO background outside the tab, so the map beside the tab still
+     takes the pointer.
      Important: HIDDEN = INVISIBLE, NOT COLLAPSED (the old selector's rule): the place search copies pane 0's content width.
      Host contract: Pane (RadarPaneViewModel), Radar (RadarViewModel), Model (ShortRangeViewModel). -->
 <UserControl x:Class="Anvil.Controls.Composites.PaneHeader"
@@ -23,57 +29,76 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d">
 
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <!-- THE TAB'S FACE = THE TOP BAR'S FACE. Important: these copy the top bar's own OverlayBarSurfaceBrush
+                 override in MainWindow.xaml (TopChrome's Resources, "lighten it 2 steps"); change both together, or the
+                 top-row tabs stop reading as part of the bar they hang from. -->
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Default">
+                    <SolidColorBrush x:Key="PaneHeaderTabSurfaceBrush" Color="#FF1A1A1A"/>
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="PaneHeaderTabSurfaceBrush" Color="#FFF3F3F3"/>
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="HighContrast">
+                    <SolidColorBrush x:Key="PaneHeaderTabSurfaceBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
     <Grid VerticalAlignment="Top">
-        <Border x:Name="PaneHeaderSurface" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}"/>
+        <Border x:Name="PaneHeaderTab"
+                HorizontalAlignment="Center"
+                Height="32"
+                Padding="12,0"
+                CornerRadius="0,0,8,8"
+                BorderThickness="1,0,1,1"
+                BorderBrush="{ThemeResource TemporalPaneGripLineBrush}"
+                Background="{ThemeResource PaneHeaderTabSurfaceBrush}">
+            <StackPanel x:Name="PaneHeaderRow"
+                        Orientation="Horizontal"
+                        VerticalAlignment="Center"
+                        Spacing="12">
+                <!-- WHICH PANE: the layout's cells as 6 px squares, THIS pane's at full strength. Double shows the top row
+                     only (two cells); Single hides the mark. Opacity, not brushes: a theme brush is never picked in C#. -->
+                <Grid x:Name="PaneHeaderMark"
+                      VerticalAlignment="Center"
+                      ColumnSpacing="2" RowSpacing="2"
+                      Visibility="{x:Bind MarkVisibility(Radar.PaneLayout), Mode=OneWay}"
+                      ToolTipService.ToolTip="Which pane this is">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="6"/>
+                        <ColumnDefinition Width="6"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="6"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Rectangle x:Name="PaneHeaderMarkTopLeft" Grid.Row="0" Grid.Column="0" RadiusX="1" RadiusY="1"
+                               Fill="{ThemeResource TextFillColorPrimaryBrush}"
+                               Opacity="{x:Bind CellOpacity(Radar.PaneLayout, Pane.Index, 0, 0), Mode=OneWay}"/>
+                    <Rectangle x:Name="PaneHeaderMarkTopRight" Grid.Row="0" Grid.Column="1" RadiusX="1" RadiusY="1"
+                               Fill="{ThemeResource TextFillColorPrimaryBrush}"
+                               Opacity="{x:Bind CellOpacity(Radar.PaneLayout, Pane.Index, 0, 2), Mode=OneWay}"/>
+                    <Rectangle x:Name="PaneHeaderMarkBottomLeft" Grid.Row="1" Grid.Column="0" Height="6" RadiusX="1" RadiusY="1"
+                               Fill="{ThemeResource TextFillColorPrimaryBrush}"
+                               Visibility="{x:Bind BottomRowVisibility(Radar.PaneLayout), Mode=OneWay}"
+                               Opacity="{x:Bind CellOpacity(Radar.PaneLayout, Pane.Index, 2, 0), Mode=OneWay}"/>
+                    <Rectangle x:Name="PaneHeaderMarkBottomRight" Grid.Row="1" Grid.Column="1" Height="6" RadiusX="1" RadiusY="1"
+                               Fill="{ThemeResource TextFillColorPrimaryBrush}"
+                               Visibility="{x:Bind BottomRowVisibility(Radar.PaneLayout), Mode=OneWay}"
+                               Opacity="{x:Bind CellOpacity(Radar.PaneLayout, Pane.Index, 2, 2), Mode=OneWay}"/>
+                </Grid>
 
-        <!-- Important: ITS MARGIN IS THE HOST'S (ContentPadding, MainWindow.PlacePaneHeaders): one side padded so the row's centre
-             lands on the PANE CELL's centre (Single = the window's, the scrubber's line), not on this bar's own middle -
-             the bar ends at the temporal panes, which would otherwise drag the content off centre. -->
-        <StackPanel x:Name="PaneHeaderRow"
-                    Orientation="Horizontal"
-                    HorizontalAlignment="Center"
-                    VerticalAlignment="Center"
-                    Spacing="12"
-                    Padding="0,6"
-                    Margin="{x:Bind ContentPadding, Mode=OneWay}"
-                    SizeChanged="OnRowSizeChanged">
-            <!-- WHICH PANE: the layout's cells as 6 px squares, THIS pane's at full strength. Double shows the top row
-                 only (two cells); Single hides the mark. Opacity, not brushes: a theme brush is never picked in C#. -->
-            <Grid x:Name="PaneHeaderMark"
-                  VerticalAlignment="Center"
-                  ColumnSpacing="2" RowSpacing="2"
-                  Visibility="{x:Bind MarkVisibility(Radar.PaneLayout), Mode=OneWay}"
-                  ToolTipService.ToolTip="Which pane this is">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="6"/>
-                    <ColumnDefinition Width="6"/>
-                </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="6"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
-                <Rectangle x:Name="PaneHeaderMarkTopLeft" Grid.Row="0" Grid.Column="0" RadiusX="1" RadiusY="1"
-                           Fill="{ThemeResource TextFillColorPrimaryBrush}"
-                           Opacity="{x:Bind CellOpacity(Radar.PaneLayout, Pane.Index, 0, 0), Mode=OneWay}"/>
-                <Rectangle x:Name="PaneHeaderMarkTopRight" Grid.Row="0" Grid.Column="1" RadiusX="1" RadiusY="1"
-                           Fill="{ThemeResource TextFillColorPrimaryBrush}"
-                           Opacity="{x:Bind CellOpacity(Radar.PaneLayout, Pane.Index, 0, 2), Mode=OneWay}"/>
-                <Rectangle x:Name="PaneHeaderMarkBottomLeft" Grid.Row="1" Grid.Column="0" Height="6" RadiusX="1" RadiusY="1"
-                           Fill="{ThemeResource TextFillColorPrimaryBrush}"
-                           Visibility="{x:Bind BottomRowVisibility(Radar.PaneLayout), Mode=OneWay}"
-                           Opacity="{x:Bind CellOpacity(Radar.PaneLayout, Pane.Index, 2, 0), Mode=OneWay}"/>
-                <Rectangle x:Name="PaneHeaderMarkBottomRight" Grid.Row="1" Grid.Column="1" Height="6" RadiusX="1" RadiusY="1"
-                           Fill="{ThemeResource TextFillColorPrimaryBrush}"
-                           Visibility="{x:Bind BottomRowVisibility(Radar.PaneLayout), Mode=OneWay}"
-                           Opacity="{x:Bind CellOpacity(Radar.PaneLayout, Pane.Index, 2, 2), Mode=OneWay}"/>
-            </Grid>
-
-            <comp:PaneNotchContent x:Name="PaneHeaderContent"
-                                   Pane="{x:Bind Pane}"
-                                   Radar="{x:Bind Radar}"
-                                   Model="{x:Bind Model}"
-                                   IsCompact="{x:Bind IsQuad(Radar.PaneLayout), Mode=OneWay}"
-                                   SizeChanged="OnContentSizeChanged"/>
-        </StackPanel>
+                <comp:PaneNotchContent x:Name="PaneHeaderContent"
+                                       Pane="{x:Bind Pane}"
+                                       Radar="{x:Bind Radar}"
+                                       Model="{x:Bind Model}"
+                                       IsCompact="{x:Bind IsQuad(Radar.PaneLayout), Mode=OneWay}"
+                                       SizeChanged="OnContentSizeChanged"/>
+            </StackPanel>
+        </Border>
     </Grid>
 </UserControl>

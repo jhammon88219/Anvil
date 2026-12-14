@@ -7,8 +7,9 @@ using Anvil.ViewModels;
 namespace Anvil.Controls.Composites
 {
 	/// <summary>
-	/// One map pane's header: a full-width raised bar, its product, legend, tilt (PaneNotchContent) centred on the pane's
-	/// visible part, plus a which-pane mark in multi-pane layouts. See the XAML header for the shape and the rules.
+	/// One map pane's header: a tab hanging from the chrome, centred on its pane cell and never moving, holding the pane's
+	/// product, legend and tilt (PaneNotchContent) plus a which-pane mark in multi-pane layouts. See the XAML header for the
+	/// shape and the rules.
 	/// </summary>
 	public sealed partial class PaneHeader : UserControl
 	{
@@ -46,24 +47,6 @@ namespace Anvil.Controls.Composites
 
 		public static readonly DependencyProperty ModelProperty =
 			DependencyProperty.Register(nameof(Model), typeof(ShortRangeViewModel), typeof(PaneHeader), new PropertyMetadata(null));
-
-		/// <summary>One side's padding so the row centres on the pane cell's centre, not this bar's middle (set by the host).</summary>
-		public Thickness ContentPadding
-		{
-			get => (Thickness)GetValue(ContentPaddingProperty);
-			set => SetValue(ContentPaddingProperty, value);
-		}
-
-		public static readonly DependencyProperty ContentPaddingProperty =
-			DependencyProperty.Register(nameof(ContentPadding), typeof(Thickness), typeof(PaneHeader), new PropertyMetadata(default(Thickness)));
-
-		/// <summary>The whole centred row's width (mark + content), for the host's centring. 0 before layout.</summary>
-		public double RowWidth => PaneHeaderRow.ActualWidth;
-
-		/// <summary>The row's size changed - the host re-centres (its width) and re-docks the rail (its height).</summary>
-		public event EventHandler? RowSizeChanged;
-
-		private void OnRowSizeChanged(object sender, SizeChangedEventArgs e) => RowSizeChanged?.Invoke(this, EventArgs.Empty);
 
 		/// <summary>The centred content's width changed - MainWindow copies pane 0's onto the place search box.</summary>
 		public event EventHandler<double>? ContentWidthChanged;

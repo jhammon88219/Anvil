@@ -134,24 +134,21 @@
             </FlyoutBase.AttachedFlyout>
         </comp:NativeMapHost>
 
-        <!-- ===== PANE HEADERS (the user's call, 2026-11-20, canvas "Pane headers + L strip") =====
-             One per pane: Composites/PaneHeader, a RAISED bar across the top of its pane. A TOP-ROW header spans its whole
-             cell and the temporal panes start under it (2026-12-11); Quad's bottom row, over the map at the crossing,
-             still stops at the panes' edges. Its
-             product, legend and TILT (PaneNotchContent) CENTRED on the PANE CELL's centre (Single = the window's, the
-             scrubber's line); it slides only as far as it must to stay on the visible map; plus a which-pane mark in
-             Double / Quad. The top bar's View, Pane headers shows / hides all four (ArePaneSelectorsVisible). It replaced
-             the floating pane selectors (OverlayBar islands). PLACEMENT is MainWindow.PlacePaneHeaders (code: the top
-             bar's measured height + which temporal panes show):
-             - SINGLE: one header under the top bar.
-             - TWO ACROSS: one per column, under the top bar.
-             - QUAD: the top row under the top bar; the bottom row on the crossing.
-             Headers sit OVER the map (the map is not resized; the panes' pane rects are unchanged).
+        <!-- ===== PANE HEADER TABS (the user's call, 2026-12-14, canvas "Pane picker tabs + hover legends", option C) =====
+             One per pane: Composites/PaneHeader, a TAB holding the pane's product, legend and TILT (PaneNotchContent),
+             plus a which-pane mark in Double / Quad. It replaced the full-width raised header bar (2026-11-20), so the
+             map and the temporal panes now run up to the top bar. Each tab is CENTRED on its PANE CELL and NEVER MOVES,
+             even where a temporal pane covers it (the panes are declared later, so they paint over it).
+             - SINGLE: one tab hanging from the top bar.
+             - TWO ACROSS: one per column, hanging from the top bar.
+             - QUAD: the top row hangs from the top bar; the bottom row hangs from the line between the rows.
+             The top bar's View, Pane headers shows / hides all four (ArePaneSelectorsVisible). Tabs sit OVER the map (the
+             map is not resized; the panes' pane rects are unchanged).
 
              THE OVERLAY GRID: a 3x3 [*, gutter, *] over the same area as NativeMapHost, so its cells coincide with the
              map's pane rects: both split the area the same way, both using PaneLayoutInfo.GutterPx.
-             Each header is placed in its cell by PaneLayoutInfo.CellOf via the x:Bind functions below; its margins
-             (the top bar's foot for the top row, the temporal panes' insets) and content padding are PlacePaneHeaders'.
+             Each header is placed in its cell by PaneLayoutInfo.CellOf via the x:Bind functions below; its top margin
+             (the top bar's foot for the top row) is PlacePaneHeaders'.
              Important: the pane ARRANGEMENT (pane 0 = main = bottom-left) is expressed twice: here through CellOf, and in
              NativeMapHost's pane grid (BottomRowFirst). Change both together.
              The four PaneHeader blocks are near-copies ON PURPOSE (on-purpose.md): each binds its own pane index.
@@ -192,9 +189,17 @@
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
+            <!-- THE CHROME FRAME'S TOP RUN (see THE CHROME HAIRLINE FRAME in TemporalPaneLayer): the straight line along the
+                 top bar's foot, between the temporal panes' corners. Important: IT LIVES HERE, BEFORE THE TABS, ON PURPOSE:
+                 each top-row tab's face covers it, so the line steps down around the tab on the tab's own side and bottom
+                 hairlines, as the bottom line steps over the tools tab. Its margins are MainWindow.PlaceChromeHairlines'. -->
+            <Border x:Name="ChromeHairlineTop" Grid.RowSpan="3" Grid.ColumnSpan="3"
+                    VerticalAlignment="Top" Height="1" IsHitTestVisible="False"
+                    BorderThickness="0,1,0,0"
+                    BorderBrush="{ThemeResource TemporalPaneGripLineBrush}"/>
+
             <comp:PaneHeader x:Name="PaneHeaderPane0"
                              ContentWidthChanged="OnPaneHeaderContentWidthChanged"
-                             RowSizeChanged="OnPaneHeaderRowSizeChanged"
                              VerticalAlignment="Top"
                              Pane="{x:Bind ViewModel.Radar.Pane0}"
                              Radar="{x:Bind ViewModel.Radar}"
@@ -207,7 +212,6 @@
                              Grid.RowSpan="{x:Bind PaneRowSpan(ViewModel.Radar.PaneLayout, 0), Mode=OneWay}"
                              Grid.ColumnSpan="{x:Bind PaneColumnSpan(ViewModel.Radar.PaneLayout, 0), Mode=OneWay}"/>
             <comp:PaneHeader x:Name="PaneHeaderPane1"
-                             RowSizeChanged="OnPaneHeaderRowSizeChanged"
                              VerticalAlignment="Top"
                              Pane="{x:Bind ViewModel.Radar.Pane1}"
                              Radar="{x:Bind ViewModel.Radar}"
@@ -220,7 +224,6 @@
                              Grid.RowSpan="{x:Bind PaneRowSpan(ViewModel.Radar.PaneLayout, 1), Mode=OneWay}"
                              Grid.ColumnSpan="{x:Bind PaneColumnSpan(ViewModel.Radar.PaneLayout, 1), Mode=OneWay}"/>
             <comp:PaneHeader x:Name="PaneHeaderPane2"
-                             RowSizeChanged="OnPaneHeaderRowSizeChanged"
                              VerticalAlignment="Top"
                              Pane="{x:Bind ViewModel.Radar.Pane2}"
                              Radar="{x:Bind ViewModel.Radar}"
@@ -233,7 +236,6 @@
                              Grid.RowSpan="{x:Bind PaneRowSpan(ViewModel.Radar.PaneLayout, 2), Mode=OneWay}"
                              Grid.ColumnSpan="{x:Bind PaneColumnSpan(ViewModel.Radar.PaneLayout, 2), Mode=OneWay}"/>
             <comp:PaneHeader x:Name="PaneHeaderPane3"
-                             RowSizeChanged="OnPaneHeaderRowSizeChanged"
                              VerticalAlignment="Top"
                              Pane="{x:Bind ViewModel.Radar.Pane3}"
                              Radar="{x:Bind ViewModel.Radar}"
@@ -661,8 +663,8 @@
         <!-- ===== TEMPORAL PANES ===== (TemporalPanes/TemporalPane: one class, three declarations, Mode set here ONCE)
              PastCast or NowCast on the left, ForeCast on the right, each as wide as the user dragged its edge (at
              least Styles.xaml TemporalPaneWidth, the Width below until the saved width is read; 40 MINIMIZED to its
-             keys: IsMinimized), flush to its edge, BETWEEN THE STRIPS: from the top row of pane headers' foot (the top
-             bar's while the headers are hidden) down to the time strip's top (the window bottom while it is hidden) -
+             keys: IsMinimized), flush to its edge, BETWEEN THE STRIPS: from the top bar's foot (2026-12-14: the pane
+             headers became tabs, which the panes cover) down to the time strip's top (the window bottom while it is hidden) -
              each pane's Margin is MainWindow.PlaceTemporalPanes'. The map and the map-tools tab sit between them.
 
              OVERLAYS, not OS windows: they never resize or push the map. Past and Now share the LEFT edge, safe only
@@ -693,7 +695,7 @@
             <!-- ===== THE CHROME HAIRLINE FRAME (the user's call, 2026-12-14, canvas "Layer footers + chrome hairline
                  frame", option A) =====
                  Each temporal pane's OUTER drag-edge hairline turns a 3 px corner at the pane's top and bottom and runs
-                 along the chrome: under the top row of pane headers (the top bar's foot while they are hidden), and along
+                 along the chrome: along the top bar's foot, down and around each pane header tab, and along
                  the time strip's top, up and over the tools tab (MapToolsTabHairline), to the other pane's edge or the
                  window's edge. Nothing is drawn over the panes themselves; the map gets a quiet frame.
                  4 tall: the corner plus the 1 px stub that meets the pane's shortened outer hairline (TemporalPane.xaml).
@@ -701,8 +703,16 @@
                  strips): a side with no pane gets no stub and no corner. The bottom line hides with the time strip.
                  Declared after the panes (the stubs sit on each pane's last column) and BEFORE the tools tab, whose face
                  covers the bottom line's middle. Dim always: only the drag edge lights on hover. -->
-            <Border x:Name="ChromeHairlineTop" VerticalAlignment="Top" Height="4" IsHitTestVisible="False"
-                    BorderThickness="1,1,1,0" CornerRadius="3,3,0,0"
+            <!-- The TOP line's two CORNERS only: its straight run is ChromeHairlineTop, declared in PaneNotchLayer under
+                 the pane header tabs so each tab covers it (2026-12-14). The corners stay here, over the panes' last
+                 columns. Each hides while its pane does (code). -->
+            <Border x:Name="ChromeHairlineTopLeftCorner" HorizontalAlignment="Left" VerticalAlignment="Top"
+                    Width="4" Height="4" IsHitTestVisible="False"
+                    BorderThickness="1,1,0,0" CornerRadius="3,0,0,0"
+                    BorderBrush="{ThemeResource TemporalPaneGripLineBrush}"/>
+            <Border x:Name="ChromeHairlineTopRightCorner" HorizontalAlignment="Right" VerticalAlignment="Top"
+                    Width="4" Height="4" IsHitTestVisible="False"
+                    BorderThickness="0,1,1,0" CornerRadius="0,3,0,0"
                     BorderBrush="{ThemeResource TemporalPaneGripLineBrush}"/>
             <Border x:Name="ChromeHairlineBottom" VerticalAlignment="Bottom" Height="4" IsHitTestVisible="False"
                     BorderThickness="1,0,1,1" CornerRadius="0,0,3,3"

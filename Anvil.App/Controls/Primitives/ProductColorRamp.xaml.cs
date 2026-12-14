@@ -10,8 +10,8 @@ using Anvil.Models;
 namespace Anvil.Controls.Primitives
 {
 	/// <summary>
-	/// A radar product's color scale as a compact bar (see ProductColorRamp.xaml): the ramp, its min/max
-	/// values, the live Inspect tick, and a hover read-out of the value under the pointer. Parted out from
+	/// A radar product's color scale as a bare bar (see ProductColorRamp.xaml): the ramp, the live Inspect tick, and a
+	/// hover hint with the value under the pointer and the product's range. Parted out from
 	/// the selector back when the two shared one 160px chip in the bottom bar; in the pane notch it stands
 	/// alone beside <see cref="ProductComboBox"/>, which draws no ramp at all.
 	/// </summary>
@@ -45,16 +45,6 @@ namespace Anvil.Controls.Primitives
 		/// <summary>Whether a real ramp is known (drives ghost vs. real bar).</summary>
 		public bool HasRamp => Ramp?.Stops is { Count: > 0 };
 
-		/// <summary>Whether to show the min/max values under the bar. Off for the compact dropdown rows.</summary>
-		public bool ShowScale
-		{
-			get => (bool)GetValue(ShowScaleProperty);
-			set => SetValue(ShowScaleProperty, value);
-		}
-
-		public static readonly DependencyProperty ShowScaleProperty =
-			DependencyProperty.Register(nameof(ShowScale), typeof(bool), typeof(ProductColorRamp), new PropertyMetadata(false));
-
 		/// <summary>Where the Inspect marker sits along the ramp (0-1).</summary>
 		public double InspectFraction
 		{
@@ -64,30 +54,6 @@ namespace Anvil.Controls.Primitives
 
 		public static readonly DependencyProperty InspectFractionProperty =
 			DependencyProperty.Register(nameof(InspectFraction), typeof(double), typeof(ProductColorRamp), new PropertyMetadata(0.0));
-
-		/// <summary>
-		/// The <c>Margin</c> a SIBLING needs so that centering it lands on the RAMP STRIP's centre rather than
-		/// on this control's overall centre. With <see cref="ShowScale"/> on, the min/unit/max row sits ABOVE the
-		/// strip (since 2026-10-21; it hung below before) and lifts the shared centre - so a positive TOP inset
-		/// shifts a centred sibling down by half its magnitude, which is exactly the strip's offset from centre.
-		/// Measured from live layout - font metrics, DPI and ShowScale all land in it - so a
-		/// host never hardcodes a guess at this control's internals. It's 0 when ShowScale is off (the
-		/// compact dropdown rows), where the strip already IS the whole control.
-		/// </summary>
-		public Thickness StripAlignMargin
-		{
-			get => (Thickness)GetValue(StripAlignMarginProperty);
-			private set => SetValue(StripAlignMarginProperty, value);
-		}
-
-		public static readonly DependencyProperty StripAlignMarginProperty =
-			DependencyProperty.Register(nameof(StripAlignMargin), typeof(Thickness), typeof(ProductColorRamp),
-				new PropertyMetadata(default(Thickness)));
-
-		// Whatever this control has above the strip (the scale row + the gap) is what pulls its centre off
-		// the strip's, so the nudge IS that difference. Re-measured on either size change.
-		private void OnLayoutSizeChanged(object sender, SizeChangedEventArgs e) =>
-			StripAlignMargin = new Thickness(0, Math.Max(0, Root.ActualHeight - BarHost.ActualHeight), 0, 0);
 
 		/// <summary>Whether the Inspect marker is shown (inspect mode on + a value under the cursor).</summary>
 		public bool IsInspectVisible
@@ -113,15 +79,38 @@ namespace Anvil.Controls.Primitives
 		public GridLength RightStar(double fraction) =>
 			new(1 - Math.Clamp(fraction, 0, 1), GridUnitType.Star);
 
-		public string ScaleMin(RadarRampInfo? ramp) => ValueText(ramp, 0, withUnit: false);
-		public string ScaleMax(RadarRampInfo? ramp) => ValueText(ramp, 1, withUnit: false);
+		/// <summary>
+		/// The hover hint's second line: the product and its whole range ("Reflectivity, 5 to 75 dBZ", with a middle dot
+		/// for the comma), in the same units as the first line. It says what the min / unit / max row above the bar said
+		/// until 2026-12-14. No label = the range alone.
+		/// </summary>
+		public string ScaleSummary(RadarRampInfo? ramp)
+		{
+			if (ramp is null)
+			{
+				return string.Empty;
+			}
 
-		/// <summary>The scale row's centred unit ("dBZ", "mph", "m^2/s^2") - the same conversion as the values.</summary>
-		public string ScaleUnit(RadarRampInfo? ramp) => ramp is null ? string.Empty : DisplayUnit(ramp.Unit);
+			string range = $"{ValueText(ramp, 0, withUnit: false)} to {ValueText(ramp, 1, withUnit: true)}";
+			return string.IsNullOrEmpty(ramp.Label) ? range : $"{ramp.Label} · {range}";
+		}
 
-		// -- Hover read-out -----------------------------------------------------------------------
+		// -- Hover hint ---------------------------------------------------------------------------
 		// Reading the value under the pointer is why this is a control: a Style can't carry pointer logic.
-		// The tooltip content is rewritten as the pointer moves, so it tracks the position along the ramp.
+		// The hint itself is declared in the XAML (ProductColorRampHint); this only feeds its first line, so it tracks
+		// the pointer along the ramp.
+
+		/// <summary>The hover hint's first line: the value under the pointer, with its unit ("42.5 dBZ").</summary>
+		public string HoverValue
+		{
+			get => (string)GetValue(HoverValueProperty);
+			private set => SetValue(HoverValueProperty, value);
+		}
+
+		public static readonly DependencyProperty HoverValueProperty =
+			DependencyProperty.Register(nameof(HoverValue), typeof(string), typeof(ProductColorRamp),
+				new PropertyMetadata(string.Empty));
+
 		private void OnBarPointerMoved(object sender, PointerRoutedEventArgs e)
 		{
 			if (Ramp is not { Stops.Count: > 0 } ramp || BarHost.ActualWidth <= 0)
@@ -131,11 +120,8 @@ namespace Anvil.Controls.Primitives
 
 			double x = e.GetCurrentPoint(BarHost).Position.X;
 			double fraction = Math.Clamp(x / BarHost.ActualWidth, 0, 1);
-			ToolTipService.SetToolTip(BarHost, ValueText(ramp, fraction, withUnit: true));
+			HoverValue = ValueText(ramp, fraction, withUnit: true);
 		}
-
-		private void OnBarPointerExited(object sender, PointerRoutedEventArgs e) =>
-			ToolTipService.SetToolTip(BarHost, null);
 
 		// The ramp value at `fraction` (0-1). Velocity is shown in the Settings -> Units speed (converted from the
 		// ramp's native m/s, matching the inspector); other products keep their native unit (dBZ, rhoHV, deg/km, dB).
