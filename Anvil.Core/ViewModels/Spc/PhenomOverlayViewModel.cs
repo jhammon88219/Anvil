@@ -84,7 +84,13 @@ namespace Anvil.ViewModels
 
 		/// <summary>The flood row's swatch - the literal the map draws (warnings.js FF / watches.js FA). DATA,
 		/// never themed.</summary>
-		public virtual string FloodColor => "#2EE05A";
+		public virtual string FloodColor => WarningsViewModel.FlashFloodFill;
+
+		/// <summary>The tornado row's swatch - the colour the map draws this overlay's tornado kind in. DATA, never themed.</summary>
+		public virtual string TornadoColor => WarningsViewModel.TornadoFill;
+
+		/// <summary>The severe row's swatch - the colour the map draws this overlay's severe kind in. DATA, never themed.</summary>
+		public virtual string SevereColor => WarningsViewModel.SevereFill;
 
 		/// <summary>Whether a feature's phenom code is this overlay's flood type (FF, FA or FL). Warnings only
 		/// ever carry FF, so one test serves both.</summary>

@@ -196,63 +196,64 @@
                      THE ORDER HERE IS THE DEFAULT ORDER they flow in as the pane widens; the user can drag a card by its
                      name to a new place, and that order is saved (MapViewModel.NowCastWarningCardsOrder, by x:Name: renaming
                      a tile drops it to the end of a saved order).
-                     Band colours are DATA literals, never themed: DEEP band + BRIGHT ink per hazard. Important: The first
-                     three Inks are MIRRORED as WarningsViewModel.TornadoFill/SevereFill/FlashFloodFill (the header square)
-                     - change both. The six newer colours are the mock-up's own picks, kept apart from those three; Marine's
-                     teal is NOT the map's NWS orange (WarningsViewModel.MarineFill).
+                     Band colours are DATA literals, never themed: DEEP band + BRIGHT ink per hazard. Important: every Ink is
+                     the NWS's OFFICIAL warning colour, the one the map draws (2026-12-14): WarningsViewModel's fills, and
+                     TropicalProducts' for the tropical three - change both. The band is the same colour at 38% brightness.
+                     The ONE exception is Flash Flood: its official DarkRed is too dark to read as ink, so the band wears the
+                     official colour itself and the ink is a light tint of it.
                      Important: the three TROPICAL tiles count ZONES in effect (TropicalViewModel; one landfall can be 25+),
                      not warnings, and have no arrows or state lines (TropicalViewModel.NoSteps). Squall and Dust are fetched
                      for these tiles only: the map and the Warnings list don't show them yet. -->
                 <tp:TemporalPaneNowCastWarningTilePanel x:Name="TemporalPaneNowCastWarningTilePanel" Reordered="OnWarningCardsReordered">
                     <tp:TemporalPaneNowCastWarningTile x:Name="TemporalPaneNowCastWarningTileTornado"
                                                            Label="Tornado" Hazard="tornado"
-                                                           BandFill="#611010" Ink="#FF2A2A"
+                                                           BandFill="#610000" Ink="#FF0000"
                                                            ViewModel="{x:Bind ViewModel.Warnings.TornadoStepper, Mode=OneWay}"
                                                            Count="{x:Bind ViewModel.Warnings.TornadoCount, Mode=OneWay}"
                                                            Threats="{x:Bind ViewModel.Warnings.TornadoThreats, Mode=OneWay}"/>
                     <tp:TemporalPaneNowCastWarningTile x:Name="TemporalPaneNowCastWarningTileSevere"
                                                            Label="Severe" Hazard="severe thunderstorm"
-                                                           BandFill="#61500A" Ink="#FFD21A"
+                                                           BandFill="#613F00" Ink="#FFA500"
                                                            ViewModel="{x:Bind ViewModel.Warnings.SevereStepper, Mode=OneWay}"
                                                            Count="{x:Bind ViewModel.Warnings.SevereCount, Mode=OneWay}"
                                                            Threats="{x:Bind ViewModel.Warnings.SevereThreats, Mode=OneWay}"/>
                     <tp:TemporalPaneNowCastWarningTile x:Name="TemporalPaneNowCastWarningTileFlashFlood"
                                                            Label="Flash Flood" Hazard="flash flood"
-                                                           BandFill="#115522" Ink="#2EE05A"
+                                                           BandFill="#8B0000" Ink="#FF8A8A"
                                                            ViewModel="{x:Bind ViewModel.Warnings.FlashFloodStepper, Mode=OneWay}"
                                                            Count="{x:Bind ViewModel.Warnings.FlashFloodCount, Mode=OneWay}"
                                                            Threats="{x:Bind ViewModel.Warnings.FlashFloodThreats, Mode=OneWay}"/>
                     <tp:TemporalPaneNowCastWarningTile x:Name="TemporalPaneNowCastWarningTileExtremeWind"
                                                            Label="Ext Wind" Hazard="extreme wind"
-                                                           BandFill="#5E3008" Ink="#FF9A2E"
+                                                           BandFill="#613500" Ink="#FF8C00"
                                                            CountTip="Extreme Wind Warning zones in effect (the Tropical layer's count)"
                                                            ViewModel="{x:Bind ViewModel.Tropical.NoSteps}"
                                                            Count="{x:Bind ViewModel.Tropical.ExtremeWindWarning.Count, Mode=OneWay}"/>
                     <tp:TemporalPaneNowCastWarningTile x:Name="TemporalPaneNowCastWarningTileHurricane"
                                                            Label="Hurricane" Hazard="hurricane"
-                                                           BandFill="#5E1030" Ink="#FF4F9A"
+                                                           BandFill="#540817" Ink="#DC143C"
                                                            CountTip="Hurricane Warning zones in effect (the Tropical layer's count)"
                                                            ViewModel="{x:Bind ViewModel.Tropical.NoSteps}"
                                                            Count="{x:Bind ViewModel.Tropical.HurricaneWarning.Count, Mode=OneWay}"/>
                     <tp:TemporalPaneNowCastWarningTile x:Name="TemporalPaneNowCastWarningTileTropicalStorm"
                                                            Label="Trop Storm" Hazard="tropical storm"
-                                                           BandFill="#3A1F5E" Ink="#B98AFF"
+                                                           BandFill="#440D0D" Ink="#B22222"
                                                            CountTip="Tropical Storm Warning zones in effect (the Tropical layer's count)"
                                                            ViewModel="{x:Bind ViewModel.Tropical.NoSteps}"
                                                            Count="{x:Bind ViewModel.Tropical.TropicalStormWarning.Count, Mode=OneWay}"/>
                     <tp:TemporalPaneNowCastWarningTile x:Name="TemporalPaneNowCastWarningTileSnowSquall"
                                                            Label="Squall" Hazard="snow squall"
-                                                           BandFill="#173C5A" Ink="#8FD3FF"
+                                                           BandFill="#4C0833" Ink="#C71585"
                                                            ViewModel="{x:Bind ViewModel.Warnings.SnowSquallStepper, Mode=OneWay}"
                                                            Count="{x:Bind ViewModel.Warnings.SnowSquallCount, Mode=OneWay}"/>
                     <tp:TemporalPaneNowCastWarningTile x:Name="TemporalPaneNowCastWarningTileDustStorm"
                                                            Label="Dust" Hazard="dust storm"
-                                                           BandFill="#4E3A20" Ink="#E8C08A"
+                                                           BandFill="#61574A" Ink="#FFE4C4"
                                                            ViewModel="{x:Bind ViewModel.Warnings.DustStormStepper, Mode=OneWay}"
                                                            Count="{x:Bind ViewModel.Warnings.DustStormCount, Mode=OneWay}"/>
                     <tp:TemporalPaneNowCastWarningTile x:Name="TemporalPaneNowCastWarningTileMarine"
                                                            Label="Marine" Hazard="special marine"
-                                                           BandFill="#0E4A45" Ink="#3DE0CF"
+                                                           BandFill="#613F00" Ink="#FFA500"
                                                            ViewModel="{x:Bind ViewModel.Warnings.MarineStepper, Mode=OneWay}"
                                                            Count="{x:Bind ViewModel.Warnings.MarineCount, Mode=OneWay}"/>
                 </tp:TemporalPaneNowCastWarningTilePanel>

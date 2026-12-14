@@ -87,12 +87,12 @@ namespace Anvil.Map.MapOverlays
 			],
 			FillOpacity: 0.05, LineOpacity: 1.0, TierWidths: [2.5, 3.75, 5]);
 
-		// watches.js. Its TO red is a touch different from the warnings' (mirrored here as a literal); flood is WatchFlood's.
+		// watches.js. Its TO and SV are WatchesViewModel's (the Alerts rows' swatches read the same); flood is WatchFlood's.
 		private static readonly NativeAlertLook NativeWatchLook = new(
 			[
 				("FF", ["FA", "FL", "FF"], WatchFlood.Color),
-				("SV", ["SV"], "#FFD21A"),
-				("TO", ["TO"], "#FF3B30"),
+				("SV", ["SV"], WatchesViewModel.WatchSevereColor),
+				("TO", ["TO"], WatchesViewModel.WatchTornadoColor),
 			],
 			FillOpacity: 0.08, LineOpacity: 0.9, TierWidths: [2]);
 

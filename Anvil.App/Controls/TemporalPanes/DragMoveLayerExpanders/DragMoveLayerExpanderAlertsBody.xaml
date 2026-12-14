@@ -153,14 +153,16 @@
                     IsChecked="{x:Bind ViewModel.ShowTornado, Mode=TwoWay}"
                     Count="{x:Bind Fmt(ViewModel.TornadoCount), Mode=OneWay}"
                     ToolTipService.ToolTip="{x:Bind TornadoTooltip(AlertNoun), Mode=OneWay}">
-                <Border Width="11" Height="11" CornerRadius="2" Background="#FF2A2A"/>
+                <!-- The map's colour for this overlay: the NWS warning red, or the watch red (TornadoColor). -->
+                <Border Width="11" Height="11" CornerRadius="2" Background="{x:Bind Swatch(ViewModel.TornadoColor), Mode=OneWay}"/>
             </dragMoveLayerExpanders:DragMoveLayerExpanderCountRow>
 
             <dragMoveLayerExpanders:DragMoveLayerExpanderCountRow Label="Severe thunderstorm"
                     IsChecked="{x:Bind ViewModel.ShowSevere, Mode=TwoWay}"
                     Count="{x:Bind Fmt(ViewModel.SevereCount), Mode=OneWay}"
                     ToolTipService.ToolTip="{x:Bind SevereTooltip(AlertNoun), Mode=OneWay}">
-                <Border Width="11" Height="11" CornerRadius="2" Background="#FFD21A"/>
+                <!-- The NWS warning orange, or the watch yellow (SevereColor). -->
+                <Border Width="11" Height="11" CornerRadius="2" Background="{x:Bind Swatch(ViewModel.SevereColor), Mode=OneWay}"/>
             </dragMoveLayerExpanders:DragMoveLayerExpanderCountRow>
 
             <!-- The flood row: "Flash flood" on warnings, "Flood" on watches - name + swatch from the VM

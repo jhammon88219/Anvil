@@ -281,6 +281,8 @@ namespace Anvil.ViewModels
 		public override bool SupportsFlashFlood => true;
 		public override string FloodLabel => _isWarnings ? base.FloodLabel : WatchFlood.Label;
 		public override string FloodColor => _isWarnings ? base.FloodColor : WatchFlood.Color;
+		public override string TornadoColor => _isWarnings ? base.TornadoColor : WatchesViewModel.WatchTornadoColor;
+		public override string SevereColor => _isWarnings ? base.SevereColor : WatchesViewModel.WatchSevereColor;
 
 		// Only warnings have a marine row (there is no marine watch).
 		public override bool SupportsMarine => _isWarnings;

@@ -224,16 +224,18 @@ namespace Anvil.ViewModels
 		// -- The NowCast window's HEADER square (TemporalPaneNowCastContent's name row) --
 		// ForeCast's theory: the square is the WORST thing in effect, in its colour (DATA, never themed). Tornado ->
 		// Severe -> Flash flood -> Special marine, counting EVERY active warning like the tiles (not the ticked rows). None =
-		// PastCast's blue (OutlookViewModel.NoAreasFill). Important: The fills MIRROR the tiles' Ink literals in
-		// TemporalPaneNowCastContent.xaml - change both. MarineFill (NWS's own SMW orange, no tile yet) mirrors
-		// warnings.js MA and the Alerts body's marine row.
-		public const string TornadoFill = "#FF2A2A";
-		public const string SevereFill = "#FFD21A";
-		public const string FlashFloodFill = "#2EE05A";
-		public const string MarineFill = "#FFA500";
-		// NWS's own Snow Squall Warning MediumVioletRed. The map and the Alerts body's snow squall row only: the Squall
-		// tile keeps its own ice-blue Ink, and the header square doesn't rank SQ.
-		public const string SnowSquallFill = "#C71585";
+		// PastCast's blue (OutlookViewModel.NoAreasFill).
+		// Important: THE NWS's OFFICIAL WARNING COLOURS (weather.gov's hazard map; the user's call, 2026-12-14 - before this
+		// Tornado / Severe / Flash flood wore the radar-app red / yellow / green and five tiles had colours of their own).
+		// One colour per warning on the map, the header square, the Alerts rows and the NowCast tiles: the tiles' Ink
+		// literals in TemporalPaneNowCastContent.xaml MIRROR these - change both. The tropical three are TropicalProducts'.
+		// Severe and Special marine share the NWS's orange; the tiles' labels tell them apart.
+		public const string TornadoFill = "#FF0000";    // Red
+		public const string SevereFill = "#FFA500";     // Orange
+		public const string FlashFloodFill = "#8B0000"; // DarkRed
+		public const string MarineFill = "#FFA500";     // Orange
+		public const string SnowSquallFill = "#C71585"; // MediumVioletRed (the header square doesn't rank SQ)
+		public const string DustStormFill = "#FFE4C4";  // Bisque (the tile only: the map doesn't draw dust storms yet)
 
 		public string HeaderSquareFill =>
 			TornadoCount > 0 ? TornadoFill :

@@ -48,6 +48,15 @@ namespace Anvil.ViewModels
 		public override bool SupportsFlashFlood => true;
 		public override string FloodLabel => WatchFlood.Label;
 		public override string FloodColor => WatchFlood.Color;
+		public override string TornadoColor => WatchTornadoColor;
+		public override string SevereColor => WatchSevereColor;
+
+		/// <summary>The map's tornado and severe WATCH colours (MapOverlayAlerts' watch look) - kept apart from the
+		/// warnings' official colours, so a watch never reads as a warning.</summary>
+		public const string WatchTornadoColor = "#FF3B30";
+
+		/// <inheritdoc cref="WatchTornadoColor"/>
+		public const string WatchSevereColor = "#FFD21A";
 
 		protected override string ItemNounSingular => "watch";
 		protected override string ItemNounPlural => "watches";
