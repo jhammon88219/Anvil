@@ -175,5 +175,29 @@ namespace Anvil.Tests
 			Assert.Equal((-97.6, 35.2, -97.2, 35.6), (t.West, t.South, t.East, t.North));
 			Assert.Contains("Polygon", t.GeometryJson);
 		}
+
+		[Fact]
+		public void MarineWarning_IsNamedByItsWater_NotUnknown()
+		{
+			// CAP: the zone code says the water; the place (a zone, not a county) has no state.
+			var cap = W("m", 0, 1, "MA", "Coastal waters from Altamaha Sound to Fernandina Beach FL out 20 NM") with { Zone = "AMZ450" };
+			Assert.Equal("Atlantic", cap.StateName);
+			Assert.Equal("Lake Michigan", (cap with { Zone = "LMZ643" }).StateName);
+			Assert.Equal("Gulf of America", (cap with { Zone = "GMZ850" }).StateName);
+			// IEM's day list: "Coastal waters ... [AM]" -> "..., AM".
+			Assert.Equal("Atlantic", W("i", 0, 1, "MA", "Coastal waters, AM").StateName);
+			// Land warnings are untouched: a county zone code, or a forecast zone in a state, still reads the state.
+			Assert.Equal("Oklahoma", (W("l", 0, 1, place: "Cleveland, OK") with { Zone = "OKC027" }).StateName);
+			Assert.Equal("Oklahoma", (W("z", 0, 1, place: "Cleveland, OK") with { Zone = "OKZ027" }).StateName);
+			Assert.Equal("Unknown", W("u", 0, 1, "MA", "Somewhere").StateName); // no zone, no state: still says so
+		}
+
+		[Fact]
+		public void FirstZone_ReadsCapsUgcList()
+		{
+			Assert.Equal("AMZ450", WarningService.FirstZone(JsonNode.Parse("""{ "UGC": ["AMZ450", "AMZ452"] }""")));
+			Assert.Equal(string.Empty, WarningService.FirstZone(JsonNode.Parse("""{ "SAME": ["012031"] }""")));
+			Assert.Equal(string.Empty, WarningService.FirstZone(null));
+		}
 	}
 }

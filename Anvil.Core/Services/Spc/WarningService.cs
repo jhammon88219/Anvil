@@ -184,7 +184,7 @@ namespace Anvil.Services
 				var ends = DateTimeOffset.TryParse(Str(props?["ends"]), CultureInfo.InvariantCulture, DateTimeStyles.None, out var t1)
 					? t1 : default;
 				list.Add(new Models.WarningTarget(FeatureId(f), Str(props?["phenom"]), TierOf(props), sent, place,
-					geom!.ToJsonString(), w, s, e, n, Str(props?["vtec_key"]), ends));
+					geom!.ToJsonString(), w, s, e, n, Str(props?["vtec_key"]), ends, Str(props?["zone"])));
 			}
 			return list;
 		}
@@ -321,6 +321,7 @@ namespace Anvil.Services
 							["threat_tier"] = ThreatTier(threat), // 0/1/2 - warnings.js widens the outline by this
 							["sent"] = Str(props["sent"]),     // issue time - the NowCast tiles' step order
 							["area"] = Str(props["areaDesc"]), // "Cleveland, OK; McClain, OK" - the tiles' "where"
+							["zone"] = FirstZone(props["geocode"]), // "AMZ450" - a marine warning's water (it has no state)
 							["vtec_key"] = vtec?.Key ?? string.Empty, // "OUN.TO.W.12" - the Warnings day list's join key
 							["ends"] = vtec?.Ends is { } end ? end.ToString("o", CultureInfo.InvariantCulture) : string.Empty,
 						},
@@ -486,6 +487,10 @@ namespace Anvil.Services
 			}
 			return node?.ToString() ?? string.Empty;
 		}
+
+		// CAP's geocode.UGC list -> its first code ("AMZ450"); "" when CAP gave none.
+		internal static string FirstZone(JsonNode? geocode) =>
+			geocode?["UGC"] is JsonArray ugc && ugc.Count > 0 ? Str(ugc[0]).Trim() : string.Empty;
 
 		private static WarningFetchResult Failed(bool cacheExists, string message) =>
 			new(cacheExists ? WarningFetchStatus.FailedCacheKept : WarningFetchStatus.FailedNoCache,

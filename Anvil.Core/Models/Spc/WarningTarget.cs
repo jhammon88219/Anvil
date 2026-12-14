@@ -16,14 +16,20 @@ namespace Anvil.Models
 	/// <param name="Key">The EVENT's VTEC key, "OUN.TO.W.12" (office, phenom, sig, ETN) - the same warning across its
 	/// follow-up statements AND across sources (CAP <-> IEM; the Warnings section's day list joins on it). "" if unknown.</param>
 	/// <param name="Ends">When the event ends (VTEC end time); default if unknown.</param>
+	/// <param name="Zone">The first zone code CAP lists (<c>geocode.UGC</c>, "AMZ450", "OKC027"); "" if unknown. A marine
+	/// warning is named by its water from this (<see cref="MarineWaters"/>).</param>
 	public sealed record WarningTarget(string Id, string Phenom, int Tier, DateTimeOffset Sent, string Place,
-		string GeometryJson, double West, double South, double East, double North, string Key = "", DateTimeOffset Ends = default)
+		string GeometryJson, double West, double South, double East, double North, string Key = "", DateTimeOffset Ends = default,
+		string Zone = "")
 	{
 		/// <summary>The state of the FIRST-listed county ("Cleveland, OK" -> "OK"); "" if CAP named none. Important: A
 		/// warning crossing a state line counts ONCE, here, so the tiles' state lines add up to the tile's count.</summary>
 		public string StateCode => Place.LastIndexOf(',') is var i && i >= 0 ? Place[(i + 1)..].Trim() : string.Empty;
 
-		/// <summary>The tile's state-line name for this warning: <see cref="StateCode"/> spelled out, "Unknown" if none.</summary>
-		public string StateName => StateCode.Length > 0 ? UsStates.NameOf(StateCode) : "Unknown";
+		/// <summary>The tile's line name for this warning: a marine warning's water ("Atlantic", "Lake Michigan" - from its
+		/// zone, or from IEM's "[AM]" place code), else <see cref="StateCode"/> spelled out, "Unknown" if none.</summary>
+		public string StateName =>
+			MarineWaters.NameOf(Zone) ?? MarineWaters.NameOf(StateCode)
+			?? (StateCode.Length > 0 ? UsStates.NameOf(StateCode) : "Unknown");
 	}
 }
