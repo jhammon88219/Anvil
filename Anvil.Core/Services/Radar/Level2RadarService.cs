@@ -907,6 +907,7 @@ namespace Anvil.Services
 				}
 			}
 			var fetchMs = clock.ElapsedMilliseconds;
+			FirstPaintTrace.Mark("svc.passes.fetched", ("urgent", prioritized), ("how", how), ("fetchMs", fetchMs)); // first-paint hunt (temporary)
 
 			long cpuMs = 0;
 			var queuedAt = clock.ElapsedMilliseconds;
@@ -918,6 +919,7 @@ namespace Anvil.Services
 				return result;
 			}, ct, urgent: prioritized, wide: prioritized); // the SAILS first-paint decompress: every core (RadarCpuWork)
 			var cpuWaitMs = clock.ElapsedMilliseconds - queuedAt - cpuMs;
+			FirstPaintTrace.Mark("svc.passes.cut", ("urgent", prioritized), ("cpuMs", cpuMs), ("cpuWaitMs", cpuWaitMs)); // first-paint hunt (temporary)
 			var writeAt = clock.ElapsedMilliseconds;
 			// Important: Written by the pass's OWN number (its place in the plan), not its position in the list: a pass the volume lacks
 			// must leave its number empty, not hand it to the next pass (KTLH 2026-10-10: #2 showed SAILS 2's scan).
@@ -931,6 +933,7 @@ namespace Anvil.Services
 			}
 			MaybeSweepAfterWrite();
 			if (!haveRaw && passes.Count > 0) await WriteRawAsync(rawFile, raw, ct);
+			FirstPaintTrace.Mark("svc.passes.written", ("urgent", prioritized), ("writeMs", clock.ElapsedMilliseconds - writeAt)); // first-paint hunt (temporary)
 			RadarDiagnostics.Log("svc", "fetch.passes", ("site", site.Id), ("key", volumeKey), ("urgent", prioritized),
 				("how", how), ("mb", Math.Round(raw.Length / 1048576.0, 1)), ("fetchMs", fetchMs), ("cpuWaitMs", cpuWaitMs),
 				("cpuMs", cpuMs), ("writeMs", clock.ElapsedMilliseconds - writeAt), ("totalMs", clock.ElapsedMilliseconds));
@@ -1462,7 +1465,9 @@ namespace Anvil.Services
 			using (var req = new HttpRequestMessage(HttpMethod.Get, BucketBase + key))
 			{
 				req.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(0, probeBytes - 1);
+				FirstPaintTrace.Mark("svc.split.probe", ("streams", streams)); // first-paint hunt (temporary)
 				using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+				FirstPaintTrace.Mark("svc.split.headers", ("streams", streams), ("status", (int)resp.StatusCode)); // first-paint hunt (temporary)
 				if (resp.StatusCode == System.Net.HttpStatusCode.OK)
 				{
 					return await ReadBodyAsync(resp.Content, ct).ConfigureAwait(false); // range ignored -> this IS the whole object
@@ -1473,6 +1478,7 @@ namespace Anvil.Services
 				}
 				total = resp.Content.Headers.ContentRange?.Length ?? 0;
 				head = await ReadBodyAsync(resp.Content, ct).ConfigureAwait(false);
+				FirstPaintTrace.Mark("svc.split.head", ("streams", streams), ("kb", head.Length / 1024), ("totalMb", Math.Round(total / 1048576.0, 1))); // first-paint hunt (temporary)
 			}
 			if (total <= 0 || head.LongLength >= total)
 			{
@@ -1492,6 +1498,7 @@ namespace Anvil.Services
 				var bytes = await GetSubRangeAsync(key, from, to, ct).ConfigureAwait(false);
 				if (bytes is null) { ok = false; } else { parts[i] = bytes; }
 			})).ConfigureAwait(false); // the whole-object assembly below runs off the UI thread (see ReadBodyAsync's Important:)
+			FirstPaintTrace.Mark("svc.split.ranges", ("streams", streams), ("ok", ok)); // first-paint hunt (temporary)
 			if (!ok)
 			{
 				return null; // a sub-range failed -> single-stream fallback in the caller

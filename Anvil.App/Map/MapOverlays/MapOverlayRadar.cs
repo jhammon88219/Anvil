@@ -132,7 +132,15 @@ namespace Anvil.Map.MapOverlays
 			radar.Post = change =>
 			{
 				if (dispatcher.HasThreadAccess) change();
-				else dispatcher.TryEnqueue(() => change());
+				else
+				{
+					var posted = Stopwatch.GetTimestamp(); // first-paint hunt (temporary): the hop's wait for the UI thread
+					dispatcher.TryEnqueue(() =>
+					{
+						FirstPaintTrace.Mark("mirror.hop", ("waitedMs", Math.Round(Stopwatch.GetElapsedTime(posted).TotalMilliseconds, 1))); // first-paint hunt (temporary)
+						change();
+					});
+				}
 			};
 			radar.PropertyChanged += OnRadarChanged;
 			radar.FrameRenamed += OnFrameRenamed;
@@ -367,6 +375,8 @@ namespace Anvil.Map.MapOverlays
 		// freshest cut early.
 		private void PumpDecodes()
 		{
+			FirstPaintTrace.Mark("pump", ("site", _radar?.Site is not null), ("view", _host.View is not null), // first-paint hunt (temporary)
+				("urls", _radar?.Frames.OfType<string>().Count()), ("shownIdx", _radar?.ShownIndex), ("decoding", _decoding.Count));
 			if (_radar is not { Site: { } site } radar || _host.View is null) return;
 			MaybeArmFullPrefetch();
 			var wanted = WantedProducts();

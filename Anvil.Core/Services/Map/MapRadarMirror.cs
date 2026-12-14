@@ -198,6 +198,7 @@ namespace Anvil.Services
 			while (_frames.Count <= index)
 				_frames.Add(null);
 			_frames[index] = url;
+			FirstPaintTrace.Mark("mirror.add", ("idx", index), ("shownIdx", _shownIndex)); // first-paint hunt (temporary)
 			// Re-cut, but handed the very file it held (the volume has no other cut for the new tilt): radar.js decodes it
 			// again and it is current once that lands; the file is decoded already, so it is current now.
 			if (_retiled.TryGetValue(index, out var old) && old == url)
