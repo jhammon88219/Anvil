@@ -53,7 +53,6 @@ namespace Anvil.Services
 		public Task SetWarningsVisibleAsync(bool visible) => Done;
 		public Task SetWarningKindsAsync(bool tornado, bool severe, bool flashFlood, bool marine) => Done;
 		public Task FocusStormReportAsync(string kind, string time, double lon, double lat) => Done;
-		public Task FocusWarningAsync(string geometryJson, double west, double south, double east, double north) => Done;
 		public Task SetWarningsOpacityAsync(double opacity) => Done;
 
 		public Task SetStormReportsSourceAsync(string url) => Done;

@@ -100,15 +100,25 @@ namespace Anvil.ViewModels
 		/// row the map can't draw. Internal for tests.</summary>
 		internal static bool IsListedPhenom(string phenom) => phenom is "TO" or "SV" or "FF" or "MA" or "SQ";
 
-		// Important: Flies even when that type's row is UNTICKED (or the layer is hidden): the page flashes the polygons
+		/// <summary>A NowCast tile (its arrows or a state line) or a Warnings list row asked to show warnings: the native
+		/// map's alerts overlay (MapOverlayAlerts) frames the box and flashes the outlines.</summary>
+		public event EventHandler<Models.WarningFocus>? FocusRequested;
+
+		// Important: Flies even when that type's row is UNTICKED (or the layer is hidden): the map flashes the polygons
 		// from the geometry handed here, not from the warning layer - so you never land on an empty map.
 		// One warning (the arrows) or a state's set (a state line): the box is their UNION, and several geometries
 		// go over as one GeometryCollection, so they all flash at once.
-		private Task FlyToAsync(IReadOnlyList<Models.WarningTarget> targets) =>
-			IsMapReady && targets.Count > 0
-				? _mapService.FocusWarningAsync(GeometryOf(targets),
-					targets.Min(t => t.West), targets.Min(t => t.South), targets.Max(t => t.East), targets.Max(t => t.North))
-				: Task.CompletedTask;
+		// Important: an EVENT, not an IMapService call: IMapService.FocusWarningAsync ran a script in the MapLibre page and
+		// was left an empty stub when that page was archived (2026-12-04), so every fly-to here did nothing (2026-12-14).
+		private Task FlyToAsync(IReadOnlyList<Models.WarningTarget> targets)
+		{
+			if (targets.Count > 0)
+			{
+				FocusRequested?.Invoke(this, new Models.WarningFocus(GeometryOf(targets),
+					targets.Min(t => t.West), targets.Min(t => t.South), targets.Max(t => t.East), targets.Max(t => t.North)));
+			}
+			return Task.CompletedTask;
+		}
 
 		/// <summary>The flash geometry: the one polygon, or a GeometryCollection of all of them. Internal for tests.</summary>
 		internal static string GeometryOf(IReadOnlyList<Models.WarningTarget> targets) =>

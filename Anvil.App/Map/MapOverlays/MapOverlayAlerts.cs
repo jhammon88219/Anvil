@@ -18,19 +18,27 @@
 //   an opacity change rebuilds nothing, and a new frame time only re-filters the overlay's tiles in place (MapView restyles
 //   a cache whose layers didn't move, showing the old shapes until the new ones are ready, so playback doesn't blink).
 // - The file read gate is shared with the tropical overlay (MainWindow makes it): one cached file read at a time.
-// - NOT YET: the fly-to flash, click popups, and drawing under the basemap's boundaries as MapLibre does.
+// - THE FLY-TO (WarningsViewModel.FocusRequested: a NowCast tile's arrows, its state lines, a Warnings list row): the
+//   camera glides to frame the warnings' box, and their outlines FLASH - a dashed ink line on a casing, the ruler's
+//   theme pair, held 2 s then faded over 0.6 s (warnings.js flash() and map.js focusWarning, ported 2026-12-14). The
+//   flash has its OWN source, filled from the request's geometry, so it shows even while that type is unticked.
+// - NOT YET: click popups, and drawing under the basemap's boundaries as MapLibre does.
 
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Anvil.Controls.Composites;
+using Anvil.Models;
 using Anvil.Services;
 using Anvil.ViewModels;
 using Microsoft.Extensions.Logging;
+using Microsoft.UI.Dispatching;
+using NativeMaps.Core.Cameras;
 using NativeMaps.Core.Sources.GeoJson;
 using NativeMaps.Core.Styles;
 using NativeMaps.Core.Styles.StyleLayers;
@@ -232,6 +240,89 @@ namespace Anvil.Map.MapOverlays
 					&& _host.View is not null)
 					RaiseChanged();
 			};
+			_viewModel.Warnings.FocusRequested += OnWarningFocusRequested;
+		}
+
+		// -- THE FLY-TO AND ITS FLASH (see the file header) --
+
+		private const string FlashSource = "anvil-warning-flash";
+		private const double FocusMaxZoom = 9;
+		private static readonly TimeSpan FocusGlide = TimeSpan.FromMilliseconds(800);
+		private static readonly TimeSpan FlashHold = TimeSpan.FromMilliseconds(2000);
+		private static readonly TimeSpan FlashFade = TimeSpan.FromMilliseconds(600);
+		private static readonly TimeSpan FlashFadeStep = TimeSpan.FromMilliseconds(100);
+		private static readonly float[] FlashDashes = [2, 1.5f];
+
+		private readonly GeoJsonSource _flash = new();
+		private readonly Stopwatch _flashClock = new();
+		private DispatcherQueueTimer? _flashTimer;
+		private double _flashOpacity; // 0 = no flash drawn
+
+		// Raised on the UI thread (a tile's click, a list row's click). The padding keeps the box clear of the panes on the
+		// left (up to 520 px, as map.js did); zoom 9 at most, so one small warning isn't framed at street level.
+		private void OnWarningFocusRequested(object? sender, WarningFocus focus)
+		{
+			if (_host.View is not { } view) return;
+			// A NaN box fails these as well.
+			if (!(focus.West <= focus.East) || !(focus.South <= focus.North)) return;
+			var left = Math.Min(520, Math.Round(view.ActualWidth * 0.35));
+			view.FitBounds(new GeoPoint(focus.West, focus.South), new GeoPoint(focus.East, focus.North),
+				new ViewPadding(left, 90, 90, 90), FocusMaxZoom, FocusGlide);
+			StartFlash(focus.GeometryJson);
+		}
+
+		// A new flash replaces one still showing: the clock starts over.
+		private void StartFlash(string geometryJson)
+		{
+			_flash.SetData(geometryJson);
+			_flashOpacity = 1;
+			_flashClock.Restart();
+			if (_flashTimer is null)
+			{
+				_flashTimer = _host.DispatcherQueue.CreateTimer();
+				_flashTimer.Tick += OnFlashTick;
+			}
+			_flashTimer.Stop();
+			_flashTimer.Interval = FlashHold;
+			_flashTimer.Start();
+			RaiseChanged();
+		}
+
+		// The first tick ends the hold; then a step every FlashFadeStep lowers the opacity until the fade is done.
+		private void OnFlashTick(DispatcherQueueTimer timer, object args)
+		{
+			var fade = (_flashClock.Elapsed - FlashHold) / FlashFade;
+			if (fade >= 1)
+			{
+				EndFlash();
+				return;
+			}
+			timer.Interval = FlashFadeStep;
+			var opacity = fade <= 0 ? 1 : 1 - fade;
+			if (opacity == _flashOpacity) return;
+			_flashOpacity = opacity;
+			RaiseChanged();
+		}
+
+		private void EndFlash()
+		{
+			_flashTimer?.Stop();
+			if (_flashOpacity <= 0) return;
+			_flashOpacity = 0;
+			_flash.Clear();
+			RaiseChanged();
+		}
+
+		// On top of every alert: the dark casing, then the dashed ink (the ruler's pair, MapOverlayScope).
+		private IEnumerable<StyleLayer> FlashLayers()
+		{
+			if (_flashOpacity <= 0) yield break;
+			var light = MapOverlayPaint.IsLightTheme(_host);
+			const string layer = GeoJsonSource.DefaultLayerName;
+			yield return new LineStyleLayer("anvil-warning-flash-casing", FlashSource, layer, ColorRgba.FromHex(light ? "#FFFFFF" : "#000000"), 7)
+				{ Opacity = 0.55 * _flashOpacity };
+			yield return new LineStyleLayer("anvil-warning-flash-ink", FlashSource, layer, ColorRgba.FromHex(light ? "#12161A" : "#E8EDF2"), 3)
+				{ Opacity = _flashOpacity, Dashes = FlashDashes };
 		}
 
 		private static bool IsAlertLookProperty(string? name) =>
@@ -250,6 +341,7 @@ namespace Anvil.Map.MapOverlays
 		{
 			foreach (var overlay in _alerts)
 				view.AddSource(overlay.SourceName, overlay.Source);
+			view.AddSource(FlashSource, _flash);
 			foreach (var overlay in _alerts)
 				await ReadFileAsync(overlay);
 		}
@@ -258,6 +350,11 @@ namespace Anvil.Map.MapOverlays
 		{
 			foreach (var overlay in _alerts)
 				view.RemoveSource(overlay.SourceName);
+			// Quietly: no style rebuild for a view that is going.
+			_flashTimer?.Stop();
+			_flashOpacity = 0;
+			_flash.Clear();
+			view.RemoveSource(FlashSource);
 		}
 
 		// No file (never fetched, or no replay loaded) = nothing to draw. A file that can't be read or parsed leaves the
@@ -286,8 +383,8 @@ namespace Anvil.Map.MapOverlays
 			}
 		}
 
-		// Every alert overlay's layers, bottom to top (watches under warnings). Their place among the other overlays is
-		// MapOverlayStack's.
-		public override IEnumerable<StyleLayer> Layers(NativeMapStyle basemap) => _alerts.SelectMany(o => o.Layers());
+		// Every alert overlay's layers, bottom to top (watches under warnings), then the fly-to flash on top. Their place
+		// among the other overlays is MapOverlayStack's.
+		public override IEnumerable<StyleLayer> Layers(NativeMapStyle basemap) => _alerts.SelectMany(o => o.Layers()).Concat(FlashLayers());
 	}
 }

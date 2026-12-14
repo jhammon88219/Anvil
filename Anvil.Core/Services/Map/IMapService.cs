@@ -272,13 +272,6 @@ namespace Anvil.Services
 		Task SetWarningKindsAsync(bool tornado, bool severe, bool flashFlood, bool marine);
 
 		/// <summary>
-		/// The NowCast tiles' arrows: ease the PRIMARY pane to frame one warning's box (the others follow the
-		/// camera sync) and flash its polygon for ~2 s in every pane - drawn from <paramref name="geometryJson"/>,
-		/// so it shows even while the warning layer or that type is hidden.
-		/// </summary>
-		Task FocusWarningAsync(string geometryJson, double west, double south, double east, double north);
-
-		/// <summary>
 		/// The Storm reports list: fly the PRIMARY pane to one report and open that dot's popup (found by kind +
 		/// time + position in the page's own data), exactly as clicking the dot would.
 		/// </summary>

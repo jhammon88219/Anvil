@@ -11,7 +11,7 @@ namespace Anvil.Models
 	/// <param name="Tier">0 base, 1 considerable (PDS), 2 catastrophic/destructive (an Emergency).</param>
 	/// <param name="Sent">When NWS issued this version (CAP <c>sent</c>); <see cref="DateTimeOffset.MinValue"/> if unknown.</param>
 	/// <param name="Place">The first county/zone of CAP's <c>areaDesc</c> ("Cleveland, OK"); may be empty.</param>
-	/// <param name="GeometryJson">The polygon as GeoJSON - the page flashes it with this, so the flash works
+	/// <param name="GeometryJson">The polygon as GeoJSON - the map flashes it with this, so the flash works
 	/// even while the warning layer isn't drawn.</param>
 	/// <param name="Key">The EVENT's VTEC key, "OUN.TO.W.12" (office, phenom, sig, ETN) - the same warning across its
 	/// follow-up statements AND across sources (CAP <-> IEM; the Warnings section's day list joins on it). "" if unknown.</param>
