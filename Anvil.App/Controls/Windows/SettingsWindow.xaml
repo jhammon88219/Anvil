@@ -7,7 +7,8 @@
      - THE BAND (raised): logo slot, "Anvil Settings", then about-Anvil facts (VERSION, BUILD, LICENSE, SOURCE: label
        OVER value), with the caption buttons' corner reserved (140) on the right.
      - The rail: Primitives/TabStrip, 220 wide, raised (its edge line is the body outline's, not its own). General is
-       first (page 6, the Startup slot), then Appearance, Radar, Rings & Ruler, Live Data, Storage, About, a rule, Dev.
+       first (page 6, the Startup slot), then Appearance, Radar, Rings & Ruler, Live Data, Storage, About. (Dev left for
+       its own window, Dev menu, Dev Tools, 2026-12-14.)
      - Band + rail = ONE grey L; the only line is the BODY's outline (left + top, 10 px inside curve) = PlateOutline
        IsInsetCorner.
      - The page: sections FULL WIDTH, 12 px of the darker ground between them, one UserControl per page (Composites).
@@ -24,7 +25,7 @@
      first entry's top becomes one S-curve into the body's top. Layer order: rail face, then outline + join, then rail
      entries.
      SECTIONS (2026-11-16): each section is its OWN named control on a Primitives/SettingsConsolePlate (titled card,
-     never collapses), 12 apart; only Dev keeps SettingsExpanders. The rail's DISPLAY order is free (each TabEntry names
+     never collapses), 12 apart. The rail's DISPLAY order is free (each TabEntry names
      its page by PageIndex); a MERGED page keeps its enum slot but has no rail entry: Edges goes to Appearance; Units +
      Window Mode go to General.
      THE BODY opens with a PINNED page header (title, description, a FIXED-height About box for the selected
@@ -35,16 +36,13 @@
      page, Tag = its index); clicking one opens this window on it.
 
      A NEW GROUP OF SETTINGS IS A PAGE, NOT A WINDOW: add a SettingsTab enum member (never reorder: the ordinal
-     is the persisted index; and add it BEFORE Dev, which must stay last), a TabEntry in BuildTabs (before the
-     #if DEBUG block), a body UserControl in Composites at that index, AND its item in the top bar's Settings
+     is the persisted index; add it at the END), a TabEntry in BuildTabs, a body UserControl in Composites at that index, AND its item in the top bar's Settings
      menu (same mark, same name).
 
      Important: THE SELECTED PAGE IS NOT VIEW STATE. It lives on MapViewModel.SettingsTabIndex so it survives
      close/reopen, persists across launches, and can be targeted from anywhere via MapViewModel.OpenSettings(tab).
 
-     Important: VISIBILITY, NOT x:Load, for the shipping pages (x:Load bound to a bool UNLOADS again when it goes false).
-     The dev page is the deliberate exception: it must NEVER be constructed in Release (its engine VMs are null
-     there), and x:Load is exactly the tool for "do not build this at all". -->
+     Important: VISIBILITY, NOT x:Load, for the pages (x:Load bound to a bool UNLOADS again when it goes false). -->
 
 <UserControl x:Class="Anvil.Controls.Windows.SettingsWindow"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -338,15 +336,7 @@
                     <cmp:AboutSettingsTab x:Name="AboutTab"
                                           Visibility="{x:Bind TabVisibility(ViewModel.SettingsTabIndex, IsSearchShown, 11), Mode=OneWay}"/>
 
-                    <!-- Important: x:Load, not Visibility - see the header. LoadDevTab is hard-false in Release, so
-                         this body is never constructed there and its null engine VMs are never bound. -->
-                    <cmp:DevSettingsTab x:Name="DevTab"
-                                        x:Load="{x:Bind LoadDevTab(ViewModel.SettingsTabIndex), Mode=OneWay}"
-                                        Visibility="{x:Bind PageOnly(IsSearchShown), Mode=OneWay}"
-                                        ViewModel="{x:Bind ViewModel}"
-                                        SweepVm="{x:Bind SweepVm}"
-                                        SeedVm="{x:Bind SeedVm}"
-                                        Loaded="OnDevTabLoaded"/>
+                    <!-- Slot 12 (Dev) is gone: the dev tools moved to their own window, Dev menu, Dev Tools (2026-12-14). -->
                 </Grid>
             </ctl:PanelScroller>
         </Grid>

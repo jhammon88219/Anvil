@@ -30,7 +30,7 @@ namespace Anvil.ViewModels
 	/// (<c>TabEntry.IsHidden</c>); <see cref="MapViewModel.SettingsTabIndex"/> sends it to the page that absorbed it.
 	/// <c>Map</c> is shown as "Appearance" (<c>Edges</c> retired into it); <c>Startup</c> is shown as "General" (<c>Units</c> and
 	/// <c>WindowMode</c> retired into it) - 2026-11-16. The rail's DISPLAY order is its own (<c>TabEntry.PageIndex</c>).</summary>
-	public enum SettingsTab { Map, Radar, RangeRing, Storage, WindowMode, RadarConsole, Startup, LiveData, Basemap, Units, Edges, About, Dev }
+	public enum SettingsTab { Map, Radar, RangeRing, Storage, WindowMode, RadarConsole, Startup, LiveData, Basemap, Units, Edges, About }
 
 	/// <summary>
 	/// View model for the NON-radar map concerns: selectable basemap styles + current selection,
@@ -961,8 +961,19 @@ namespace Anvil.ViewModels
 			var shared = mode == TemporalMode.Past ? TemporalMode.Past : TemporalMode.Now;
 			if (shared == TemporalMode.Past) { _settingsService.Settings.PastCastLayerOrder = ids; }
 			else { _settingsService.Settings.NowCastLayerOrder = ids; }
+			HasReorderedLayers = true;
 			PushOverlayOrder();
 			LayerOrderChanged?.Invoke(this, shared);
+		}
+
+		private bool _hasReorderedLayers;
+
+		/// <summary>The user has re-ordered a layer list (any pane, drag or Alt+Arrow) SINCE LAUNCH. Never saved: each
+		/// restart begins false. Hides the panes' layer hint (TemporalPaneLayerHint; the user's rule, 2026-12-14).</summary>
+		public bool HasReorderedLayers
+		{
+			get => _hasReorderedLayers;
+			private set => SetProperty(ref _hasReorderedLayers, value);
 		}
 
 		/// <summary>A saved order changed - <see cref="TemporalMode.Past"/>, or <see cref="TemporalMode.Now"/> for the
@@ -1305,6 +1316,18 @@ namespace Anvil.ViewModels
 		{
 			get => _isMapTunerOpen;
 			set => SetProperty(ref _isMapTunerOpen, value);
+		}
+
+		// ===== The Dev Tools window (Debug builds only) =================================================
+		// The Dev menu opens it (site sweep, load-time seeding and the rest; it replaced Settings' Dev page, 2026-12-14).
+		// MainWindow registers the window only under #if DEBUG. Not saved.
+		private bool _isDevToolsOpen;
+
+		/// <summary>Whether the Debug-only Dev Tools window is open.</summary>
+		public bool IsDevToolsOpen
+		{
+			get => _isDevToolsOpen;
+			set => SetProperty(ref _isDevToolsOpen, value);
 		}
 
 		// ===== The Outlook Discussion window ===========================================================
@@ -1795,14 +1818,9 @@ namespace Anvil.ViewModels
 		// window so it survives the window being closed and reopened, persists across launches, and can be
 		// targeted from anywhere via OpenSettings().
 
-		/// <summary>How many tabs the strip actually offers. Debug builds add the dev tab; Release stops at
-		/// Basemap. The clamp in <see cref="SettingsTabIndex"/> is what keeps a persisted Debug index from
-		/// selecting a tab that does not exist in a shipped build.</summary>
-#if DEBUG
-		public const int SettingsTabCount = 13; // + About (2026-11-17), before Dev
-#else
+		/// <summary>How many page slots there are (retired ones included). The clamp in <see cref="SettingsTabIndex"/>
+		/// sends a saved index past the end (the old Dev page's 12, removed 2026-12-14) to the last page.</summary>
 		public const int SettingsTabCount = 12;
-#endif
 
 		private int _settingsTabIndex;
 

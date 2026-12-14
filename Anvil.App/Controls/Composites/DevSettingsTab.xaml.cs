@@ -6,7 +6,7 @@ using Anvil.ViewModels;
 namespace Anvil.Controls.Composites
 {
 	/// <summary>
-	/// DEV-ONLY dev-tools tab of the Settings window (see the XAML header): the site sweep, the load-time
+	/// DEV-ONLY body of the Dev Tools window (see the XAML header): the site sweep, the load-time
 	/// seeding run and the other dev tools. Bound to a <see cref="SiteSweepViewModel"/> and a
 	/// <see cref="LoadTimeSeedingViewModel"/>, plus the coordinator <see cref="MapViewModel"/> for the console
 	/// toggle. The sweep raises its report event on run completion / its Report button so the host can open
@@ -14,8 +14,8 @@ namespace Anvil.Controls.Composites
 	/// </summary>
 	/// <remarks>
 	/// Important: Both engine view models are NULL in a Release build (MainWindow constructs them under
-	/// <c>#if DEBUG</c>). SettingsWindow is what keeps this body from ever being constructed there - it omits
-	/// the tab from the strip and does not x:Load this control. Don't rely on the null-tolerance of x:Bind
+	/// <c>#if DEBUG</c>). The Dev Tools window, this body's only host, is registered only under <c>#if DEBUG</c>,
+	/// which keeps it from ever being constructed there. Don't rely on the null-tolerance of x:Bind
 	/// instead; the point is that the dev tools are unreachable, not merely blank.
 	/// </remarks>
 	public sealed partial class DevSettingsTab : UserControl
@@ -24,7 +24,7 @@ namespace Anvil.Controls.Composites
 		{
 			InitializeComponent();
 			Loaded += OnLoaded;
-			// Important: LIFETIME: a new Settings window (and this tab) is built per open; both VMs are app singletons. A
+			// Important: LIFETIME: a new Dev Tools window (and this body) is built per open; both VMs are app singletons. A
 			// subscription held past Unloaded leaked every closed window AND re-raised each report once per leak.
 			Unloaded += (_, _) =>
 			{

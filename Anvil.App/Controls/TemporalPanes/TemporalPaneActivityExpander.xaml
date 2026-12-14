@@ -254,10 +254,12 @@
              36 deep = the tab's 26 px rise (its 28 less the 2 px lap) + 10, so the fade starts just above the tab and
              the tab stands in its dark part. The main bars' cast shadow is the same brush and depth (OverlayBar).
              It hangs OUTSIDE the band on a negative margin (Height = the margin, keep them equal), reserves no layout,
-             never takes the pointer. Strength themed (OverlayBarShadowOpacity: 0.4 light, none in high contrast). -->
-        <Border Height="36" VerticalAlignment="Top" Margin="0,-36,0,0" IsHitTestVisible="False"
-                Background="{StaticResource DenseShadowFadeUp}"
-                Opacity="{ThemeResource OverlayBarShadowOpacity}"/>
+             never takes the pointer. Strength themed (ActivityShadowOpacity: 0.4 light, none in high contrast).
+             Its OWN brush and strength (ActivityShadowFadeUp, split from the bars' 2026-12-14) so the Theme Tuner's
+             Shadows section can tune strength, depth and falloff live; the tuner finds it by this x:Name. -->
+        <Border x:Name="TemporalPaneActivityExpanderShadow" Height="36" VerticalAlignment="Top" Margin="0,-36,0,0" IsHitTestVisible="False"
+                Background="{StaticResource ActivityShadowFadeUp}"
+                Opacity="{ThemeResource ActivityShadowOpacity}"/>
         <!-- ===== /EDGE-SHADE ===== -->
 
         <!-- THE TAB: the main rail's pull tab (Primitives/OverlayBarTab), Raised to wear the band's face, lapping the

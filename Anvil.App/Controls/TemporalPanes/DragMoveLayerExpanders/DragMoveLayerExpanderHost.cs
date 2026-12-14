@@ -26,6 +26,37 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 	/// </summary>
 	public sealed partial class DragMoveLayerExpanderHost : Panel
 	{
+		public DragMoveLayerExpanderHost()
+		{
+			Loaded += (_, _) => WatchExpansion();
+		}
+
+		/// <summary>True while any layer (not a ghost row) is open. The pane's layer hint shows only when none is
+		/// (TemporalPaneLayerHint).</summary>
+		public bool IsAnyExpanded
+		{
+			get => (bool)GetValue(IsAnyExpandedProperty);
+			private set => SetValue(IsAnyExpandedProperty, value);
+		}
+		public static readonly DependencyProperty IsAnyExpandedProperty =
+			DependencyProperty.Register(nameof(IsAnyExpanded), typeof(bool), typeof(DragMoveLayerExpanderHost), new PropertyMetadata(false));
+
+		private bool _watchingExpansion;
+
+		// Once per host: every layer's open/closed change re-reads IsAnyExpanded (restored states included).
+		private void WatchExpansion()
+		{
+			if (_watchingExpansion) { return; }
+			_watchingExpansion = true;
+			foreach (var expander in Expanders.Where(x => !x.IsGhost))
+			{
+				expander.RegisterPropertyChangedCallback(DragMoveLayerExpander.IsExpandedProperty, (_, _) => RefreshAnyExpanded());
+			}
+			RefreshAnyExpanded();
+		}
+
+		private void RefreshAnyExpanded() => IsAnyExpanded = Expanders.Any(x => !x.IsGhost && x.IsExpanded);
+
 		/// <summary>The gap between two visible expanders, in px.</summary>
 		public double Spacing
 		{

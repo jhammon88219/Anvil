@@ -395,5 +395,9 @@
                            OpacityToolTip="Opacity of the radar layer — turn it down to read what is under it"/>
     </dragMoveLayerExpanders:DragMoveLayerExpanderHost>
     </prim:PanelScroller>
+
+    <!-- THE LAYER HINT in the empty space under the list (TemporalPanes/TemporalPaneLayerHint has the rules). -->
+    <tp:TemporalPaneLayerHint x:Name="TemporalPaneLayerHint" Grid.Row="1"
+                              Host="{x:Bind DragMoveLayerExpanderHost}" ViewModel="{x:Bind ViewModel, Mode=OneWay}"/>
     </Grid>
 </UserControl>

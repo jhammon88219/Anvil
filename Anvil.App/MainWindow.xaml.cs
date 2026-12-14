@@ -265,8 +265,8 @@ namespace Anvil
 			Services.RadarDiagnostics.Init(Services.Level2RadarService.DiagnosticsDirectory);
 
 #if DEBUG
-			// DEV-ONLY automated site sweep. Constructed only in Debug; the Settings window's Dev tab, which is
-			// the only thing that reaches it, is omitted from the tab strip in Release. (The engine TYPE lives
+			// DEV-ONLY automated site sweep. Constructed only in Debug; the Dev Tools window, which is the only thing
+			// that reaches it, is registered only in Debug (MainWindow.DevTools.cs). (The engine TYPE lives
 			// in Anvil.Core and ships with it, but is never constructed here in Release.)
 			SweepVm = new SiteSweepViewModel(ViewModel.Radar);
 
@@ -315,6 +315,7 @@ namespace Anvil
 			RegisterPanelWindows();
 			InitThemeTuner(); // Debug only: the Dev menu's Theme Tuner (MainWindow.ThemeTuner.cs)
 			InitMapTuner(); // Debug only: the Dev menu's Map Tuner (MainWindow.MapTuner.cs)
+			InitDevTools(); // Debug only: the Dev menu's Dev Tools (MainWindow.DevTools.cs)
 			InitLaunchTiming();
 
 			// Start maximized.
@@ -342,28 +343,14 @@ namespace Anvil
 				availableBottom: () => ((FrameworkElement)Content).ActualHeight,
 				monitorMode: () => ViewModel.MonitorMode);
 			_windows.WindowShown += (_, id) => LaunchTiming.LogMoment(_logger, $"window {id} drawn");
-			// ONE settings window with a tab strip (every settings page, plus Dev in Debug builds).
+			// ONE settings window with a tab strip (every settings page; the dev tools have their own window, Dev menu).
 			// Important: Every panel's size AND spot come from its anchor (WindowManager's PLACEMENT block) - there
 			// are no per-window sizes, and nothing sizes to its content any more.
-			// The dev VMs are handed over unconditionally; they are null in Release, where SettingsWindow
-			// omits the dev tab from its strip and never constructs its body.
 			_windows.Register(
 				id: "settings",
 				isOpen: () => ViewModel.IsSettingsWindowOpen,
 				close: () => ViewModel.IsSettingsWindowOpen = false,
-				buildContent: () =>
-				{
-					var settings = new Controls.Windows.SettingsWindow
-					{
-						ViewModel = ViewModel,
-						SweepVm = SweepVm,
-						SeedVm = SeedVm,
-					};
-					// Wired per-instance (the window's content is rebuilt each time it opens) so a finished
-					// dev run still pops its results dialog.
-					settings.SweepReportRequested += OnSweepReportRequested;
-					return settings;
-				},
+				buildContent: () => new Controls.Windows.SettingsWindow { ViewModel = ViewModel },
 				title: "Settings", anchor: WindowAnchor.Center,
 				customChrome: true);
 			_windows.Register(

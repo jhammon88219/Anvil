@@ -66,6 +66,9 @@
                  their STRENGTH is themed. A light ground needs far less of it before the shadow reads
                  as grime rather than as depth. 0 would disable shadows entirely. -->
             <x:Double x:Key="OverlayBarShadowOpacity">1</x:Double>
+            <!-- The temporal panes' activity shadow (ActivityShadowFadeUp): its own strength, split from the bars' so it
+                 can be tuned alone (Theme Tuner, Shadows). Starts equal to OverlayBarShadowOpacity. -->
+            <x:Double x:Key="ActivityShadowOpacity">1</x:Double>
 
             <!-- TemporalPanes/DragMoveLayerExpanders/DragMoveLayerExpander + SettingsExpander (every panel section). Header on the raised face, body on the ground;
                  LIFTED = the layer expander being dragged. -->
@@ -122,6 +125,7 @@
             <SolidColorBrush x:Key="OverlayBarSurfaceElevatedHoverBrush" Color="#FFD0D0D0"/>
 
             <x:Double x:Key="OverlayBarShadowOpacity">0.4</x:Double>
+            <x:Double x:Key="ActivityShadowOpacity">0.4</x:Double>
 
             <!-- DragMoveLayerExpander + SettingsExpander - see the Default dictionary. -->
             <SolidColorBrush x:Key="SectionHeaderBackground" Color="#FFE4E4E4"/>
@@ -162,6 +166,7 @@
 
             <!-- No shadows in high contrast: depth cues are exactly what that mode removes. -->
             <x:Double x:Key="OverlayBarShadowOpacity">0</x:Double>
+            <x:Double x:Key="ActivityShadowOpacity">0</x:Double>
 
             <!-- DragMoveLayerExpander + SettingsExpander. Important: Must exist here too: the controls read them by key, and a key
                  missing from the active theme dictionary is a XAML parse failure, not a fallback. -->
@@ -307,6 +312,17 @@
          dark part. Strength themed through OverlayBarShadowOpacity like the rest. Used by the bottom chrome's
          bottom-edge tiers (Primitives/OverlayBar's CastShadow) and TemporalPaneActivityExpander. -->
     <LinearGradientBrush x:Key="DenseShadowFadeUp" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#00000000" Offset="0"/>
+        <GradientStop Color="#8C000000" Offset="0.25"/>
+        <GradientStop Color="#E6000000" Offset="0.5"/>
+        <GradientStop Color="#FF000000" Offset="1"/>
+    </LinearGradientBrush>
+
+    <!-- The temporal panes' ACTIVITY SHADOW (TemporalPaneActivityExpander's edge-shade): its OWN copy of
+         DenseShadowFadeUp, so its falloff can be tuned without touching the main bars' shadow (the user's call,
+         2026-12-14). The Theme Tuner's Shadows section moves the two middle stops live. Strength is themed
+         (ActivityShadowOpacity); depth is the Border's Height + Margin in TemporalPaneActivityExpander. -->
+    <LinearGradientBrush x:Key="ActivityShadowFadeUp" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="#00000000" Offset="0"/>
         <GradientStop Color="#8C000000" Offset="0.25"/>
         <GradientStop Color="#E6000000" Offset="0.5"/>

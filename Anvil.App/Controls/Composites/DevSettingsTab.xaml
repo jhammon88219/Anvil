@@ -1,6 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<!-- DevSettingsTab - DEV-ONLY. The Dev tab of the Settings window: the automated site sweep, load-time
-     seeding and the other dev tools, stacked as labeled sections.
+<!-- DevSettingsTab - DEV-ONLY. The body of the Dev Tools window (Controls/Windows/DevToolsWindow, Dev menu; it was
+     Settings' Dev page until 2026-12-14): the automated site sweep, load-time seeding and the other dev tools,
+     stacked as labeled sections.
 
      Sections, top to bottom:
      - Site sweep: live status + dwell countdown, dwell / timeout / frames, operational-only and skip-offline, Start /
@@ -18,9 +19,8 @@
      validation card, ran V1's page decoder and was archived with radar engine V1 (2026-12-04), and so was
      the Pipeline Console (deleted; its features are listed in Archive/RadarEngineV1/README.md).
 
-     Important: DEBUG-ONLY, and the gating is NOT in this file; XAML has no preprocessor. SettingsWindow omits this
-     tab's entry from the strip and never x:Loads this body in Release, and MainWindow only constructs
-     SweepVm / SeedVm under #if DEBUG. Both VMs are null in a shipped build, which is exactly why the
+     Important: DEBUG-ONLY, and the gating is NOT in this file; XAML has no preprocessor. MainWindow registers the
+     Dev Tools window only under #if DEBUG (MainWindow.DevTools.cs), and only constructs SweepVm / SeedVm there too. Both VMs are null in a shipped build, which is exactly why the
      body must not be constructed there. -->
 
 <UserControl x:Class="Anvil.Controls.Composites.DevSettingsTab"

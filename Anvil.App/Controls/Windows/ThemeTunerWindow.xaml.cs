@@ -91,6 +91,10 @@ namespace Anvil.Controls.Windows
 
 		private void OnRescanClick(object sender, RoutedEventArgs e) => Tuner.Rescan();
 
+		private void OnShadowsHeaderClick(object sender, RoutedEventArgs e) => Tuner.IsShadowsExpanded = !Tuner.IsShadowsExpanded;
+
+		private void OnResetShadowsClick(object sender, RoutedEventArgs e) => Tuner.ResetShadows();
+
 		private void OnPickClick(object sender, RoutedEventArgs e)
 		{
 			if (Tuner.IsPicking) Tuner.StopPick();
@@ -128,7 +132,7 @@ namespace Anvil.Controls.Windows
 		private async void OnResetAllClick(object sender, RoutedEventArgs e)
 		{
 			if (await Dialogs.ConfirmResetDialog.ConfirmAsync(ThemeTunerResetAll, "Reset every edit?",
-				"Every brush edited in this theme goes back to its XAML value, and the overrides file forgets them.", "Reset all"))
+				"Every brush edited in this theme, and every shadow edit, goes back to its XAML value, and the overrides files forget them.", "Reset all"))
 			{
 				Tuner.ResetAll();
 			}

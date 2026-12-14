@@ -285,8 +285,8 @@ namespace Anvil.Controls.Windows
 				return;
 			}
 			var page = ViewModel.SettingsTabIndex;
-			// About shows Anvil itself in the slot (no rows to pick); Dev (expanders) shows nothing there.
-			HasAboutBox = page is (int)SettingsTab.About or (int)SettingsTab.Dev ? Visibility.Collapsed : Visibility.Visible;
+			// About shows Anvil itself in the slot (no rows to pick).
+			HasAboutBox = page == (int)SettingsTab.About ? Visibility.Collapsed : Visibility.Visible;
 			HasAnvilBox = page == (int)SettingsTab.About ? Visibility.Visible : Visibility.Collapsed;
 			var entry = Tabs.FirstOrDefault(t => t.PageIndex == page);
 			PageTitle = entry?.Label ?? string.Empty;
@@ -303,7 +303,7 @@ namespace Anvil.Controls.Windows
 				AboutText = Anvil.Services.SettingsText.NothingSelected;
 			}
 
-			// The title line's Reset all names the SHOWN page and calls ITS reset (which asks first). Dev has none.
+			// The title line's Reset all names the SHOWN page and calls ITS reset (which asks first). About has none.
 			var shown = PageFor(page);
 			// The key is the DEFAULT wells' width (artboard 19), so its label is short; the tooltip names the page.
 			ResetAllText = "Reset all";
@@ -311,7 +311,7 @@ namespace Anvil.Controls.Windows
 			HasResetAll = shown is null ? Visibility.Collapsed : Visibility.Visible;
 		}
 
-		/// <summary>The body for a page slot (the SettingsTab ordinal), or null for one with nothing to reset (Dev).</summary>
+		/// <summary>The body for a page slot (the SettingsTab ordinal), or null for one with nothing to reset (About).</summary>
 		private ISettingsPage? PageFor(int page) => (SettingsTab)page switch
 		{
 			SettingsTab.Startup => GeneralTab,
@@ -336,7 +336,7 @@ namespace Anvil.Controls.Windows
 		public static readonly DependencyProperty ResetAllToolTipProperty =
 			DependencyProperty.Register(nameof(ResetAllToolTip), typeof(string), typeof(SettingsWindow), new PropertyMetadata(string.Empty));
 
-		/// <summary>The header's About box: hidden on the search results page, About and Dev (no rows to pick there).</summary>
+		/// <summary>The header's About box: hidden on the search results page and About (no rows to pick there).</summary>
 		public Visibility HasAboutBox { get => (Visibility)GetValue(HasAboutBoxProperty); private set => SetValue(HasAboutBoxProperty, value); }
 		public static readonly DependencyProperty HasAboutBoxProperty =
 			DependencyProperty.Register(nameof(HasAboutBox), typeof(Visibility), typeof(SettingsWindow), new PropertyMetadata(Visibility.Visible));
@@ -396,44 +396,8 @@ namespace Anvil.Controls.Windows
 			((SettingsWindow)d).RefreshPageHeader();
 		}
 
-		// -- Section open/closed, PERSISTED (AppSettings.SectionExpanded, keys "settings/<tab>/<header>") --
-		// Only the Dev tab has expanders (every other page is console sections, which never collapse). The temporal panes'
-		// seam (DragMoveLayerExpander.PersistExpansion, here SettingsExpander's twin). Important: the tab name is part of the
-		// saved keys - don't rename it.
-		private Composites.DevSettingsTab? _persistedDevTab;
-
-		// A tab body is a UserControl whose root panel holds its sections.
-		private void Persist(UserControl tab, string name)
-		{
-			if (tab.Content is Panel root)
-			{
-				SettingsExpander.PersistExpansion(root.Children.OfType<SettingsExpander>(), "settings/" + name,
-					ViewModel.IsSectionExpanded, ViewModel.SetSectionExpanded);
-			}
-		}
-
-		/// <summary>The site-sweep engine for the dev tab. NULL in Release, where that tab does not exist.</summary>
-		public SiteSweepViewModel? SweepVm
-		{
-			get => (SiteSweepViewModel?)GetValue(SweepVmProperty);
-			set => SetValue(SweepVmProperty, value);
-		}
-
-		public static readonly DependencyProperty SweepVmProperty =
-			DependencyProperty.Register(nameof(SweepVm), typeof(SiteSweepViewModel), typeof(SettingsWindow), new PropertyMetadata(null));
-
-		/// <summary>DEV-ONLY load-time seeding run; null in Release (the Dev tab is never loaded there).</summary>
-		public LoadTimeSeedingViewModel? SeedVm
-		{
-			get => (LoadTimeSeedingViewModel?)GetValue(SeedVmProperty);
-			set => SetValue(SeedVmProperty, value);
-		}
-
-		public static readonly DependencyProperty SeedVmProperty =
-			DependencyProperty.Register(nameof(SeedVm), typeof(LoadTimeSeedingViewModel), typeof(SettingsWindow), new PropertyMetadata(null));
-
-		/// <summary>Raised when the dev tab asks to show a finished site-sweep report.</summary>
-		public event EventHandler<SweepReport>? SweepReportRequested;
+		// (The Dev page, with the window's only expanders and the site-sweep / seeding hooks, moved to DevToolsWindow,
+		// 2026-12-14. Its expanders keep their saved "settings/dev/<header>" keys there.)
 
 		// The strip's content. Glyphs are Segoe Fluent codepoints - Important: verify one by RENDERING it in the real
 		// font before swapping; a wrong codepoint ships as an empty box.
@@ -444,9 +408,7 @@ namespace Anvil.Controls.Windows
 		//   E701 wifi    - Live Data: live updates arriving over the air.
 		//   EDA2 drive   - Storage.
 		//   E946 info    - About.
-		//   E912 toolbox - Dev (Debug builds only).
 		// Important: The LIST order is the rail's display order; PageIndex is the page (the SettingsTab ordinal = the saved index).
-		// New pages go BEFORE the #if DEBUG block - Dev stays last in the rail and last in the enum.
 		private static ObservableCollection<TabEntry> BuildTabs()
 		{
 			var tabs = new ObservableCollection<TabEntry>
@@ -461,47 +423,11 @@ namespace Anvil.Controls.Windows
 				new() { PageIndex = (int)SettingsTab.Storage, Glyph = "\uEDA2", Label = "Storage", Tooltip = "What Anvil keeps on disk and its limits, your map files, an offline map, and the online map" },
 				new() { PageIndex = (int)SettingsTab.About, Glyph = "\uE946", Label = "About", Tooltip = "What Anvil is, where its data comes from, and what it's built with" },
 			};
-
-#if DEBUG
-			// DEV-ONLY. Appended here rather than declared in XAML because XAML has no preprocessor - this is
-			// the one place the tab count differs between builds, and MapViewModel.SettingsTabCount mirrors it.
-			tabs.Add(new TabEntry { Glyph = "", PageIndex = (int)SettingsTab.Dev, Label = "Dev", IsSeparated = true, Tooltip = "Site sweep, load-time seeding and other dev tools" });
-#endif
-
 			return tabs;
 		}
 
 		/// <summary>Which tab body shows: visible when the strip is on <paramref name="mine"/> and no search results show.</summary>
 		public Visibility TabVisibility(int selected, bool searching, int mine) =>
 			selected == mine && !searching ? Visibility.Visible : Visibility.Collapsed;
-
-		/// <summary>
-		/// Whether to CONSTRUCT the dev tab's body at all. Hard false in Release - the tab is not in the strip
-		/// there and its two engine view models are null, so the body must never be built, not merely hidden.
-		/// </summary>
-		public bool LoadDevTab(int selected)
-		{
-#if DEBUG
-			return selected == (int)SettingsTab.Dev;
-#else
-			_ = selected;
-			return false;
-#endif
-		}
-
-		// The dev tab is x:Load'd, so it does not exist when this window is constructed - its report events
-		// have to be wired the first time it actually appears. Loaded fires once per construction, and x:Load
-		// keeps it constructed once true, so this does not re-subscribe on every tab switch.
-		private void OnDevTabLoaded(object sender, RoutedEventArgs e)
-		{
-			if (sender is not Composites.DevSettingsTab tab) return;
-			// x:Load'd, so it can arrive after the others - and a re-load is a NEW instance. Loaded can repeat per instance.
-			if (!ReferenceEquals(_persistedDevTab, tab) && ViewModel is not null)
-			{
-				_persistedDevTab = tab;
-				Persist(tab, "dev");
-			}
-			tab.SweepReportRequested += (_, report) => SweepReportRequested?.Invoke(this, report);
-		}
 	}
 }

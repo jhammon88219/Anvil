@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TemporalPaneLayerHint - the watermark in a temporal pane's empty space under its layer list (the user's design,
+     2026-12-14): two quiet lines, centred both ways in the free space between the list's last header and the
+     activity expander's tab and shade.
+
+     WHEN IT SHOWS (the user's rule): no layer in THIS pane is open (DragMoveLayerExpanderHost.IsAnyExpanded), AND no
+     layer list has been re-ordered in any pane since launch (MapViewModel.HasReorderedLayers, never saved, so it comes
+     back each restart). Opening a layer hides it until every layer is closed again; a reorder hides it for the run.
+
+     Declared by each Content (Past/Now/ForeCast) in the SAME grid row as its PanelScroller, after it, so it lies over
+     the list's empty part. Never takes the pointer.
+     - Row 0, the SPACER: as tall as the list reaches (code sets it; see the code-behind). Row 1: the hint, centred.
+     - Padding bottom = TemporalListEndClearance (the tab and shade); right 4 = where the section stack ends (the
+       scroller's gutter bleed), so the lines centre on the headers above them. -->
+<UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPaneLayerHint"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             IsHitTestVisible="False">
+
+    <Grid x:Name="TemporalPaneLayerHintRoot" Padding="0,0,4,44"
+          Visibility="{x:Bind HintVisibility(IsShown), Mode=OneWay}">
+        <Grid.RowDefinitions>
+            <RowDefinition x:Name="TemporalPaneLayerHintSpacerRow" Height="0"/> <!-- down to the list's bottom -->
+            <RowDefinition Height="*"/>                                          <!-- the free space -->
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="1" Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <TextBlock x:Name="TemporalPaneLayerHintReorder" Text="Drag expanders to reorder map layers."
+                       HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                       FontSize="{StaticResource BodyFontSize}"
+                       Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+            <TextBlock x:Name="TemporalPaneLayerHintOpen" Text="Open expanders to view details."
+                       HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                       FontSize="{StaticResource BodyFontSize}"
+                       Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+        </StackPanel>
+    </Grid>
+</UserControl>

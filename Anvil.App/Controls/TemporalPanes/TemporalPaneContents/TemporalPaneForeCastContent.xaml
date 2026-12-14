@@ -297,6 +297,10 @@
                            Visibility="{x:Bind GhostVisibility(ViewModel.AreNowCastGhostsShown), Mode=OneWay}"/>
         </dragMoveLayerExpanders:DragMoveLayerExpanderHost>
         </prim:PanelScroller>
+
+        <!-- THE LAYER HINT in the empty space under the list (TemporalPanes/TemporalPaneLayerHint has the rules). -->
+        <tp:TemporalPaneLayerHint x:Name="TemporalPaneLayerHint" Grid.Row="1"
+                                  Host="{x:Bind DragMoveLayerExpanderHost}" ViewModel="{x:Bind ViewModel, Mode=OneWay}"/>
         <!-- (The inline "Forecast discussion" section that sat pinned below here is GONE - SPC's discussion
              moved to its own window, the Outlook Discussion window, opened by the Product row's "Discussion."
              button. The user's call, 2026-10-01.) -->

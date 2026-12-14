@@ -51,6 +51,9 @@ namespace Anvil.Diagnostics
 	//
 	// SAVING: edits go to ThemeTunerOverrides.json in LocalState, per theme, and are re-applied at launch (Debug only).
 	// "Copy changes" puts the edits on the clipboard as XAML; the tuner never writes source files.
+	//
+	// SHADOWS: the temporal panes' activity shadow (strength, depth, falloff) has its own section, in
+	// ThemeTuner.Shadows.cs.
 	public sealed partial class ThemeTuner : ObservableObject
 	{
 		private const string AppSource = "App";
@@ -99,7 +102,7 @@ namespace Anvil.Diagnostics
 			_saveTimer = dispatcher.CreateTimer();
 			_saveTimer.Interval = TimeSpan.FromMilliseconds(400); // dragging the colour field writes once it settles
 			_saveTimer.IsRepeating = false;
-			_saveTimer.Tick += (_, _) => SaveOverrides();
+			_saveTimer.Tick += (_, _) => { SaveOverrides(); SaveShadows(); };
 
 			_flashTimer = dispatcher.CreateTimer();
 			_flashTimer.Interval = TimeSpan.FromMilliseconds(160);
@@ -108,6 +111,7 @@ namespace Anvil.Diagnostics
 
 			_pickHandler = OnPickPressed;
 			LoadOverrides();
+			LoadShadows();
 		}
 
 		// ===== What the window binds to =================================================================
@@ -233,7 +237,7 @@ namespace Anvil.Diagnostics
 		}
 
 		/// <summary>True when the drawn theme has saved edits (MainWindow scans at launch only then).</summary>
-		public bool HasSavedEdits => Overrides.Count > 0;
+		public bool HasSavedEdits => Overrides.Count > 0 || HasShadowEdits;
 
 		/// <summary>
 		/// Finds every theme brush, re-applies saved edits to every copy, and counts what is on screen. Called by the
@@ -310,6 +314,8 @@ namespace Anvil.Diagnostics
 
 			if (Selected is not null && !rows.ContainsValue(Selected)) Selected = null;
 			Rebuild();
+			ScanShadows(); // the Shadows section (ThemeTuner.Shadows.cs)
+			UpdateFooter();
 		}
 
 		private IEnumerable<FrameworkElement> Roots()
@@ -606,6 +612,7 @@ namespace Anvil.Diagnostics
 			}
 			Overrides.Clear();
 			AfterEdit();
+			ResetShadows();
 		}
 
 		private void SetColor(ThemeTunerBrush row, Color color)
@@ -643,9 +650,9 @@ namespace Anvil.Diagnostics
 
 		private void UpdateFooter()
 		{
-			int edited = Overrides.Count;
+			int edited = Overrides.Count + ShadowEditCount;
 			HasEdits = edited > 0;
-			FooterText = edited == 0 ? "No edits" : $"{edited} edited, saved to the overrides file";
+			FooterText = edited == 0 ? "No edits" : $"{edited} edited, saved to the overrides files";
 		}
 
 		/// <summary>Flashes a brush magenta a few times so you can see where it is drawn.</summary>
@@ -895,6 +902,7 @@ namespace Anvil.Diagnostics
 				}
 				text.AppendLine();
 			}
+			AppendShadowChanges(text);
 			var package = new DataPackage();
 			package.SetText(text.Length > 0 ? text.ToString() : "<!-- Theme Tuner: no edits -->");
 			Clipboard.SetContent(package);

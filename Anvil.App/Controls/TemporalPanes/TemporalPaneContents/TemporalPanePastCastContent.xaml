@@ -505,5 +505,9 @@
         <!-- (The Open Atlas button that sat 100 px below here moved INTO the Timeframe card, 2026-10-01.) -->
     </dragMoveLayerExpanders:DragMoveLayerExpanderHost>
     </prim:PanelScroller>
+
+    <!-- THE LAYER HINT in the empty space under the list (TemporalPanes/TemporalPaneLayerHint has the rules). -->
+    <tp:TemporalPaneLayerHint x:Name="TemporalPaneLayerHint" Grid.Row="1"
+                              Host="{x:Bind DragMoveLayerExpanderHost}" ViewModel="{x:Bind ViewModel, Mode=OneWay}"/>
     </Grid>
 </UserControl>
