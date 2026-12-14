@@ -17,11 +17,12 @@ namespace Anvil.Tests
 			Assert.Contains("arriving normally", RadarGlossary.DataAge(TimeSpan.FromMinutes(5)).Now);
 
 		[Fact]
-		public void DataAge_PastTheKneeIsLateButStillOnline()
+		public void DataAge_PastTheKneeIsLate_AndPointsAtTheStatusDot()
 		{
+			// Not "still counted as online" any more: the NWS live rule can mark a site offline sooner (bugs.md U16).
 			var now = RadarGlossary.DataAge(RadarGlossary.RecentKnee + TimeSpan.FromMinutes(1)).Now;
 			Assert.Contains("later than usual", now);
-			Assert.Contains("still counted as online", now);
+			Assert.Contains("the status dot says", now);
 		}
 
 		[Fact]
@@ -32,7 +33,8 @@ namespace Anvil.Tests
 		public void DataAge_AtTheThresholdsKeepsTheKinderWording()
 		{
 			Assert.Contains("arriving normally", RadarGlossary.DataAge(RadarGlossary.RecentKnee).Now);
-			Assert.Contains("still counted as online", RadarGlossary.DataAge(RadarSiteStatus.Staleness).Now);
+			// No longer "still counted as online": the NWS live rule can mark it offline sooner (bugs.md U16).
+			Assert.Contains("the status dot says", RadarGlossary.DataAge(RadarSiteStatus.Staleness).Now);
 		}
 
 		[Fact]

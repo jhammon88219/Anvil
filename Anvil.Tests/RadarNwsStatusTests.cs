@@ -206,6 +206,9 @@ namespace Anvil.Tests
 					: Task.FromResult<IReadOnlyDictionary<string, RadarNwsStation>>(RadarNwsStatusService.ParseStations(StationsJson));
 			}
 
+			public Task<RadarNwsLatency> GetLatencyAsync(CancellationToken ct = default) =>
+				throw new NotSupportedException("The NWS status view model never polls latency.");
+
 			public Task<IReadOnlyList<RadarNwsMessage>> GetMessagesAsync(CancellationToken ct = default) =>
 				FailMessages
 					? Task.FromException<IReadOnlyList<RadarNwsMessage>>(new HttpRequestExceptionStub())

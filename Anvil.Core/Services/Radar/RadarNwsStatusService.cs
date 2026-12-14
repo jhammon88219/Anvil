@@ -59,6 +59,26 @@ namespace Anvil.Services
 			return stations;
 		}
 
+		// Important: ConfigureAwait(false) on every await: the site-status loop starts this on the UI thread every 2 minutes,
+		// and the ~500 KB body must not be parsed there (the same lesson as Level2RadarService.GetLiveSiteIdsAsync).
+		public async Task<RadarNwsLatency> GetLatencyAsync(CancellationToken ct = default)
+		{
+			using var request = new HttpRequestMessage(HttpMethod.Get, StationsUrl);
+			request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/geo+json"));
+			using var response = await _http.SendAsync(request, ct).ConfigureAwait(false);
+			response.EnsureSuccessStatusCode();
+			var json = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+			var stations = ParseStations(json);
+			if (stations.Count == 0)
+			{
+				throw new InvalidOperationException("NWS radar stations feed returned no stations.");
+			}
+			// The server's clock, so a wrong PC clock can't age every site. No Date header: fall back to ours.
+			var serverUtc = response.Headers.Date ?? DateTimeOffset.UtcNow;
+			var received = stations.ToDictionary(p => p.Key, p => p.Value.LevelTwoLastReceivedUtc, StringComparer.OrdinalIgnoreCase);
+			return new RadarNwsLatency(received, serverUtc.ToUniversalTime());
+		}
+
 		public async Task<IReadOnlyList<RadarNwsMessage>> GetMessagesAsync(CancellationToken ct = default)
 		{
 			var text = await _http.GetStringAsync(MessagesUrl, ct);

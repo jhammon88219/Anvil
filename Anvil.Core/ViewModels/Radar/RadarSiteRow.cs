@@ -48,7 +48,7 @@ namespace Anvil.ViewModels
 		private SiteAvailability _availability;
 		private bool _isReplayDay;
 
-		/// <summary>Unknown until checked, then Online / Offline (RadarSiteStatus is the freshness rule).</summary>
+		/// <summary>Unknown until checked, then Online / Delayed / Offline (RadarSiteStatus holds the rules).</summary>
 		public SiteAvailability Availability => _availability;
 
 		/// <summary>True only when KNOWN to be down. Unknown is not offline, so "Online only" keeps unchecked
@@ -64,6 +64,7 @@ namespace Anvil.ViewModels
 		{
 			SiteAvailability.Unknown => _isReplayDay ? "Not checked" : "Checking…", // PastCast runs no pass: nothing is "checking"
 			SiteAvailability.Online => _isReplayDay ? "Data for this timeframe" : "Online",
+			SiteAvailability.Delayed => "Delayed", // live mode only
 			_ => _isReplayDay ? "No data for this timeframe" : "Offline",
 		};
 

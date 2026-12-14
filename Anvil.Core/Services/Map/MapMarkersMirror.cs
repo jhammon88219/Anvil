@@ -38,6 +38,7 @@ namespace Anvil.Services
 		private HashSet<string> _outOfEra = new(StringComparer.OrdinalIgnoreCase);
 		private HashSet<string>? _covered;
 		private HashSet<string> _offline = new(StringComparer.OrdinalIgnoreCase);
+		private HashSet<string> _delayed = new(StringComparer.OrdinalIgnoreCase);
 		private HashSet<string>? _unknown;
 		private bool _replayDay;
 		private MapMarkerPoint? _userLocation;
@@ -104,7 +105,8 @@ namespace Anvil.Services
 			ApplyRules();
 		});
 
-		/// <summary>The page's setRadarSitesStatus: { offline: [ids], unknown: [ids], replayDay }. Unreadable = all unknown.</summary>
+		/// <summary>The page's setRadarSitesStatus: { offline: [ids], delayed: [ids], unknown: [ids], replayDay }.
+		/// Unreadable = all unknown.</summary>
 		public void SetStatus(string statusJson) => Run(() =>
 		{
 			try
@@ -112,24 +114,27 @@ namespace Anvil.Services
 				using var document = JsonDocument.Parse(statusJson);
 				var root = document.RootElement;
 				_offline = new HashSet<string>(root.TryGetProperty("offline", out var off) ? Ids(off) : [], StringComparer.OrdinalIgnoreCase);
+				_delayed = new HashSet<string>(root.TryGetProperty("delayed", out var del) ? Ids(del) : [], StringComparer.OrdinalIgnoreCase);
 				_unknown = new HashSet<string>(root.TryGetProperty("unknown", out var unk) ? Ids(unk) : [], StringComparer.OrdinalIgnoreCase);
 				_replayDay = root.TryGetProperty("replayDay", out var day) && day.ValueKind == JsonValueKind.True;
 			}
 			catch (JsonException)
 			{
 				_offline = new(StringComparer.OrdinalIgnoreCase);
+				_delayed = new(StringComparer.OrdinalIgnoreCase);
 				_unknown = null;
 				_replayDay = false;
 			}
 			ApplyStatus();
 		});
 
-		/// <summary>One site's live result as its check lands ("online" / "offline").</summary>
+		/// <summary>One site's live result as its check lands ("online" / "delayed" / "offline" / "unknown").</summary>
 		public void SetOneStatus(string id, string state) => Run(() =>
 		{
 			_unknown ??= new HashSet<string>(_byId.Keys, StringComparer.OrdinalIgnoreCase);
-			_unknown.Remove(id);
+			if (state == "unknown") _unknown.Add(id); else _unknown.Remove(id);
 			if (state == "offline") _offline.Add(id); else _offline.Remove(id);
+			if (state == "delayed") _delayed.Add(id); else _delayed.Remove(id);
 			_replayDay = false;
 			if (_byId.TryGetValue(id, out var key)) key.SetStatus(StatusOf(id), _replayDay);
 		});
@@ -242,6 +247,7 @@ namespace Anvil.Services
 		private SiteAvailability StatusOf(string id) =>
 			_unknown is null || _unknown.Contains(id) ? SiteAvailability.Unknown
 			: _offline.Contains(id) ? SiteAvailability.Offline
+			: _delayed.Contains(id) ? SiteAvailability.Delayed
 			: SiteAvailability.Online;
 
 		private void Run(Action change)
@@ -326,6 +332,9 @@ namespace Anvil.Services
 		public static string InkOf(SiteAvailability status, RadarSiteClass network) => status switch
 		{
 			SiteAvailability.Offline => "#F07070",
+			// Delayed: orange (the user's choice, 2026-12-14; no NWS standard), every network alike - lateness matters more
+			// than which network it is. The key's lighter sibling of the dots' #F0883E.
+			SiteAvailability.Delayed => "#F2A05C",
 			SiteAvailability.Unknown => "#7A7F86",
 			_ => network switch
 			{
@@ -351,6 +360,7 @@ namespace Anvil.Services
 		{
 			SiteAvailability.Unknown => _replayDay ? " · not checked for this timeframe" : " · checking availability",
 			SiteAvailability.Offline => _replayDay ? " · no data for this timeframe" : " · offline (no recent data)",
+			SiteAvailability.Delayed => " · delayed (data arriving late)",
 			_ => "",
 		};
 

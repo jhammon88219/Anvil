@@ -69,7 +69,7 @@ namespace Anvil.Map.MapOverlays
 		private static readonly ColorRgba Edge = ColorRgba.FromHex("#4A4E55");
 
 		private static readonly RadarSiteClass[] Networks = [RadarSiteClass.Operational, RadarSiteClass.Tdwr, RadarSiteClass.Research];
-		private static readonly SiteAvailability[] Statuses = [SiteAvailability.Online, SiteAvailability.Offline, SiteAvailability.Unknown];
+		private static readonly SiteAvailability[] Statuses = [SiteAvailability.Online, SiteAvailability.Delayed, SiteAvailability.Offline, SiteAvailability.Unknown];
 
 		// The layers, made once (style layers compare icons and filters as objects, so restyling keeps the keys' meshes).
 		private static readonly IReadOnlyList<StyleLayer> LayerList = MakeLayers();

@@ -47,9 +47,10 @@ namespace Anvil.ViewModels
 	/// Re-check, which then cools down for <see cref="Cooldown"/> - one check covers every site (two requests).
 	/// </summary>
 	/// <remarks>
-	/// Important: INFORMATION, NOT AVAILABILITY. Nothing here writes <see cref="RadarSiteRow.Availability"/>: that dot means
-	/// "data is reaching the bucket we load from" (RadarViewModel's SITE AVAILABILITY block, one writer), and a
-	/// radar reporting "maintenance mandatory" is usually streaming fine. See <see cref="RadarNwsStation"/>.
+	/// Important: INFORMATION, NOT AVAILABILITY. Nothing here writes <see cref="RadarSiteRow.Availability"/>: RadarViewModel's
+	/// SITE AVAILABILITY block is the one writer, and it polls the same feed's last-received times itself (every 2 min,
+	/// <c>IRadarNwsStatusService.GetLatencyAsync</c>). The labels shown here never decide a site's state: a radar
+	/// reporting "maintenance mandatory" is usually streaming fine. See <see cref="RadarNwsStation"/>.
 	/// Important: The cooldown runs from every ATTEMPT, failed ones included - it protects NWS, not our success rate.
 	/// Important: Each feed keeps its OWN last good answer: a failed FTM fetch doesn't blank the station rows, or vice versa.
 	/// </remarks>

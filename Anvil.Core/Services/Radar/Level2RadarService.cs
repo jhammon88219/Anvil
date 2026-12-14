@@ -2712,9 +2712,10 @@ namespace Anvil.Services
 			{
 				await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
 				bool fresh;
+				DateTimeOffset? newest = null;
 				try
 				{
-					var newest = await NewestArchiveVolumeTimeAsync(id, now, cancellationToken).ConfigureAwait(false);
+					newest = await NewestArchiveVolumeTimeAsync(id, now, cancellationToken).ConfigureAwait(false);
 					fresh = newest is { } t && RadarSiteStatus.IsFresh(t, now);
 				}
 				catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -2726,6 +2727,7 @@ namespace Anvil.Services
 					// Best effort: a transient probe failure errs toward "available" so a network blip
 					// doesn't falsely flag a healthy site as down.
 					fresh = true;
+					newest = null; // failed probe: no time, and IsLive true (see SiteCheckResult)
 					RadarDiagnostics.Log("svc", "site.probe.fail", ("lvl", "warn"), ("site", id), ("error", ex.GetType().Name));
 				}
 				finally
@@ -2742,7 +2744,7 @@ namespace Anvil.Services
 				}
 
 				// Report THIS site now, not when the slowest probe finishes - the map cascades grey -> colour.
-				progress?.Report(new SiteCheckResult(id, fresh));
+				progress?.Report(new SiteCheckResult(id, fresh, newest));
 			});
 			await Task.WhenAll(probes).ConfigureAwait(false);
 			return live;

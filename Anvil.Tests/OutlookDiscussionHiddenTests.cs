@@ -52,7 +52,7 @@ namespace Anvil.Tests
 			var svc = TemporalPanePersistenceTests.Null<ISettingsService>.Create(new() { ["get_Settings"] = _ => settings });
 			var radar = new RadarViewModel(TemporalPanePersistenceTests.Null<IMapService>.Create(),
 				TemporalPanePersistenceTests.Null<IRadarSiteProvider>.Create(), TemporalPanePersistenceTests.Null<ILevel2RadarService>.Create(),
-				svc, null);
+				svc, TemporalPanePersistenceTests.Null<IRadarNwsStatusService>.Create(), null);
 			radar.IsPastEventMode = true;
 			radar.MarkReplayWindowLoaded();
 			var spc = TemporalPanePersistenceTests.Null<ISpcOutlookService>.Create(new()

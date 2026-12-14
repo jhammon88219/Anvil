@@ -511,7 +511,8 @@ namespace Anvil.ViewModels
 			if (HasStatusFilter)
 			{
 				q = q.Where(r =>
-					(_statusOnline && r.Availability == SiteAvailability.Online) ||
+					// Delayed sites are up (only late), so the Online tick keeps them.
+				(_statusOnline && r.Availability is SiteAvailability.Online or SiteAvailability.Delayed) ||
 					(_statusOffline && r.Availability == SiteAvailability.Offline) ||
 					(_statusUnchecked && r.Availability == SiteAvailability.Unknown));
 			}

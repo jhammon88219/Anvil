@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Anvil.Models
 {
@@ -8,10 +9,12 @@ namespace Anvil.Models
 	/// no generator state). Worded for display by <c>RadarNwsStatusViewModel</c>, never here.
 	/// </summary>
 	/// <remarks>
-	/// Important: NOT an availability signal. This answers "is the radar reporting a problem", which is a different
-	/// question from the Online/Offline dot ("is data reaching the bucket we load from"): ~25% of healthy,
-	/// streaming sites say "Maintenance Action Mandatory" on any given day. Never feed this into
-	/// <c>RadarSiteRow.Availability</c>.
+	/// Important: THE LABELS ARE NOT AN AVAILABILITY SIGNAL. Status / Operability / AlarmSummary answer "is the radar
+	/// reporting a problem", a different question from the status dot: ~30% of healthy, streaming sites say
+	/// "Maintenance Action Mandatory/Required" on any given day, and a dead site keeps its last "RDA - On-line"
+	/// (KOHX, 45 h, 2026-12-14). Never feed the labels into <c>RadarSiteRow.Availability</c>.
+	/// <see cref="LevelTwoLastReceivedUtc"/> IS one (since 2026-12-14, docs/bugs.md U16): it is data arriving, not a
+	/// self-report. The site-status loop reads it through <c>IRadarNwsStatusService.GetLatencyAsync</c>.
 	/// </remarks>
 	public sealed record RadarNwsStation(
 		string Id,
@@ -20,6 +23,15 @@ namespace Anvil.Models
 		string? AlarmSummary,    // "No Alarms" or subsystems joined by '|': "Tower/Utilities|Transmitter"
 		string? GeneratorState,  // tokens joined by '|': "Utility PWR Available", "Generator On", "Switched to Auxiliary Power"
 		DateTimeOffset? LevelTwoLastReceivedUtc);
+
+	/// <summary>
+	/// The live-feed evidence for site status: each station's last-received time (null = the NWS lists the site
+	/// but reports no time), and the server's own clock from the response's Date header, so ages never depend on
+	/// the PC's clock.
+	/// </summary>
+	public sealed record RadarNwsLatency(
+		IReadOnlyDictionary<string, DateTimeOffset?> LastReceivedUtc,
+		DateTimeOffset ServerUtc);
 
 	/// <summary>
 	/// One Free Text Message (FTM) - the written outage notice a WFO issues for its radar ("...WILL BE DOWN FOR

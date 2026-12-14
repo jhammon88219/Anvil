@@ -506,8 +506,11 @@ namespace Anvil.ViewModels
 		// token bumps) can't pollute this session's first-frame timing / ready count.
 		private bool _loopRenderBegun;
 
-		public RadarViewModel(IMapService mapService, IRadarSiteProvider radarSiteProvider, ILevel2RadarService radarService, ISettingsService settings, StormMotionService? stormMotion, IStormCellService? stormCells = null)
+		/// <param name="nwsStatus">The NWS radar-stations feed, polled for site status (required, not optional: a service
+		/// wired to nothing would leave every site on the slow archive rule without a word - bugs.md Patterns 1).</param>
+		public RadarViewModel(IMapService mapService, IRadarSiteProvider radarSiteProvider, ILevel2RadarService radarService, ISettingsService settings, IRadarNwsStatusService nwsStatus, StormMotionService? stormMotion, IStormCellService? stormCells = null)
 		{
+			_nwsStatus = nwsStatus;
 			_mapService = mapService;
 			_stormMotion = stormMotion;
 			_stormCells = stormCells;
@@ -2688,8 +2691,14 @@ namespace Anvil.ViewModels
 		/// RestoreTemporalSession: started from OnMapsReadyAsync, a launch that restores PastCast ran (and announced,
 		/// "Checking radar sites 1 / ...") a live pass for the moment before PastCast came back and cut it off (2026-10-04).
 		/// Started after, a restored PastCast's first pass simply doesn't run (PastCast checks only the sites you load).
+		/// Two loops: the archive pass (every 10 min) and the NWS live poll (every 2 min). The archive one starts first,
+		/// so its "Checking radar sites" announcement is decided before a live poll can colour any site.
 		/// </summary>
-		internal void StartSiteChecks() => _ = RunSiteStatusLoopAsync();
+		internal void StartSiteChecks()
+		{
+			_ = RunSiteStatusLoopAsync();
+			_ = RunLiveFeedLoopAsync();
+		}
 
 		private async Task RunSiteStatusLoopAsync()
 		{
@@ -2707,11 +2716,73 @@ namespace Anvil.ViewModels
 			}
 		}
 
+		private async Task RunLiveFeedLoopAsync()
+		{
+			try
+			{
+				while (!_shutdown.IsCancellationRequested)
+				{
+					await RefreshLiveFeedStatusAsync();
+					await Task.Delay(RadarSiteStatus.LivePollInterval, _shutdown.Token);
+				}
+			}
+			catch (OperationCanceledException)
+			{
+				// Window closed mid-request or mid-wait.
+			}
+		}
+
+		// One NWS live poll: note it (the grader's stall guard decides whether it counts), then re-grade every site.
+		// Skipped in PastCast, like the archive pass. A failed request is logged and noted, never thrown: the archive
+		// rule then grades alone until a poll is trusted again.
+		private async Task RefreshLiveFeedStatusAsync()
+		{
+			if (_isPastEventMode)
+			{
+				return;
+			}
+
+			RadarNwsLatency? snapshot = null;
+			string? failure = null;
+			try
+			{
+				snapshot = await _nwsStatus.GetLatencyAsync(_shutdown.Token);
+			}
+			// Important: Only OUR cancel rethrows (the S1 rule): HttpClient's timeout is a TaskCanceledException too.
+			catch (OperationCanceledException) when (_shutdown.IsCancellationRequested)
+			{
+				throw;
+			}
+			catch (Exception ex)
+			{
+				failure = ex.GetType().Name;
+			}
+
+			if (_isPastEventMode)
+			{
+				return; // PastCast began mid-request: the rows are its now
+			}
+			if (failure is not null)
+			{
+				_siteGrader.NoteLiveFailed(failure);
+			}
+			else
+			{
+				_siteGrader.NoteLive(snapshot);
+			}
+			Services.RadarDiagnostics.Log("vm", "site.live", ("trusted", _siteGrader.IsLiveTrusted), ("note", _siteGrader.LiveNote));
+			await ApplySiteGradesAsync("live");
+		}
+
 		// ===== SITE AVAILABILITY - the ONE writer of RadarSiteRow.Availability + the marker status push =====
 		// Everything that shows whether a site is up reads what this block writes: the on-map key's square, the
 		// Atlas's dot / status pill / "Online only" filter, the site picker's dot, the dev sweep's skip list.
-		// Evidence from three places lands here and is graded by ONE rule (RadarSiteStatus.IsFresh): the 10-min
-		// archive pass, a scan time the Atlas fetched, and a loaded loop's newest frame.
+		// Evidence from four places lands in ONE grader (RadarSiteStatusGrader, rules in RadarSiteStatus): the NWS live
+		// poll (2 min), the archive pass (10 min), a scan time the Atlas fetched, and a loaded loop's newest frame.
+		// Every write grades from all of it, so no source can overrule another by landing last.
+
+		private readonly IRadarNwsStatusService _nwsStatus;
+		private RadarSiteStatusGrader _siteGrader = new();
 		// Important: Don't write a row's availability anywhere else - two writers is how a list and the map disagree.
 
 		/// <summary>Raised after availability changes (a pass, a reset, or one site's evidence), so filtered
@@ -2759,8 +2830,10 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>Sites currently known up / down (for the "site check complete" summary).</summary>
-		/// <remarks>Out-of-era (retired) sites aren't counted - live, KLIX would be a permanent "offline".</remarks>
-		public int SitesOnline => RadarSiteRows.Count(r => IsInEra(r.Site) && r.Availability == SiteAvailability.Online);
+		/// <remarks>Out-of-era (retired) sites aren't counted - live, KLIX would be a permanent "offline". Delayed (orange)
+		/// sites count as online: they are up, only late.</remarks>
+		public int SitesOnline => RadarSiteRows.Count(r => IsInEra(r.Site)
+			&& r.Availability is SiteAvailability.Online or SiteAvailability.Delayed);
 		public int SitesOffline => RadarSiteRows.Count(r => IsInEra(r.Site) && r.Availability == SiteAvailability.Offline);
 
 		/// <summary>Raised when a live pass ENDS: <c>true</c> = completed (counts are final), <c>false</c> = it
@@ -2784,6 +2857,7 @@ namespace Anvil.ViewModels
 			IsSiteCheckAnnounced = RadarSiteRows.Any(r => r.Availability == SiteAvailability.Unknown);
 			IsSiteCheckRunning = true;
 			var completed = false;
+			_siteGrader.BeginArchivePass();
 			try
 			{
 				// Constructed HERE, on the UI thread, so every report is posted back to it.
@@ -2794,7 +2868,8 @@ namespace Anvil.ViewModels
 				// not a bug (this used to keep the live result on purpose; the user's call 2026-10-04 reversed that).
 				if (pass == _sitePassId)
 				{
-					await ApplySiteAvailabilityAsync(live, replayDay: false);
+					_siteGrader.EndArchivePass(RadarSiteRows.Select(r => r.Id), live);
+					await ApplySiteGradesAsync("archive");
 					completed = true;
 				}
 			}
@@ -2819,7 +2894,7 @@ namespace Anvil.ViewModels
 		}
 
 		// One site's result, mid-pass: its row and its ONE marker, so the map cascades. Rows and marker change
-		// together here exactly as they do in ApplySiteAvailabilityAsync - the one-writer rule still holds.
+		// together here exactly as they do in ApplySiteGradesAsync - the one-writer rule still holds.
 		private void OnSiteChecked(int pass, SiteCheckResult result)
 		{
 			if (pass != _sitePassId || !_isSiteCheckRunning)
@@ -2828,18 +2903,32 @@ namespace Anvil.ViewModels
 			}
 			SitesChecked++;
 
+			_siteGrader.NoteArchiveProbe(result);
 			var row = RadarSiteRows.FirstOrDefault(r => string.Equals(r.Id, result.SiteId, StringComparison.OrdinalIgnoreCase));
-			var next = result.IsLive ? SiteAvailability.Online : SiteAvailability.Offline;
-			if (row is null || (row.Availability == next && !row.IsReplayDay))
+			if (row is null)
+			{
+				return;
+			}
+			var next = _siteGrader.Grade(row.Id);
+			if (row.Availability == next && !row.IsReplayDay)
 			{
 				return;
 			}
 			row.SetAvailability(next, isReplayDay: false);
 			if (_isMapReady)
 			{
-				_ = _mapService.SetRadarSiteStatusAsync(row.Id, result.IsLive ? "online" : "offline");
+				_ = _mapService.SetRadarSiteStatusAsync(row.Id, MarkerState(next));
 			}
 		}
+
+		// The state word the map's marker mirror reads (MapMarkersMirror.SetOneStatus).
+		private static string MarkerState(SiteAvailability availability) => availability switch
+		{
+			SiteAvailability.Offline => "offline",
+			SiteAvailability.Delayed => "delayed",
+			SiteAvailability.Unknown => "unknown",
+			_ => "online",
+		};
 
 		// PastCast is about to own the rows: drop any live pass still in flight (its results and its end), and end its
 		// "running" state here since its own finally no longer will - the bar's "checking sites" goes with it.
@@ -2853,9 +2942,11 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// Leaving PastCast: grey every site ("Checking...") until the live pass lands.
+		// Leaving PastCast: grey every site ("Checking...") until the live pass lands. The grader starts over too: its
+		// evidence is as old as the PastCast visit, and the next live poll and archive pass replace it.
 		private async Task ResetThenRefreshLiveSiteStatusAsync()
 		{
+			_siteGrader = new RadarSiteStatusGrader();
 			foreach (var row in RadarSiteRows)
 			{
 				row.SetAvailability(SiteAvailability.Unknown, isReplayDay: false);
@@ -2865,30 +2956,53 @@ namespace Anvil.ViewModels
 			await RefreshLiveSiteStatusAsync();
 		}
 
-		// A whole pass: the given AVAILABLE ids are online, every other site offline. replayDay says which
-		// question was answered (live feed vs. had data on the PastCast day), and the rows label it.
-		private async Task ApplySiteAvailabilityAsync(IReadOnlyCollection<string> availableIds, bool replayDay)
+		// Every site re-graded from all the evidence (after an archive pass or a live poll). Live mode only.
+		private async Task ApplySiteGradesAsync(string source)
 		{
-			var available = new HashSet<string>(availableIds, StringComparer.OrdinalIgnoreCase);
+			if (_isPastEventMode)
+			{
+				return;
+			}
+			var changes = new List<string>();
 			// These awaits resume on the UI thread, so updating the observable rows is safe.
 			foreach (var row in RadarSiteRows)
 			{
-				row.SetAvailability(available.Contains(row.Id) ? SiteAvailability.Online : SiteAvailability.Offline, replayDay);
+				var next = _siteGrader.Grade(row.Id);
+				if (row.Availability != next)
+				{
+					changes.Add(DescribeChange(row.Id, row.Availability, next));
+				}
+				row.SetAvailability(next, isReplayDay: false);
 			}
 			await PushSiteStatusAsync();
 			SiteAvailabilityChanged?.Invoke(this, EventArgs.Empty);
+			OnPropertyChanged(nameof(SitesOnline));
+			OnPropertyChanged(nameof(SitesOffline));
 
 			// Important: Always NAME the ids (capped): the old "only when <= 20" gate left a 22-site outage unreadable.
+			// Each change carries both times, so the log shows which evidence moved a site (bugs.md U16).
 			var offline = RadarSiteRows.Where(r => r.IsOffline).Select(r => r.Id).ToList();
+			var delayed = RadarSiteRows.Where(r => r.Availability == SiteAvailability.Delayed).Select(r => r.Id).ToList();
 			Services.RadarDiagnostics.Log("vm", "site.status",
-				("scope", replayDay ? "replay-day" : "live"), ("offline", offline.Count),
-				("ids", string.Join(",", offline.Take(80))));
+				("scope", "live"), ("source", source), ("liveTrusted", _siteGrader.IsLiveTrusted),
+				("offline", offline.Count), ("ids", string.Join(",", offline.Take(80))),
+				("delayed", delayed.Count), ("delayedIds", string.Join(",", delayed.Take(80))),
+				("changes", string.Join(" ", changes.Take(80))));
+		}
+
+		// "KTBW Online>Delayed live=5.2m archive=13:42:16Z" for the log.
+		private string DescribeChange(string id, SiteAvailability from, SiteAvailability to)
+		{
+			var live = _siteGrader.LiveAge(id) is { } a ? $"{a.TotalMinutes:0.0}m" : "-";
+			var archive = _siteGrader.ArchiveNewest(id) is { } t ? t.ToString("HH:mm:ss'Z'") : "-";
+			return $"{id} {from}>{to} live={live} archive={archive}";
 		}
 
 		/// <summary>
-		/// One piece of evidence for one site: its newest scan time, graded by <see cref="RadarSiteStatus.IsFresh"/>
-		/// - the same rule as the pass. Live mode only (a replay-day status isn't about the live feed).
-		/// <paramref name="canMarkOffline"/> is false for evidence that can be transiently old (a loop mid-load).
+		/// One piece of evidence for one site: its newest scan time, noted as archive evidence and graded with everything
+		/// else the grader holds. Live mode only (a replay-day status isn't about the live feed).
+		/// <paramref name="canMarkOffline"/> is false for evidence that can be transiently old (a loop mid-load): a stale
+		/// time from it is ignored, and it never writes Offline.
 		/// </summary>
 		internal void ReportSiteScan(RadarSite site, DateTimeOffset newestScanUtc, bool canMarkOffline)
 		{
@@ -2902,12 +3016,17 @@ namespace Anvil.ViewModels
 				return;
 			}
 
-			var fresh = RadarSiteStatus.IsFresh(newestScanUtc, DateTimeOffset.UtcNow);
-			if (!fresh && !canMarkOffline)
+			var now = DateTimeOffset.UtcNow;
+			if (!RadarSiteStatus.IsFresh(newestScanUtc, now) && !canMarkOffline)
 			{
 				return;
 			}
-			var next = fresh ? SiteAvailability.Online : SiteAvailability.Offline;
+			_siteGrader.NoteArchiveScan(row.Id, newestScanUtc, now);
+			var next = _siteGrader.Grade(row.Id);
+			if (next == SiteAvailability.Offline && !canMarkOffline)
+			{
+				return;
+			}
 			if (row.Availability == next && !row.IsReplayDay)
 			{
 				return;
@@ -2920,7 +3039,7 @@ namespace Anvil.ViewModels
 			SiteAvailabilityChanged?.Invoke(this, EventArgs.Empty);
 		}
 
-		// The markers get the SAME state the rows hold - offline, not-yet-checked, and which question it answers.
+		// The markers get the SAME state the rows hold - offline, delayed, not-yet-checked, and which question it answers.
 		private Task PushSiteStatusAsync()
 		{
 			if (!_isMapReady)
@@ -2930,6 +3049,7 @@ namespace Anvil.ViewModels
 			var payload = new
 			{
 				offline = RadarSiteRows.Where(r => r.Availability == SiteAvailability.Offline).Select(r => r.Id).ToList(),
+				delayed = RadarSiteRows.Where(r => r.Availability == SiteAvailability.Delayed).Select(r => r.Id).ToList(),
 				unknown = RadarSiteRows.Where(r => r.Availability == SiteAvailability.Unknown).Select(r => r.Id).ToList(),
 				replayDay = RadarSiteRows.Any(r => r.IsReplayDay),
 			};

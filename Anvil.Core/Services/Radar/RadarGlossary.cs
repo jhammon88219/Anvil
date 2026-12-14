@@ -12,8 +12,8 @@ namespace Anvil.Services
 	/// Important: ONE PLACE FOR THE WORDS. Anything that explains a radar concept to the user reads from here rather
 	/// than hard-coding a sentence at the call site, so a correction lands everywhere at once (and so a second
 	/// surface - an explain mode, a first-run tour - costs no new prose).
-	/// Important: The freshness sentences are pinned to the REAL thresholds: <see cref="RadarSiteStatus.Staleness"/>
-	/// decides online/offline, and <see cref="RecentKnee"/> mirrors the bar's amber knee. Retune a threshold
+	/// Important: The freshness sentences are pinned to the REAL thresholds: <see cref="RadarSiteStatus"/>'s live limits and
+	/// <see cref="RadarSiteStatus.Staleness"/> decide online / delayed / offline, and <see cref="RecentKnee"/> mirrors the bar's amber knee. Retune a threshold
 	/// and these sentences must move with it, or the app will explain a rule it no longer follows.
 	/// Important: No jargon in Definition; the acronym belongs on the Technical line. Every sentence is written for
 	/// someone who has never heard of a VCP.
@@ -31,14 +31,15 @@ namespace Anvil.Services
 			"pattern, then a minute or two more to reach us.",
 			DataAgeNow(age),
 			$"Under {RecentKnee.TotalMinutes:0} minutes is current. At {RadarSiteStatus.Staleness.TotalMinutes:0} " +
-			"minutes a site is treated as offline until a fresh volume lands.");
+			"minutes a site is treated as offline until a fresh volume lands. A site can read offline sooner: its " +
+			"status also follows the NWS record of when the radar last sent data.");
 
 		private static string DataAgeNow(TimeSpan? age)
 		{
 			if (age is not { } span) return "No scan time for this site yet.";
 			var said = SpokenAge(span);
 			if (span <= RecentKnee) return $"{said} old — arriving normally.";
-			if (span <= RadarSiteStatus.Staleness) return $"{said} old — later than usual, but still counted as online.";
+			if (span <= RadarSiteStatus.Staleness) return $"{said} old — later than usual; the status dot says whether the radar is still sending.";
 			return $"{said} old — past the {RadarSiteStatus.Staleness.TotalMinutes:0} minute mark, so this site reads offline until a new volume lands.";
 		}
 
@@ -189,10 +190,14 @@ namespace Anvil.Services
 		public static RadarGlossaryCard Status(SiteAvailability availability, bool replayDay) => new(
 			"Site status",
 			"Availability from the last check",
-			"Whether this site's volumes are reaching the public archive the app reads. A radar can be " +
+			"Whether this site's data is arriving. The app watches two things: the National Weather Service's " +
+			"record of when the radar last sent data, and the public archive the app loads from. A radar can be " +
 			"running perfectly and still show offline if its data isn't being published.",
 			StatusNow(availability, replayDay),
-			$"A site counts as online while its newest volume is under {RadarSiteStatus.Staleness.TotalMinutes:0} minutes old.");
+			$"Online while the radar's last data is under {RadarSiteStatus.LiveDelayed.TotalMinutes:0} minutes old, delayed " +
+			$"up to {RadarSiteStatus.LiveOffline.TotalMinutes:0}, offline past that (on two checks in a row) or when the " +
+			$"archive's newest volume is over {RadarSiteStatus.Staleness.TotalMinutes:0} minutes old. The NWS record is " +
+			"checked every 2 minutes; if it stops updating, the archive alone decides.");
 
 		private static string StatusNow(SiteAvailability availability, bool replayDay) => availability switch
 		{
@@ -202,6 +207,7 @@ namespace Anvil.Services
 			SiteAvailability.Offline => replayDay
 				? "Nothing was archived from this site in the timeframe you loaded."
 				: "Nothing recent has arrived from this site — it may be down for maintenance.",
+			SiteAvailability.Delayed => "Data is arriving from this site, but later than usual. It may catch up, or it may be going down.",
 			_ => replayDay
 				? "Not checked for this timeframe. In PastCast a site is checked when you load it."
 				: "Not checked yet. The app checks every site shortly after it starts.",
