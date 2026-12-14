@@ -327,10 +327,12 @@ namespace Anvil.Diagnostics
 					continue;
 				}
 				var copy = MapTunerReflect.Clone(layer);
+				var seeThrough = IsSeeThroughWater(layer);
 				foreach (var (name, text) in props ?? new Dictionary<string, string>())
 				{
 					var p = MapTunerReflect.PropertiesOf(copy.GetType()).FirstOrDefault(x => x.Property.Name == name).Property;
-					if (p is not null && MapTunerReflect.TryParse(p, text, out var value)) MapTunerReflect.Write(copy, p, value);
+					if (p is null || (seeThrough && IsColor(p))) continue;
+					if (MapTunerReflect.TryParse(p, text, out var value)) MapTunerReflect.Write(copy, p, value);
 				}
 				if (flash && MapTunerReflect.MainColor(copy) is { } main) MapTunerReflect.Write(copy, main, Flash);
 				layers.Add(copy);
@@ -345,6 +347,19 @@ namespace Anvil.Diagnostics
 				return composed;
 			}
 		}
+
+		// BACKDROP WATER (the user's call, 2026-12-14: "The color selections should only apply to non-backdrop modes").
+		// While a backdrop is on, the theme draws the water see-through (MapBasemap.Theme, ProtomapsTheme waterOpacity):
+		// the water fills KNOCK OUT what is under them and the background (the ocean) is drawn below full alpha. A saved
+		// layer colour there is a solid colour from a no-backdrop session, and put on last it painted the ocean opaque
+		// over the backdrop. So on those layers a colour edit is skipped: it stays saved and comes back with Backdrop
+		// None. Other edits on them (widths, opacity) and every other layer's edits still apply. Palette edits are safe
+		// already: the theme scales the palette's water alpha by the tint itself.
+		private static bool IsSeeThroughWater(StyleLayer layer) =>
+			layer is FillStyleLayer { Knockout: true } || layer is BackgroundStyleLayer { Color.A: < 1f };
+
+		private static bool IsColor(System.Reflection.PropertyInfo p) =>
+			p.PropertyType == typeof(ColorRgba) || p.PropertyType == typeof(ColorRgba?);
 
 		/// <summary>Called on every camera change; keeps the faded rows and curves current while the zoom moves.</summary>
 		public void OnZoomChanged()
