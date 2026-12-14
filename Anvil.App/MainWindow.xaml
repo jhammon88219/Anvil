@@ -690,6 +690,24 @@
                              IsMinimized="{x:Bind ViewModel.IsForePaneMinimized, Mode=OneWay}"
                              ViewModel="{x:Bind ViewModel}"/>
 
+            <!-- ===== THE CHROME HAIRLINE FRAME (the user's call, 2026-12-14, canvas "Layer footers + chrome hairline
+                 frame", option A) =====
+                 Each temporal pane's OUTER drag-edge hairline turns a 3 px corner at the pane's top and bottom and runs
+                 along the chrome: under the top row of pane headers (the top bar's foot while they are hidden), and along
+                 the time strip's top, up and over the tools tab (MapToolsTabHairline), to the other pane's edge or the
+                 window's edge. Nothing is drawn over the panes themselves; the map gets a quiet frame.
+                 4 tall: the corner plus the 1 px stub that meets the pane's shortened outer hairline (TemporalPane.xaml).
+                 ITS MARGINS, SIDES AND CORNERS ARE CODE'S (MainWindow.PlaceChromeHairlines, from the pane widths and the
+                 strips): a side with no pane gets no stub and no corner. The bottom line hides with the time strip.
+                 Declared after the panes (the stubs sit on each pane's last column) and BEFORE the tools tab, whose face
+                 covers the bottom line's middle. Dim always: only the drag edge lights on hover. -->
+            <Border x:Name="ChromeHairlineTop" VerticalAlignment="Top" Height="4" IsHitTestVisible="False"
+                    BorderThickness="1,1,1,0" CornerRadius="3,3,0,0"
+                    BorderBrush="{ThemeResource TemporalPaneGripLineBrush}"/>
+            <Border x:Name="ChromeHairlineBottom" VerticalAlignment="Bottom" Height="4" IsHitTestVisible="False"
+                    BorderThickness="1,0,1,1" CornerRadius="0,0,3,3"
+                    BorderBrush="{ThemeResource TemporalPaneGripLineBrush}"/>
+
             <!-- ===== THE MAP-TOOLS TAB (the user's call, 2026-12-08, canvas "Map controls strip: back to horizontal",
                    option B2) =====
                    The tools in ONE row, between the temporal panes, standing on the TIME STRIP.
@@ -712,6 +730,11 @@
                   CornerRadius="8,8,0,0"
                   Background="{ThemeResource OverlayBarSurfaceRaisedBrush}"
                   Visibility="{x:Bind MapToolsTabVisibility(ViewModel.IsMapControlsStripVisible, ViewModel.Radar.AreControlsLocked), Mode=OneWay}">
+                <!-- The chrome frame's step over the tab (ChromeHairlineBottom, above): the tab's sides and rounded top,
+                     on its own edge pixels. Margin -8,0 undoes the tab's Padding. Hidden with the bottom line (code). -->
+                <Border x:Name="MapToolsTabHairline" Margin="-8,0" IsHitTestVisible="False"
+                        BorderThickness="1,1,1,0" CornerRadius="8,8,0,0"
+                        BorderBrush="{ThemeResource TemporalPaneGripLineBrush}"/>
                 <comp:MapControlsStrip x:Name="ToolsStrip"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center"

@@ -189,7 +189,11 @@
                  height. Halfway down the OUTER hairline steps 4 px out over the map for 44 px (to the grip's outer edge, so
                  the hit area is unchanged): the tab, filled with the
                  pane's own surface so it reads as the pane reaching out. Drawn for a LEFT pane; FlowDirection mirrors the
-                 whole drawing for ForeCast, whose edge is on its left. Dim at rest, accent when live (states above). -->
+                 whole drawing for ForeCast, whose edge is on its left. Dim at rest, accent when live (states above).
+                 THE CHROME FRAME (2026-12-14, canvas "Layer footers + chrome hairline frame", option A): the OUTER hairline
+                 stops 4 px short of the pane's top and bottom, where MainWindow's ChromeHairlineTop / ChromeHairlineBottom
+                 take it round a 3 px corner and along the chrome's edge. The 4 px gap is theirs: don't close it, or the
+                 two lines overlap and the corner shows brighter. The frame stays dim on hover; only this edge lights. -->
             <Grid x:Name="TemporalPaneResizeGripDrawing" FlowDirection="{x:Bind GripFlowDirection(IsFore)}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*"/>  <!-- outer hairline, top half -->
@@ -198,9 +202,9 @@
                 </Grid.RowDefinitions>
                 <Rectangle x:Name="TemporalPaneResizeGripInnerLine" Grid.RowSpan="3" Width="1" HorizontalAlignment="Left"
                            Fill="{ThemeResource TemporalPaneGripLineBrush}"/>
-                <Rectangle x:Name="TemporalPaneResizeGripOuterLineTop" Grid.Row="0" Width="1" Margin="3,0,0,0"
+                <Rectangle x:Name="TemporalPaneResizeGripOuterLineTop" Grid.Row="0" Width="1" Margin="3,4,0,0"
                            HorizontalAlignment="Left" Fill="{ThemeResource TemporalPaneGripLineBrush}"/>
-                <Rectangle x:Name="TemporalPaneResizeGripOuterLineBottom" Grid.Row="2" Width="1" Margin="3,0,0,0"
+                <Rectangle x:Name="TemporalPaneResizeGripOuterLineBottom" Grid.Row="2" Width="1" Margin="3,0,0,4"
                            HorizontalAlignment="Left" Fill="{ThemeResource TemporalPaneGripLineBrush}"/>
                 <!-- No inner side: the tab's open side faces the pane, so the outer hairline runs into it unbroken. -->
                 <Border x:Name="TemporalPaneResizeGripTab" Grid.Row="1" Width="5" Margin="3,0,0,0" HorizontalAlignment="Left"

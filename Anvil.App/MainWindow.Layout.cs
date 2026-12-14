@@ -99,6 +99,39 @@ namespace Anvil
 			TemporalPanePastCast.Margin = margin;
 			TemporalPaneNowCast.Margin = margin;
 			TemporalPaneForeCast.Margin = margin;
+			PlaceChromeHairlines(top, bottom);
+		}
+
+		// ===== THE CHROME HAIRLINE FRAME (the user's call, 2026-12-14; declared in MainWindow.xaml) =====
+		// The top line sits on the panes' top, the bottom line on their bottom. Each runs from the left pane's OUTER
+		// hairline (its last column: width - 1) to the ForeCast pane's (its first column: width - 1 in from the right), or
+		// to the window edge where no pane shows, which drops that side's stub and corner. The bottom line and the tools
+		// tab's outline hide while the time strip does: the panes then reach the window bottom and there is no chrome to
+		// line. Code because it reads the pane widths and the strips; called with the panes' own margins, so it moves in
+		// the same layout pass as a pane being dragged wider.
+		private const double ChromeHairlineCorner = 3;
+
+		private void PlaceChromeHairlines(double top, double bottom)
+		{
+			var left = ShownLeftPaneWidth;
+			var right = ShownRightPaneWidth;
+			var leftSide = left > 0 ? 1 : 0;
+			var rightSide = right > 0 ? 1 : 0;
+			var leftInset = Math.Max(0, left - 1);
+			var rightInset = Math.Max(0, right - 1);
+			var leftCorner = left > 0 ? ChromeHairlineCorner : 0;
+			var rightCorner = right > 0 ? ChromeHairlineCorner : 0;
+
+			ChromeHairlineTop.Margin = new Thickness(leftInset, top, rightInset, 0);
+			ChromeHairlineTop.BorderThickness = new Thickness(leftSide, 1, rightSide, 0);
+			ChromeHairlineTop.CornerRadius = new CornerRadius(leftCorner, rightCorner, 0, 0);
+
+			var stripShown = bottom > 0;
+			ChromeHairlineBottom.Visibility = stripShown ? Visibility.Visible : Visibility.Collapsed;
+			MapToolsTabHairline.Visibility = stripShown ? Visibility.Visible : Visibility.Collapsed;
+			ChromeHairlineBottom.Margin = new Thickness(leftInset, 0, rightInset, bottom);
+			ChromeHairlineBottom.BorderThickness = new Thickness(leftSide, 0, rightSide, 1);
+			ChromeHairlineBottom.CornerRadius = new CornerRadius(0, 0, rightCorner, leftCorner);
 		}
 
 		// The height of the TOP ROW of pane headers (Quad: panes 2 and 3; pane 0 is bottom left there), 0 before layout.
