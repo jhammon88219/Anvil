@@ -103,6 +103,9 @@ namespace Anvil.Controls.Composites
 			DispatcherQueue.TryEnqueue(MarkLoadedSite);
 		}
 
+		// The link can't open until each pane can hold its own tilt (engine work), so a click puts it back.
+		private void OnTiltLinkClick(object sender, RoutedEventArgs e) => RadarMenuTiltLinkButton.IsChecked = true;
+
 		// Unload = clicking the loaded site's own key (RadarSiteMenu's "Unload radar" does the same).
 		private void OnUnloadClick(object sender, RoutedEventArgs e)
 		{

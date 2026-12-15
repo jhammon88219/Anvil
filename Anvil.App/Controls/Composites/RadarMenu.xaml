@@ -12,7 +12,7 @@
      Important: a site pick ACTS through ItemClick, never the selection: picking the site already loaded must still fly back
      to it. The selection only shows LoadedSite and is set again after every pick (MarkLoadedSite).
      Important: only the SITE lines are off in PastCast (a pick would re-target the replay); product and tilt work there.
-     Important: the CHAIN LINK is closed and can't be clicked: every pane shares one tilt today, because the loop engine
+     Important: the CHAIN LINK always stays closed (OnTiltLinkClick puts it back): every pane shares one tilt today, because the loop engine
      holds one set of frames. Separate tilts are engine work (docs/multi-pane.md); the link goes live with them.
      Host contract: ViewModel (MapViewModel); handle Acted. -->
 <UserControl x:Class="Anvil.Controls.Composites.RadarMenu"
@@ -41,6 +41,16 @@
                     <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="SubtleFillColorTransparentBrush"/>
                     <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="SubtleFillColorTransparentBrush"/>
                     <StaticResource x:Key="ButtonBorderBrushDisabled" ResourceKey="SubtleFillColorTransparentBrush"/>
+                    <!-- The chain link: a plain key while it has nothing to switch, lifted on hover. -->
+                    <StaticResource x:Key="ToggleButtonBackgroundChecked" ResourceKey="ControlFillColorDefaultBrush"/>
+                    <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#2EFFFFFF"/>
+                    <StaticResource x:Key="ToggleButtonBackgroundCheckedPressed" ResourceKey="ControlFillColorTertiaryBrush"/>
+                    <StaticResource x:Key="ToggleButtonForegroundChecked" ResourceKey="TextFillColorSecondaryBrush"/>
+                    <StaticResource x:Key="ToggleButtonForegroundCheckedPointerOver" ResourceKey="TextFillColorPrimaryBrush"/>
+                    <StaticResource x:Key="ToggleButtonForegroundCheckedPressed" ResourceKey="TextFillColorSecondaryBrush"/>
+                    <StaticResource x:Key="ToggleButtonBorderBrushChecked" ResourceKey="ControlStrokeColorDefaultBrush"/>
+                    <StaticResource x:Key="ToggleButtonBorderBrushCheckedPointerOver" ResourceKey="ControlStrongStrokeColorDefaultBrush"/>
+                    <StaticResource x:Key="ToggleButtonBorderBrushCheckedPressed" ResourceKey="ControlStrokeColorDefaultBrush"/>
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Light">
                     <StaticResource x:Key="ButtonBackground" ResourceKey="SubtleFillColorTransparentBrush"/>
@@ -51,6 +61,15 @@
                     <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="SubtleFillColorTransparentBrush"/>
                     <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="SubtleFillColorTransparentBrush"/>
                     <StaticResource x:Key="ButtonBorderBrushDisabled" ResourceKey="SubtleFillColorTransparentBrush"/>
+                    <StaticResource x:Key="ToggleButtonBackgroundChecked" ResourceKey="ControlFillColorDefaultBrush"/>
+                    <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#FFFFFFFF"/>
+                    <StaticResource x:Key="ToggleButtonBackgroundCheckedPressed" ResourceKey="ControlFillColorTertiaryBrush"/>
+                    <StaticResource x:Key="ToggleButtonForegroundChecked" ResourceKey="TextFillColorSecondaryBrush"/>
+                    <StaticResource x:Key="ToggleButtonForegroundCheckedPointerOver" ResourceKey="TextFillColorPrimaryBrush"/>
+                    <StaticResource x:Key="ToggleButtonForegroundCheckedPressed" ResourceKey="TextFillColorSecondaryBrush"/>
+                    <StaticResource x:Key="ToggleButtonBorderBrushChecked" ResourceKey="ControlStrokeColorDefaultBrush"/>
+                    <StaticResource x:Key="ToggleButtonBorderBrushCheckedPointerOver" ResourceKey="ControlStrongStrokeColorDefaultBrush"/>
+                    <StaticResource x:Key="ToggleButtonBorderBrushCheckedPressed" ResourceKey="ControlStrokeColorDefaultBrush"/>
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
 
@@ -212,10 +231,9 @@
             </StackPanel>
 
             <!-- THE CHAIN LINK: a short line from each tilt to one upright, the link in its middle. The lines sit on the four
-                 rows' middles (36 tall, 2 apart: 18, 56, 94, 132); those of panes that aren't up are faint. The tooltip is on
-                 this wrapper because a disabled button shows none. -->
-            <Grid x:Name="RadarMenuTiltLink" Grid.Column="1" Height="150" Background="Transparent"
-                  ToolTipService.ToolTip="Every pane shares one tilt for now">
+                 rows' middles (36 tall, 2 apart: 18, 56, 94, 132); those of panes that aren't up are faint. The hint is
+                 the button's alone. -->
+            <Grid x:Name="RadarMenuTiltLink" Grid.Column="1" Height="150">
                 <Rectangle Style="{StaticResource RadarMenuTiltLinkLineStyle}" Width="22" Height="1.5" Margin="0,17.25,0,0"
                            Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 0), Mode=OneWay}"/>
                 <Rectangle Style="{StaticResource RadarMenuTiltLinkLineStyle}" Width="22" Height="1.5" Margin="0,55.25,0,0"
@@ -232,7 +250,9 @@
                 <!-- E71B Link. -->
                 <ToggleButton x:Name="RadarMenuTiltLinkButton" Width="28" Height="28" MinWidth="0" Margin="8,61,0,0" Padding="0"
                               HorizontalAlignment="Left" VerticalAlignment="Top"
-                              IsChecked="True" IsEnabled="False"
+                              IsChecked="True" Click="OnTiltLinkClick"
+                              Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 1), Mode=OneWay}"
+                              ToolTipService.ToolTip="Same tilt on every pane. Separate tilts aren't ready yet."
                               AutomationProperties.Name="Same tilt on every pane">
                     <FontIcon Glyph="&#xE71B;" FontSize="14"/>
                 </ToggleButton>
