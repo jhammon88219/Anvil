@@ -56,7 +56,7 @@ namespace Anvil.Controls.Composites
 
 		public double KeysOpacity(bool ready) => ready ? 1.0 : GreyedOpacity;
 
-		// The note only re-runs the bind: it changes whenever a pane goes up or down. One pane has nothing to tie.
+		// The note only re-runs the bind: it is raised whenever a pane goes up or down. One pane has nothing to tie.
 		public double LinkOpacity(string? panesNote, int pane) =>
 			ViewModel is { } vm && !vm.Radar.IsSinglePane && vm.PaneKeys.IsPaneLive(pane) ? 1.0 : GreyedOpacity;
 

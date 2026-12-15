@@ -21,7 +21,7 @@
     <Grid Background="Transparent">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="36"/>  <!-- where the pane sits -->
-            <ColumnDefinition Width="76"/>  <!-- its name -->
+            <ColumnDefinition Width="58"/>  <!-- its name -->
             <ColumnDefinition Width="*"/>   <!-- product -->
             <ColumnDefinition Width="86"/>  <!-- tilt -->
         </Grid.ColumnDefinitions>

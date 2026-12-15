@@ -133,11 +133,12 @@ namespace Anvil.Tests
 			Assert.Equal(3, keys.TargetPane);
 			Assert.Equal(string.Empty, keys.PanesNote);
 
-			radar.PaneLayout = PaneLayout.TwoAcross;
+			// The note's words don't change, but the menu's lines grey and un-grey on its event.
+			Assert.PropertyChanged(keys, nameof(keys.PanesNote), () => radar.PaneLayout = PaneLayout.TwoAcross);
 			Assert.Equal(0, keys.TargetPane);
 			Assert.True(keys.CanPickProduct(1));
 			Assert.False(keys.CanPickProduct(2));
-			Assert.Equal("Panes 3 and 4 need Quad Pane.", keys.PanesNote);
+			Assert.Equal(string.Empty, keys.PanesNote);
 		}
 
 		[Fact]

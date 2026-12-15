@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- RadarMenu - the BODY of the top bar's Radar menu (MainWindow.xaml, a windowed Flyout, as TemporalModeMenu is). The
      user's call, 2026-12-15 (canvas "Radar menu: Pane Mode on top, bare chain link"). Top to bottom:
-     - PANE MODE: one, two or four map panes (PaneModeComboBox); the only place it is picked. Its line has the pane lines'
-       columns: the mark, the name, then the picker over the product pickers.
-     - PANES: one line per map pane, its product and tilt (RadarMenuPaneRow), the panes that aren't up greyed, with a line
-       saying why. Beside them the CHAIN LINK that ties the tilts together.
-     - KEYS: what 1 to 7 and the arrows do (MainWindow.PaneKeys.cs), and on which pane.
+     - PANE MODE, labelled "Panes": one, two or four map panes (PaneModeComboBox); the only place it is picked. Its line has
+       the pane lines' columns: the mark, the name, then the picker over the product pickers.
+     - PANES: one line per map pane, its product and tilt (RadarMenuPaneRow), the panes that aren't up greyed. With ALL of
+       them greyed (no site, or the ForeCast model) a line says why. Beside them the CHAIN LINK that ties the tilts together.
+     - KEYS: what 1 to 7 and the arrows do (MainWindow.PaneKeys.cs), and on which pane; it starts under the product pickers.
      - SITES: the home site, then Favorites, a submenu with the starred sites. The site on the map has the accent mark.
      - The favorites-only tick, Unload, Open Atlas.
 
@@ -210,14 +210,14 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <StackPanel Width="488" Spacing="2">
+    <StackPanel Width="470" Spacing="2">
         <!-- - PANE MODE - The pane lines' columns (RadarMenuPaneRow), plus the chain link's at the end.
              The picker is off while the PastCast loading screen is up, like the bar's Radar title: a layout change mid-load
              is a real memory risk. -->
         <Grid x:Name="RadarMenuPaneMode" Height="36">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="36"/>  <!-- the mark -->
-                <ColumnDefinition Width="76"/>  <!-- the name -->
+                <ColumnDefinition Width="58"/>  <!-- the name -->
                 <ColumnDefinition Width="*"/>   <!-- the picker, over the product pickers -->
                 <ColumnDefinition Width="86"/>  <!-- empty, over the tilts -->
                 <ColumnDefinition Width="46"/>  <!-- empty, over the chain link -->
@@ -246,12 +246,12 @@
                            Visibility="{x:Bind PaneModeMarkShown(ViewModel.Radar.PaneLayout, 4), Mode=OneWay}"/>
             </Grid>
 
-            <TextBlock x:Name="RadarMenuPaneModeName" Grid.Column="1" Text="Pane Mode" VerticalAlignment="Center"/>
+            <TextBlock x:Name="RadarMenuPaneModeName" Grid.Column="1" Text="Panes" VerticalAlignment="Center"/>
 
             <!-- Its box ends 8 before the tilts, as the product pickers' boxes do. -->
             <prim:PaneModeComboBox x:Name="RadarMenuPaneModePicker" Grid.Column="2" Margin="0,0,8,0"
                                    VerticalAlignment="Center"
-                                   AutomationProperties.Name="Pane Mode"
+                                   AutomationProperties.Name="Panes"
                                    IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
                                    Layout="{x:Bind ViewModel.Radar.PaneLayout, Mode=TwoWay}"/>
         </Grid>
@@ -315,8 +315,9 @@
                    Text="{x:Bind ViewModel.PaneKeys.PanesNote, Mode=OneWay}"
                    Visibility="{x:Bind NoteVisibility(ViewModel.PaneKeys.PanesNote), Mode=OneWay}"/>
 
-        <!-- - KEYS - (E74A Up, E74B Down) -->
-        <StackPanel x:Name="RadarMenuKeys" Orientation="Horizontal" Spacing="6" Margin="12,4,12,6"
+        <!-- - KEYS - (E74A Up, E74B Down). 94 = the mark and name columns, so it starts at the product pickers' left edge.
+             Important: its longest words end 7 short of the menu's edge; more text needs a wider menu. -->
+        <StackPanel x:Name="RadarMenuKeys" Orientation="Horizontal" Spacing="6" Margin="94,4,4,6"
                     Opacity="{x:Bind KeysOpacity(ViewModel.PaneKeys.IsReady), Mode=OneWay}">
             <Border Style="{StaticResource RadarMenuKeyCapStyle}">
                 <TextBlock Text="1" Style="{StaticResource RadarMenuKeyTextStyle}"/>

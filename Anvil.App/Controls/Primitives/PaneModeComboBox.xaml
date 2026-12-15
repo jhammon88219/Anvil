@@ -142,7 +142,7 @@
                           SingleSelectionFollowsFocus="False"
                           IsItemClickEnabled="True"
                           ItemClick="OnModeClick"
-                          AutomationProperties.Name="Pane Mode">
+                          AutomationProperties.Name="Panes">
                     <ListView.ItemContainerStyle>
                         <Style TargetType="ListViewItem">
                             <Setter Property="MinHeight" Value="32"/>

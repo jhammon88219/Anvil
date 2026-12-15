@@ -64,16 +64,14 @@ namespace Anvil.ViewModels
 			set => _radar.SetTiltsLinked(value, _targetPane);
 		}
 
-		/// <summary>The menu's line under the panes: why some (or all) of them are greyed. Empty when none is.</summary>
+		/// <summary>The menu's line under the panes: why ALL of them are greyed. Empty otherwise; a pane that only isn't up
+		/// gets no words (the user's call, 2026-12-15).</summary>
+		/// <remarks>Important: raised on every layout change too, even when the words stay the same: the menu's lines
+		/// refresh their greying on it.</remarks>
 		public string PanesNote =>
 			!_radar.HasRadarLoop ? "Pick a radar site first."
 			: IsModelIn(0) ? "The ForeCast model is on the map, so radar products are off."
-			: _radar.PaneLayout switch
-			{
-				PaneLayout.Single => "Panes 2 to 4 need Double or Quad Pane.",
-				PaneLayout.TwoAcross => "Panes 3 and 4 need Quad Pane.",
-				_ => string.Empty,
-			};
+			: string.Empty;
 
 		/// <summary>The pane is up and draws radar (not the ForeCast model).</summary>
 		public bool IsPaneLive(int pane) =>
