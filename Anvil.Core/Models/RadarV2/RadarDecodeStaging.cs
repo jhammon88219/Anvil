@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -76,6 +77,14 @@ namespace Anvil.Models
 				priority -= 2 * frameCount;
 			return priority;
 		}
+
+		/// <summary>
+		/// The decodes that may run at once for a higher tilt's frames BEHIND the one on screen. Until that one's file is
+		/// here, one decoder is kept for it: the other frames' files can land a moment before it, and each decode takes up to
+		/// a second (measured 2026-12-15: the picture waited 0.2 to 0.6 s on 4 of 6 tilt picks).
+		/// </summary>
+		public static int BehindShown(int decoders, bool isShownAwaited) =>
+			isShownAwaited ? Math.Max(1, decoders - 1) : decoders;
 
 		/// <summary>
 		/// The trio has settled (radar.js trioSettled): the velocity prefetch is armed, no storm motion is still being worked

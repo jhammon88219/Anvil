@@ -115,6 +115,9 @@ namespace Anvil.Map.MapOverlays
 		private List<string> TiltProducts(float tilt) => _radar!.PaneProducts.Take(_viewModel.Radar.PaneLayout.PaneCount())
 			.Where((_, pane) => _radar.PaneTilts[pane] == tilt).ToList();
 
+		// From this rank on, a decode may not take the decoder kept for a shown frame still on its way.
+		private const int FirstRankBehindShown = 3;
+
 		// The order while a higher tilt is up: 0 the base tilt's shown frame, 1 the tilts' shown frame, 2 the rest of the loop
 		// (and any product a base pane shows), 3 the tilts' other frames, 4 what the loop builds ahead.
 		private int BaseRank(int index, string url, bool isFilled, List<RadarProduct> lacks)
@@ -122,6 +125,10 @@ namespace Anvil.Map.MapOverlays
 			if (index == _radar!.ShownIndex && !_frames.ContainsKey(url)) return 0;
 			return !isFilled || lacks.Any(p => VisibleProducts().Contains(p.Id)) ? 2 : 4;
 		}
+
+		// A higher tilt on screen whose file for the shown frame is not here yet: its picture is being waited for.
+		private bool IsShownTiltAwaited(List<(float Tilt, List<RadarProduct> Wanted, HashSet<string> Inspected)> tilts) =>
+			_radar is { } radar && tilts.Any(tilt => radar.UrlAt(tilt.Tilt, radar.ShownIndex) is null);
 
 		// The tilt's next frame to decode when it comes before `best`, in play order from the shown one.
 		private ((int, int) Best, string Url, List<RadarProduct> Missing)? NextTiltDecode(
@@ -132,7 +139,7 @@ namespace Anvil.Map.MapOverlays
 			for (var i = 0; i < urls.Count; i++)
 			{
 				var place = i >= radar.ShownIndex ? i - radar.ShownIndex : i - radar.ShownIndex + urls.Count;
-				var rank = (place == 0 ? 1 : 3, place);
+				var rank = (place == 0 ? 1 : FirstRankBehindShown, place);
 				if (rank.CompareTo(best) >= 0 || urls[i] is not { Length: > 0 } url) continue;
 				if (MissingProducts(url, tilt.Wanted, tilt.Inspected) is not { Count: > 0 } lacks) continue;
 				best = rank;

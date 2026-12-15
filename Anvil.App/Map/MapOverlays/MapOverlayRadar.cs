@@ -392,6 +392,7 @@ namespace Anvil.Map.MapOverlays
 			var fill = RadarBuildProgress.Compute(built, stale, VisibleProducts(), radar.StormMotion is not null).FillBuilt;
 			var inspected = InspectedProducts(VisibleProducts());
 			var tilts = VisibleTilts();
+			var behindShown = RadarDecodeStaging.BehindShown(Decoders, IsShownTiltAwaited(tilts));
 			while (_decoding.Count < Decoders)
 			{
 				string? next = null;
@@ -411,6 +412,8 @@ namespace Anvil.Map.MapOverlays
 						(best, next, missing) = found;
 				}
 				if (next is null) return;
+				// The loop's own frames (a lower rank) keep every decoder, so a load is never slowed by this.
+				if (best.Rank >= FirstRankBehindShown && _decoding.Count >= behindShown) return;
 				_decoding.Add(next);
 				_ = DecodeFrameAsync(next, missing, site.Latitude, site.Longitude);
 				QueueProgress(); // the loading screen's build cells show what is decoding (radar.js pumpQueue)

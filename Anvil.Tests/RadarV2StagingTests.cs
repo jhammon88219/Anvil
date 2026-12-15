@@ -72,6 +72,13 @@ namespace Anvil.Tests
 			Assert.False(RadarDecodeStaging.TrioSettled(true, false, [], []));
 		}
 
+		[Theory]
+		[InlineData(3, false, 3)]
+		[InlineData(3, true, 2)]
+		[InlineData(1, true, 1)] // a small machine still decodes the rest
+		public void BehindShown_KeepsADecoderForThePictureOnScreen(int decoders, bool isAwaited, int expected) =>
+			Assert.Equal(expected, RadarDecodeStaging.BehindShown(decoders, isAwaited));
+
 		[Fact]
 		public void Mirror_RecordsThePrefetch_TheLoopSize_AndAMotionReport_PerLoop()
 		{
