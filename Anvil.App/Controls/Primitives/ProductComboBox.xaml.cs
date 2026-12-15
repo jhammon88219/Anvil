@@ -30,6 +30,9 @@ namespace Anvil.Controls.Primitives
 			InitializeComponent();
 			// WinUI has no public Cursor property - ProtectedCursor is set from inside the control itself.
 			ProtectedCursor = InputSystemCursor.Create(InputSystemCursorShape.Hand);
+			// Important: a closed menu's controls get no IsEnabledChanged, so in the Radar menu the look is brought up to date
+			// each time the menu opens (bugs.md S44).
+			Loaded += (_, _) => UpdateVisualState();
 		}
 
 		/// <summary>The selectable products. Bound to the VM's product list.</summary>
