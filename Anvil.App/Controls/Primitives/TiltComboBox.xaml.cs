@@ -94,6 +94,21 @@ namespace Anvil.Controls.Primitives
 			SelectedItem = items is not null && i >= 0 && i < items.Count ? items[i] : null;
 		}
 
+		/// <summary>Draws the closed picker as a box at rest, for the Radar menu's lines. Off in the pane headers, where
+		/// the picker blends into the bar.</summary>
+		public bool IsBoxed
+		{
+			get => (bool)GetValue(IsBoxedProperty);
+			set => SetValue(IsBoxedProperty, value);
+		}
+
+		public static readonly DependencyProperty IsBoxedProperty =
+			DependencyProperty.Register(nameof(IsBoxed), typeof(bool), typeof(TiltComboBox), new PropertyMetadata(false));
+
+		// Boxed, the hover fill covers exactly the box at rest; else it is the header's 32.
+		public double BoxHeight(bool boxed) => boxed ? 28 : 32;
+		public VerticalAlignment BoxAlignment(bool boxed) => boxed ? VerticalAlignment.Center : VerticalAlignment.Stretch;
+
 		// -- Dropdown -----------------------------------------------------------------------------
 		private void OnTapped(object sender, TappedRoutedEventArgs e) => OpenDropDown();
 

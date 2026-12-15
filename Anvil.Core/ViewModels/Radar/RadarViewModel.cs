@@ -2275,13 +2275,13 @@ namespace Anvil.ViewModels
 		/// Adding a product = one entry here + the JS side (a build fn + ramp + registry entry).</summary>
 		public IReadOnlyList<RadarProductOption> RadarProductOptions { get; } = new[]
 		{
-			new RadarProductOption("reflectivity", "Reflectivity", "Ref"),
-			new RadarProductOption("velocity", "Velocity", "Vel"),
-			new RadarProductOption("srv", "Storm-Rel Velocity", "SRV"),
-			new RadarProductOption("cc", "Correlation Coefficient", "CC"),
-			new RadarProductOption("kdp", "Specific Differential Phase", "KDP"),
-			new RadarProductOption("zdr", "Differential Reflectivity", "ZDR"),
-			new RadarProductOption("sw", "Spectrum Width", "SW"),
+			new RadarProductOption("reflectivity", "Reflectivity", "Ref", "1"),
+			new RadarProductOption("velocity", "Velocity", "Vel", "2"),
+			new RadarProductOption("srv", "Storm-Rel Velocity", "SRV", "3"),
+			new RadarProductOption("cc", "Correlation Coefficient", "CC", "4"),
+			new RadarProductOption("kdp", "Specific Differential Phase", "KDP", "5"),
+			new RadarProductOption("zdr", "Differential Reflectivity", "ZDR", "6"),
+			new RadarProductOption("sw", "Spectrum Width", "SW", "7"),
 		};
 
 		/// <summary>

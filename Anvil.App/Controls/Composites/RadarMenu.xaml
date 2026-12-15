@@ -1,96 +1,284 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- RadarMenu - the top menu bar's LAST item, "Radar" (2026-11-20, canvas "Radar menu (last)"): the radar SITE PICKER
-     (home + favorites). It was the floating console's site tab (RadarConsoleSiteTab); the console became the docked time
-     strip and the site moved here.
+<!-- RadarMenu - the BODY of the top bar's Radar menu (MainWindow.xaml, a windowed Flyout, as TemporalModeMenu is). The
+     user's call, 2026-12-15 (canvas "Radar menu with Prod/Tilt"). Top to bottom:
+     - SITES: the home site, then Favorites, a submenu with the starred sites. The site on the map has the blue mark.
+     - PANES: one line per map pane, its product and tilt (RadarMenuPaneRow), the panes that aren't up greyed, with a line
+       saying why. Beside them the CHAIN LINK that ties the tilts together.
+     - KEYS: what 1 to 7 and the arrows do (MainWindow.PaneKeys.cs), and on which pane.
+     - The favorites-only tick, Unload, Open Atlas.
 
-     A SectionedComboBox drawn as a MENU TITLE (IsMenuTitle), the Isolation item's pattern: flat words, lit on hover/open.
-     The list: PINNED row = the site on the map now (SelectedSites); then home first and the favorites (PinnedSites), so
-     the list never reshuffles on a switch, each with its availability dot; then "Show only these on the map", "Unload
-     <site>" (only while a site is loaded) and "Open Atlas".
-
-     Important: a pick ACTS through ItemPicked, NOT SelectedItem: picking the site already loaded must still fly back to
-     it, and that changes no property. SelectedItem is ONE-WAY from LoadedSite and re-asserted after the pick.
-     Important: DISABLED in PastCast (a pick would re-target the replay); the tooltip sits on a WRAPPER so it still
-     explains itself.
-     Important: a SectionedComboBox (commits only on ItemClick), never a ComboBox; a ComboBox cycles on the wheel.
-     Important: windowed dropdown like every top-bar flyout (SectionedComboBox's own rule), so owned panel windows can't
-     cover it. Glyphs E80F / E735 are NOT verified. Host contract: ViewModel (MapViewModel). -->
+     It STAYS OPEN after a site, product or tilt pick, so several panes can be set in one visit; Unload and Open Atlas raise
+     Acted and the host closes it.
+     Important: a site pick ACTS through ItemClick, never the selection: picking the site already loaded must still fly back
+     to it. The selection only shows LoadedSite and is set again after every pick (MarkLoadedSite).
+     Important: only the SITE lines are off in PastCast (a pick would re-target the replay); product and tilt work there.
+     Important: the CHAIN LINK is closed and can't be clicked: every pane shares one tilt today, because the loop engine
+     holds one set of frames. Separate tilts are engine work (docs/multi-pane.md); the link goes live with them.
+     Host contract: ViewModel (MapViewModel); handle Acted. -->
 <UserControl x:Class="Anvil.Controls.Composites.RadarMenu"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:prim="using:Anvil.Controls.Primitives"
              xmlns:vm="using:Anvil.ViewModels"
              xmlns:conv="using:Anvil.Converters"
              xmlns:comp="using:Anvil.Controls.Composites"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d">
+             mc:Ignorable="d"
+             Loaded="OnLoaded"
+             Unloaded="OnUnloaded">
 
     <UserControl.Resources>
-        <conv:SiteAvailabilityToBrushConverter x:Key="AvailabilityToBrush"/>
+        <!-- LIGHTWEIGHT STYLING: the Buttons wear a menu row's faces (transparent at rest, the subtle fills on hover and
+             press, no border), as in TemporalModeMenu. -->
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Default">
+                    <StaticResource x:Key="ButtonBackground" ResourceKey="SubtleFillColorTransparentBrush"/>
+                    <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush"/>
+                    <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush"/>
+                    <StaticResource x:Key="ButtonBackgroundDisabled" ResourceKey="SubtleFillColorTransparentBrush"/>
+                    <StaticResource x:Key="ButtonBorderBrush" ResourceKey="SubtleFillColorTransparentBrush"/>
+                    <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="SubtleFillColorTransparentBrush"/>
+                    <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="SubtleFillColorTransparentBrush"/>
+                    <StaticResource x:Key="ButtonBorderBrushDisabled" ResourceKey="SubtleFillColorTransparentBrush"/>
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Light">
+                    <StaticResource x:Key="ButtonBackground" ResourceKey="SubtleFillColorTransparentBrush"/>
+                    <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush"/>
+                    <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush"/>
+                    <StaticResource x:Key="ButtonBackgroundDisabled" ResourceKey="SubtleFillColorTransparentBrush"/>
+                    <StaticResource x:Key="ButtonBorderBrush" ResourceKey="SubtleFillColorTransparentBrush"/>
+                    <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="SubtleFillColorTransparentBrush"/>
+                    <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="SubtleFillColorTransparentBrush"/>
+                    <StaticResource x:Key="ButtonBorderBrushDisabled" ResourceKey="SubtleFillColorTransparentBrush"/>
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
 
-        <!-- One site ROW (both sections): pin mark, id, name, availability dot. -->
-        <DataTemplate x:Key="SiteRowTemplate" x:DataType="vm:RadarSiteRow">
-            <Grid ColumnSpacing="10">
+            <conv:SiteAvailabilityToBrushConverter x:Key="AvailabilityToBrush"/>
+
+            <!-- A menu row that is a Button: Favorites, Unload, Open Atlas. -->
+            <Style x:Key="RadarMenuRowButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+                <Setter Property="Height" Value="32"/>
+                <Setter Property="HorizontalAlignment" Value="Stretch"/>
+                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                <Setter Property="Padding" Value="12,0"/>
+                <Setter Property="CornerRadius" Value="4"/>
+                <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="FontSize" Value="{StaticResource BodyFontSize}"/>
+            </Style>
+
+            <!-- A line of small grey words under a group. -->
+            <Style x:Key="RadarMenuNoteStyle" TargetType="TextBlock">
+                <Setter Property="Margin" Value="36,2,12,4"/>
+                <Setter Property="TextWrapping" Value="Wrap"/>
+                <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}"/>
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorTertiaryBrush}"/>
+            </Style>
+
+            <Style x:Key="RadarMenuRuleStyle" TargetType="Rectangle">
+                <Setter Property="Height" Value="1"/>
+                <Setter Property="Margin" Value="-4,2,-4,2"/>
+                <Setter Property="Fill" Value="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
+            </Style>
+
+            <!-- A key cap in the keys line, and its words. -->
+            <Style x:Key="RadarMenuKeyCapStyle" TargetType="Border">
+                <Setter Property="MinWidth" Value="20"/>
+                <Setter Property="Height" Value="20"/>
+                <Setter Property="CornerRadius" Value="3"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}"/>
+                <Setter Property="Background" Value="{ThemeResource ControlFillColorDefaultBrush}"/>
+            </Style>
+            <Style x:Key="RadarMenuKeyTextStyle" TargetType="TextBlock">
+                <Setter Property="HorizontalAlignment" Value="Center"/>
+                <Setter Property="VerticalAlignment" Value="Center"/>
+                <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}"/>
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
+            </Style>
+
+            <!-- A line of the chain link. -->
+            <Style x:Key="RadarMenuTiltLinkLineStyle" TargetType="Rectangle">
+                <Setter Property="HorizontalAlignment" Value="Left"/>
+                <Setter Property="VerticalAlignment" Value="Top"/>
+                <Setter Property="Fill" Value="{ThemeResource TextFillColorTertiaryBrush}"/>
+            </Style>
+
+            <!-- The site lists' rows: a menu row's height; the selected one (the loaded site) gets the stock blue mark. -->
+            <Style x:Key="RadarMenuSiteItemStyle" TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                <Setter Property="MinHeight" Value="32"/>
+                <Setter Property="Height" Value="32"/>
+                <Setter Property="Margin" Value="-4,0"/>
+                <Setter Property="Padding" Value="12,0"/>
+                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            </Style>
+
+            <!-- One site: its mark (home or star), id, name, availability dot. -->
+            <DataTemplate x:Key="RadarMenuSiteTemplate" x:DataType="vm:RadarSiteRow">
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <FontIcon FontSize="14" VerticalAlignment="Center"
+                              Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                              Glyph="{x:Bind comp:RadarMenu.SiteGlyph(IsHome), Mode=OneWay}"/>
+                    <TextBlock Grid.Column="1" Text="{x:Bind Id}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="2" Text="{x:Bind Name}" FontSize="{StaticResource CaptionFontSize}" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis"
+                               Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                    <Ellipse Grid.Column="3" Width="8" Height="8" VerticalAlignment="Center"
+                             Fill="{x:Bind Availability, Converter={StaticResource AvailabilityToBrush}, Mode=OneWay}"/>
+                </Grid>
+            </DataTemplate>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <StackPanel Width="476" Spacing="2">
+        <!-- - SITES - -->
+        <ListView x:Name="RadarMenuHomeList"
+                  SelectionMode="Single" SingleSelectionFollowsFocus="False" IsItemClickEnabled="True"
+                  ItemClick="OnSiteClick"
+                  AutomationProperties.Name="Home site"
+                  IsEnabled="{x:Bind ViewModel.SiteFavorites.CanPickSites, Mode=OneWay}"
+                  Visibility="{x:Bind ViewModel.SiteFavorites.HasHomeListed, Mode=OneWay}"
+                  ItemsSource="{x:Bind ViewModel.SiteFavorites.HomeSites, Mode=OneWay}"
+                  ItemTemplate="{StaticResource RadarMenuSiteTemplate}"
+                  ItemContainerStyle="{StaticResource RadarMenuSiteItemStyle}"/>
+        <!-- No home yet: the same line, greyed. -->
+        <Grid x:Name="RadarMenuNoHome" Height="32" Padding="12,0" ColumnSpacing="8"
+              Visibility="{x:Bind ShownWhenNot(ViewModel.SiteFavorites.HasHomeListed), Mode=OneWay}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="16"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <FontIcon Glyph="&#xE80F;" FontSize="14" Foreground="{ThemeResource TextFillColorDisabledBrush}"/>
+            <TextBlock Grid.Column="1" Text="No home site set" VerticalAlignment="Center"
+                       Foreground="{ThemeResource TextFillColorDisabledBrush}"/>
+        </Grid>
+
+        <Button x:Name="RadarMenuFavoritesButton" Style="{StaticResource RadarMenuRowButtonStyle}"
+                IsEnabled="{x:Bind ViewModel.SiteFavorites.CanOpenFavorites, Mode=OneWay}">
+            <Button.Flyout>
+                <!-- Important: windowed, like the menu it opens from, or an owned panel window paints over it. -->
+                <Flyout x:Name="RadarMenuFavoritesFlyout" Placement="RightEdgeAlignedTop" ShouldConstrainToRootBounds="False"
+                        Opening="OnFavoritesOpening">
+                    <Flyout.FlyoutPresenterStyle>
+                        <Style TargetType="FlyoutPresenter">
+                            <Setter Property="Padding" Value="4"/>
+                            <Setter Property="MinWidth" Value="0"/>
+                            <Setter Property="CornerRadius" Value="8"/>
+                        </Style>
+                    </Flyout.FlyoutPresenterStyle>
+                    <ListView x:Name="RadarMenuFavoritesList" Width="242" MaxHeight="420"
+                              SelectionMode="Single" SingleSelectionFollowsFocus="False" IsItemClickEnabled="True"
+                              ItemClick="OnSiteClick"
+                              AutomationProperties.Name="Favorite sites"
+                              ItemsSource="{x:Bind ViewModel.SiteFavorites.FavoriteSites, Mode=OneWay}"
+                              ItemTemplate="{StaticResource RadarMenuSiteTemplate}"
+                              ItemContainerStyle="{StaticResource RadarMenuSiteItemStyle}"/>
+                </Flyout>
+            </Button.Flyout>
+            <Grid ColumnSpacing="8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="16"/>
-                    <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center"
-                          Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                          Glyph="{x:Bind comp:RadarMenu.PinGlyph(IsHome, IsFavorite), Mode=OneWay}"/>
-                <TextBlock Grid.Column="1" Text="{x:Bind Id}" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                <TextBlock Grid.Column="2" Text="{x:Bind Name}" FontSize="{StaticResource CaptionFontSize}" VerticalAlignment="Center"
-                           TextTrimming="CharacterEllipsis"
-                           Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
-                <Ellipse Grid.Column="3" Width="8" Height="8" VerticalAlignment="Center"
-                         Fill="{x:Bind Availability, Converter={StaticResource AvailabilityToBrush}, Mode=OneWay}"/>
+                <FontIcon Glyph="&#xE735;" FontSize="14"/>
+                <TextBlock Grid.Column="1" Text="Favorites" VerticalAlignment="Center"/>
+                <FontIcon Grid.Column="2" Glyph="&#xE76C;" FontSize="12"/>
             </Grid>
-        </DataTemplate>
-    </UserControl.Resources>
+        </Button>
+        <TextBlock x:Name="RadarMenuSitesNote" Style="{StaticResource RadarMenuNoteStyle}"
+                   Text="{x:Bind ViewModel.SiteFavorites.SitesNote, Mode=OneWay}"
+                   Visibility="{x:Bind NoteVisibility(ViewModel.SiteFavorites.SitesNote), Mode=OneWay}"/>
 
-    <!-- The wrapper carries the tooltip (a disabled control shows none); Transparent so it hit-tests. -->
-    <Grid Background="Transparent"
-          ToolTipService.ToolTip="{x:Bind ViewModel.SiteFavorites.PickerToolTip, Mode=OneWay}">
-        <prim:SectionedComboBox x:Name="RadarMenuSitePicker"
-                                IsMenuTitle="True"
-                                PlaceholderText="Radar"
-                                DropDownPlacement="BottomEdgeAlignedLeft"
-                                DropDownWidth="300"
-                                VerticalAlignment="Stretch"
-                                PinnedItemsSource="{x:Bind ViewModel.SiteFavorites.SelectedSites, Mode=OneWay}"
-                                ItemsSource="{x:Bind ViewModel.SiteFavorites.PinnedSites, Mode=OneWay}"
-                                SelectedItem="{x:Bind ViewModel.SiteFavorites.LoadedSite, Mode=OneWay}"
-                                ItemTemplate="{StaticResource SiteRowTemplate}"
-                                IsEnabled="{x:Bind ViewModel.SiteFavorites.CanPickSites, Mode=OneWay}"
-                                ItemPicked="OnSitePicked">
-            <prim:SectionedComboBox.FooterContent>
-                <StackPanel Spacing="4">
-                    <TextBlock Margin="11,2,11,2"
-                               Text="Set a home site or star favorites in the Atlas to list them here."
-                               TextWrapping="Wrap" FontSize="{StaticResource CaptionFontSize}"
-                               Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                               Visibility="{x:Bind ViewModel.SiteFavorites.IsEmpty, Mode=OneWay}"/>
-                    <!-- FAVORITES ONLY - the SAME property as Settings -> Radar -> Radar site keys (two switches, one value). -->
-                    <CheckBox Margin="11,0,11,0"
-                              Content="Show only these on the map"
-                              IsChecked="{x:Bind ViewModel.SiteFavorites.ShowOnlyFavoritesOnMap, Mode=TwoWay}"
-                              ToolTipService.ToolTip="Hide every other radar site on the map. The loaded site always shows."/>
-                    <Button x:Name="RadarMenuUnloadButton"
-                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                            Background="Transparent" BorderThickness="0" Padding="11,6"
-                            Content="{x:Bind UnloadText(ViewModel.SiteFavorites.LoadedSite), Mode=OneWay}"
-                            Visibility="{x:Bind UnloadVisibility(ViewModel.SiteFavorites.LoadedSite), Mode=OneWay}"
-                            Click="OnUnloadClick"/>
-                    <Button x:Name="RadarMenuOpenAtlasButton"
-                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                            Background="Transparent" BorderThickness="0" Padding="11,6"
-                            Content="Open Atlas"
-                            Click="OnOpenAtlasClick"/>
-                </StackPanel>
-            </prim:SectionedComboBox.FooterContent>
-        </prim:SectionedComboBox>
-    </Grid>
+        <Rectangle Style="{StaticResource RadarMenuRuleStyle}"/>
+
+        <!-- - PANES - -->
+        <Grid x:Name="RadarMenuPanes">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="46"/> <!-- the chain link -->
+            </Grid.ColumnDefinitions>
+            <StackPanel Spacing="2">
+                <comp:RadarMenuPaneRow x:Name="RadarMenuPaneRow0" Pane="{x:Bind ViewModel.Radar.Pane0, Mode=OneWay}" ViewModel="{x:Bind ViewModel, Mode=OneWay}"/>
+                <comp:RadarMenuPaneRow x:Name="RadarMenuPaneRow1" Pane="{x:Bind ViewModel.Radar.Pane1, Mode=OneWay}" ViewModel="{x:Bind ViewModel, Mode=OneWay}"/>
+                <comp:RadarMenuPaneRow x:Name="RadarMenuPaneRow2" Pane="{x:Bind ViewModel.Radar.Pane2, Mode=OneWay}" ViewModel="{x:Bind ViewModel, Mode=OneWay}"/>
+                <comp:RadarMenuPaneRow x:Name="RadarMenuPaneRow3" Pane="{x:Bind ViewModel.Radar.Pane3, Mode=OneWay}" ViewModel="{x:Bind ViewModel, Mode=OneWay}"/>
+            </StackPanel>
+
+            <!-- THE CHAIN LINK: a short line from each tilt to one upright, the link in its middle. The lines sit on the four
+                 rows' middles (36 tall, 2 apart: 18, 56, 94, 132); those of panes that aren't up are faint. The tooltip is on
+                 this wrapper because a disabled button shows none. -->
+            <Grid x:Name="RadarMenuTiltLink" Grid.Column="1" Height="150" Background="Transparent"
+                  ToolTipService.ToolTip="Every pane shares one tilt for now">
+                <Rectangle Style="{StaticResource RadarMenuTiltLinkLineStyle}" Width="22" Height="1.5" Margin="0,17.25,0,0"
+                           Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 0), Mode=OneWay}"/>
+                <Rectangle Style="{StaticResource RadarMenuTiltLinkLineStyle}" Width="22" Height="1.5" Margin="0,55.25,0,0"
+                           Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 1), Mode=OneWay}"/>
+                <Rectangle Style="{StaticResource RadarMenuTiltLinkLineStyle}" Width="22" Height="1.5" Margin="0,93.25,0,0"
+                           Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 2), Mode=OneWay}"/>
+                <Rectangle Style="{StaticResource RadarMenuTiltLinkLineStyle}" Width="22" Height="1.5" Margin="0,131.25,0,0"
+                           Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 3), Mode=OneWay}"/>
+                <!-- The upright above and below the button, each part as strong as the lower pane it reaches. -->
+                <Rectangle Style="{StaticResource RadarMenuTiltLinkLineStyle}" Width="1.5" Height="43" Margin="21.25,18,0,0"
+                           Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 1), Mode=OneWay}"/>
+                <Rectangle Style="{StaticResource RadarMenuTiltLinkLineStyle}" Width="1.5" Height="43" Margin="21.25,89,0,0"
+                           Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 3), Mode=OneWay}"/>
+                <!-- E71B Link. -->
+                <ToggleButton x:Name="RadarMenuTiltLinkButton" Width="28" Height="28" MinWidth="0" Margin="8,61,0,0" Padding="0"
+                              HorizontalAlignment="Left" VerticalAlignment="Top"
+                              IsChecked="True" IsEnabled="False"
+                              AutomationProperties.Name="Same tilt on every pane">
+                    <FontIcon Glyph="&#xE71B;" FontSize="14"/>
+                </ToggleButton>
+            </Grid>
+        </Grid>
+        <TextBlock x:Name="RadarMenuPanesNote" Style="{StaticResource RadarMenuNoteStyle}"
+                   Text="{x:Bind ViewModel.PaneKeys.PanesNote, Mode=OneWay}"
+                   Visibility="{x:Bind NoteVisibility(ViewModel.PaneKeys.PanesNote), Mode=OneWay}"/>
+
+        <!-- - KEYS - (E74A Up, E74B Down) -->
+        <StackPanel x:Name="RadarMenuKeys" Orientation="Horizontal" Spacing="6" Margin="12,4,12,6"
+                    Opacity="{x:Bind KeysOpacity(ViewModel.PaneKeys.IsReady), Mode=OneWay}">
+            <Border Style="{StaticResource RadarMenuKeyCapStyle}">
+                <TextBlock Text="1" Style="{StaticResource RadarMenuKeyTextStyle}"/>
+            </Border>
+            <TextBlock Text="to" Style="{StaticResource RadarMenuKeyTextStyle}"/>
+            <Border Style="{StaticResource RadarMenuKeyCapStyle}">
+                <TextBlock Text="7" Style="{StaticResource RadarMenuKeyTextStyle}"/>
+            </Border>
+            <TextBlock Text="product" Style="{StaticResource RadarMenuKeyTextStyle}" Margin="0,0,12,0"/>
+            <Border Style="{StaticResource RadarMenuKeyCapStyle}">
+                <FontIcon Glyph="&#xE74A;" FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+            </Border>
+            <Border Style="{StaticResource RadarMenuKeyCapStyle}">
+                <FontIcon Glyph="&#xE74B;" FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+            </Border>
+            <TextBlock Text="tilt" Style="{StaticResource RadarMenuKeyTextStyle}" Margin="0,0,12,0"/>
+            <TextBlock x:Name="RadarMenuKeysTarget" Style="{StaticResource RadarMenuKeyTextStyle}"
+                       Text="{x:Bind ViewModel.PaneKeys.TargetNote, Mode=OneWay}"/>
+        </StackPanel>
+
+        <Rectangle Style="{StaticResource RadarMenuRuleStyle}"/>
+
+        <!-- FAVORITES ONLY - the SAME property as Settings, Radar, Radar site keys (two switches, one value). -->
+        <CheckBox x:Name="RadarMenuFavoritesOnly" Margin="12,0"
+                  Content="Show only home and favorites on the map"
+                  IsChecked="{x:Bind ViewModel.SiteFavorites.ShowOnlyFavoritesOnMap, Mode=TwoWay}"
+                  ToolTipService.ToolTip="Hide every other radar site on the map. The loaded site always shows."/>
+        <Button x:Name="RadarMenuUnloadButton" Style="{StaticResource RadarMenuRowButtonStyle}"
+                Visibility="{x:Bind UnloadVisibility(ViewModel.SiteFavorites.LoadedSite), Mode=OneWay}"
+                Click="OnUnloadClick">
+            <TextBlock Margin="28,0,0,0" Text="{x:Bind UnloadText(ViewModel.SiteFavorites.LoadedSite), Mode=OneWay}"/>
+        </Button>
+        <Button x:Name="RadarMenuOpenAtlasButton" Style="{StaticResource RadarMenuRowButtonStyle}"
+                Click="OnOpenAtlasClick">
+            <TextBlock Margin="28,0,0,0" Text="Open Atlas"/>
+        </Button>
+    </StackPanel>
 </UserControl>

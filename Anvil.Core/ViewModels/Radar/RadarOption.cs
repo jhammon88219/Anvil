@@ -34,11 +34,12 @@ namespace Anvil.ViewModels
 	/// </summary>
 	public sealed class RadarProductOption : ObservableObject
 	{
-		public RadarProductOption(string id, string label, string shortLabel)
+		public RadarProductOption(string id, string label, string shortLabel, string key)
 		{
 			Id = id;
 			Label = label;
 			ShortLabel = shortLabel;
+			Key = key;
 		}
 
 		/// <summary>Product id - must match the JS product id (radar-products.js).</summary>
@@ -49,6 +50,10 @@ namespace Anvil.ViewModels
 
 		/// <summary>Compact name shown in the combo ("Ref", "Vel", "CC", "KDP", "ZDR", "SW").</summary>
 		public string ShortLabel { get; }
+
+		/// <summary>The number key that picks it ("1" to "7"), shown in the dropdown: its place in the list
+		/// (<see cref="RadarPaneKeysViewModel.PickProduct"/>).</summary>
+		public string Key { get; }
 
 		private RadarRampInfo? _ramp;
 

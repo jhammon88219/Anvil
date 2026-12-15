@@ -1,3 +1,5 @@
+using System;
+using System.ComponentModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Anvil.ViewModels;
@@ -5,11 +7,15 @@ using Anvil.ViewModels;
 namespace Anvil.Controls.Composites
 {
 	/// <summary>
-	/// The top menu bar's "Radar" item: the radar site picker (home + favorites) drawn as a menu title. See the XAML header
-	/// for the shape and the rules.
+	/// The body of the top bar's Radar menu: the home site and favorites, a product and tilt line per map pane, the keys
+	/// that do the same, then the favorites-only tick, Unload and Open Atlas. See the XAML header for the rules.
 	/// </summary>
 	public sealed partial class RadarMenu : UserControl
 	{
+		private const double GreyedOpacity = 0.36;
+
+		private RadarSiteFavoritesViewModel? _watched;
+
 		public RadarMenu()
 		{
 			InitializeComponent();
@@ -25,39 +31,91 @@ namespace Anvil.Controls.Composites
 		public static readonly DependencyProperty ViewModelProperty =
 			DependencyProperty.Register(nameof(ViewModel), typeof(MapViewModel), typeof(RadarMenu), new PropertyMetadata(null));
 
-		// E80F Home / E735 FavoriteStarFill - Important: unverified codepoints, see the XAML header.
-		public static string PinGlyph(bool isHome, bool isFavorite) =>
-			isHome ? "" : isFavorite ? "" : string.Empty;
+		/// <summary>Raised after Unload and Open Atlas - the host closes the flyout. Every other pick leaves it open.</summary>
+		public event EventHandler? Acted;
+
+		// -- x:Bind functions --
+		// E80F Home / E735 FavoriteStarFill.
+		public static string SiteGlyph(bool isHome) => isHome ? "" : "";
+
+		public Visibility ShownWhenNot(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
+
+		public Visibility NoteVisibility(string? note) => string.IsNullOrEmpty(note) ? Visibility.Collapsed : Visibility.Visible;
+
+		public double KeysOpacity(bool ready) => ready ? 1.0 : GreyedOpacity;
+
+		// The note only re-runs the bind: it changes whenever a pane goes up or down. One pane has nothing to tie.
+		public double LinkOpacity(string? panesNote, int pane) =>
+			ViewModel is { } vm && !vm.Radar.IsSinglePane && vm.PaneKeys.IsPaneLive(pane) ? 1.0 : GreyedOpacity;
 
 		public string UnloadText(RadarSiteRow? loaded) => loaded is null ? string.Empty : $"Unload {loaded.Id}";
 
 		public Visibility UnloadVisibility(RadarSiteRow? loaded) => loaded is null ? Visibility.Collapsed : Visibility.Visible;
 
-		// Important: Every click lands here, the already-loaded site included (that one re-flies). Then RE-ASSERT the selection: the
-		// picker set SelectedItem itself, and a refused pick changes no property to put it back.
-		private void OnSitePicked(object? sender, object item)
+		// -- The loaded site's blue mark: the lists' selection. Set from code, not bound: a click moves the selection itself,
+		// and a refused or repeated pick changes no property that would put it back. --
+		private void OnLoaded(object sender, RoutedEventArgs e)
 		{
-			if (ViewModel is not { } vm || item is not RadarSiteRow row)
+			Watch(ViewModel?.SiteFavorites);
+			MarkLoadedSite();
+		}
+
+		private void OnUnloaded(object sender, RoutedEventArgs e) => Watch(null);
+
+		private void OnFavoritesOpening(object? sender, object e) => MarkLoadedSite();
+
+		private void Watch(RadarSiteFavoritesViewModel? sites)
+		{
+			if (_watched is not null) { _watched.PropertyChanged -= OnSitesChanged; }
+			_watched = sites;
+			if (_watched is not null) { _watched.PropertyChanged += OnSitesChanged; }
+		}
+
+		private void OnSitesChanged(object? sender, PropertyChangedEventArgs e)
+		{
+			if (e.PropertyName is nameof(RadarSiteFavoritesViewModel.LoadedSite) or nameof(RadarSiteFavoritesViewModel.HasHomeListed))
 			{
-				return;
+				MarkLoadedSite();
 			}
+		}
+
+		private void MarkLoadedSite()
+		{
+			if (ViewModel?.SiteFavorites is not { } sites) { return; }
+			var loaded = sites.LoadedSite;
+			Mark(RadarMenuHomeList, loaded is null ? -1 : sites.HomeSites.IndexOf(loaded));
+			Mark(RadarMenuFavoritesList, loaded is null ? -1 : sites.FavoriteSites.IndexOf(loaded));
+		}
+
+		// The submenu's list has no rows until it first opens, and an index past the end throws.
+		private static void Mark(ListView list, int index)
+		{
+			if (index < list.Items.Count) { list.SelectedIndex = index; }
+		}
+
+		// Important: every click lands here, the already-loaded site included (that one re-flies). The list selects the
+		// clicked row around this event, so the mark goes back on the next turn.
+		private void OnSiteClick(object sender, ItemClickEventArgs e)
+		{
+			if (ViewModel is not { } vm || e.ClickedItem is not RadarSiteRow row) { return; }
 			vm.SiteFavorites.Pick(row);
-			RadarMenuSitePicker.SelectedItem = vm.SiteFavorites.LoadedSite;
+			RadarMenuFavoritesFlyout.Hide(); // the submenu closes, the menu stays
+			DispatcherQueue.TryEnqueue(MarkLoadedSite);
 		}
 
 		// Unload = clicking the loaded site's own key (RadarSiteMenu's "Unload radar" does the same).
 		private void OnUnloadClick(object sender, RoutedEventArgs e)
 		{
-			RadarMenuSitePicker.CloseDropDown();
 			if (ViewModel?.SiteFavorites.LoadedSite is { } loaded)
 			{
 				ViewModel.Radar.OnRadarSiteClicked(loaded.Id);
 			}
+			Acted?.Invoke(this, EventArgs.Empty);
 		}
 
 		private void OnOpenAtlasClick(object sender, RoutedEventArgs e)
 		{
-			RadarMenuSitePicker.CloseDropDown();
+			Acted?.Invoke(this, EventArgs.Empty);
 			ViewModel?.OpenAtlasOnSites(); // a site-picker door: lands on Radar sites
 		}
 	}

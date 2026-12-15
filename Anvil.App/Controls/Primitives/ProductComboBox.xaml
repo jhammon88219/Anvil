@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- ProductComboBox - the radar Product selector. Just the selector: a short name and a chevron.
-     CLOSED shows the short name (e.g. "Ref") and a chevron. OPEN lists one row per product: the short name the closed
+     CLOSED shows the short name (e.g. "Ref") and a chevron; IsBoxed (the Radar menu's lines) adds a box at rest and the
+     full name between them. OPEN lists one row per product: the short name the closed
      state shows, then the full name (Ref Reflectivity, Vel Velocity, SRV Storm-Relative Vel., CC Correlation Coeff.,
-     ...), so a row teaches what the abbreviation means instead of hiding it in a tooltip.
+     ...) and the number key that picks it (RadarPaneKeysViewModel), so a row teaches what the abbreviation means instead of hiding it in a tooltip.
 
      Important: IT NO LONGER DRAWS COLOR RAMPS: not in the closed state, not in the rows. It used to be
      ProductColorRampComboBox, a deliberately COMBINED control: the selector doubled as the legend so a
@@ -70,23 +71,35 @@
                 <VisualState x:Name="Disabled">
                     <VisualState.Setters>
                         <Setter Target="ShortLabelText.Foreground" Value="{ThemeResource ComboBoxForegroundDisabled}"/>
+                        <Setter Target="LongLabelText.Foreground" Value="{ThemeResource ComboBoxForegroundDisabled}"/>
                         <Setter Target="DropDownGlyph.Foreground" Value="{ThemeResource ComboBoxDropDownGlyphForegroundDisabled}"/>
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
 
-        <Grid x:Name="ContentRoot" ColumnSpacing="6">
+        <Grid x:Name="ContentRoot">
             <Grid.RenderTransform>
                 <TranslateTransform x:Name="Lift"/>
             </Grid.RenderTransform>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/> <!-- short name -->
+                <ColumnDefinition Width="*"/>    <!-- full name (boxed only) -->
                 <ColumnDefinition Width="Auto"/> <!-- chevron -->
             </Grid.ColumnDefinitions>
 
+            <!-- The box at rest (IsBoxed), under the hover fill and the same size. -->
+            <Border x:Name="RestBox"
+                    Grid.ColumnSpan="3"
+                    Margin="-8,-4"
+                    MinHeight="28"
+                    CornerRadius="6"
+                    Background="{ThemeResource ControlFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    Visibility="{x:Bind IsBoxed, Mode=OneWay}"/>
             <Border x:Name="HoverSurface"
-                    Grid.ColumnSpan="2"
+                    Grid.ColumnSpan="3"
                     Margin="-8,-4"
                     MinHeight="28"
                     CornerRadius="6"
@@ -106,8 +119,18 @@
                        Foreground="{ThemeResource ComboBoxForeground}"
                        Text="{x:Bind SelectedItem.ShortLabel, Mode=OneWay}"/>
 
+            <TextBlock x:Name="LongLabelText"
+                       Grid.Column="1"
+                       Margin="10,0,0,0"
+                       VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       Text="{x:Bind SelectedItem.Label, Mode=OneWay}"
+                       Visibility="{x:Bind IsBoxed, Mode=OneWay}"/>
+
             <FontIcon x:Name="DropDownGlyph"
-                      Grid.Column="1"
+                      Grid.Column="2"
+                      Margin="6,0,0,0"
                       VerticalAlignment="Center"
                       FontFamily="{ThemeResource SymbolThemeFontFamily}"
                       FontSize="12"
@@ -156,6 +179,7 @@
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="42"/>
                                     <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0"
                                            Text="{x:Bind ShortLabel}"
@@ -165,6 +189,12 @@
                                            Text="{x:Bind Label}"
                                            VerticalAlignment="Center"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                <!-- The number key that picks it. -->
+                                <TextBlock Grid.Column="2"
+                                           Text="{x:Bind Key}"
+                                           FontSize="{StaticResource CaptionFontSize}"
+                                           VerticalAlignment="Center"
+                                           Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
                             </Grid>
                         </DataTemplate>
                     </ListView.ItemTemplate>

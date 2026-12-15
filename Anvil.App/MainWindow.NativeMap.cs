@@ -162,6 +162,7 @@ namespace Anvil
 				}
 				ApplyNativeCamera(view, _nativeCamera);
 				view.CameraChanged += OnNativeCameraChanged;
+				view.MapClicked += OnMapClickedForPaneKeys; // before the overlays, so a card a click opens keeps the focus
 
 				await _basemap.StartAsync(view);
 				// Every overlay (bottom to top) and the click handler.
@@ -211,6 +212,7 @@ namespace Anvil
 		{
 			var view = (NativeMapView)sender;
 			view.CameraChanged -= OnNativeCameraChanged;
+			view.MapClicked -= OnMapClickedForPaneKeys;
 			view.Rendered -= OnNativeMapDrawn;
 			_overlays.Stop(view);
 			_basemap.Stop(view);

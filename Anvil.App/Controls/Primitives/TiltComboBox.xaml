@@ -3,6 +3,7 @@
      whatever surface hosts it.
 
      - CLOSED at rest: no box, no fill, no border; just label + chevron.
+     - IsBoxed (the Radar menu's lines): a box at rest, the rest unchanged.
      - HOVER: ProductComboBox's hover: raised-hover fill + CardStroke hairline + the content lifts 1px (pressed drops the
        lift).
      - OPEN: an OPAQUE flyout + ListView of the tilts (the default acrylic washes out over the map).
@@ -70,11 +71,22 @@
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
 
+        <!-- The box at rest (IsBoxed), under the hover fill. 28 tall, the boxed ProductComboBox's height beside it. -->
+        <Border x:Name="RestBox"
+                Grid.ColumnSpan="2"
+                Height="28"
+                CornerRadius="6"
+                Background="{ThemeResource ControlFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                Visibility="{x:Bind IsBoxed, Mode=OneWay}"/>
+
         <!-- The box: the focus target AND the hover backdrop (fill + hairline land here in PointerOver/Pressed).
              Transparent and borderless at rest. -->
         <Border x:Name="Box"
                 Grid.ColumnSpan="2"
-                MinHeight="32"
+                MinHeight="{x:Bind BoxHeight(IsBoxed), Mode=OneWay}"
+                VerticalAlignment="{x:Bind BoxAlignment(IsBoxed), Mode=OneWay}"
                 CornerRadius="6"
                 Background="Transparent"
                 BorderBrush="Transparent"

@@ -13,7 +13,7 @@
      A separator stands between groups; a small caret on a tool means its list opens upward, onto the map.
 
      PANE MODE AND ISOLATION LEFT THIS STRIP (2026-11-04): both are top-menu-bar items now (MainWindow.xaml, TOP MENU
-     BAR: Pane Mode menu, Isolation = a SectionedComboBox drawn as a menu title). The NETWORK PICKER (first) and INSPECT +
+     BAR: View, Pane Mode; Isolation = a SectionedComboBox drawn as a menu title). The NETWORK PICKER (first) and INSPECT +
      RINGS/RULER (last) came here from the floating console's top row (2026-11-04). Place search is centred on the top
      menu bar (Composites/PlaceSearchBox).
      The separator = Primitives/MapControlsStripSeparator, a faint 3 x 3 DOT GRID between GROUPS, centred between the

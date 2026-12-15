@@ -77,6 +77,17 @@ namespace Anvil.Controls.Primitives
 			SelectedItem = items is not null && i >= 0 && i < items.Count ? items[i] : null;
 		}
 
+		/// <summary>Draws the closed picker as a box at rest, with the full product name, for the Radar menu's lines. Off in the pane headers, where
+		/// the picker blends into the bar.</summary>
+		public bool IsBoxed
+		{
+			get => (bool)GetValue(IsBoxedProperty);
+			set => SetValue(IsBoxedProperty, value);
+		}
+
+		public static readonly DependencyProperty IsBoxedProperty =
+			DependencyProperty.Register(nameof(IsBoxed), typeof(bool), typeof(ProductComboBox), new PropertyMetadata(false));
+
 		// -- Dropdown -----------------------------------------------------------------------------
 		private void OnTapped(object sender, TappedRoutedEventArgs e) => OpenDropDown();
 

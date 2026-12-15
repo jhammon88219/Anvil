@@ -292,7 +292,7 @@ namespace Anvil
 		{
 			if (AtlasMenuButton.Flyout?.IsOpen == true || SettingsMenuButton.Flyout?.IsOpen == true
 				|| ViewMenuButton.Flyout?.IsOpen == true || TemporalModeMenuButton.Flyout?.IsOpen == true
-				|| PaneModeMenuButton.Flyout?.IsOpen == true || IsolationMenuPicker.IsDropDownOpen)
+				|| RadarMenuButton.Flyout?.IsOpen == true || IsolationMenuPicker.IsDropDownOpen)
 			{
 				return true;
 			}

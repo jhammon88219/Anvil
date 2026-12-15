@@ -47,6 +47,8 @@ namespace Anvil.ViewModels
 			HomeSite = _radar.RadarSiteRows.FirstOrDefault(r => r.IsHome);
 
 			PinnedSites = new ObservableCollection<RadarSiteRow>();
+			HomeSites = new ObservableCollection<RadarSiteRow>();
+			FavoriteSites = new ObservableCollection<RadarSiteRow>();
 			SelectedSites = new ObservableCollection<RadarSiteRow>();
 			RebuildPinned();
 			RebuildSelected();
@@ -77,8 +79,28 @@ namespace Anvil.ViewModels
 		public event EventHandler? PinnedChanged;
 
 		/// <summary>Home first, then the favorites in the order they were starred (home not repeated). The Radar
-		/// Atlas sections off it, and it is the site picker's scrolling section.</summary>
+		/// Atlas sections off it; the Radar menu lists the two halves apart (<see cref="HomeSites"/>,
+		/// <see cref="FavoriteSites"/>).</summary>
 		public ObservableCollection<RadarSiteRow> PinnedSites { get; }
+
+		/// <summary>The home site (0 or 1 rows) - the Radar menu's first line.</summary>
+		public ObservableCollection<RadarSiteRow> HomeSites { get; }
+
+		/// <summary>The favorites without home, in the order they were starred - the Radar menu's Favorites submenu.</summary>
+		public ObservableCollection<RadarSiteRow> FavoriteSites { get; }
+
+		/// <summary>There is a home site to list (it existed in the era being viewed).</summary>
+		public bool HasHomeListed => HomeSites.Count > 0;
+
+		/// <summary>The Favorites submenu has something in it and a pick would act.</summary>
+		public bool CanOpenFavorites => CanPickSites && FavoriteSites.Count > 0;
+
+		/// <summary>The Radar menu's line under the sites: why they can't be picked, or where they come from. Empty when
+		/// neither needs saying.</summary>
+		public string SitesNote =>
+			!CanPickSites ? "Site picks are off in PastCast."
+			: IsEmpty ? "Set a home site or star favorites in the Atlas."
+			: string.Empty;
 
 		/// <summary>The site on the map now (0 or 1 rows, = <see cref="LoadedSite"/>) - the site picker's PINNED
 		/// top section, so the picker doubles as "which radar is selected". Important: A selected home/favorite stays in
@@ -280,6 +302,16 @@ namespace Anvil.ViewModels
 					PinnedSites.Add(row);
 				}
 			}
+
+			HomeSites.Clear();
+			FavoriteSites.Clear();
+			foreach (var row in PinnedSites)
+			{
+				(row.IsHome ? HomeSites : FavoriteSites).Add(row);
+			}
+			OnPropertyChanged(nameof(HasHomeListed));
+			OnPropertyChanged(nameof(CanOpenFavorites));
+			OnPropertyChanged(nameof(SitesNote));
 			OnPropertyChanged(nameof(IsEmpty));
 			OnPropertyChanged(nameof(PickerToolTip));
 			OnPropertyChanged(nameof(FavoritesOnlyNote));
@@ -297,6 +329,8 @@ namespace Anvil.ViewModels
 		private void RaisePickState()
 		{
 			OnPropertyChanged(nameof(CanPickSites));
+			OnPropertyChanged(nameof(CanOpenFavorites));
+			OnPropertyChanged(nameof(SitesNote));
 			OnPropertyChanged(nameof(PickerToolTip));
 		}
 	}

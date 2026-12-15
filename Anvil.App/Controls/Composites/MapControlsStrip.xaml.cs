@@ -64,7 +64,7 @@ namespace Anvil.Controls.Composites
 
 		public static double ChevronAngle(bool expanded) => expanded ? 90 : 0;
 
-		// (Pane layout moved to the top menu bar's Pane Mode menu, 2026-11-04 - MainWindow.OnPaneModeClick.)
+		// (Pane layout moved to the top menu bar, View, Pane Mode - MainWindow.OnPaneModeClick.)
 
 		// Location (moved here from the bar). The transient locate status WINS in the tooltip: there is nowhere
 		// else a failed fix ("Location unavailable") would show - the toggle would simply spring back up.

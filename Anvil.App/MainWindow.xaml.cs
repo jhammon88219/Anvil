@@ -23,7 +23,7 @@ namespace Anvil
 		/// <summary>DEV-ONLY load-time seeding run. Non-null only in Debug builds; handed to the Dev tab.</summary>
 		public LoadTimeSeedingViewModel? SeedVm { get; }
 
-		// ===== PANE MODE (top menu bar) =====
+		// ===== PANE MODE (top menu bar, View) =====
 		// Greyed while the PastCast loading screen is up (Radar.AreControlsLocked) - Isolation too.
 		public bool Free(bool locked) => !locked;
 		public bool FreeAnd(bool can, bool locked) => can && !locked;
@@ -308,6 +308,9 @@ namespace Anvil
 
 			// FULL-SCREEN (bolt-on): F11 / Esc / the map's forwarded keys / the probe timer (MainWindow.FullScreen.cs).
 			InitFullScreen();
+
+			// 1 to 7 and Up / Down: product and tilt on the pane last clicked (MainWindow.PaneKeys.cs).
+			InitPaneKeys();
 
 			// The native map's start-up: its style, data layers and events (MainWindow.NativeMap.cs).
 			InitNativeMap();

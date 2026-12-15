@@ -5,8 +5,8 @@
      option B2, replacing the vertical rail down the left).
 
      The parts:
-     - TOP MENU BAR: Atlas, View, Settings, Temporal Mode, Pane Mode, Isolation, Radar, then the place search, the drag
-       run and the caption keys.
+     - TOP MENU BAR: Atlas, View, Settings, Temporal Mode, Isolation, Radar, then the place search, the drag run and the
+       caption keys.
      - PANE HEADERS: one per map pane (pane 0 = MAIN, bottom left; 1 bottom right; 2 and 3 on top in Quad), between the
        temporal panes, content CENTRED on the PANE's centre, tilt beside the ramp.
      - THE MAP-TOOLS TAB: radar networks, map layers, fit, reset north, markers, location, inspect, rings/ruler in ONE
@@ -22,7 +22,7 @@
        under the headers, on the strip's top (MainWindow.PlaceTemporalPanes) - so a pane and its drag edge never meet
        chrome. A strip hidden gives its height back to the panes. The SCRUBBER is the WINDOW's midpoint (the user's
        call, 2026-11-20; "play = midpoint" is gone).
-     - "Radar" (Composites/RadarMenu) = the SITE PICKER (home + favorites). Don't re-add a Home key.
+     - "Radar" (Composites/RadarMenu) = the SITE PICKER (home + favorites) and every pane's product + tilt. Don't re-add a Home key.
      - Atlas, Settings and the temporal modes are TOP MENU BAR items (2026-11-03); activity shows in each temporal
        pane's ACTIVITY EXPANDER (TemporalPaneActivityExpander, 2026-10-16).
      - The LOOP HOLDING GATE: while a PastCast loop loads, the whole map (pane headers included; the top bar, the tools
@@ -280,19 +280,19 @@
         <comp:LoopHoldingGate x:Name="LoopGate" ViewModel="{x:Bind ViewModel.Radar.LoopGate}"/>
 
         <!-- ===== TOP MENU BAR (the user's call, 2026-11-01) =====
-             46 tall, full width, ALWAYS shown, with a light cast shadow: Atlas, View, Settings, Temporal Mode, Pane
-             Mode, Isolation, Radar, then the place search, the drag run and the caption keys.
+             46 tall, full width, ALWAYS shown, with a light cast shadow: Atlas, View, Settings, Temporal Mode,
+             Isolation, Radar, then the place search, the drag run and the caption keys.
 
              An OverlayBar (Edge Top, full width) over the map; it never resizes the map.
              Important: NO way to hide it (the user's call, 2026-11-04: "I don't want the user to hide this bar yet, not
              this way").
              - Atlas / Settings: plain items, a click opens or closes that window.
              - Temporal Mode: NowCast, ForeCast, a rule, PastCast; toggles the MODE.
-             - Pane Mode: Single / Double / Quad Pane. Isolation: the isolation picker drawn as a menu title. Both grey
-               while the loop holding gate is up.
+             - Isolation: the isolation picker drawn as a menu title. Greys while the loop holding gate is up.
              - View: the three temporal panes (TogglePane: a running mode's pane open or hidden; while Now OR Fore runs,
-               the other's item turns that mode on), then Pane headers, Time strip, Map tools. Ctrl+1/2/3 = the panes.
-             - Radar (LAST, 2026-11-20): the site picker, Composites/RadarMenu. An item that can't act is
+               the other's item turns that mode on), then Pane Mode (Single / Double / Quad), Pane headers,
+               Time strip, Map tools. Ctrl+1/2/3 = the panes.
+             - Radar (LAST, 2026-11-20): the site, product and tilt, Composites/RadarMenu. An item that can't act is
                DISABLED (CanPick*Pane) with "Turn on X first" in its shortcut column.
              - The EMPTY run is the window's CAPTION (drag, double-click maximize, snap): MainWindow.UpdateCaptionBand
                sets the bar's rect as the Caption region; the menu items (MenuBarMenus) and the caption key are
@@ -371,8 +371,8 @@
              Important: IsChecked is ONE-WAY and RE-ASSERTED in the click handlers: picking the page already
              showing changes no property, so the clicked item would stay flipped. -->
                         <!-- LOADING LOCK (the user's call, 2026-12-07): while the PastCast loading screen is up
-                             (Radar.AreControlsLocked) these are greyed: Atlas, Settings, Temporal Mode, Pane Mode, Isolation,
-                             Radar, and View's pane / headers / time strip / map tools items. Only View, Full screen stays live. -->
+                             (Radar.AreControlsLocked) these are greyed: Atlas, Settings, Temporal Mode, Isolation, Radar,
+                             and View's Pane Mode / pane / headers / time strip / map tools items. Only View, Full screen stays live. -->
                         <Button x:Name="AtlasMenuButton" Content="Atlas" Style="{StaticResource MenuBarTitleButtonStyle}"
                                 IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}">
                             <Button.Flyout>
@@ -437,6 +437,35 @@
                                                               ToolTipService.ToolTip="List NowCast's layers in the ForeCast pane, dimmed, so you can drag the outlook among them"/>
                                     </MenuFlyoutSubItem>
                                     <MenuFlyoutSeparator/>
+                                    <!-- PANE MODE (its own menu title until 2026-12-15, the user's call): Single, Double, Quad Pane, the
+                                         CURRENT one ticked; the marks are drawn PathIcons (solid blocks).
+                                         Important: IsChecked is ONE-WAY and RE-ASSERTED in OnPaneModeClick: a same / refused pick
+                                         changes no property, so the clicked item would stay flipped. Greyed while the PastCast
+                                         loading screen is up: a layout change mid-load is a real memory risk. -->
+                                    <MenuFlyoutSubItem x:Name="ViewPaneModeItem" Text="Pane Mode"
+                                                       IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}">
+                                        <ToggleMenuFlyoutItem x:Name="PaneModeSingleItem" Text="Single Pane" Tag="Single"
+                                                              IsChecked="{x:Bind IsPaneLayout(ViewModel.Radar.PaneLayout, 0), Mode=OneWay}"
+                                                              Click="OnPaneModeClick">
+                                            <ToggleMenuFlyoutItem.Icon>
+                                                <PathIcon Data="M2,4 H16 V14 H2 Z"/>
+                                            </ToggleMenuFlyoutItem.Icon>
+                                        </ToggleMenuFlyoutItem>
+                                        <ToggleMenuFlyoutItem x:Name="PaneModeDoubleItem" Text="Double Pane" Tag="TwoAcross"
+                                                              IsChecked="{x:Bind IsPaneLayout(ViewModel.Radar.PaneLayout, 1), Mode=OneWay}"
+                                                              Click="OnPaneModeClick">
+                                            <ToggleMenuFlyoutItem.Icon>
+                                                <PathIcon Data="M2,4 H8.5 V14 H2 Z M9.5,4 H16 V14 H9.5 Z"/>
+                                            </ToggleMenuFlyoutItem.Icon>
+                                        </ToggleMenuFlyoutItem>
+                                        <ToggleMenuFlyoutItem x:Name="PaneModeQuadItem" Text="Quad Pane" Tag="Quad"
+                                                              IsChecked="{x:Bind IsPaneLayout(ViewModel.Radar.PaneLayout, 2), Mode=OneWay}"
+                                                              Click="OnPaneModeClick">
+                                            <ToggleMenuFlyoutItem.Icon>
+                                                <PathIcon Data="M2,4 H8.5 V8.5 H2 Z M9.5,4 H16 V8.5 H9.5 Z M2,9.5 H8.5 V14 H2 Z M9.5,9.5 H16 V14 H9.5 Z"/>
+                                            </ToggleMenuFlyoutItem.Icon>
+                                        </ToggleMenuFlyoutItem>
+                                    </MenuFlyoutSubItem>
                                     <ToggleMenuFlyoutItem x:Name="ViewPaneHeadersItem" Text="Pane headers"
                                                           IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
                                                           IsChecked="{x:Bind ViewModel.ArePaneSelectorsVisible, Mode=TwoWay}"/>
@@ -529,41 +558,6 @@
                             </Button.Flyout>
                         </Button>
 
-                        <!-- ===== PANE MODE (the user's call, 2026-11-04; it replaced the tools strip's square pane-layout key) =====
-             Single Pane, Double Pane, Quad Pane: ToggleMenuFlyoutItems, the CURRENT one ticked; the marks are drawn
-             PathIcons (solid blocks, like the old key's list).
-             Important: IsChecked is ONE-WAY and RE-ASSERTED in OnPaneModeClick: a same / refused pick changes no
-             property, so the clicked item would stay flipped. Greyed while the PastCast loading screen is up
-             (Radar.AreControlsLocked): a layout change mid-load is a real memory risk. -->
-                        <Button x:Name="PaneModeMenuButton" Content="Pane Mode" Style="{StaticResource MenuBarTitleButtonStyle}"
-                                IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}">
-                            <Button.Flyout>
-                                <MenuFlyout Placement="BottomEdgeAlignedLeft" ShouldConstrainToRootBounds="False">
-                                    <ToggleMenuFlyoutItem x:Name="PaneModeSingleItem" Text="Single Pane" Tag="Single"
-                                                          IsChecked="{x:Bind IsPaneLayout(ViewModel.Radar.PaneLayout, 0), Mode=OneWay}"
-                                                          Click="OnPaneModeClick">
-                                        <ToggleMenuFlyoutItem.Icon>
-                                            <PathIcon Data="M2,4 H16 V14 H2 Z"/>
-                                        </ToggleMenuFlyoutItem.Icon>
-                                    </ToggleMenuFlyoutItem>
-                                    <ToggleMenuFlyoutItem x:Name="PaneModeDoubleItem" Text="Double Pane" Tag="TwoAcross"
-                                                          IsChecked="{x:Bind IsPaneLayout(ViewModel.Radar.PaneLayout, 1), Mode=OneWay}"
-                                                          Click="OnPaneModeClick">
-                                        <ToggleMenuFlyoutItem.Icon>
-                                            <PathIcon Data="M2,4 H8.5 V14 H2 Z M9.5,4 H16 V14 H9.5 Z"/>
-                                        </ToggleMenuFlyoutItem.Icon>
-                                    </ToggleMenuFlyoutItem>
-                                    <ToggleMenuFlyoutItem x:Name="PaneModeQuadItem" Text="Quad Pane" Tag="Quad"
-                                                          IsChecked="{x:Bind IsPaneLayout(ViewModel.Radar.PaneLayout, 2), Mode=OneWay}"
-                                                          Click="OnPaneModeClick">
-                                        <ToggleMenuFlyoutItem.Icon>
-                                            <PathIcon Data="M2,4 H8.5 V8.5 H2 Z M9.5,4 H16 V8.5 H9.5 Z M2,9.5 H8.5 V14 H2 Z M9.5,9.5 H16 V14 H9.5 Z"/>
-                                        </ToggleMenuFlyoutItem.Icon>
-                                    </ToggleMenuFlyoutItem>
-                                </MenuFlyout>
-                            </Button.Flyout>
-                        </Button>
-
                         <!-- ===== ISOLATION (the user's call, 2026-11-04) =====
              A SectionedComboBox drawn as a MENU TITLE (IsMenuTitle): flat words, lit on hover / while open. The
              dropdown is the picker's own, unchanged: the three MODES (No Isolation, Isolate CONUS, Select to Isolate)
@@ -596,14 +590,27 @@
                             </ctl:SectionedComboBox.ItemTemplate>
                         </ctl:SectionedComboBox>
 
-                        <!-- ===== RADAR (the user's call, 2026-11-20 - LAST on the bar) =====
-                             The radar SITE PICKER (home + favorites), drawn as a menu title like Isolation.
-                             Composites/RadarMenu has the rules. -->
-                        <comp:RadarMenu x:Name="RadarMenu"
-                                        VerticalAlignment="Stretch"
-                                        Margin="0,3"
-                                        IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
-                                        ViewModel="{x:Bind ViewModel}"/>
+                        <!-- ===== RADAR (the user's call, 2026-11-20 - LAST on the bar; product and tilt joined it 2026-12-15) =====
+                             The radar site, each pane's product and tilt, and the keys that change them. The body is
+                             Composites/RadarMenu, whose header has the rules; not a MenuFlyout, as its lines hold pickers.
+                             MaxWidth: the stock flyout stops at 456. -->
+                        <Button x:Name="RadarMenuButton" Content="Radar" Style="{StaticResource MenuBarTitleButtonStyle}"
+                                IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}">
+                            <Button.Flyout>
+                                <Flyout x:Name="RadarMenuFlyout" Placement="BottomEdgeAlignedLeft" ShouldConstrainToRootBounds="False">
+                                    <Flyout.FlyoutPresenterStyle>
+                                        <Style TargetType="FlyoutPresenter">
+                                            <Setter Property="Padding" Value="4"/>
+                                            <Setter Property="MinWidth" Value="0"/>
+                                            <Setter Property="MaxWidth" Value="600"/>
+                                            <Setter Property="CornerRadius" Value="8"/>
+                                        </Style>
+                                    </Flyout.FlyoutPresenterStyle>
+                                    <comp:RadarMenu x:Name="RadarMenu" ViewModel="{x:Bind ViewModel}" Acted="OnRadarMenuActed"
+                                                    KeyDown="OnKeyDownForPaneKeys"/>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
 
                         <!-- ===== DEV (Debug builds only, 2026-12-11) =====
                              After Radar, which stays the last menu users ever see: Release collapses this one (DevOnly).
