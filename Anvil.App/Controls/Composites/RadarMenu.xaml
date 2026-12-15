@@ -36,16 +36,6 @@
 
     <UserControl.Resources>
         <ResourceDictionary>
-            <ResourceDictionary.ThemeDictionaries>
-                <ResourceDictionary x:Key="Default">
-                    <!-- The closed chain link under the pointer: one step brighter than the accent. -->
-                    <SolidColorBrush x:Key="RadarMenuTiltLinkClosedHoverBrush" Color="{ThemeResource SystemAccentColorLight3}"/>
-                </ResourceDictionary>
-                <ResourceDictionary x:Key="Light">
-                    <SolidColorBrush x:Key="RadarMenuTiltLinkClosedHoverBrush" Color="{ThemeResource SystemAccentColorDark3}"/>
-                </ResourceDictionary>
-            </ResourceDictionary.ThemeDictionaries>
-
             <conv:SiteAvailabilityToBrushConverter x:Key="AvailabilityToBrush"/>
 
             <!-- A line of small grey words under a group. -->
@@ -72,14 +62,15 @@
                 <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
             </Style>
 
-            <!-- A line of the chain link. -->
+            <!-- A line of the chain link. Closed = the accent shade WinUI uses for TEXT: the fill shade is a step dimmer and
+                 washes out in thin lines on acrylic (the user, 2026-12-15). -->
             <Style x:Key="RadarMenuTiltLinkOpenLineStyle" TargetType="Line">
                 <Setter Property="Stroke" Value="{ThemeResource TextFillColorTertiaryBrush}"/>
                 <Setter Property="StrokeThickness" Value="1.2"/>
             </Style>
             <Style x:Key="RadarMenuTiltLinkClosedLineStyle" TargetType="Line">
-                <Setter Property="Stroke" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
-                <Setter Property="StrokeThickness" Value="1.5"/>
+                <Setter Property="Stroke" Value="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                <Setter Property="StrokeThickness" Value="2"/>
             </Style>
 
             <!-- The chain link's button: the bare chain. The pointer lifts it 2 and brightens it; a press sets it back down.
@@ -109,18 +100,18 @@
                                         </VisualState>
                                         <VisualState x:Name="Checked">
                                             <VisualState.Setters>
-                                                <Setter Target="Chain.Foreground" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                                                <Setter Target="Chain.Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
                                             </VisualState.Setters>
                                         </VisualState>
                                         <VisualState x:Name="CheckedPointerOver">
                                             <VisualState.Setters>
-                                                <Setter Target="Chain.Foreground" Value="{ThemeResource RadarMenuTiltLinkClosedHoverBrush}"/>
+                                                <Setter Target="Chain.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
                                                 <Setter Target="ChainLift.Y" Value="-2"/>
                                             </VisualState.Setters>
                                         </VisualState>
                                         <VisualState x:Name="CheckedPressed">
                                             <VisualState.Setters>
-                                                <Setter Target="Chain.Foreground" Value="{ThemeResource RadarMenuTiltLinkClosedHoverBrush}"/>
+                                                <Setter Target="Chain.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
                                             </VisualState.Setters>
                                         </VisualState>
                                     </VisualStateGroup>
@@ -354,12 +345,13 @@
                    Visibility="{x:Bind NoteVisibility(ViewModel.SiteFavorites.SitesNote), Mode=OneWay}"/>
 
         <!-- FAVORITES ONLY - the SAME property as Settings, Radar, Radar site keys (two switches, one value).
-             Its words, Unload and Open Atlas start at 71, under the site's id and "Favorites": hence the margins. -->
-        <ToggleButton x:Name="RadarMenuFavoritesOnly" Style="{StaticResource MenuToggleRowStyle}"
+             Its words, Unload and Open Atlas start at 71, under the site's id and "Favorites": hence the margins. The padding
+             puts its tick at 43, in the icon column, next to the words: the tick column at 15 left a hole between them. -->
+        <ToggleButton x:Name="RadarMenuFavoritesOnly" Style="{StaticResource MenuToggleRowStyle}" Padding="39,4,11,5"
                       AutomationProperties.Name="Show only home and favorites on the map"
                       IsChecked="{x:Bind ViewModel.SiteFavorites.ShowOnlyFavoritesOnMap, Mode=TwoWay}"
                       ToolTipService.ToolTip="Hide every other radar site on the map. The loaded site always shows.">
-            <TextBlock Margin="28,0,0,0" Text="Show only home and favorites on the map"/>
+            <TextBlock Text="Show only home and favorites on the map"/>
         </ToggleButton>
         <Button x:Name="RadarMenuUnloadButton" Style="{StaticResource MenuRowStyle}"
                 Visibility="{x:Bind UnloadVisibility(ViewModel.SiteFavorites.LoadedSite), Mode=OneWay}"
