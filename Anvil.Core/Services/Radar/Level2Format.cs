@@ -1820,6 +1820,7 @@ namespace Anvil.Services
 				}
 			}
 
+			// Not the walk's answer for a volume's last tilt (34 of 369 real cuts say true here); a whole-volume caller ignores it.
 			completedTilt = end < records.Length;
 			var parts = Enumerable.Range(0, first).Concat(Enumerable.Range(start, end - start)).Select(i => records[i].Take()!).ToList();
 			tilt = new byte[headerSize + parts.Sum(p => p.Length)];

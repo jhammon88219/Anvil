@@ -94,6 +94,60 @@ namespace Anvil.Tests
 			Assert.Equal(new[] { 19.5f }, rig.Absent);
 		}
 
+		// A live loop: one archive frame and the live frame after it, the live volume `secondsIn` old.
+		private static (RadarTiltLoader Loader, List<float?> Polled, Dictionary<float, IReadOnlyList<string?>> Published, SemaphoreSlim Gate)
+			LiveRig(double secondsIn, Func<RadarVolume?> liveCut)
+		{
+			SynchronizationContext.SetSynchronizationContext(null);
+			var start = LivePollPlannerTests.Start;
+			var polled = new List<float?>();
+			var published = new Dictionary<float, IReadOnlyList<string?>>();
+			var service = Null<ILevel2RadarService>.Create(new()
+			{
+				["EnsureCachedAsync"] = a => Task.FromResult<RadarVolume?>(new RadarVolume("archive", Ktlx, start, "", null)),
+				["get_LiveSchedule"] = _ => new LiveScanSchedule("KTLX", start, 212, LivePollPlannerTests.Plan(), 19, false),
+				["GetLiveFrameAsync"] = a =>
+				{
+					polled.Add((float?)a![1]);
+					return Task.FromResult(liveCut());
+				},
+			});
+			var loop = new RadarTiltLoop(Ktlx, new[] { A }, new DateTimeOffset?[] { BStart, start }, 2, 1, true, true, true, null, default);
+			var gate = new SemaphoreSlim(1);
+			return (new RadarTiltLoader(service, gate, () => loop, (t, urls) => published[t] = urls, _ => { }, () => start.AddSeconds(secondsIn)),
+				polled, published, gate);
+		}
+
+		// The 0.9 degree pair of this plan ends 73 s into the volume.
+		[Fact]
+		public void A_live_tilt_is_asked_for_once_the_radar_has_scanned_it_and_takes_the_live_frame()
+		{
+			var cut = new RadarVolume("live", Ktlx, LivePollPlannerTests.Start.AddSeconds(40), "", null);
+			var rig = LiveRig(90, () => cut);
+			rig.Loader.SetTilts(new[] { 0.88f });
+			Assert.Equal(new float?[] { 0.88f }, rig.Polled);
+			Assert.Equal(new[] { "archive", "live" }, rig.Published[0.88f]);
+			Assert.Equal(1, rig.Gate.CurrentCount);
+		}
+
+		[Fact]
+		public void A_live_tilt_not_scanned_yet_shows_the_newest_archive_cut_and_asks_nothing()
+		{
+			var rig = LiveRig(60, () => null);
+			rig.Loader.SetTilts(new[] { 0.88f });
+			Assert.Empty(rig.Polled);
+			Assert.Equal(new[] { "archive", "archive" }, rig.Published[0.88f]);
+		}
+
+		[Fact]
+		public void A_live_poll_waits_its_turn_behind_the_loops_own()
+		{
+			var rig = LiveRig(90, () => null);
+			rig.Gate.Wait(); // the loop is polling
+			rig.Loader.SetTilts(new[] { 0.88f });
+			Assert.Empty(rig.Polled);
+		}
+
 		[Fact]
 		public void The_live_frame_takes_the_newest_live_cut_and_a_held_one_the_cut_before_it()
 		{
