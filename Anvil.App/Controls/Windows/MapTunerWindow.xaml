@@ -137,9 +137,9 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="{x:Bind NowLabel, Mode=OneWay}" FontSize="11"
+                            <TextBlock Text="{x:Bind NowLabel, Mode=OneWay}" FontSize="{StaticResource CaptionFontSize}"
                                        Foreground="{ThemeResource SettingsCautionForegroundBrush}"/>
-                            <TextBlock Grid.Column="1" Text="{x:Bind RangeLabel, Mode=OneWay}" FontSize="11"
+                            <TextBlock Grid.Column="1" Text="{x:Bind RangeLabel, Mode=OneWay}" FontSize="{StaticResource CaptionFontSize}"
                                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
                         </Grid>
                         <!-- 400 x 72, zoom 0 to 24 across: the numbers are MapTunerLayerProperty.CurveWidth / CurveHeight. -->
@@ -176,9 +176,9 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="{x:Bind Note, Mode=OneWay}" TextWrapping="Wrap" FontSize="11" VerticalAlignment="Center"
+                        <TextBlock Text="{x:Bind Note, Mode=OneWay}" TextWrapping="Wrap" FontSize="{StaticResource CaptionFontSize}" VerticalAlignment="Center"
                                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
-                        <HyperlinkButton Grid.Column="1" Content="Reset" Padding="4,0" FontSize="11" Tag="{x:Bind}"
+                        <HyperlinkButton Grid.Column="1" Content="Reset" Padding="4,0" FontSize="{StaticResource CaptionFontSize}" Tag="{x:Bind}"
                                          Visibility="{x:Bind local:MapTunerWindow.Vis(IsEdited), Mode=OneWay}"
                                          Click="OnResetPropertyClick"/>
                     </Grid>
@@ -228,7 +228,7 @@
                         <TextBlock Grid.Column="2" Text="{x:Bind Path}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                    FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
                         <TextBlock Grid.Column="3" Text="{x:Bind UsedByCount, Mode=OneWay}" VerticalAlignment="Center"
-                                   FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                                   FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
                         <TextBlock Grid.Column="4" Text="{x:Bind NowText, Mode=OneWay}" VerticalAlignment="Center"
                                    FontFamily="Cascadia Mono,Consolas" FontSize="{StaticResource CaptionFontSize}"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
@@ -287,8 +287,8 @@
                                         <RowDefinition Height="Auto"/>
                                         <RowDefinition Height="28"/>
                                     </Grid.RowDefinitions>
-                                    <TextBlock Text="Original" FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
-                                    <TextBlock Grid.Column="1" Text="Now" FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                                    <TextBlock Text="Original" FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                                    <TextBlock Grid.Column="1" Text="Now" FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
                                     <Border Grid.Row="1" CornerRadius="4" BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}"
                                             Background="{x:Bind OriginalPreview}"/>
                                     <Border Grid.Row="1" Grid.Column="1" CornerRadius="4" BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}"
@@ -306,7 +306,7 @@
                         <TextBox Header="{x:Bind local:MapTunerWindow.ValueHeader(IsNumber)}" Text="{x:Bind NowText, Mode=OneWay}" Tag="{x:Bind}"
                                  FontFamily="Cascadia Mono,Consolas" KeyDown="OnValueTextKeyDown" LostFocus="OnValueTextLostFocus"/>
 
-                        <TextBlock Text="{x:Bind local:MapTunerWindow.OriginalLine(OriginalText)}" FontSize="11"
+                        <TextBlock Text="{x:Bind local:MapTunerWindow.OriginalLine(OriginalText)}" FontSize="{StaticResource CaptionFontSize}"
                                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
 
                         <ctl:CautionResetButton Text="Reset this value" Tag="{x:Bind}" Click="OnResetValueClick"/>
@@ -332,7 +332,7 @@
                         <Ellipse Width="6" Height="6" VerticalAlignment="Center" Fill="{ThemeResource SettingsCautionForegroundBrush}"
                                  Visibility="{x:Bind local:MapTunerWindow.Vis(IsEdited), Mode=OneWay}"/>
                         <Border Grid.Column="1" Height="18" CornerRadius="3" Background="{ThemeResource SubtleFillColorTertiaryBrush}">
-                            <TextBlock Text="{x:Bind KindLetter, Mode=OneWay}" FontSize="10" FontWeight="SemiBold"
+                            <TextBlock Text="{x:Bind KindLetter, Mode=OneWay}" FontSize="{StaticResource CaptionFontSize}" FontWeight="SemiBold"
                                        HorizontalAlignment="Center" VerticalAlignment="Center"
                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                         </Border>
@@ -340,7 +340,7 @@
                                    FontFamily="Cascadia Mono,Consolas" FontSize="{StaticResource CaptionFontSize}"
                                    Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
                         <TextBlock Grid.Column="3" Text="{x:Bind FromText, Mode=OneWay}" VerticalAlignment="Center"
-                                   FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                                   FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
                         <Border Grid.Column="4" Width="20" Height="14" CornerRadius="3" VerticalAlignment="Center"
                                 Background="{x:Bind Preview}" BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}" BorderThickness="1"
                                 Visibility="{x:Bind local:MapTunerWindow.Vis(HasPreview)}"/>

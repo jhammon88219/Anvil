@@ -70,7 +70,7 @@
                     <StackPanel Grid.Column="2" VerticalAlignment="Center">
                         <TextBlock Text="{x:Bind Key}" FontSize="{StaticResource CaptionFontSize}" TextTrimming="CharacterEllipsis"
                                    Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
-                        <TextBlock Text="{x:Bind AliasOf, Mode=OneWay}" FontSize="11" TextTrimming="CharacterEllipsis"
+                        <TextBlock Text="{x:Bind AliasOf, Mode=OneWay}" FontSize="{StaticResource CaptionFontSize}" TextTrimming="CharacterEllipsis"
                                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                                    Visibility="{x:Bind local:ThemeTunerWindow.VisText(AliasOf), Mode=OneWay}"/>
                     </StackPanel>
@@ -310,15 +310,15 @@
                             <RowDefinition Height="28"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
-                        <TextBlock Text="Original (XAML)" FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
-                        <TextBlock Grid.Column="1" Text="Now" FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                        <TextBlock Text="Original (XAML)" FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                        <TextBlock Grid.Column="1" Text="Now" FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
                         <Border Grid.Row="1" CornerRadius="4" BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}"
                                 Background="{x:Bind Tuner.Selected.OriginalPreview, Mode=OneWay}"/>
                         <Border Grid.Row="1" Grid.Column="1" CornerRadius="4" BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}"
                                 Background="{x:Bind Tuner.Selected.Preview, Mode=OneWay}"/>
-                        <TextBlock Grid.Row="2" Text="{x:Bind Tuner.Selected.OriginalHex, Mode=OneWay}" FontFamily="Cascadia Mono,Consolas" FontSize="11"
+                        <TextBlock Grid.Row="2" Text="{x:Bind Tuner.Selected.OriginalHex, Mode=OneWay}" FontFamily="Cascadia Mono,Consolas" FontSize="{StaticResource CaptionFontSize}"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{x:Bind Tuner.Selected.Hex, Mode=OneWay}" FontFamily="Cascadia Mono,Consolas" FontSize="11"
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{x:Bind Tuner.Selected.Hex, Mode=OneWay}" FontFamily="Cascadia Mono,Consolas" FontSize="{StaticResource CaptionFontSize}"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                     </Grid>
 
