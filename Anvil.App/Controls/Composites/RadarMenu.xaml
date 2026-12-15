@@ -1,19 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- RadarMenu - the BODY of the top bar's Radar menu (MainWindow.xaml, a windowed Flyout, as TemporalModeMenu is). The
-     user's call, 2026-12-15 (canvas "Radar menu with Prod/Tilt"). Top to bottom:
-     - SITES: the home site, then Favorites, a submenu with the starred sites. The site on the map has the blue mark.
+     user's call, 2026-12-15 (canvas "Radar menu: Pane Mode on top, bare chain link"). Top to bottom:
+     - PANE MODE: one, two or four map panes (PaneModeComboBox); the only place it is picked. Its line has the pane lines'
+       columns: the mark, the name, then the picker over the product pickers.
      - PANES: one line per map pane, its product and tilt (RadarMenuPaneRow), the panes that aren't up greyed, with a line
        saying why. Beside them the CHAIN LINK that ties the tilts together.
      - KEYS: what 1 to 7 and the arrows do (MainWindow.PaneKeys.cs), and on which pane.
+     - SITES: the home site, then Favorites, a submenu with the starred sites. The site on the map has the accent mark.
      - The favorites-only tick, Unload, Open Atlas.
 
-     It STAYS OPEN after a site, product or tilt pick, so several panes can be set in one visit; Unload and Open Atlas raise
-     Acted and the host closes it.
+     It STAYS OPEN after a pane mode, site, product or tilt pick, so several panes can be set in one visit; Unload and Open
+     Atlas raise Acted and the host closes it.
      Important: a site pick ACTS through ItemClick, never the selection: picking the site already loaded must still fly back
      to it. The selection only shows LoadedSite and is set again after every pick (MarkLoadedSite).
      Important: only the SITE lines are off in PastCast (a pick would re-target the replay); product and tilt work there.
      The CHAIN LINK: open (grey dashes) = each pane has its own tilt; closed (solid accent) = one tilt for all. Closing it
      moves every pane to the marked pane's tilt; opening it leaves them where they are (RadarViewModel.SetTiltsLinked).
+     It is the bare chain, no box in any state; the pointer lifts and brightens it.
      Host contract: ViewModel (MapViewModel); handle Acted. -->
 <UserControl x:Class="Anvil.Controls.Composites.RadarMenu"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -21,6 +24,7 @@
              xmlns:vm="using:Anvil.ViewModels"
              xmlns:conv="using:Anvil.Converters"
              xmlns:comp="using:Anvil.Controls.Composites"
+             xmlns:prim="using:Anvil.Controls.Primitives"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -41,16 +45,8 @@
                     <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="SubtleFillColorTransparentBrush"/>
                     <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="SubtleFillColorTransparentBrush"/>
                     <StaticResource x:Key="ButtonBorderBrushDisabled" ResourceKey="SubtleFillColorTransparentBrush"/>
-                    <!-- The chain link, open: a plain key, lifted on hover. Closed, it is the stock accent toggle. -->
-                    <StaticResource x:Key="ToggleButtonBackground" ResourceKey="ControlFillColorDefaultBrush"/>
-                    <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="#2EFFFFFF"/>
-                    <StaticResource x:Key="ToggleButtonBackgroundPressed" ResourceKey="ControlFillColorTertiaryBrush"/>
-                    <StaticResource x:Key="ToggleButtonForeground" ResourceKey="TextFillColorSecondaryBrush"/>
-                    <StaticResource x:Key="ToggleButtonForegroundPointerOver" ResourceKey="TextFillColorPrimaryBrush"/>
-                    <StaticResource x:Key="ToggleButtonForegroundPressed" ResourceKey="TextFillColorSecondaryBrush"/>
-                    <StaticResource x:Key="ToggleButtonBorderBrush" ResourceKey="ControlStrokeColorDefaultBrush"/>
-                    <StaticResource x:Key="ToggleButtonBorderBrushPointerOver" ResourceKey="ControlStrongStrokeColorDefaultBrush"/>
-                    <StaticResource x:Key="ToggleButtonBorderBrushPressed" ResourceKey="ControlStrokeColorDefaultBrush"/>
+                    <!-- The closed chain link under the pointer: one step brighter than the accent. -->
+                    <SolidColorBrush x:Key="RadarMenuTiltLinkClosedHoverBrush" Color="{ThemeResource SystemAccentColorLight3}"/>
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Light">
                     <StaticResource x:Key="ButtonBackground" ResourceKey="SubtleFillColorTransparentBrush"/>
@@ -61,15 +57,7 @@
                     <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="SubtleFillColorTransparentBrush"/>
                     <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="SubtleFillColorTransparentBrush"/>
                     <StaticResource x:Key="ButtonBorderBrushDisabled" ResourceKey="SubtleFillColorTransparentBrush"/>
-                    <StaticResource x:Key="ToggleButtonBackground" ResourceKey="ControlFillColorDefaultBrush"/>
-                    <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="#FFFFFFFF"/>
-                    <StaticResource x:Key="ToggleButtonBackgroundPressed" ResourceKey="ControlFillColorTertiaryBrush"/>
-                    <StaticResource x:Key="ToggleButtonForeground" ResourceKey="TextFillColorSecondaryBrush"/>
-                    <StaticResource x:Key="ToggleButtonForegroundPointerOver" ResourceKey="TextFillColorPrimaryBrush"/>
-                    <StaticResource x:Key="ToggleButtonForegroundPressed" ResourceKey="TextFillColorSecondaryBrush"/>
-                    <StaticResource x:Key="ToggleButtonBorderBrush" ResourceKey="ControlStrokeColorDefaultBrush"/>
-                    <StaticResource x:Key="ToggleButtonBorderBrushPointerOver" ResourceKey="ControlStrongStrokeColorDefaultBrush"/>
-                    <StaticResource x:Key="ToggleButtonBorderBrushPressed" ResourceKey="ControlStrokeColorDefaultBrush"/>
+                    <SolidColorBrush x:Key="RadarMenuTiltLinkClosedHoverBrush" Color="{ThemeResource SystemAccentColorDark3}"/>
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
 
@@ -126,7 +114,71 @@
                 <Setter Property="StrokeThickness" Value="1.5"/>
             </Style>
 
-            <!-- The site lists' rows: a menu row's height; the selected one (the loaded site) gets the stock blue mark. -->
+            <!-- The chain link's button: the bare chain. The pointer lifts it 2 and brightens it; a press sets it back down.
+                 Important: only the chain moves, never the button, or the pointer would fall off its edge and it would flicker.
+                 The transparent fill is what takes the click. -->
+            <Style x:Key="RadarMenuTiltLinkButtonStyle" TargetType="ToggleButton">
+                <Setter Property="Width" Value="28"/>
+                <Setter Property="Height" Value="28"/>
+                <Setter Property="UseSystemFocusVisuals" Value="True"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ToggleButton">
+                            <Grid x:Name="Root" Background="Transparent">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal"/>
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="Chain.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
+                                                <Setter Target="ChainLift.Y" Value="-2"/>
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="Chain.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Checked">
+                                            <VisualState.Setters>
+                                                <Setter Target="Chain.Foreground" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="CheckedPointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="Chain.Foreground" Value="{ThemeResource RadarMenuTiltLinkClosedHoverBrush}"/>
+                                                <Setter Target="ChainLift.Y" Value="-2"/>
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="CheckedPressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="Chain.Foreground" Value="{ThemeResource RadarMenuTiltLinkClosedHoverBrush}"/>
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                                <!-- E71B Link. -->
+                                <FontIcon x:Name="Chain" Glyph="&#xE71B;" FontSize="16"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                                    <FontIcon.RenderTransform>
+                                        <TranslateTransform x:Name="ChainLift"/>
+                                    </FontIcon.RenderTransform>
+                                </FontIcon>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- A block of the Pane Mode line's mark, as in the pane lines' place marks. -->
+            <Style x:Key="RadarMenuPaneModeMarkStyle" TargetType="Rectangle">
+                <Setter Property="RadiusX" Value="1"/>
+                <Setter Property="RadiusY" Value="1"/>
+                <Setter Property="Fill" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
+            </Style>
+
+            <!-- The site lists' rows: a menu row's height; the selected one (the loaded site) gets the stock accent mark. -->
             <Style x:Key="RadarMenuSiteItemStyle" TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
                 <Setter Property="MinHeight" Value="32"/>
                 <Setter Property="Height" Value="32"/>
@@ -158,7 +210,135 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <StackPanel Width="476" Spacing="2">
+    <StackPanel Width="488" Spacing="2">
+        <!-- - PANE MODE - The pane lines' columns (RadarMenuPaneRow), plus the chain link's at the end.
+             The picker is off while the PastCast loading screen is up, like the bar's Radar title: a layout change mid-load
+             is a real memory risk. -->
+        <Grid x:Name="RadarMenuPaneMode" Height="36">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="36"/>  <!-- the mark -->
+                <ColumnDefinition Width="76"/>  <!-- the name -->
+                <ColumnDefinition Width="*"/>   <!-- the picker, over the product pickers -->
+                <ColumnDefinition Width="86"/>  <!-- empty, over the tilts -->
+                <ColumnDefinition Width="46"/>  <!-- empty, over the chain link -->
+            </Grid.ColumnDefinitions>
+
+            <!-- The panes that are up: one block, two columns or four squares. -->
+            <Grid x:Name="RadarMenuPaneModeMark" Width="14" Height="14" Margin="12,0,0,0"
+                  HorizontalAlignment="Left" VerticalAlignment="Center" RowSpacing="2" ColumnSpacing="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition/>
+                    <ColumnDefinition/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition/>
+                    <RowDefinition/>
+                </Grid.RowDefinitions>
+                <Rectangle Style="{StaticResource RadarMenuPaneModeMarkStyle}"
+                           Grid.ColumnSpan="{x:Bind PaneModeMarkAcross(ViewModel.Radar.PaneLayout), Mode=OneWay}"
+                           Grid.RowSpan="{x:Bind PaneModeMarkDown(ViewModel.Radar.PaneLayout), Mode=OneWay}"/>
+                <Rectangle Grid.Column="1" Style="{StaticResource RadarMenuPaneModeMarkStyle}"
+                           Grid.RowSpan="{x:Bind PaneModeMarkDown(ViewModel.Radar.PaneLayout), Mode=OneWay}"
+                           Visibility="{x:Bind PaneModeMarkShown(ViewModel.Radar.PaneLayout, 2), Mode=OneWay}"/>
+                <Rectangle Grid.Row="1" Style="{StaticResource RadarMenuPaneModeMarkStyle}"
+                           Visibility="{x:Bind PaneModeMarkShown(ViewModel.Radar.PaneLayout, 4), Mode=OneWay}"/>
+                <Rectangle Grid.Row="1" Grid.Column="1" Style="{StaticResource RadarMenuPaneModeMarkStyle}"
+                           Visibility="{x:Bind PaneModeMarkShown(ViewModel.Radar.PaneLayout, 4), Mode=OneWay}"/>
+            </Grid>
+
+            <TextBlock x:Name="RadarMenuPaneModeName" Grid.Column="1" Text="Pane Mode" VerticalAlignment="Center"/>
+
+            <!-- Its box ends 8 before the tilts, as the product pickers' boxes do. -->
+            <prim:PaneModeComboBox x:Name="RadarMenuPaneModePicker" Grid.Column="2" Margin="0,0,8,0"
+                                   VerticalAlignment="Center"
+                                   AutomationProperties.Name="Pane Mode"
+                                   IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
+                                   Layout="{x:Bind ViewModel.Radar.PaneLayout, Mode=TwoWay}"/>
+        </Grid>
+
+        <Rectangle Style="{StaticResource RadarMenuRuleStyle}"/>
+
+        <!-- - PANES - -->
+        <Grid x:Name="RadarMenuPanes">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="46"/> <!-- the chain link -->
+            </Grid.ColumnDefinitions>
+            <StackPanel Spacing="2">
+                <comp:RadarMenuPaneRow x:Name="RadarMenuPaneRow0" Pane="{x:Bind ViewModel.Radar.Pane0, Mode=OneWay}" ViewModel="{x:Bind ViewModel, Mode=OneWay}"/>
+                <comp:RadarMenuPaneRow x:Name="RadarMenuPaneRow1" Pane="{x:Bind ViewModel.Radar.Pane1, Mode=OneWay}" ViewModel="{x:Bind ViewModel, Mode=OneWay}"/>
+                <comp:RadarMenuPaneRow x:Name="RadarMenuPaneRow2" Pane="{x:Bind ViewModel.Radar.Pane2, Mode=OneWay}" ViewModel="{x:Bind ViewModel, Mode=OneWay}"/>
+                <comp:RadarMenuPaneRow x:Name="RadarMenuPaneRow3" Pane="{x:Bind ViewModel.Radar.Pane3, Mode=OneWay}" ViewModel="{x:Bind ViewModel, Mode=OneWay}"/>
+            </StackPanel>
+
+            <!-- THE CHAIN LINK: a short line from each tilt to one upright, the link in its middle. The lines sit on the four
+                 rows' middles (36 tall, 2 apart: 18, 56, 94, 132); those of panes that aren't up are faint. The hint is
+                 the button's alone. -->
+            <Grid x:Name="RadarMenuTiltLink" Grid.Column="1" Height="150">
+                <Grid x:Name="RadarMenuTiltLinkOpen" Visibility="{x:Bind ShownWhenNot(ViewModel.PaneKeys.AreTiltsLinked), Mode=OneWay}">
+                    <Line Style="{StaticResource RadarMenuTiltLinkOpenLineStyle}" StrokeDashArray="2.5,2.5" X1="0" Y1="18" X2="22" Y2="18"
+                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 0), Mode=OneWay}"/>
+                    <Line Style="{StaticResource RadarMenuTiltLinkOpenLineStyle}" StrokeDashArray="2.5,2.5" X1="0" Y1="56" X2="22" Y2="56"
+                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 1), Mode=OneWay}"/>
+                    <Line Style="{StaticResource RadarMenuTiltLinkOpenLineStyle}" StrokeDashArray="2.5,2.5" X1="0" Y1="94" X2="22" Y2="94"
+                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 2), Mode=OneWay}"/>
+                    <Line Style="{StaticResource RadarMenuTiltLinkOpenLineStyle}" StrokeDashArray="2.5,2.5" X1="0" Y1="132" X2="22" Y2="132"
+                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 3), Mode=OneWay}"/>
+                    <Line Style="{StaticResource RadarMenuTiltLinkOpenLineStyle}" StrokeDashArray="2.5,2.5" X1="22" Y1="18" X2="22" Y2="67"
+                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 1), Mode=OneWay}"/>
+                    <Line Style="{StaticResource RadarMenuTiltLinkOpenLineStyle}" StrokeDashArray="2.5,2.5" X1="22" Y1="83" X2="22" Y2="132"
+                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 3), Mode=OneWay}"/>
+                </Grid>
+                <Grid x:Name="RadarMenuTiltLinkClosed" Visibility="{x:Bind ViewModel.PaneKeys.AreTiltsLinked, Mode=OneWay}">
+                    <Line Style="{StaticResource RadarMenuTiltLinkClosedLineStyle}" X1="0" Y1="18" X2="22" Y2="18"
+                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 0), Mode=OneWay}"/>
+                    <Line Style="{StaticResource RadarMenuTiltLinkClosedLineStyle}" X1="0" Y1="56" X2="22" Y2="56"
+                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 1), Mode=OneWay}"/>
+                    <Line Style="{StaticResource RadarMenuTiltLinkClosedLineStyle}" X1="0" Y1="94" X2="22" Y2="94"
+                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 2), Mode=OneWay}"/>
+                    <Line Style="{StaticResource RadarMenuTiltLinkClosedLineStyle}" X1="0" Y1="132" X2="22" Y2="132"
+                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 3), Mode=OneWay}"/>
+                    <Line Style="{StaticResource RadarMenuTiltLinkClosedLineStyle}" X1="22" Y1="18" X2="22" Y2="67"
+                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 1), Mode=OneWay}"/>
+                    <Line Style="{StaticResource RadarMenuTiltLinkClosedLineStyle}" X1="22" Y1="83" X2="22" Y2="132"
+                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 3), Mode=OneWay}"/>
+                </Grid>
+                <ToggleButton x:Name="RadarMenuTiltLinkButton" Style="{StaticResource RadarMenuTiltLinkButtonStyle}"
+                              Margin="8,61,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
+                              IsChecked="{x:Bind ViewModel.PaneKeys.AreTiltsLinked, Mode=TwoWay}"
+                              Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 1), Mode=OneWay}"
+                              ToolTipService.ToolTip="{x:Bind TiltLinkTip(ViewModel.PaneKeys.AreTiltsLinked), Mode=OneWay}"
+                              AutomationProperties.Name="Same tilt on every pane"/>
+            </Grid>
+        </Grid>
+        <TextBlock x:Name="RadarMenuPanesNote" Style="{StaticResource RadarMenuNoteStyle}"
+                   Text="{x:Bind ViewModel.PaneKeys.PanesNote, Mode=OneWay}"
+                   Visibility="{x:Bind NoteVisibility(ViewModel.PaneKeys.PanesNote), Mode=OneWay}"/>
+
+        <!-- - KEYS - (E74A Up, E74B Down) -->
+        <StackPanel x:Name="RadarMenuKeys" Orientation="Horizontal" Spacing="6" Margin="12,4,12,6"
+                    Opacity="{x:Bind KeysOpacity(ViewModel.PaneKeys.IsReady), Mode=OneWay}">
+            <Border Style="{StaticResource RadarMenuKeyCapStyle}">
+                <TextBlock Text="1" Style="{StaticResource RadarMenuKeyTextStyle}"/>
+            </Border>
+            <TextBlock Text="to" Style="{StaticResource RadarMenuKeyTextStyle}"/>
+            <Border Style="{StaticResource RadarMenuKeyCapStyle}">
+                <TextBlock Text="7" Style="{StaticResource RadarMenuKeyTextStyle}"/>
+            </Border>
+            <TextBlock Text="product" Style="{StaticResource RadarMenuKeyTextStyle}" Margin="0,0,12,0"/>
+            <Border Style="{StaticResource RadarMenuKeyCapStyle}">
+                <FontIcon Glyph="&#xE74A;" FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+            </Border>
+            <Border Style="{StaticResource RadarMenuKeyCapStyle}">
+                <FontIcon Glyph="&#xE74B;" FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+            </Border>
+            <TextBlock Text="tilt" Style="{StaticResource RadarMenuKeyTextStyle}" Margin="0,0,12,0"/>
+            <TextBlock x:Name="RadarMenuKeysTarget" Style="{StaticResource RadarMenuKeyTextStyle}"
+                       Text="{x:Bind ViewModel.PaneKeys.TargetNote, Mode=OneWay}"/>
+        </StackPanel>
+
+        <Rectangle Style="{StaticResource RadarMenuRuleStyle}"/>
+
         <!-- - SITES - -->
         <ListView x:Name="RadarMenuHomeList"
                   SelectionMode="Single" SingleSelectionFollowsFocus="False" IsItemClickEnabled="True"
@@ -218,105 +398,20 @@
                    Text="{x:Bind ViewModel.SiteFavorites.SitesNote, Mode=OneWay}"
                    Visibility="{x:Bind NoteVisibility(ViewModel.SiteFavorites.SitesNote), Mode=OneWay}"/>
 
-        <Rectangle Style="{StaticResource RadarMenuRuleStyle}"/>
-
-        <!-- - PANES - -->
-        <Grid x:Name="RadarMenuPanes">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="46"/> <!-- the chain link -->
-            </Grid.ColumnDefinitions>
-            <StackPanel Spacing="2">
-                <comp:RadarMenuPaneRow x:Name="RadarMenuPaneRow0" Pane="{x:Bind ViewModel.Radar.Pane0, Mode=OneWay}" ViewModel="{x:Bind ViewModel, Mode=OneWay}"/>
-                <comp:RadarMenuPaneRow x:Name="RadarMenuPaneRow1" Pane="{x:Bind ViewModel.Radar.Pane1, Mode=OneWay}" ViewModel="{x:Bind ViewModel, Mode=OneWay}"/>
-                <comp:RadarMenuPaneRow x:Name="RadarMenuPaneRow2" Pane="{x:Bind ViewModel.Radar.Pane2, Mode=OneWay}" ViewModel="{x:Bind ViewModel, Mode=OneWay}"/>
-                <comp:RadarMenuPaneRow x:Name="RadarMenuPaneRow3" Pane="{x:Bind ViewModel.Radar.Pane3, Mode=OneWay}" ViewModel="{x:Bind ViewModel, Mode=OneWay}"/>
-            </StackPanel>
-
-            <!-- THE CHAIN LINK: a short line from each tilt to one upright, the link in its middle. The lines sit on the four
-                 rows' middles (36 tall, 2 apart: 18, 56, 94, 132); those of panes that aren't up are faint. The hint is
-                 the button's alone. -->
-            <Grid x:Name="RadarMenuTiltLink" Grid.Column="1" Height="150">
-                <Grid x:Name="RadarMenuTiltLinkOpen" Visibility="{x:Bind ShownWhenNot(ViewModel.PaneKeys.AreTiltsLinked), Mode=OneWay}">
-                    <Line Style="{StaticResource RadarMenuTiltLinkOpenLineStyle}" StrokeDashArray="2.5,2.5" X1="0" Y1="18" X2="22" Y2="18"
-                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 0), Mode=OneWay}"/>
-                    <Line Style="{StaticResource RadarMenuTiltLinkOpenLineStyle}" StrokeDashArray="2.5,2.5" X1="0" Y1="56" X2="22" Y2="56"
-                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 1), Mode=OneWay}"/>
-                    <Line Style="{StaticResource RadarMenuTiltLinkOpenLineStyle}" StrokeDashArray="2.5,2.5" X1="0" Y1="94" X2="22" Y2="94"
-                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 2), Mode=OneWay}"/>
-                    <Line Style="{StaticResource RadarMenuTiltLinkOpenLineStyle}" StrokeDashArray="2.5,2.5" X1="0" Y1="132" X2="22" Y2="132"
-                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 3), Mode=OneWay}"/>
-                    <Line Style="{StaticResource RadarMenuTiltLinkOpenLineStyle}" StrokeDashArray="2.5,2.5" X1="22" Y1="18" X2="22" Y2="61"
-                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 1), Mode=OneWay}"/>
-                    <Line Style="{StaticResource RadarMenuTiltLinkOpenLineStyle}" StrokeDashArray="2.5,2.5" X1="22" Y1="89" X2="22" Y2="132"
-                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 3), Mode=OneWay}"/>
-                </Grid>
-                <Grid x:Name="RadarMenuTiltLinkClosed" Visibility="{x:Bind ViewModel.PaneKeys.AreTiltsLinked, Mode=OneWay}">
-                    <Line Style="{StaticResource RadarMenuTiltLinkClosedLineStyle}" X1="0" Y1="18" X2="22" Y2="18"
-                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 0), Mode=OneWay}"/>
-                    <Line Style="{StaticResource RadarMenuTiltLinkClosedLineStyle}" X1="0" Y1="56" X2="22" Y2="56"
-                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 1), Mode=OneWay}"/>
-                    <Line Style="{StaticResource RadarMenuTiltLinkClosedLineStyle}" X1="0" Y1="94" X2="22" Y2="94"
-                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 2), Mode=OneWay}"/>
-                    <Line Style="{StaticResource RadarMenuTiltLinkClosedLineStyle}" X1="0" Y1="132" X2="22" Y2="132"
-                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 3), Mode=OneWay}"/>
-                    <Line Style="{StaticResource RadarMenuTiltLinkClosedLineStyle}" X1="22" Y1="18" X2="22" Y2="61"
-                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 1), Mode=OneWay}"/>
-                    <Line Style="{StaticResource RadarMenuTiltLinkClosedLineStyle}" X1="22" Y1="89" X2="22" Y2="132"
-                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 3), Mode=OneWay}"/>
-                </Grid>
-                <!-- E71B Link. -->
-                <ToggleButton x:Name="RadarMenuTiltLinkButton" Width="28" Height="28" MinWidth="0" Margin="8,61,0,0" Padding="0"
-                              HorizontalAlignment="Left" VerticalAlignment="Top"
-                              IsChecked="{x:Bind ViewModel.PaneKeys.AreTiltsLinked, Mode=TwoWay}"
-                              Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 1), Mode=OneWay}"
-                              ToolTipService.ToolTip="{x:Bind TiltLinkTip(ViewModel.PaneKeys.AreTiltsLinked), Mode=OneWay}"
-                              AutomationProperties.Name="Same tilt on every pane">
-                    <FontIcon Glyph="&#xE71B;" FontSize="14"/>
-                </ToggleButton>
-            </Grid>
-        </Grid>
-        <TextBlock x:Name="RadarMenuPanesNote" Style="{StaticResource RadarMenuNoteStyle}"
-                   Text="{x:Bind ViewModel.PaneKeys.PanesNote, Mode=OneWay}"
-                   Visibility="{x:Bind NoteVisibility(ViewModel.PaneKeys.PanesNote), Mode=OneWay}"/>
-
-        <!-- - KEYS - (E74A Up, E74B Down) -->
-        <StackPanel x:Name="RadarMenuKeys" Orientation="Horizontal" Spacing="6" Margin="12,4,12,6"
-                    Opacity="{x:Bind KeysOpacity(ViewModel.PaneKeys.IsReady), Mode=OneWay}">
-            <Border Style="{StaticResource RadarMenuKeyCapStyle}">
-                <TextBlock Text="1" Style="{StaticResource RadarMenuKeyTextStyle}"/>
-            </Border>
-            <TextBlock Text="to" Style="{StaticResource RadarMenuKeyTextStyle}"/>
-            <Border Style="{StaticResource RadarMenuKeyCapStyle}">
-                <TextBlock Text="7" Style="{StaticResource RadarMenuKeyTextStyle}"/>
-            </Border>
-            <TextBlock Text="product" Style="{StaticResource RadarMenuKeyTextStyle}" Margin="0,0,12,0"/>
-            <Border Style="{StaticResource RadarMenuKeyCapStyle}">
-                <FontIcon Glyph="&#xE74A;" FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-            </Border>
-            <Border Style="{StaticResource RadarMenuKeyCapStyle}">
-                <FontIcon Glyph="&#xE74B;" FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-            </Border>
-            <TextBlock Text="tilt" Style="{StaticResource RadarMenuKeyTextStyle}" Margin="0,0,12,0"/>
-            <TextBlock x:Name="RadarMenuKeysTarget" Style="{StaticResource RadarMenuKeyTextStyle}"
-                       Text="{x:Bind ViewModel.PaneKeys.TargetNote, Mode=OneWay}"/>
-        </StackPanel>
-
-        <Rectangle Style="{StaticResource RadarMenuRuleStyle}"/>
-
-        <!-- FAVORITES ONLY - the SAME property as Settings, Radar, Radar site keys (two switches, one value). -->
-        <CheckBox x:Name="RadarMenuFavoritesOnly" Margin="12,0"
+        <!-- FAVORITES ONLY - the SAME property as Settings, Radar, Radar site keys (two switches, one value).
+             Its words, Unload and Open Atlas start at 36, under the site's id and "Favorites": hence the padding and margins. -->
+        <CheckBox x:Name="RadarMenuFavoritesOnly" Margin="12,0" Padding="4,5,0,0"
                   Content="Show only home and favorites on the map"
                   IsChecked="{x:Bind ViewModel.SiteFavorites.ShowOnlyFavoritesOnMap, Mode=TwoWay}"
                   ToolTipService.ToolTip="Hide every other radar site on the map. The loaded site always shows."/>
         <Button x:Name="RadarMenuUnloadButton" Style="{StaticResource RadarMenuRowButtonStyle}"
                 Visibility="{x:Bind UnloadVisibility(ViewModel.SiteFavorites.LoadedSite), Mode=OneWay}"
                 Click="OnUnloadClick">
-            <TextBlock Margin="28,0,0,0" Text="{x:Bind UnloadText(ViewModel.SiteFavorites.LoadedSite), Mode=OneWay}"/>
+            <TextBlock Margin="24,0,0,0" Text="{x:Bind UnloadText(ViewModel.SiteFavorites.LoadedSite), Mode=OneWay}"/>
         </Button>
         <Button x:Name="RadarMenuOpenAtlasButton" Style="{StaticResource RadarMenuRowButtonStyle}"
                 Click="OnOpenAtlasClick">
-            <TextBlock Margin="28,0,0,0" Text="Open Atlas"/>
+            <TextBlock Margin="24,0,0,0" Text="Open Atlas"/>
         </Button>
     </StackPanel>
 </UserControl>

@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PaneModeComboBox - the Radar menu's Pane Mode picker: Single, Double or Quad Pane.
+
+     - CLOSED: the same 28 tall box as the product and tilt pickers under it (ProductComboBox, TiltComboBox with IsBoxed),
+       the current mode's name and a chevron.
+     - HOVER: their hover: raised-hover fill + CardStroke hairline + the content lifts 1px (pressed drops the lift).
+       Important: change the pickers together.
+     - OPEN: the three modes, each with a drawing of its panes, the current one with the accent mark. A pick closes the list.
+
+     STOP: not a ComboBox: a closed one changes its selection on the mousewheel (see SectionedComboBox).
+     The list picks on ItemClick alone, so the arrow keys move through it without changing the panes.
+
+     Host contract: Layout (TwoWay). -->
+<UserControl
+    x:Class="Anvil.Controls.Primitives.PaneModeComboBox"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    IsTabStop="True"
+    UseSystemFocusVisuals="True"
+    HorizontalAlignment="Stretch"
+    KeyDown="OnKeyDown"
+    IsEnabledChanged="OnIsEnabledChanged">
+
+    <UserControl.Resources>
+        <!-- A row's drawing of its panes: solid blocks on an 18 by 18 square. -->
+        <Style x:Key="PaneModeComboBoxMarkStyle" TargetType="Path">
+            <Setter Property="Width" Value="18"/>
+            <Setter Property="Height" Value="18"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Fill" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid x:Name="Root"
+          Background="Transparent"
+          Tapped="OnTapped"
+          PointerEntered="OnPointerEntered"
+          PointerExited="OnPointerExited"
+          PointerPressed="OnPointerPressed"
+          PointerReleased="OnPointerReleased"
+          PointerCaptureLost="OnPointerExited">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="CommonStates">
+                <VisualState x:Name="Normal"/>
+                <VisualState x:Name="PointerOver">
+                    <VisualState.Setters>
+                        <Setter Target="Box.Background" Value="{ThemeResource OverlayBarSurfaceRaisedHoverBrush}"/>
+                        <Setter Target="Box.BorderBrush" Value="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
+                        <Setter Target="Box.BorderThickness" Value="1"/>
+                        <Setter Target="LabelLift.Y" Value="-1"/>
+                        <Setter Target="GlyphLift.Y" Value="-1"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Pressed">
+                    <VisualState.Setters>
+                        <Setter Target="Box.Background" Value="{ThemeResource OverlayBarSurfaceRaisedHoverBrush}"/>
+                        <Setter Target="Box.BorderBrush" Value="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
+                        <Setter Target="Box.BorderThickness" Value="1"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Disabled">
+                    <VisualState.Setters>
+                        <Setter Target="SelectedLabel.Foreground" Value="{ThemeResource ComboBoxForegroundDisabled}"/>
+                        <Setter Target="DropDownGlyph.Foreground" Value="{ThemeResource ComboBoxDropDownGlyphForegroundDisabled}"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <!-- The box at rest, under the hover fill. -->
+        <Border x:Name="RestBox"
+                Grid.ColumnSpan="2"
+                Height="28"
+                CornerRadius="6"
+                Background="{ThemeResource ControlFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                BorderThickness="1"/>
+
+        <!-- The focus target and the hover backdrop; transparent and borderless at rest. -->
+        <Border x:Name="Box"
+                Grid.ColumnSpan="2"
+                Height="28"
+                CornerRadius="6"
+                Background="Transparent"
+                BorderBrush="Transparent"
+                BorderThickness="0"
+                Control.IsTemplateFocusTarget="True"/>
+
+        <!-- Text and chevron are inset 8, the product picker's inset, so the two line up. -->
+        <TextBlock x:Name="SelectedLabel"
+                   Margin="8,0,0,0"
+                   HorizontalAlignment="Left"
+                   VerticalAlignment="Center"
+                   Foreground="{ThemeResource ComboBoxForeground}"
+                   Text="{x:Bind LabelText(Layout), Mode=OneWay}">
+            <TextBlock.RenderTransform>
+                <TranslateTransform x:Name="LabelLift"/>
+            </TextBlock.RenderTransform>
+        </TextBlock>
+
+        <FontIcon x:Name="DropDownGlyph"
+                  Grid.Column="1"
+                  Margin="6,0,8,0"
+                  VerticalAlignment="Center"
+                  FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                  FontSize="12"
+                  Glyph="&#xE70D;"
+                  Foreground="{ThemeResource ComboBoxDropDownGlyphForeground}"
+                  IsHitTestVisible="False">
+            <FontIcon.RenderTransform>
+                <TranslateTransform x:Name="GlyphLift"/>
+            </FontIcon.RenderTransform>
+        </FontIcon>
+
+        <FlyoutBase.AttachedFlyout>
+            <!-- Important: Windowed popup, or an owned panel window paints over it (see SectionedComboBox). -->
+            <Flyout x:Name="DropDown" Placement="Bottom" ShouldConstrainToRootBounds="False" Opening="OnDropDownOpening">
+                <Flyout.FlyoutPresenterStyle>
+                    <Style TargetType="FlyoutPresenter">
+                        <Setter Property="Background" Value="{ThemeResource SolidBackgroundFillColorSecondaryBrush}"/>
+                        <Setter Property="BorderBrush" Value="{ThemeResource SurfaceStrokeColorFlyoutBrush}"/>
+                        <Setter Property="BorderThickness" Value="1"/>
+                        <Setter Property="CornerRadius" Value="{ThemeResource OverlayCornerRadius}"/>
+                        <Setter Property="Padding" Value="0,4,0,4"/>
+                        <Setter Property="MinWidth" Value="0"/>
+                        <Setter Property="ScrollViewer.HorizontalScrollMode" Value="Disabled"/>
+                        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+                    </Style>
+                </Flyout.FlyoutPresenterStyle>
+
+                <!-- Important: the rows are in PaneLayout's own order; a row's place IS its value. -->
+                <ListView x:Name="ModeList"
+                          SelectionMode="Single"
+                          SingleSelectionFollowsFocus="False"
+                          IsItemClickEnabled="True"
+                          ItemClick="OnModeClick"
+                          AutomationProperties.Name="Pane Mode">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="MinHeight" Value="32"/>
+                            <Setter Property="Padding" Value="11,0"/>
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <StackPanel x:Name="ModeListSingle" Orientation="Horizontal" Spacing="10" AutomationProperties.Name="Single Pane">
+                        <Path Style="{StaticResource PaneModeComboBoxMarkStyle}" Data="M2,4 H16 V14 H2 Z"/>
+                        <TextBlock Text="Single Pane" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <StackPanel x:Name="ModeListDouble" Orientation="Horizontal" Spacing="10" AutomationProperties.Name="Double Pane">
+                        <Path Style="{StaticResource PaneModeComboBoxMarkStyle}" Data="M2,4 H8.5 V14 H2 Z M9.5,4 H16 V14 H9.5 Z"/>
+                        <TextBlock Text="Double Pane" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <StackPanel x:Name="ModeListQuad" Orientation="Horizontal" Spacing="10" AutomationProperties.Name="Quad Pane">
+                        <Path Style="{StaticResource PaneModeComboBoxMarkStyle}"
+                              Data="M2,4 H8.5 V8.5 H2 Z M9.5,4 H16 V8.5 H9.5 Z M2,9.5 H8.5 V14 H2 Z M9.5,9.5 H16 V14 H9.5 Z"/>
+                        <TextBlock Text="Quad Pane" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </ListView>
+            </Flyout>
+        </FlyoutBase.AttachedFlyout>
+    </Grid>
+</UserControl>

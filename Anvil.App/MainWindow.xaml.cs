@@ -23,29 +23,12 @@ namespace Anvil
 		/// <summary>DEV-ONLY load-time seeding run. Non-null only in Debug builds; handed to the Dev tab.</summary>
 		public LoadTimeSeedingViewModel? SeedVm { get; }
 
-		// ===== PANE MODE (top menu bar, View) =====
-		// Greyed while the PastCast loading screen is up (Radar.AreControlsLocked) - Isolation too.
+		// ===== TOP MENU BAR: what is greyed =====
+		// Greyed while the PastCast loading screen is up (Radar.AreControlsLocked).
 		public bool Free(bool locked) => !locked;
 		public bool FreeAnd(bool can, bool locked) => can && !locked;
 		// View, Ghost rows: the ticks only matter while NowCast and ForeCast both run (ghost rows show only then).
 		public bool BothCasts(bool now, bool fore) => now && fore;
-
-		// x:Bind can't compare against an enum literal, so the XAML passes the member's ordinal.
-		public bool IsPaneLayout(PaneLayout layout, int ordinal) => (int)layout == ordinal;
-
-		// Important: Re-assert all three items after the VM answers: a same or refused pick changes no property, so the one-way
-		// IsChecked would leave the clicked item flipped.
-		private void OnPaneModeClick(object sender, RoutedEventArgs e)
-		{
-			if (sender is FrameworkElement { Tag: string tag } && Enum.TryParse<PaneLayout>(tag, out var layout))
-			{
-				ViewModel.Radar.PaneLayout = layout;
-			}
-			var now = ViewModel.Radar.PaneLayout;
-			PaneModeSingleItem.IsChecked = IsPaneLayout(now, 0);
-			PaneModeDoubleItem.IsChecked = IsPaneLayout(now, 1);
-			PaneModeQuadItem.IsChecked = IsPaneLayout(now, 2);
-		}
 
 		// -- SITE MENU -- the menu a map site key's chevron opens. Its items are DECLARED in MainWindow.xaml
 		// (SiteMenu); RadarSiteMenu describes one open (labels, icons, enabled) and does what the items do.

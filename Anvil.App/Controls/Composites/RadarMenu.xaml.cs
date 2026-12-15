@@ -2,13 +2,14 @@ using System;
 using System.ComponentModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Anvil.Models;
 using Anvil.ViewModels;
 
 namespace Anvil.Controls.Composites
 {
 	/// <summary>
-	/// The body of the top bar's Radar menu: the home site and favorites, a product and tilt line per map pane, the keys
-	/// that do the same, then the favorites-only tick, Unload and Open Atlas. See the XAML header for the rules.
+	/// The body of the top bar's Radar menu: Pane Mode, a product and tilt line per map pane, the keys that do the same,
+	/// then the home site and favorites, the favorites-only tick, Unload and Open Atlas. See the XAML header for the rules.
 	/// </summary>
 	public sealed partial class RadarMenu : UserControl
 	{
@@ -38,6 +39,17 @@ namespace Anvil.Controls.Composites
 		// E80F Home / E735 FavoriteStarFill.
 		public static string SiteGlyph(bool isHome) => isHome ? "" : "";
 
+		public bool Free(bool locked) => !locked;
+
+		// The Pane Mode line's mark: its first block covers the whole square in Single, the left half in Double.
+		public int PaneModeMarkAcross(PaneLayout layout) => layout == PaneLayout.Single ? 2 : 1;
+
+		public int PaneModeMarkDown(PaneLayout layout) => layout == PaneLayout.Quad ? 1 : 2;
+
+		/// <summary>A block that only shows once the layout has this many panes.</summary>
+		public Visibility PaneModeMarkShown(PaneLayout layout, int panes) =>
+			layout.PaneCount() >= panes ? Visibility.Visible : Visibility.Collapsed;
+
 		public Visibility ShownWhenNot(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
 
 		public Visibility NoteVisibility(string? note) => string.IsNullOrEmpty(note) ? Visibility.Collapsed : Visibility.Visible;
@@ -56,7 +68,7 @@ namespace Anvil.Controls.Composites
 
 		public Visibility UnloadVisibility(RadarSiteRow? loaded) => loaded is null ? Visibility.Collapsed : Visibility.Visible;
 
-		// -- The loaded site's blue mark: the lists' selection. Set from code, not bound: a click moves the selection itself,
+		// -- The loaded site's accent mark: the lists' selection. Set from code, not bound: a click moves the selection itself,
 		// and a refused or repeated pick changes no property that would put it back. --
 		private void OnLoaded(object sender, RoutedEventArgs e)
 		{

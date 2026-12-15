@@ -7,7 +7,8 @@
      draws in it (RadarPaneKeysViewModel.IsPaneLive).
 
      The BLUE MARK = the pane the number and arrow keys act on. A press anywhere on the line makes it that pane.
-     Important: 36 tall; RadarMenu's link lines are drawn to that height. Host contract: Pane, ViewModel. -->
+     Important: 36 tall; RadarMenu's link lines are drawn to that height. Its columns are repeated in RadarMenu's Pane Mode
+     line above it: change the two together. Host contract: Pane, ViewModel. -->
 <UserControl x:Class="Anvil.Controls.Composites.RadarMenuPaneRow"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -20,7 +21,7 @@
     <Grid Background="Transparent">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="36"/>  <!-- where the pane sits -->
-            <ColumnDefinition Width="64"/>  <!-- its name -->
+            <ColumnDefinition Width="76"/>  <!-- its name -->
             <ColumnDefinition Width="*"/>   <!-- product -->
             <ColumnDefinition Width="86"/>  <!-- tilt -->
         </Grid.ColumnDefinitions>
