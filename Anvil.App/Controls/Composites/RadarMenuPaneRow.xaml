@@ -20,18 +20,18 @@
 
     <Grid Background="Transparent">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="36"/>  <!-- where the pane sits -->
+            <ColumnDefinition Width="43"/>  <!-- where the pane sits -->
             <ColumnDefinition Width="58"/>  <!-- its name -->
             <ColumnDefinition Width="*"/>   <!-- product -->
             <ColumnDefinition Width="86"/>  <!-- tilt -->
         </Grid.ColumnDefinitions>
 
-        <Rectangle x:Name="RadarMenuPaneRowTargetMark" Width="3" Height="16" RadiusX="1.5" RadiusY="1.5"
+        <Rectangle x:Name="RadarMenuPaneRowTargetMark" Width="3" Height="16" RadiusX="1.5" RadiusY="1.5" Margin="4,0,0,0"
                    HorizontalAlignment="Left" VerticalAlignment="Center"
                    Fill="{ThemeResource AccentFillColorDefaultBrush}"
                    Visibility="{x:Bind TargetVisibility(ViewModel.PaneKeys.TargetPane, ViewModel.PaneKeys.TargetNote), Mode=OneWay}"/>
 
-        <Grid x:Name="RadarMenuPaneRowPlaceMark" Width="14" Height="14" Margin="12,0,0,0"
+        <Grid x:Name="RadarMenuPaneRowPlaceMark" Width="14" Height="14" Margin="15,0,0,0"
               HorizontalAlignment="Left" VerticalAlignment="Center" RowSpacing="2" ColumnSpacing="2"
               Opacity="{x:Bind LiveOpacity(ViewModel.PaneKeys.PanesNote, ViewModel.ShortRange.IsCompareActive), Mode=OneWay}">
             <Grid.ColumnDefinitions>

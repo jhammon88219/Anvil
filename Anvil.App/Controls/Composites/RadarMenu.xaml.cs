@@ -68,7 +68,7 @@ namespace Anvil.Controls.Composites
 
 		public Visibility UnloadVisibility(RadarSiteRow? loaded) => loaded is null ? Visibility.Collapsed : Visibility.Visible;
 
-		// -- The loaded site's accent mark: the lists' selection. Set from code, not bound: a click moves the selection itself,
+		// -- The loaded site's tick: the lists' selection. Set from code, not bound: a click moves the selection itself,
 		// and a refused or repeated pick changes no property that would put it back. --
 		private void OnLoaded(object sender, RoutedEventArgs e)
 		{
@@ -79,6 +79,13 @@ namespace Anvil.Controls.Composites
 		private void OnUnloaded(object sender, RoutedEventArgs e) => Watch(null);
 
 		private void OnFavoritesOpening(object? sender, object e) => MarkLoadedSite();
+
+		// The Favorites line stays lit while its submenu is open, as a WinUI submenu item does.
+		private void OnFavoritesOpened(object? sender, object e) =>
+			VisualStateManager.GoToState(RadarMenuFavoritesButton, "SubMenuOpened", false);
+
+		private void OnFavoritesClosed(object? sender, object e) =>
+			VisualStateManager.GoToState(RadarMenuFavoritesButton, "SubMenuClosed", false);
 
 		private void Watch(RadarSiteFavoritesViewModel? sites)
 		{

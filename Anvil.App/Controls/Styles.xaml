@@ -479,6 +479,261 @@
         <Setter Property="VerticalContentAlignment" Value="Center"/>
     </Style>
 
+    <!-- ============================= MENUS - the WinUI menu look for a Flyout =============================
+         The user's call, 2026-12-15: every menu on the top bar looks like a WinUI MenuFlyout, acrylic included. Most ARE one;
+         the three that can't be (Temporal Mode: two targets a row; Isolation: a long list; Radar: pickers) are Flyouts
+         wearing these. Colours and sizes are WinUI's own MenuFlyout keys, so light, dark and high contrast follow along.
+         A menu Flyout takes BOTH: SystemBackdrop = MenuBackdrop and FlyoutPresenterStyle = MenuSurfaceStyle (the surface
+         itself is see-through; the backdrop draws the acrylic). Important: the backdrop needs a windowed flyout
+         (ShouldConstrainToRootBounds False).
+         A row's columns, from the menu's edge: tick at 15, icon at 43, words at 71 (at 43 in a menu with no icons). -->
+    <DesktopAcrylicBackdrop x:Key="MenuBackdrop"/>
+
+    <Style x:Key="MenuSurfaceStyle" TargetType="FlyoutPresenter" BasedOn="{StaticResource DefaultFlyoutPresenterStyle}">
+        <Setter Property="Background" Value="{ThemeResource MenuFlyoutPresenterBackground}"/>
+        <Setter Property="BorderBrush" Value="{ThemeResource MenuFlyoutPresenterBorderBrush}"/>
+        <Setter Property="BorderThickness" Value="{ThemeResource MenuFlyoutPresenterBorderThemeThickness}"/>
+        <Setter Property="Padding" Value="{StaticResource MenuFlyoutPresenterThemePadding}"/>
+        <Setter Property="MinWidth" Value="0"/>
+        <!-- The stock flyout stops at 456; the Radar menu is wider. -->
+        <Setter Property="MaxWidth" Value="600"/>
+        <Setter Property="ScrollViewer.HorizontalScrollMode" Value="Disabled"/>
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+    </Style>
+
+    <Style x:Key="MenuRuleStyle" TargetType="Rectangle">
+        <Setter Property="Height" Value="1"/>
+        <Setter Property="Margin" Value="0,1"/>
+        <Setter Property="Fill" Value="{ThemeResource MenuFlyoutSeparatorBackground}"/>
+    </Style>
+
+    <!-- A row that does something. The host lays out its content. SubMenuStates: a row whose flyout is open stays lit; the
+         host moves it (VisualStateManager.GoToState) as the flyout opens and closes. -->
+    <Style x:Key="MenuRowStyle" TargetType="Button">
+        <Setter Property="Background" Value="{ThemeResource MenuFlyoutItemBackground}"/>
+        <Setter Property="Foreground" Value="{ThemeResource MenuFlyoutItemForeground}"/>
+        <Setter Property="Margin" Value="{StaticResource MenuFlyoutItemMargin}"/>
+        <Setter Property="Padding" Value="{StaticResource MenuFlyoutItemThemePaddingNarrow}"/>
+        <Setter Property="FontSize" Value="{StaticResource BodyFontSize}"/>
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="UseSystemFocusVisuals" Value="True"/>
+        <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid x:Name="Row" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal"/>
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="Row.Background" Value="{ThemeResource MenuFlyoutItemBackgroundPointerOver}"/>
+                                        <Setter Target="Words.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundPointerOver}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Row.Background" Value="{ThemeResource MenuFlyoutItemBackgroundPressed}"/>
+                                        <Setter Target="Words.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundPressed}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="Words.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundDisabled}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="SubMenuStates">
+                                <VisualState x:Name="SubMenuClosed"/>
+                                <VisualState x:Name="SubMenuOpened">
+                                    <VisualState.Setters>
+                                        <Setter Target="SubMenuFill.Opacity" Value="1"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <Border x:Name="SubMenuFill" Opacity="0" CornerRadius="{TemplateBinding CornerRadius}"
+                                Background="{ThemeResource MenuFlyoutSubItemBackgroundSubMenuOpened}"/>
+                        <ContentPresenter x:Name="Words" Margin="{TemplateBinding Padding}"
+                                          Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- A row that is on or off: the tick (E73E CheckMark), then the host's content. -->
+    <Style x:Key="MenuToggleRowStyle" TargetType="ToggleButton">
+        <Setter Property="Background" Value="{ThemeResource MenuFlyoutItemBackground}"/>
+        <Setter Property="Foreground" Value="{ThemeResource MenuFlyoutItemForeground}"/>
+        <Setter Property="Margin" Value="{StaticResource MenuFlyoutItemMargin}"/>
+        <Setter Property="Padding" Value="{StaticResource MenuFlyoutItemThemePaddingNarrow}"/>
+        <Setter Property="FontSize" Value="{StaticResource BodyFontSize}"/>
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="UseSystemFocusVisuals" Value="True"/>
+        <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Grid x:Name="Row" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}"
+                          CornerRadius="{TemplateBinding CornerRadius}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal"/>
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="Row.Background" Value="{ThemeResource MenuFlyoutItemBackgroundPointerOver}"/>
+                                        <Setter Target="Words.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundPointerOver}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Row.Background" Value="{ThemeResource MenuFlyoutItemBackgroundPressed}"/>
+                                        <Setter Target="Words.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundPressed}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="Words.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundDisabled}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Checked">
+                                    <VisualState.Setters>
+                                        <Setter Target="Tick.Opacity" Value="1"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="CheckedPointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="Tick.Opacity" Value="1"/>
+                                        <Setter Target="Row.Background" Value="{ThemeResource MenuFlyoutItemBackgroundPointerOver}"/>
+                                        <Setter Target="Tick.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundPointerOver}"/>
+                                        <Setter Target="Words.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundPointerOver}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="CheckedPressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Tick.Opacity" Value="1"/>
+                                        <Setter Target="Row.Background" Value="{ThemeResource MenuFlyoutItemBackgroundPressed}"/>
+                                        <Setter Target="Tick.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundPressed}"/>
+                                        <Setter Target="Words.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundPressed}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="CheckedDisabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="Tick.Opacity" Value="1"/>
+                                        <Setter Target="Tick.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundDisabled}"/>
+                                        <Setter Target="Words.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundDisabled}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="28"/> <!-- the tick -->
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <FontIcon x:Name="Tick" Glyph="&#xE73E;" FontSize="12" Opacity="0"
+                                  HorizontalAlignment="Left" VerticalAlignment="Center"
+                                  Foreground="{ThemeResource MenuFlyoutSubItemChevron}"/>
+                        <ContentPresenter x:Name="Words" Grid.Column="1"
+                                          Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- A row of a menu's LIST: the selected one has the tick, and nothing is filled until the pointer is on it. -->
+    <Style x:Key="MenuListRowStyle" TargetType="ListViewItem">
+        <Setter Property="Background" Value="{ThemeResource MenuFlyoutItemBackground}"/>
+        <Setter Property="Foreground" Value="{ThemeResource MenuFlyoutItemForeground}"/>
+        <Setter Property="Margin" Value="{StaticResource MenuFlyoutItemMargin}"/>
+        <Setter Property="Padding" Value="{StaticResource MenuFlyoutItemThemePaddingNarrow}"/>
+        <Setter Property="FontSize" Value="{StaticResource BodyFontSize}"/>
+        <Setter Property="MinWidth" Value="0"/>
+        <Setter Property="MinHeight" Value="0"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="UseSystemFocusVisuals" Value="True"/>
+        <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListViewItem">
+                    <Grid x:Name="Row" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}"
+                          CornerRadius="{TemplateBinding CornerRadius}" Control.IsTemplateFocusTarget="True">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal"/>
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="Row.Background" Value="{ThemeResource MenuFlyoutItemBackgroundPointerOver}"/>
+                                        <Setter Target="Words.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundPointerOver}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Row.Background" Value="{ThemeResource MenuFlyoutItemBackgroundPressed}"/>
+                                        <Setter Target="Words.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundPressed}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Selected">
+                                    <VisualState.Setters>
+                                        <Setter Target="Tick.Opacity" Value="1"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="PointerOverSelected">
+                                    <VisualState.Setters>
+                                        <Setter Target="Tick.Opacity" Value="1"/>
+                                        <Setter Target="Row.Background" Value="{ThemeResource MenuFlyoutItemBackgroundPointerOver}"/>
+                                        <Setter Target="Tick.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundPointerOver}"/>
+                                        <Setter Target="Words.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundPointerOver}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="PressedSelected">
+                                    <VisualState.Setters>
+                                        <Setter Target="Tick.Opacity" Value="1"/>
+                                        <Setter Target="Row.Background" Value="{ThemeResource MenuFlyoutItemBackgroundPressed}"/>
+                                        <Setter Target="Tick.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundPressed}"/>
+                                        <Setter Target="Words.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundPressed}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="DisabledStates">
+                                <VisualState x:Name="Enabled"/>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="Row.Opacity" Value="0.36"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="28"/> <!-- the tick -->
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <FontIcon x:Name="Tick" Glyph="&#xE73E;" FontSize="12" Opacity="0"
+                                  HorizontalAlignment="Left" VerticalAlignment="Center"
+                                  Foreground="{ThemeResource MenuFlyoutSubItemChevron}"/>
+                        <ContentPresenter x:Name="Words" Grid.Column="1"
+                                          Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- EVERY PULL-TAB IN THE APP - the bottom bar's and all four pane notches'. Sized rather than
          content-sized, and it has to be, for two reasons. (1) MapControlsStrip cuts a NOTCH that traces
          the BAR's tab, offset a uniform 6px on every side, so the tab's width, height and corner radius

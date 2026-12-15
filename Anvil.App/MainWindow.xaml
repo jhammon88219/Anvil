@@ -301,7 +301,9 @@
              Important: DECLARED AFTER THE LOOP GATE (stays live over the frost) and BEFORE the temporal panes, which
              start at its bottom edge (OnTopChromeSizeChanged) and so cover its shadow over their own width.
              Important: every flyout here is ShouldConstrainToRootBounds="False" (windowed), like the strip's; else the
-             owned panel windows paint over it. -->
+             owned panel windows paint over it.
+             Every menu has the WinUI MenuFlyout look, acrylic included (the user's call, 2026-12-15): a real MenuFlyout, or a
+             Flyout wearing Styles.xaml's MENUS styles. -->
         <ctl:OverlayBar x:Name="TopChrome"
                         VerticalAlignment="Top"
                         Edge="Top"
@@ -516,15 +518,9 @@
                         <Button x:Name="TemporalModeMenuButton" Content="Temporal Mode" Style="{StaticResource MenuBarTitleButtonStyle}"
                                 IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}">
                             <Button.Flyout>
-                                <Flyout x:Name="TemporalModeFlyout" Placement="BottomEdgeAlignedLeft" ShouldConstrainToRootBounds="False">
-                                    <Flyout.FlyoutPresenterStyle>
-                                        <Style TargetType="FlyoutPresenter">
-                                            <Setter Property="Padding" Value="4"/>
-                                            <Setter Property="MinWidth" Value="0"/>
-                                            <Setter Property="CornerRadius" Value="8"/>
-                                        </Style>
-                                    </Flyout.FlyoutPresenterStyle>
-                                    <comp:TemporalModeMenu ViewModel="{x:Bind ViewModel}" Acted="OnTemporalModeMenuActed"/>
+                                <Flyout x:Name="TemporalModeFlyout" Placement="BottomEdgeAlignedLeft" ShouldConstrainToRootBounds="False"
+                                        SystemBackdrop="{StaticResource MenuBackdrop}" FlyoutPresenterStyle="{StaticResource MenuSurfaceStyle}">
+                                        <comp:TemporalModeMenu ViewModel="{x:Bind ViewModel}" Acted="OnTemporalModeMenuActed"/>
                                 </Flyout>
                             </Button.Flyout>
                         </Button>
@@ -563,21 +559,13 @@
 
                         <!-- ===== RADAR (the user's call, 2026-11-20 - LAST on the bar; product, tilt and Pane Mode joined it 2026-12-15) =====
                              Pane Mode, each pane's product and tilt, the keys that change them, and the radar site. The body is
-                             Composites/RadarMenu, whose header has the rules; not a MenuFlyout, as its lines hold pickers.
-                             MaxWidth: the stock flyout stops at 456. -->
+                             Composites/RadarMenu, whose header has the rules; not a MenuFlyout, as its lines hold pickers. -->
                         <Button x:Name="RadarMenuButton" Content="Radar" Style="{StaticResource MenuBarTitleButtonStyle}"
                                 IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}">
                             <Button.Flyout>
-                                <Flyout x:Name="RadarMenuFlyout" Placement="BottomEdgeAlignedLeft" ShouldConstrainToRootBounds="False">
-                                    <Flyout.FlyoutPresenterStyle>
-                                        <Style TargetType="FlyoutPresenter">
-                                            <Setter Property="Padding" Value="4"/>
-                                            <Setter Property="MinWidth" Value="0"/>
-                                            <Setter Property="MaxWidth" Value="600"/>
-                                            <Setter Property="CornerRadius" Value="8"/>
-                                        </Style>
-                                    </Flyout.FlyoutPresenterStyle>
-                                    <comp:RadarMenu x:Name="RadarMenu" ViewModel="{x:Bind ViewModel}" Acted="OnRadarMenuActed"
+                                <Flyout x:Name="RadarMenuFlyout" Placement="BottomEdgeAlignedLeft" ShouldConstrainToRootBounds="False"
+                                        SystemBackdrop="{StaticResource MenuBackdrop}" FlyoutPresenterStyle="{StaticResource MenuSurfaceStyle}">
+                                        <comp:RadarMenu x:Name="RadarMenu" ViewModel="{x:Bind ViewModel}" Acted="OnRadarMenuActed"
                                                     KeyDown="OnKeyDownForPaneKeys"/>
                                 </Flyout>
                             </Button.Flyout>

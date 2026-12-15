@@ -11,8 +11,9 @@
      blocks) and LIFTS to full strength under the pointer / keyboard focus so it reads as clickable.
      A Pane target is greyed by the SAME gate as View's item (CanPick*Pane: Past needs Past on; Now/Fore need Now OR
      Fore on, and then turn that mode on). The shortcuts belong to View's items, shown here as a reminder only.
-     Important: not a MenuFlyout: a menu row is ONE click target, so the rows are Buttons dressed as menu rows (lightweight
-     styling below). Every click raises Acted, and the host closes the flyout, a menu's behaviour.
+     Important: not a MenuFlyout: a menu row is ONE click target, so the rows are Buttons dressed as menu rows (MenuRowStyle,
+     Styles.xaml). Every click raises Acted, and the host closes the flyout, a menu's behaviour.
+     The shortcuts are the row's own colour at 77% (WinUI's secondary text), so they grey with a greyed row.
      Important: glyphs: E73E CheckMark, E890 View (open eye), ED1A Hide; ED1A is UNVERIFIED, check it renders.
      Host contract: ViewModel (MapViewModel); handle Acted. -->
 <UserControl x:Class="Anvil.Controls.Composites.TemporalModeMenu"
@@ -23,68 +24,25 @@
              mc:Ignorable="d">
 
     <UserControl.Resources>
-        <!-- LIGHTWEIGHT STYLING: the rows' Buttons wear a menu row's faces (transparent at rest, the subtle fills on
-             hover / press, no border) instead of a Button's. -->
-        <ResourceDictionary>
-            <ResourceDictionary.ThemeDictionaries>
-                <ResourceDictionary x:Key="Default">
-                    <StaticResource x:Key="ButtonBackground" ResourceKey="SubtleFillColorTransparentBrush"/>
-                    <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush"/>
-                    <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush"/>
-                    <StaticResource x:Key="ButtonBackgroundDisabled" ResourceKey="SubtleFillColorTransparentBrush"/>
-                    <StaticResource x:Key="ButtonBorderBrush" ResourceKey="SubtleFillColorTransparentBrush"/>
-                    <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="SubtleFillColorTransparentBrush"/>
-                    <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="SubtleFillColorTransparentBrush"/>
-                    <StaticResource x:Key="ButtonBorderBrushDisabled" ResourceKey="SubtleFillColorTransparentBrush"/>
-                </ResourceDictionary>
-                <ResourceDictionary x:Key="Light">
-                    <StaticResource x:Key="ButtonBackground" ResourceKey="SubtleFillColorTransparentBrush"/>
-                    <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush"/>
-                    <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush"/>
-                    <StaticResource x:Key="ButtonBackgroundDisabled" ResourceKey="SubtleFillColorTransparentBrush"/>
-                    <StaticResource x:Key="ButtonBorderBrush" ResourceKey="SubtleFillColorTransparentBrush"/>
-                    <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="SubtleFillColorTransparentBrush"/>
-                    <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="SubtleFillColorTransparentBrush"/>
-                    <StaticResource x:Key="ButtonBorderBrushDisabled" ResourceKey="SubtleFillColorTransparentBrush"/>
-                </ResourceDictionary>
-            </ResourceDictionary.ThemeDictionaries>
-
-            <!-- A MODE target: tick (only while on) + the mode's name. -->
-            <Style x:Key="TemporalModeMenuModeButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
-                <Setter Property="Height" Value="32"/>
-                <Setter Property="HorizontalAlignment" Value="Stretch"/>
-                <Setter Property="HorizontalContentAlignment" Value="Left"/>
-                <Setter Property="Padding" Value="12,0"/>
-                <Setter Property="CornerRadius" Value="4"/>
-                <Setter Property="BorderThickness" Value="0"/>
-                <Setter Property="FontSize" Value="{StaticResource BodyFontSize}"/>
-            </Style>
-            <!-- A PANE target: eye + "Pane" + the shortcut, fixed width so the three line up. -->
-            <Style x:Key="TemporalModeMenuPaneButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
-                <Setter Property="Height" Value="32"/>
-                <Setter Property="Width" Value="140"/>
-                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                <Setter Property="Padding" Value="10,0"/>
-                <Setter Property="CornerRadius" Value="4"/>
-                <Setter Property="BorderThickness" Value="0"/>
-                <Setter Property="FontSize" Value="{StaticResource BodyFontSize}"/>
-            </Style>
-        </ResourceDictionary>
+        <!-- A PANE target: eye + "Pane" + the shortcut, fixed width so the three line up. -->
+        <Style x:Key="TemporalModeMenuPaneButtonStyle" TargetType="Button" BasedOn="{StaticResource MenuRowStyle}">
+            <Setter Property="Width" Value="140"/>
+        </Style>
     </UserControl.Resources>
 
-    <StackPanel Width="300" Spacing="2">
+    <StackPanel Width="308">
         <!-- - NowCast - -->
-        <Grid ColumnSpacing="16">
+        <Grid ColumnSpacing="8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <Button x:Name="TemporalModeMenuNowCastButton" Style="{StaticResource TemporalModeMenuModeButtonStyle}"
+            <Button x:Name="TemporalModeMenuNowCastButton" Style="{StaticResource MenuRowStyle}"
                     Opacity="{x:Bind DimWhen(ViewModel.IsPastCast), Mode=OneWay}"
                     Click="OnNowCastClick"
                     PointerEntered="OnModeLift" PointerExited="OnModeSettle" GotFocus="OnModeLift" LostFocus="OnModeSettle">
-                <StackPanel Orientation="Horizontal" Spacing="12">
-                    <FontIcon Glyph="&#xE73E;" FontSize="14" Width="16"
+                <StackPanel Orientation="Horizontal">
+                    <FontIcon Glyph="&#xE73E;" FontSize="12" Width="12" Margin="0,0,16,0"
                               Opacity="{x:Bind TickOpacity(ViewModel.IsNowCast), Mode=OneWay}"/>
                     <TextBlock Text="NowCast"/>
                 </StackPanel>
@@ -102,23 +60,23 @@
                     <FontIcon Glyph="{x:Bind EyeGlyph(ViewModel.IsNowPaneOpen), Mode=OneWay}" FontSize="16"/>
                     <TextBlock Grid.Column="1" Text="Pane" VerticalAlignment="Center"/>
                     <TextBlock Grid.Column="2" Text="Ctrl+2" FontSize="{StaticResource CaptionFontSize}" VerticalAlignment="Center"
-                               Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                               Opacity="0.77"/>
                 </Grid>
             </Button>
         </Grid>
 
         <!-- - ForeCast - -->
-        <Grid ColumnSpacing="16">
+        <Grid ColumnSpacing="8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <Button x:Name="TemporalModeMenuForeCastButton" Style="{StaticResource TemporalModeMenuModeButtonStyle}"
+            <Button x:Name="TemporalModeMenuForeCastButton" Style="{StaticResource MenuRowStyle}"
                     Opacity="{x:Bind DimWhen(ViewModel.IsPastCast), Mode=OneWay}"
                     Click="OnForeCastClick"
                     PointerEntered="OnModeLift" PointerExited="OnModeSettle" GotFocus="OnModeLift" LostFocus="OnModeSettle">
-                <StackPanel Orientation="Horizontal" Spacing="12">
-                    <FontIcon Glyph="&#xE73E;" FontSize="14" Width="16"
+                <StackPanel Orientation="Horizontal">
+                    <FontIcon Glyph="&#xE73E;" FontSize="12" Width="12" Margin="0,0,16,0"
                               Opacity="{x:Bind TickOpacity(ViewModel.IsForeCast), Mode=OneWay}"/>
                     <TextBlock Text="ForeCast"/>
                 </StackPanel>
@@ -136,27 +94,26 @@
                     <FontIcon Glyph="{x:Bind EyeGlyph(ViewModel.IsForePaneOpen), Mode=OneWay}" FontSize="16"/>
                     <TextBlock Grid.Column="1" Text="Pane" VerticalAlignment="Center"/>
                     <TextBlock Grid.Column="2" Text="Ctrl+3" FontSize="{StaticResource CaptionFontSize}" VerticalAlignment="Center"
-                               Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                               Opacity="0.77"/>
                 </Grid>
             </Button>
         </Grid>
 
         <!-- The rule: Now + Fore together, Past ALONE. -->
-        <Rectangle x:Name="TemporalModeMenuRule" Height="1" Margin="-4,2,-4,2"
-                   Fill="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
+        <Rectangle x:Name="TemporalModeMenuRule" Style="{StaticResource MenuRuleStyle}"/>
 
         <!-- - PastCast - -->
-        <Grid ColumnSpacing="16">
+        <Grid ColumnSpacing="8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <Button x:Name="TemporalModeMenuPastCastButton" Style="{StaticResource TemporalModeMenuModeButtonStyle}"
+            <Button x:Name="TemporalModeMenuPastCastButton" Style="{StaticResource MenuRowStyle}"
                     Opacity="{x:Bind DimWhenEither(ViewModel.IsNowCast, ViewModel.IsForeCast), Mode=OneWay}"
                     Click="OnPastCastClick"
                     PointerEntered="OnModeLift" PointerExited="OnModeSettle" GotFocus="OnModeLift" LostFocus="OnModeSettle">
-                <StackPanel Orientation="Horizontal" Spacing="12">
-                    <FontIcon Glyph="&#xE73E;" FontSize="14" Width="16"
+                <StackPanel Orientation="Horizontal">
+                    <FontIcon Glyph="&#xE73E;" FontSize="12" Width="12" Margin="0,0,16,0"
                               Opacity="{x:Bind TickOpacity(ViewModel.IsPastCast), Mode=OneWay}"/>
                     <TextBlock Text="PastCast"/>
                 </StackPanel>
@@ -174,13 +131,13 @@
                     <FontIcon Glyph="{x:Bind EyeGlyph(ViewModel.IsPastPaneOpen), Mode=OneWay}" FontSize="16"/>
                     <TextBlock Grid.Column="1" Text="Pane" VerticalAlignment="Center"/>
                     <TextBlock Grid.Column="2" Text="Ctrl+1" FontSize="{StaticResource CaptionFontSize}" VerticalAlignment="Center"
-                               Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                               Opacity="0.77"/>
                 </Grid>
             </Button>
         </Grid>
 
         <!-- The greyed hint: what a click on the dimmed side turns off. -->
-        <TextBlock x:Name="TemporalModeMenuHint" Margin="40,2,12,4" FontSize="{StaticResource CaptionFontSize}"
+        <TextBlock x:Name="TemporalModeMenuHint" Margin="43,2,15,4" FontSize="{StaticResource CaptionFontSize}"
                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                    Text="{x:Bind Hint(ViewModel.IsNowCast, ViewModel.IsForeCast, ViewModel.IsPastCast), Mode=OneWay}"
                    Visibility="{x:Bind HintVisibility(ViewModel.IsNowCast, ViewModel.IsForeCast, ViewModel.IsPastCast), Mode=OneWay}"/>

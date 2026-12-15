@@ -40,7 +40,8 @@
      over-map panel windows, which are OS windows owned by the main window. Same on Product/TiltComboBox.
 
      Important: the flyout is given an explicitly OPAQUE surface: the default flyout brush is acrylic and washes
-     out over the map.
+     out over the map. EXCEPT a menu title's, which looks like every other menu on the bar (Styles.xaml, MENUS):
+     real desktop acrylic, menu rows, a tick on the current row (DropDownStates).
 
      Host contract: ItemsSource (+ optional PinnedItemsSource) + SelectedItem (TwoWay) + PlaceholderText;
      optional ItemTemplate (applied to BOTH sections; without it rows show ToString()), MaxDropDownHeight,
@@ -63,6 +64,11 @@
             <Setter Property="MinHeight" Value="32"/>
             <Setter Property="Padding" Value="11,0"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        </Style>
+        <!-- A menu title's dropdown: the shared menu surface, which must not scroll either (see the header). -->
+        <Style x:Key="SectionedMenuSurfaceStyle" TargetType="FlyoutPresenter" BasedOn="{StaticResource MenuSurfaceStyle}">
+            <Setter Property="ScrollViewer.VerticalScrollMode" Value="Disabled"/>
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled"/>
         </Style>
     </UserControl.Resources>
 
@@ -119,7 +125,7 @@
                         <Setter Target="Box.Background" Value="Transparent"/>
                         <Setter Target="Box.BorderThickness" Value="0"/>
                         <Setter Target="Placeholder.Margin" Value="12,0"/>
-                        <Setter Target="Placeholder.FontSize" Value="13"/>
+                        <Setter Target="Placeholder.FontSize" Value="{StaticResource BodyFontSize}"/>
                         <Setter Target="Placeholder.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
                         <Setter Target="DropDownGlyph.Visibility" Value="Collapsed"/>
                     </VisualState.Setters>
@@ -130,7 +136,7 @@
                         <Setter Target="Box.Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}"/>
                         <Setter Target="Box.BorderThickness" Value="0"/>
                         <Setter Target="Placeholder.Margin" Value="12,0"/>
-                        <Setter Target="Placeholder.FontSize" Value="13"/>
+                        <Setter Target="Placeholder.FontSize" Value="{StaticResource BodyFontSize}"/>
                         <Setter Target="Placeholder.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
                         <Setter Target="DropDownGlyph.Visibility" Value="Collapsed"/>
                     </VisualState.Setters>
@@ -141,9 +147,23 @@
                         <Setter Target="Box.Background" Value="Transparent"/>
                         <Setter Target="Box.BorderThickness" Value="0"/>
                         <Setter Target="Placeholder.Margin" Value="12,0"/>
-                        <Setter Target="Placeholder.FontSize" Value="13"/>
+                        <Setter Target="Placeholder.FontSize" Value="{StaticResource BodyFontSize}"/>
                         <Setter Target="Placeholder.Foreground" Value="{ThemeResource TextFillColorDisabledBrush}"/>
                         <Setter Target="DropDownGlyph.Visibility" Value="Collapsed"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+            <!-- THE DROPDOWN'S LOOK: a picker's opaque list (default), or a menu like the bar's others. -->
+            <VisualStateGroup x:Name="DropDownStates">
+                <VisualState x:Name="BoxDropDown"/>
+                <VisualState x:Name="MenuDropDown">
+                    <VisualState.Setters>
+                        <Setter Target="DropDown.SystemBackdrop" Value="{StaticResource MenuBackdrop}"/>
+                        <Setter Target="DropDown.FlyoutPresenterStyle" Value="{StaticResource SectionedMenuSurfaceStyle}"/>
+                        <Setter Target="PinnedList.ItemContainerStyle" Value="{StaticResource MenuListRowStyle}"/>
+                        <Setter Target="MainList.ItemContainerStyle" Value="{StaticResource MenuListRowStyle}"/>
+                        <Setter Target="SectionRule.Background" Value="{ThemeResource MenuFlyoutSeparatorBackground}"/>
+                        <Setter Target="SectionRule.Margin" Value="0,1"/>
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>

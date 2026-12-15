@@ -231,16 +231,18 @@ namespace Anvil.Controls.Primitives
 		// put keyboard focus on the lit row, so arrows start from where you are.
 		private void OnDropDownOpened(object? sender, object e)
 		{
+			// A menu draws the focus box only for someone on the keyboard.
+			var focus = IsMenuTitle ? FocusState.Programmatic : FocusState.Keyboard;
 			if (MainList.SelectedItem is { } selected)
 			{
 				int index = MainList.Items.IndexOf(selected);
 				MainList.ScrollIntoView(MainList.Items[Math.Max(0, index - RowsAboveSelection)], ScrollIntoViewAlignment.Leading);
 				MainList.UpdateLayout();
-				FocusRow(MainList, index);
+				FocusRow(MainList, index, focus);
 			}
 			else if (PinnedList.SelectedItem is { } pinned)
 			{
-				FocusRow(PinnedList, PinnedList.Items.IndexOf(pinned));
+				FocusRow(PinnedList, PinnedList.Items.IndexOf(pinned), focus);
 			}
 		}
 
@@ -278,12 +280,12 @@ namespace Anvil.Controls.Primitives
 		private int FocusedIndex(ListView list) =>
 			FocusManager.GetFocusedElement(XamlRoot) is ListViewItem row ? list.IndexFromContainer(row) : -1;
 
-		private static bool FocusRow(ListView list, int index)
+		private static bool FocusRow(ListView list, int index, FocusState focus = FocusState.Keyboard)
 		{
 			if (index < 0 || index >= list.Items.Count) { return false; }
 			list.ScrollIntoView(list.Items[index]);
 			list.UpdateLayout();   // realize the container before asking for it (the main list virtualizes)
-			return list.ContainerFromIndex(index) is ListViewItem row && row.Focus(FocusState.Keyboard);
+			return list.ContainerFromIndex(index) is ListViewItem row && row.Focus(focus);
 		}
 
 		private static bool HasAny(IEnumerable? source) => source switch
@@ -340,6 +342,7 @@ namespace Anvil.Controls.Primitives
 				!IsMenuTitle ? (!IsEnabled ? "BoxFace" : _isPressed ? "BoxPressedFace" : _isPointerOver ? "BoxHoverFace" : "BoxFace")
 				: !IsEnabled ? "MenuTitleDisabledFace"
 				: lit ? "MenuTitleLitFace" : "MenuTitleFace", false);
+			VisualStateManager.GoToState(this, IsMenuTitle ? "MenuDropDown" : "BoxDropDown", false);
 		}
 	}
 }
