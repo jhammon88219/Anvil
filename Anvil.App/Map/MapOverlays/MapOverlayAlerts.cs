@@ -214,7 +214,10 @@ namespace Anvil.Map.MapOverlays
 			_alerts =
 			[
 				new("anvil-watches", "anvil-watch", NativeWatchLook, _viewModel.Watches, nameof(WatchesViewModel.LastUpdated),
-					() => Path.Combine(_spcWatchService.CacheDirectory, SpcWatchService.CacheFileName)),
+					// No file until a fetch has worked in this run: before that it is an earlier run's, and its ended watches
+					// flashed on the map at launch (2026-12-15). A later failure keeps this run's last good file.
+					() => _viewModel.Watches.LastUpdated is null ? null
+						: Path.Combine(_spcWatchService.CacheDirectory, SpcWatchService.CacheFileName)),
 				new("anvil-warnings", "anvil-warning", NativeWarningLook, _viewModel.Warnings, nameof(WarningsViewModel.LastUpdated),
 					() => Path.Combine(_warningService.CacheDirectory, WarningService.CacheFileName)),
 				new("anvil-past-watches", "anvil-past-watch", NativeWatchLook, past.Watches, nameof(PastPhenomOverlay.DataUrl),

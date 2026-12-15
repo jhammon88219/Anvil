@@ -36,6 +36,7 @@ namespace Anvil.Services
 		private bool _woken;
 		private bool _all; // the next cycle must cover everything (a catch-up, or a trigger that named no keys)
 		private int _chase = NoRun; // index into the re-check run; NoRun = no run in progress
+		private int _failureRetries; // quick retries used since the last fetch that worked
 
 		internal LiveFeedChannel(LiveFeedKind kind, Func<bool> isLive, Func<TimeSpan> pollInterval)
 		{
@@ -85,8 +86,16 @@ namespace Anvil.Services
 		/// Called at the END of each cycle: the delay before the next one, also written to the feed's row - "live" / "when
 		/// issued" while live, else the poll interval and its clock time.
 		/// </summary>
-		public TimeSpan Schedule(FeedStatus status)
+		/// <param name="status">The feed's row.</param>
+		/// <param name="failed">This cycle's fetch failed: try again after <see cref="LiveFeedKinds.FailureRetryDelays"/>,
+		/// live or not, then go back to the normal schedule. A re-check run in progress is left where it is.</param>
+		public TimeSpan Schedule(FeedStatus status, bool failed = false)
 		{
+			if (NextFailureRetry(failed) is { } retry)
+			{
+				status.Retrying(retry);
+				return retry;
+			}
 			if (IsLive)
 			{
 				status.Live();
@@ -101,6 +110,17 @@ namespace Anvil.Services
 			var interval = _pollInterval();
 			status.Scheduled(interval);
 			return interval;
+		}
+
+		// The quick retry this cycle earns, or null for the normal schedule. A fetch that worked starts the count over.
+		private TimeSpan? NextFailureRetry(bool failed)
+		{
+			using (_gate.Hold())
+			{
+				if (!failed) { _failureRetries = 0; return null; }
+				var delays = LiveFeedKinds.FailureRetryDelays;
+				return _failureRetries < delays.Count ? delays[_failureRetries++] : null;
+			}
 		}
 
 		/// <summary>Waits <paramref name="delay"/>, or less if the feed is woken first (<see cref="Trigger"/> /

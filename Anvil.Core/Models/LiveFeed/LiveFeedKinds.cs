@@ -121,6 +121,16 @@ namespace Anvil.Models
 		/// </summary>
 		public static readonly TimeSpan LiveSafetyInterval = TimeSpan.FromMinutes(10);
 
+		/// <summary>
+		/// The waits after a FAILED fetch, for a feed that asks for them (<c>LiveFeedChannel.Schedule</c>'s failed): most
+		/// failures are over within seconds, and the normal wait is minutes. After the last one the feed is back on its
+		/// normal schedule until a fetch works again, so a long outage is not hammered.
+		/// </summary>
+		public static IReadOnlyList<TimeSpan> FailureRetryDelays { get; } = new[]
+		{
+			TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(30),
+		};
+
 		/// <summary>A product in words for Settings' "Last product" - "Severe thunderstorm warning" - from its AWIPS id.</summary>
 		public static string DescribeProduct(string awipsId)
 		{

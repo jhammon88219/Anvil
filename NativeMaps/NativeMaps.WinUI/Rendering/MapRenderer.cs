@@ -103,6 +103,10 @@ namespace NativeMaps.WinUI.Rendering
 		/// <summary>The last <see cref="Render"/>'s parts (its <c>Total</c> is left for the view to fill in).</summary>
 		public MapDrawTimings LastTimings { get; private set; }
 
+		/// <summary>Zoom trace: the sources still waiting for tiles in the last draw, "name=ready/wanted partN bareN" (bare =
+		/// tiles with nothing at all drawn in their place, part = only some of their children).</summary>
+		internal List<string> TraceWaiting { get; } = new();
+
 		/// <param name="textEngine">Shapes and draws label glyphs.</param>
 		/// <param name="glyphAtlas">The label glyphs' distance fields; kept by the caller so it outlives a GPU reset.</param>
 		public MapRenderer(ITextEngine textEngine, GlyphAtlas glyphAtlas)
@@ -249,6 +253,7 @@ namespace NativeMaps.WinUI.Rendering
 
 			foreach (var list in _frameTiles.Values)
 				list.Clear();
+			TraceWaiting.Clear(); // zoom trace
 			foreach (var source in sources)
 				CollectTiles(camera, source);
 			var tilesDone = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -423,11 +428,14 @@ namespace NativeMaps.WinUI.Rendering
 			if (!_frameTiles.TryGetValue(tiles.SourceName, out var frameTiles))
 				_frameTiles[tiles.SourceName] = frameTiles = new List<FrameTile>();
 			_frameTileSet.Clear();
+			int wanted = 0, ready = 0, part = 0, bare = 0; // zoom trace
 
 			foreach (var visible in camera.GetVisibleTiles(tiles.Source.MinZoom, tiles.Source.MaxZoom))
 			{
+				wanted++; // zoom trace
 				if (tiles.TryGet(visible.Tile, out var mesh))
 				{
+					ready++; // zoom trace
 					// Added even when empty, so a blank tile still hides the parent behind it.
 					AddFrameTile(frameTiles, tiles.SourceName, visible, mesh);
 					continue;
@@ -435,13 +443,17 @@ namespace NativeMaps.WinUI.Rendering
 
 				// Zooming out: the finer tiles from before may still be loaded.
 				var tile = visible.Tile;
+				var (children, hasParent) = (0, false); // zoom trace
 				if (tile.Z < TileCoord.MaxZoom)
 				{
 					for (var child = 0; child < 4; child++)
 					{
 						var childTile = new TileCoord(tile.Z + 1, tile.X * 2 + (child & 1), tile.Y * 2 + (child >> 1));
 						if (tiles.TryPeek(childTile, out var childMesh))
+						{
 							AddFrameTile(frameTiles, tiles.SourceName, visible with { Tile = childTile }, childMesh);
+							children++; // zoom trace
+						}
 					}
 				}
 
@@ -452,10 +464,16 @@ namespace NativeMaps.WinUI.Rendering
 					if (tiles.TryPeek(parent, out var parentMesh))
 					{
 						AddFrameTile(frameTiles, tiles.SourceName, visible with { Tile = parent }, parentMesh);
+						hasParent = true; // zoom trace
 						break;
 					}
 				}
+				// zoom trace
+				if (!hasParent && children == 0) bare++;
+				else if (!hasParent && children < 4) part++;
 			}
+			if (MapTrace.Sink != null && ready < wanted) // zoom trace
+				TraceWaiting.Add($"{tiles.SourceName}={ready}/{wanted} part{part} bare{bare}");
 
 			// Coarse tiles first, so finer tiles get the higher stencil numbers and win where they overlap.
 			frameTiles.Sort((a, b) => a.Visible.Tile.Z.CompareTo(b.Visible.Tile.Z));

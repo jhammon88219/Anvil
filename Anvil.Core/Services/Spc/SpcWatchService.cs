@@ -48,6 +48,10 @@ namespace Anvil.Services
 		private static readonly TimeSpan EmptyHold = TimeSpan.FromMinutes(15);
 		private DateTimeOffset? _emptySince;
 
+		// The cache file holds an answer from THIS run. Until then it is an earlier run's, hours or days old: watches in it
+		// may have been cancelled since (a cancelled one keeps its future `expiration`), so it is never shown or held.
+		private bool _cacheIsThisRuns;
+
 		public SpcWatchService() : base("SpcWatches")
 		{
 			// Important: MUST send an Accept header - this NOAA endpoint (Akamai-fronted) caches keyed on Accept
@@ -103,6 +107,15 @@ namespace Anvil.Services
 				else if (cacheExists && now - (_emptySince ??= now) < EmptyHold)
 				{
 					var cached = await File.ReadAllTextAsync(cacheFile, cancellationToken).ConfigureAwait(false);
+
+					// An earlier run's file is too old to show, but it can still cast doubt: if it names watches that
+					// should be in effect now, this empty may be the flap above, so say "failed" (tried again in
+					// seconds) rather than "no watches".
+					if (!_cacheIsThisRuns && AnyStillInEffect(cached, now))
+					{
+						return Failed(cacheExists, "The feed is empty, but watches from the last run have not expired. Checking again.");
+					}
+
 					feedT = RadarPerfCounters.BeginFeed();
 					var held = PruneExpired(cached, now);
 					int heldFeatures = 0, hc = 0, ht = 0, hs = 0, hf = 0;
@@ -118,10 +131,12 @@ namespace Anvil.Services
 
 				// Atomic write (temp then move) so a partial/failed write never blanks the last-known-good cache.
 				await AtomicWriteAsync(cacheFile, json, cancellationToken).ConfigureAwait(false);
+				_cacheIsThisRuns = true;
 
 				return new SpcWatchFetchResult(SpcWatchFetchStatus.Updated, count, tornado, severe, flood);
 			}
-			catch (OperationCanceledException)
+			// Only OUR cancel: HttpClient reports its 30 s timeout as a cancellation too, and that is a failed fetch.
+			catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 			{
 				throw;
 			}
@@ -233,6 +248,10 @@ namespace Anvil.Services
 				return null;
 			}
 		}
+
+		/// <summary>Whether a cached FeatureCollection names any watch that has not expired by <paramref name="now"/>.</summary>
+		internal static bool AnyStillInEffect(string geoJson, DateTimeOffset now) =>
+			PruneExpired(geoJson, now) is { } left && TryGetFeatureCounts(left, out var features, out _, out _, out _, out _) && features > 0;
 
 		private static DateTimeOffset? ExpiresAt(JsonValue v)
 		{

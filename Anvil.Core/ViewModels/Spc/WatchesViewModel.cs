@@ -61,6 +61,10 @@ namespace Anvil.ViewModels
 		protected override string ItemNounSingular => "watch";
 		protected override string ItemNounPlural => "watches";
 
+		/// <summary>"No active watches" is a claim, and a run whose every fetch so far failed can't make it.</summary>
+		public override string CardHeadline =>
+			LastUpdated is null && CardFooter.Length > 0 ? "Watches unavailable" : base.CardHeadline;
+
 		// Cancels this VM's app-lifetime loops when the window closes. See Shutdown().
 		private readonly CancellationTokenSource _shutdown = new();
 
@@ -78,12 +82,14 @@ namespace Anvil.ViewModels
 
 		private Task RefreshWatchesInBackgroundAsync() => BackgroundRefresh.RunLiveAsync(_live, async first =>
 		{
+			var failed = true;
 			try
 			{
 				Status.Checking();
 				var result = await _watchService.RefreshAsync();
 				_logger.LogInformation("Watches refresh: {Status} active={Active} {Message}", result.Status, result.ActiveCount, result.Message);
-				if (result.Status is SpcWatchFetchStatus.Updated) { Status.Succeeded(); } else { Status.Failed(); }
+				failed = result.Status is not SpcWatchFetchStatus.Updated;
+				if (failed) { Status.Failed(); } else { Status.Succeeded(); }
 
 				// Re-point the page at the cache so it reloads - on launch (first-run empty cache) and
 				// whenever a cycle pulled fresh data. The counts ride along on the same UI-thread hop:
@@ -112,10 +118,14 @@ namespace Anvil.ViewModels
 			}
 			catch (Exception ex)
 			{
+				failed = true;
 				Status.Failed();
 				_logger.LogWarning(ex, "Watches refresh aborted");
+				_dispatcher.Post(() => ApplyRefreshFailed(ex.Message));
 			}
-			return _live.Schedule(Status);
+			// A failure is tried again within seconds; waiting out the normal schedule left the map without watches for
+			// 2 minutes (10 while a live source is connected).
+			return _live.Schedule(Status, failed);
 		}, _shutdown.Token);
 	}
 }

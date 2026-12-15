@@ -144,6 +144,9 @@ namespace Anvil
 			// Every step is logged and any failure lands on the Dev page: an async void handler otherwise fails silently.
 			try
 			{
+#if DEBUG
+				MapZoomTrace.Start(); // zoom trace (temporary, docs/bugs.md U18)
+#endif
 				view.MapStyle = ComposeNativeStyle();
 				view.Rendered += OnNativeMapDrawn;
 				view.Camera.WorldFill = NativeWorldFill;

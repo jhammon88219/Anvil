@@ -133,7 +133,10 @@ namespace NativeMaps.WinUI
 			foreach (var cache in _tileCaches)
 			{
 				if (ReferenceEquals(cache.Source, source))
+				{
 					cache.Reload();
+					MapTrace.Sink?.Invoke($"reload\t{cache.SourceName}"); // zoom trace
+				}
 			}
 			Invalidate();
 		}
@@ -176,11 +179,16 @@ namespace NativeMaps.WinUI
 				if (kept != null)
 				{
 					if (!TileMeshBuilder.BuildsSameMeshes(kept.Style, MapStyle, name))
+					{
 						kept.Restyle(MapStyle);
+						MapTrace.Sink?.Invoke($"restyle\t{name}"); // zoom trace
+					}
 					old.Remove(kept);
 					_tileCaches.Add(kept);
 					continue;
 				}
+				// zoom trace: this source starts empty, so whatever it showed blanks until its tiles load again
+				MapTrace.Sink?.Invoke($"newcache\t{name}\t{(old.Exists(c => c.SourceName == name) ? "replaced" : "first")}");
 				var cache = new TileMeshCache(source, name, MapStyle);
 				cache.TileLoaded += _onTileLoaded;
 				// A failed tile's retry wait is over: drawing again asks for it, which fetches it.
@@ -224,6 +232,8 @@ namespace NativeMaps.WinUI
 				return;
 			}
 			LastDrawTimings = _renderer.LastTimings with { Total = System.Diagnostics.Stopwatch.GetElapsedTime(started) };
+			// zoom trace: one line per drawn frame
+			MapTrace.Sink?.Invoke($"frame\tz {Camera.Zoom:0.000}\tgap {seconds * 1000:0}\tdraw {LastDrawTimings.Total.TotalMilliseconds:0.0}\tnew {LastDrawTimings.NewGpuTiles}\t{string.Join("; ", _renderer.TraceWaiting)}");
 			Rendered?.Invoke(this, EventArgs.Empty);
 		}
 

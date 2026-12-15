@@ -384,7 +384,7 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>The card's headline: how many of this alert are in effect right now.</summary>
-		public string CardHeadline => ActiveCount switch
+		public virtual string CardHeadline => ActiveCount switch
 		{
 			0 => $"No active {ItemNounPlural}",
 			1 => $"1 active {ItemNounSingular}",

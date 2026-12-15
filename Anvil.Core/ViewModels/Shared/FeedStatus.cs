@@ -24,6 +24,8 @@ namespace Anvil.ViewModels
 	/// </remarks>
 	public sealed class FeedStatus : ObservableObject
 	{
+		private const string RetryWords = "retry"; // Every's word during a failed fetch's quick retries
+
 		private readonly IDispatcher? _dispatcher;
 		private FeedState _state = FeedState.Waiting;
 		private DateTimeOffset? _lastUpdated, _failedAt, _nextCheck;
@@ -53,6 +55,7 @@ namespace Anvil.ViewModels
 		/// <summary>The row's hover hint (the EVERY column moved here, 2026-12-11, as PastCast's SOURCE did):
 		/// "Checks every 2 min", "Checks each radar scan", "Live, arrives when issued"; empty before the first schedule.</summary>
 		public string EveryHint => _live ? "Live, arrives when issued"
+			: _every == RetryWords ? "The last check failed, trying again"
 			: _every == "scan" ? "Checks each radar scan"
 			: _every.Length == 0 ? string.Empty
 			: $"Checks every {_every}";
@@ -105,6 +108,16 @@ namespace Anvil.ViewModels
 			_nextCheck = null;
 			_live = true;
 			Every = "live";
+			Refresh();
+		});
+
+		/// <summary>The last fetch failed and a quick retry is due <paramref name="delay"/> from now. NEXT shows its clock
+		/// time, even while a live source carries the feed (the retry does not wait for a product).</summary>
+		internal void Retrying(TimeSpan delay) => Run(() =>
+		{
+			_live = false;
+			_nextCheck = DateTimeOffset.Now + delay;
+			Every = RetryWords;
 			Refresh();
 		});
 
