@@ -150,6 +150,9 @@ namespace Anvil.Map.MapOverlays
 			if (_radar is not { } radar || !_drives) return;
 			var (built, stale) = BuiltByFrame();
 			var (count, activeReady, fillBuilt) = RadarBuildProgress.Compute(built, stale, VisibleProducts(), radar.StormMotion is not null);
+			// Playback waits for the base tilt's panes; one on a higher tilt catches up. With none on the base, the first pane's
+			// tilt is the one waited for.
+			if (TiltReady() is { } ready) activeReady = ready;
 			var decoding = new bool[radar.Frames.Count];
 			for (var i = 0; i < decoding.Length; i++)
 				decoding[i] = radar.Frames[i] is { } url && _decoding.Contains(url);

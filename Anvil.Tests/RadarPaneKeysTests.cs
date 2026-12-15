@@ -85,20 +85,40 @@ namespace Anvil.Tests
 			Assert.Equal("SW", radar.Pane2.ShortLabel);
 			Assert.Equal(others, new[] { 0, 1, 3 }.Select(i => radar.Panes[i].ProductIndex).ToArray());
 			Assert.False(keys.PickProduct(8));
-			Assert.Equal("product on Pane 3, tilt on all", keys.TargetNote);
+			Assert.Equal("product and tilt on Pane 3", keys.TargetNote);
 		}
 
 		[Fact]
 		public async Task Up_and_down_step_the_tilt_and_stop_at_the_ends()
 		{
 			var (radar, keys) = await Loaded();
-			Assert.Equal(0, radar.RadarTiltIndex);
 			Assert.True(keys.StepTilt(-1));
-			Assert.Equal(0, radar.RadarTiltIndex);
+			Assert.Equal(0, radar.Pane0.TiltIndex);
 
 			var top = radar.RadarTiltOptions.Count - 1;
 			for (var i = 0; i <= top + 1; i++) { keys.StepTilt(1); }
-			Assert.Equal(top, radar.RadarTiltIndex);
+			Assert.Equal(top, radar.Pane0.TiltIndex);
+			Assert.Equal(0, radar.RadarTiltIndex); // the loop itself stays at the base tilt
+		}
+
+		[Fact]
+		public async Task Tilts_are_separate_until_the_link_is_closed_then_one_pick_moves_them_all()
+		{
+			var (radar, keys) = await Loaded();
+			radar.PaneLayout = PaneLayout.Quad;
+			keys.Target(1);
+			keys.StepTilt(1);
+			Assert.Equal(new[] { 0, 1, 0, 0 }, radar.Panes.Select(p => p.TiltIndex));
+
+			keys.AreTiltsLinked = true; // every pane takes the marked pane's tilt
+			Assert.Equal(new[] { 1, 1, 1, 1 }, radar.Panes.Select(p => p.TiltIndex));
+			Assert.Equal("product on Pane 2, tilt on all", keys.TargetNote);
+			radar.Pane3.TiltIndex = 2;
+			Assert.Equal(new[] { 2, 2, 2, 2 }, radar.Panes.Select(p => p.TiltIndex));
+
+			keys.AreTiltsLinked = false;
+			radar.Pane0.TiltIndex = 0;
+			Assert.Equal(new[] { 0, 2, 2, 2 }, radar.Panes.Select(p => p.TiltIndex));
 		}
 
 		[Fact]

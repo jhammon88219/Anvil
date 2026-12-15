@@ -49,6 +49,53 @@ namespace Anvil.Services
 		/// <summary>Each pane's product id ("reflectivity", "velocity", ...), by pane.</summary>
 		public IReadOnlyList<string> PaneProducts => _products;
 
+		// -- Higher tilts. Frames above are always the BASE tilt's; a pane on another one draws from its tilt's own files. --
+		private readonly float?[] _paneTilts = new float?[Models.PaneLayoutInfo.MaxPanes];
+		private readonly Dictionary<float, IReadOnlyList<string?>> _tiltFrames = new();
+
+		/// <summary>Each pane's tilt, by pane; null = the base tilt, which draws <see cref="Frames"/>.</summary>
+		public IReadOnlyList<float?> PaneTilts => _paneTilts;
+
+		/// <summary>Each higher tilt's files by frame index: null = not here yet, "" = that frame's volume has no such cut.</summary>
+		public IReadOnlyDictionary<float, IReadOnlyList<string?>> TiltFrames => _tiltFrames;
+
+		/// <summary>The file <paramref name="tilt"/> draws at a frame index: null = not here yet, "" = nothing to draw.</summary>
+		public string? UrlAt(float? tilt, int index)
+		{
+			var frames = tilt is { } angle ? _tiltFrames.GetValueOrDefault(angle) : _frames;
+			return frames is not null && index >= 0 && index < frames.Count ? frames[index] : null;
+		}
+
+		/// <summary>Whether the loop, or a higher tilt of it, still holds this file.</summary>
+		public bool Holds(string url) => _frames.Contains(url) || _tiltFrames.Values.Any(frames => frames.Contains(url));
+
+		public void SetPaneTilt(int pane, float? tilt) => Run(() =>
+		{
+			if (pane < 0 || pane >= _paneTilts.Length || _paneTilts[pane] == tilt)
+				return;
+			_paneTilts[pane] = tilt;
+			OnPropertyChanged(nameof(PaneTilts));
+		});
+
+		/// <summary>A higher tilt's files by frame index; an empty list lets the tilt go.</summary>
+		public void SetTiltFrames(float tilt, IReadOnlyList<string?> urls) => Run(() =>
+		{
+			if (urls.Count == 0)
+			{
+				if (!_tiltFrames.Remove(tilt))
+					return;
+			}
+			else if (_tiltFrames.TryGetValue(tilt, out var held) && held.SequenceEqual(urls))
+			{
+				return;
+			}
+			else
+			{
+				_tiltFrames[tilt] = urls.ToArray();
+			}
+			OnPropertyChanged(nameof(TiltFrames));
+		});
+
 		/// <summary>Counts loops: a new one (begin or clear) means nothing decoded for the old one is wanted.</summary>
 		public int Loop { get => _loop; private set => SetProperty(ref _loop, value); }
 
@@ -176,6 +223,7 @@ namespace Anvil.Services
 		public void BeginLoop(double latitude, double longitude, int expectedFrames = 0) => Run(() =>
 		{
 			_frames.Clear();
+			_tiltFrames.Clear();
 			_retiled.Clear();
 			PaintWatch = null;
 			VelocityPrefetch = false;
@@ -235,6 +283,7 @@ namespace Anvil.Services
 			var remapped = Enumerable.Repeat<string?>(null, Math.Max(0, newCount)).ToList();
 			var retiled = new Dictionary<int, string>();
 			var renames = new List<(string From, string To)>();
+			var tilts = _tiltFrames.ToDictionary(t => t.Key, _ => new string?[Math.Max(0, newCount)]);
 			var shown = -1;
 			foreach (var pair in pairs ?? [])
 			{
@@ -248,6 +297,12 @@ namespace Anvil.Services
 					if (remapped[to] is { } renamed && renamed != url)
 						renames.Add((url, renamed));
 				}
+				// The higher tilts' files move with their frames.
+				foreach (var (tilt, urls) in tilts)
+				{
+					if (to >= 0 && to < urls.Length)
+						urls[to] = UrlAt(tilt, from);
+				}
 				if (from == _shownIndex && to >= 0)
 					shown = to;
 				// A re-cut frame stays re-cut at its new index (radar.js moves the frame object, stale flag and all).
@@ -256,6 +311,8 @@ namespace Anvil.Services
 			}
 			_frames.Clear();
 			_frames.AddRange(remapped);
+			foreach (var (tilt, urls) in tilts)
+				_tiltFrames[tilt] = urls;
 			_retiled.Clear();
 			foreach (var (index, old) in retiled)
 				_retiled[index] = old;
@@ -273,6 +330,7 @@ namespace Anvil.Services
 		public void Clear() => Run(() =>
 		{
 			_frames.Clear();
+			_tiltFrames.Clear();
 			_retiled.Clear();
 			PaintWatch = null;
 			VelocityPrefetch = false;

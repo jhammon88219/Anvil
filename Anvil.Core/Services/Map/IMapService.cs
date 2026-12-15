@@ -141,6 +141,13 @@ namespace Anvil.Services
 		/// cursor, the site, the tilt - is shared by every pane.</para></summary>
 		Task SetRadarProductAsync(int paneIndex, string product);
 
+		/// <summary>Which tilt a pane draws: null = the base tilt, the loop's own frames.</summary>
+		Task SetRadarPaneTiltAsync(int paneIndex, float? tilt);
+
+		/// <summary>A higher tilt's files by frame index (null = not here yet, "" = that frame has no such cut); an empty
+		/// list lets the tilt go.</summary>
+		Task SetRadarTiltFramesAsync(float tilt, IReadOnlyList<string?> urls);
+
 		/// <summary>Speculatively builds velocity geometry for the loaded loop in the background (before
 		/// the user selects the Velocity product), so a later switch to Velocity is instant. Host calls
 		/// this once the reflectivity loop has finished rendering.</summary>

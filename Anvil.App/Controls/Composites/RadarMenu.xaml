@@ -12,8 +12,8 @@
      Important: a site pick ACTS through ItemClick, never the selection: picking the site already loaded must still fly back
      to it. The selection only shows LoadedSite and is set again after every pick (MarkLoadedSite).
      Important: only the SITE lines are off in PastCast (a pick would re-target the replay); product and tilt work there.
-     Important: the CHAIN LINK always stays closed (OnTiltLinkClick puts it back): every pane shares one tilt today, because the loop engine
-     holds one set of frames. Separate tilts are engine work (docs/multi-pane.md); the link goes live with them.
+     The CHAIN LINK: open (grey dashes) = each pane has its own tilt; closed (solid accent) = one tilt for all. Closing it
+     moves every pane to the marked pane's tilt; opening it leaves them where they are (RadarViewModel.SetTiltsLinked).
      Host contract: ViewModel (MapViewModel); handle Acted. -->
 <UserControl x:Class="Anvil.Controls.Composites.RadarMenu"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -41,16 +41,16 @@
                     <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="SubtleFillColorTransparentBrush"/>
                     <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="SubtleFillColorTransparentBrush"/>
                     <StaticResource x:Key="ButtonBorderBrushDisabled" ResourceKey="SubtleFillColorTransparentBrush"/>
-                    <!-- The chain link: a plain key while it has nothing to switch, lifted on hover. -->
-                    <StaticResource x:Key="ToggleButtonBackgroundChecked" ResourceKey="ControlFillColorDefaultBrush"/>
-                    <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#2EFFFFFF"/>
-                    <StaticResource x:Key="ToggleButtonBackgroundCheckedPressed" ResourceKey="ControlFillColorTertiaryBrush"/>
-                    <StaticResource x:Key="ToggleButtonForegroundChecked" ResourceKey="TextFillColorSecondaryBrush"/>
-                    <StaticResource x:Key="ToggleButtonForegroundCheckedPointerOver" ResourceKey="TextFillColorPrimaryBrush"/>
-                    <StaticResource x:Key="ToggleButtonForegroundCheckedPressed" ResourceKey="TextFillColorSecondaryBrush"/>
-                    <StaticResource x:Key="ToggleButtonBorderBrushChecked" ResourceKey="ControlStrokeColorDefaultBrush"/>
-                    <StaticResource x:Key="ToggleButtonBorderBrushCheckedPointerOver" ResourceKey="ControlStrongStrokeColorDefaultBrush"/>
-                    <StaticResource x:Key="ToggleButtonBorderBrushCheckedPressed" ResourceKey="ControlStrokeColorDefaultBrush"/>
+                    <!-- The chain link, open: a plain key, lifted on hover. Closed, it is the stock accent toggle. -->
+                    <StaticResource x:Key="ToggleButtonBackground" ResourceKey="ControlFillColorDefaultBrush"/>
+                    <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="#2EFFFFFF"/>
+                    <StaticResource x:Key="ToggleButtonBackgroundPressed" ResourceKey="ControlFillColorTertiaryBrush"/>
+                    <StaticResource x:Key="ToggleButtonForeground" ResourceKey="TextFillColorSecondaryBrush"/>
+                    <StaticResource x:Key="ToggleButtonForegroundPointerOver" ResourceKey="TextFillColorPrimaryBrush"/>
+                    <StaticResource x:Key="ToggleButtonForegroundPressed" ResourceKey="TextFillColorSecondaryBrush"/>
+                    <StaticResource x:Key="ToggleButtonBorderBrush" ResourceKey="ControlStrokeColorDefaultBrush"/>
+                    <StaticResource x:Key="ToggleButtonBorderBrushPointerOver" ResourceKey="ControlStrongStrokeColorDefaultBrush"/>
+                    <StaticResource x:Key="ToggleButtonBorderBrushPressed" ResourceKey="ControlStrokeColorDefaultBrush"/>
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Light">
                     <StaticResource x:Key="ButtonBackground" ResourceKey="SubtleFillColorTransparentBrush"/>
@@ -61,15 +61,15 @@
                     <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="SubtleFillColorTransparentBrush"/>
                     <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="SubtleFillColorTransparentBrush"/>
                     <StaticResource x:Key="ButtonBorderBrushDisabled" ResourceKey="SubtleFillColorTransparentBrush"/>
-                    <StaticResource x:Key="ToggleButtonBackgroundChecked" ResourceKey="ControlFillColorDefaultBrush"/>
-                    <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#FFFFFFFF"/>
-                    <StaticResource x:Key="ToggleButtonBackgroundCheckedPressed" ResourceKey="ControlFillColorTertiaryBrush"/>
-                    <StaticResource x:Key="ToggleButtonForegroundChecked" ResourceKey="TextFillColorSecondaryBrush"/>
-                    <StaticResource x:Key="ToggleButtonForegroundCheckedPointerOver" ResourceKey="TextFillColorPrimaryBrush"/>
-                    <StaticResource x:Key="ToggleButtonForegroundCheckedPressed" ResourceKey="TextFillColorSecondaryBrush"/>
-                    <StaticResource x:Key="ToggleButtonBorderBrushChecked" ResourceKey="ControlStrokeColorDefaultBrush"/>
-                    <StaticResource x:Key="ToggleButtonBorderBrushCheckedPointerOver" ResourceKey="ControlStrongStrokeColorDefaultBrush"/>
-                    <StaticResource x:Key="ToggleButtonBorderBrushCheckedPressed" ResourceKey="ControlStrokeColorDefaultBrush"/>
+                    <StaticResource x:Key="ToggleButtonBackground" ResourceKey="ControlFillColorDefaultBrush"/>
+                    <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="#FFFFFFFF"/>
+                    <StaticResource x:Key="ToggleButtonBackgroundPressed" ResourceKey="ControlFillColorTertiaryBrush"/>
+                    <StaticResource x:Key="ToggleButtonForeground" ResourceKey="TextFillColorSecondaryBrush"/>
+                    <StaticResource x:Key="ToggleButtonForegroundPointerOver" ResourceKey="TextFillColorPrimaryBrush"/>
+                    <StaticResource x:Key="ToggleButtonForegroundPressed" ResourceKey="TextFillColorSecondaryBrush"/>
+                    <StaticResource x:Key="ToggleButtonBorderBrush" ResourceKey="ControlStrokeColorDefaultBrush"/>
+                    <StaticResource x:Key="ToggleButtonBorderBrushPointerOver" ResourceKey="ControlStrongStrokeColorDefaultBrush"/>
+                    <StaticResource x:Key="ToggleButtonBorderBrushPressed" ResourceKey="ControlStrokeColorDefaultBrush"/>
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
 
@@ -117,10 +117,13 @@
             </Style>
 
             <!-- A line of the chain link. -->
-            <Style x:Key="RadarMenuTiltLinkLineStyle" TargetType="Rectangle">
-                <Setter Property="HorizontalAlignment" Value="Left"/>
-                <Setter Property="VerticalAlignment" Value="Top"/>
-                <Setter Property="Fill" Value="{ThemeResource TextFillColorTertiaryBrush}"/>
+            <Style x:Key="RadarMenuTiltLinkOpenLineStyle" TargetType="Line">
+                <Setter Property="Stroke" Value="{ThemeResource TextFillColorTertiaryBrush}"/>
+                <Setter Property="StrokeThickness" Value="1.2"/>
+            </Style>
+            <Style x:Key="RadarMenuTiltLinkClosedLineStyle" TargetType="Line">
+                <Setter Property="Stroke" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                <Setter Property="StrokeThickness" Value="1.5"/>
             </Style>
 
             <!-- The site lists' rows: a menu row's height; the selected one (the loaded site) gets the stock blue mark. -->
@@ -234,25 +237,40 @@
                  rows' middles (36 tall, 2 apart: 18, 56, 94, 132); those of panes that aren't up are faint. The hint is
                  the button's alone. -->
             <Grid x:Name="RadarMenuTiltLink" Grid.Column="1" Height="150">
-                <Rectangle Style="{StaticResource RadarMenuTiltLinkLineStyle}" Width="22" Height="1.5" Margin="0,17.25,0,0"
-                           Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 0), Mode=OneWay}"/>
-                <Rectangle Style="{StaticResource RadarMenuTiltLinkLineStyle}" Width="22" Height="1.5" Margin="0,55.25,0,0"
-                           Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 1), Mode=OneWay}"/>
-                <Rectangle Style="{StaticResource RadarMenuTiltLinkLineStyle}" Width="22" Height="1.5" Margin="0,93.25,0,0"
-                           Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 2), Mode=OneWay}"/>
-                <Rectangle Style="{StaticResource RadarMenuTiltLinkLineStyle}" Width="22" Height="1.5" Margin="0,131.25,0,0"
-                           Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 3), Mode=OneWay}"/>
-                <!-- The upright above and below the button, each part as strong as the lower pane it reaches. -->
-                <Rectangle Style="{StaticResource RadarMenuTiltLinkLineStyle}" Width="1.5" Height="43" Margin="21.25,18,0,0"
-                           Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 1), Mode=OneWay}"/>
-                <Rectangle Style="{StaticResource RadarMenuTiltLinkLineStyle}" Width="1.5" Height="43" Margin="21.25,89,0,0"
-                           Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 3), Mode=OneWay}"/>
+                <Grid x:Name="RadarMenuTiltLinkOpen" Visibility="{x:Bind ShownWhenNot(ViewModel.PaneKeys.AreTiltsLinked), Mode=OneWay}">
+                    <Line Style="{StaticResource RadarMenuTiltLinkOpenLineStyle}" StrokeDashArray="2.5,2.5" X1="0" Y1="18" X2="22" Y2="18"
+                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 0), Mode=OneWay}"/>
+                    <Line Style="{StaticResource RadarMenuTiltLinkOpenLineStyle}" StrokeDashArray="2.5,2.5" X1="0" Y1="56" X2="22" Y2="56"
+                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 1), Mode=OneWay}"/>
+                    <Line Style="{StaticResource RadarMenuTiltLinkOpenLineStyle}" StrokeDashArray="2.5,2.5" X1="0" Y1="94" X2="22" Y2="94"
+                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 2), Mode=OneWay}"/>
+                    <Line Style="{StaticResource RadarMenuTiltLinkOpenLineStyle}" StrokeDashArray="2.5,2.5" X1="0" Y1="132" X2="22" Y2="132"
+                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 3), Mode=OneWay}"/>
+                    <Line Style="{StaticResource RadarMenuTiltLinkOpenLineStyle}" StrokeDashArray="2.5,2.5" X1="22" Y1="18" X2="22" Y2="61"
+                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 1), Mode=OneWay}"/>
+                    <Line Style="{StaticResource RadarMenuTiltLinkOpenLineStyle}" StrokeDashArray="2.5,2.5" X1="22" Y1="89" X2="22" Y2="132"
+                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 3), Mode=OneWay}"/>
+                </Grid>
+                <Grid x:Name="RadarMenuTiltLinkClosed" Visibility="{x:Bind ViewModel.PaneKeys.AreTiltsLinked, Mode=OneWay}">
+                    <Line Style="{StaticResource RadarMenuTiltLinkClosedLineStyle}" X1="0" Y1="18" X2="22" Y2="18"
+                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 0), Mode=OneWay}"/>
+                    <Line Style="{StaticResource RadarMenuTiltLinkClosedLineStyle}" X1="0" Y1="56" X2="22" Y2="56"
+                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 1), Mode=OneWay}"/>
+                    <Line Style="{StaticResource RadarMenuTiltLinkClosedLineStyle}" X1="0" Y1="94" X2="22" Y2="94"
+                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 2), Mode=OneWay}"/>
+                    <Line Style="{StaticResource RadarMenuTiltLinkClosedLineStyle}" X1="0" Y1="132" X2="22" Y2="132"
+                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 3), Mode=OneWay}"/>
+                    <Line Style="{StaticResource RadarMenuTiltLinkClosedLineStyle}" X1="22" Y1="18" X2="22" Y2="61"
+                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 1), Mode=OneWay}"/>
+                    <Line Style="{StaticResource RadarMenuTiltLinkClosedLineStyle}" X1="22" Y1="89" X2="22" Y2="132"
+                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 3), Mode=OneWay}"/>
+                </Grid>
                 <!-- E71B Link. -->
                 <ToggleButton x:Name="RadarMenuTiltLinkButton" Width="28" Height="28" MinWidth="0" Margin="8,61,0,0" Padding="0"
                               HorizontalAlignment="Left" VerticalAlignment="Top"
-                              IsChecked="True" Click="OnTiltLinkClick"
+                              IsChecked="{x:Bind ViewModel.PaneKeys.AreTiltsLinked, Mode=TwoWay}"
                               Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 1), Mode=OneWay}"
-                              ToolTipService.ToolTip="Same tilt on every pane. Separate tilts aren't ready yet."
+                              ToolTipService.ToolTip="{x:Bind TiltLinkTip(ViewModel.PaneKeys.AreTiltsLinked), Mode=OneWay}"
                               AutomationProperties.Name="Same tilt on every pane">
                     <FontIcon Glyph="&#xE71B;" FontSize="14"/>
                 </ToggleButton>

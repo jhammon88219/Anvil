@@ -7,9 +7,10 @@
 //     cached tilt file -> RadarProduct.Read (its moment, its cut) -> RadarSweepImage.Bin + RadarCodeTable (a byte a gate)
 //     NativeMaps: one ImageStyleLayer per product ("anvil-radar-<id>"), the shown frame's MapImage, the site's polar mesh
 //
-// The class is split over five files:
+// The class is split over six files:
 //
 //     MapOverlayRadar.cs              the decode: products, staging, order, images, layers, the panes' hidden layers
+//     MapOverlayRadar.Tilts.cs        the panes on a higher tilt: their layers, what they need decoded and when
 //     MapOverlayRadar.Reports.cs      the reports the loop runs on (frame ready, progress, painted, reach, legend)
 //     MapOverlayRadar.StormMotion.cs  the loop's storm motion (local VAD or handed over), which SRV subtracts
 //     MapOverlayRadar.Diagnostics.cs  the frame and memory lines in the radar diagnostics file
@@ -158,6 +159,7 @@ namespace Anvil.Map.MapOverlays
 					// A new loop (or none): the old site's frames are not shown again, as radar.js removes its layer, and its
 					// winds never seed the new site's velocity.
 					_shown.Clear();
+					ClearTiltSlots();
 					_seed = null;
 					ResetStormMotion();
 					ResetFullPrefetch();
@@ -166,6 +168,13 @@ namespace Anvil.Map.MapOverlays
 					break;
 				case nameof(MapRadarMirror.Frames):
 					SyncFrames();
+					break;
+				case nameof(MapRadarMirror.PaneTilts):
+					ApplyPaneTilts(view);
+					break;
+				case nameof(MapRadarMirror.TiltFrames):
+					SyncFrames();
+					RefreshInspect();
 					break;
 				case nameof(MapRadarMirror.ShownUrl):
 					ShowFrame(view);
@@ -242,15 +251,17 @@ namespace Anvil.Map.MapOverlays
 			_frames.Clear();
 			_values.Clear();
 			_shown.Clear();
+			ClearTiltSlots();
 			_srvMotion.Clear();
 			_reflStats.Clear();
 			ResetStormMotion();
 			LogMemory(); // V2 now holds nothing (the page's own memory lines take over)
 		}
 
-		// The visible panes' products, pane by pane (radar.js viewProducts, before it drops repeats).
+		// The products of the visible panes on the base tilt, pane by pane (radar.js viewProducts, before it drops repeats).
+		// A pane on a higher tilt asks nothing of the loop's own frames (TiltProducts).
 		private List<string> VisibleProducts() =>
-			_radar?.PaneProducts.Take(_viewModel.Radar.PaneLayout.PaneCount()).ToList() ?? [];
+			_radar?.PaneProducts.Take(_viewModel.Radar.PaneLayout.PaneCount()).Where((_, pane) => _radar.PaneTilts[pane] is null).ToList() ?? [];
 
 		// What every frame should have (RadarDecodeStaging.Wanted = radar.js wantedProducts): reflectivity, the visible
 		// panes' products, velocity and SRV once the prefetch is armed or a Doppler pane shows (SRV only once the storm
@@ -324,13 +335,14 @@ namespace Anvil.Map.MapOverlays
 		private void SyncFrames()
 		{
 			if (_radar is not { } radar || _host.View is not { } view) return;
-			var wanted = radar.Frames.OfType<string>().ToHashSet();
+			var wanted = radar.Frames.Concat(radar.TiltFrames.Values.SelectMany(urls => urls)).OfType<string>().ToHashSet();
 			foreach (var url in _frames.Keys.Where(u => !wanted.Contains(u)).ToList())
 			{
 				_frames.Remove(url);
 				_values.Remove(url);
 				_srvMotion.Remove(url);
 				_reflStats.Remove(url);
+				_reach.Remove(url);
 			}
 			LogMemory();
 			ShowFrame(view);
@@ -339,10 +351,18 @@ namespace Anvil.Map.MapOverlays
 
 		// Each product's layer takes the shown frame's image once it is decoded; until then what is on screen stays. SRV is
 		// the exception, as radar.js draws it: a shown frame without SRV shows that frame's VELOCITY instead (the pane
-		// swaps layers, ApplyPaneLayers), so a scrub never lands on an old frame's SRV.
+		// swaps layers, ApplyPaneLayers), so a scrub never lands on an old frame's SRV. The panes on a higher tilt follow.
 		private void ShowFrame(NativeMapView view)
 		{
-			if (_radar?.ShownUrl is not { } url || !_frames.TryGetValue(url, out var images)) return;
+			var changed = ShowBaseFrame();
+			if (!(UpdateTiltSlots() || changed)) return;
+			RaiseChanged();
+			if (changed) ApplyPaneLayers(view);
+		}
+
+		private bool ShowBaseFrame()
+		{
+			if (_radar?.ShownUrl is not { } url || !_frames.TryGetValue(url, out var images)) return false;
 			var changed = false;
 			foreach (var (product, image) in images)
 			{
@@ -356,15 +376,13 @@ namespace Anvil.Map.MapOverlays
 				_shown[srv] = null;
 				changed = true;
 			}
-			if (!changed) return;
-			RaiseChanged();
-			ApplyPaneLayers(view);
+			return changed;
 		}
 
 		// Starts decodes up to the limit, in V1's order (RadarDecodeStaging.Priority = radar.js upgradePriority): frames
 		// not yet filled first, then from the shown frame on in play order, then those behind it. The host shows the
 		// newest frame while the loop loads, so the backfill runs newest first and the velocity seed settles on the
-		// freshest cut early.
+		// freshest cut early. Panes on a higher tilt: their frames come between those (MapOverlayRadar.Tilts.cs TiltRank).
 		private void PumpDecodes()
 		{
 			if (_radar is not { Site: { } site } radar || _host.View is null) return;
@@ -372,48 +390,51 @@ namespace Anvil.Map.MapOverlays
 			var wanted = WantedProducts();
 			var (built, stale) = BuiltByFrame();
 			var fill = RadarBuildProgress.Compute(built, stale, VisibleProducts(), radar.StormMotion is not null).FillBuilt;
+			var inspected = InspectedProducts(VisibleProducts());
+			var tilts = VisibleTilts();
 			while (_decoding.Count < Decoders)
 			{
 				string? next = null;
-				var best = int.MaxValue;
+				List<RadarProduct> missing = [];
+				var best = (Rank: int.MaxValue, Priority: int.MaxValue);
 				for (var i = 0; i < radar.Frames.Count; i++)
 				{
-					if (radar.Frames[i] is not { } url || MissingProducts(url, wanted).Count == 0) continue;
-					var priority = RadarDecodeStaging.Priority(i, radar.ShownIndex, radar.Frames.Count, fill[i]);
-					if (priority < best)
-					{
-						best = priority;
-						next = url;
-					}
+					if (radar.Frames[i] is not { } url || MissingProducts(url, wanted, inspected) is not { Count: > 0 } lacks) continue;
+					var priority = (tilts.Count == 0 ? 0 : BaseRank(i, url, fill[i], lacks),
+						RadarDecodeStaging.Priority(i, radar.ShownIndex, radar.Frames.Count, fill[i]));
+					if (priority.CompareTo(best) < 0)
+						(best, next, missing) = (priority, url, lacks);
+				}
+				foreach (var tilt in tilts)
+				{
+					if (NextTiltDecode(tilt, best) is { } found)
+						(best, next, missing) = found;
 				}
 				if (next is null) return;
-				// What it lacks is asked BEFORE it is marked as decoding: a frame being decoded counts as lacking nothing.
-				var missing = MissingProducts(next, wanted);
-				if (missing.Count == 0) return;
 				_decoding.Add(next);
 				_ = DecodeFrameAsync(next, missing, site.Latitude, site.Longitude);
 				QueueProgress(); // the loading screen's build cells show what is decoding (radar.js pumpQueue)
 			}
 		}
 
-		private List<RadarProduct> MissingProducts(string url, List<RadarProduct> wanted)
+		// A frame being decoded counts as lacking nothing. `inspected` = the products Inspect reads on this frame's tilt.
+		private List<RadarProduct> MissingProducts(string url, List<RadarProduct> wanted, HashSet<string> inspected)
 		{
 			if (_decoding.Contains(url)) return [];
 			if (!_frames.TryGetValue(url, out var images)) return wanted;
 			var motion = _radar?.StormMotion;
 			// While Inspect is on, a product a pane reads that was drawn before Inspect came on has no values yet: it is
 			// decoded again for them (radar.js upgrades such frames the same way).
-			var inspected = _inspecting ? InspectedProducts() : null;
 			_values.TryGetValue(url, out var values);
 			return wanted.Where(p => !images.ContainsKey(p.Id)
 				|| p.IsStormRelative && images[p.Id] is not null && (!_srvMotion.TryGetValue(url, out var builtAt) || builtAt != motion)
-				|| inspected is not null && inspected.Contains(p.Id) && images[p.Id] is not null && values?.ContainsKey(p.Id) != true).ToList();
+				|| _inspecting && inspected.Contains(p.Id) && images[p.Id] is not null && values?.ContainsKey(p.Id) != true).ToList();
 		}
 
-		// The products Inspect reads: each visible pane's, and velocity where an SRV pane shows it as the stand-in.
-		private HashSet<string> InspectedProducts()
+		// The products Inspect reads: those panes' own, and velocity where an SRV pane shows it as the stand-in.
+		private static HashSet<string> InspectedProducts(List<string> products)
 		{
-			var ids = VisibleProducts().ToHashSet();
+			var ids = products.ToHashSet();
 			if (ids.Contains(RadarProducts.StormRelativeVelocity.Id)) ids.Add(RadarProducts.Velocity.Id);
 			return ids;
 		}
@@ -460,7 +481,7 @@ namespace Anvil.Map.MapOverlays
 				if (wind is { Count: > 0 } && _radar is { } mirror && mirror.Loop == loop)
 				{
 					var index = IndexOfFrame(url);
-					if (index >= (_seed?.Index ?? -1))
+					if (index >= 0 && index >= (_seed?.Index ?? -1)) // not a higher tilt's file: its winds are another height's
 						_seed = (wind, index);
 				}
 			}
@@ -475,6 +496,7 @@ namespace Anvil.Map.MapOverlays
 				_decoding.Remove(url);
 			}
 			LogFrame(url, products, measure, failure, Stopwatch.GetElapsedTime(asked).TotalMilliseconds);
+			LogTiltFrame(url, products, measure, Stopwatch.GetElapsedTime(asked).TotalMilliseconds);
 			// A frame that could not be decoded is recorded as having none of the products, so it is not tried again and
 			// again (that loop would read its file nonstop). It shows nothing, as a frame V1 cannot decode.
 			decoded ??= products.ToDictionary(p => p.Id, _ => (MapImage?)null);
@@ -483,18 +505,19 @@ namespace Anvil.Map.MapOverlays
 			// block is the radar's only UI-thread work then, so each part is timed and logged as "v2 frame.ui" (5 ms or more).
 			var uiStarted = Stopwatch.GetTimestamp();
 			double styleMs = 0, layersMs = 0, inspectMs = 0, reportsMs = 0, memoryMs = 0;
-			if (decoded is not null && _radar is { } radar && radar.Frames.Contains(url) && _host.View is { } view)
+			if (decoded is not null && _radar is { } radar && radar.Holds(url) && _host.View is { } view)
 			{
 				if (!_frames.TryGetValue(url, out var images))
 					_frames[url] = images = new Dictionary<string, MapImage?>();
 				var changed = false;
+				var isBase = IndexOfFrame(url) >= 0;
 				foreach (var (product, image) in decoded)
 				{
 					images[product] = image;
 					if (product == RadarProducts.StormRelativeVelocity.Id && motion is { } builtAt)
 						_srvMotion[url] = builtAt;
 					// The shown frame's, or a first frame for a product with nothing on screen yet.
-					if (radar.ShownUrl == url || image is not null && !_shown.ContainsKey(product) && radar.ShownUrl is null)
+					if (isBase && (radar.ShownUrl == url || image is not null && !_shown.ContainsKey(product) && radar.ShownUrl is null))
 					{
 						_shown[product] = image;
 						changed = true;
@@ -508,7 +531,8 @@ namespace Anvil.Map.MapOverlays
 					foreach (var (product, grid) in grids)
 						values[product] = grid;
 				}
-				if (changed)
+				var slotsChanged = UpdateTiltSlots();
+				if (changed || slotsChanged)
 				{
 					var part = Stopwatch.GetTimestamp();
 					RaiseChanged(); // MainWindow rebuilds the map's style at once, so this times that
@@ -518,7 +542,7 @@ namespace Anvil.Map.MapOverlays
 					layersMs = Stopwatch.GetElapsedTime(part).TotalMilliseconds;
 				}
 				var step = Stopwatch.GetTimestamp();
-				if (radar.ShownUrl == url) RefreshInspect();
+				if (radar.ShownUrl == url || slotsChanged || !isBase) RefreshInspect();
 				inspectMs = Stopwatch.GetElapsedTime(step).TotalMilliseconds;
 				// V2's frame-ready, progress, paint and reach reports for this decode (MapOverlayRadar.Reports.cs).
 				step = Stopwatch.GetTimestamp();
@@ -692,17 +716,18 @@ namespace Anvil.Map.MapOverlays
 
 		private static string LayerId(RadarProduct product) => "anvil-radar-" + product.Id;
 
-		// One image layer per product, always present so they keep their place (null image = nothing drawn).
-		public override IEnumerable<StyleLayer> Layers(NativeMapStyle basemap) => RadarProducts.All.Select(product =>
-			new ImageStyleLayer(LayerId(product), _shown.GetValueOrDefault(product.Id))
-			{
-				Opacity = _radar?.Opacity ?? 1,
-			});
+		// One image layer per product, then one per pane for its own higher tilt; always present so they keep their place (null
+		// image = nothing drawn).
+		public override IEnumerable<StyleLayer> Layers(NativeMapStyle basemap) =>
+			RadarProducts.All.Select(product => (Id: LayerId(product), Image: _shown.GetValueOrDefault(product.Id)))
+				.Concat(_tiltSlots.Select((slot, pane) => (Id: TiltLayerId(pane), slot.Image)))
+				.Select(layer => new ImageStyleLayer(layer.Id, layer.Image) { Opacity = _radar?.Opacity ?? 1 });
 
 		// Per pane: the model field where Compare with radar leaves it out; every radar layer but the pane's own product's,
 		// and all of them where Compare puts the model instead (map.js hides level2-radar in the model's panes). An SRV pane
 		// shows the VELOCITY layer while the shown frame has no SRV (radar.js's stand-in: before the storm motion is known,
-		// or before this frame's SRV is built), so it never goes blank.
+		// or before this frame's SRV is built), so it never goes blank. A pane on a higher tilt shows its own tilt layer and no
+		// product layer.
 		private void ApplyPaneLayers(NativeMapView view)
 		{
 			var modelPanes = _modelField.Panes;
@@ -718,10 +743,16 @@ namespace Anvil.Map.MapOverlays
 				var paneProduct = products is not null && pane < products.Count ? products[pane] : "reflectivity";
 				if (paneProduct == srv && srvStandsIn)
 					paneProduct = RadarProducts.Velocity.Id;
+				var onTilt = _radar?.PaneTilts[pane] is not null;
 				foreach (var product in RadarProducts.All)
 				{
-					if (modelHere || product.Id != paneProduct)
+					if (modelHere || onTilt || product.Id != paneProduct)
 						hidden.Add(LayerId(product));
+				}
+				for (var slot = 0; slot < PaneLayoutInfo.MaxPanes; slot++)
+				{
+					if (modelHere || !onTilt || slot != pane)
+						hidden.Add(TiltLayerId(slot));
 				}
 				// The radar-site keys live in pane 0 only, as on the page.
 				if (pane > 0)

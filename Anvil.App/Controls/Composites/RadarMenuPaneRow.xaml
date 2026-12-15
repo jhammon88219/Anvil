@@ -67,8 +67,8 @@
                            VerticalAlignment="Center"
                            IsBoxed="True"
                            AutomationProperties.Name="{x:Bind PickerName(Pane, 'tilt'), Mode=OneWay}"
-                           ItemsSource="{x:Bind ViewModel.Radar.RadarTiltOptions, Mode=OneWay}"
-                           SelectedIndex="{x:Bind ViewModel.Radar.RadarTiltIndex, Mode=TwoWay}"
+                           ItemsSource="{x:Bind Pane.TiltOptions, Mode=OneWay}"
+                           SelectedIndex="{x:Bind Pane.TiltIndex, Mode=TwoWay}"
                            IsEnabled="{x:Bind CanPickTilt(ViewModel.Radar.CanPickTilt, ViewModel.PaneKeys.PanesNote, ViewModel.ShortRange.IsCompareActive), Mode=OneWay}"/>
     </Grid>
 </UserControl>

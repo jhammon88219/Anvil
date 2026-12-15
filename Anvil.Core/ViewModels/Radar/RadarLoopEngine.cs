@@ -154,29 +154,13 @@ namespace Anvil.ViewModels
 		// only the FIRST tilt switch on a replay frame pays.
 		internal void StartTiltPrefetch()
 		{
-			if (_vm.IsPastEventMode || _vm._selectedRadarOption?.Site is not { } site || _vm._loadedKeys.Length == 0)
+			if (_vm.IsPastEventMode || _vm._selectedRadarOption?.Site is null || _vm._loadedKeys.Length == 0)
 			{
 				return;
 			}
 
-			var keys = _vm._loadedKeys.Where(k => !RadarFrameKey.IsHeld(k)).ToArray(); // a held frame names no S3 object
-			var ct = _vm._loopCts?.Token ?? CancellationToken.None;
-			_ = Task.Run(async () =>
-			{
-				try
-				{
-					await _vm._radarService.PrefetchRawVolumesAsync(site, keys, ct);
-				}
-				catch (OperationCanceledException)
-				{
-					// Site changed / app closing.
-				}
-				catch (Exception ex)
-				{
-					// Purely speculative: a failure just means a tilt switch downloads, as it would have.
-					Services.RadarDiagnostics.Log("vm", "tilt.prefetch.fail", ("error", ex.Message));
-				}
-			}, ct);
+			// The tilt loader downloads them, so a volume a pane's tilt is waiting for is never downloaded twice at once.
+			_vm._tilts.Warm(_vm._loadedKeys.Where(k => !RadarFrameKey.IsHeld(k)).ToArray()); // a held frame names no S3 object
 		}
 
 		// Applies a newly-selected elevation to the loop (see the Tilt region in RadarViewModel.cs). A tilt

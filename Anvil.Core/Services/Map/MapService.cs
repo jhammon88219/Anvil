@@ -132,6 +132,8 @@ namespace Anvil.Services
 		public Task ClearRadarAsync() { Radar.Clear(); return Done; }
 		public Task SetRadarOpacityAsync(double opacity) { Radar.SetOpacity(opacity); return Done; }
 		public Task SetRadarProductAsync(int paneIndex, string product) { Radar.SetProduct(paneIndex, product); return Done; }
+		public Task SetRadarPaneTiltAsync(int paneIndex, float? tilt) { Radar.SetPaneTilt(paneIndex, tilt); return Done; }
+		public Task SetRadarTiltFramesAsync(float tilt, IReadOnlyList<string?> urls) { Radar.SetTiltFrames(tilt, urls); return Done; }
 		public Task PrefetchRadarVelocityAsync() { Radar.PrefetchVelocity(); return Done; }
 		public Task ComputeStormMotionAsync(IReadOnlyList<string> tiltUrls) { Radar.ComputeStormMotion(tiltUrls); return Done; }
 		public Task WatchRadarPaintAsync(int index) { Radar.WatchPaint(index); return Done; }

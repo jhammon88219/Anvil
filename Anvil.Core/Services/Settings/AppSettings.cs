@@ -578,6 +578,10 @@ namespace Anvil.Services
 		private bool? _showRadarLayer;
 		public bool? ShowRadarLayer { get => _showRadarLayer; set => SetProperty(ref _showRadarLayer, value); }
 
+		private bool _radarTiltsLinked;
+		/// <summary>The Radar menu's chain link: every pane shows the same tilt. Off by default, the tilts are separate.</summary>
+		public bool RadarTiltsLinked { get => _radarTiltsLinked; set => SetProperty(ref _radarTiltsLinked, value); }
+
 		private bool? _warningsShowTornado;
 		public bool? WarningsShowTornado { get => _warningsShowTornado; set => SetProperty(ref _warningsShowTornado, value); }
 		private bool? _warningsShowSevere;

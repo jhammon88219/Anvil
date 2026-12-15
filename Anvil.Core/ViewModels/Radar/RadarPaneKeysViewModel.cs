@@ -12,10 +12,9 @@ namespace Anvil.ViewModels
 	/// </summary>
 	/// <remarks>
 	/// Important: it only writes the SAME values the pane headers bind (<see cref="RadarPaneViewModel.ProductIndex"/>,
-	/// <see cref="RadarViewModel.RadarTiltIndex"/>), so a header, the menu and a key can never disagree, and it uses their
+	/// <see cref="RadarPaneViewModel.TiltIndex"/>), so a header, the menu and a key can never disagree, and it uses their
 	/// gates, so a key can't do what a greyed picker refuses.
-	/// Important: the tilt is ONE value for every pane today (the loop engine holds one set of frames), so
-	/// <see cref="StepTilt"/> moves them all.
+	/// Each pane has its own tilt; with the chain link closed (<see cref="AreTiltsLinked"/>) one pane's pick moves them all.
 	/// </remarks>
 	public sealed class RadarPaneKeysViewModel : ObservableObject
 	{
@@ -54,7 +53,16 @@ namespace Anvil.ViewModels
 		/// <summary>The menu's note beside the keys: which pane they act on. Empty with one pane up, or no site.</summary>
 		public string TargetNote => _radar.IsSinglePane || !_radar.HasRadarLoop
 			? string.Empty
-			: $"product on Pane {_targetPane + 1}, tilt on all";
+			: _radar.AreTiltsLinked
+				? $"product on Pane {_targetPane + 1}, tilt on all"
+				: $"product and tilt on Pane {_targetPane + 1}";
+
+		/// <summary>The Radar menu's chain link. Closing it moves every pane to the target pane's tilt.</summary>
+		public bool AreTiltsLinked
+		{
+			get => _radar.AreTiltsLinked;
+			set => _radar.SetTiltsLinked(value, _targetPane);
+		}
 
 		/// <summary>The menu's line under the panes: why some (or all) of them are greyed. Empty when none is.</summary>
 		public string PanesNote =>
@@ -89,7 +97,8 @@ namespace Anvil.ViewModels
 		public bool StepTilt(int step)
 		{
 			if (!CanPickTilt(_targetPane)) { return false; }
-			_radar.RadarTiltIndex = Math.Clamp(_radar.RadarTiltIndex + step, 0, _radar.RadarTiltOptions.Count - 1);
+			var pane = _radar.Panes[_targetPane];
+			pane.TiltIndex = Math.Clamp(pane.TiltIndex + step, 0, pane.TiltOptions.Count - 1);
 			return true;
 		}
 
@@ -103,6 +112,10 @@ namespace Anvil.ViewModels
 				case nameof(RadarViewModel.VisiblePaneCount):
 					if (_targetPane >= _radar.VisiblePaneCount) { TargetPane = 0; }
 					RaiseAll();
+					break;
+				case nameof(RadarViewModel.AreTiltsLinked):
+					OnPropertyChanged(nameof(AreTiltsLinked));
+					OnPropertyChanged(nameof(TargetNote));
 					break;
 				case nameof(RadarViewModel.HasRadarLoop):
 				case nameof(RadarViewModel.SelectedRadarOption):

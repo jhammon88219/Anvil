@@ -48,6 +48,10 @@ namespace Anvil.Controls.Composites
 		public double LinkOpacity(string? panesNote, int pane) =>
 			ViewModel is { } vm && !vm.Radar.IsSinglePane && vm.PaneKeys.IsPaneLive(pane) ? 1.0 : GreyedOpacity;
 
+		public string TiltLinkTip(bool linked) => linked
+			? "Same tilt on every pane. Click to give each pane its own."
+			: "Each pane has its own tilt. Click to tie them together.";
+
 		public string UnloadText(RadarSiteRow? loaded) => loaded is null ? string.Empty : $"Unload {loaded.Id}";
 
 		public Visibility UnloadVisibility(RadarSiteRow? loaded) => loaded is null ? Visibility.Collapsed : Visibility.Visible;
@@ -102,9 +106,6 @@ namespace Anvil.Controls.Composites
 			RadarMenuFavoritesFlyout.Hide(); // the submenu closes, the menu stays
 			DispatcherQueue.TryEnqueue(MarkLoadedSite);
 		}
-
-		// The link can't open until each pane can hold its own tilt (engine work), so a click puts it back.
-		private void OnTiltLinkClick(object sender, RoutedEventArgs e) => RadarMenuTiltLinkButton.IsChecked = true;
 
 		// Unload = clicking the loaded site's own key (RadarSiteMenu's "Unload radar" does the same).
 		private void OnUnloadClick(object sender, RoutedEventArgs e)

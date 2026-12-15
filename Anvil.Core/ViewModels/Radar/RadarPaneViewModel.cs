@@ -6,9 +6,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Anvil.ViewModels
 {
 	/// <summary>
-	/// One map pane: a PRODUCT VIEW of the shared loop. Panes share the site, the camera, the time cursor
-	/// and the tilt - a pane differs from its siblings only in which moment it draws - so this view model
-	/// is deliberately small. Everything about the loop itself stays on <see cref="RadarViewModel"/>.
+	/// One map pane: a view of the shared loop. Panes share the site, the camera and the time cursor; a pane
+	/// differs from its siblings in which moment it draws (<see cref="ProductIndex"/>) and at which tilt
+	/// (<see cref="TiltIndex"/>). Everything about the loop itself stays on <see cref="RadarViewModel"/>.
 	///
 	/// <para>Four are always constructed; <see cref="IsVisible"/> follows the layout. Keeping the hidden
 	/// ones alive means a pane remembers its product across a trip through single-pane, and it lets the
@@ -16,18 +16,23 @@ namespace Anvil.ViewModels
 	///
 	/// <para>The pane's NOTCH binds straight to this - the small hideable island of chrome at the top of
 	/// that pane (App: Composites/PaneNotchContent). It holds the product selector, the colour-ramp legend
-	/// and, for now, the shared tilt. The selector and the legend used to be ONE control, a chip in the
+	/// and the tilt. The selector and the legend used to be ONE control, a chip in the
 	/// bottom bar; they came apart when the notch gave them room.</para>
 	/// </summary>
 	public sealed class RadarPaneViewModel : ObservableObject
 	{
 		private readonly Action<RadarPaneViewModel> _onProductChanged;
+		private readonly Action<RadarPaneViewModel>? _onTiltChanged;
 
 		public RadarPaneViewModel(
 			int index,
 			IReadOnlyList<RadarProductOption> productOptions,
-			Action<RadarPaneViewModel> onProductChanged)
+			Action<RadarPaneViewModel> onProductChanged,
+			IReadOnlyList<RadarTiltOption>? tiltOptions = null,
+			Action<RadarPaneViewModel>? onTiltChanged = null)
 		{
+			TiltOptions = tiltOptions ?? Array.Empty<RadarTiltOption>();
+			_onTiltChanged = onTiltChanged;
 			Index = index;
 			ProductOptions = productOptions;
 			_onProductChanged = onProductChanged;
@@ -95,6 +100,85 @@ namespace Anvil.ViewModels
 		/// <summary>Whether this pane shows a Doppler product (velocity or SRV), which needs the loop's
 		/// VAD storm motion.</summary>
 		public bool IsDoppler => ProductId is "velocity" or "srv";
+
+		// -- Tilt ---------------------------------------------------------------------------------------
+
+		/// <summary>The tilts to pick from: the one list every pane shares (<see cref="RadarViewModel.RadarTiltOptions"/>),
+		/// cleared and refilled in place when the radar's scan plan changes.</summary>
+		public IReadOnlyList<RadarTiltOption> TiltOptions { get; }
+
+		private int _tiltIndex;
+
+		/// <summary>Index into <see cref="TiltOptions"/> (0 = the base tilt). Two-way with the pane's tilt picker.</summary>
+		public int TiltIndex
+		{
+			get => _tiltIndex;
+			set
+			{
+				if (value < 0 || value >= TiltOptions.Count || value == _tiltIndex) { return; }
+				SetTiltIndexSilently(value);
+				_onTiltChanged?.Invoke(this);
+			}
+		}
+
+		/// <summary>The tilt this pane draws; null = the base tilt.</summary>
+		public float? TiltAngle { get; private set; }
+
+		/// <summary>The tilt as the picker writes it ("2.4" and a degree sign), or empty with no list yet.</summary>
+		public string TiltLabel => _tiltIndex < TiltOptions.Count ? TiltOptions[_tiltIndex].Label : string.Empty;
+
+		private string _tiltNotice = string.Empty;
+
+		/// <summary>
+		/// Why this pane's tilt went back to the base by itself, or empty. A volume can carry FEWER cuts than its plan
+		/// designs: AVSET ends the scan early once nothing aloft is worth scanning, so a tilt the picker rightly offers can
+		/// be absent (measured: KTLX VCP 212 designs 17 cuts to 19.5 degrees and shipped 12, topping at 6.4).
+		/// Important: normal radar behaviour, not an error, and saying so is the point: a silent jump back reads as the app
+		/// ignoring the click. It is the picker's TOOLTIP, because the notch's readouts have fixed widths.
+		/// </summary>
+		public string TiltNotice { get => _tiltNotice; private set => SetProperty(ref _tiltNotice, value); }
+
+		/// <summary>Sets the tilt without telling the owner, which pushes every pane's tilt itself.</summary>
+		public void SetTiltIndexSilently(int index)
+		{
+			if (index < 0 || index >= TiltOptions.Count) { return; }
+			TiltNotice = string.Empty;
+			SetTilt(index);
+		}
+
+		/// <summary>The shown volume has no such tilt: back to the base, saying why.</summary>
+		public void FallBackToBaseTilt(float absent)
+		{
+			SetTilt(0);
+			TiltNotice = $"{absent:0.0}° is not in this volume — the radar stopped scanning below it (AVSET). Showing the base tilt.";
+		}
+
+		/// <summary>The tilt list was refilled: keep the same ELEVATION, whatever its place now. Plans name nearly the same
+		/// tilt a little apart (0.88 and 0.9), so the nearest within a quarter of a degree counts; else the base.</summary>
+		public void RealignTilt()
+		{
+			var best = 0;
+			var off = 0.25f;
+			for (var i = 1; TiltAngle is { } mine && i < TiltOptions.Count; i++)
+			{
+				if (TiltOptions[i].Angle is { } angle && Math.Abs(angle - mine) <= off)
+				{
+					best = i;
+					off = Math.Abs(angle - mine);
+				}
+			}
+			SetTilt(best);
+		}
+
+		// Always raised: after a refill the same index can stand for another label.
+		private void SetTilt(int index)
+		{
+			_tiltIndex = index;
+			TiltAngle = index < TiltOptions.Count ? TiltOptions[index].Angle : null;
+			OnPropertyChanged(nameof(TiltIndex));
+			OnPropertyChanged(nameof(TiltAngle));
+			OnPropertyChanged(nameof(TiltLabel));
+		}
 
 		// -- Inspect ------------------------------------------------------------------------------------
 		// Inspect is a GLOBAL instrument - one armed cursor over the map - but the VALUE is per pane: at

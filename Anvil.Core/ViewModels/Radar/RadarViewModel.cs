@@ -42,6 +42,9 @@ namespace Anvil.ViewModels
 		// frame-state + presentation and delegates the loop lifecycle to it. Built in the ctor.
 		private readonly RadarLoopEngine _engine;
 
+		// The higher tilts the panes show, beside the loop (which is always the base tilt's). See the Tilt region.
+		private readonly RadarTiltLoader _tilts;
+
 		// Bridges the nested engine to the base ObservableObject's protected OnPropertyChanged.
 		internal void RaisePropertyChangedFor(string propertyName) => OnPropertyChanged(propertyName);
 
@@ -56,7 +59,11 @@ namespace Anvil.ViewModels
 		public void OnRadarSiteClicked(string? id) => _engine.OnRadarSiteClicked(id);
 
 		/// <summary>Called by the view when the WebView reports a loop frame finished decoding.</summary>
-		public void OnRadarFrameReady(int index, bool hasData) => _engine.OnRadarFrameReady(index, hasData);
+		public void OnRadarFrameReady(int index, bool hasData)
+		{
+			_engine.OnRadarFrameReady(index, hasData);
+			_tilts.Sync();
+		}
 
 		/// <summary>Hard reset of the current loop: cancels the in-flight load and reloads from scratch.</summary>
 		public void ResetRadarLoop() => _engine.ResetRadarLoop();
@@ -518,6 +525,8 @@ namespace Anvil.ViewModels
 			_radarService = radarService;
 			_settings = settings;
 			_engine = new RadarLoopEngine(this);
+			_tilts = new RadarTiltLoader(radarService, _loopGate, TiltLoop,
+				(tilt, urls) => _ = _mapService.SetRadarTiltFramesAsync(tilt, urls), OnTiltAbsent);
 
 			// The loop holding gate: dims the map while a PastCast loop loads. Its Cancel is the engine's.
 			// Built before anything below can reach ClearReplayWindowLoaded (which dismisses it).
@@ -547,7 +556,7 @@ namespace Anvil.ViewModels
 			var panes = new RadarPaneViewModel[PaneLayoutInfo.MaxPanes];
 			for (var i = 0; i < panes.Length; i++)
 			{
-				panes[i] = new RadarPaneViewModel(i, RadarProductOptions, OnPaneProductChanged)
+				panes[i] = new RadarPaneViewModel(i, RadarProductOptions, OnPaneProductChanged, RadarTiltOptions, OnPaneTiltChanged)
 				{
 					IsVisible = i == 0, // Single is the launch layout
 				};
@@ -572,6 +581,8 @@ namespace Anvil.ViewModels
 				{
 					ReportSiteScan(site, newest, canMarkOffline: false);
 				}
+				// The higher tilts line up with the loop again whenever its frames, its shown frame or its readiness change.
+				if (e.PropertyName is nameof(MaxFrameIndex) or nameof(CurrentFrameIndex) or nameof(IsLoopReady)) _tilts.Sync();
 			};
 
 			// Settings -> Units: DISPLAY ONLY - re-word the radar's clock / range / motion texts (user-approved engine
@@ -2209,16 +2220,20 @@ namespace Anvil.ViewModels
 			return 0;
 		}
 
-		/// <summary>True when no visible pane shows anything but reflectivity - the one case where every
-		/// frame is display-ready by construction, since reflectivity is always built.</summary>
+		/// <summary>True when the visible panes on the base tilt show nothing but reflectivity - the one case where every
+		/// frame is display-ready by construction, since reflectivity is always built. A pane on a higher tilt never holds
+		/// the loop up, unless no pane is on the base.</summary>
 		private bool AllVisiblePanesAreReflectivity()
 		{
+			var onBase = 0;
 			for (var i = 0; i < VisiblePaneCount && i < Panes.Count; i++)
 			{
+				if (Panes[i].TiltAngle is not null) continue;
 				if (!Panes[i].IsReflectivity) return false;
+				onBase++;
 			}
 
-			return true;
+			return onBase > 0;
 		}
 
 		private void ApplyPaneLayout()
@@ -2254,6 +2269,7 @@ namespace Anvil.ViewModels
 
 				_paneEverShown[i] = true;
 				Panes[i].SetProductIndexSilently(IndexOfProduct(DefaultPaneProducts[i]));
+				Panes[i].SetTiltIndexSilently(Pane0.TiltIndex); // the tilt already on screen, so a quad opens as one
 			}
 
 			// Push every visible pane's product. Done here rather than in the loop above so a pane that kept
@@ -2263,6 +2279,7 @@ namespace Anvil.ViewModels
 			{
 				await _mapService.SetRadarProductAsync(i, Panes[i].ProductId);
 			}
+			ApplyPaneTilts();
 
 			RefreshSegmentReadiness(); // the visible product SET changed, so the frontier may have moved
 		}
@@ -2306,10 +2323,12 @@ namespace Anvil.ViewModels
 		}
 
 		// ===== Tilt (elevation) selection ===============================================================
-		// Unlike a PRODUCT switch - which re-renders bytes already decoded in the WebView - a TILT switch
-		// needs different bytes entirely: each cached .V06 holds exactly ONE tilt, which is why the JS
-		// never learned about tilts (its Math.min(elevations) picks whatever tilt the file contains). So
-		// changing tilt reloads the loop through the normal load path, just with a different tilt angle.
+		// Each PANE has its own tilt (RadarPaneViewModel.TiltIndex); the chain link ties them (AreTiltsLinked).
+		//
+		// The LOOP is always the base tilt's: the engine's _selectedTiltAngle stays null, so nothing about the loop's
+		// loading, live poll or playback changes with a pane's tilt, and the base is instant to go back to. Each other tilt a
+		// visible pane shows gets its own files beside it (RadarTiltLoader), cut from the same volumes; the map decodes only
+		// the products those panes draw. Every pane on the base = the loader does nothing.
 		//
 		// The choices come from the VCP's designed elevation table, which rides in every cached tilt's
 		// metadata - so the list populates from the newest frame with no extra fetch, and re-populates if
@@ -2338,32 +2357,17 @@ namespace Anvil.ViewModels
 		/// guess.</summary>
 		public ObservableCollection<RadarTiltOption> RadarTiltOptions { get; } = new();
 
-		// The angle currently loaded; null = base tilt. This is the field the fetch path keys on, so it
-		// must be updated BEFORE any load is started.
+		// The LOOP's tilt: always null (base) since the panes got their own tilts (2026-12-15). The engine still keys its
+		// fetches, its re-cut (ReloadForTiltChange) and its fallback on it; nothing sets it any more. Kept as the way back.
 		private float? _selectedTiltAngle;
 
 		private int _radarTiltIndex;
 
-		/// <summary>Selected index into <see cref="RadarTiltOptions"/>. Bound to the Radar console's Tilt
-		/// combo. Changing it reloads the loop at that elevation (see the region comment).</summary>
-		public int RadarTiltIndex
-		{
-			get => _radarTiltIndex;
-			set
-			{
-				if (value < 0 || value >= RadarTiltOptions.Count || !SetProperty(ref _radarTiltIndex, value))
-				{
-					return;
-				}
+		/// <summary>The loop's own place in <see cref="RadarTiltOptions"/>: the base tilt. A pane's is
+		/// <see cref="RadarPaneViewModel.TiltIndex"/>.</summary>
+		public int RadarTiltIndex => _radarTiltIndex;
 
-				_selectedTiltAngle = RadarTiltOptions[value].Angle;
-				OnPropertyChanged(nameof(SelectedTiltLabel));
-				SetTiltUnavailable(null);   // a fresh pick; the engine re-arms it if this one is absent too
-				_engine.ReloadForTiltChange();
-			}
-		}
-
-		/// <summary>The loaded tilt, for the Selected Site readout ("0.5 deg"). Empty with no loop.</summary>
+		/// <summary>The loop's tilt, for the load-time log ("0.5 deg"). Empty with no loop.</summary>
 		public string SelectedTiltLabel =>
 			_radarTiltIndex >= 0 && _radarTiltIndex < RadarTiltOptions.Count
 				? RadarTiltOptions[_radarTiltIndex].Label
@@ -2372,40 +2376,60 @@ namespace Anvil.ViewModels
 		/// <summary>Whether a tilt can be picked: a loop is up and its VCP offered more than one.</summary>
 		public bool CanSelectTilt => RadarTiltOptions.Count > 1;
 
-		private float? _tiltUnavailableAngle;
+		/// <summary>The chain link: every pane shows the same tilt, so a pick on one moves them all. PERSISTED
+		/// (<see cref="AppSettings.RadarTiltsLinked"/>), off by default. Set through <see cref="SetTiltsLinked"/>.</summary>
+		public bool AreTiltsLinked => _settings.Settings.RadarTiltsLinked;
 
-		/// <summary>
-		/// Why the tilt picker snapped back to the base tilt, or empty when it didn't. A volume can carry
-		/// FEWER cuts than its VCP designs - AVSET terminates the scan early once there is nothing aloft
-		/// worth scanning - so a tilt the picker legitimately offers can be absent from the actual data
-		/// (measured: KTLX VCP 212 designs 17 cuts to 19.5 deg and ships 12 topping at 6.4 deg).
-		/// <para>Important: This is a NORMAL, DELIBERATE radar behaviour, not an error, and saying so is the whole
-		/// point: the fallback already worked, but it was SILENT - the picker jumped back to 0.5 deg with no
-		/// reason given, which reads as the app ignoring the click. Silent wrongness is the worst outcome
-		/// this codebase has, so the fallback now names its cause.</para>
-		/// <para>Important: Surfaced as the tilt combo's TOOLTIP, not as label text: the readouts around it carry
-		/// reserved fixed widths, and a variable-length suffix would resize the notch. Same reasoning as
-		/// the Location key carrying <c>LocateStatusText</c> in its tooltip because the bar has no status
-		/// area.</para>
-		/// </summary>
-		public string TiltUnavailableNotice =>
-			_tiltUnavailableAngle is { } a
-				? $"{a:0.0}° is not in this volume — the radar stopped scanning below it (AVSET). "
-					+ "Showing the base tilt."
-				: string.Empty;
-
-		/// <summary>Records that <paramref name="angle"/> was absent so the UI can say why it fell back;
-		/// null clears it. Called by the loop engine's one fallback seam, <c>SetTiltToBase</c>.</summary>
-		internal void SetTiltUnavailable(float? angle)
+		/// <summary>Closes or opens the chain link. Closing it moves every pane to <paramref name="pane"/>'s tilt; opening it
+		/// leaves them where they are.</summary>
+		public void SetTiltsLinked(bool linked, int pane)
 		{
-			if (Nullable.Equals(_tiltUnavailableAngle, angle))
-			{
-				return;
-			}
-
-			_tiltUnavailableAngle = angle;
-			OnPropertyChanged(nameof(TiltUnavailableNotice));
+			if (AreTiltsLinked == linked) return;
+			_settings.Settings.RadarTiltsLinked = linked; // persists (auto-save)
+			OnPropertyChanged(nameof(AreTiltsLinked));
+			if (linked) OnPaneTiltChanged(Panes[pane]);
 		}
+
+		// A pane's tilt was picked (its header, the Radar menu, a key).
+		private void OnPaneTiltChanged(RadarPaneViewModel pane)
+		{
+			Diag($"tilt pane {pane.Index + 1} -> {pane.TiltLabel}{(AreTiltsLinked ? " (linked)" : "")}");
+			if (AreTiltsLinked)
+			{
+				foreach (var other in Panes)
+				{
+					if (other != pane) other.SetTiltIndexSilently(pane.TiltIndex);
+				}
+			}
+			ApplyPaneTilts();
+		}
+
+		// Tells the map which tilt each pane draws and the loader which tilts are wanted (the visible panes' own).
+		private void ApplyPaneTilts()
+		{
+			foreach (var pane in Panes) _ = _mapService.SetRadarPaneTiltAsync(pane.Index, pane.TiltAngle);
+			_tilts.SetTilts(Panes.Take(VisiblePaneCount).Select(p => p.TiltAngle).OfType<float>().Distinct().ToList());
+			RefreshSegmentReadiness();
+		}
+
+		// The loader found no such cut in the shown volume (AVSET): the panes on it go back to the base tilt and say why.
+		private void OnTiltAbsent(float tilt)
+		{
+			foreach (var pane in Panes)
+			{
+				if (pane.TiltAngle == tilt) pane.FallBackToBaseTilt(tilt);
+			}
+			ApplyPaneTilts();
+		}
+
+		// The loop as the tilt loader needs it, read fresh each time.
+		private RadarTiltLoop TiltLoop() => new(_selectedRadarOption?.Site, _loadedKeys, _frameTimes, _frameCount, _currentFrameIndex,
+			_isLoopReady, Panes.Take(VisiblePaneCount).Any(p => p.TiltAngle is null), !_isPastEventMode, _liveVolumePeriod,
+			_loopCts?.Token ?? CancellationToken.None);
+
+		/// <summary>The engine's own fallback seam (<c>SetTiltToBase</c>) reports here. The loop is always at the base tilt, so
+		/// it never fires; a pane's fallback is <see cref="OnTiltAbsent"/>.</summary>
+		internal void SetTiltUnavailable(float? angle) { }
 
 		// Rebuilds the tilt list from a freshly-loaded volume's VCP elevation table, preserving the
 		// current selection BY ANGLE (a VCP change reorders/renumbers tilts, so an index would silently
@@ -2473,6 +2497,9 @@ namespace Anvil.ViewModels
 			OnPropertyChanged(nameof(SelectedTiltLabel));
 			OnPropertyChanged(nameof(CanSelectTilt));
 			OnPropertyChanged(nameof(CanPickTilt));
+
+			foreach (var pane in Panes) pane.RealignTilt();
+			ApplyPaneTilts();
 		}
 
 		// ===== SITE MARKERS - three toggles, one per network (MapControlsStrip, left of the site picker) =====

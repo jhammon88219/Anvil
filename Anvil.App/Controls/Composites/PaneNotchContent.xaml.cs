@@ -5,14 +5,12 @@ using Anvil.ViewModels;
 namespace Anvil.Controls.Composites
 {
 	/// <summary>
-	/// The body of one pane's notch: that pane's product selector, its colour-ramp legend, and the tilt
-	/// (see PaneNotchContent.xaml for the layout and for why tilt is drawn per pane while it is still one
-	/// global value).
+	/// The body of one pane's notch: that pane's product selector, its colour-ramp legend, and its tilt
+	/// (see PaneNotchContent.xaml for the layout).
 	///
 	/// <para>Two view-model DPs rather than one: <see cref="Pane"/> carries what differs between panes
-	/// (product, ramp, inspect read-out) and <see cref="Radar"/> what does not (the tilt, and whether a
-	/// loop is loaded at all). When per-pane tilt lands, the Tilt combo moves onto Pane and this control's
-	/// shape does not otherwise change.</para>
+	/// (product, ramp, inspect read-out, tilt) and <see cref="Radar"/> what does not (whether a loop is loaded and
+	/// free to change, and whether the tilts are tied together).</para>
 	///
 	/// <para>A third DP, <see cref="Model"/>, swaps the whole row for the model form while a ForeCast model draws
 	/// (NowCast is off then).</para>
@@ -35,7 +33,7 @@ namespace Anvil.Controls.Composites
 			DependencyProperty.Register(nameof(Pane), typeof(RadarPaneViewModel), typeof(PaneNotchContent),
 				new PropertyMetadata(null));
 
-		/// <summary>The shared radar view model (tilt + whether the transport is live).</summary>
+		/// <summary>The shared radar view model (whether the transport is live, and whether the tilts are tied).</summary>
 		public RadarViewModel Radar
 		{
 			get => (RadarViewModel)GetValue(RadarProperty);
@@ -89,10 +87,10 @@ namespace Anvil.Controls.Composites
 		/// </summary>
 		// Important: INSTANCE, not static: x:Bind resolves a function call against the page instance, and a static
 		// member there is a compile error (CS0176).
-		public string TiltTooltip(string notice) =>
-			string.IsNullOrEmpty(notice)
-				? "Elevation angle (tilt). Shared by every pane for now."
-				: notice;
+		public string TiltTooltip(string notice, bool linked) =>
+			!string.IsNullOrEmpty(notice) ? notice
+			: linked ? "Elevation angle (tilt). Linked: every pane follows."
+			: "Elevation angle (tilt) of this pane.";
 
 		public static readonly DependencyProperty IsCompactProperty =
 			DependencyProperty.Register(nameof(IsCompact), typeof(bool), typeof(PaneNotchContent),

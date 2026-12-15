@@ -2289,8 +2289,10 @@ namespace Anvil.Services
 
 		// How many live files a site keeps. Important: Not just the newest: NowCast HOLDS earlier live scans as frames (RadarLoopEngine
 		// TryHoldLiveSlot, at most 8) until the archive fold-in re-points them at archive files, and a held frame's page
-		// re-reads its file for any later build (dual-pol, a product switch). Newest + 8 held + slack.
-		internal const int LiveFilesKept = 12;
+		// re-reads its file for any later build (dual-pol, a product switch). The files of every tilt share this count, so it
+		// covers the base tilt (newest + 8 held) and the three other live tilts the panes can show (RadarTiltLoader keeps 12
+		// of each): a pane's extra tilt must never push out a file the loop still needs.
+		internal const int LiveFilesKept = 48;
 
 		// Keeps the newest LiveFilesKept live frames for a site, and always `keepFile` (best effort). The names share the
 		// `{site}_live_` prefix and then the scan stamp, so name order is time order.

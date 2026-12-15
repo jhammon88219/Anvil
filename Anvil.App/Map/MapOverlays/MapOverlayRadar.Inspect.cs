@@ -142,10 +142,12 @@ namespace Anvil.Map.MapOverlays
 		private (double Value, string Tag, string Main, string? Raw, string? Swatch)? ReadInspect(int pane, GeoPoint at)
 		{
 			if (_modelField.Panes is { } modelPanes && modelPanes.Contains(pane)) return null;
-			if (_radar is not { ShownUrl: { } url } radar) return null;
+			if (_radar is not { } radar || PaneUrl(pane) is not { Length: > 0 } url) return null;
 			var productId = pane < radar.PaneProducts.Count ? radar.PaneProducts[pane] : RadarProducts.Reflectivity.Id;
 			// An SRV pane showing velocity (no SRV on this frame yet) reads what it shows.
-			if (productId == RadarProducts.StormRelativeVelocity.Id && _shown.GetValueOrDefault(productId) is null)
+			if (productId == RadarProducts.StormRelativeVelocity.Id && (radar.PaneTilts[pane] is null
+				? _shown.GetValueOrDefault(productId) is null
+				: _frames.GetValueOrDefault(url)?.ContainsKey(productId) != true))
 				productId = RadarProducts.Velocity.Id;
 			if (RadarInspect.Spec(productId) is not { } spec) return null;
 			if (!_values.TryGetValue(url, out var grids) || grids.GetValueOrDefault(productId) is not { } grid) return null;
