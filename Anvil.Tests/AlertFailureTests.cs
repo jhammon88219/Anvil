@@ -11,10 +11,10 @@ using static Anvil.Tests.TemporalPanePersistenceTests;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// A watch fetch that fails (2026-12-15): it is tried again within seconds instead of minutes, the card doesn't claim
-	/// "No active watches" when nothing has ever loaded, and a later failure keeps what is already there.
+	/// A watch or warning fetch that fails (2026-12-15): it is tried again within seconds instead of minutes, the card doesn't claim
+	/// "No active watches" (or warnings) when nothing has ever loaded, and a later failure keeps what is already there.
 	/// </summary>
-	public class WatchFailureTests
+	public class AlertFailureTests
 	{
 		private sealed class InlineDispatcher : IDispatcher
 		{
@@ -76,6 +76,17 @@ namespace Anvil.Tests
 		}
 
 		[Fact]
+		public void A_retry_is_never_later_than_the_poll()
+		{
+			var status = new FeedStatus(LayerOrder.Warnings, "Warnings", null);
+			var channel = new LiveFeedChannel(LiveFeedKind.Warnings, () => false, () => TimeSpan.FromSeconds(15));
+			foreach (var seconds in new[] { 5, 15, 15 })
+			{
+				Assert.Equal(TimeSpan.FromSeconds(seconds), channel.Schedule(status, failed: true));
+			}
+		}
+
+		[Fact]
 		public void A_failure_does_not_use_up_a_products_rechecks()
 		{
 			var status = new FeedStatus(LayerOrder.Watches, "Watches", null);
@@ -129,6 +140,49 @@ namespace Anvil.Tests
 			await Until(() => watches.LastUpdated is not null);
 			Assert.Equal("No active watches", watches.CardHeadline);
 			watches.Shutdown();
+		}
+
+		// The warnings' stand-in: a null answer throws, as a timeout did.
+		private sealed class FakeWarningService(params WarningFetchResult?[] answers) : IWarningService
+		{
+			private int _next;
+			public string CacheDirectory => "";
+			public string WarningsUrl => "https://test/warnings.geojson";
+
+			public Task<WarningFetchResult> RefreshAsync(System.Threading.CancellationToken cancellationToken = default)
+			{
+				var answer = answers[Math.Min(_next++, answers.Length - 1)];
+				return answer is null ? throw new TaskCanceledException("timed out") : Task.FromResult(answer);
+			}
+		}
+
+		[Theory]
+		[InlineData(false)]
+		[InlineData(true)]
+		public async Task Warnings_read_unavailable_until_a_fetch_works_then_keep_what_loaded(bool thrown)
+		{
+			var failure = thrown ? null : new WarningFetchResult(WarningFetchStatus.FailedCacheKept, Message: "no answer");
+			var channel = new LiveFeedChannel(LiveFeedKind.Warnings, () => true, () => TimeSpan.FromSeconds(30));
+			var service = new FakeWarningService(failure, new WarningFetchResult(WarningFetchStatus.Updated, ActiveCount: 1, TornadoCount: 1), failure);
+			var warnings = new WarningsViewModel(Null<IMapService>.Create(), service, new InlineDispatcher(),
+				NullLogger<WarningsViewModel>.Instance, channel);
+
+			warnings.StartBackgroundRefresh();
+			await Until(() => warnings.CardFooter.Length > 0);
+			Assert.Equal("Warnings unavailable", warnings.CardHeadline);
+			Assert.Equal("Warnings unavailable", warnings.HeaderSquareTip);
+			Assert.Null(warnings.LastUpdated); // the map's cue to draw no earlier run's file
+			await Until(() => warnings.Status.Every == "retry"); // trying again within seconds, though live
+
+			channel.Wake();
+			await Until(() => warnings.LastUpdated is not null && warnings.Status.State == FeedState.Ok);
+			Assert.Equal("1 active warning", warnings.CardHeadline);
+
+			channel.Wake();
+			await Until(() => warnings.CardFooter.Length > 0);
+			Assert.Equal("1 active warning", warnings.CardHeadline);
+			Assert.Equal("Highest warning in effect: Tornado (1)", warnings.HeaderSquareTip);
+			warnings.Shutdown();
 		}
 
 		[Theory]

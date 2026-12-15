@@ -203,6 +203,12 @@ namespace Anvil.ViewModels
 		protected override string ItemNounSingular => "warning";
 		protected override string ItemNounPlural => "warnings";
 
+		/// <summary>"No active warnings" is a claim, and a run whose every fetch so far failed can't make it.</summary>
+		public override string CardHeadline => IsUnavailable ? "Warnings unavailable" : base.CardHeadline;
+
+		// Every fetch of this run has failed so far (the footer says why).
+		private bool IsUnavailable => LastUpdated is null && CardFooter.Length > 0;
+
 		public override bool SupportsFlashFlood => true;
 		public override bool SupportsMarine => true;
 		public override bool SupportsSnowSquall => true;
@@ -249,6 +255,7 @@ namespace Anvil.ViewModels
 			SevereCount > 0 ? $"Highest warning in effect: Severe thunderstorm ({SevereCount})" :
 			FlashFloodCount > 0 ? $"Highest warning in effect: Flash flood ({FlashFloodCount})" :
 			MarineCount > 0 ? $"Highest warning in effect: Special marine ({MarineCount})" :
+			IsUnavailable ? "Warnings unavailable" :
 			LastUpdated is null ? "Warnings not checked yet" : "No warnings in effect";
 
 		private void RaiseHeaderSquare()
@@ -281,6 +288,7 @@ namespace Anvil.ViewModels
 
 		private Task RefreshWarningsInBackgroundAsync() => BackgroundRefresh.RunLiveAsync(_live, async first =>
 		{
+			var failed = true;
 			try
 			{
 				Status.Checking();
@@ -288,7 +296,8 @@ namespace Anvil.ViewModels
 				_logger.LogInformation("Warnings refresh: {Status} active={Active} {Message}", result.Status, result.ActiveCount, result.Message);
 
 				// A completed fetch tells us the current active state; a failure leaves the prior state.
-				if (result.Status is WarningFetchStatus.Updated)
+				failed = result.Status is not WarningFetchStatus.Updated;
+				if (!failed)
 				{
 					Status.Succeeded();
 
@@ -316,26 +325,36 @@ namespace Anvil.ViewModels
 					// First cycle with no data yet - still point the page at the (empty) cache.
 					_dispatcher.Post(() =>
 					{
-						ApplyRefreshFailed(result.Message);
+						ShowFailure(result.Message);
 						RepushSource();
 					});
 				}
 				else
 				{
 					Status.Failed();
-					_dispatcher.Post(() => ApplyRefreshFailed(result.Message));
+					_dispatcher.Post(() => ShowFailure(result.Message));
 				}
 			}
 			catch (Exception ex)
 			{
+				failed = true;
 				Status.Failed();
 				_logger.LogWarning(ex, "Warnings refresh aborted");
+				_dispatcher.Post(() => ShowFailure(ex.Message));
 			}
 
 			// The day list's ended warnings - DETACHED, so a slow IEM never holds the next CAP check.
 			_ = FetchDayIfDueAsync();
 
-			return _live.Schedule(Status);
+			// A failure is tried again within seconds: the normal wait is 10 minutes while a live source is connected.
+			return _live.Schedule(Status, failed);
 		}, _shutdown.Token);
+
+		// UI thread. The counts and the map keep what this run last fetched; the card and the header square's tip say so.
+		private void ShowFailure(string? message)
+		{
+			ApplyRefreshFailed(message);
+			RaiseHeaderSquare();
+		}
 	}
 }

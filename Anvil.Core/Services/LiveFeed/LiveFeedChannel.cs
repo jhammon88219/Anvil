@@ -93,6 +93,8 @@ namespace Anvil.Services
 		{
 			if (NextFailureRetry(failed) is { } retry)
 			{
+				// Never later than the poll it stands in for: warnings may poll every 15 s, and the last retry is 30.
+				if (!IsLive && _pollInterval() is var poll && poll < retry) { retry = poll; }
 				status.Retrying(retry);
 				return retry;
 			}

@@ -219,7 +219,9 @@ namespace Anvil.Map.MapOverlays
 					() => _viewModel.Watches.LastUpdated is null ? null
 						: Path.Combine(_spcWatchService.CacheDirectory, SpcWatchService.CacheFileName)),
 				new("anvil-warnings", "anvil-warning", NativeWarningLook, _viewModel.Warnings, nameof(WarningsViewModel.LastUpdated),
-					() => Path.Combine(_warningService.CacheDirectory, WarningService.CacheFileName)),
+					// As the watches: an earlier run's warnings have almost surely ended.
+					() => _viewModel.Warnings.LastUpdated is null ? null
+						: Path.Combine(_warningService.CacheDirectory, WarningService.CacheFileName)),
 				new("anvil-past-watches", "anvil-past-watch", NativeWatchLook, past.Watches, nameof(PastPhenomOverlay.DataUrl),
 					() => PastAlertFile(past.Watches.DataUrl), () => past.FrameTime, () => past.ShowsWholeWindow),
 				new("anvil-past-warnings", "anvil-past-warning", NativeWarningLook, past.Warnings, nameof(PastPhenomOverlay.DataUrl),

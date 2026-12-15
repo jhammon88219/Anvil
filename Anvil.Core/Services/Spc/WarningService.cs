@@ -107,7 +107,8 @@ namespace Anvil.Services
 			{
 				capJson = await GetAsync(CapUrl, "application/geo+json", cancellationToken).ConfigureAwait(false);
 			}
-			catch (OperationCanceledException)
+			// Only a real cancel: HttpClient's own timeout throws this type too, and that is a failed fetch.
+			catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 			{
 				throw;
 			}
