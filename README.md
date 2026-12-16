@@ -52,6 +52,41 @@ Anvil downloads for the areas you pick, or online with a map key. You can isolat
 for places, measure with range rings and a ruler, and choose a light or dark theme. HRRR future radar is in the app
 too, but it is still being worked on.
 
+## For the nerds
+
+If you know what a Nyquist velocity is, this part is for you. These are the numbers the radar engine runs on. If you
+disagree with one, [open an issue](https://github.com/jhammon88219/Anvil/issues).
+
+| Step | What Anvil does |
+|---|---|
+| **Decoding** | Reads Level II Message 31 and the older Message 1. Gates keep the radar's own codes and native spacing, with no smoothing. |
+| **Display** | Reflectivity is drawn from 10 dBZ up. CC and ZDR are drawn at every gate the radar reported, with no quality mask. |
+| **Dealiasing** | Region-based. The Nyquist interval is split into 3 bands and touching gates are grouped into regions. One weighted least-squares solve then unfolds every region together, so the answer doesn't depend on merge order. |
+| **Fold anchor** | The sweep's overall fold is set by a recent wind profile from the loop, or by keeping the average fold near zero when there isn't one. |
+| **Dual-PRF scans** | Where a tilt is scanned at two Nyquist velocities (VCP 112), the two cuts are compared gate by gate. They must agree within 4 m/s. |
+| **KDP** | ΦDP gates need ρHV of at least 0.90 and 10 dBZ. They get a 5-gate median, a moving average and a least-squares slope over 9 gates at 40 dBZ and above, or 25 gates below that. Values past ±15°/km are dropped. |
+| **Wind profile** | The NWS VAD profile when there is one. Otherwise Anvil fits its own from cuts up to 7°, using rings 10 to 60 km out that cover at least 180° of azimuth with an RMS error of 5 m/s or less. |
+| **Storm motion** | The average motion of the storm cells the radar tracked, when there are at least 3 moving sightings. Otherwise, the Bunkers right-mover: the 0–6 km mean wind, 7.5 m/s to the right of the shear between 0–500 m and 5.5–6 km. Layer means are weighted by height. |
+
+**How it checks out**
+
+- **Velocity:** on 20 sweeps (4.35 million gates), 99.6% of gates match [Py-ART](https://github.com/ARM-DOE/pyart)'s
+  region-based dealiasing. The peak inbound velocity in the 2013 Moore tornado comes out at 135 mph in both.
+- **Storm motion:** against the tracks of rotating storms in 31 radar views of past events, the median error was 11 kt
+  from tracked cells and 20 kt from Bunkers, which is why tracked cells come first.
+- **CC, ZDR and spectrum width:** gate counts, ranges and averages match Py-ART on the two volumes compared.
+- **KDP:** against the NWS's own KDP product on 7 storm volumes, the correlation is 0.79 and the mean error is 0.16°/km.
+
+**Known limits**
+
+- Winds close to the Nyquist velocity can still unfold the wrong way.
+- Gates are placed by slant range over flat ground, with no correction for beam height.
+- With no tracked cells and a wind profile too shallow for Bunkers, storm motion is only the mean wind. If the profile
+  tops out below 2.5 km, there is no automatic motion at all.
+
+The engine is in [`Anvil.Core/Models/RadarV2`](Anvil.Core/Models/RadarV2), and the Py-ART comparison scripts are in
+[`tools`](tools).
+
 ## Build and run
 
 There is no installer yet, so Anvil is built from source.
@@ -76,7 +111,7 @@ Anvil targets Windows 10 version 1809 and later. Windows 11 is recommended.
 | Place search | [GeoNames](https://www.geonames.org/) (CC BY 4.0) and OpenStreetMap Nominatim |
 | Map | [Protomaps](https://github.com/protomaps/basemaps), © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors |
 
-Velocity dealiasing is ported from [Py-ART](https://github.com/ARM-DOE/pyart). Anvil also uses
+Velocity dealiasing started as a port of [Py-ART](https://github.com/ARM-DOE/pyart)'s region-based method. Anvil also uses
 [Vortice](https://github.com/amerkoleci/Vortice.Windows), [SharpCompress](https://github.com/adamhathcock/sharpcompress),
 the [.NET Community Toolkit](https://github.com/CommunityToolkit/dotnet) and [Serilog](https://github.com/serilog/serilog).
 Earlier versions drew with [MapLibre GL JS](https://maplibre.org/) and decoded with
