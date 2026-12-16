@@ -28,6 +28,7 @@ namespace Anvil.Services
 	public sealed class SavedEventLibrary : ISavedEventLibrary
 	{
 		private const string ResourceName = "Anvil.Assets.saved-events.json";
+		private const string TestResourceName = "Anvil.Assets.saved-events-test.json";
 		private const string UserFileName = "SavedEvents.json";
 
 		/// <summary>The earliest start a leg may have - the archive's first day (UTC midnight), same
@@ -45,6 +46,11 @@ namespace Anvil.Services
 		public SavedEventLibrary(string? userDirectory = null)
 			: this(userDirectory, ReadEmbeddedBuiltIns())
 		{
+			// The developer's test events: absent from Release builds and from anyone else's checkout.
+			if (ReadEmbedded(TestResourceName) is { } testJson)
+			{
+				_builtIn.AddRange(Parse(testJson, builtIn: true, _problems));
+			}
 		}
 
 		/// <summary>TESTS ONLY - substitute the built-in JSON.</summary>
@@ -326,12 +332,18 @@ namespace Anvil.Services
 		private static string OptionalString(JsonElement e, string name) =>
 			e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
 
-		private static string ReadEmbeddedBuiltIns()
+		// An embedded resource can't go missing at runtime, so a failure is a broken BUILD - say so.
+		internal static string ReadEmbeddedBuiltIns() => ReadEmbedded(ResourceName)
+			?? throw new InvalidOperationException(
+				$"Embedded saved-event list '{ResourceName}' is missing. It is declared as an EmbeddedResource in Anvil.Core.csproj.");
+
+		private static string? ReadEmbedded(string resourceName)
 		{
-			// An embedded resource can't go missing at runtime, so a failure is a broken BUILD - say so.
-			using var stream = typeof(SavedEventLibrary).GetTypeInfo().Assembly.GetManifestResourceStream(ResourceName)
-				?? throw new InvalidOperationException(
-					$"Embedded saved-event list '{ResourceName}' is missing. It is declared as an EmbeddedResource in Anvil.Core.csproj.");
+			using var stream = typeof(SavedEventLibrary).GetTypeInfo().Assembly.GetManifestResourceStream(resourceName);
+			if (stream is null)
+			{
+				return null;
+			}
 			using var reader = new StreamReader(stream);
 			return reader.ReadToEnd();
 		}

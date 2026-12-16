@@ -298,30 +298,6 @@
         { "site": "KDVN", "startUtc": "2020-08-10T16:30:00Z", "minutes": 180,
           "key": { "startUtc": "2020-08-10T17:30:00Z", "endUtc": "2020-08-10T17:55:00Z", "place": "Cedar Rapids" } }
       ]
-    },
-    {
-      "id": "outlook-test-2024-05-06",
-      "type": "tornado",
-      "name": "Outlook Test (pop centers by risk)",
-      "notes": "A test case for the outlook discussion's risk cards: SPC's population table is at its fullest here - all five categories, Marginal through High - on every Day 1 issuance that day (1630Z, 20Z, 01Z; High Risk over central OK). The window falls under the 01Z outlook, which PastCast's Auto cycle draws; the key is a tornado through south Oklahoma City that night.",
-      "source": "SPC Day 1 Convective Outlook archive (May 6 2024, 1630Z/20Z/01Z tables). Key: SPC filtered storm reports, tornado 4 WNW Moore 0437Z to 1 NNE Valley Brook 0444Z (OUN)",
-      "defaultLeg": 0,
-      "legs": [
-        { "site": "KTLX", "startUtc": "2024-05-07T03:30:00Z", "minutes": 120,
-          "key": { "startUtc": "2024-05-07T04:37:00Z", "endUtc": "2024-05-07T04:44:00Z", "place": "Moore, OK" } }
-      ]
-    },
-    {
-      "id": "perf-test-derecho-2020",
-      "type": "derecho",
-      "name": "Perf Test (Iowa derecho, 1 hour)",
-      "notes": "A fixed workload for before/after performance runs (tools/perf_compare.py): the Iowa derecho's Cedar Rapids leg cut to ONE hour, the exact window the Dev tab's 1-hour Derecho seeding pass loads, so its volumes are usually already cached and a run measures playback, not downloading. Load it, View event, Play, hands off for 2 minutes. The perf- id keeps it out of the seeding passes.",
-      "source": "Same leg as the Iowa derecho built-in (NWS Quad Cities summary: Cedar Rapids 12:30-12:55 PM CDT, 1730-1755Z), window shortened to 60 minutes.",
-      "defaultLeg": 0,
-      "legs": [
-        { "site": "KDVN", "startUtc": "2020-08-10T16:30:00Z", "minutes": 60,
-          "key": { "startUtc": "2020-08-10T17:30:00Z", "endUtc": "2020-08-10T17:55:00Z", "place": "Cedar Rapids" } }
-      ]
     }
   ]
 }

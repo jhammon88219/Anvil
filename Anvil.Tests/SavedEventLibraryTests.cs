@@ -38,6 +38,16 @@ namespace Anvil.Tests
 		}
 
 		[Fact]
+		public void ShippedBuiltIns_HoldNoTestEvents()
+		{
+			// The public list only: a Debug build here also embeds the developer's own test events.
+			var events = new SavedEventLibrary(TempDir(), SavedEventLibrary.ReadEmbeddedBuiltIns()).GetEvents();
+			Assert.NotEmpty(events);
+			Assert.DoesNotContain(events, e => e.Id.Contains("test", StringComparison.OrdinalIgnoreCase)
+				|| e.Name.Contains("test", StringComparison.OrdinalIgnoreCase));
+		}
+
+		[Fact]
 		public void ShippedBuiltIns_AllNameAType()
 		{
 			Assert.All(new SavedEventLibrary(TempDir()).GetEvents(), e => Assert.NotEqual(SavedEventKind.Other, e.Kind));
