@@ -27,7 +27,8 @@ namespace Anvil.Controls.Composites
 		public async void ResetAll()
 		{
 			if (ViewModel is { } vm && await Anvil.Dialogs.ConfirmResetDialog.ConfirmAsync(this, "Reset all General settings?",
-				"Startup, Units and Window go back to their defaults — the DEFAULT column on this page. Your home site is cleared. " +
+				"Startup, Units and Window go back to their defaults — the DEFAULT column on this page. Your home site is cleared, and " +
+				"separate windows go back to their default spots. " +
 				"This can't be undone."))
 			{
 				vm.ResetGeneral();

@@ -37,6 +37,15 @@ namespace Anvil.Windowing
 		[DllImport("user32.dll")]
 		public static extern IntPtr GetForegroundWindow();
 
+		/// <summary>The window is MAXIMIZED. Asked of Win32 because it is already true when a maximize reports its new size;
+		/// AppWindow's presenter can still say Restored then.</summary>
+		[DllImport("user32.dll")]
+		public static extern bool IsZoomed(IntPtr hWnd);
+
+		/// <summary>The window is MINIMIZED.</summary>
+		[DllImport("user32.dll")]
+		public static extern bool IsIconic(IntPtr hWnd);
+
 		[DllImport("user32.dll")]
 		public static extern bool ClientToScreen(IntPtr hWnd, ref POINT point);
 
@@ -109,5 +118,10 @@ namespace Anvil.Windowing
 				x - left, y - top, width + left + right, height + top + bottom,
 				SWP_NOZORDER | SWP_NOACTIVATE);
 		}
+
+		/// <summary>The rect <see cref="PlaceVisibleFrame"/> would take to put the window exactly where it is now.</summary>
+		public static bool TryGetVisibleFrame(IntPtr hWnd, out RECT frame) =>
+			DwmGetWindowAttribute(hWnd, DWMWA_EXTENDED_FRAME_BOUNDS, out frame, Marshal.SizeOf<RECT>()) == 0
+			|| GetWindowRect(hWnd, out frame);
 	}
 }

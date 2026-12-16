@@ -4,7 +4,8 @@ using Anvil.ViewModels;
 
 namespace Anvil.Controls.GeneralSettingsConsoles
 {
-	/// <summary>Settings -> General's Window section (see the XAML header): single- or multi-monitor layout.</summary>
+	/// <summary>Settings -> General's Window section (see the XAML header): single- or multi-monitor layout, and the reset of
+	/// the separate windows' remembered spots.</summary>
 	public sealed partial class GeneralSettingsConsoleWindow : UserControl
 	{
 		public GeneralSettingsConsoleWindow()
@@ -25,9 +26,18 @@ namespace Anvil.Controls.GeneralSettingsConsoles
 		private async void OnRestoreDefaults(object sender, RoutedEventArgs e)
 		{
 			if (ViewModel is { } vm && await Anvil.Dialogs.ConfirmResetDialog.ConfirmAsync(this, "Restore Window defaults?",
-				"Monitors goes back to the DEFAULT column."))
+				"Monitors and Positions go back to the DEFAULT column."))
 			{
 				vm.ResetWindow();
+			}
+		}
+
+		private async void OnResetPositions(object sender, RoutedEventArgs e)
+		{
+			if (ViewModel is { } vm && await Anvil.Dialogs.ConfirmResetDialog.ConfirmAsync(this, "Reset window positions?",
+				"Every separate window goes back to its default spot and size, including any that are open now."))
+			{
+				vm.ResetWindowPositions();
 			}
 		}
 	}

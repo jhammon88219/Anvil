@@ -328,10 +328,11 @@ namespace Anvil
 			_windows.Initialize(this, ViewModel,
 				availableBottom: () => ((FrameworkElement)Content).ActualHeight,
 				monitorMode: () => ViewModel.MonitorMode);
+			ViewModel.WindowPositionsReset += (_, _) => _windows.PlaceAllAtDefault();
 			_windows.WindowShown += (_, id) => LaunchTiming.LogMoment(_logger, $"window {id} drawn");
 			// ONE settings window with a tab strip (every settings page; the dev tools have their own window, Dev menu).
-			// Important: Every panel's size AND spot come from its anchor (WindowManager's PLACEMENT block) - there
-			// are no per-window sizes, and nothing sizes to its content any more.
+			// Important: Every panel's DEFAULT size and spot come from its anchor (WindowManager's PLACEMENT block); once
+			// the user moves it, it reopens where they left it. Nothing sizes to its content.
 			_windows.Register(
 				id: "settings",
 				isOpen: () => ViewModel.IsSettingsWindowOpen,

@@ -775,6 +775,16 @@ namespace Anvil.Services
 			set => SetProperty(ref _sectionExpanded, value ?? new());
 		}
 
+		private Dictionary<string, Models.SavedWindowPlacement> _windowPlacements = new();
+		/// <summary>Where the user left each separate window, keyed by its WindowManager id (e.g. "settings"). A key that is
+		/// absent = the window opens in its default spot.</summary>
+		/// <remarks>Important: REPLACE the dictionary, never mutate it - see FavoriteSiteIds.</remarks>
+		public Dictionary<string, Models.SavedWindowPlacement> WindowPlacements
+		{
+			get => _windowPlacements;
+			set => SetProperty(ref _windowPlacements, value ?? new());
+		}
+
 		// -- HATCH SCRUBBER look (Settings -> Radar Console) - its OWN values, not the edge's. Models/Radar/HatchScrubberLook --
 		private string _hatchScrubberColor = Models.HatchScrubberLook.Accent;
 		/// <summary>A <c>#RRGGBB</c>, or empty = the accent.</summary>

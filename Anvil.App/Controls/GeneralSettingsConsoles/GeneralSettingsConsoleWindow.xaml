@@ -2,11 +2,14 @@
 <!-- GeneralSettingsConsoleWindow - Settings -> General's "Window" section (was the Window Mode page), on a
      Primitives/SettingsConsolePlate. General B (2026-11-16).
 
-     Title row: Window, Restore defaults (greyed), DEFAULT. One row: Monitors, a two-way pick (Single monitor, the
-     default, or Multi-monitor); the WHOLE picker is greyed, hint "Not implemented yet".
+     Title row: Window, Restore defaults (greyed), DEFAULT. Two rows:
+     - Monitors: a two-way pick (Single monitor, the default, or Multi-monitor); the WHOLE picker is greyed, hint "Not
+       implemented yet".
+     - Positions: Reset window positions, which asks first. Windows reopen where they were left (WindowManager, REMEMBERED);
+       the reset forgets that and puts the open ones back at once, this window included.
      Columns: label 96, control 420, hint, DEFAULT 150 right-aligned.
 
-     Important: A Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText "window.monitors"); its label dims.
+     Important: A Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText "window.monitors"); Monitors' label dims.
      Important: THE BONES, NOT THE FEATURE: MapViewModel.MonitorMode is what WindowManager reads at each point where the two modes
      would differ (grep "MONITOR MODE"); every one runs the single-monitor rule today. Enabling the picker + Restore defaults
      (MapViewModel.IsMultiMonitorModeBuilt / CanResetWindow) is the LAST step of building multi-monitor, not the first. -->
@@ -31,6 +34,11 @@
                                       ItemsSource="{x:Bind ViewModel.MonitorModeLabels}"
                                       SelectedIndex="{x:Bind ViewModel.MonitorModeIndex, Mode=TwoWay}"
                                       ToolTipService.ToolTip="Multi-monitor is coming — it needs a second screen to build and test"/>
+            </prim:SettingsConsoleRow>
+            <prim:SettingsConsoleRow Label="Positions" AboutKey="window.positions"
+                                     Default="{x:Bind ViewModel.DefaultWindowPositionsText}">
+                <Button x:Name="WindowPositionsResetButton" Content="Reset window positions" Click="OnResetPositions"
+                        ToolTipService.ToolTip="Put every separate window back in its default spot and size (asks first)"/>
             </prim:SettingsConsoleRow>
         </StackPanel>
     </prim:SettingsConsolePlate>

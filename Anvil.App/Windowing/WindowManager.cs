@@ -5,7 +5,9 @@ using Microsoft.Extensions.Logging;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Windows.Graphics;
 using Anvil.Models;
+using Anvil.Services;
 using static Anvil.Windowing.NativeWindowInterop;
 
 namespace Anvil.Windowing
@@ -38,16 +40,21 @@ namespace Anvil.Windowing
 	// moment you clicked it (e.g. to see a setting draw live). IsAlwaysOnTop is never set (it floated panels over
 	// every app and the desktop).
 	//
-	// Important: PLACEMENT: every panel OPENS in a FIXED SPOT measured off the MAIN WINDOW'S client area (never the
-	// monitor), so the spot travels with the main window to whatever screen it is on:
+	// Important: REMEMBERED (2026-12-16, the user's call): a window reopens at the size and spot the user left it, maximized if
+	// it was (AppSettings.WindowPlacements, by window id). Saved as the user moves or sizes it (Remember), not at close, so
+	// closing Anvil or a crash loses nothing. Minimized is never saved. A window the user has NOT moved saves nothing, so it
+	// keeps opening in its default spot, below. So does one whose saved spot is no longer on any screen.
+	// Reset window positions (Settings, General, Window) forgets them all and puts the open ones back at once.
+	//
+	// Important: PLACEMENT (the default spot): measured off the MAIN WINDOW'S client area (never the monitor), so the spot
+	// travels with the main window to whatever screen it is on:
 	// - 5 px margins from the main window's edges.
 	// - The left and right "strips" are the in-window temporal panes (480 wide), not windows.
 	// - Center: ~16:9, sized as if BOTH edge strips were occupied (so it never depends on what else happens to be
 	//   open), and stopping 5 px above the bottom chrome (the map tools tier, or the bar if hidden).
 	//
-	// Important: MEASURED AT OPEN ONLY, and always to the designated spot: a window reopened after being dragged comes
-	// back home. After it opens the user owns its size and spot: nothing re-places it when the main window resizes or
-	// other panels open. Overlap is allowed.
+	// Important: MEASURED AT OPEN ONLY. After it opens the user owns its size and spot: nothing re-places it when the main
+	// window resizes or other panels open. Overlap is allowed.
 	// Important: the centre window has a FLOOR (CenterMinWidth x CenterMinHeight): below it, it stops honouring the
 	// strips and overlaps them, still centred.
 	// Important: margins are to the VISIBLE frame: Windows 11's invisible resize border is measured and added back
@@ -62,7 +69,8 @@ namespace Anvil.Windowing
 	// Building Multi = fill in those three branches (and whatever new ones it finds), then enable the mode.
 	// (Multi will likely want panels UN-owned, so one can live on a second screen while Anvil is minimized.)
 
-	/// <summary>Where a panel window opens relative to the main window. See the PLACEMENT block above.</summary>
+	/// <summary>A panel window's DEFAULT spot, relative to the main window: where it opens until the user moves it. See the
+	/// PLACEMENT block above.</summary>
 	/// <remarks>The Left / Right edge windows became the in-window temporal panes (TemporalPanes/TemporalPane).
 	/// RightTool is the one placement added since, for a narrow dev tool.</remarks>
 	public enum WindowAnchor
@@ -109,9 +117,18 @@ namespace Anvil.Windowing
 		// it for the user clicking the OS caption's Close and re-fire the Close action.
 		private readonly HashSet<string> _closingProgrammatically = new();
 
-		private readonly ILogger<WindowManager> _logger;
+		// The frame each open window was last PLACED at by us: a window still there hasn't been moved by the user.
+		private readonly Dictionary<string, RECT> _placedFrames = new();
+		private bool _isPlacing; // we are moving a window ourselves - not a user move to remember
 
-		public WindowManager(ILogger<WindowManager> logger) => _logger = logger;
+		private readonly ILogger<WindowManager> _logger;
+		private readonly ISettingsService _settings;
+
+		public WindowManager(ILogger<WindowManager> logger, ISettingsService settings)
+		{
+			_logger = logger;
+			_settings = settings;
+		}
 
 		/// <summary>A panel window drew its first frame after opening (its id). See OPEN TIMING.</summary>
 		public event EventHandler<string>? WindowShown;
@@ -144,7 +161,8 @@ namespace Anvil.Windowing
 		/// Register a panel. <paramref name="isOpen"/> reads the panel's VM state, <paramref name="close"/> turns
 		/// the feature off (used when the user closes the window via its caption), and <paramref name="buildContent"/>
 		/// makes a fresh section instance (bound to the shared VM, rendered headerless). <paramref name="anchor"/>
-		/// decides where it opens AND how big - there are no per-window sizes.
+		/// decides its DEFAULT spot and size; once the user moves it, it reopens where they left it, saved under
+		/// <paramref name="id"/> (so never rename an id).
 		/// </summary>
 		public void Register(
 			string id,
@@ -262,11 +280,10 @@ namespace Anvil.Windowing
 			// than the new window's - the new window has no XamlRoot until its content loads, which is AFTER
 			// Activate. Using it here lets us size + place the window BEFORE showing it, so it appears at the
 			// right size/spot instead of flashing at WinUI's default size and then snapping.
-			double scale = 1.0;
+			double scale = OwnerScale();
 			if (_owner.Content is FrameworkElement ownerRoot)
 			{
 				content.RequestedTheme = ownerRoot.ActualTheme; // match the main window's light/dark theme
-				scale = ownerRoot.XamlRoot?.RasterizationScale ?? 1.0;
 			}
 
 			var window = new Window { Title = reg.Title, Content = content };
@@ -294,7 +311,8 @@ namespace Anvil.Windowing
 
 			// Place BEFORE Activate so it opens already-fitted (no default-size flash), then once more after -
 			// see PlaceVisibleFrame for why the second call is what makes the 5 px margins exact.
-			var target = ComputePlacement(reg.Anchor, scale);
+			var saved = SavedPlacement(reg.Id);
+			var target = saved is null ? ComputePlacement(reg.Anchor, scale) : (saved.X, saved.Y, saved.Width, saved.Height);
 			if (target is { } before) PlaceVisibleFrame(hwnd, before.X, before.Y, before.W, before.H);
 
 			window.Closed += (_, _) => OnWindowClosed(reg);
@@ -302,8 +320,88 @@ namespace Anvil.Windowing
 			window.Activate();
 
 			if (target is { } after) PlaceVisibleFrame(hwnd, after.X, after.Y, after.W, after.H);
+			if (TryGetVisibleFrame(hwnd, out var placed)) _placedFrames[reg.Id] = placed;
+			// Maximized LAST, on top of its normal frame, so Restore goes back to that frame.
+			if (saved is { IsMaximized: true }) (window.AppWindow.Presenter as OverlappedPresenter)?.Maximize();
+			// Only now: everything up to here was our own placing.
+			window.AppWindow.Changed += (_, e) =>
+			{
+				if (e.DidPositionChange || e.DidSizeChange || e.DidPresenterChange) Remember(reg.Id, hwnd);
+			};
 			TraceOpen(reg.Id, content, clock, buildMs, createMs: clock.ElapsedMilliseconds - buildMs);
 		}
+
+		// ----- REMEMBERED placement (see the header) -----
+
+		// The window moved, changed size or was maximized / restored: save where it is now. Settings write themselves to disk
+		// once changes stop (SettingsService), so a drag is one write.
+		private void Remember(string id, IntPtr hwnd)
+		{
+			if (_isPlacing || !_windows.ContainsKey(id) || IsIconic(hwnd)) return;
+
+			var all = _settings.Settings.WindowPlacements;
+			all.TryGetValue(id, out var saved);
+			SavedWindowPlacement now;
+			if (IsZoomed(hwnd))
+			{
+				// Maximized: keep the frame it had before, for its Restore button.
+				if (saved is not null) now = saved with { IsMaximized = true };
+				else if (_placedFrames.TryGetValue(id, out var placed)) now = ToPlacement(placed, isMaximized: true);
+				else return;
+			}
+			else
+			{
+				if (!TryGetVisibleFrame(hwnd, out var frame)) return;
+				// Still where we put it: not the user's doing, so it keeps following its default spot.
+				if (saved is null && _placedFrames.TryGetValue(id, out var placed) && placed.Equals(frame)) return;
+				now = ToPlacement(frame, isMaximized: false);
+			}
+
+			if (now == saved) return;
+			// A NEW dictionary - auto-save only sees a replaced value (see AppSettings.WindowPlacements).
+			_settings.Settings.WindowPlacements = new Dictionary<string, SavedWindowPlacement>(all) { [id] = now };
+		}
+
+		private static SavedWindowPlacement ToPlacement(RECT frame, bool isMaximized) =>
+			new(frame.Left, frame.Top, frame.Right - frame.Left, frame.Bottom - frame.Top, isMaximized);
+
+		// The saved placement, or null when there is none or it could not be reached on any screen connected now.
+		private SavedWindowPlacement? SavedPlacement(string id)
+		{
+			if (!_settings.Settings.WindowPlacements.TryGetValue(id, out var saved) || saved is null) return null;
+
+			var titleBand = new RectInt32(saved.X, saved.Y, Math.Max(1, saved.Width), SavedWindowPlacement.TitleBandHeight);
+			if (DisplayArea.GetFromRect(titleBand, DisplayAreaFallback.None) is { } screen)
+			{
+				var area = screen.WorkArea;
+				if (saved.IsReachableOn(area.X, area.Y, area.X + area.Width, area.Y + area.Height)) return saved;
+			}
+			_logger.LogInformation("Window {Id}: its saved spot is off every screen, so it opens in its default spot", id);
+			return null;
+		}
+
+		/// <summary>Puts every open panel window back in its default spot and size, restoring a maximized or minimized one.
+		/// The caller has already forgotten the saved ones (MapViewModel.ResetWindowPositions).</summary>
+		public void PlaceAllAtDefault()
+		{
+			_isPlacing = true;
+			try
+			{
+				foreach (var (id, window) in _windows)
+				{
+					if (ComputePlacement(_regs[id].Anchor, OwnerScale()) is not { } home) continue;
+					var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(window);
+					if (IsZoomed(hwnd) || IsIconic(hwnd)) (window.AppWindow.Presenter as OverlappedPresenter)?.Restore();
+					// A window minimized while maximized comes back maximized first.
+					if (IsZoomed(hwnd)) (window.AppWindow.Presenter as OverlappedPresenter)?.Restore();
+					PlaceVisibleFrame(hwnd, home.X, home.Y, home.W, home.H);
+					if (TryGetVisibleFrame(hwnd, out var placed)) _placedFrames[id] = placed;
+				}
+			}
+			finally { _isPlacing = false; }
+		}
+
+		private double OwnerScale() => (_owner?.Content as FrameworkElement)?.XamlRoot?.RasterizationScale ?? 1.0;
 
 		// The rest of OPEN TIMING (see OpenWindow): waits for the content's Loaded, then its first LayoutUpdated, then the
 		// next rendered frame, and logs one line. Handlers unhook themselves; nothing here changes the window.
@@ -431,6 +529,7 @@ namespace Anvil.Windowing
 		private void OnWindowClosed(Registration reg)
 		{
 			_windows.Remove(reg.Id);
+			_placedFrames.Remove(reg.Id);
 			if (_closingProgrammatically.Remove(reg.Id))
 			{
 				// We closed it (the flag was turned off elsewhere) - the VM is already correct.

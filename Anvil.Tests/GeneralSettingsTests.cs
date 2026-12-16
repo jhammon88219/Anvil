@@ -124,6 +124,36 @@ namespace Anvil.Tests
 			Assert.Equal(vm.DefaultStartInFullScreenText, s.StartInFullScreen ? "On" : "Off");
 		}
 
+		[Fact]
+		public void Reset_window_positions_forgets_them_and_tells_the_host()
+		{
+			var s = new AppSettings { WindowPlacements = new() { ["settings"] = new(10, 20, 800, 600, true) } };
+			var vm = New(s);
+			var told = 0;
+			vm.WindowPositionsReset += (_, _) => { Assert.Empty(s.WindowPlacements); told++; }; // forgotten BEFORE the host moves them
+			vm.ResetWindowPositions();
+			Assert.Equal(1, told);
+		}
+
+		[Fact]
+		public void Window_positions_survive_the_settings_file()
+		{
+			var s = new AppSettings { WindowPlacements = new() { ["sites"] = new(-1200, 40, 900, 700, true) } };
+			var back = System.Text.Json.JsonSerializer.Deserialize<AppSettings>(System.Text.Json.JsonSerializer.Serialize(s))!;
+			Assert.Equal(new SavedWindowPlacement(-1200, 40, 900, 700, true), back.WindowPlacements["sites"]);
+		}
+
+		[Theory]
+		[InlineData(100, 100, 800, 600, true)]
+		[InlineData(-600, 100, 800, 600, true)]    // mostly off the left, still enough to grab
+		[InlineData(-750, 100, 800, 600, false)]   // 50 px left to grab
+		[InlineData(1900, 100, 800, 600, false)]   // off the right
+		[InlineData(100, -50, 800, 600, false)]    // its title is above the screen
+		[InlineData(100, 1030, 800, 600, false)]   // its title is under the taskbar
+		[InlineData(100, 100, 0, 0, false)]        // a broken value
+		public void A_saved_window_reopens_there_only_if_its_title_can_be_grabbed(int x, int y, int w, int h, bool reachable) =>
+			Assert.Equal(reachable, new SavedWindowPlacement(x, y, w, h, false).IsReachableOn(0, 0, 1920, 1040));
+
 		// docs/bugs.md S33: Map only + Load home site on launch brought NowCast and its pane up - the home site's live loop
 		// arms NowCast. The launch load is held unless the start has NowCast.
 		[Theory]

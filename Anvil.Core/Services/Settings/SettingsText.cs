@@ -93,6 +93,9 @@ namespace Anvil.Services
 			new("window.monitors", "Monitors",
 				"Anvil is built for one monitor today: every panel window opens and follows the main window on the same screen. A multi-monitor mode is planned once it can be built and tested on a second screen.",
 				Hint: "Not implemented yet"),
+			new("window.positions", "Positions",
+				"Settings, the Atlas, the discussion readers and every other separate window reopen at the size and spot you left them, maximized if they were. Reset puts them all back in their default spots, the open ones too.",
+				Hint: "Windows reopen where you left them"),
 
 			// -- Appearance -> Theme --
 			new("theme.theme", "Theme",

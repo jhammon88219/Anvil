@@ -1935,8 +1935,23 @@ namespace Anvil.ViewModels
 		/// <summary>Startup's "Show map setup at launch" DEFAULT (moved from the Basemap page, 2026-11-16).</summary>
 		public string DefaultShowMapSetupText => FreshSettings.ShowBasemapSetupAtLaunch ? "On" : "Off";
 
-		/// <summary>Window's Restore defaults: single monitor (the only mode built, so today a no-op - the button is greyed).</summary>
-		public void ResetWindow() => MonitorModeIndex = (int)MonitorMode.Single;
+		/// <summary>The Window section's defaults: single monitor (the only mode built) and every window's default spot. Its own
+		/// Restore defaults button is greyed until there is a second mode; Reset all General settings runs this.</summary>
+		public void ResetWindow()
+		{
+			MonitorModeIndex = (int)MonitorMode.Single;
+			ResetWindowPositions();
+		}
+
+		/// <summary>Raised by <see cref="ResetWindowPositions"/>: the host puts the windows that are open back now.</summary>
+		public event EventHandler? WindowPositionsReset;
+
+		/// <summary>Forgets where every separate window was left, so each opens in its default spot and size again.</summary>
+		public void ResetWindowPositions()
+		{
+			_settingsService.Settings.WindowPlacements = new();
+			WindowPositionsReset?.Invoke(this, EventArgs.Empty);
+		}
 
 		/// <summary>"Reset all General settings": every section's Restore defaults at once (asked first, by the page).</summary>
 		public void ResetGeneral()
@@ -1965,6 +1980,7 @@ namespace Anvil.ViewModels
 		public string DefaultHeightText => UnitChoices.Height.Labels[UnitChoices.Height.IndexOf(UnitSet.Default.Height)];
 		public string DefaultHailText => UnitChoices.Hail.Labels[UnitChoices.Hail.IndexOf(UnitSet.Default.Hail)];
 		public string DefaultMonitorModeText => MonitorModeLabels[0];
+		public string DefaultWindowPositionsText => "Default spots";
 
 		// -- Settings -> Radar (Radar + Radar Console merged, 2026-11-16): each section's Restore defaults + the DEFAULT column.
 		//    Important: Lives HERE, not on RadarViewModel: the live-polling members there are the sealed engine's live-poll code, so

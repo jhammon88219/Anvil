@@ -3,7 +3,7 @@
      starts, the units it speaks, and its windows. Merged the Startup, Units and Window Mode pages.
 
      Three plates, 12 px apart: Startup (GeneralSettingsConsoleStartup), Units (GeneralSettingsConsoleUnits) and Window
-     (GeneralSettingsConsoleWindow, Monitors and its Restore defaults greyed). Reset all General settings = the window's
+     (GeneralSettingsConsoleWindow: Monitors, greyed, and Reset window positions). Reset all General settings = the window's
      page header, beside the title (this page's ResetAll, ISettingsPage).
 
      Important: every reset ASKS first (Dialogs/ConfirmResetDialog): Reset all here, and each section's Restore defaults.
