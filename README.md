@@ -60,6 +60,7 @@ disagree with one, [open an issue](https://github.com/jhammon88219/Anvil/issues)
 | Step | What Anvil does |
 |---|---|
 | **Decoding** | Reads Level II Message 31 and the older Message 1. Gates keep the radar's own codes and native spacing, with no smoothing. |
+| **Gate placement** | Range along the beam becomes distance along the ground with the standard 4/3 Earth model, then is laid out from the radar on the WGS84 ellipsoid. The radar's own height is ignored. Range rings use the same geometry. |
 | **Display** | Reflectivity is drawn from 10 dBZ up. CC and ZDR are drawn at every gate the radar reported, with no quality mask. |
 | **Dealiasing** | Region-based. The Nyquist interval is split into 3 bands and touching gates are grouped into regions. One weighted least-squares solve then unfolds every region together, so the answer doesn't depend on merge order. |
 | **Fold anchor** | The sweep's overall fold is set by a recent wind profile from the loop, or by keeping the average fold near zero when there isn't one. |
@@ -81,8 +82,6 @@ disagree with one, [open an issue](https://github.com/jhammon88219/Anvil/issues)
 **Known limits**
 
 - Winds close to the Nyquist velocity can still unfold the wrong way.
-- Gates are placed as if the ground around the radar were flat, so echoes drift off position with distance. For a radar
-  in Oklahoma, that's up to about 0.7 km at 100 km out and 3.5 km at 230 km. It's larger farther north.
 - With no tracked cells and a wind profile too shallow for Bunkers, storm motion is only the mean wind. If the profile
   tops out below 2.5 km, there is no automatic motion at all.
 

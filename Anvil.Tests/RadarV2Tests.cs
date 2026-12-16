@@ -80,7 +80,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void TheMesh_SitsOnTheBinEdgesAndEveryEighthGate()
 		{
-			var grid = new RadarPolarGrid(35, -97, 720, 0.25, 1832, 2125, 250);
+			var grid = new RadarPolarGrid(35, -97, 0.5, 720, 0.25, 1832, 2125, 250);
 
 			var (points, image, indices) = grid.Mesh(8);
 
@@ -88,11 +88,8 @@ namespace Anvil.Tests
 			Assert.Equal(720 * 229 * 6, indices.Length);
 			Assert.Equal((0f, 0f), image[0]);
 			Assert.Equal((1f, 1f), image[^1]);
-			var north = grid.PlaceAt(0, 111320);
-			Assert.Equal(36, north.Latitude, 9);
-			Assert.Equal(-97, north.Longitude, 9);
-			var east = grid.PlaceAt(90, 111320 * Math.Cos(35 * Math.PI / 180));
-			Assert.Equal(-96, east.Longitude, 9);
+			Assert.Equal(grid.PlaceAt(0, 2125), points[0]);     // the first bin's leading edge, at the first gate
+			Assert.Equal(grid.PlaceAt(360, 2125 + 1832 * 250), points[^1]);
 		}
 
 		[Fact]

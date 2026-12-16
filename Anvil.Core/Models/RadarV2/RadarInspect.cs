@@ -48,8 +48,8 @@ namespace Anvil.Models
 			var step = RadarSweepImage.AzimuthStep(sweep.Azimuths);
 			var rows = (int)Math.Round(360 / step);
 			var origin = RadarSweepImage.AzimuthOrigin(sweep.Azimuths, step);
-			var grid = new RadarPolarGrid(siteLatitude, siteLongitude, rows, origin, sweep.Gates, sweep.FirstGateMeters,
-				sweep.GateSpacingMeters);
+			var grid = new RadarPolarGrid(siteLatitude, siteLongitude, RadarBeam.DrawnElevation(sweep.ElevationAngle), rows, origin,
+				sweep.Gates, sweep.FirstGateMeters, sweep.GateSpacingMeters);
 			var values = new short[rows * sweep.Gates];
 			Array.Fill(values, NoData);
 			for (var radial = 0; radial < sweep.Radials; radial++)

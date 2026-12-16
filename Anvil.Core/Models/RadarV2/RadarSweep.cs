@@ -180,7 +180,7 @@ namespace Anvil.Models
 		}
 
 		/// <summary>
-		/// How far <paramref name="moment"/> reaches on cut <paramref name="elevationNumber"/>, in metres: the furthest
+		/// How far <paramref name="moment"/> reaches along the beam on cut <paramref name="elevationNumber"/>, in metres: the furthest
 		/// radial's first gate plus its gates (radar-decode.js sweepReachMeters). 0 when no radial of the cut carries it.
 		/// </summary>
 		public double ReachMeters(int elevationNumber, string moment)
@@ -196,10 +196,18 @@ namespace Anvil.Models
 
 		/// <summary>
 		/// Where the range rings go for this file (radar-decode.js reach): reflectivity's reach on the surveillance cut and
-		/// velocity's on the Doppler cut, in metres; 0 for none.
+		/// velocity's on the Doppler cut, in metres along the GROUND (so a ring meets the edge of the painted gates); 0 for none.
 		/// </summary>
 		public (double Reflectivity, double Velocity) Reach() =>
-			(SurveillanceCut is { } s ? ReachMeters(s, "REF") : 0, DopplerCut is { } d ? ReachMeters(d, "VEL") : 0);
+			(SurveillanceCut is { } s ? GroundReach(s, "REF") : 0, DopplerCut is { } d ? GroundReach(d, "VEL") : 0);
+
+		// The elevation is the one the cut's sweep is drawn at (RadarSweep.ElevationAngle: the middle of its radials').
+		private double GroundReach(int elevationNumber, string moment)
+		{
+			var elevations = _radials.Where(r => r.ElevationNumber == elevationNumber).Select(r => r.Elevation).Order().ToList();
+			return RadarBeam.GroundMeters(ReachMeters(elevationNumber, moment),
+				RadarBeam.DrawnElevation(elevations.Count == 0 ? double.NaN : elevations[elevations.Count / 2]));
+		}
 
 		// A radial's moment: its geometry, coding and codes, or null when it does not carry it.
 		private sealed record Moment(double FirstGate, double Spacing, double Scale, double Offset, ushort[] Codes);

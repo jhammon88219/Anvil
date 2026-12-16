@@ -8,16 +8,13 @@ using System.Text.Json;
 namespace Anvil.Models
 {
 	/// <summary>
-	/// The radar's range rings and range ruler as map geometry, for the native map: a port of radar-scope.js and
-	/// radar-ruler.js. Everything is worked in the SITE'S FRAME, geo.js's equirectangular projection (metres east and
-	/// north of the site, 111,320 m per degree of latitude, times cos(latitude) per degree of longitude), the projection
-	/// the radar's gates are painted in, so a ring lands exactly on the data's edge.
+	/// The radar's range rings and range ruler as map geometry, for the native map: first ported from radar-scope.js and
+	/// radar-ruler.js. Everything is worked in the SITE'S FRAME: a place is its true distance and direction over the ground
+	/// from the site (<see cref="Geodesic"/>), the same placement the radar's gates get, so a ring lands exactly on the
+	/// data's edge. Every distance here is along the ground.
 	/// </summary>
-	/// <remarks>Important: MIRRORS radar-scope.js and radar-ruler.js while the MapLibre map still exists.</remarks>
 	public static class RadarScope
 	{
-		public const double MetersPerDegree = 111_320;
-
 		/// <summary>The distance rings run to a NEXRAD's full reach whatever is on screen (radar-scope.js DIST_EXTENT_M).</summary>
 		public const double DistanceExtentMeters = 460_000;
 
@@ -32,12 +29,8 @@ namespace Anvil.Models
 		};
 
 		/// <summary>A point at <paramref name="rangeMeters"/> and <paramref name="azimuthRadians"/> (clockwise from north) from the site.</summary>
-		public static (double Longitude, double Latitude) SiteToLngLat(double siteLatitude, double siteLongitude, double rangeMeters, double azimuthRadians)
-		{
-			var perLon = MetersPerDegree * Math.Cos(siteLatitude * Math.PI / 180);
-			return (siteLongitude + rangeMeters * Math.Sin(azimuthRadians) / perLon,
-				siteLatitude + rangeMeters * Math.Cos(azimuthRadians) / MetersPerDegree);
-		}
+		public static (double Longitude, double Latitude) SiteToLngLat(double siteLatitude, double siteLongitude, double rangeMeters, double azimuthRadians) =>
+			Geodesic.Destination(siteLatitude, siteLongitude, azimuthRadians * 180 / Math.PI, rangeMeters);
 
 		/// <summary>The distance rings' step in the unit: the setting, or Auto from the reflectivity reach (25 / 50 / 100).</summary>
 		public static double DistanceStep(int spacing, double reflectivityMeters, string unit)
@@ -110,13 +103,11 @@ namespace Anvil.Models
 		public static (double Longitude, double Latitude) LabelHandleAt(Services.MapScopeMirror.Reach reach, int bearing) =>
 			SiteToLngLat(reach.SiteLatitude, reach.SiteLongitude, reach.Reflectivity, bearing * Math.PI / 180);
 
-		/// <summary>A dragged point as a whole-degree bearing from the site (radar-scope.js bearingOf), unwrapping the longitude.</summary>
+		/// <summary>A dragged point as a whole-degree bearing from the site (radar-scope.js bearingOf).</summary>
 		public static int BearingFromSite(Services.MapScopeMirror.Reach reach, double longitude, double latitude)
 		{
-			var perLon = MetersPerDegree * Math.Cos(reach.SiteLatitude * Math.PI / 180);
-			var lon = longitude - 360 * Math.Round((longitude - reach.SiteLongitude) / 360);
-			var deg = (int)Math.Round(Math.Atan2((lon - reach.SiteLongitude) * perLon, (latitude - reach.SiteLatitude) * MetersPerDegree) * 180 / Math.PI);
-			return ((deg % 360) + 360) % 360;
+			var azimuth = Geodesic.Between(reach.SiteLatitude, reach.SiteLongitude, latitude, longitude).Azimuth;
+			return double.IsFinite(azimuth) ? (int)Math.Round(azimuth) % 360 : 0;
 		}
 
 		internal static void WriteCircle(Utf8JsonWriter w, string kind, Services.MapScopeMirror.Reach reach, double radius)
@@ -153,7 +144,7 @@ namespace Anvil.Models
 			w.WriteEndObject();
 		}
 
-		internal static void WriteLine(Utf8JsonWriter w, string kind, (double Lon, double Lat) a, (double Lon, double Lat) b)
+		internal static void WriteLine(Utf8JsonWriter w, string kind, params (double Lon, double Lat)[] points)
 		{
 			w.WriteStartObject();
 			w.WriteString("type", "Feature");
@@ -163,7 +154,7 @@ namespace Anvil.Models
 			w.WriteStartObject("geometry");
 			w.WriteString("type", "LineString");
 			w.WriteStartArray("coordinates");
-			foreach (var (lon, lat) in new[] { a, b })
+			foreach (var (lon, lat) in points)
 			{
 				w.WriteStartArray();
 				w.WriteNumberValue(lon);
@@ -185,6 +176,7 @@ namespace Anvil.Models
 	public sealed class RangeRuler
 	{
 		private const double MinTickPixels = 28, TickPixels = 11, LabelPixels = 20;
+		private const int AxisPoints = 64;
 
 		// Minor / major tick steps in metres, finest first: the first whose minor clears MinTickPixels wins.
 		private static readonly (double Minor, double Major)[] Steps =
@@ -268,7 +260,11 @@ namespace Anvil.Models
 				w.WriteStartObject();
 				w.WriteString("type", "FeatureCollection");
 				w.WriteStartArray("features");
-				RadarScope.WriteLine(w, "axis", Along(0), Along(sp.Length));
+				// A straight spoke over the ground bows on the map (3 km over a NEXRAD's reach), so it is drawn in pieces, and
+				// the ticks and the bead sit on it.
+				var axis = new (double, double)[AxisPoints + 1];
+				for (var i = 0; i <= AxisPoints; i++) axis[i] = Along(sp.Length * i / AxisPoints);
+				RadarScope.WriteLine(w, "axis", axis);
 				for (var m = pair.Minor; m <= sp.Length + 1; m += pair.Minor)
 				{
 					var major = Math.Abs(m / pair.Major - Math.Round(m / pair.Major)) < 1e-6;
@@ -369,19 +365,19 @@ namespace Anvil.Models
 			return (azimuth, Math.Sqrt(dx * dx + dy * dy));
 		}
 
-		// Metres east / north of the site, the longitude unwrapped into the site's frame first (a spoke near the antimeridian).
+		// Metres east / north of the site: the true distance from it, split by the true direction, so a ring is a circle in
+		// this frame and a spoke from the site measures exactly. Between two other places (from your location) it is out by
+		// about a tenth of a percent at a NEXRAD's reach.
 		private static (double X, double Y) ToXY(Services.MapScopeMirror.Reach reach, double longitude, double latitude)
 		{
-			var perLon = RadarScope.MetersPerDegree * Math.Cos(reach.SiteLatitude * Math.PI / 180);
-			var lon = longitude - 360 * Math.Round((longitude - reach.SiteLongitude) / 360);
-			return ((lon - reach.SiteLongitude) * perLon, (latitude - reach.SiteLatitude) * RadarScope.MetersPerDegree);
+			var (azimuth, meters) = Geodesic.Between(reach.SiteLatitude, reach.SiteLongitude, latitude, longitude);
+			if (!double.IsFinite(meters)) return (0, 0);
+			var (sin, cos) = Math.SinCos(azimuth * Math.PI / 180);
+			return (meters * sin, meters * cos);
 		}
 
-		private static (double Longitude, double Latitude) ToLngLat(Services.MapScopeMirror.Reach reach, double x, double y)
-		{
-			var perLon = RadarScope.MetersPerDegree * Math.Cos(reach.SiteLatitude * Math.PI / 180);
-			return (reach.SiteLongitude + x / perLon, reach.SiteLatitude + y / RadarScope.MetersPerDegree);
-		}
+		private static (double Longitude, double Latitude) ToLngLat(Services.MapScopeMirror.Reach reach, double x, double y) =>
+			Geodesic.Destination(reach.SiteLatitude, reach.SiteLongitude, Math.Atan2(x, y) * 180 / Math.PI, Math.Sqrt(x * x + y * y));
 
 		/// <summary>radar-ruler.js metersPerPixel, kept as the page computes it (so the ticks match): at the view's latitude and zoom.</summary>
 		public static double MetersPerPixel(double latitude, double zoom) =>

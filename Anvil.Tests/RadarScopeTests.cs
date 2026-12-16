@@ -28,9 +28,9 @@ namespace Anvil.Tests
 		[Fact]
 		public void ARingIsAt_ItsRangeFromTheSite_InTheGatesProjection()
 		{
-			var (lon, lat) = RadarScope.SiteToLngLat(Ktlx.SiteLatitude, Ktlx.SiteLongitude, 111_320, 0);
+			var (lon, lat) = RadarScope.SiteToLngLat(Ktlx.SiteLatitude, Ktlx.SiteLongitude, 99_981.304, 0);
 			Assert.Equal(Ktlx.SiteLongitude, lon, 9);
-			Assert.Equal(Ktlx.SiteLatitude + 1, lat, 9);                          // due north: one degree per 111,320 m
+			Assert.Equal(36.234097770, lat, 7);                                   // pyproj, WGS84
 			Assert.Equal(90, RadarScope.BearingFromSite(Ktlx, Ktlx.SiteLongitude + 1, Ktlx.SiteLatitude));
 		}
 

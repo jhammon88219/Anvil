@@ -29,10 +29,10 @@ namespace Anvil.Tests
 		[InlineData(0.6, 2100)]
 		[InlineData(90.4, 12345)]
 		[InlineData(181.0, 24990)]
-		[InlineData(359.9, 7000)]
+		[InlineData(359.9, 7010)]
 		public void CellAt_FindsTheCellPlaceAtPutAPlaceIn(double azimuth, double range)
 		{
-			var grid = new RadarPolarGrid(Lat, Lon, 360, 0.5, 100, 2000, 250);
+			var grid = new RadarPolarGrid(Lat, Lon, 0.5, 360, 0.5, 100, 2000, 250);
 			var (lon, lat) = grid.PlaceAt(azimuth, range);
 			var cell = grid.CellAt(lon, lat);
 			Assert.NotNull(cell);
@@ -43,7 +43,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void CellAt_IsNullInsideTheFirstGateAndPastTheLast()
 		{
-			var grid = new RadarPolarGrid(Lat, Lon, 360, 0.5, 100, 2000, 250);
+			var grid = new RadarPolarGrid(Lat, Lon, 0.5, 360, 0.5, 100, 2000, 250);
 			var near = grid.PlaceAt(45, 1500);
 			var far = grid.PlaceAt(45, 2000 + 100 * 250 + 10);
 			Assert.Null(grid.CellAt(near.Longitude, near.Latitude));

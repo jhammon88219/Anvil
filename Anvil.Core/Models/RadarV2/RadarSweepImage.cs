@@ -12,27 +12,22 @@ namespace Anvil.Models
 	/// <remarks>
 	/// Bin 0 is centred on AzimuthOrigin. Row = azimuth bin, column = gate: the image is Rows x Gates codes, one byte a
 	/// gate, draped over a mesh whose points sit on the bins' edges and every Nth gate's edge.
-	/// Positions use V1's projection (radar-decode.js buildGates, geo.js metersPerDeg): a flat-earth offset from the
-	/// site, 111 320 m a degree of latitude and that times cos(site latitude) a degree of longitude, the gate's range
-	/// along the ground. Each radial owns its whole bin, so neighbouring radials meet edge to edge (V1 drew each one a
-	/// degree wide, overlapping the next; the difference is at most a quarter of a degree).
+	/// A gate is placed where it is over the ground: its range along the beam becomes a distance along the ground for the
+	/// cut's elevation (<see cref="RadarBeam"/>), and that distance is laid off along its azimuth on the Earth's real shape
+	/// (<see cref="Geodesic"/>). V1 laid the beam's range off on a flat grid round the site, kilometres out far from the
+	/// radar. Each radial owns its whole bin, so neighbouring radials meet edge to edge (V1 drew each one a degree wide,
+	/// overlapping the next; the difference is at most a quarter of a degree).
+	/// Elevation is <see cref="RadarBeam.DrawnElevation"/>'s, so a loop's frames share the grid.
 	/// </remarks>
-	public sealed record RadarPolarGrid(double SiteLatitude, double SiteLongitude, int Rows, double AzimuthOrigin, int Gates,
-		double FirstGateMeters, double GateSpacingMeters)
+	public sealed record RadarPolarGrid(double SiteLatitude, double SiteLongitude, double Elevation, int Rows, double AzimuthOrigin,
+		int Gates, double FirstGateMeters, double GateSpacingMeters)
 	{
-		private const double MetresPerDegree = 111320;
-
 		/// <summary>The width of one azimuth bin, in degrees.</summary>
 		public double AzimuthStep => 360.0 / Rows;
 
-		/// <summary>The map place at an azimuth (degrees) and ground range (metres) from the site.</summary>
-		public (double Longitude, double Latitude) PlaceAt(double azimuth, double rangeMeters)
-		{
-			var radians = azimuth * Math.PI / 180;
-			var metresPerDegreeLon = MetresPerDegree * Math.Cos(SiteLatitude * Math.PI / 180);
-			return (SiteLongitude + rangeMeters * Math.Sin(radians) / metresPerDegreeLon,
-				SiteLatitude + rangeMeters * Math.Cos(radians) / MetresPerDegree);
-		}
+		/// <summary>The map place under the beam at an azimuth (degrees) and a range along it (metres) from the site.</summary>
+		public (double Longitude, double Latitude) PlaceAt(double azimuth, double rangeMeters) =>
+			Geodesic.Destination(SiteLatitude, SiteLongitude, azimuth, RadarBeam.GroundMeters(rangeMeters, Elevation));
 
 		/// <summary>
 		/// The grid cell a map place falls in (the inverse of <see cref="PlaceAt"/>): its azimuth bin and gate, or null
@@ -40,14 +35,12 @@ namespace Anvil.Models
 		/// </summary>
 		public (int Row, int Gate)? CellAt(double longitude, double latitude)
 		{
-			var metresPerDegreeLon = MetresPerDegree * Math.Cos(SiteLatitude * Math.PI / 180);
-			var east = (longitude - SiteLongitude) * metresPerDegreeLon;
-			var north = (latitude - SiteLatitude) * MetresPerDegree;
-			var range = Math.Sqrt(east * east + north * north);
+			var (azimuth, ground) = Geodesic.Between(SiteLatitude, SiteLongitude, latitude, longitude);
+			// Past the last gate is settled on the ground first: far enough round the Earth the beam's range means nothing.
+			if (!(ground <= RadarBeam.GroundMeters(FirstGateMeters + Gates * GateSpacingMeters, Elevation))) return null;
+			var range = RadarBeam.SlantMeters(ground, Elevation);
 			var gate = (int)Math.Floor((range - FirstGateMeters) / GateSpacingMeters);
 			if (range < FirstGateMeters || gate >= Gates) return null;
-			var azimuth = Math.Atan2(east, north) * 180 / Math.PI;
-			if (azimuth < 0) azimuth += 360;
 			return (RadarSweepImage.BinOf(azimuth, AzimuthOrigin, AzimuthStep, Rows), gate);
 		}
 
@@ -118,8 +111,8 @@ namespace Anvil.Models
 			var step = AzimuthStep(sweep.Azimuths);
 			var rows = (int)Math.Round(360 / step);
 			var origin = AzimuthOrigin(sweep.Azimuths, step);
-			var grid = new RadarPolarGrid(siteLatitude, siteLongitude, rows, origin, sweep.Gates, sweep.FirstGateMeters,
-				sweep.GateSpacingMeters);
+			var grid = new RadarPolarGrid(siteLatitude, siteLongitude, RadarBeam.DrawnElevation(sweep.ElevationAngle), rows, origin,
+				sweep.Gates, sweep.FirstGateMeters, sweep.GateSpacingMeters);
 			var codes = new byte[rows * sweep.Gates];
 			for (var radial = 0; radial < sweep.Radials; radial++)
 			{

@@ -83,8 +83,10 @@ namespace Anvil.Tests
 
 			var (refl, vel) = tilt.Reach();
 
-			Assert.Equal(RadarSweepReader.ReadLowestCut(tilt, "REF")!.ReachMeters, refl, 6);
-			Assert.Equal(RadarSweepReader.ReadDopplerCut(tilt, "VEL")!.ReachMeters, vel, 6);
+			static double Ground(RadarSweep sweep) =>
+				RadarBeam.GroundMeters(sweep.ReachMeters, RadarBeam.DrawnElevation(sweep.ElevationAngle));
+			Assert.Equal(Ground(RadarSweepReader.ReadLowestCut(tilt, "REF")!), refl, 6);
+			Assert.Equal(Ground(RadarSweepReader.ReadDopplerCut(tilt, "VEL")!), vel, 6);
 			Assert.InRange(refl, 400_000, 470_000);
 			Assert.InRange(vel, 100_000, refl);
 		}
