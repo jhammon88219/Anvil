@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- WaterBackdropHost: THE BACKDROP behind the map (Settings, Appearance, Backdrop), as elements UNDER the map instead of
+<!-- WaterBackdropHost: THE BACKDROP behind the map (Settings, Appearance, Backdrop for Water), as elements UNDER the map instead of
      the window's own backdrop. It shows through the map's water, which turns see-through while a backdrop is on
      (Map/MapBasemap.cs Theme).
 

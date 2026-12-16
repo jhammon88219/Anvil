@@ -128,5 +128,23 @@ namespace Anvil.Tests
 			theme.TransparencyEffectsOn = true;
 			Assert.False(theme.ShowsTransparencyWarning);
 		}
+
+		[Fact]
+		public void Backdrop_shows_only_when_picked_and_transparency_effects_are_on()
+		{
+			var theme = New(new AppSettings());
+			var told = 0;
+			theme.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(theme.ShowsBackdrop)) { told++; } };
+			Assert.False(theme.ShowsBackdrop);   // None
+
+			theme.SelectedBackdrop = BackdropChoice.Resolve("mica");
+			Assert.True(theme.ShowsBackdrop);
+			theme.TransparencyEffectsOn = false;
+			Assert.False(theme.ShowsBackdrop);
+			Assert.True(theme.HasBackdrop);      // the pick is kept for when they come back on
+			theme.TransparencyEffectsOn = true;
+			Assert.True(theme.ShowsBackdrop);
+			Assert.Equal(3, told);               // the map redraws on each of these
+		}
 	}
 }

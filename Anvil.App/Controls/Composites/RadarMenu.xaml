@@ -346,7 +346,8 @@
 
         <!-- FAVORITES ONLY - the SAME property as Settings, Radar, Radar site keys (two switches, one value).
              Its words, Unload and Open Atlas start at 71, under the site's id and "Favorites": hence the margins. The padding
-             puts its tick at 43, in the icon column, next to the words: the tick column at 15 left a hole between them. -->
+             puts its checkbox at 43, in the icon column, next to the words: the tick column at 15 left a hole between them.
+             A box, not a bare tick: off has to show as an empty box, and home's tick means something else (on the map). -->
         <ToggleButton x:Name="RadarMenuFavoritesOnly" Style="{StaticResource MenuToggleRowStyle}" Padding="39,4,11,5"
                       AutomationProperties.Name="Show only home and favorites on the map"
                       IsChecked="{x:Bind ViewModel.SiteFavorites.ShowOnlyFavoritesOnMap, Mode=TwoWay}"

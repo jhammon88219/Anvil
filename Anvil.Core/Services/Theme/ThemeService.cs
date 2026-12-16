@@ -87,6 +87,7 @@ namespace Anvil.Services
 				_settingsService.Settings.BackdropId = value.Id;
 				OnPropertyChanged();
 				OnPropertyChanged(nameof(HasBackdrop));
+				OnPropertyChanged(nameof(ShowsBackdrop));
 				OnBackdropHintChanged();
 			}
 		}
@@ -95,6 +96,8 @@ namespace Anvil.Services
 		public const int DefaultWaterTint = 40;
 
 		public bool HasBackdrop => _selectedBackdrop.Kind != BackdropKind.None;
+
+		public bool ShowsBackdrop => HasBackdrop && _transparencyEffectsOn;
 
 		public double WaterTint
 		{
@@ -119,6 +122,7 @@ namespace Anvil.Services
 				if (_transparencyEffectsOn == value) { return; }
 				_transparencyEffectsOn = value;
 				OnPropertyChanged();
+				OnPropertyChanged(nameof(ShowsBackdrop));
 				OnBackdropHintChanged();
 			}
 		}

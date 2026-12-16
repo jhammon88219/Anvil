@@ -567,7 +567,8 @@
         </Setter>
     </Style>
 
-    <!-- A row that is on or off: the tick (E73E CheckMark), then the host's content. -->
+    <!-- A row that is on or off: a box (WinUI's checkbox: its own 20 px size and CheckBox brushes, so it follows the theme
+         and shows on acrylic and on the solid fallback), then the host's content. Off is an EMPTY BOX, not a blank. -->
     <Style x:Key="MenuToggleRowStyle" TargetType="ToggleButton">
         <Setter Property="Background" Value="{ThemeResource MenuFlyoutItemBackground}"/>
         <Setter Property="Foreground" Value="{ThemeResource MenuFlyoutItemForeground}"/>
@@ -601,19 +602,25 @@
                                 </VisualState>
                                 <VisualState x:Name="Disabled">
                                     <VisualState.Setters>
+                                        <Setter Target="Box.Background" Value="{ThemeResource CheckBoxCheckBackgroundFillUncheckedDisabled}"/>
+                                        <Setter Target="Box.BorderBrush" Value="{ThemeResource CheckBoxCheckBackgroundStrokeUncheckedDisabled}"/>
                                         <Setter Target="Words.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundDisabled}"/>
                                     </VisualState.Setters>
                                 </VisualState>
                                 <VisualState x:Name="Checked">
                                     <VisualState.Setters>
                                         <Setter Target="Tick.Opacity" Value="1"/>
+                                        <Setter Target="Box.Background" Value="{ThemeResource CheckBoxCheckBackgroundFillChecked}"/>
+                                        <Setter Target="Box.BorderBrush" Value="{ThemeResource CheckBoxCheckBackgroundStrokeChecked}"/>
                                     </VisualState.Setters>
                                 </VisualState>
                                 <VisualState x:Name="CheckedPointerOver">
                                     <VisualState.Setters>
                                         <Setter Target="Tick.Opacity" Value="1"/>
                                         <Setter Target="Row.Background" Value="{ThemeResource MenuFlyoutItemBackgroundPointerOver}"/>
-                                        <Setter Target="Tick.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundPointerOver}"/>
+                                        <Setter Target="Box.Background" Value="{ThemeResource CheckBoxCheckBackgroundFillCheckedPointerOver}"/>
+                                        <Setter Target="Box.BorderBrush" Value="{ThemeResource CheckBoxCheckBackgroundStrokeCheckedPointerOver}"/>
+                                        <Setter Target="Tick.Foreground" Value="{ThemeResource CheckBoxCheckGlyphForegroundCheckedPointerOver}"/>
                                         <Setter Target="Words.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundPointerOver}"/>
                                     </VisualState.Setters>
                                 </VisualState>
@@ -621,26 +628,36 @@
                                     <VisualState.Setters>
                                         <Setter Target="Tick.Opacity" Value="1"/>
                                         <Setter Target="Row.Background" Value="{ThemeResource MenuFlyoutItemBackgroundPressed}"/>
-                                        <Setter Target="Tick.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundPressed}"/>
+                                        <Setter Target="Box.Background" Value="{ThemeResource CheckBoxCheckBackgroundFillCheckedPressed}"/>
+                                        <Setter Target="Box.BorderBrush" Value="{ThemeResource CheckBoxCheckBackgroundStrokeCheckedPressed}"/>
+                                        <Setter Target="Tick.Foreground" Value="{ThemeResource CheckBoxCheckGlyphForegroundCheckedPressed}"/>
                                         <Setter Target="Words.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundPressed}"/>
                                     </VisualState.Setters>
                                 </VisualState>
                                 <VisualState x:Name="CheckedDisabled">
                                     <VisualState.Setters>
                                         <Setter Target="Tick.Opacity" Value="1"/>
-                                        <Setter Target="Tick.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundDisabled}"/>
+                                        <Setter Target="Box.Background" Value="{ThemeResource CheckBoxCheckBackgroundFillCheckedDisabled}"/>
+                                        <Setter Target="Box.BorderBrush" Value="{ThemeResource CheckBoxCheckBackgroundStrokeCheckedDisabled}"/>
+                                        <Setter Target="Tick.Foreground" Value="{ThemeResource CheckBoxCheckGlyphForegroundCheckedDisabled}"/>
                                         <Setter Target="Words.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundDisabled}"/>
                                     </VisualState.Setters>
                                 </VisualState>
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="28"/> <!-- the tick -->
+                            <ColumnDefinition Width="28"/> <!-- the box -->
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-                        <FontIcon x:Name="Tick" Glyph="&#xE73E;" FontSize="12" Opacity="0"
-                                  HorizontalAlignment="Left" VerticalAlignment="Center"
-                                  Foreground="{ThemeResource MenuFlyoutSubItemChevron}"/>
+                        <Border x:Name="Box" Width="20" Height="20" BorderThickness="1"
+                                HorizontalAlignment="Left" VerticalAlignment="Center"
+                                CornerRadius="{ThemeResource ControlCornerRadius}"
+                                Background="{ThemeResource CheckBoxCheckBackgroundFillUnchecked}"
+                                BorderBrush="{ThemeResource CheckBoxCheckBackgroundStrokeUnchecked}">
+                            <FontIcon x:Name="Tick" Glyph="&#xE73E;" FontSize="12" Opacity="0"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      Foreground="{ThemeResource CheckBoxCheckGlyphForegroundChecked}"/>
+                        </Border>
                         <ContentPresenter x:Name="Words" Grid.Column="1"
                                           Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
                                           Foreground="{TemplateBinding Foreground}"

@@ -32,20 +32,20 @@ namespace Anvil
 			};
 		}
 
-		// A new backdrop pick or Water tint: WaterBackdropHost follows the pick by itself (its binding in MainWindow.xaml);
+		// A new backdrop pick, Water tint or Windows transparency setting:WaterBackdropHost follows the pick by itself (its binding in MainWindow.xaml);
 		// the map's water turns see-through with a backdrop, at the tint, and solid without one (MapBasemap.Theme). Nothing
 		// else is needed: NativeMaps draws into a compositor surface, which a backdrop shows through at any time (its
 		// MapSurface says why).
 		private void OnThemeServiceChanged(object? sender, PropertyChangedEventArgs e)
 		{
-			if (e.PropertyName is not (nameof(IThemeService.SelectedBackdrop) or nameof(IThemeService.WaterTint))) { return; }
-			// With no backdrop the water is solid whatever the tint, so a tint change has nothing to redraw.
-			if (e.PropertyName == nameof(IThemeService.WaterTint) && !ViewModel.Theme.HasBackdrop) { return; }
+			if (e.PropertyName is not (nameof(IThemeService.ShowsBackdrop) or nameof(IThemeService.WaterTint))) { return; }
+			// With no backdrop showing the water is solid whatever the tint, so a tint change has nothing to redraw.
+			if (e.PropertyName == nameof(IThemeService.WaterTint) && !ViewModel.Theme.ShowsBackdrop) { return; }
 			RefreshNativeStyle();
 		}
 
-		// Windows' "Transparency effects" (Settings, Personalization, Colors): off, every backdrop draws flat, and the
-		// Backdrop row's hint says so (IThemeService.BackdropHint).
+		// Windows' "Transparency effects" (Settings, Personalization, Colors): off, the map's water turns solid
+		// (ShowsBackdrop), and the Backdrop for Water row's hint says so (IThemeService.BackdropHint).
 		private void OnAdvancedEffectsEnabledChanged(UISettings sender, object args) =>
 			DispatcherQueue.TryEnqueue(() =>
 			{

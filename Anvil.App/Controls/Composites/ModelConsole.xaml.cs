@@ -119,6 +119,6 @@ namespace Anvil.Controls.Composites
 		public double FrameCountWidth => RadarControls.FrameCountWidthPx;
 		public double ScanLineWidth => RadarControls.ScanLineWidthPx;
 
-		public Thickness RightBlockMargin => RadarControls.ScanLineMargin;
+		public Thickness ScanLineMargin => RadarControls.ScanLineSlot;
 	}
 }

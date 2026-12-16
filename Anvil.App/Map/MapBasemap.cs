@@ -3,7 +3,8 @@
 // THEME: Anvil's five style ids map one to one onto NativeMaps' five Protomaps themes, live. An imported style has no
 // native twin, so it gets Data Viz Black, Anvil's default look. With a BACKDROP picked (Settings, Appearance) the water is
 // see-through, so the backdrop behind the map shows in the ocean and lakes, tinted by the theme's water colour as much as
-// the Water tint says (0 percent clear, 100 percent solid).
+// the Water tint says (0 percent clear, 100 percent solid). With Windows' transparency effects off the water is solid, as
+// with no backdrop (IThemeService.ShowsBackdrop).
 //
 // SOURCE: online tiles when they are on (a TileJSON URL or a {z}/{x}/{y} template, as UrlTileSource), otherwise the
 // offline map file (a PMTiles archive). Re-opened live when Settings changes either. A remote PMTiles URL isn't readable
@@ -102,7 +103,7 @@ namespace Anvil.Map
 				"dataVizGrayscale" => (ProtomapsTheme.Grayscale, ProtomapsPalette.Grayscale),
 				_ => (ProtomapsTheme.DataVizBlack, ProtomapsPalette.DataVizBlack),
 			};
-			var seeThroughWater = _viewModel.Theme.SelectedBackdrop.Kind != BackdropKind.None;
+			var seeThroughWater = _viewModel.Theme.ShowsBackdrop;
 
 			// Map Tuner (Debug): an edited palette gets its own theme, rebuilt only when the edits or the tint change.
 			if (PaletteTuning?.Invoke(palette) is { } tuned && !ReferenceEquals(tuned, palette))

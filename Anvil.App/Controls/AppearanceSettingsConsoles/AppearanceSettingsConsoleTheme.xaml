@@ -4,7 +4,7 @@
      Title row: Theme, Restore defaults, DEFAULT. Rows (default in brackets):
      - Theme: a picker (System), sets the app theme and map colors together.
      - Basemap: a picker (the theme's), overrides the theme-aware map colors.
-     - Backdrop: a picker (None), the Windows material behind the map.
+     - Backdrop for Water: a picker (None), the Windows material in the water and around isolated areas.
      - Water tint: a slider + value (40%), how much water color covers the backdrop.
      Columns: label 96, control 420 (each picker 220, left), hint (one line, trims), DEFAULT 150 right-aligned.
 
@@ -19,9 +19,10 @@
      Important: BACKDROP (2026-12-04): the Windows rows, then a FOOTER placeholder for custom backdrops (a later feature; never selectable).
      It goes behind the map only and shows through the map's water, which is see-through while a backdrop is on
      (Models/Theme/BackdropChoice; Map/MapBasemap.cs Theme).
-     WATER TINT (2026-12-06, mock-up "Anvil theme + backdrop picker", WaterTint artboard): shown only while a backdrop is
-     picked; how much of the theme's water color covers the backdrop (IThemeService.WaterTint), live while dragging.
-     The Backdrop hint turns into a caution while Windows' transparency effects are off (IThemeService.BackdropHint).
+     WATER TINT (2026-12-06, mock-up "Anvil theme + backdrop picker", WaterTint artboard): shown only while a backdrop
+     shows (IThemeService.ShowsBackdrop); how much of the theme's water color covers it (IThemeService.WaterTint), live while dragging.
+     While Windows' transparency effects are off the water is solid and the Backdrop hint says so, with a caution icon
+     (IThemeService.BackdropHint).
      Restore defaults = MapViewModel.ResetTheme (System, the theme's basemap, no backdrop, 40% tint). -->
 <UserControl x:Class="Anvil.Controls.AppearanceSettingsConsoles.AppearanceSettingsConsoleTheme"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -50,7 +51,7 @@
     <prim:SettingsConsolePlate x:Name="AppearanceSettingsConsoleThemePlate" Title="Theme" ShowDefaultHeader="True">
         <prim:SettingsConsolePlate.HeaderContent>
             <Button x:Name="ThemeRestoreDefaultsButton" Content="Restore defaults" Click="OnRestoreDefaults"
-                    ToolTipService.ToolTip="Put the theme, basemap, backdrop and water tint back to the DEFAULT column (asks first)"/>
+                    ToolTipService.ToolTip="Put the theme, basemap, backdrop for water and water tint back to the DEFAULT column (asks first)"/>
         </prim:SettingsConsolePlate.HeaderContent>
 
         <StackPanel Style="{StaticResource SettingsConsoleRowsStyle}">
@@ -72,7 +73,7 @@
                                         FaceTemplate="{StaticResource StyleRowTemplate}"/>
             </prim:SettingsConsoleRow>
 
-            <prim:SettingsConsoleRow Label="Backdrop" AboutKey="theme.backdrop" Default="{x:Bind ViewModel.DefaultBackdropName}">
+            <prim:SettingsConsoleRow Label="Backdrop for Water" AboutKey="theme.backdrop" Default="{x:Bind ViewModel.DefaultBackdropName}">
                 <!-- The hint, with a caution icon while a backdrop is picked and Windows' transparency effects are off. -->
                 <prim:SettingsConsoleRow.HintContent>
                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -96,9 +97,10 @@
                 </prim:SectionedComboBox>
             </prim:SettingsConsoleRow>
 
-            <!-- Shown only while a backdrop is picked: with None the water is solid whatever the tint. -->
+            <!-- Shown only while a backdrop shows: with None, or Windows' transparency effects off, the water is solid
+                 whatever the tint. -->
             <prim:SettingsConsoleRow Label="Water tint" AboutKey="theme.waterTint" Default="{x:Bind ViewModel.DefaultWaterTintText}"
-                                     Visibility="{x:Bind ViewModel.Theme.HasBackdrop, Mode=OneWay}">
+                                     Visibility="{x:Bind ViewModel.Theme.ShowsBackdrop, Mode=OneWay}">
                 <Grid Width="220" HorizontalAlignment="Left" ColumnSpacing="12">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="40"/></Grid.ColumnDefinitions>
                     <Slider x:Name="WaterTintSlider" Minimum="0" Maximum="100" StepFrequency="1" SmallChange="1" LargeChange="10"

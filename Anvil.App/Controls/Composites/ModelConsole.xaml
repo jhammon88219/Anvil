@@ -3,9 +3,9 @@
      RadarControls in the same strip cell and plays the model run (ModelPlaybackViewModel). SAME ONE-ROW LAYOUT, same fixed
      widths (RadarControls' constants), same places; only what each slot SAYS changes, so nothing moves when it swaps in.
 
-     Slots, left to right: valid time (how far from now + the day, in the CAUTION colour: it is a forecast); the scrubber
+     Slots, left to right: Model, Run, Product on ONE line in the scan-line slot; valid time (how far from now + the day, in the CAUTION colour: it is a forecast); the scrubber
      (one cell per FRAME, on the window's midpoint; a cell lights when its frame is built); transport, forecast hour and
-     "check for a newer run now"; then Model, Run, Product on ONE line in the reserved scan-line width.
+     "check for a newer run now".
 
      Important: NOT THE RADAR LOOP: no RadarLoopEngine here (sealed). It reuses only the DRAWING scrubbers; the pointer
      mapping is a copy of RadarControls' (equal slots / DotMatrixScrubber.IndexAt): change both.
@@ -35,6 +35,20 @@
             <ColumnDefinition Width="Auto"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
+
+        <!-- Model, Run, Product - radar's scan-line slot, at the strip's left end, the model's facts. -->
+        <Grid Grid.Column="0"
+              MaxWidth="{x:Bind ScanLineWidth}"
+              Margin="{x:Bind ScanLineMargin}"
+              HorizontalAlignment="Left"
+              VerticalAlignment="Center">
+            <TextBlock IsTextScaleFactorEnabled="False"
+                       TextTrimming="CharacterEllipsis"
+                       Style="{StaticResource BodyTextStyle}"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                <Run Text="{x:Bind ViewModel.ModelText, Mode=OneWay}" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorPrimaryBrush}"/><Run Text=" · " Foreground="{ThemeResource TextFillColorTertiaryBrush}"/><Run Text="{x:Bind ViewModel.RunText, Mode=OneWay}"/><Run Text=" · " Foreground="{ThemeResource TextFillColorTertiaryBrush}"/><Run Text="{x:Bind ViewModel.ProductText, Mode=OneWay}"/>
+            </TextBlock>
+        </Grid>
 
         <!-- ===== THE CLOCK BLOCK: the playhead's VALID time, how far from now (caution colour) ===== -->
         <Grid Grid.Column="0"
@@ -89,62 +103,40 @@
                                 Visibility="{x:Bind DotVisibility(UseHatch), Mode=OneWay}"/>
         </Grid>
 
-        <!-- ===== RIGHT: transport, forecast hour, check now, , , , , , Model, Run, Product ===== -->
-        <Grid Grid.Column="2" VerticalAlignment="Center">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-
-            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" Margin="16,0,0,0" VerticalAlignment="Center">
-                <Button Style="{StaticResource GlyphTransportStyle}" Click="OnPrevClick"
-                        IsEnabled="{x:Bind ViewModel.IsTransportEnabled, Mode=OneWay}"
-                        ToolTipService.ToolTip="Previous frame">
-                    <FontIcon Glyph="&#xE892;" FontSize="13"/>
-                </Button>
-                <Button x:Name="PlayStopButton" Style="{StaticResource GlyphTransportStyle}" Width="32"
-                        Foreground="{ThemeResource TextFillColorPrimaryBrush}"
-                        Click="OnPlayStopClick"
-                        IsEnabled="{x:Bind ViewModel.IsTransportEnabled, Mode=OneWay}"
-                        ToolTipService.ToolTip="Play / stop (stop returns to the frame nearest now)">
-                    <FontIcon Glyph="{x:Bind PlayStopGlyph(ViewModel.IsPlaying), Mode=OneWay}" FontSize="16"/>
-                </Button>
-                <Button Style="{StaticResource GlyphTransportStyle}" Click="OnNextClick"
-                        IsEnabled="{x:Bind ViewModel.IsTransportEnabled, Mode=OneWay}"
-                        ToolTipService.ToolTip="Next frame">
-                    <FontIcon Glyph="&#xE893;" FontSize="13"/>
-                </Button>
-                <TextBlock IsTextScaleFactorEnabled="False"
-                           Width="{x:Bind FrameCountWidth}"
-                           Margin="8,0,0,0"
-                           VerticalAlignment="Center"
-                           Text="{x:Bind ViewModel.FrameCountText, Mode=OneWay}"
-                           Typography.NumeralAlignment="Tabular"
-                           TextTrimming="CharacterEllipsis"
-                           Style="{StaticResource CaptionTextStyle}"
-                           Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                           ToolTipService.ToolTip="Forecast hour on screen / the last one listed"/>
-                <Button Style="{StaticResource GlyphTransportStyle}" Width="24" Height="24" VerticalAlignment="Center"
-                        Click="OnCheckNowClick"
-                        ToolTipService.ToolTip="Check for a newer model run now">
-                    <FontIcon Glyph="&#xE72C;" FontSize="11"/>
-                </Button>
-            </StackPanel>
-
-            <!-- Model, Run, Product - radar's scan-line slot, the model's facts. -->
-            <Grid Grid.Column="2"
-                  Width="{x:Bind ScanLineWidth}"
-                  Margin="{x:Bind RightBlockMargin}"
-                  VerticalAlignment="Center">
-                <TextBlock IsTextScaleFactorEnabled="False"
-                           HorizontalAlignment="Right"
-                           TextTrimming="CharacterEllipsis"
-                           Style="{StaticResource BodyTextStyle}"
-                           Foreground="{ThemeResource TextFillColorSecondaryBrush}">
-                    <Run Text="{x:Bind ViewModel.ModelText, Mode=OneWay}" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorPrimaryBrush}"/><Run Text=" · " Foreground="{ThemeResource TextFillColorTertiaryBrush}"/><Run Text="{x:Bind ViewModel.RunText, Mode=OneWay}"/><Run Text=" · " Foreground="{ThemeResource TextFillColorTertiaryBrush}"/><Run Text="{x:Bind ViewModel.ProductText, Mode=OneWay}"/>
-                </TextBlock>
-            </Grid>
-        </Grid>
+        <!-- ===== RIGHT: transport, forecast hour, check now ===== -->
+        <StackPanel Grid.Column="2" HorizontalAlignment="Left" Orientation="Horizontal" Spacing="4" Margin="16,0,0,0" VerticalAlignment="Center">
+            <Button Style="{StaticResource GlyphTransportStyle}" Click="OnPrevClick"
+                    IsEnabled="{x:Bind ViewModel.IsTransportEnabled, Mode=OneWay}"
+                    ToolTipService.ToolTip="Previous frame">
+                <FontIcon Glyph="&#xE892;" FontSize="13"/>
+            </Button>
+            <Button x:Name="PlayStopButton" Style="{StaticResource GlyphTransportStyle}" Width="32"
+                    Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                    Click="OnPlayStopClick"
+                    IsEnabled="{x:Bind ViewModel.IsTransportEnabled, Mode=OneWay}"
+                    ToolTipService.ToolTip="Play / stop (stop returns to the frame nearest now)">
+                <FontIcon Glyph="{x:Bind PlayStopGlyph(ViewModel.IsPlaying), Mode=OneWay}" FontSize="16"/>
+            </Button>
+            <Button Style="{StaticResource GlyphTransportStyle}" Click="OnNextClick"
+                    IsEnabled="{x:Bind ViewModel.IsTransportEnabled, Mode=OneWay}"
+                    ToolTipService.ToolTip="Next frame">
+                <FontIcon Glyph="&#xE893;" FontSize="13"/>
+            </Button>
+            <TextBlock IsTextScaleFactorEnabled="False"
+                       Width="{x:Bind FrameCountWidth}"
+                       Margin="8,0,0,0"
+                       VerticalAlignment="Center"
+                       Text="{x:Bind ViewModel.FrameCountText, Mode=OneWay}"
+                       Typography.NumeralAlignment="Tabular"
+                       TextTrimming="CharacterEllipsis"
+                       Style="{StaticResource CaptionTextStyle}"
+                       Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                       ToolTipService.ToolTip="Forecast hour on screen / the last one listed"/>
+            <Button Style="{StaticResource GlyphTransportStyle}" Width="24" Height="24" VerticalAlignment="Center"
+                    Click="OnCheckNowClick"
+                    ToolTipService.ToolTip="Check for a newer model run now">
+                <FontIcon Glyph="&#xE72C;" FontSize="11"/>
+            </Button>
+        </StackPanel>
     </Grid>
 </UserControl>

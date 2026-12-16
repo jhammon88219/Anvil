@@ -160,7 +160,7 @@ namespace Anvil.Services
 
 		private string _backdropId = "";
 		/// <summary>
-		/// Settings -> Appearance -> Backdrop: a <see cref="Anvil.Models.BackdropChoice"/> id ("mica", "micaAlt", "acrylic").
+		/// Settings -> Appearance -> Backdrop for Water: a <see cref="Anvil.Models.BackdropChoice"/> id ("mica", "micaAlt", "acrylic").
 		/// "" (default) or an unknown id = None, the solid ground colour.
 		/// </summary>
 		public string BackdropId

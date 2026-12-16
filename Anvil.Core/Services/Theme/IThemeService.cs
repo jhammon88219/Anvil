@@ -40,8 +40,13 @@ namespace Anvil.Services
 		/// <summary>The backdrop behind the map (saved as <c>AppSettings.BackdropId</c>).</summary>
 		BackdropChoice SelectedBackdrop { get; set; }
 
-		/// <summary>True while a backdrop is picked (the Water tint row shows only then).</summary>
+		/// <summary>True while a backdrop is picked, whether or not Windows can draw it (<see cref="ShowsBackdrop"/>).</summary>
 		bool HasBackdrop { get; }
+
+		/// <summary>True while the backdrop really shows: one is picked AND Windows' transparency effects are on. The map's
+		/// water (and the surround of an isolated area) is see-through only then, else solid; the Water tint row shows
+		/// only then.</summary>
+		bool ShowsBackdrop { get; }
 
 		/// <summary>With a backdrop on, how much of the theme's water color covers it, 0 (clear) to 100 (solid), whole
 		/// percents (saved as <c>AppSettings.BackdropWaterTint</c>). The map redraws on every change, so a drag is live.</summary>
@@ -51,10 +56,10 @@ namespace Anvil.Services
 		string WaterTintText { get; }
 
 		/// <summary>Windows' "Transparency effects" setting as the VIEW reads it; default on until the view reports. Off,
-		/// Windows draws every backdrop as a flat color.</summary>
+		/// Windows would draw every backdrop as a flat color, so the map draws solid water instead.</summary>
 		bool TransparencyEffectsOn { get; set; }
 
-		/// <summary>The Backdrop row's hint: its usual words, or the warning while a backdrop is picked and Windows'
+		/// <summary>The Backdrop for Water row's hint: its usual words, or the warning while a backdrop is picked and Windows'
 		/// transparency effects are off.</summary>
 		string BackdropHint { get; }
 

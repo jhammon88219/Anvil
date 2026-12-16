@@ -101,12 +101,12 @@ namespace Anvil.Services
 			new("theme.basemap", "Basemap",
 				"Draws a different basemap under the weather while keeping the app's theme. It stays until you pick another theme, which brings back that theme's own basemap.",
 				Hint: "Overrides the theme-aware map colors"),
-			new("theme.backdrop", "Backdrop",
-				"A Windows material behind the map: Mica, Mica Alt or Acrylic. With one picked, the map's oceans and lakes turn see-through and show it, tinted by the theme's water color. None keeps the water solid.",
-				Hint: "The Windows material behind the map",
-				HintOff: "Transparency effects are off in Windows, so it shows flat"),
+			new("theme.backdrop", "Backdrop for Water",
+				"A Windows material that shows through the map's oceans and lakes: Mica, Mica Alt or Acrylic, tinted by the theme's water color. It is also the backdrop around an isolated state or CONUS. With None, or with Windows' transparency effects off, both are the solid water color.",
+				Hint: "Shows in the water and around isolated areas",
+				HintOff: "Transparency effects are off, so the water is solid"),
 			new("theme.waterTint", "Water tint",
-				"With a backdrop on, how much of the theme's water color covers it in the oceans and lakes. 0% shows only the backdrop, 100% is solid water. The map follows the slider as you drag.",
+				"With a backdrop on, how much of the theme's water color covers it, in the water and around an isolated area. 0% shows only the backdrop, 100% is solid water. The map follows the slider as you drag.",
 				Hint: "How much water color covers the backdrop"),
 
 			// -- Radar -> Live polling --

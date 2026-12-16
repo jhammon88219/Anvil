@@ -135,9 +135,10 @@ namespace Anvil.Controls.Composites
 		public double FrameCountWidth => FrameCountWidthPx;
 		public double ScanLineWidth => ScanLineWidthPx;
 
-		// The scan line closes the strip on the right: its right end is the window's (the strip spans it), less the edge gap.
-		public static Thickness ScanLineMargin => new(BlockGap, 0, BlockGap, 0);
-		public Thickness RightBlockMargin => ScanLineMargin;
+		// The scan line opens the strip on the left, BlockGap in from the window's edge. It shares its column with the clock
+		// block, so its right margin is that block and its gap: in a narrow window the line trims instead of running under it.
+		public static Thickness ScanLineSlot => new(BlockGap, 0, ClockBlockWidthPx + BlockGap, 0);
+		public Thickness ScanLineMargin => ScanLineSlot;
 
 		// "N / M" frame counter (1-based) beside the transport. Empty until there's a real multi-frame
 		// loop (max 0 = 0 or 1 frames, where the scrubber is disabled anyway) so it isn't a misleading "1 / 1".

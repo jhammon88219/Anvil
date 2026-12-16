@@ -2,15 +2,15 @@
 <!-- RadarControls - the GLOBAL time module, and only that: ONE ROW inside the TIME STRIP (MainWindow's L with the
      map-tools rail, 2026-11-20, canvas "Pane headers + L strip", scan option 1).
 
-     Slots, left to right: the CLOCK BLOCK (time + age, a FIXED width, right-aligned against the scrubber); the SCRUBBER
-     (the window's centre: the column is centred on the WHOLE window); transport, frame count and "check now"; the SCAN
-     LINE (right-aligned on the strip's right end; reserved ScanLineWidth, trims).
+     Slots, left to right: the SCAN LINE (at the left end, under the temporal pane; up to ScanLineWidth, trims); the CLOCK
+     BLOCK (time + age, a FIXED width, right-aligned against the scrubber); the SCRUBBER
+     (the window's centre: the column is centred on the WHOLE window); transport, frame count and "check now".
 
      Important: THE SCRUBBER IS THE CENTRE (the user's call, 2026-11-20: it replaced "play = the window midpoint" and the
      CentreOnPlay padding). This control is laid out over the WHOLE window width by its host, so its [*, 420, *] grid puts
      the scrubber on the window's midpoint. The strip spans the whole window and the temporal panes stop on its top (the
      user's call, 2026-12-11), so no pane ever covers a side block.
-     Important: FIXED WIDTHS: the clock block is a FIXED width (its text trims) and the scan line a RESERVED width, so
+     Important: FIXED WIDTHS: the clock block is a FIXED width (its text trims) and the scan line starts at the edge, so
      nothing on the strip moves as the text changes.
      Important: ONE SCAN LINE (was three labelled lines): "VCP 212, precip, MESO-SAILS x2", each part cut by ScanValue from
      the ONE rule's string (RadarViewModel.ScanStrategyText, shared with the Atlas). WORDS, not codes (2026-11-20): no
@@ -43,10 +43,28 @@
 
     <Grid x:Name="Assembly" VerticalAlignment="Center">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*"/>    <!-- the clock block, right-aligned against the scrubber -->
+            <ColumnDefinition Width="*"/>    <!-- scan line at the left end; clock block, right-aligned against the scrubber -->
             <ColumnDefinition Width="Auto"/> <!-- the scrubber: a fixed 420, on the window's midpoint -->
-            <ColumnDefinition Width="*"/>    <!-- transport, count, check now, , , , , , scan line -->
+            <ColumnDefinition Width="*"/>    <!-- transport, count, check now -->
         </Grid.ColumnDefinitions>
+
+        <!-- ===== THE SCAN LINE: VCP, mode, rescans, ONE line, at the strip's LEFT end =====
+             Under the temporal pane (the user's call, 2026-12-16: it was at the right end). Starts 16 from the window's
+             edge; up to ScanLineWidth, and trims before it reaches the clock block (ScanLineMargin's right side). -->
+        <Grid x:Name="ScanLine" Grid.Column="0"
+              MaxWidth="{x:Bind ScanLineWidth}"
+              Margin="{x:Bind ScanLineMargin}"
+              HorizontalAlignment="Left"
+              VerticalAlignment="Center"
+              Background="Transparent"
+              ToolTipService.ToolTip="{x:Bind ScanTooltip(ViewModel.RadarModeText), Mode=OneWay}">
+            <TextBlock IsTextScaleFactorEnabled="False"
+                       TextTrimming="CharacterEllipsis"
+                       Style="{StaticResource BodyTextStyle}"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                <Run Text="VCP " Foreground="{ThemeResource TextFillColorTertiaryBrush}"/><Run Text="{x:Bind ScanValue(ViewModel.RadarModeText, 0), Mode=OneWay}" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorPrimaryBrush}"/><Run Text="{x:Bind ScanTail(ViewModel.RadarModeText), Mode=OneWay}"/>
+            </TextBlock>
+        </Grid>
 
         <!-- ===== THE CLOCK BLOCK: the DISPLAYED frame's time, its age, ONE line =====
              FIXED width (ClockBlockWidth), right-aligned: the time sits against the scrubber, the age before it trims.
@@ -117,77 +135,52 @@
                                 Visibility="{x:Bind ViewModel.IsHatchScrubber, Mode=OneWay}"/>
         </Grid>
 
-        <!-- ===== RIGHT: transport, frame count, check now, , , , , , the scan line ===== -->
-        <Grid Grid.Column="2" VerticalAlignment="Center">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/> <!-- transport + count + check -->
-                <ColumnDefinition Width="*"/>    <!-- the gap -->
-                <ColumnDefinition Width="Auto"/> <!-- scan line -->
-            </Grid.ColumnDefinitions>
-
-            <StackPanel x:Name="TransportBlock" Grid.Column="0" Orientation="Horizontal" Spacing="4" Margin="16,0,0,0"
-                        VerticalAlignment="Center">
-                <Button Style="{StaticResource GlyphTransportStyle}"
-                        Click="OnPrevClick"
-                        IsEnabled="{x:Bind ViewModel.IsTransportEnabled, Mode=OneWay}"
-                        ToolTipService.ToolTip="Previous frame">
-                    <FontIcon Glyph="&#xE892;" FontSize="13"/>
-                </Button>
-                <!-- Play is the one transport glyph at full strength: it's the one you reach for. -->
-                <Button x:Name="PlayStopButton"
-                        Style="{StaticResource GlyphTransportStyle}"
-                        Width="32"
-                        Foreground="{ThemeResource TextFillColorPrimaryBrush}"
-                        Click="OnPlayStopClick"
-                        IsEnabled="{x:Bind ViewModel.IsTransportEnabled, Mode=OneWay}"
-                        ToolTipService.ToolTip="Play / stop (stop returns to the newest frame)">
-                    <FontIcon Glyph="{x:Bind PlayStopGlyph(ViewModel.IsPlaying), Mode=OneWay}" FontSize="16"/>
-                </Button>
-                <Button Style="{StaticResource GlyphTransportStyle}"
-                        Click="OnNextClick"
-                        IsEnabled="{x:Bind ViewModel.IsTransportEnabled, Mode=OneWay}"
-                        ToolTipService.ToolTip="Next frame">
-                    <FontIcon Glyph="&#xE893;" FontSize="13"/>
-                </Button>
-                <!-- RESERVED width (FrameCountWidth): "30 / 30" must not move what follows. -->
-                <TextBlock IsTextScaleFactorEnabled="False"
-                           Width="{x:Bind FrameCountWidth}"
-                           Margin="8,0,0,0"
-                           VerticalAlignment="Center"
-                           Text="{x:Bind FrameCountText(ViewModel.CurrentFrameIndex, ViewModel.MaxFrameIndex), Mode=OneWay}"
-                           Typography.NumeralAlignment="Tabular"
-                           Style="{StaticResource CaptionTextStyle}"
-                           Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                           ToolTipService.ToolTip="Which frame of the loop is on screen"/>
-                <!-- One live poll now instead of waiting for the timer; the VM debounces it (disabled while running + 2 s
-                     after), and the disabled look IS the cooldown cue. -->
-                <Button Style="{StaticResource GlyphTransportStyle}"
-                        Width="24"
-                        Height="24"
-                        VerticalAlignment="Center"
-                        Click="OnForceLiveCheckClick"
-                        IsEnabled="{x:Bind CanCheckNow(ViewModel.CanForceLiveCheck, ViewModel.AreControlsLocked), Mode=OneWay}"
-                        ToolTipService.ToolTip="Check for a newer frame now (skips the poll timer)">
-                    <FontIcon Glyph="&#xE72C;" FontSize="11"/>
-                </Button>
-            </StackPanel>
-
-            <!-- ===== THE SCAN LINE: VCP, mode, rescans, ONE line (scan option 1, 2026-11-20) =====
-                 RESERVED ScanLineWidth, right-aligned on the strip's right end (the window's, less 16), trims. -->
-            <Grid x:Name="ScanLine" Grid.Column="2"
-                  Width="{x:Bind ScanLineWidth}"
-                  Margin="{x:Bind RightBlockMargin}"
-                  VerticalAlignment="Center"
-                  Background="Transparent"
-                  ToolTipService.ToolTip="{x:Bind ScanTooltip(ViewModel.RadarModeText), Mode=OneWay}">
-                <TextBlock IsTextScaleFactorEnabled="False"
-                           HorizontalAlignment="Right"
-                           TextTrimming="CharacterEllipsis"
-                           Style="{StaticResource BodyTextStyle}"
-                           Foreground="{ThemeResource TextFillColorSecondaryBrush}">
-                    <Run Text="VCP " Foreground="{ThemeResource TextFillColorTertiaryBrush}"/><Run Text="{x:Bind ScanValue(ViewModel.RadarModeText, 0), Mode=OneWay}" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorPrimaryBrush}"/><Run Text="{x:Bind ScanTail(ViewModel.RadarModeText), Mode=OneWay}"/>
-                </TextBlock>
-            </Grid>
-        </Grid>
+        <!-- ===== RIGHT: transport, frame count, check now ===== -->
+        <StackPanel x:Name="TransportBlock" Grid.Column="2" HorizontalAlignment="Left" Orientation="Horizontal" Spacing="4" Margin="16,0,0,0"
+                    VerticalAlignment="Center">
+            <Button Style="{StaticResource GlyphTransportStyle}"
+                    Click="OnPrevClick"
+                    IsEnabled="{x:Bind ViewModel.IsTransportEnabled, Mode=OneWay}"
+                    ToolTipService.ToolTip="Previous frame">
+                <FontIcon Glyph="&#xE892;" FontSize="13"/>
+            </Button>
+            <!-- Play is the one transport glyph at full strength: it's the one you reach for. -->
+            <Button x:Name="PlayStopButton"
+                    Style="{StaticResource GlyphTransportStyle}"
+                    Width="32"
+                    Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                    Click="OnPlayStopClick"
+                    IsEnabled="{x:Bind ViewModel.IsTransportEnabled, Mode=OneWay}"
+                    ToolTipService.ToolTip="Play / stop (stop returns to the newest frame)">
+                <FontIcon Glyph="{x:Bind PlayStopGlyph(ViewModel.IsPlaying), Mode=OneWay}" FontSize="16"/>
+            </Button>
+            <Button Style="{StaticResource GlyphTransportStyle}"
+                    Click="OnNextClick"
+                    IsEnabled="{x:Bind ViewModel.IsTransportEnabled, Mode=OneWay}"
+                    ToolTipService.ToolTip="Next frame">
+                <FontIcon Glyph="&#xE893;" FontSize="13"/>
+            </Button>
+            <!-- RESERVED width (FrameCountWidth): "30 / 30" must not move what follows. -->
+            <TextBlock IsTextScaleFactorEnabled="False"
+                       Width="{x:Bind FrameCountWidth}"
+                       Margin="8,0,0,0"
+                       VerticalAlignment="Center"
+                       Text="{x:Bind FrameCountText(ViewModel.CurrentFrameIndex, ViewModel.MaxFrameIndex), Mode=OneWay}"
+                       Typography.NumeralAlignment="Tabular"
+                       Style="{StaticResource CaptionTextStyle}"
+                       Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                       ToolTipService.ToolTip="Which frame of the loop is on screen"/>
+            <!-- One live poll now instead of waiting for the timer; the VM debounces it (disabled while running + 2 s
+                 after), and the disabled look IS the cooldown cue. -->
+            <Button Style="{StaticResource GlyphTransportStyle}"
+                    Width="24"
+                    Height="24"
+                    VerticalAlignment="Center"
+                    Click="OnForceLiveCheckClick"
+                    IsEnabled="{x:Bind CanCheckNow(ViewModel.CanForceLiveCheck, ViewModel.AreControlsLocked), Mode=OneWay}"
+                    ToolTipService.ToolTip="Check for a newer frame now (skips the poll timer)">
+                <FontIcon Glyph="&#xE72C;" FontSize="11"/>
+            </Button>
+        </StackPanel>
     </Grid>
 </UserControl>
