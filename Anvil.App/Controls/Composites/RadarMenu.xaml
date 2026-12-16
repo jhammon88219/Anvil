@@ -17,9 +17,9 @@
      Important: a site pick ACTS through ItemClick, never the selection: picking the site already loaded must still fly back
      to it. The selection only shows LoadedSite and is set again after every pick (MarkLoadedSite).
      Important: only the SITE lines are off in PastCast (a pick would re-target the replay); product and tilt work there.
-     The CHAIN LINK: open (grey dashes) = each pane has its own tilt; closed (solid accent) = one tilt for all. Closing it
+     The CHAIN LINK: open (grey dashes) = each pane has its own tilt; closed (solid, bright accent) = one tilt for all. Closing it
      moves every pane to the marked pane's tilt; opening it leaves them where they are (RadarViewModel.SetTiltsLinked).
-     It is the bare chain, no box in any state; the pointer lifts and brightens it.
+     It is the bare chain, no box in any state; the pointer lifts it.
      Host contract: ViewModel (MapViewModel); handle Acted. -->
 <UserControl x:Class="Anvil.Controls.Composites.RadarMenu"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -62,18 +62,23 @@
                 <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
             </Style>
 
-            <!-- A line of the chain link. Closed = the accent shade WinUI uses for TEXT: the fill shade is a step dimmer and
-                 washes out in thin lines on acrylic (the user, 2026-12-15). -->
+            <!-- The CLOSED chain link's color, lines and chain: the Windows accent, brightened. Code fills it in from the live
+                 accent (RadarMenu.xaml.cs, ShowTiltLinkAccent): WinUI's own brighter accent shades get paler, not more
+                 vivid, and looked dull here (the user, 2026-12-16). -->
+            <SolidColorBrush x:Key="RadarMenuTiltLinkBrush"/>
+
+            <!-- A line of the chain link. -->
             <Style x:Key="RadarMenuTiltLinkOpenLineStyle" TargetType="Line">
                 <Setter Property="Stroke" Value="{ThemeResource TextFillColorTertiaryBrush}"/>
                 <Setter Property="StrokeThickness" Value="1.2"/>
             </Style>
             <Style x:Key="RadarMenuTiltLinkClosedLineStyle" TargetType="Line">
-                <Setter Property="Stroke" Value="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
-                <Setter Property="StrokeThickness" Value="2"/>
+                <Setter Property="Stroke" Value="{StaticResource RadarMenuTiltLinkBrush}"/>
+                <Setter Property="StrokeThickness" Value="2.5"/>
             </Style>
 
-            <!-- The chain link's button: the bare chain. The pointer lifts it 2 and brightens it; a press sets it back down.
+            <!-- The chain link's button: the bare chain. The pointer lifts it 2 (and brightens it while open; closed, it
+                 keeps the accent, like its lines); a press sets it back down.
                  Important: only the chain moves, never the button, or the pointer would fall off its edge and it would flicker.
                  The transparent fill is what takes the click. -->
             <Style x:Key="RadarMenuTiltLinkButtonStyle" TargetType="ToggleButton">
@@ -100,18 +105,18 @@
                                         </VisualState>
                                         <VisualState x:Name="Checked">
                                             <VisualState.Setters>
-                                                <Setter Target="Chain.Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                                                <Setter Target="Chain.Foreground" Value="{StaticResource RadarMenuTiltLinkBrush}"/>
                                             </VisualState.Setters>
                                         </VisualState>
                                         <VisualState x:Name="CheckedPointerOver">
                                             <VisualState.Setters>
-                                                <Setter Target="Chain.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
+                                                <Setter Target="Chain.Foreground" Value="{StaticResource RadarMenuTiltLinkBrush}"/>
                                                 <Setter Target="ChainLift.Y" Value="-2"/>
                                             </VisualState.Setters>
                                         </VisualState>
                                         <VisualState x:Name="CheckedPressed">
                                             <VisualState.Setters>
-                                                <Setter Target="Chain.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
+                                                <Setter Target="Chain.Foreground" Value="{StaticResource RadarMenuTiltLinkBrush}"/>
                                             </VisualState.Setters>
                                         </VisualState>
                                     </VisualStateGroup>
