@@ -71,16 +71,18 @@ disagree with one, [open an issue](https://github.com/jhammon88219/Anvil/issues)
 **How it checks out**
 
 - **Velocity:** on 20 sweeps (4.35 million gates), 99.6% of gates match [Py-ART](https://github.com/ARM-DOE/pyart)'s
-  region-based dealiasing. The peak inbound velocity in the 2013 Moore tornado comes out at 135 mph in both.
-- **Storm motion:** against the tracks of rotating storms in 31 radar views of past events, the median error was 11 kt
-  from tracked cells and 20 kt from Bunkers, which is why tracked cells come first.
+  region-based dealiasing. For the 2013 Moore tornado (KTLX, 20:12 UTC), both put the peak
+  inbound velocity at 135 mph, in the same gate.
+- **Storm motion:** Anvil's estimate was compared with how rotating storms really moved in 31 radar loops of past
+  events. The typical miss was 11 kt using the radar's tracked cells and 20 kt using Bunkers, so tracked cells come first.
 - **CC, ZDR and spectrum width:** gate counts, ranges and averages match Py-ART on the two volumes compared.
 - **KDP:** against the NWS's own KDP product on 7 storm volumes, the correlation is 0.79 and the mean error is 0.16°/km.
 
 **Known limits**
 
 - Winds close to the Nyquist velocity can still unfold the wrong way.
-- Gates are placed by slant range over flat ground, with no correction for beam height.
+- Gates are placed as if the ground around the radar were flat, so echoes drift off position with distance. For a radar
+  in Oklahoma, that's up to about 0.7 km at 100 km out and 3.5 km at 230 km. It's larger farther north.
 - With no tracked cells and a wind profile too shallow for Bunkers, storm motion is only the mean wind. If the profile
   tops out below 2.5 km, there is no automatic motion at all.
 
@@ -128,12 +130,14 @@ There are no dates here, because Anvil is a one-person project.
 
 - Finishing HRRR future radar, then adding models that look further ahead
 - Canadian radars
+- A GIF maker, for saving and sharing radar loops
 - A proper install through the Microsoft Store
 
 **Crazy ideas**
 
-- **Desktop widgets:** a small live radar, outlook or warning map for your area that sits on the desktop. It's inspired
-  by the warning map in the corner of the screen on TV weather coverage.
+- **Desktop widgets:** a small live radar, outlook or warning map for your area that sits on the desktop. It's partly
+  inspired by the First Warning map that Gary England pioneered at KWTV in Oklahoma City, which put county warnings in
+  the corner of the TV screen.
 - **Experimental themes:** a paper-like e-ink look, all red for night vision, or green like an old radar scope.
 
 **Open to suggestions.** If you have an idea, or want to vote for one of these,
