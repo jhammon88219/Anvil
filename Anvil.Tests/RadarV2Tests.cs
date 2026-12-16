@@ -233,7 +233,7 @@ namespace Anvil.Tests
 		[Theory]
 		[InlineData(2, 99, -15.0)]   // 0.5 m/s resolution: code / 2 - 64.5
 		[InlineData(4, 99, -30.0)]   // 1 m/s resolution: code - 129
-		public void LegacyVelocity_UsesTheOrpgOffset129_NotV1s127(ushort resolution, byte code, double metresPerSecond)
+		public void LegacyVelocity_UsesOffset129_NotV1s127(ushort resolution, byte code, double metresPerSecond)
 		{
 			var file = new byte[24 + 2432];
 			var m = 24 + 12;

@@ -120,6 +120,25 @@ Earlier versions drew with [MapLibre GL JS](https://maplibre.org/) and decoded w
 
 Anvil is independent: not affiliated with, endorsed by, or supported by NOAA, the National Weather Service or Unidata.
 
+## Future of Anvil
+
+There are no dates here, because Anvil is a one-person project.
+
+**Being worked on or planned**
+
+- Finishing HRRR future radar, then adding models that look further ahead
+- Canadian radars
+- A proper install through the Microsoft Store
+
+**Crazy ideas**
+
+- **Desktop widgets:** a small live radar, outlook or warning map for your area that sits on the desktop. It's inspired
+  by the warning map in the corner of the screen on TV weather coverage.
+- **Experimental themes:** a paper-like e-ink look, all red for night vision, or green like an old radar scope.
+
+**Open to suggestions.** If you have an idea, or want to vote for one of these,
+[open an issue](https://github.com/jhammon88219/Anvil/issues).
+
 ## About and license
 
 Anvil is self-taught work. I have no formal background in meteorology, radar engineering or software development, so

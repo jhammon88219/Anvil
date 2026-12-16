@@ -283,9 +283,8 @@ namespace Anvil.Models
 		}
 
 		// Reflectivity is coded as Message 31's (scale 2, offset 66). Velocity and spectrum width: offset 129 (V = code / 2
-		// - 64.5 at 0.5 m/s, code - 129 at 1 m/s), as the ICD and the ORPG source say (rpgc_inbuf_c.c,
-		// hci_basedata_functions.c). DELIBERATELY NOT V1: its vendored decoder uses 127, 1 or 2 m/s too high (the user's
-		// call, 2026-12-01; docs/radar-engine-v2-plan.md).
+		// - 64.5 at 0.5 m/s, code - 129 at 1 m/s), as the ICD says. DELIBERATELY NOT V1: its vendored decoder uses 127,
+		// 1 or 2 m/s too high (the user's call, 2026-12-01; docs/radar-engine-v2-plan.md).
 		private static Moment? Message1Moment(ReadOnlySpan<byte> m, string moment)
 		{
 			var surveillanceFirst = BinaryPrimitives.ReadInt16BigEndian(m[18..]);
