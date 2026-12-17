@@ -566,10 +566,6 @@ namespace Anvil.ViewModels
 			RebuildChips();
 			OnPropertyChanged(nameof(ResultCountText));
 			OnPropertyChanged(nameof(HasActiveFilters));
-			OnPropertyChanged(nameof(NexradCount));
-			OnPropertyChanged(nameof(TdwrCount));
-			OnPropertyChanged(nameof(ResearchCount));
-			OnPropertyChanged(nameof(ShownSiteCount));
 			// The Clear() dropped the ListView's selection (its null echo was ignored - see SelectedSite);
 			// re-raise so a selection that survived the filter is highlighted again.
 			OnPropertyChanged(nameof(SelectedSite));
@@ -654,18 +650,6 @@ namespace Anvil.ViewModels
 		public string DetailScanClockLabel => DetailScanTime is { } t
 			? $"LATEST SCAN · {UnitFormat.Clock(t)}"
 			: string.IsNullOrEmpty(_scanStatus) ? "LATEST SCAN" : $"LATEST SCAN · {_scanStatus.ToUpperInvariant()}";
-
-		// -- The Anvil Atlas title band, on the Radar sites tab: the network split of what the Atlas lists --
-		// Counted over every site in the era being viewed (all three networks, always), never the filtered
-		// list - the band describes the Atlas, the count row under the filters describes the search.
-
-		private int CountShown(RadarSiteClass siteClass) =>
-			_radar.RadarSiteRows.Count(r => r.Site.Class == siteClass && _radar.IsInEra(r.Site));
-
-		public int NexradCount => CountShown(RadarSiteClass.Operational);
-		public int TdwrCount => CountShown(RadarSiteClass.Tdwr);
-		public int ResearchCount => CountShown(RadarSiteClass.Research);
-		public int ShownSiteCount => _radar.RadarSiteRows.Count(r => _radar.IsInEra(r.Site));
 
 		/// <summary>Great-circle distance from the user-location marker (if any) to the selected site.</summary>
 		public string DetailDistanceText

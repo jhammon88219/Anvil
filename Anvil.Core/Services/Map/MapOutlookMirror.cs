@@ -6,7 +6,7 @@ namespace Anvil.Services
 	/// <summary>
 	/// NATIVE-MAP (bolt-on): what the map PAGE has been told about the SPC outlook (outlook.js), kept in C# so the native
 	/// map draws the same (MapOverlayOutlook). <see cref="MapService"/> updates it in the same calls that send
-	/// the page showOutlook, clearOutlook, setOutlookOpacity, setOutlookHatching and showOutlookPrevious, so both outlook
+	/// the page showOutlook, clearOutlook, setOutlookOpacity and setOutlookHatching, so both outlook
 	/// sections (ForeCast and PastCast) feed both maps.
 	/// </summary>
 	public sealed class MapOutlookMirror : ObservableObject
@@ -15,7 +15,6 @@ namespace Anvil.Services
 		private double _opacity = 0.05;
 		private bool _hatchingVisible = true;
 		private double _hatchOpacity = 1;
-		private string? _previousUrl;
 
 		/// <summary>Runs a change on the UI thread; null runs it at once (tests).</summary>
 		public Action<Action>? Post { get; set; }
@@ -34,9 +33,6 @@ namespace Anvil.Services
 
 		/// <summary>The hatching's opacity (the legend's slider).</summary>
 		public double HatchOpacity { get => _hatchOpacity; private set => SetProperty(ref _hatchOpacity, value); }
-
-		/// <summary>The previous issuance's file, outlined faintly to show how the areas moved; null for none.</summary>
-		public string? PreviousUrl { get => _previousUrl; private set => SetProperty(ref _previousUrl, value); }
 
 		public void Show(string url) => Run(() =>
 		{
@@ -57,8 +53,6 @@ namespace Anvil.Services
 			HatchingVisible = visible;
 			HatchOpacity = opacity;
 		});
-
-		public void ShowPrevious(string? url) => Run(() => PreviousUrl = url);
 
 		private void Run(Action change)
 		{

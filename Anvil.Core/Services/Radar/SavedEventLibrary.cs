@@ -226,7 +226,8 @@ namespace Anvil.Services
 
 		// -- JSON -----------------------------------------------------------------------------------
 		// Shape (both files):
-		// { "events": [ { "id", "type" (tornado|hurricane|derecho, optional), "name", "notes", "source", "defaultLeg",
+		// ("pin" = "Town, ST", optional, built-ins only: the town to pin when the name isn't one)
+		// { "events": [ { "id", "type" (tornado|hurricane|derecho, optional), "name", "pin", "notes", "source", "defaultLeg",
 		//                 "legs": [ { "site": "KTLX"|null, "startUtc": "2013-05-31T22:30:00Z", "minutes": 120,
 		//                             "key": { "startUtc", "endUtc" (optional), "place" (optional) } (optional) } ] } ] }
 
@@ -289,7 +290,8 @@ namespace Anvil.Services
 				OptionalString(e, "notes"),
 				OptionalString(e, "source"),
 				builtIn,
-				ReadKind(OptionalString(e, "type")));
+				ReadKind(OptionalString(e, "type")),
+				OptionalString(e, "pin").Trim());
 		}
 
 		private static SavedEventKey? ReadKey(JsonElement leg)

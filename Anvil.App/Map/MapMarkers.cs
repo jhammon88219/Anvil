@@ -9,11 +9,14 @@
 //   there; the state-isolation coverage gate is set by MapOverlayStates from its mask's rings.
 // - WHAT THEY DO is what the page's markers posted: a click on the reticle or pin selects it (Selected Marker), and
 //   dragging the reticle refines the fix (OnMarkerMoved) and moves the page's reticle too.
+// - A NEW PIN FLIES THE MAP THERE (MarkersViewModel.PlaceFocusRequested): a place search, or a saved event's town.
 // - This is not an overlay (it draws no style layers), so it is not in MapOverlayStack.
 // - NOT YET: the collision fan-out of the opt-in TDWR / research keys (they draw where they are), the cursor reveal
 //   (SITE-REVEAL, experimental), the grey-to-colour ease as a status pass lands, and the drop shadows.
 
+using System;
 using Anvil.Controls.Composites;
+using Anvil.Models;
 using Anvil.Services;
 using Anvil.ViewModels;
 using Microsoft.UI.Dispatching;
@@ -27,6 +30,7 @@ namespace Anvil.Map
 		private readonly MapMarkersMirror _markers;
 		private readonly MarkersViewModel _viewModel;
 		private readonly IMapService _mapService;
+		private readonly NativeMapHost _host;
 
 		public MapMarkers(MapMarkersMirror markers, MarkersViewModel viewModel, IMapService mapService, NativeMapHost host,
 			DispatcherQueue dispatcher)
@@ -34,6 +38,7 @@ namespace Anvil.Map
 			_markers = markers;
 			_viewModel = viewModel;
 			_mapService = mapService;
+			_host = host;
 
 			// The mirror is told from whatever thread a caller is on; the keys are bound to XAML.
 			markers.Post = change =>
@@ -44,6 +49,20 @@ namespace Anvil.Map
 			host.Markers = markers;
 			host.MarkerClicked += (_, id) => _viewModel.OnMarkerClicked(id);
 			host.UserLocationDragged += OnUserLocationDragged;
+			viewModel.PlaceFocusRequested += OnPlaceFocusRequested;
+		}
+
+		private static readonly TimeSpan PlaceGlide = TimeSpan.FromMilliseconds(900);
+
+		// A town lookup can finish on a worker, and the camera belongs to the UI thread.
+		private void OnPlaceFocusRequested(object? sender, PlaceFocus focus)
+		{
+			if (!_host.DispatcherQueue.HasThreadAccess)
+			{
+				_host.DispatcherQueue.TryEnqueue(() => OnPlaceFocusRequested(sender, focus));
+				return;
+			}
+			_host.View?.GlideTo(WebMercator.ToWorld(new GeoPoint(focus.Longitude, focus.Latitude)), focus.Zoom, PlaceGlide);
 		}
 
 		// The reticle was dragged: the marker takes the new place (flagged manual), and the page's reticle moves with it.

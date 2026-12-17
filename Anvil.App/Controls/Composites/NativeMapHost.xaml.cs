@@ -189,12 +189,11 @@ namespace Anvil.Controls.Composites
 		/// <summary>A marker was clicked: "user" for the reticle, "place" for the search pin (MarkersViewModel's ids).</summary>
 		public event EventHandler<string>? MarkerClicked;
 
-		// x:Bind helpers for a marker that may be absent: where it is (NaN = nowhere), whether it shows, its words.
+		// x:Bind helpers for a marker's place and words. Not whether it SHOWS: x:Bind never calls a function whose argument
+		// became null, so a removed marker would stay up. Visibility binds to the mirror's HasPlace / HasUserLocation.
 		public double PlaceLongitude(MapMarkerPoint? point) => point?.Longitude ?? double.NaN;
 
 		public double PlaceLatitude(MapMarkerPoint? point) => point?.Latitude ?? double.NaN;
-
-		public Visibility HasPoint(MapMarkerPoint? point) => point is null ? Visibility.Collapsed : Visibility.Visible;
 
 		public Visibility HasLabel(MapMarkerPoint? point) => point is { HasLabel: true } ? Visibility.Visible : Visibility.Collapsed;
 

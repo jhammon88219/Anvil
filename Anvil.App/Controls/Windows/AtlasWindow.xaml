@@ -9,8 +9,8 @@
      (A third page, DOW mobile-radar frames, was REMOVED 2026-11-11.)
 
      THE FRAME (Settings' frame, 2026-11-19):
-     - THE BAND (raised): logo slot, "Anvil Atlas", then the counts (RADAR SITES, NEXRAD, TDWR, RESEARCH: label OVER
-       count; the counts FOLLOW THE PAGE), with the caption buttons' corner reserved (140) on the right.
+     - THE BAND (raised, 40 tall): logo slot and "Anvil Atlas", nothing else, with the caption buttons' corner reserved
+       (140) on the right.
      - The rail (Radar sites, Past events). No line between band and rail: they read as ONE grey L. The only line is
        the BODY's outline (PlateOutline IsInsetCorner, 10 px curve).
      - THE JOIN: the selected entry is cut from the page's ground (TabStrip JoinsBody + PlateOutline.SetJoin,
@@ -151,99 +151,30 @@
             <ColumnDefinition Width="*"/>   <!-- the page -->
         </Grid.ColumnDefinitions>
 
-        <!-- THE BAND's SURFACE - raised, NO line of its own: with the rail it is ONE grey L, and the body's inset-corner
-             outline below draws the only line (Settings' frame, 2026-11-19). -->
-        <Border x:Name="AtlasBand" Grid.Row="0" Grid.ColumnSpan="2" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}"/>
+        <!-- THE BAND - raised, full width, NO line of its own: with the rail it is ONE grey L, and the body's inset-corner
+             outline below draws the only line (Settings' frame). The logo slot and the name only, one slim line. Content
+             extends into the title bar (the native caption shows only its buttons), so the band IS the window's title.
+             Important: Its right 140 px are RESERVED: the caption buttons sit over that corner. -->
+        <Border x:Name="AtlasBand" Grid.ColumnSpan="2" Height="40"
+                Background="{ThemeResource OverlayBarSurfaceRaisedBrush}">
+            <Grid Padding="16,0,140,0" ColumnSpacing="10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/> <!-- logo slot -->
+                    <ColumnDefinition Width="*"/>    <!-- name -->
+                </Grid.ColumnDefinitions>
 
-        <!-- THE TITLE ROW - full width, over the tabs. Content extends into the title bar (the native
-             caption shows only its buttons), so the band IS the window's title.
-             Important: Its right 140 px are RESERVED: the caption buttons (- square x) sit over that corner, so the
-             counts end before it.
-             Important: The counts FOLLOW THE TAB (networks on Radar sites, types on Past events) and describe the
-             WHOLE Atlas, never the filtered list - the result count under the filters answers the search.
-             The TOTAL leads, then a rule, then its parts. Each is its LABEL over its number, both left-aligned
-             (the user's call, 2026-10-02). -->
-        <Grid Grid.Row="0" Grid.ColumnSpan="2" Padding="16,12,0,12" ColumnSpacing="14">
-            <!-- The counts sit LEFT, right after the name: 35 px from it = the counts' Margin 21 + this
-                 Grid's ColumnSpacing 14 (change both together). The * column is the empty middle. -->
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/> <!-- logo slot -->
-                <ColumnDefinition Width="Auto"/> <!-- name -->
-                <ColumnDefinition Width="Auto"/> <!-- counts -->
-                <ColumnDefinition Width="*"/>    <!-- empty -->
-                <ColumnDefinition Width="140"/>  <!-- caption corner (- square x) -->
-            </Grid.ColumnDefinitions>
+                <!-- LOGO SLOT - a placeholder until the app has a logo. -->
+                <Grid Width="24" Height="24" VerticalAlignment="Center">
+                    <Rectangle RadiusX="5" RadiusY="5" StrokeThickness="1" StrokeDashArray="3,3"
+                               Stroke="{ThemeResource TextFillColorTertiaryBrush}"/>
+                    <FontIcon Glyph="&#xE722;" FontSize="12"
+                              Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                </Grid>
 
-            <!-- LOGO SLOT - a placeholder until the app has a logo. -->
-            <Grid Width="40" Height="40" VerticalAlignment="Center">
-                <Rectangle RadiusX="8" RadiusY="8" StrokeThickness="1" StrokeDashArray="3,3"
-                           Stroke="{ThemeResource TextFillColorTertiaryBrush}"/>
-                <FontIcon Glyph="&#xE722;" FontSize="16"
-                          Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                <TextBlock Grid.Column="1" Text="Anvil Atlas" VerticalAlignment="Center"
+                           FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>
             </Grid>
-
-            <TextBlock Grid.Column="1" Text="Anvil Atlas" VerticalAlignment="Center"
-                       FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>
-
-            <!-- Radar sites: TOTAL first, rule, then per network. -->
-            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="20" VerticalAlignment="Center"
-                        Margin="21,0,0,0"
-                        Visibility="{x:Bind TabVisibility(ViewModel.AtlasTabIndex, 0), Mode=OneWay}">
-                <StackPanel>
-                    <TextBlock Text="RADAR SITES" Style="{StaticResource AtlasFieldLabelStyle}" HorizontalAlignment="Left"/>
-                    <TextBlock Text="{x:Bind Count(ViewModel.RadarAtlas.ShownSiteCount), Mode=OneWay}"
-                               FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
-                </StackPanel>
-                <Border Width="1" Background="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
-                <StackPanel>
-                    <TextBlock Text="NEXRAD" Style="{StaticResource AtlasFieldLabelStyle}" HorizontalAlignment="Left"/>
-                    <TextBlock Text="{x:Bind Count(ViewModel.RadarAtlas.NexradCount), Mode=OneWay}"
-                               FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
-                </StackPanel>
-                <StackPanel>
-                    <TextBlock Text="TDWR" Style="{StaticResource AtlasFieldLabelStyle}" HorizontalAlignment="Left"/>
-                    <TextBlock Text="{x:Bind Count(ViewModel.RadarAtlas.TdwrCount), Mode=OneWay}"
-                               FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
-                </StackPanel>
-                <StackPanel>
-                    <TextBlock Text="RESEARCH" Style="{StaticResource AtlasFieldLabelStyle}" HorizontalAlignment="Left"/>
-                    <TextBlock Text="{x:Bind Count(ViewModel.RadarAtlas.ResearchCount), Mode=OneWay}"
-                               FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
-                </StackPanel>
-            </StackPanel>
-
-            <!-- Past events: TOTAL first, rule, then per type + custom. A custom event counts in its type too. -->
-            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="20" VerticalAlignment="Center"
-                        Margin="21,0,0,0"
-                        Visibility="{x:Bind TabVisibility(ViewModel.AtlasTabIndex, 1), Mode=OneWay}">
-                <StackPanel>
-                    <TextBlock Text="PAST EVENTS" Style="{StaticResource AtlasFieldLabelStyle}" HorizontalAlignment="Left"/>
-                    <TextBlock Text="{x:Bind Count(ViewModel.SavedEvents.TotalCount), Mode=OneWay}"
-                               FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
-                </StackPanel>
-                <Border Width="1" Background="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
-                <StackPanel>
-                    <TextBlock Text="TORNADO" Style="{StaticResource AtlasFieldLabelStyle}" HorizontalAlignment="Left"/>
-                    <TextBlock Text="{x:Bind Count(ViewModel.SavedEvents.TornadoCount), Mode=OneWay}"
-                               FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
-                </StackPanel>
-                <StackPanel>
-                    <TextBlock Text="HURRICANE" Style="{StaticResource AtlasFieldLabelStyle}" HorizontalAlignment="Left"/>
-                    <TextBlock Text="{x:Bind Count(ViewModel.SavedEvents.HurricaneCount), Mode=OneWay}"
-                               FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
-                </StackPanel>
-                <StackPanel>
-                    <TextBlock Text="DERECHO" Style="{StaticResource AtlasFieldLabelStyle}" HorizontalAlignment="Left"/>
-                    <TextBlock Text="{x:Bind Count(ViewModel.SavedEvents.DerechoCount), Mode=OneWay}"
-                               FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
-                </StackPanel>
-                <StackPanel>
-                    <TextBlock Text="CUSTOM" Style="{StaticResource AtlasFieldLabelStyle}" HorizontalAlignment="Left"/>
-                    <TextBlock Text="{x:Bind Count(ViewModel.SavedEvents.CustomCount), Mode=OneWay}"
-                               FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
-                </StackPanel>
-            </StackPanel>
-        </Grid>
+        </Border>
 
         <!-- THE RAIL'S FACE - raised, NO line of its own. Its own element, UNDER the body outline, because the outline's
              JOIN paints over the rail (the selected entry) and the entries must paint over the join (SettingsWindow's

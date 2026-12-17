@@ -296,53 +296,6 @@ namespace Anvil.ViewModels
 			OnPropertyChanged(nameof(CyclePositionText));
 		}
 
-		// -- PREVIOUS-ISSUANCE OUTLINE: the issuance just BEFORE the drawn one (in the Cycle list) as a faint dashed
-		//    outline, so stepping shows how the areas moved. Fetched like a held cycle (IEM, cached forever). --
-
-		private bool _showPreviousCycle = true;
-		private int _previousToken;
-
-		/// <summary>Draws the previous issuance's outline under the drawn one. Persisted; default on.</summary>
-		public bool ShowPreviousCycle
-		{
-			get => _showPreviousCycle;
-			set
-			{
-				if (SetProperty(ref _showPreviousCycle, value) && _isMapReady) { _ = UpdatePreviousCycleAsync(); }
-			}
-		}
-
-		// Pushes (or clears) the outline for the CURRENT selection. Token-guarded: a newer step wins.
-		private async Task UpdatePreviousCycleAsync()
-		{
-			var token = ++_previousToken;
-			var live = _selectedOption?.Product;
-			var i = CycleIndex;
-			if (!_showPreviousCycle || live is null || !_isOutlookVisible || !_isShown || i <= 0
-				|| _cycleOptions[i - 1].Cycle is not { } cycle)
-			{
-				await _mapService.ShowOutlookPreviousAsync(null);
-				return;
-			}
-
-			var valid = ValidDayFor(live, live.Day);
-			PastOutlookResult? result = null;
-			try
-			{
-				result = await _spcOutlookService.EnsurePastOutlookAsync(valid, live.Day, cycle);
-			}
-			catch (Exception ex)
-			{
-				_logger.LogWarning(ex, "Previous outlook issuance {Cycle} fetch failed", cycle);
-			}
-			if (token != _previousToken) { return; }
-
-			string? url = result is { Found: true, Error: null } && result.AvailableTypes.Contains(live.Type)
-				? $"https://{SpcOutlookService.CacheHostName}/{SpcOutlookService.PastCacheName(valid, live.Day, cycle, live.Type)}"
-				: null;
-			await _mapService.ShowOutlookPreviousAsync(url);
-		}
-
 		// The HELD issuance's own product (its IEM cache file), once fetched; null while Latest, loading or failed.
 		private SpcOutlookProduct? _heldProduct;
 		// The held issuance's status for the card footer ("Loading...", "Not in the 13Z issuance"); "" once drawn.
@@ -678,7 +631,6 @@ namespace Anvil.ViewModels
 				return;
 			}
 
-			_ = UpdatePreviousCycleAsync(); // follows EVERY apply: a step, a day / product change, hide, refresh
 			var product = _selectedOption?.Product;
 			if (product is not null && _isOutlookVisible && _isShown && _selectedCycleOption.Cycle is { } cycle)
 			{
@@ -903,7 +855,6 @@ namespace Anvil.ViewModels
 				await ShowWithHatchingAsync(startupProduct);
 			}
 			await _mapService.SetOutlookOpacityAsync(_outlookOpacity);
-			_ = UpdatePreviousCycleAsync(); // detached: a cold cache fetches from IEM, and map-ready never awaits the network
 			UpdateOutlookTimes();
 		}
 	}

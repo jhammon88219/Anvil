@@ -15,9 +15,6 @@
 //   get one fill and one outline layer per colour it uses; a new file can bring new layers.
 // - THE HATCH INK follows the app's theme; MainWindow recomposes the whole style when the theme changes.
 // - ORDER: at the bottom of the overlays, over the tropical zones (outlook.js sits just under the place labels).
-// - PREVIOUS ISSUANCE (ForeCast's Cycle stepper, showOutlookPrevious): the cycle before the drawn one as a faint dashed
-//   outline in each area's own stroke (hatched areas in the ink), from its own source, so it stays while a held step
-//   clears the main outlook.
 
 using System;
 using System.Collections.Generic;
@@ -37,7 +34,7 @@ using NativeMapView = NativeMaps.WinUI.MapView;
 
 namespace Anvil.Map.MapOverlays
 {
-	/// <summary>The SPC outlook and its previous issuance. See the file header.</summary>
+	/// <summary>The SPC outlook. See the file header.</summary>
 	public sealed class MapOverlayOutlook : MapOverlay
 	{
 		private const string OutlookSource = "anvil-outlook";
@@ -80,8 +77,6 @@ namespace Anvil.Map.MapOverlays
 				if (_host.View is null) return;
 				if (e.PropertyName == nameof(MapOutlookMirror.Url))
 					_ = ReadOutlookAsync();
-				else if (e.PropertyName == nameof(MapOutlookMirror.PreviousUrl))
-					_ = ReadPreviousAsync();
 				else
 					RaiseChanged();
 			};
@@ -90,40 +85,12 @@ namespace Anvil.Map.MapOverlays
 		public override async Task StartAsync(NativeMapView view)
 		{
 			view.AddSource(OutlookSource, _source);
-			view.AddSource(PreviousSource, _previous);
 			await ReadOutlookAsync();
-			await ReadPreviousAsync();
 		}
 
 		public override void Stop(NativeMapView view)
 		{
 			view.RemoveSource(OutlookSource);
-			view.RemoveSource(PreviousSource);
-		}
-
-		// THE PREVIOUS ISSUANCE: a faint dashed outline of each area, in its own stroke (the hatched ones in the ink).
-
-		private const string PreviousSource = "anvil-outlook-prev";
-		private readonly GeoJsonSource _previous = new();
-		private IReadOnlyList<string> _previousStrokes = [];
-		private int _previousVersion;
-
-		private async Task ReadPreviousAsync()
-		{
-			var version = ++_previousVersion;
-			var prepared = await ReadFileAsync(_outlook?.PreviousUrl);
-			if (version != _previousVersion) return;
-			if (prepared is null)
-			{
-				_previous.Clear();
-				_previousStrokes = [];
-			}
-			else
-			{
-				_previous.SetData(prepared.GeoJson);
-				_previousStrokes = prepared.Strokes;
-			}
-			if (_host.View is not null) RaiseChanged();
 		}
 
 		// An outlook file from the page's URL, prepared; null when there is none or it cannot be read.
@@ -144,30 +111,6 @@ namespace Anvil.Map.MapOverlays
 				_logger.LogWarning(ex, "NativeMaps could not read an outlook file");
 				return null;
 			}
-		}
-
-		// outlook.js addPreviousLayers: one dashed outline per stroke colour, 1.25 px at 0.75, and the hatched areas in the ink.
-		private List<StyleLayer> PreviousLayers(ColorRgba ink)
-		{
-			var layers = new List<StyleLayer>();
-			if (_outlook?.PreviousUrl is null) return layers;
-			const string layer = GeoJsonSource.DefaultLayerName;
-			foreach (var stroke in _previousStrokes)
-			{
-				layers.Add(new LineStyleLayer($"anvil-outlook-prev-{stroke}", PreviousSource, layer, OutlookColor(stroke, SpcOutlookMap.FallbackStroke), 1.25)
-				{
-					Filter = Filter("prev " + stroke, () => FeatureFilter.All(FeatureFilter.Is("_k", "area"), FeatureFilter.Is("stroke", stroke))),
-					Opacity = 0.75,
-					Dashes = MapOverlayPaint.Dashes2x2,
-				});
-			}
-			layers.Add(new LineStyleLayer("anvil-outlook-prev-sig", PreviousSource, layer, ink, 1.25)
-			{
-				Filter = Filter("prev sig", () => FeatureFilter.IsAnyOf("_k", "sig1", "sig2", "sig3")),
-				Opacity = 0.75,
-				Dashes = MapOverlayPaint.Dashes2x2,
-			});
-			return layers;
 		}
 
 		// The page loads https://spcoutlooks/<file>; the same file sits in SpcOutlookService's cache folder.
@@ -207,8 +150,7 @@ namespace Anvil.Map.MapOverlays
 		{
 			var layers = new List<StyleLayer>();
 			var ink = ColorRgba.FromHex(MapOverlayPaint.IsLightTheme(_host) ? "#1E1E1ED9" : "#EBEBEBE6");
-			// The previous issuance is independent of the drawn one (a held step clears the main outlook while it fetches).
-			if (_outlook is not { Url: not null } outlook) return PreviousLayers(ink);
+			if (_outlook is not { Url: not null } outlook) return layers;
 			const string layer = GeoJsonSource.DefaultLayerName;
 			var hatching = outlook.HatchingVisible;
 
@@ -241,7 +183,6 @@ namespace Anvil.Map.MapOverlays
 				Filter = hatching ? Filter("sig", () => FeatureFilter.IsAnyOf("_k", "sig1", "sig2", "sig3")) : None,
 				Opacity = outlook.HatchOpacity,
 			});
-			layers.AddRange(PreviousLayers(ink));
 			return layers;
 		}
 

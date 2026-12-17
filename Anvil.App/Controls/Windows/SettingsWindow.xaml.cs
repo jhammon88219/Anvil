@@ -367,16 +367,6 @@ namespace Anvil.Controls.Windows
 			DependencyProperty.Register(nameof(AboutText), typeof(string), typeof(SettingsWindow),
 				new PropertyMetadata(Anvil.Services.SettingsText.NothingSelected));
 
-		// -- THE BAND's about-Anvil facts --------------------------------------------------------------
-		/// <summary>The installed package's version ("1.0.0.0"), or "-" when there's no package identity.</summary>
-		public string AppVersion => AboutSettingsConsoles.AboutAnvil.Version;
-
-		/// <summary>"Debug" or "Release" - which build is running.</summary>
-		public string BuildKind => AboutSettingsConsoles.AboutAnvil.BuildKind;
-
-		private void OnSourceLinkClick(object sender, RoutedEventArgs e) =>
-			AboutSettingsConsoles.AboutAnvil.OpenLink((UIElement)sender, "Anvil's source code", AboutSettingsConsoles.AboutAnvil.SourceUrl);
-
 		/// <summary>The strip's tabs, in <see cref="SettingsTab"/> order. Built once per window instance.</summary>
 		public ObservableCollection<TabEntry> Tabs { get; }
 

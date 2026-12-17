@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -184,6 +185,10 @@ namespace Anvil.ViewModels
 		/// <summary>The pin for the last place found by the search box, if any.</summary>
 		public MapMarker? PlaceMarker => _markers.FirstOrDefault(m => m.Kind == MarkerKind.SearchResult);
 
+		/// <summary>A pin landed: the map should fly to it. Important: an EVENT, not IMapService.FlyToAsync, which only ran a
+		/// script in the retired map page and does nothing now.</summary>
+		public event EventHandler<PlaceFocus>? PlaceFocusRequested;
+
 		/// <summary>Drops (or moves) the search-result pin on <paramref name="place"/> and flies there - at
 		/// <paramref name="zoom"/> when given (a saved event frames the storm, not the town), else the place's own.</summary>
 		public async Task ShowPlaceAsync(PlaceResult place, double? zoom = null)
@@ -195,7 +200,7 @@ namespace Anvil.ViewModels
 			if (_isMapReady)
 			{
 				await _mapService.ShowPlaceMarkerAsync(place.Longitude, place.Latitude, place.Display);
-				await _mapService.FlyToAsync(place.Longitude, place.Latitude, zoom ?? place.FlyToZoom);
+				PlaceFocusRequested?.Invoke(this, new PlaceFocus(place.Longitude, place.Latitude, zoom ?? place.FlyToZoom));
 			}
 		}
 

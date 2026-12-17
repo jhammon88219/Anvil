@@ -63,6 +63,7 @@ namespace Anvil.Models
 	/// <para>Important: Built-ins can't be renamed or removed. The library refuses, not just the UI.</para>
 	/// <para><see cref="Kind"/> only sorts and filters the list; it never changes how the event loads.</para>
 	/// </remarks>
+	/// <param name="Pin">"Buras, LA" - the town to pin when the NAME isn't one (hurricanes, derechos); empty = the name.</param>
 	public sealed record SavedEvent(
 		string Id,
 		string Name,
@@ -71,8 +72,12 @@ namespace Anvil.Models
 		string Notes,
 		string Source,
 		bool IsBuiltIn,
-		SavedEventKind Kind = SavedEventKind.Other)
+		SavedEventKind Kind = SavedEventKind.Other,
+		string Pin = "")
 	{
+		/// <summary>The place a whole-event pick pins on the map: <see cref="Pin"/>, else the event's own name.</summary>
+		public string PinPlace => Pin.Length > 0 ? Pin : Name;
+
 		/// <summary>The leg picking the event lands on.</summary>
 		public SavedEventLeg DefaultLeg => Legs[Math.Clamp(DefaultLegIndex, 0, Legs.Count - 1)];
 

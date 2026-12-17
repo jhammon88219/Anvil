@@ -55,8 +55,6 @@ namespace Anvil.Controls.Windows
 
 		public Visibility TabVisibility(int selected, int tab) => selected == tab ? Visibility.Visible : Visibility.Collapsed;
 
-		public string Count(int n) => n.ToString(System.Globalization.CultureInfo.InvariantCulture);
-
 		/// <summary>"SCAN MODE, CLEAR-AIR" - the scan tile's label keeps the regime the old card spelled out.</summary>
 		public static string ScanModeLabel(string regime) =>
 			string.IsNullOrEmpty(regime) || regime == "Scan pattern" ? "SCAN MODE" : $"SCAN MODE · {regime.ToUpperInvariant()}";

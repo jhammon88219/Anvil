@@ -170,7 +170,7 @@
 
                 <!-- THE SELECTORS, COMPACT (the user's call, 2026-10-28): NO row labels - Day self-labels, the rest
                      carry tooltips. Row 0 = Day (narrowed) | Product; row 1 = < Cycle > ... Discussion.; row 2 = where
-                     the step is + the Previous outline box. -->
+                     the step is. -->
                 <!-- Important: ONE GRID, TWO COLUMNS SHARED BY BOTH ROWS (the user's call, 2026-10-28): the Day box and the
                      < Cycle > group are the SAME width (column 0) and align vertically; Product and Discussion. share
                      column 1. Resize = the one column width (160; was 212 before the panes narrowed, 2026-12-08,
@@ -183,7 +183,7 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/> <!-- Day | Product -->
                         <RowDefinition Height="Auto"/> <!-- < Cycle > | Discussion. -->
-                        <RowDefinition Height="Auto"/> <!-- Cycle position + Previous outline -->
+                        <RowDefinition Height="Auto"/> <!-- Cycle position -->
                     </Grid.RowDefinitions>
 
                     <!-- Day: self-labeling ("Day 1, Sat Jun 14"); changing it cascades the product list. NARROWED to
@@ -243,21 +243,11 @@
                             Click="OnDiscussionClick"
                             ToolTipService.ToolTip="Read SPC's forecast discussion for this outlook in its own window"/>
 
-                    <!-- Where the step is ("2 of 3 today, 06Z, 13Z, 1630Z") + the PREVIOUS-issuance outline box
-                         (persisted, default on): the cycle before the drawn one, dashed on the map. -->
-                    <Grid Grid.Row="2" Grid.ColumnSpan="2" ColumnSpacing="8"
-                          Visibility="{x:Bind ViewModel.Outlook.CanPickCycle, Converter={StaticResource BoolToVis}, Mode=OneWay}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="{x:Bind ViewModel.Outlook.CyclePositionText, Mode=OneWay}"
-                                   VerticalAlignment="Center" FontSize="{StaticResource CaptionFontSize}" TextTrimming="CharacterEllipsis"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                        <CheckBox x:Name="ShowPreviousIssuanceCheckBox" Grid.Column="1" Content="Previous outline" MinWidth="0"
-                                  IsChecked="{x:Bind ViewModel.Outlook.ShowPreviousCycle, Mode=TwoWay}"
-                                  ToolTipService.ToolTip="Outline the issuance before this one (dashed) to see how the areas moved"/>
-                    </Grid>
+                    <!-- Where the step is ("2 of 3 today, 06Z, 13Z, 1630Z"). -->
+                    <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{x:Bind ViewModel.Outlook.CyclePositionText, Mode=OneWay}"
+                               Visibility="{x:Bind ViewModel.Outlook.CanPickCycle, Converter={StaticResource BoolToVis}, Mode=OneWay}"
+                               FontSize="{StaticResource CaptionFontSize}" TextTrimming="CharacterEllipsis"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                 </Grid>
 
                 <!-- THE LEGEND: last in the body. Hides on HasLegend (None, or the layer off); the section's

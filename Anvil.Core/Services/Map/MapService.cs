@@ -113,7 +113,6 @@ namespace Anvil.Services
 		public Task ClearOutlookAsync() { Outlook.Clear(); return Done; }
 		public Task SetOutlookOpacityAsync(double opacity) { Outlook.SetOpacity(opacity); return Done; }
 		public Task SetOutlookHatchingAsync(bool visible, double opacity) { Outlook.SetHatching(visible, opacity); return Done; }
-		public Task ShowOutlookPreviousAsync(string? url) { Outlook.ShowPrevious(url); return Done; }
 
 		// -- Model field -> ModelField --
 

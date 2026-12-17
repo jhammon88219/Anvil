@@ -179,12 +179,6 @@ namespace Anvil.ViewModels
 			}
 			SetAtlasSelection(atlas);
 
-			TornadoCount = all.Count(e => e.Kind == SavedEventKind.Tornado);
-			HurricaneCount = all.Count(e => e.Kind == SavedEventKind.Hurricane);
-			DerechoCount = all.Count(e => e.Kind == SavedEventKind.Derecho);
-			CustomCount = all.Count(e => !e.IsBuiltIn);
-			TotalCount = all.Count;
-
 			OnPropertyChanged(nameof(HasRows));
 			OnPropertyChanged(nameof(EmptyText));
 		}
@@ -205,16 +199,6 @@ namespace Anvil.ViewModels
 			4 => !e.IsBuiltIn,
 			_ => true,
 		};
-
-		// -- The Atlas title band's counts (the WHOLE library, never the filtered list) --------------
-		// A custom event counts in its kind's number too; "custom" is a tag, not a fourth kind.
-
-		private int _tornadoCount, _hurricaneCount, _derechoCount, _customCount, _totalCount;
-		public int TornadoCount { get => _tornadoCount; private set => SetProperty(ref _tornadoCount, value); }
-		public int HurricaneCount { get => _hurricaneCount; private set => SetProperty(ref _hurricaneCount, value); }
-		public int DerechoCount { get => _derechoCount; private set => SetProperty(ref _derechoCount, value); }
-		public int CustomCount { get => _customCount; private set => SetProperty(ref _customCount, value); }
-		public int TotalCount { get => _totalCount; private set => SetProperty(ref _totalCount, value); }
 
 		private static bool Matches(SavedEvent e, string query)
 		{
@@ -247,11 +231,10 @@ namespace Anvil.ViewModels
 			if (row.CanGoNext) Apply(row, row.CurrentLegIndex + 1, pinTown: false);
 		}
 
-		/// <remarks>Important: <b>THE TOWN PIN</b> (whole-event picks only): the event's name goes through
+		/// <remarks>Important: <b>THE TOWN PIN</b> (whole-event picks only): the event's place (its "pin", else its name) goes through
 		/// <see cref="PlaceSearchViewModel.ShowNamedPlaceAsync"/> - the search box's own pin, name in the box, so
-		/// the box's X removes it. The map flies to the site first; a pin that lands re-flies to the TOWN. A name
-		/// that isn't a town (hurricanes, derechos, most of the user's own) pins nothing. A leg switch flies
-		/// to its site and leaves the pin where it is.</remarks>
+		/// the box's X removes it. A pin that lands flies the map to the TOWN. A place that isn't a town (most of
+		/// the user's own events) pins nothing. A leg switch leaves the pin where it is.</remarks>
 		private async void Apply(SavedEventRow row, int legIndex, bool pinTown)
 		{
 			if (!_radar.IsPastEventMode)
@@ -306,7 +289,7 @@ namespace Anvil.ViewModels
 				}
 				if (pinTown)
 				{
-					await _places.ShowNamedPlaceAsync(row.Event.Name, TownZoom);
+					await _places.ShowNamedPlaceAsync(row.Event.PinPlace, TownZoom);
 				}
 				await load;
 			}

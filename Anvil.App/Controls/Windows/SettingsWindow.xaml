@@ -4,8 +4,8 @@
      dark surface, stretched to fill the window. Laid out like the Anvil Atlas on purpose (the user's call,
      2026-11-11): a raised title BAND, then the raised rail and the body.
 
-     - THE BAND (raised): logo slot, "Anvil Settings", then about-Anvil facts (VERSION, BUILD, LICENSE, SOURCE: label
-       OVER value), with the caption buttons' corner reserved (140) on the right.
+     - THE BAND (raised, 40 tall): logo slot and "Anvil Settings", nothing else (the version, build, license and source
+       are on the About page), with the caption buttons' corner reserved (140) on the right.
      - The rail: Primitives/TabStrip, 220 wide, raised (its edge line is the body outline's, not its own). General is
        first (page 6, the Startup slot), then Appearance, Radar, Rings & Ruler, Live Data, Storage, About. (Dev left for
        its own window, Dev menu, Dev Tools, 2026-12-14.)
@@ -68,54 +68,27 @@
         </Grid.ColumnDefinitions>
 
         <!-- THE BAND - raised, full width, NO line of its own (the body's inset-corner outline below draws the only line).
-             The SAME grammar as the Atlas's band: logo slot, name, then each fact as its LABEL over its VALUE,
-             left-aligned. Important: Its right 140 px are RESERVED for the caption buttons (- square x) over that corner. -->
-        <Border x:Name="SettingsBand" Grid.ColumnSpan="2"
+             The logo slot and the name only, one slim line (the Atlas's band, the same height); Anvil's version, build,
+             license and source are on the About page. Important: Its right 140 px are RESERVED for the caption buttons
+             over that corner. -->
+        <Border x:Name="SettingsBand" Grid.ColumnSpan="2" Height="40"
                 Background="{ThemeResource OverlayBarSurfaceRaisedBrush}">
-            <Grid Padding="16,12,0,12" ColumnSpacing="14">
+            <Grid Padding="16,0,140,0" ColumnSpacing="10">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/> <!-- logo slot -->
-                    <ColumnDefinition Width="Auto"/> <!-- name -->
-                    <ColumnDefinition Width="Auto"/> <!-- facts -->
-                    <ColumnDefinition Width="*"/>    <!-- empty -->
-                    <ColumnDefinition Width="140"/>  <!-- caption corner (- square x) -->
+                    <ColumnDefinition Width="*"/>    <!-- name -->
                 </Grid.ColumnDefinitions>
 
-                <!-- LOGO SLOT - a placeholder until the app has a logo (the Atlas's, the same size). -->
-                <Grid Width="40" Height="40" VerticalAlignment="Center">
-                    <Rectangle RadiusX="8" RadiusY="8" StrokeThickness="1" StrokeDashArray="3,3"
+                <!-- LOGO SLOT - a placeholder until the app has a logo. -->
+                <Grid Width="24" Height="24" VerticalAlignment="Center">
+                    <Rectangle RadiusX="5" RadiusY="5" StrokeThickness="1" StrokeDashArray="3,3"
                                Stroke="{ThemeResource TextFillColorTertiaryBrush}"/>
-                    <FontIcon Glyph="&#xE713;" FontSize="16"
+                    <FontIcon Glyph="&#xE713;" FontSize="12"
                               Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
                 </Grid>
 
                 <TextBlock Grid.Column="1" Text="Anvil Settings" VerticalAlignment="Center"
                            FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>
-
-                <!-- ABOUT ANVIL: version first, rule, then the rest. -->
-                <StackPanel x:Name="SettingsBandAbout" Grid.Column="2" Orientation="Horizontal" Spacing="20"
-                            VerticalAlignment="Center" Margin="21,0,0,0">
-                    <StackPanel>
-                        <TextBlock Text="VERSION" Style="{StaticResource AtlasFieldLabelStyle}" HorizontalAlignment="Left"/>
-                        <TextBlock Text="{x:Bind AppVersion}" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
-                    </StackPanel>
-                    <Border Width="1" Background="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
-                    <StackPanel>
-                        <TextBlock Text="BUILD" Style="{StaticResource AtlasFieldLabelStyle}" HorizontalAlignment="Left"/>
-                        <TextBlock Text="{x:Bind BuildKind}" FontSize="{StaticResource SubtitleFontSize}" HorizontalAlignment="Left"/>
-                    </StackPanel>
-                    <StackPanel>
-                        <TextBlock Text="LICENSE" Style="{StaticResource AtlasFieldLabelStyle}" HorizontalAlignment="Left"/>
-                        <TextBlock Text="AGPL-3.0" FontSize="{StaticResource SubtitleFontSize}" HorizontalAlignment="Left"/>
-                    </StackPanel>
-                    <StackPanel>
-                        <TextBlock Text="SOURCE" Style="{StaticResource AtlasFieldLabelStyle}" HorizontalAlignment="Left"/>
-                        <!-- Asks before leaving Anvil, like every -> link (AboutAnvil.OpenLink). -->
-                        <HyperlinkButton x:Name="SettingsBandSourceLink" Content="GitHub" Padding="0" Margin="0,2,0,0"
-                                         Click="OnSourceLinkClick"
-                                         ToolTipService.ToolTip="Anvil's source code on GitHub"/>
-                    </StackPanel>
-                </StackPanel>
             </Grid>
         </Border>
 

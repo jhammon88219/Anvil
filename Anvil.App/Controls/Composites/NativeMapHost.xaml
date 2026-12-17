@@ -204,7 +204,7 @@
                               nativemaps:MapItemsPanel.Longitude="{x:Bind PlaceLongitude(Markers.Place), Mode=OneWay}"
                               nativemaps:MapItemsPanel.Latitude="{x:Bind PlaceLatitude(Markers.Place), Mode=OneWay}"
                               nativemaps:MapItemsPanel.Anchor="0.5,1"
-                              Visibility="{x:Bind HasPoint(Markers.Place), Mode=OneWay}"
+                              Visibility="{x:Bind Markers.HasPlace, Mode=OneWay}"
                               ToolTipService.ToolTip="{x:Bind PointLabel(Markers.Place), Mode=OneWay}"
                               Background="Transparent"
                               PointerPressed="OnPlacePinPointerPressed" PointerReleased="OnPlacePinPointerReleased">
@@ -230,7 +230,7 @@
                         <Grid x:Name="UserReticle" Width="36" Height="36"
                               nativemaps:MapItemsPanel.Longitude="{x:Bind PlaceLongitude(Markers.UserLocation), Mode=OneWay}"
                               nativemaps:MapItemsPanel.Latitude="{x:Bind PlaceLatitude(Markers.UserLocation), Mode=OneWay}"
-                              Visibility="{x:Bind HasPoint(Markers.UserLocation), Mode=OneWay}"
+                              Visibility="{x:Bind Markers.HasUserLocation, Mode=OneWay}"
                               ToolTipService.ToolTip="{x:Bind PointLabel(Markers.UserLocation), Mode=OneWay}"
                               Background="Transparent"
                               PointerPressed="OnReticlePointerPressed" PointerMoved="OnReticlePointerMoved"

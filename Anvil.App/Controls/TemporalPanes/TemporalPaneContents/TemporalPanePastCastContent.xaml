@@ -67,7 +67,7 @@
      its own section HEADER.
      - Historical outlook (ViewModel.PastOutlook): a card over TWO compact rows, ForeCast's grid exactly: column 0 (212)
        = Day over the Cycle stepper, aligned, no labels; column 1 = Product over "Discussion."; then ForeCast's stepper
-       line + the dashed previous issuance, exactly. Then the LEGEND (shared Primitives/OutlookLegend, a minimal fold,
+       line, exactly. Then the LEGEND (shared Primitives/OutlookLegend, a minimal fold,
        last in the section, gone when collapsed or nothing is drawn); opacity in the header. Day is a ComboBox, the
        same control as ForeCast's.
        Selecting a product fetches the archived issuance for the entered replay date and overlays it on
@@ -395,7 +395,7 @@
                 <!-- THE PICKERS, COMPACT - ForeCast's grid EXACTLY (the user's call, 2026-10-28: "match exactly"): no
                      row labels; column 0 (160; was 212 before the panes narrowed, 2026-12-08) = Day menu < Cycle >, same
                      width, aligned; column 1 = Product menu Discussion.
-                     (flush right); then the step line + Previous outline box. < > step the day's issuances (never
+                     (flush right); then the step line. < > step the day's issuances (never
                      Auto - from Auto they step from the cycle Auto drew). -->
                 <Grid Grid.Row="1" RowSpacing="8" ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
@@ -405,7 +405,7 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/> <!-- Day | Product -->
                         <RowDefinition Height="Auto"/> <!-- < Cycle > | Discussion. -->
-                        <RowDefinition Height="Auto"/> <!-- Cycle position + Previous outline -->
+                        <RowDefinition Height="Auto"/> <!-- Cycle position -->
                     </Grid.RowDefinitions>
 
                     <!-- Important: A ComboBox, the same control as ForeCast's Day row (the user's call, 2026-09-28: one
@@ -465,21 +465,11 @@
                             Click="OnDiscussionClick"
                             ToolTipService.ToolTip="Read SPC's forecast discussion for this outlook in its own window"/>
 
-                    <!-- Where the step is ("2 of 5, 06Z, 13Z, 1630Z, 20Z, 01Z") + the PREVIOUS-issuance outline box
-                         (persisted, default on): the issuance before the drawn one, dashed on the map. -->
-                    <Grid Grid.Row="2" Grid.ColumnSpan="2" ColumnSpacing="8"
-                          Visibility="{x:Bind ViewModel.PastOutlook.HasCycleSteps, Converter={StaticResource BoolToVis}, Mode=OneWay}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="{x:Bind ViewModel.PastOutlook.CyclePositionText, Mode=OneWay}"
-                                   VerticalAlignment="Center" FontSize="{StaticResource CaptionFontSize}" TextTrimming="CharacterEllipsis"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                        <CheckBox x:Name="PastShowPreviousIssuanceCheckBox" Grid.Column="1" Content="Previous outline" MinWidth="0"
-                                  IsChecked="{x:Bind ViewModel.PastOutlook.ShowPreviousCycle, Mode=TwoWay}"
-                                  ToolTipService.ToolTip="Outline the issuance before this one (dashed) to see how the areas moved"/>
-                    </Grid>
+                    <!-- Where the step is ("2 of 5, 06Z, 13Z, 1630Z, 20Z, 01Z"). -->
+                    <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{x:Bind ViewModel.PastOutlook.CyclePositionText, Mode=OneWay}"
+                               Visibility="{x:Bind ViewModel.PastOutlook.HasCycleSteps, Converter={StaticResource BoolToVis}, Mode=OneWay}"
+                               FontSize="{StaticResource CaptionFontSize}" TextTrimming="CharacterEllipsis"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                 </Grid>
 
                 <!-- THE LEGEND (shared Primitives/OutlookLegend), last in the body like ForeCast's. Hides on

@@ -166,14 +166,12 @@ namespace Anvil.ViewModels
 			RaiseCycleStep();
 		}
 
-		// -- Cycle STEPPER + PREVIOUS-ISSUANCE OUTLINE - ForeCast's exactly (the user's call, 2026-10-28: "match exactly").
+		// -- Cycle STEPPER - ForeCast's exactly (the user's call, 2026-10-28: "match exactly").
 		//    Steps the day's ISSUANCES (never Auto): from Auto it steps from the cycle Auto DREW. A step selects that
-		//    cycle's own row, so it is exactly a pick. The outline = the issuance before the drawn one, dashed. --
+		//    cycle's own row, so it is exactly a pick. --
 
 		// What is on the map now (null = nothing drawn): set on a successful show, cleared with the layer.
 		private (DateOnly Date, int Day, SpcOutlookType Type, int Cycle)? _drawn;
-		private bool _showPreviousCycle = true;
-		private int _previousToken;
 
 		private List<PastCycleOption> Issuances => _cycleOptions.Where(o => o.Cycle is not null).ToList();
 
@@ -193,7 +191,7 @@ namespace Anvil.ViewModels
 			? $"{StepIndex + 1} of {Issuances.Count} · " + string.Join(" · ", Issuances.Select(o => o.Label))
 			: string.Empty;
 
-		/// <summary>Whether the step line + Previous outline row shows.</summary>
+		/// <summary>Whether the step line shows.</summary>
 		public bool HasCycleSteps => CyclePositionText.Length > 0;
 
 		public void StepCycleBack() { if (CanStepCycleBack) { SelectedCycleOption = Issuances[StepIndex - 1]; } }
@@ -206,38 +204,6 @@ namespace Anvil.ViewModels
 			OnPropertyChanged(nameof(CanStepCycleForward));
 			OnPropertyChanged(nameof(CyclePositionText));
 			OnPropertyChanged(nameof(HasCycleSteps));
-		}
-
-		/// <summary>Draws the previous issuance's outline under the drawn one. Persisted; default on.</summary>
-		public bool ShowPreviousCycle
-		{
-			get => _showPreviousCycle;
-			set
-			{
-				if (SetProperty(ref _showPreviousCycle, value) && _isMapReady && _radar.IsPastEventMode) { _ = UpdatePreviousCycleAsync(); }
-			}
-		}
-
-		// Pushes (or clears) the outline for what is DRAWN. Token-guarded: a newer apply or step wins.
-		private async Task UpdatePreviousCycleAsync()
-		{
-			var token = ++_previousToken;
-			var i = _drawn is { } d ? Issuances.FindIndex(o => o.Cycle == d.Cycle) : -1;
-			if (!_showPreviousCycle || _drawn is not { } drawn || i <= 0 || Issuances[i - 1].Cycle is not { } cycle)
-			{
-				await _mapService.ShowOutlookPreviousAsync(null);
-				return;
-			}
-
-			PastOutlookResult? result = null;
-			try { result = await _outlookService.EnsurePastOutlookAsync(drawn.Date, drawn.Day, cycle); }
-			catch (Exception) { /* no outline is the honest answer; the main layer reports its own failures */ }
-			if (token != _previousToken) return;
-
-			string? url = result is { Found: true, Error: null } && result.AvailableTypes.Contains(drawn.Type)
-				? $"https://{SpcOutlookService.CacheHostName}/{SpcOutlookService.PastCacheName(drawn.Date, drawn.Day, cycle, drawn.Type)}"
-				: null;
-			await _mapService.ShowOutlookPreviousAsync(url);
 		}
 
 		// -- Show / hide (the section header's box) --
@@ -465,12 +431,8 @@ namespace Anvil.ViewModels
 		{
 			await _mapService.ClearOutlookAsync();
 			SetLegend(null);
-			// ...and the previous-issuance outline with it (it describes the drawn one). Important: The outline isn't touched
-			// by the page's clear (ForeCast's held steps rely on that), so it is cleared here explicitly.
 			_drawn = null;
-			++_previousToken;
 			RaiseCycleStep();
-			await _mapService.ShowOutlookPreviousAsync(null);
 		}
 
 		// Every card update goes through here, so no path can leave one of the three lines describing a
@@ -604,7 +566,6 @@ namespace Anvil.ViewModels
 			SetLegend(product);
 			_drawn = (date, day, type.Value, cycleUsed);
 			RaiseCycleStep();
-			_ = UpdatePreviousCycleAsync();
 			PastStatus.Loaded($"Day {day} · {SpcIssuanceCycles.Label(cycleUsed)}");
 
 			SetCard(_selectedProductOption.Label, ContextFor(day, date, cycleUsed), FormatTimes(result.Times));

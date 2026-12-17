@@ -51,10 +51,26 @@ namespace Anvil.Services
 		public IReadOnlyList<RadarSiteKey> Keys { get; private set; } = Array.Empty<RadarSiteKey>();
 
 		/// <summary>The user-location reticle, or null when it is off the map.</summary>
-		public MapMarkerPoint? UserLocation { get => _userLocation; private set => SetProperty(ref _userLocation, value); }
+		public MapMarkerPoint? UserLocation
+		{
+			get => _userLocation;
+			private set { if (SetProperty(ref _userLocation, value)) OnPropertyChanged(nameof(HasUserLocation)); }
+		}
+
+		/// <summary>Whether the reticle shows. Bind visibility to THIS, never to a function of <see cref="UserLocation"/>:
+		/// x:Bind's generated code skips a function binding when its reference argument becomes null, so the marker would
+		/// never be told to hide.</summary>
+		public bool HasUserLocation => _userLocation is not null;
 
 		/// <summary>The search pin, or null when there is none.</summary>
-		public MapMarkerPoint? Place { get => _place; private set => SetProperty(ref _place, value); }
+		public MapMarkerPoint? Place
+		{
+			get => _place;
+			private set { if (SetProperty(ref _place, value)) OnPropertyChanged(nameof(HasPlace)); }
+		}
+
+		/// <summary>Whether the search pin shows. Bound for the same reason as <see cref="HasUserLocation"/>.</summary>
+		public bool HasPlace => _place is not null;
 
 		// -- What MapService tells it (the page's commands, same arguments) --
 

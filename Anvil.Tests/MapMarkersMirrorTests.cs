@@ -99,10 +99,20 @@ namespace Anvil.Tests
 			Assert.Equal("Norman", m.UserLocation!.Label);
 			Assert.True(m.Place!.HasLabel);
 
+			Assert.True(m.HasUserLocation);
+			Assert.True(m.HasPlace);
+
+			// The map binds visibility to these two, so they must announce the removal themselves.
+			var raised = new System.Collections.Generic.List<string?>();
+			m.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
 			m.ClearUserLocation();
 			m.ClearPlace();
 			Assert.Null(m.UserLocation);
 			Assert.Null(m.Place);
+			Assert.False(m.HasUserLocation);
+			Assert.False(m.HasPlace);
+			Assert.Contains(nameof(m.HasUserLocation), raised);
+			Assert.Contains(nameof(m.HasPlace), raised);
 		}
 	}
 }
