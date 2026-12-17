@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DetailsPlaceToggle - the Map | Pane toggle: where a clicked warning's or storm report's text shows. ONE button with one
+     shape, its lit half naming the place the text is in now; a click anywhere on it asks for the other place (the user's pick,
+     2026-12-17 mock-up, board I, look 1 "Joined"). Used by the map card's header (MapPopupCard) and the pane's Selected Details
+     section (TemporalPaneSelectedDetails).
+
+     Important: it NEVER FLIPS ITSELF. The place is the view model's (MapViewModel.AlertDetailsPlace), so this shows IsOnMap and
+     raises FlipRequested; the host changes the place and the lit half follows. That is why it is a Button inside and not a
+     ToggleButton, which flips on the press and would have to be put back.
+
+     Not a SegmentedPicker: there a click picks the segment under the pointer, here the whole shape is one target.
+
+     The host sets the Height. Switched off (IsEnabled False: nothing is selected) neither half is lit and both words dim. -->
+<UserControl x:Class="Anvil.Controls.Primitives.DetailsPlaceToggle"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             IsTabStop="False">
+
+    <UserControl.Resources>
+        <!-- The shape under both halves. Its own template, because the Selected Details section restyles the plain Button's
+             disabled look for its strip, and that would reach in here. -->
+        <Style x:Key="DetailsPlaceToggleButtonStyle" TargetType="Button">
+            <Setter Property="UseSystemFocusVisuals" Value="True"/>
+            <Setter Property="CornerRadius" Value="3"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal"/>
+                                    <VisualState x:Name="PointerOver">
+                                        <VisualState.Setters>
+                                            <Setter Target="Track.Background" Value="{ThemeResource ControlFillColorSecondaryBrush}"/>
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <VisualState.Setters>
+                                            <Setter Target="Track.Background" Value="{ThemeResource ControlFillColorTertiaryBrush}"/>
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Disabled">
+                                        <VisualState.Setters>
+                                            <Setter Target="Track.Background" Value="{ThemeResource ControlFillColorDisabledBrush}"/>
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                            <Border x:Name="Track" Background="{ThemeResource ControlFillColorDefaultBrush}"
+                                    CornerRadius="{TemplateBinding CornerRadius}"/>
+                            <ContentPresenter Content="{TemplateBinding Content}"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <!-- Which half is lit. One group for all three, because each sets the same two words' colours. -->
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="DetailsPlaceToggleStates">
+                <VisualState x:Name="DetailsPlaceToggleInPane">
+                    <VisualState.Setters>
+                        <Setter Target="DetailsPlaceTogglePaneLit.Visibility" Value="Visible"/>
+                        <Setter Target="DetailsPlaceTogglePaneWord.Foreground" Value="{ThemeResource TextOnAccentFillColorPrimaryBrush}"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="DetailsPlaceToggleOnMap">
+                    <VisualState.Setters>
+                        <Setter Target="DetailsPlaceToggleMapLit.Visibility" Value="Visible"/>
+                        <Setter Target="DetailsPlaceToggleMapWord.Foreground" Value="{ThemeResource TextOnAccentFillColorPrimaryBrush}"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="DetailsPlaceToggleOff">
+                    <VisualState.Setters>
+                        <Setter Target="DetailsPlaceToggleMapWord.Foreground" Value="{ThemeResource TextFillColorDisabledBrush}"/>
+                        <Setter Target="DetailsPlaceTogglePaneWord.Foreground" Value="{ThemeResource TextFillColorDisabledBrush}"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <Button x:Name="DetailsPlaceToggleButton" Style="{StaticResource DetailsPlaceToggleButtonStyle}" Click="OnClick"
+                HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                AutomationProperties.Name="{x:Bind Hint(IsOnMap), Mode=OneWay}"
+                ToolTipService.ToolTip="{x:Bind Hint(IsOnMap), Mode=OneWay}">
+            <!-- Two equal halves; wider than 88 only when Windows' text size makes the words need it. -->
+            <Grid MinWidth="88">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Border x:Name="DetailsPlaceToggleMapLit" Visibility="Collapsed" CornerRadius="3,0,0,3"
+                        Background="{ThemeResource AccentFillColorDefaultBrush}"/>
+                <Border x:Name="DetailsPlaceTogglePaneLit" Grid.Column="1" Visibility="Collapsed" CornerRadius="0,3,3,0"
+                        Background="{ThemeResource AccentFillColorDefaultBrush}"/>
+                <TextBlock x:Name="DetailsPlaceToggleMapWord" Text="Map" Margin="8,0"
+                           Style="{StaticResource CaptionTextStyle}" Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <TextBlock x:Name="DetailsPlaceTogglePaneWord" Grid.Column="1" Text="Pane" Margin="8,0"
+                           Style="{StaticResource CaptionTextStyle}" Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Grid>
+        </Button>
+    </Grid>
+</UserControl>

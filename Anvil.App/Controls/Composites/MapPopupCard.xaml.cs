@@ -36,7 +36,7 @@ namespace Anvil.Controls.Composites
 		/// <summary>The close button was pressed.</summary>
 		public event EventHandler? CloseRequested;
 
-		/// <summary>The Map | Pane switch was pressed: the DetailsPlace token the text should move to.</summary>
+		/// <summary>The Map | Pane toggle was clicked: the DetailsPlace token the text should move to.</summary>
 		public event EventHandler<string>? PlaceRequested;
 
 		/// <summary>The user dragged the card away from its feature: no tip.</summary>
@@ -271,14 +271,8 @@ namespace Anvil.Controls.Composites
 			action?.Invoke();
 		}
 
-		// The card is only ever on the map, so "Map" is always lit; pressing it again changes nothing.
-		private void OnPlaceMapClick(object sender, RoutedEventArgs e) => MapPopupCardPlaceMapButton.IsChecked = true;
-
-		private void OnPlacePaneClick(object sender, RoutedEventArgs e)
-		{
-			MapPopupCardPlacePaneButton.IsChecked = false;
-			PlaceRequested?.Invoke(this, DetailsPlace.Pane);
-		}
+		// The card is only ever on the map, so the other place is always the pane.
+		private void OnPlaceFlipRequested(object? sender, EventArgs e) => PlaceRequested?.Invoke(this, DetailsPlace.Pane);
 
 		// The chip's colour is DATA (the feature's own colour on the map), so it comes from the popup, not a theme.
 		public Brush ChipBrush(string? hex) => new SolidColorBrush(ColorUtil.FromHex(hex));

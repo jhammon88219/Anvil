@@ -12,7 +12,7 @@ namespace Anvil.Controls.TemporalPanes
 {
 	/// <summary>
 	/// The Selected Details section of the NowCast and PastCast panes (see the XAML header): the clicked warning's or storm
-	/// report's text, the Map | Pane switch, and the grip that sizes and collapses it. The map side is MapOverlayStack's.
+	/// report's text, the Map | Pane toggle, and the grip that sizes and collapses it. The map side is MapOverlayStack's.
 	/// </summary>
 	public sealed partial class TemporalPaneSelectedDetails : UserControl
 	{
@@ -125,17 +125,15 @@ namespace Anvil.Controls.TemporalPanes
 
 		private void OnStripClick(object sender, RoutedEventArgs e) => Open();
 
-		private void OnPlaceMapClick(object sender, RoutedEventArgs e) => SetPlace(DetailsPlace.Map);
+		private void OnPlaceFlipRequested(object? sender, EventArgs e)
+		{
+			if (ViewModel is { IsDetailsOnMap: true }) Open();
+			else SetPlace(DetailsPlace.Map);
+		}
 
-		private void OnPlacePaneClick(object sender, RoutedEventArgs e) => Open();
-
-		// A ToggleButton flips itself when pressed; the view model's value is the truth, so put it back after setting it.
 		private void SetPlace(string place)
 		{
-			if (ViewModel is not { } vm) return;
-			vm.AlertDetailsPlace = place;
-			TemporalPaneSelectedDetailsPlaceMapButton.IsChecked = vm.IsDetailsOnMap;
-			TemporalPaneSelectedDetailsPlacePaneButton.IsChecked = vm.IsDetailsInPane;
+			if (ViewModel is { } vm) vm.AlertDetailsPlace = place;
 		}
 
 		// The action ("Load radar here" on a storm report) just runs: the section stays where it is.

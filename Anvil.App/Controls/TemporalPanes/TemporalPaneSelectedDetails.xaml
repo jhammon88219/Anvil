@@ -5,7 +5,7 @@
      not an expander, not in the drag order, no map z-order.
 
      Top to bottom:
-     - THE HEADER, one of two looks, with the Map | Pane switch at its right end in both:
+     - THE HEADER, one of two looks, with the Map | Pane toggle (DetailsPlaceToggle) at its right end in both:
        OPEN = the hazard's band with a warning's three lines: "TOR - Stutsman, ND" in the hazard's bright colour, then its issued
        and until times in white (board F, look 2). A storm report has no hazard band: one line on a plain grey one.
        COLLAPSED = the "Selected Details" strip, the twin of the "Warning Cards" strip. A click opens the section.
@@ -15,9 +15,10 @@
        opens until dragged), any height down to four lines, the header alone (a report keeps its facts). Further up it dims, and
        letting go there collapses it to the strip.
 
-     Important: the switch is the SAME setting as the map card's own (MapViewModel.AlertDetailsPlace); MapOverlayStack moves the
-     text when it changes. While the text is set to the MAP the section shows its strip; pressing Pane, the strip or the grip
-     brings the text back here.
+     Important: the toggle is the SAME setting as the map card's own (MapViewModel.AlertDetailsPlace); MapOverlayStack moves the
+     text when it changes. While the text is set to the MAP the section shows its strip; the toggle, the strip or the grip
+     brings the text back here. On a section collapsed by hand "Pane" is still the lit half, so the toggle sends the text to the
+     map and the strip is what opens it.
      A new click on the map opens a collapsed section (MapViewModel.PaneDetailsArrived), or the click would seem dead.
      Important: the body's height is a MAXIMUM: a short report takes less. It is also capped by the pane (FitTo), so a few layer
      rows always stay in view under it.
@@ -27,6 +28,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:tp="using:Anvil.Controls.TemporalPanes"
              xmlns:comp="using:Anvil.Controls.Composites"
+             xmlns:prim="using:Anvil.Controls.Primitives"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -34,33 +36,17 @@
 
     <UserControl.Resources>
       <ResourceDictionary>
-        <!-- Nothing selected: the strip keeps its ground (a disabled button's own is see-through), and the lit half of the switch
-             goes as faint as the other one. High contrast keeps the system's disabled looks. -->
+        <!-- Nothing selected: the strip keeps its ground (a disabled button's own is see-through). High contrast keeps the
+             system's disabled look. -->
         <ResourceDictionary.ThemeDictionaries>
             <ResourceDictionary x:Key="Default">
                 <StaticResource x:Key="ButtonBackgroundDisabled" ResourceKey="SectionHeaderBackground"/>
-                <StaticResource x:Key="ToggleButtonBackgroundCheckedDisabled" ResourceKey="ControlFillColorDisabledBrush"/>
-                <StaticResource x:Key="ToggleButtonForegroundCheckedDisabled" ResourceKey="TextFillColorDisabledBrush"/>
-                <StaticResource x:Key="ToggleButtonBorderBrushCheckedDisabled" ResourceKey="ControlFillColorTransparentBrush"/>
             </ResourceDictionary>
             <ResourceDictionary x:Key="Light">
                 <StaticResource x:Key="ButtonBackgroundDisabled" ResourceKey="SectionHeaderBackground"/>
-                <StaticResource x:Key="ToggleButtonBackgroundCheckedDisabled" ResourceKey="ControlFillColorDisabledBrush"/>
-                <StaticResource x:Key="ToggleButtonForegroundCheckedDisabled" ResourceKey="TextFillColorDisabledBrush"/>
-                <StaticResource x:Key="ToggleButtonBorderBrushCheckedDisabled" ResourceKey="ControlFillColorTransparentBrush"/>
             </ResourceDictionary>
             <ResourceDictionary x:Key="HighContrast"/>
         </ResourceDictionary.ThemeDictionaries>
-
-        <!-- The Map | Pane switch's two halves: small, flat, the checked one lit (as on the map card). -->
-        <Style x:Key="SelectedDetailsPlaceButtonStyle" TargetType="ToggleButton">
-            <Setter Property="MinWidth" Value="0"/>
-            <Setter Property="MinHeight" Value="0"/>
-            <Setter Property="Height" Value="22"/>
-            <Setter Property="Padding" Value="8,0"/>
-            <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}"/>
-            <Setter Property="CornerRadius" Value="3"/>
-        </Style>
       </ResourceDictionary>
     </UserControl.Resources>
 
@@ -92,7 +78,7 @@
                     <VisualState.Setters>
                         <Setter Target="TemporalPaneSelectedDetailsHeader.Height" Value="{StaticResource SectionHeaderHeight}"/>
                         <Setter Target="TemporalPaneSelectedDetailsTitle.Visibility" Value="Collapsed"/>
-                        <Setter Target="TemporalPaneSelectedDetailsPlace.Margin" Value="0,3,4,0"/>
+                        <Setter Target="DetailsPlaceToggle.Margin" Value="0,3,4,0"/>
                         <Setter Target="TemporalPaneSelectedDetailsBody.Visibility" Value="Collapsed"/>
                         <Setter Target="TemporalPaneSelectedDetailsStrip.Visibility" Value="Visible"/>
                     </VisualState.Setters>
@@ -105,8 +91,7 @@
                         <Setter Target="TemporalPaneSelectedDetailsStrip.IsEnabled" Value="False"/>
                         <Setter Target="TemporalPaneSelectedDetailsStripChevron.Foreground" Value="{ThemeResource TextFillColorDisabledBrush}"/>
                         <Setter Target="TemporalPaneSelectedDetailsStripTitle.Foreground" Value="{ThemeResource TextFillColorDisabledBrush}"/>
-                        <Setter Target="TemporalPaneSelectedDetailsPlaceMapButton.IsEnabled" Value="False"/>
-                        <Setter Target="TemporalPaneSelectedDetailsPlacePaneButton.IsEnabled" Value="False"/>
+                        <Setter Target="DetailsPlaceToggle.IsEnabled" Value="False"/>
                         <Setter Target="TemporalPaneSelectedDetailsGrip.IsHitTestVisible" Value="False"/>
                         <Setter Target="TemporalPaneSelectedDetailsGrip.Opacity" Value="0.5"/>
                     </VisualState.Setters>
@@ -168,15 +153,8 @@
             </Button>
 
             <!-- WHERE THE TEXT SHOWS: centred in the first row, so it stays beside the title when the band is taller. -->
-            <StackPanel x:Name="TemporalPaneSelectedDetailsPlace" Grid.Column="1" Orientation="Horizontal" Spacing="2"
-                        Margin="0,4,4,0" VerticalAlignment="Top">
-                <ToggleButton x:Name="TemporalPaneSelectedDetailsPlaceMapButton" Style="{StaticResource SelectedDetailsPlaceButtonStyle}"
-                              Content="Map" IsChecked="{x:Bind ViewModel.IsDetailsOnMap, Mode=OneWay}" Click="OnPlaceMapClick"
-                              ToolTipService.ToolTip="Show the clicked text on a card on the map"/>
-                <ToggleButton x:Name="TemporalPaneSelectedDetailsPlacePaneButton" Style="{StaticResource SelectedDetailsPlaceButtonStyle}"
-                              Content="Pane" IsChecked="{x:Bind ViewModel.IsDetailsInPane, Mode=OneWay}" Click="OnPlacePaneClick"
-                              ToolTipService.ToolTip="Show the clicked text here"/>
-            </StackPanel>
+            <prim:DetailsPlaceToggle x:Name="DetailsPlaceToggle" Grid.Column="1" Height="22" Margin="0,4,4,0" VerticalAlignment="Top"
+                                     IsOnMap="{x:Bind ViewModel.IsDetailsOnMap, Mode=OneWay}" FlipRequested="OnPlaceFlipRequested"/>
         </Grid>
 
         <!-- THE BODY: its MaxHeight is the dragged size (code-behind: it depends on the facts and the room in the pane). -->
