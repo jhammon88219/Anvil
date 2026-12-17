@@ -22,9 +22,9 @@
 //   camera glides to frame the warnings' box, and their outlines FLASH - a dashed ink line on a casing, the ruler's
 //   theme pair, held 2 s then faded over 0.6 s (warnings.js flash() and map.js focusWarning, ported 2026-12-14). The
 //   flash has its OWN source, filled from the request's geometry, so it shows even while that type is unticked.
-// - CLICK: a click on a warning with text (NowCast's, from CAP) opens its text, on the map or in the pane's Selected
-//   Details section (MapOverlayStack routes it by MapViewModel.AlertDetailsPlace). Watches and PastCast's warnings have no
-//   text in their files yet.
+// - CLICK: a click on a warning opens its text, on the map or in the pane's Selected Details section (MapOverlayStack
+//   routes it by MapViewModel.AlertDetailsPlace). NowCast's text is in its file (CAP); PastCast's is the archived bulletin
+//   of the polygon version clicked, fetched at the click (PastAlertService.FetchBulletinAsync). Watches have no text yet.
 // - NOT YET: drawing under the basemap's boundaries as MapLibre does.
 
 using System;
@@ -395,17 +395,33 @@ namespace Anvil.Map.MapOverlays
 			}
 		}
 
-		// A click on warning polygons: the topmost warning's text, the others under the click listed beneath it. Only the
-		// warnings that carry text answer (NowCast's, from CAP); watches and PastCast's warnings have none yet, so they
-		// let the click fall through as before. Drawn order is the layer index, so the highest is the one on top.
+		// A click on warning polygons: the topmost warning's text, the others under the click listed beneath it. NowCast's carry
+		// their text (from CAP); PastCast's name the bulletin that has it, fetched now. Watches have none yet, so they let the
+		// click fall through. Drawn order is the layer index, so the highest is the one on top.
 		public override MapOverlayClick? Click(IReadOnlyList<FeatureHit> hits)
 		{
 			var warningSources = _alerts.Where(o => o.IsWarnings).Select(o => o.SourceName).ToHashSet();
 			var warnings = hits
 				.Where(h => h.Layer is FillStyleLayer && warningSources.Contains(h.Source))
 				.OrderByDescending(h => h.LayerIndex)
-				.Select(h => h.Properties);
-			return AlertPopup.For(warnings) is { } popup ? new MapOverlayClick(popup) : null;
+				.Select(h => h.Properties)
+				.ToList();
+			if (AlertPopup.For(warnings) is { } popup) return new MapOverlayClick(popup);
+
+			var past = warnings.Select(PastWarningClick.From).OfType<PastWarningClick>().ToList();
+			if (AlertPopup.ForPast(past, null, AlertPopup.GettingText) is not { } waiting) return null;
+			var complete = WithBulletinAsync(past, waiting);
+			// Fetched before: the text is already here, so it shows at once.
+			return complete.IsCompletedSuccessfully
+				? new MapOverlayClick(complete.Result)
+				: new MapOverlayClick(waiting) { Complete = complete };
+		}
+
+		// The service answers null for a bulletin it could not get; that, and one with nothing to read, says so on the card.
+		private async Task<MapPopup> WithBulletinAsync(IReadOnlyList<PastWarningClick> past, MapPopup waiting)
+		{
+			var raw = await _pastAlertService.FetchBulletinAsync(past[0].ProductId);
+			return AlertPopup.ForPast(past, WarningBulletin.Parse(raw, past[0].VtecKey), AlertPopup.NoText) ?? waiting;
 		}
 
 		// Every alert overlay's layers, bottom to top (watches under warnings), then the fly-to flash on top. Their place

@@ -6,6 +6,16 @@ using System.Text.RegularExpressions;
 
 namespace Anvil.Models
 {
+	/// <summary>A PastCast warning polygon under a click: its file's properties, with the two that find its text.</summary>
+	public sealed record PastWarningClick(IReadOnlyDictionary<string, object> Properties, string VtecKey, string ProductId)
+	{
+		/// <summary>Null for a polygon that is not a PastCast warning (NowCast's has no product_id, a watch neither).</summary>
+		public static PastWarningClick? From(IReadOnlyDictionary<string, object> properties) =>
+			properties.TryGetValue("product_id", out var id) && properties.TryGetValue("vtec_key", out var key)
+				? new PastWarningClick(properties, key as string ?? "", id as string ?? "")
+				: null;
+	}
+
 	/// <summary>
 	/// The map popup (<see cref="MapPopup"/>) for a click on warning polygons: the topmost warning's text, the others at
 	/// that spot as chip rows. Built from the properties WarningService writes on each polygon of its cache file
@@ -82,6 +92,35 @@ namespace Anvil.Models
 				CanDock = true,
 				BodyMaxHeight = 300,
 			};
+		}
+
+		/// <summary>The body while the bulletin is on its way, and when it did not come.</summary>
+		public const string GettingText = "Getting the NWS text...";
+
+		public const string NoText = "The NWS text could not be loaded. Click the warning again to retry.";
+
+		/// <summary>
+		/// PastCast's card for the warnings under a click, topmost first. Their file (PastAlertService) has no text, only the id of
+		/// the bulletin that has it, so the card is made twice: at the click with <see cref="GettingText"/>, and again with the
+		/// <paramref name="bulletin"/> of the topmost one, or <see cref="NoText"/>. Null when nothing there is a past warning.
+		/// </summary>
+		public static MapPopup? ForPast(IReadOnlyList<PastWarningClick> warnings, WarningBulletin? bulletin, string textWithout)
+		{
+			return For(warnings.Select((w, i) =>
+			{
+				var p = new Dictionary<string, object>(w.Properties)
+				{
+					// One warning has many polygon versions: the key groups them, as the CAP id does for the live ones.
+					["cap_id"] = w.VtecKey,
+					["description"] = i == 0 && bulletin is not null ? bulletin.Text : textWithout,
+				};
+				if (i == 0 && bulletin is not null)
+				{
+					p["sender"] = bulletin.Sender;
+					if (bulletin.Until is { } until) p["expiration"] = until.ToString("o", CultureInfo.InvariantCulture);
+				}
+				return p;
+			}));
 		}
 
 		/// <summary>

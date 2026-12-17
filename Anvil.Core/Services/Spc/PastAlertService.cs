@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Anvil.Models;
@@ -109,6 +110,36 @@ namespace Anvil.Services
 				var json = await Http.GetStringAsync(
 					$"{DayEndpoint}?begints={Iso(startUtc.ToUniversalTime())}&endts={Iso(endUtc.ToUniversalTime())}", cancellationToken).ConfigureAwait(false);
 				return ParseWarningDay(json);
+			}
+			catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+			{
+				throw;
+			}
+			catch (Exception)
+			{
+				return null;
+			}
+		}
+
+		// -- ONE WARNING'S TEXT (a click on a PastCast polygon): IEM's copy of the bulletin that drew that polygon version --
+		private const string BulletinEndpoint = "https://mesonet.agron.iastate.edu/api/1/nwstext/";
+
+		// "202405062308-KOUN-WWUS54-SVSOUN". It becomes part of a URL and a file name, so nothing else gets through.
+		private static readonly Regex ProductId = new(@"^\d{12}-[A-Z0-9]{4}-[A-Z0-9]{6}-[A-Z0-9]{4,6}(-[A-Z0-9]{3})?$", RegexOptions.CultureInvariant);
+
+		public async Task<string?> FetchBulletinAsync(string productId, CancellationToken cancellationToken = default)
+		{
+			if (!ProductId.IsMatch(productId)) { return null; }
+			var path = Path.Combine(CacheDirectory, $"bulletin-{productId}.txt");
+			try
+			{
+				// Read without awaiting (a 2 KB file): a text already here then shows with the click, with no "getting it" in between.
+				// A sent bulletin never changes, so the copy never goes stale.
+				if (File.Exists(path)) { return File.ReadAllText(path); }
+				var text = await Http.GetStringAsync(BulletinEndpoint + productId, cancellationToken).ConfigureAwait(false);
+				if (string.IsNullOrWhiteSpace(text)) { return null; }
+				await AtomicWriteAsync(path, text, cancellationToken).ConfigureAwait(false);
+				return text;
 			}
 			catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 			{
@@ -239,24 +270,41 @@ namespace Anvil.Services
 				if (t1 <= t0 || t1 <= start || t0 >= end) { continue; }
 
 				alerts.Add(new PastAlert(key, phenom, tier, t0, t1));
+				var properties = new JsonObject
+				{
+					["phenom"] = phenom,
+					["key"] = key,
+					["threat"] = threat,
+					["threat_tier"] = tier,
+					["t0"] = t0.ToUnixTimeMilliseconds(),
+					["t1"] = t1.ToUnixTimeMilliseconds(),
+				};
+				// What a click needs (AlertPopup.ForPast): the names WarningService's file uses, and the bulletin to fetch.
+				if (!watches && int.TryParse(Get(f, "ETN"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var etn))
+				{
+					properties["prod_type"] = ProductName(phenom);
+					properties["vtec_key"] = Vtec.KeyOf(Get(f, "WFO"), phenom, "W", etn);
+					properties["sent"] = t0.ToString("o", CultureInfo.InvariantCulture);
+					properties["product_id"] = Get(f, "PROD_ID");
+				}
 				features.Add(new JsonObject
 				{
 					["type"] = "Feature",
 					["geometry"] = Geometry(row.Polygons),
-					["properties"] = new JsonObject
-					{
-						["phenom"] = phenom,
-						["key"] = key,
-						["threat"] = threat,
-						["threat_tier"] = tier,
-						["t0"] = t0.ToUnixTimeMilliseconds(),
-						["t1"] = t1.ToUnixTimeMilliseconds(),
-					},
+					["properties"] = properties,
 				});
 			}
 			var json = new JsonObject { ["type"] = "FeatureCollection", ["features"] = features }.ToJsonString();
 			return (json, alerts);
 		}
+
+		private static string ProductName(string phenom) => phenom switch
+		{
+			"TO" => "Tornado Warning",
+			"SV" => "Severe Thunderstorm Warning",
+			"FF" => "Flash Flood Warning",
+			_ => "Special Marine Warning",
+		};
 
 		private static JsonNode Geometry(List<List<List<double[]>>> polygons)
 		{

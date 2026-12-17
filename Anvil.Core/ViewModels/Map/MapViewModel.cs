@@ -1103,6 +1103,16 @@ namespace Anvil.ViewModels
 			if (IsDetailsInPane) { PaneDetailsArrived?.Invoke(this, EventArgs.Empty); }
 		}
 
+		/// <summary>The rest of a click's text came in: it takes the place of the card shown meanwhile, quietly (a section collapsed
+		/// since stays so). Nothing when another feature was clicked in between.</summary>
+		public void CompleteDetails(MapPopup shown, MapPopup complete)
+		{
+			if (_clickedDetails is not { } details || !ReferenceEquals(details.Popup, shown)) { return; }
+			_clickedDetails = details with { Popup = complete };
+			OnPropertyChanged(nameof(ClickedDetails));
+			OnPropertyChanged(nameof(PaneDetails));
+		}
+
 		/// <summary>Whether NowCast's ForeCast ghost rows show: its box is on AND ForeCast runs.</summary>
 		public bool AreForeCastGhostsShown => ShowForeCastGhostRows && IsForeCast;
 

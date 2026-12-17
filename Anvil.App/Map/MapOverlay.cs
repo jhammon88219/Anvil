@@ -37,7 +37,11 @@ namespace Anvil.Map
 
 	/// <summary>What an overlay does with a click it answers. A null popup = the click was taken: close any open card.
 	/// A null At = the card points at the clicked spot.</summary>
-	public sealed record MapOverlayClick(MapPopup? Popup, GeoPoint? At = null);
+	public sealed record MapOverlayClick(MapPopup? Popup, GeoPoint? At = null)
+	{
+		/// <summary>The finished popup, when part of its text must be fetched first: Popup shows until it is here.</summary>
+		public Task<MapPopup>? Complete { get; init; }
+	}
 
 	/// <summary>One family of marks on the native map. See the file header.</summary>
 	public abstract class MapOverlay

@@ -136,6 +136,15 @@ namespace Anvil.Map
 				_host.ShowPopup(new GeoPoint(details.Longitude, details.Latitude), details.Popup, details.Pane);
 		}
 
+		// The fetched text came in: it replaces what was shown meanwhile, on the card only while that card is still open (one
+		// the user closed stays closed).
+		private void CompleteDetails(MapPopup shown, MapPopup complete)
+		{
+			_viewModel.CompleteDetails(shown, complete);
+			if (ReferenceEquals(_host.OpenPopup, shown))
+				_host.ShowPopup(_host.OpenPopupAt, complete, _host.OpenPopupPane);
+		}
+
 		private async void OnMapClicked(object? sender, MapPointerEventArgs e)
 		{
 			if (sender is not NativeMapView view || ClicksPaused) return;
@@ -155,6 +164,7 @@ namespace Anvil.Map
 					var at = answer.At ?? e.Location;
 					_viewModel.ShowDetails(new ClickedDetails(dockable, at.Longitude, at.Latitude, e.Pane));
 					ShowDetailsWhereChosen();
+					if (answer.Complete is { } complete) CompleteDetails(dockable, await complete);
 				}
 				else if (answer?.Popup is { } popup)
 					_host.ShowPopup(answer.At ?? e.Location, popup, e.Pane);

@@ -25,6 +25,10 @@ namespace Anvil.Services
 		/// (<see cref="WarningTarget.Key"/>), Sent = first issued, Ends = the event's end. Null = the feed failed (never throws
 		/// for that). Not cached: it is re-asked every few minutes and the day grows.</summary>
 		Task<IReadOnlyList<WarningTarget>?> FetchWarningDayAsync(DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken cancellationToken = default);
+
+		/// <summary>The whole NWS bulletin with this IEM product id (a warning polygon's <c>product_id</c>), as it was sent. Kept on
+		/// disk, so a second ask answers at once. Null = the archive has none, or it did not answer (never throws for that).</summary>
+		Task<string?> FetchBulletinAsync(string productId, CancellationToken cancellationToken = default);
 	}
 
 	/// <summary>The window's warning versions and watch counties (for the counts), and the two page files.</summary>
