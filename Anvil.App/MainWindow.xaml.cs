@@ -246,6 +246,7 @@ namespace Anvil
 			// size cap; see RadarDiagnostics). This is the primary tool for chasing intermittent radar issues.
 			// RadarLevel2\Diagnostics - BESIDE the volume cache (RadarLevel2\Volumes = CacheDirectory), not inside it.
 			Services.RadarDiagnostics.Init(Services.Level2RadarService.DiagnosticsDirectory);
+			Services.FirstPaintTrace.Start(); // which build this run is, and where a first picture's wait goes (log only)
 
 #if DEBUG
 			// DEV-ONLY automated site sweep. Constructed only in Debug; the Dev Tools window, which is the only thing

@@ -1462,7 +1462,9 @@ namespace Anvil.Services
 			using (var req = new HttpRequestMessage(HttpMethod.Get, BucketBase + key))
 			{
 				req.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(0, probeBytes - 1);
+				using var timed = FirstPaintTrace.Request("size probe"); // log only
 				using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+				timed?.Answered();
 				if (resp.StatusCode == System.Net.HttpStatusCode.OK)
 				{
 					return await ReadBodyAsync(resp.Content, ct).ConfigureAwait(false); // range ignored -> this IS the whole object
@@ -1473,6 +1475,7 @@ namespace Anvil.Services
 				}
 				total = resp.Content.Headers.ContentRange?.Length ?? 0;
 				head = await ReadBodyAsync(resp.Content, ct).ConfigureAwait(false);
+				timed?.Received(head.LongLength);
 			}
 			if (total <= 0 || head.LongLength >= total)
 			{
@@ -1516,10 +1519,13 @@ namespace Anvil.Services
 			{
 				using var req = new HttpRequestMessage(HttpMethod.Get, BucketBase + key);
 				req.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(from, to);
+				using var timed = FirstPaintTrace.Request("part"); // log only
 				using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-				return resp.StatusCode == System.Net.HttpStatusCode.PartialContent
-					? await ReadBodyAsync(resp.Content, ct).ConfigureAwait(false)
-					: null;
+				timed?.Answered();
+				if (resp.StatusCode != System.Net.HttpStatusCode.PartialContent) return null;
+				var bytes = await ReadBodyAsync(resp.Content, ct).ConfigureAwait(false);
+				timed?.Received(bytes.LongLength);
+				return bytes;
 			}
 			catch (OperationCanceledException)
 			{
@@ -1541,13 +1547,17 @@ namespace Anvil.Services
 			{
 				using var req = new HttpRequestMessage(HttpMethod.Get, BucketBase + key);
 				req.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(0, count - 1);
+				using var timed = FirstPaintTrace.Request("start of file"); // log only
 				using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+				timed?.Answered();
 				if (resp.StatusCode != System.Net.HttpStatusCode.PartialContent &&
 					resp.StatusCode != System.Net.HttpStatusCode.OK)
 				{
 					return null;
 				}
-				return await ReadBodyAsync(resp.Content, ct).ConfigureAwait(false);
+				var bytes = await ReadBodyAsync(resp.Content, ct).ConfigureAwait(false);
+				timed?.Received(bytes.LongLength);
+				return bytes;
 			}
 			catch (OperationCanceledException)
 			{
@@ -2625,7 +2635,12 @@ namespace Anvil.Services
 					url += $"&continuation-token={Uri.EscapeDataString(continuation)}";
 				}
 
-				var xml = await _http.GetStringAsync(url, ct).ConfigureAwait(false); // the parse below stays OFF the UI thread (see GetLiveSiteIdsAsync)
+				string xml;
+				using (var timed = FirstPaintTrace.Request("listing")) // log only
+				{
+					xml = await _http.GetStringAsync(url, ct).ConfigureAwait(false); // the parse below stays OFF the UI thread (see GetLiveSiteIdsAsync)
+					timed?.Received(xml.Length);
+				}
 				var doc = XDocument.Parse(xml);
 
 				// Iterate <Contents> (not bare <Key>) so we can read each object's <Size> and drop degenerate

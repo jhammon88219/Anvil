@@ -62,6 +62,7 @@ namespace Anvil.ViewModels
 				return;
 			}
 
+			Services.FirstPaintTrace.LoadBegan(site.Id, past: false); // log only
 			// Start the load timer for this click (frozen once the initial load fully renders).
 			_vm._loopClickAt = DateTimeOffset.UtcNow;
 			_vm._firstFrameElapsed = null;
@@ -547,6 +548,7 @@ namespace Anvil.ViewModels
 				return true;
 			}
 
+			Services.FirstPaintTrace.LoadBegan(site.Id, past: true); // log only: the replay's clock from the click, its listing included
 			// Highlight the loading site's on-map marker (deselecting any prior one). The not-armed path
 			// does this via SelectPastSiteAsync; the armed "click another site" path comes straight here,
 			// so set it here too or the previous site's marker stays lit.
@@ -566,7 +568,10 @@ namespace Anvil.ViewModels
 			IReadOnlyList<string> keys;
 			try
 			{
-				keys = await _vm._radarService.GetKeysForWindowAsync(site, startUtc, endUtc, cts.Token);
+				using (Services.FirstPaintTrace.Step("list")) // log only
+				{
+					keys = await _vm._radarService.GetKeysForWindowAsync(site, startUtc, endUtc, cts.Token);
+				}
 			}
 			catch (OperationCanceledException)
 			{
@@ -598,7 +603,10 @@ namespace Anvil.ViewModels
 			{
 				try
 				{
-					passes = await _vm._radarService.GetBasePassCountsAsync(site, keys, cts.Token) ?? passes; // null (a fake service) = no rescans
+					using (Services.FirstPaintTrace.Step("passes")) // log only
+					{
+						passes = await _vm._radarService.GetBasePassCountsAsync(site, keys, cts.Token) ?? passes; // null (a fake service) = no rescans
+					}
 				}
 				catch (OperationCanceledException)
 				{
@@ -714,7 +722,10 @@ namespace Anvil.ViewModels
 				// frame competing for bandwidth and can be a LOT of frames (a 3 h window ~ 36), so its backfill
 				// runs at the higher MaxParallelReplayBackfill - measured ~2x the aggregate throughput of the
 				// live backfill's 6 on this link (12 was the sweet spot; 18 regressed).
-				await EnsureAndAddFrameAsync(site, keys, 0, ct, prioritized: true);
+				using (Services.FirstPaintTrace.Step("frame")) // log only
+				{
+					await EnsureAndAddFrameAsync(site, keys, 0, ct, prioritized: true);
+				}
 
 				// First paint is up. Same law as the live path: arm velocity+SRV building (Rule 3) and compute
 				// the loop's one storm motion (Rules 4/5), both in parallel with the backfill. No live frame here.
@@ -923,16 +934,28 @@ namespace Anvil.ViewModels
 			{
 				(keys, headStart) = await Task.Run(async () =>
 				{
-					var listed = await _vm._radarService.GetRecentKeysAsync(site, loopLength, ct).ConfigureAwait(false);
+					// The Step scopes (here and below) are log only: they name this load's requests for FirstPaintTrace.
+					IReadOnlyList<string> listed;
+					using (Services.FirstPaintTrace.Step("list"))
+					{
+						listed = await _vm._radarService.GetRecentKeysAsync(site, loopLength, ct).ConfigureAwait(false);
+					}
 					if (!baseTilt || listed.Count == 0) return (listed, (Task?)null);
 					var newestVolume = listed[^1];
-					var counts = await _vm._radarService.GetBasePassCountsAsync(site, new[] { newestVolume }, ct).ConfigureAwait(false);
+					IReadOnlyDictionary<string, int>? counts;
+					using (Services.FirstPaintTrace.Step("passes"))
+					{
+						counts = await _vm._radarService.GetBasePassCountsAsync(site, new[] { newestVolume }, ct).ConfigureAwait(false);
+					}
 					var newestPasses = counts is not null && counts.TryGetValue(newestVolume, out var n) ? n : 1;
 					var newestKey = RadarFrameKey.Of(newestVolume, newestPasses);
 					_vm.NoteSiteLoadKey(newestKey); // a plain field write: the activity band reads its download meter
-					Task fetch = _vm._radarService.EnsureCachedAsync(site, newestKey,
-						prioritized: true, cancellationToken: ct);
-					return (listed, (Task?)fetch);
+					using (Services.FirstPaintTrace.Step("frame", isTimed: false)) // not awaited here: fetch.tilt / fetch.passes time it
+					{
+						Task fetch = _vm._radarService.EnsureCachedAsync(site, newestKey,
+							prioritized: true, cancellationToken: ct);
+						return (listed, (Task?)fetch);
+					}
 				}, ct);
 			}
 			catch (OperationCanceledException)
@@ -1019,7 +1042,11 @@ namespace Anvil.ViewModels
 				{
 				}
 			}
-			var newestLoaded = await EnsureAndAddFrameAsync(site, keys, _vm._archiveCount - 1, ct, prioritized: true);
+			bool newestLoaded;
+			using (Services.FirstPaintTrace.Step("frame")) // log only
+			{
+				newestLoaded = await EnsureAndAddFrameAsync(site, keys, _vm._archiveCount - 1, ct, prioritized: true);
+			}
 
 			// A VCP's designed elevation table can promise tilts the volumes don't actually contain, so a
 			// tilt offered in the combo may have nothing behind it. Measured with tools/TiltCheck: KTLX in
@@ -1620,6 +1647,7 @@ namespace Anvil.ViewModels
 			{
 				_vm._firstFrameElapsed = DateTimeOffset.UtcNow - click;
 				Services.RadarDiagnostics.Timing("first", _vm._firstFrameElapsed.Value.TotalSeconds);
+				Services.FirstPaintTrace.FirstPicture(); // log only
 				_vm.RaiseRadarReadout();
 				_vm.RaiseFirstFrameShown();
 			}

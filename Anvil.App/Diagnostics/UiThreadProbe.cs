@@ -45,7 +45,8 @@ namespace Anvil.Diagnostics
 	/// write happen on the pool timer.
 	/// Important: Quiet when idle: a window is written only when something happened (late tick, work cost, radar CPU jobs),
 	/// else every 10th window as a baseline.
-	/// Important: EXCISABLE: this file, its <c>#if DEBUG</c> start in MainWindow.NativeMap.cs and <see cref="RadarPerfCounters"/>.
+	/// Important: Debug runs it all run long, Release only for the first minutes (the launch, for FirstPaintTrace).
+	/// Important: EXCISABLE: this file, its start in MainWindow.NativeMap.cs and <see cref="RadarPerfCounters"/>.
 	/// Grep <c>perf.ui</c>.
 	/// </remarks>
 	internal sealed class UiThreadProbe
@@ -77,8 +78,11 @@ namespace Anvil.Diagnostics
 		private TimeSpan _gcPause = GC.GetTotalPauseDuration();
 		private long _gcLastIndex = GC.GetGCMemoryInfo(GCKind.Any).Index;
 
-		private UiThreadProbe()
+		private readonly TimeSpan? _stopAfter; // null = the whole run
+
+		private UiThreadProbe(TimeSpan? stopAfter)
 		{
+			_stopAfter = stopAfter;
 			_lastWall = _clock.Elapsed.TotalMilliseconds;
 			SampleCpu(_lastWall); // prime the per-process baselines
 
@@ -93,10 +97,17 @@ namespace Anvil.Diagnostics
 		}
 
 		/// <summary>Start the probe (once). Call ON THE UI THREAD.</summary>
-		public static void Start() => _instance ??= new UiThreadProbe();
+		/// <param name="stopAfter">How long it runs; null = the whole run.</param>
+		public static void Start(TimeSpan? stopAfter = null) => _instance ??= new UiThreadProbe(stopAfter);
 
 		private void OnTick(DispatcherQueueTimer sender, object args)
 		{
+			if (_stopAfter is { } limit && _clock.Elapsed > limit)
+			{
+				sender.Stop();
+				_window.Dispose();
+				return;
+			}
 			var now = _clock.Elapsed.TotalMilliseconds;
 			var late = Math.Max(0, now - _lastTickMs - TickMs);
 			_lastTickMs = now;

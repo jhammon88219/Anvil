@@ -679,6 +679,7 @@ namespace Anvil.ViewModels
 				// setter was driven programmatically (mode toggle / Radar Atlas / a binding write-back).
 				Services.RadarDiagnostics.Log("vm", "select",
 					("to", value?.Site?.Id ?? "none"), ("mode", _isPastEventMode ? "past" : "live"));
+				Services.FirstPaintTrace.SiteChosen(value?.Site?.Id, _isPastEventMode); // log only: the first-paint clock
 
 				// Open every site switch in REFLECTIVITY. SRV (and velocity, until its dealias lands) can't be
 				// instant on a fresh site - the storm motion isn't computed yet - so carrying SRV over from the
@@ -2771,6 +2772,7 @@ namespace Anvil.ViewModels
 
 			RadarNwsLatency? snapshot = null;
 			string? failure = null;
+			var polled = System.Diagnostics.Stopwatch.StartNew(); // logged: does this poll overlap a first paint?
 			try
 			{
 				snapshot = await _nwsStatus.GetLatencyAsync(_shutdown.Token);
@@ -2797,7 +2799,8 @@ namespace Anvil.ViewModels
 			{
 				_siteGrader.NoteLive(snapshot);
 			}
-			Services.RadarDiagnostics.Log("vm", "site.live", ("trusted", _siteGrader.IsLiveTrusted), ("note", _siteGrader.LiveNote));
+			Services.RadarDiagnostics.Log("vm", "site.live", ("trusted", _siteGrader.IsLiveTrusted), ("note", _siteGrader.LiveNote),
+				("ms", polled.ElapsedMilliseconds));
 			await ApplySiteGradesAsync("live");
 		}
 
@@ -2884,6 +2887,9 @@ namespace Anvil.ViewModels
 			IsSiteCheckAnnounced = RadarSiteRows.Any(r => r.Availability == SiteAvailability.Unknown);
 			IsSiteCheckRunning = true;
 			var completed = false;
+			// About 200 listings: the start and end lines show whether it overlaps a first paint (FirstPaintTrace).
+			var checking = System.Diagnostics.Stopwatch.StartNew();
+			Services.RadarDiagnostics.Log("vm", "site.check", ("phase", "start"), ("pass", pass));
 			_siteGrader.BeginArchivePass();
 			try
 			{
@@ -2906,6 +2912,8 @@ namespace Anvil.ViewModels
 			}
 			finally
 			{
+				Services.RadarDiagnostics.Log("vm", "site.check", ("phase", "end"), ("pass", pass), ("completed", completed),
+					("ms", checking.ElapsedMilliseconds));
 				if (pass == _sitePassId)
 				{
 					if (completed)

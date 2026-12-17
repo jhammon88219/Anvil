@@ -174,9 +174,12 @@ namespace Anvil
 				{
 					_mapReadyFired = true;
 					LaunchTiming.Mark("map view");
+					// UI-thread heartbeat (perf.ui): is input to the map delayed on THIS thread? Grep perf.ui. All run long in
+					// Debug; in Release only the launch, so a Release first paint can be compared with a Debug one.
 #if DEBUG
-					// DEV-ONLY UI-thread heartbeat (perf.ui): is input to the map delayed on THIS thread? Grep perf.ui.
 					UiThreadProbe.Start();
+#else
+					UiThreadProbe.Start(stopAfter: TimeSpan.FromMinutes(3));
 #endif
 					_overlayStates.FrameRestoredState(view);
 					await ViewModel.OnMapsReadyAsync();
