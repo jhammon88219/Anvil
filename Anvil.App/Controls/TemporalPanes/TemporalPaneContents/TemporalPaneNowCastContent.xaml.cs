@@ -53,7 +53,14 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 				SetCardsCollapsed(ViewModel.NowCastWarningCardsCollapsed);
 			};
 			Unloaded += (_, _) => EndCardsDrag(collapse: false);
+			SizeChanged += (_, _) => FitSelectedDetails();
 		}
+
+		// Selected Details grows only until a few layer rows are left; the pane's height and the cards' both move that limit.
+		private void OnFixedBlockSizeChanged(object sender, SizeChangedEventArgs e) => FitSelectedDetails();
+
+		private void FitSelectedDetails() =>
+			TemporalPaneSelectedDetails.FitTo(ActualHeight, TemporalPaneNowCastFixedBlock.ActualHeight);
 
 		// -- THE WARNING CARDS' GRIP (the rules are TemporalPaneNowCastWarningTilePanel's; the looks are the XAML's states) --
 		// Down grows the top row to its max, then opens the rows under it, live. Up runs that backwards; once the top row is

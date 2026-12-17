@@ -27,7 +27,14 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 				DragMoveLayerExpanderHost.ApplyLayerOrder(ViewModel.LayerOrderFor(TemporalMode.Past));
 				DragMoveLayerExpanderHost.PersistExpansion("past", ViewModel.IsSectionExpanded, ViewModel.SetSectionExpanded);
 			};
+			SizeChanged += (_, _) => FitSelectedDetails();
 		}
+
+		// Selected Details grows only until a few layer rows are left (as in TemporalPaneNowCastContent).
+		private void OnFixedBlockSizeChanged(object sender, SizeChangedEventArgs e) => FitSelectedDetails();
+
+		private void FitSelectedDetails() =>
+			TemporalPaneSelectedDetails.FitTo(ActualHeight, TemporalPanePastCastFixedBlock.ActualHeight);
 
 		/// <summary>The layer list - the MINIMIZED pane's keys are its layers (TemporalPane).</summary>
 		internal DragMoveLayerExpanders.DragMoveLayerExpanderHost LayerHost => DragMoveLayerExpanderHost;

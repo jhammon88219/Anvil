@@ -527,6 +527,23 @@ namespace Anvil.Services
 			set => SetProperty(ref _alertDetailsPlace, Models.DetailsPlace.Normalize(value));
 		}
 
+		// THE SELECTED DETAILS SECTION (2026-12-17): one height and one collapse, shared by the NowCast and PastCast panes.
+		private double _selectedDetailsHeight;
+		/// <summary>The Selected Details section's dragged text height in px (0 = nothing saved: its default).</summary>
+		public double SelectedDetailsHeight
+		{
+			get => _selectedDetailsHeight;
+			set => SetProperty(ref _selectedDetailsHeight, value);
+		}
+
+		private bool _selectedDetailsCollapsed;
+		/// <summary>Whether the Selected Details section is collapsed to its strip.</summary>
+		public bool SelectedDetailsCollapsed
+		{
+			get => _selectedDetailsCollapsed;
+			set => SetProperty(ref _selectedDetailsCollapsed, value);
+		}
+
 		private bool _showNowCastGhostRows;
 		/// <summary>The ForeCast window's "Show NowCast ghost rows" box.</summary>
 		public bool ShowNowCastGhostRows

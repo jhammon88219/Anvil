@@ -1,19 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TemporalPaneSelectedDetails - the "Selected Details" section of the NowCast and PastCast panes: the text of the warning
-     or storm report last clicked on the map (the user's pick, mock-up "Text docked in the NowCast pane", 2026-12-17).
-     It sits under the warning cards, above the layer sections, and is NOT a layer: it is not in the drag order and
-     has no map z-order.
+<!-- TemporalPaneSelectedDetails - the Selected Details section of the NowCast and PastCast panes: the text of the warning or
+     storm report last clicked on the map. A section of its own, sized and hidden by a GRIP like the NowCast warning cards
+     above it (the user's design, 2026-12-17; canvas "Anvil - clickable warning/watch polygons", board D). It is NOT a layer:
+     not an expander, not in the drag order, no map z-order.
 
      Top to bottom:
-     - THE HEADER: the chevron and the name (the whole of it opens / closes the section), then the Map | Pane switch: where
-       the clicked text shows. "Pane" is lit while it shows here; "Map" moves it to a card on the map.
-     - THE BODY (open): the title on its hazard band (or plain), then MapPopupDetails: facts, text, source. With nothing
-       clicked, or the text set to the map, a hint says so.
+     - THE HEADER, one of two looks, with the Map | Pane switch at its right end in both:
+       OPEN = the hazard's band with the alert's title in the hazard's bright colour (a storm report has no band: a plain
+       grey one; nothing clicked yet: the plain one saying "Selected Details").
+       COLLAPSED = the "Selected Details" strip, the twin of the "Warning Cards" strip. A click opens the section.
+     - THE BODY (open): MapPopupDetails (facts fixed, the text scrolls), or a one-line hint before the first click.
+     - THE GRIP: drag down = more of the text; drag up past the facts = the section dims, and letting go collapses it.
+
      Important: the switch is the SAME setting as the map card's own (MapViewModel.AlertDetailsPlace); MapOverlayStack moves the
-     text when it changes. A new click opens the section by itself (MapViewModel.PaneDetailsArrived). -->
+     text when it changes. While the text is set to the MAP the section shows its strip; pressing Pane, the strip or the grip
+     brings the text back here.
+     A new click on the map opens a collapsed section (MapViewModel.PaneDetailsArrived), or the click would seem dead.
+     Important: the body's height is a MAXIMUM: a short report takes less. It is also capped by the pane (FitTo), so a few layer
+     rows always stay in view under it.
+     The height and the collapse are saved once, for both panes. -->
 <UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPaneSelectedDetails"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tp="using:Anvil.Controls.TemporalPanes"
              xmlns:comp="using:Anvil.Controls.Composites"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -25,32 +34,94 @@
         <Style x:Key="SelectedDetailsPlaceButtonStyle" TargetType="ToggleButton">
             <Setter Property="MinWidth" Value="0"/>
             <Setter Property="MinHeight" Value="0"/>
-            <Setter Property="Height" Value="24"/>
+            <Setter Property="Height" Value="22"/>
             <Setter Property="Padding" Value="8,0"/>
-            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}"/>
             <Setter Property="CornerRadius" Value="3"/>
         </Style>
     </UserControl.Resources>
 
-    <StackPanel Spacing="0">
-        <!-- THE HEADER. The name is a button across the section; the switch sits beside it, not inside it. -->
-        <Grid Height="{StaticResource SectionHeaderHeight}" Background="{ThemeResource SectionHeaderBackground}" CornerRadius="4">
+    <Grid>
+        <!-- - SelectedDetailsGripStates: the warning cards' grip looks, one for one. Important: BRUSHES AND OPACITY ONLY, never a
+               size or Visibility: a layout pass mid-drag can flip the cursor to the arrow (WinUI #11543, docs/bugs.md U15).
+             - SelectedDetailsStates: Open, or Collapsed to the strip. -->
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="SelectedDetailsGripStates">
+                <VisualState x:Name="SelectedDetailsGripIdle"/>
+                <VisualState x:Name="SelectedDetailsGripHover">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPaneSelectedDetailsGripLineTop.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                        <Setter Target="TemporalPaneSelectedDetailsGripLineBottom.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                        <Setter Target="TemporalPaneSelectedDetailsGripTab.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="SelectedDetailsGripReleaseToCollapse">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPaneSelectedDetailsHeader.Opacity" Value="0.4"/>
+                        <Setter Target="TemporalPaneSelectedDetailsBody.Opacity" Value="0.4"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+            <VisualStateGroup x:Name="SelectedDetailsStates">
+                <VisualState x:Name="SelectedDetailsOpen"/>
+                <VisualState x:Name="SelectedDetailsCollapsed">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPaneSelectedDetailsHeader.Height" Value="{StaticResource SectionHeaderHeight}"/>
+                        <Setter Target="TemporalPaneSelectedDetailsTitle.Visibility" Value="Collapsed"/>
+                        <Setter Target="TemporalPaneSelectedDetailsBody.Visibility" Value="Collapsed"/>
+                        <Setter Target="TemporalPaneSelectedDetailsStrip.Visibility" Value="Visible"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/> <!-- the header: the title's band, or the strip -->
+            <RowDefinition Height="Auto"/> <!-- the body -->
+            <RowDefinition Height="Auto"/> <!-- the grip -->
+        </Grid.RowDefinitions>
+
+        <!-- THE HEADER. 30 tall open (the warning tiles' band height), a layer header's 28 as the strip. -->
+        <Grid x:Name="TemporalPaneSelectedDetailsHeader" Height="30">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>    <!-- the title, or the strip's words -->
+                <ColumnDefinition Width="Auto"/> <!-- Map | Pane -->
             </Grid.ColumnDefinitions>
-            <Button Grid.Column="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Stretch"
-                    MinHeight="0" Padding="8,0" CornerRadius="4" BorderThickness="0" Background="Transparent"
-                    Click="OnHeaderClick" ToolTipService.ToolTip="Show or hide the selected details">
+
+            <!-- OPEN: the title on its band. Two layers, because a theme brush can't be picked in code: the plain grey
+                 band and title, and over them the hazard's (both colours DATA, like the tiles'). -->
+            <Grid x:Name="TemporalPaneSelectedDetailsTitle" Grid.ColumnSpan="2">
+                <Border CornerRadius="6,6,0,0" Background="{ThemeResource OverlayBarSurfaceElevatedBrush}"
+                        Visibility="{x:Bind ShowsPlainBand(ViewModel.PaneDetails), Mode=OneWay}">
+                    <TextBlock Margin="10,0,104,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               FontSize="{StaticResource BodyFontSize}" FontWeight="SemiBold"
+                               Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                               Text="{x:Bind TitleText(ViewModel.PaneDetails), Mode=OneWay}"/>
+                </Border>
+                <Border CornerRadius="6,6,0,0" Background="{x:Bind BandFill(ViewModel.PaneDetails), Mode=OneWay}"
+                        Visibility="{x:Bind ShowsHazardBand(ViewModel.PaneDetails), Mode=OneWay}">
+                    <TextBlock Margin="10,0,104,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               FontSize="{StaticResource BodyFontSize}" FontWeight="SemiBold"
+                               Foreground="{x:Bind BandInk(ViewModel.PaneDetails), Mode=OneWay}"
+                               Text="{x:Bind TitleText(ViewModel.PaneDetails), Mode=OneWay}"/>
+                </Border>
+            </Grid>
+
+            <!-- COLLAPSED: the strip, under the switch so the whole row is one surface. -->
+            <Button x:Name="TemporalPaneSelectedDetailsStrip" Grid.ColumnSpan="2" Visibility="Collapsed" Click="OnStripClick"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Stretch" VerticalContentAlignment="Center"
+                    MinHeight="0" Padding="8,0" CornerRadius="4" BorderThickness="0" Background="{ThemeResource SectionHeaderBackground}"
+                    ToolTipService.ToolTip="Show the selected details here">
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                    <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="12"
-                              Glyph="{x:Bind ChevronGlyph(IsOpen), Mode=OneWay}"
+                    <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="12" Glyph="&#xE76C;"
                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                     <TextBlock Text="Selected Details" FontSize="{StaticResource BodyFontSize}" VerticalAlignment="Center"
                                Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
                 </StackPanel>
             </Button>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" Margin="0,0,6,0" VerticalAlignment="Center">
+
+            <!-- WHERE THE TEXT SHOWS. -->
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" Margin="0,0,4,0" VerticalAlignment="Center">
                 <ToggleButton x:Name="TemporalPaneSelectedDetailsPlaceMapButton" Style="{StaticResource SelectedDetailsPlaceButtonStyle}"
                               Content="Map" IsChecked="{x:Bind ViewModel.IsDetailsOnMap, Mode=OneWay}" Click="OnPlaceMapClick"
                               ToolTipService.ToolTip="Show the clicked text on a card on the map"/>
@@ -60,28 +131,38 @@
             </StackPanel>
         </Grid>
 
-        <!-- THE BODY. -->
-        <StackPanel Visibility="{x:Bind IsOpen, Mode=OneWay}" Margin="0,4,0,0">
-            <TextBlock Margin="8,6,8,6" TextWrapping="Wrap" Style="{StaticResource CaptionTextStyle}"
+        <!-- THE BODY: its MaxHeight is the dragged height (code-behind). -->
+        <Grid x:Name="TemporalPaneSelectedDetailsBody" Grid.Row="1" CornerRadius="0,0,6,6"
+              Background="{ThemeResource OverlayBarSurfaceHoverBrush}">
+            <TextBlock Margin="10,10,10,12" TextWrapping="Wrap" Style="{StaticResource CaptionTextStyle}"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                       Text="{x:Bind HintText(ViewModel.PaneDetails, ViewModel.IsDetailsOnMap), Mode=OneWay}"
+                       Text="Click a warning or a storm report on the map to read it here."
                        Visibility="{x:Bind ShowsHint(ViewModel.PaneDetails), Mode=OneWay}"/>
+            <comp:MapPopupDetails x:Name="MapPopupDetails" FillsHeight="True" Margin="0,4,0,0"
+                                  Popup="{x:Bind ViewModel.PaneDetails, Mode=OneWay}"
+                                  Visibility="{x:Bind ShowsDetails(ViewModel.PaneDetails), Mode=OneWay}"
+                                  ActionClicked="OnActionClicked" FixedHeightChanged="OnFixedHeightChanged"/>
+        </Grid>
 
-            <StackPanel Visibility="{x:Bind ShowsDetails(ViewModel.PaneDetails), Mode=OneWay}">
-                <!-- The title: on its band when it has one (two titles, because a theme brush can't be picked in code). -->
-                <Border Background="{x:Bind BandBrush(ViewModel.PaneDetails.BandFill), Mode=OneWay}" CornerRadius="4,4,0,0">
-                    <Grid Padding="14,4,14,4" MinHeight="28">
-                        <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Style="{StaticResource BodyStrongTextStyle}"
-                                   Visibility="{x:Bind ViewModel.PaneDetails.NoBand, Mode=OneWay}"
-                                   Text="{x:Bind ViewModel.PaneDetails.Title, Mode=OneWay}"/>
-                        <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Style="{StaticResource BodyStrongTextStyle}"
-                                   Foreground="{x:Bind BandBrush(ViewModel.PaneDetails.BandInk), Mode=OneWay}"
-                                   Visibility="{x:Bind ViewModel.PaneDetails.HasBand, Mode=OneWay}"
-                                   Text="{x:Bind ViewModel.PaneDetails.Title, Mode=OneWay}"/>
-                    </Grid>
-                </Border>
-                <comp:MapPopupDetails Popup="{x:Bind ViewModel.PaneDetails, Mode=OneWay}" ActionClicked="OnActionClicked"/>
-            </StackPanel>
-        </StackPanel>
-    </StackPanel>
+        <!-- THE GRIP: the warning cards' drawing (two hairlines, the lower one jogging down into a small tab). -->
+        <tp:TemporalPaneSelectedDetailsGrip x:Name="TemporalPaneSelectedDetailsGrip" Grid.Row="2" Height="12"
+                                            Background="Transparent"
+                                            PointerEntered="OnGripEntered" PointerExited="OnGripExited"
+                                            PointerPressed="OnGripPressed" PointerMoved="OnGripMoved"
+                                            PointerReleased="OnGripReleased" PointerCaptureLost="OnGripCaptureLost">
+            <ToolTipService.ToolTip>
+                <ToolTip x:Name="TemporalPaneSelectedDetailsGripToolTip"
+                         Content="Drag down for more of the text; drag up to collapse it"/>
+            </ToolTipService.ToolTip>
+            <Rectangle x:Name="TemporalPaneSelectedDetailsGripLineTop" Height="1" Margin="0,4,0,0"
+                       VerticalAlignment="Top" Fill="{ThemeResource TemporalPaneGripLineBrush}"/>
+            <Rectangle x:Name="TemporalPaneSelectedDetailsGripLineBottom" Height="1" Margin="0,7,0,0"
+                       VerticalAlignment="Top" Fill="{ThemeResource TemporalPaneGripLineBrush}"/>
+            <Border x:Name="TemporalPaneSelectedDetailsGripTab" Width="44" Height="4" Margin="0,7,0,0"
+                    HorizontalAlignment="Center" VerticalAlignment="Top"
+                    BorderThickness="1,0,1,1" CornerRadius="0,0,2,2"
+                    Background="{ThemeResource OverlayBarSurfaceBrush}"
+                    BorderBrush="{ThemeResource TemporalPaneGripLineBrush}"/>
+        </tp:TemporalPaneSelectedDetailsGrip>
+    </Grid>
 </UserControl>

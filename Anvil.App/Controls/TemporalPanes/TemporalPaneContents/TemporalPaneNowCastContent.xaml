@@ -13,6 +13,8 @@
        under them, opened by the grip below the tiles, and flowing up as the pane widens. The grip collapses them to a
        "Warning Cards" strip. Each tile: a DEEP shade of the warning colour, the name in the BRIGHT colour (risk-card
        style), the count with the stacked back/forward stepper arrows beside it, a rule, then the STATE LINES.
+     - SELECTED DETAILS (TemporalPanes/TemporalPaneSelectedDetails, 2026-12-17): the text of the warning or storm report
+       last clicked on the map, sized and collapsed by its own grip, the cards' way.
      - (The "Show ForeCast ghost rows" box that sat here moved to the top bar's View menu, Ghost rows, 2026-12-11.)
      - The layer sections in a PanelScroller (a 16 px gutter on the right ALWAYS claimed; its thumb draws only once they
        overflow; the header above does not scroll). TOP of the list = TOP of the map. Default order: Storm cells, Storm
@@ -152,7 +154,7 @@
              Important: NO MinHeight (2026-12-11, the user's call): the warning cards' grip sets this block's height, so the
              gap under the grip stays the same at every card height. It used to take TemporalHeaderMinHeight to match
              PastCast's Timeframe block, and a short card section left the slack under the grip. -->
-        <Grid Grid.Row="0" Padding="0,12,4,12">
+        <Grid x:Name="TemporalPaneNowCastFixedBlock" Grid.Row="0" Padding="0,12,4,12" SizeChanged="OnFixedBlockSizeChanged">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/> <!-- status bar, NowCast | time over date -->
                 <RowDefinition Height="Auto"/> <!-- the warning cards and their grip -->
@@ -288,7 +290,8 @@
             </Grid>
 
             <!-- SELECTED DETAILS (2026-12-17, the user's design): the text of the warning or storm report last clicked on
-                 the map, under the cards. Not a layer, so it is not one of the DragMoveLayerExpanders below. -->
+                 the map, under the cards, with a grip of its own like theirs. Not a layer, so it is not one of the
+                 DragMoveLayerExpanders below. -->
             <tp:TemporalPaneSelectedDetails x:Name="TemporalPaneSelectedDetails" Grid.Row="2" Margin="0,8,0,0"
                                             ViewModel="{x:Bind ViewModel}"/>
         </Grid>

@@ -26,6 +26,31 @@ namespace Anvil.Controls.Composites
 		public static readonly DependencyProperty PopupProperty =
 			DependencyProperty.Register(nameof(Popup), typeof(MapPopup), typeof(MapPopupDetails), new PropertyMetadata(null));
 
+		/// <summary>True where the host limits the height (the pane's section): the text then scrolls in whatever room it gets,
+		/// not at the popup's own BodyMaxHeight.</summary>
+		public bool FillsHeight
+		{
+			get => (bool)GetValue(FillsHeightProperty);
+			set => SetValue(FillsHeightProperty, value);
+		}
+
+		public static readonly DependencyProperty FillsHeightProperty =
+			DependencyProperty.Register(nameof(FillsHeight), typeof(bool), typeof(MapPopupDetails), new PropertyMetadata(false));
+
+		/// <summary>The height of the parts that never scroll (the facts and the action): the least that reads well.</summary>
+		public double FixedHeight =>
+			MapPopupDetailsFacts.ActualHeight + MapPopupDetailsFacts.Margin.Top + MapPopupDetailsFacts.Margin.Bottom
+			+ (Popup is { HasAction: true } ? MapPopupDetailsAction.ActualHeight : 0);
+
+		/// <summary><see cref="FixedHeight"/> may have changed (another popup, or a narrower pane wrapping a fact).</summary>
+		public event EventHandler? FixedHeightChanged;
+
+		private void OnFixedPartSizeChanged(object sender, SizeChangedEventArgs e) => FixedHeightChanged?.Invoke(this, EventArgs.Empty);
+
+		public double BodyLimit(bool fills, double most) => fills ? double.PositiveInfinity : most;
+
+		public Visibility ShowsAction(MapPopup? popup) => popup is { HasAction: true } ? Visibility.Visible : Visibility.Collapsed;
+
 		/// <summary>The action button was pressed; the host decides what else happens (the card closes first).</summary>
 		public event EventHandler? ActionClicked;
 

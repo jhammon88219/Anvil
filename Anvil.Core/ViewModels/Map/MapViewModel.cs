@@ -1059,6 +1059,30 @@ namespace Anvil.ViewModels
 
 		public bool IsDetailsInPane => AlertDetailsPlace == DetailsPlace.Pane;
 
+		/// <summary>The Selected Details section's dragged text height (0 = its default). Persisted; written on a drag's release.</summary>
+		public double SelectedDetailsHeight
+		{
+			get => _settingsService.Settings.SelectedDetailsHeight;
+			set => _settingsService.Settings.SelectedDetailsHeight = value;
+		}
+
+		/// <summary>Whether the Selected Details section is collapsed to its strip. Persisted.</summary>
+		public bool SelectedDetailsCollapsed
+		{
+			get => _settingsService.Settings.SelectedDetailsCollapsed;
+			set => _settingsService.Settings.SelectedDetailsCollapsed = value;
+		}
+
+		/// <summary>Whether a pane with a Selected Details section is on screen at full width (NowCast's or PastCast's).</summary>
+		public bool CanPaneShowDetails => (IsNowPaneShown && !IsNowPaneMinimized) || (IsPastPaneShown && !IsPastPaneMinimized);
+
+		/// <summary>The text was sent to the pane: a minimized NowCast or PastCast pane opens to show it.</summary>
+		public void OpenDetailsPane()
+		{
+			if (IsNowPaneShown) { SetPaneMinimized(TemporalMode.Now, false); }
+			if (IsPastPaneShown) { SetPaneMinimized(TemporalMode.Past, false); }
+		}
+
 		private ClickedDetails? _clickedDetails;
 
 		/// <summary>The last clicked alert or report with text (null before the first). Not persisted.</summary>

@@ -26,7 +26,7 @@
             <Setter Property="MinHeight" Value="0"/>
             <Setter Property="Height" Value="24"/>
             <Setter Property="Padding" Value="8,0"/>
-            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}"/>
             <Setter Property="CornerRadius" Value="3"/>
         </Style>
     </UserControl.Resources>

@@ -5,7 +5,7 @@
 
      Parts, top to bottom:
      - Facts: plain lines in secondary text, or Label + text rows (a 64 px label column), or text rows led by a colour chip.
-     - Body: scrolls past the popup's BodyMaxHeight (a warning's text is long; a report's is short); the source line.
+     - Body: scrolls past the popup's BodyMaxHeight, or past the room the host gives it (FillsHeight); the source line.
      - Action: only when the popup has one (e.g. "Load radar here"). -->
 <UserControl x:Class="Anvil.Controls.Composites.MapPopupDetails"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -21,9 +21,18 @@
         <converters:HexToBrushConverter x:Key="HexToBrush"/>
     </UserControl.Resources>
 
-    <StackPanel>
+    <!-- Important: the body row is STAR. On the map's card the height is free, so it takes its text's height up to BodyMaxHeight;
+         in the pane the host limits the height (FillsHeight), and the text scrolls in what the facts and the action leave. -->
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/> <!-- facts -->
+            <RowDefinition Height="*"/>    <!-- body and source -->
+            <RowDefinition Height="Auto"/> <!-- the action -->
+        </Grid.RowDefinitions>
+
         <!-- Facts. -->
-        <ItemsControl Margin="14,2,14,10" ItemsSource="{x:Bind Popup.Facts, Mode=OneWay}">
+        <ItemsControl x:Name="MapPopupDetailsFacts" Margin="14,2,14,10" ItemsSource="{x:Bind Popup.Facts, Mode=OneWay}"
+                      SizeChanged="OnFixedPartSizeChanged">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="models:MapPopupFact">
                     <!-- Columns: chip, label, text. A plain line spans them all in secondary text. -->
@@ -50,28 +59,34 @@
         </ItemsControl>
 
         <!-- Body and source, under a divider. -->
-        <Border BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0"
+        <Border Grid.Row="1" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0"
                 Padding="14,8,14,10"
                 Visibility="{x:Bind ShowsFooter(Popup.HasBody, Popup.HasSource), Mode=OneWay}">
-            <StackPanel Spacing="4">
-                <ScrollViewer MaxHeight="{x:Bind Popup.BodyMaxHeight, Mode=OneWay}" VerticalScrollBarVisibility="Auto"
+            <Grid RowSpacing="4">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>    <!-- the text -->
+                    <RowDefinition Height="Auto"/> <!-- the source line -->
+                </Grid.RowDefinitions>
+                <ScrollViewer x:Name="MapPopupDetailsBodyScroller" VerticalScrollBarVisibility="Auto"
+                              MaxHeight="{x:Bind BodyLimit(FillsHeight, Popup.BodyMaxHeight), Mode=OneWay}"
                               Visibility="{x:Bind Popup.HasBody, Mode=OneWay}">
                     <TextBlock TextWrapping="Wrap" IsTextSelectionEnabled="True" Style="{StaticResource CaptionTextStyle}"
                                Text="{x:Bind Popup.Body, Mode=OneWay}"/>
                 </ScrollViewer>
-                <TextBlock Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                <TextBlock Grid.Row="1" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                            Text="{x:Bind Popup.Source, Mode=OneWay}"
                            Visibility="{x:Bind Popup.HasSource, Mode=OneWay}"/>
-            </StackPanel>
+            </Grid>
         </Border>
 
         <!-- The one action, when the popup has one ("Load radar here" on a storm report in a Reports only range). -->
-        <Border BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0"
-                Padding="14,8,14,10"
-                Visibility="{x:Bind Popup.HasAction, Mode=OneWay}">
+        <Border x:Name="MapPopupDetailsAction" Grid.Row="2"
+                BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0"
+                Padding="14,8,14,10" SizeChanged="OnFixedPartSizeChanged"
+                Visibility="{x:Bind ShowsAction(Popup), Mode=OneWay}">
             <Button x:Name="MapPopupDetailsActionButton" Style="{StaticResource AccentButtonStyle}"
                     Content="{x:Bind Popup.ActionText, Mode=OneWay}"
                     Click="OnActionClick"/>
         </Border>
-    </StackPanel>
+    </Grid>
 </UserControl>

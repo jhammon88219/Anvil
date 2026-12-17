@@ -57,7 +57,10 @@ namespace Anvil.Map
 				// The open card may not have come from a click (a Storm Reports list row opens one): take it as the details.
 				if (host.OpenPopup is { CanDock: true } open)
 					viewModel.ShowDetails(new ClickedDetails(open, host.OpenPopupAt.Longitude, host.OpenPopupAt.Latitude, host.OpenPopupPane));
+				if (place == DetailsPlace.Pane) viewModel.OpenDetailsPane();
 				viewModel.AlertDetailsPlace = place;
+				// The place may already be the pane (the card was up because the pane was minimized): no change is raised then.
+				ShowDetailsWhereChosen();
 			};
 			viewModel.PropertyChanged += (_, e) =>
 			{
@@ -122,11 +125,12 @@ namespace Anvil.Map
 		}
 
 		// The last clicked alert or report, on the map as a card or in the pane (it shows itself there: the view model's
-		// PaneDetails). A card that was open comes down when the text is the pane's.
+		// PaneDetails). A card that was open comes down when the text is the pane's. With that pane minimized or hidden the
+		// card opens after all, so a click never goes nowhere.
 		private void ShowDetailsWhereChosen()
 		{
 			if (_viewModel.ClickedDetails is not { } details) return;
-			if (_viewModel.IsDetailsInPane)
+			if (_viewModel.IsDetailsInPane && _viewModel.CanPaneShowDetails)
 				_host.ClosePopup();
 			else
 				_host.ShowPopup(new GeoPoint(details.Longitude, details.Latitude), details.Popup, details.Pane);
