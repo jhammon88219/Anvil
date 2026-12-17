@@ -20,8 +20,7 @@
 // - The hover and outline filters are kept per state name, so moving between states re-filters in place (no blink).
 // - The hover tint (#4aa3ff) and outline grey (#8a8a8a) are theme.js's fallbacks for --anvil-state-hover and
 //   --anvil-state-mask-outline: the native map does not read the page's CSS.
-// - THE HAND CURSOR is decided here for the whole map: it shows over a hovered state or a radar-site key
-//   (MapOverlaySiteKeys raises HoverChanged).
+// - THE HAND CURSOR is MapOverlayStack's; a hovered state asks for it (SetHovering).
 // - The state click is its own handler, apart from MapOverlayStack's: it only acts while armed, and a click on a
 //   radar-site key is the key's.
 // - NOT YET: states.js's pan/zoom lock to the region (setMaxBounds).
@@ -107,10 +106,6 @@ namespace Anvil.Map.MapOverlays
 			};
 			// Not the states' own, but the map key's other camera button, kept beside Fit to view.
 			viewModel.ResetOrientationRequested += (_, _) => _host.View?.ResetOrientation();
-			siteKeys.HoverChanged += (sender, _) =>
-			{
-				if (sender is NativeMapView view) UpdateHandCursor(view);
-			};
 			if (markers is not null)
 			{
 				markers.PropertyChanged += (_, e) =>
@@ -130,7 +125,7 @@ namespace Anvil.Map.MapOverlays
 
 			UpdateMask();
 			if (!Iso.IsArmed || Iso.HasIsolatedState)
-				SetHovered(view, null);
+				SetHovered(null);
 			RaiseChanged();
 
 			// A pick from the combo frames the state; the click that made it keeps the zoom (states.js does both).
@@ -176,6 +171,7 @@ namespace Anvil.Map.MapOverlays
 			view.RemoveSource(StatesSource);
 			view.RemoveSource(MaskSource);
 			_hovered = null;
+			SetHovering(false);
 		}
 
 		/// <summary>The map is ready, once per run: a state restored from settings is framed now (or once the polygons
@@ -369,7 +365,7 @@ namespace Anvil.Map.MapOverlays
 					_hoverNext = null;
 					var name = await StateAtAsync(view, next.Position);
 					if (Iso.IsArmed && !Iso.HasIsolatedState)
-						SetHovered(view, name);
+						SetHovered(name);
 					next = _hoverNext;
 				}
 			}
@@ -383,22 +379,15 @@ namespace Anvil.Map.MapOverlays
 			}
 		}
 
-		private void OnPointerExited(object? sender, EventArgs e)
-		{
-			if (sender is NativeMapView view) SetHovered(view, null);
-		}
+		private void OnPointerExited(object? sender, EventArgs e) => SetHovered(null);
 
-		private void SetHovered(NativeMapView view, string? name)
+		private void SetHovered(string? name)
 		{
-			var changed = name != _hovered;
+			if (name == _hovered) return;
 			_hovered = name;
-			UpdateHandCursor(view);
-			if (changed) RaiseChanged();
+			SetHovering(name is not null);
+			RaiseChanged();
 		}
-
-		// The whole map's hand cursor: over a hovered state or a radar-site key.
-		private void UpdateHandCursor(NativeMapView view) =>
-			view.ShowsHandCursor = _hovered is not null || _siteKeys.IsHovering;
 
 		// Glide (or jump) to the isolated state, else CONUS, with states.js's margins. Nothing to frame without polygons.
 		private void FrameRegion(NativeMapView view, bool instant)

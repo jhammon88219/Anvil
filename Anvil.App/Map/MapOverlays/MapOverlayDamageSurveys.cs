@@ -16,7 +16,7 @@
 // - ORDER: above the alerts and below the labels and the state mask, as damage-surveys.js sits under the place labels.
 // - CLICK (MapOverlayStack): a report dot under the click wins; then the smallest mark (point, track dot, track, area),
 //   the highest rating of several.
-// - NOT YET: round line caps and joins (NativeMaps' lines are mitred), and the pointer cursor over a mark.
+// - NOT YET: round line caps and joins (NativeMaps' lines are mitred).
 
 using System;
 using System.Collections.Generic;
@@ -159,6 +159,15 @@ namespace Anvil.Map.MapOverlays
 		// Null when no mark was hit. Outlines and casings are not clickable marks.
 		public override MapOverlayClick? Click(IReadOnlyList<FeatureHit> hits) =>
 			Card(hits) is { } card ? new MapOverlayClick(card) : null;
+
+		// The hand cursor only (no hover look of its own): a click here is this mark's, not the warning's under it.
+		public override IEnumerable<string> HoverSources => (string[])[SurveysSource];
+
+		public override bool Hover(IReadOnlyList<FeatureHit> hits)
+		{
+			SetHovering(Card(hits) is not null);
+			return IsHovering;
+		}
 
 		private MapPopup? Card(IReadOnlyList<FeatureHit> hits)
 		{

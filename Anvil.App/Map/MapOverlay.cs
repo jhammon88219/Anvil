@@ -6,6 +6,10 @@
 //   StartAsync / Stop        add its sources to a view that just loaded (and read its data), remove them when it goes
 //   Layers(basemap)          its style layers, every time the map's style is rebuilt
 //   ClickBeforeQuery / Click whether it answers a click on the map (asked top overlay first)
+//   HoverSources / Hover     the same for the pointer resting on the map: whether a click there would be its own
+//   Select                   which of its marks has its text on screen, to draw it as selected
+//
+// IsHovering is each overlay's say in the map's hand cursor; the stack shows the hand while any overlay is hovered.
 //
 // An overlay that wants the map's style rebuilt (a tick, an opacity, a new frame) raises Changed.
 //
@@ -67,5 +71,35 @@ namespace Anvil.Map
 
 		/// <summary>The click's answer from the features under it, or null to let the overlay below answer.</summary>
 		public virtual MapOverlayClick? Click(IReadOnlyList<FeatureHit> hits) => null;
+
+		/// <summary>The sources <see cref="Hover"/> wants hits from. None (the default) = the overlay takes no part in the
+		/// shared hover. Read once, when the stack is made.</summary>
+		public virtual IEnumerable<string> HoverSources => [];
+
+		/// <summary>The pointer is over these features (none = over nothing of this overlay's, or it left the map). Mark what a
+		/// click there would open, and say with <see cref="SetHovering"/> and the answer whether there is anything. True = the
+		/// overlays below are not hovered. Runs on every pointer move, so it must be cheap.</summary>
+		public virtual bool Hover(IReadOnlyList<FeatureHit> hits) => false;
+
+		/// <summary>The thing whose text is on screen (MapPopup.Mark), or null. Every overlay is told; one whose mark it is not
+		/// shows nothing selected.</summary>
+		public virtual void Select(object? mark) { }
+
+		/// <summary>Whether the pointer is over something of this overlay's that a click would act on.</summary>
+		public bool IsHovering { get; private set; }
+
+		/// <summary>Raised when <see cref="IsHovering"/> changed.</summary>
+		public event EventHandler? HoverChanged;
+
+		protected void SetHovering(bool value)
+		{
+			if (IsHovering == value) return;
+			IsHovering = value;
+			HoverChanged?.Invoke(this, EventArgs.Empty);
+		}
+
+		/// <summary>True while the pointer is on a mark that takes the click before the map is queried (ClickBeforeQuery): then
+		/// nothing under it is hovered.</summary>
+		public virtual bool IsHoveredBeforeQuery => false;
 	}
 }

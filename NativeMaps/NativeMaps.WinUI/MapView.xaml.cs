@@ -550,7 +550,10 @@ namespace NativeMaps.WinUI
 		/// Each source's tile under the point is read again from the source rather than kept in memory, so the answer is
 		/// asynchronous; for a local file or app data it is quick. A source that fails to deliver the tile is skipped.
 		/// </remarks>
-		public async Task<IReadOnlyList<FeatureHit>> QueryFeaturesAsync(Windows.Foundation.Point position, double tolerancePixels = 3)
+		/// <param name="sources">Only these sources, by name; null (the default) for all of them. Name them in a hover, which
+		/// asks on every move: the basemap's tile is by far the largest to read.</param>
+		public async Task<IReadOnlyList<FeatureHit>> QueryFeaturesAsync(Windows.Foundation.Point position, double tolerancePixels = 3,
+			IReadOnlySet<string>? sources = null)
 		{
 			var pane = PaneAt(position);
 			var hidden = _hiddenLayers.GetValueOrDefault(pane);
@@ -564,6 +567,8 @@ namespace NativeMaps.WinUI
 			var hits = new List<FeatureHit>();
 			foreach (var (name, source) in _sources.ToList())
 			{
+				if (sources != null && !sources.Contains(name))
+					continue;
 				if (TileUnder(source, x, world.Y) is not { } visible)
 					continue;
 				byte[]? bytes;

@@ -1103,6 +1103,15 @@ namespace Anvil.ViewModels
 			if (IsDetailsInPane) { PaneDetailsArrived?.Invoke(this, EventArgs.Empty); }
 		}
 
+		/// <summary>Nothing is selected any more (a click on empty map): the pane's section goes back to its hint.</summary>
+		public void ClearDetails()
+		{
+			if (_clickedDetails is null) { return; }
+			_clickedDetails = null;
+			OnPropertyChanged(nameof(ClickedDetails));
+			OnPropertyChanged(nameof(PaneDetails));
+		}
+
 		/// <summary>The rest of a click's text came in: it takes the place of the card shown meanwhile, quietly (a section collapsed
 		/// since stays so). Nothing when another feature was clicked in between.</summary>
 		public void CompleteDetails(MapPopup shown, MapPopup complete)

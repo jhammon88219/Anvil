@@ -24,7 +24,9 @@ namespace Anvil.Controls.Composites
 		}
 
 		public static readonly DependencyProperty PopupProperty =
-			DependencyProperty.Register(nameof(Popup), typeof(MapPopup), typeof(MapPopupDetails), new PropertyMetadata(null));
+			DependencyProperty.Register(nameof(Popup), typeof(MapPopup), typeof(MapPopupDetails),
+				// Another text starts at its top, not where the last one was scrolled to.
+				new PropertyMetadata(null, (d, _) => ((MapPopupDetails)d).MapPopupDetailsBodyScroller?.ScrollToTop()));
 
 		/// <summary>True where the host limits the height (the pane's section): the text then scrolls in whatever room it gets,
 		/// not at the popup's own BodyMaxHeight.</summary>

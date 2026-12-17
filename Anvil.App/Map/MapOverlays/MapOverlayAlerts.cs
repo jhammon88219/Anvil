@@ -25,6 +25,11 @@
 // - CLICK: a click on a warning opens its text, on the map or in the pane's Selected Details section (MapOverlayStack
 //   routes it by MapViewModel.AlertDetailsPlace). NowCast's text is in its file (CAP); PastCast's is the archived bulletin
 //   of the polygon version clicked, fetched at the click (PastAlertService.FetchBulletinAsync). Watches have no text yet.
+// - HOVER and SELECTED, warnings only (the user's pick, 2026-12-17: "Fill, then line"): the warning a click would open
+//   fills with its own colour; the one whose text is on screen has a light line round it instead, under its own outline, so
+//   the radar inside stays clear. The selected one is followed through its updates (its VTEC key), so PastCast's line moves
+//   with the polygon as the frames play. With Inspect on nothing lights up: the radar is being read there.
+//   Their layers are always present, matching nothing when there is none, so a hover only re-filters in place.
 // - NOT YET: drawing under the basemap's boundaries as MapLibre does.
 
 using System;
@@ -100,6 +105,13 @@ namespace Anvil.Map.MapOverlays
 			],
 			FillOpacity: 0.08, LineOpacity: 0.9, TierWidths: [2]);
 
+		// The hovered fill, over the resting 0.05, and the selected line: wider than the warning's own outline by 3 px each side,
+		// its casing by 1.5 more (mock-up board E, look 2).
+		private const double HoverFillOpacity = 0.24;
+		private const double SelectedLineExtra = 6;
+		private const double SelectedCasingExtra = 3;
+		private const double SelectedCasingOpacity = 0.55;
+
 		// One overlay on the native map: its source, its look, the view model with its ticks and opacity, where its file
 		// is, and (PastCast) the moment it shows.
 		private sealed class NativeAlertOverlay(string sourceName, string idPrefix, NativeAlertLook look,
@@ -131,7 +143,7 @@ namespace Anvil.Map.MapOverlays
 
 			// Only the ticked kinds, and nothing while the overlay is hidden (IsVisible folds in its mode being on and any
 			// kind being ticked) or, for PastCast, before there is a frame to show.
-			public IEnumerable<StyleLayer> Layers()
+			public IEnumerable<StyleLayer> Layers(WarningMark? hoveredMark, WarningMark? selectedMark, (ColorRgba Ink, ColorRgba Casing) line)
 			{
 				if (!viewModel.IsVisible || Filters() is not { } filters) yield break;
 				var shown = look.Kinds.Where(k => k.Tick switch
@@ -151,6 +163,28 @@ namespace Anvil.Map.MapOverlays
 						Opacity = look.FillOpacity * viewModel.Opacity,
 					};
 				}
+
+				// Hovered and selected, between the fills and the outlines. Full strength whatever the opacity slider says: they
+				// are feedback, not data. The selected one is not filled while hovered, or the click would seem to do nothing.
+				if (IsWarnings)
+				{
+					var selectedHovered = hoveredMark?.IsSameWarning(selectedMark, sameVersion: DrawsEveryVersion(_filters?.Time)) == true;
+					_hovered = Find(_hovered, selectedHovered ? null : hoveredMark);
+					_selected = Find(_selected, selectedMark);
+					var fill = look.Kinds.FirstOrDefault(k => k.Phenoms.Contains(_hovered.Mark?.Phenom)).Color ?? look.Kinds[0].Color;
+					yield return new FillStyleLayer($"{idPrefix}-hover", sourceName, GeoJsonSource.DefaultLayerName, ColorRgba.FromHex(fill))
+						{ Filter = _hovered.Any, Opacity = HoverFillOpacity };
+					for (var tier = 0; tier < look.TierWidths.Length; tier++)
+					{
+						yield return new LineStyleLayer($"{idPrefix}-selected-casing-{tier}", sourceName, GeoJsonSource.DefaultLayerName,
+							line.Casing, look.TierWidths[tier] + SelectedLineExtra + SelectedCasingExtra)
+							{ Filter = _selected.Tiers[tier], Opacity = SelectedCasingOpacity };
+						yield return new LineStyleLayer($"{idPrefix}-selected-line-{tier}", sourceName, GeoJsonSource.DefaultLayerName,
+							line.Ink, look.TierWidths[tier] + SelectedLineExtra)
+							{ Filter = _selected.Tiers[tier] };
+					}
+				}
+
 				foreach (var (tick, _, color) in shown)
 				{
 					for (var tier = 0; tier < look.TierWidths.Length; tier++)
@@ -163,6 +197,43 @@ namespace Anvil.Map.MapOverlays
 						};
 					}
 				}
+
+				// A mark of another overlay, or of a type that is not ticked, matches nothing here.
+				MarkFilters Find(MarkFilters kept, WarningMark? mark)
+				{
+					if (mark is not null && (mark.Source != sourceName || !shown.Any(k => k.Phenoms.Contains(mark.Phenom)))) mark = null;
+					return kept.Mark == mark && kept.Time == _filters?.Time ? kept : MakeMarkFilters(mark, _filters?.Time);
+				}
+			}
+
+			// The filters of one hovered or selected warning: all of it, and per tier (its outline's width). Kept while the warning
+			// and the frame time stay, as the kinds' are.
+			private sealed record MarkFilters(WarningMark? Mark, long? Time, FeatureFilter Any, FeatureFilter[] Tiers);
+
+			private static readonly FeatureFilter NoneFilter = FeatureFilter.Is("phenom", "");
+
+			private MarkFilters _hovered = MakeNoMark(look);
+			private MarkFilters _selected = MakeNoMark(look);
+
+			// PastCast with no frame to follow: the whole range is on the map, each warning in all its versions.
+			private bool DrawsEveryVersion(long? time) => IsTimed && time is null;
+
+			private static MarkFilters MakeNoMark(NativeAlertLook look) =>
+				new(null, null, NoneFilter, look.TierWidths.Select(_ => NoneFilter).ToArray());
+
+			private MarkFilters MakeMarkFilters(WarningMark? mark, long? time)
+			{
+				if (mark is null) return MakeNoMark(look) with { Time = time };
+				FeatureFilter any;
+				if (mark.VtecKey.Length == 0)
+					any = FeatureFilter.Is("cap_id", mark.CapId);
+				// The whole range is drawn, so every version of the warning at once: only the one clicked.
+				else if (DrawsEveryVersion(time))
+					any = FeatureFilter.All(FeatureFilter.Is("vtec_key", mark.VtecKey), FeatureFilter.Is("product_id", mark.ProductId));
+				else
+					any = InEffect(FeatureFilter.Is("vtec_key", mark.VtecKey), time);
+				return new MarkFilters(mark, time, any,
+					Enumerable.Range(0, look.TierWidths.Length).Select(tier => OfTier(any, tier)).ToArray());
 			}
 
 			// Kept until the frame time moves (NowCast: forever), so an unchanged filter is the same object.
@@ -189,23 +260,24 @@ namespace Anvil.Map.MapOverlays
 				foreach (var (tick, phenoms, _) in look.Kinds)
 				{
 					var kind = FeatureFilter.IsAnyOf("phenom", phenoms);
-					filters[(tick, null)] = InEffect(kind);
+					filters[(tick, null)] = InEffect(kind, time);
 					for (var tier = 0; tier < look.TierWidths.Length; tier++)
-					{
-						filters[(tick, tier)] = InEffect(look.TierWidths.Length == 1 ? kind
-							: FeatureFilter.All(kind, tier == 0
-								? FeatureFilter.Not(FeatureFilter.Any(FeatureFilter.Is("threat_tier", 1), FeatureFilter.Is("threat_tier", 2)))
-								: FeatureFilter.Is("threat_tier", tier)));
-					}
+						filters[(tick, tier)] = InEffect(OfTier(kind, tier), time);
 				}
 				return filters;
-
-				FeatureFilter InEffect(FeatureFilter filter) => time is not { } t
-					? filter
-					: FeatureFilter.All(filter,
-						FeatureFilter.Compare("t0", Comparison.LessOrEqual, t),
-						FeatureFilter.Compare("t1", Comparison.Greater, t));
 			}
+
+			private FeatureFilter OfTier(FeatureFilter filter, int tier) => look.TierWidths.Length == 1
+				? filter
+				: FeatureFilter.All(filter, tier == 0
+					? FeatureFilter.Not(FeatureFilter.Any(FeatureFilter.Is("threat_tier", 1), FeatureFilter.Is("threat_tier", 2)))
+					: FeatureFilter.Is("threat_tier", tier));
+
+			private static FeatureFilter InEffect(FeatureFilter filter, long? time) => time is not { } t
+				? filter
+				: FeatureFilter.All(filter,
+					FeatureFilter.Compare("t0", Comparison.LessOrEqual, t),
+					FeatureFilter.Compare("t1", Comparison.Greater, t));
 		}
 
 		// Bottom to top: watches under warnings, NowCast's then PastCast's (only one mode draws at a time).
@@ -329,11 +401,11 @@ namespace Anvil.Map.MapOverlays
 		private IEnumerable<StyleLayer> FlashLayers()
 		{
 			if (_flashOpacity <= 0) yield break;
-			var light = MapOverlayPaint.IsLightTheme(_host);
+			var (ink, casing) = MapOverlayPaint.MarkInk(_host);
 			const string layer = GeoJsonSource.DefaultLayerName;
-			yield return new LineStyleLayer("anvil-warning-flash-casing", FlashSource, layer, ColorRgba.FromHex(light ? "#FFFFFF" : "#000000"), 7)
+			yield return new LineStyleLayer("anvil-warning-flash-casing", FlashSource, layer, casing, 7)
 				{ Opacity = 0.55 * _flashOpacity };
-			yield return new LineStyleLayer("anvil-warning-flash-ink", FlashSource, layer, ColorRgba.FromHex(light ? "#12161A" : "#E8EDF2"), 3)
+			yield return new LineStyleLayer("anvil-warning-flash-ink", FlashSource, layer, ink, 3)
 				{ Opacity = _flashOpacity, Dashes = FlashDashes };
 		}
 
@@ -400,16 +472,15 @@ namespace Anvil.Map.MapOverlays
 		// click fall through. Drawn order is the layer index, so the highest is the one on top.
 		public override MapOverlayClick? Click(IReadOnlyList<FeatureHit> hits)
 		{
-			var warningSources = _alerts.Where(o => o.IsWarnings).Select(o => o.SourceName).ToHashSet();
-			var warnings = hits
-				.Where(h => h.Layer is FillStyleLayer && warningSources.Contains(h.Source))
-				.OrderByDescending(h => h.LayerIndex)
-				.Select(h => h.Properties)
-				.ToList();
-			if (AlertPopup.For(warnings) is { } popup) return new MapOverlayClick(popup);
+			var found = WarningsIn(hits).ToList();
+			if (found.Count == 0) return null;
+			var mark = found[0].Mark;
+			var warnings = found.Select(w => w.Hit.Properties).ToList();
+			if (AlertPopup.For(warnings) is { } popup) return new MapOverlayClick(popup with { Mark = mark });
 
 			var past = warnings.Select(PastWarningClick.From).OfType<PastWarningClick>().ToList();
-			if (AlertPopup.ForPast(past, null, AlertPopup.GettingText) is not { } waiting) return null;
+			if (AlertPopup.ForPast(past, null, AlertPopup.GettingText) is not { } answer) return null;
+			var waiting = answer with { Mark = mark };
 			var complete = WithBulletinAsync(past, waiting);
 			// Fetched before: the text is already here, so it shows at once.
 			return complete.IsCompletedSuccessfully
@@ -421,11 +492,53 @@ namespace Anvil.Map.MapOverlays
 		private async Task<MapPopup> WithBulletinAsync(IReadOnlyList<PastWarningClick> past, MapPopup waiting)
 		{
 			var raw = await _pastAlertService.FetchBulletinAsync(past[0].ProductId);
-			return AlertPopup.ForPast(past, WarningBulletin.Parse(raw, past[0].VtecKey), AlertPopup.NoText) ?? waiting;
+			return AlertPopup.ForPast(past, WarningBulletin.Parse(raw, past[0].VtecKey), AlertPopup.NoText) is { } complete
+				? complete with { Mark = waiting.Mark }
+				: waiting;
+		}
+
+		// The readable warnings among the hits, topmost first. Only the resting fills count, not the hover's: that one lies
+		// over them all, and would hold the pointer off a warning drawn above the hovered one.
+		private IEnumerable<(FeatureHit Hit, WarningMark Mark)> WarningsIn(IReadOnlyList<FeatureHit> hits) =>
+			from hit in hits
+			where _alerts.Any(o => o.IsWarnings && o.SourceName == hit.Source && hit.Layer.Id.StartsWith(o.What + "-fill-", StringComparison.Ordinal))
+			orderby hit.LayerIndex descending
+			let mark = WarningMark.From(hit.Source, hit.Properties)
+			where mark is not null
+			select (hit, mark);
+
+		// -- HOVER AND SELECTED (see the file header) --
+
+		private WarningMark? _hoveredMark;
+		private WarningMark? _selectedMark;
+
+		public override IEnumerable<string> HoverSources => _alerts.Where(o => o.IsWarnings).Select(o => o.SourceName);
+
+		public override bool Hover(IReadOnlyList<FeatureHit> hits)
+		{
+			var mark = _viewModel.Radar.IsInspecting ? null : WarningsIn(hits).Select(w => w.Mark).FirstOrDefault();
+			SetHovering(mark is not null);
+			if (mark != _hoveredMark)
+			{
+				_hoveredMark = mark;
+				RaiseChanged();
+			}
+			return IsHovering;
+		}
+
+		public override void Select(object? mark)
+		{
+			if (mark as WarningMark == _selectedMark) return;
+			_selectedMark = mark as WarningMark;
+			RaiseChanged();
 		}
 
 		// Every alert overlay's layers, bottom to top (watches under warnings), then the fly-to flash on top. Their place
 		// among the other overlays is MapOverlayStack's.
-		public override IEnumerable<StyleLayer> Layers(NativeMapStyle basemap) => _alerts.SelectMany(o => o.Layers()).Concat(FlashLayers());
+		public override IEnumerable<StyleLayer> Layers(NativeMapStyle basemap)
+		{
+			var line = MapOverlayPaint.MarkInk(_host);
+			return _alerts.SelectMany(o => o.Layers(_hoveredMark, _selectedMark, line)).Concat(FlashLayers());
+		}
 	}
 }

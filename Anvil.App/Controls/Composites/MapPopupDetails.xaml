@@ -5,13 +5,15 @@
 
      Parts, top to bottom:
      - Facts: plain lines in secondary text, or Label + text rows (a 64 px label column), or text rows led by a colour chip.
-     - Body: scrolls past the popup's BodyMaxHeight, or past the room the host gives it (FillsHeight); the source line.
+     - Body: scrolls past the popup's BodyMaxHeight, or past the room the host gives it (FillsHeight), with the panes' own
+       scrollbar (PanelScroller: a lane beside the text, never over it); then the source line. New text starts at its top.
      - Action: only when the popup has one (e.g. "Load radar here"). -->
 <UserControl x:Class="Anvil.Controls.Composites.MapPopupDetails"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:models="using:Anvil.Models"
              xmlns:converters="using:Anvil.Converters"
+             xmlns:prim="using:Anvil.Controls.Primitives"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d">
@@ -67,12 +69,13 @@
                     <RowDefinition Height="*"/>    <!-- the text -->
                     <RowDefinition Height="Auto"/> <!-- the source line -->
                 </Grid.RowDefinitions>
-                <ScrollViewer x:Name="MapPopupDetailsBodyScroller" VerticalScrollBarVisibility="Auto"
-                              MaxHeight="{x:Bind BodyLimit(FillsHeight, Popup.BodyMaxHeight), Mode=OneWay}"
-                              Visibility="{x:Bind Popup.HasBody, Mode=OneWay}">
+                <!-- Right margin -10: the scroller's lane runs into the 14 px padding and ends 4 px from the edge, as in the panes. -->
+                <prim:PanelScroller x:Name="MapPopupDetailsBodyScroller" Margin="0,0,-10,0"
+                                    MaxHeight="{x:Bind BodyLimit(FillsHeight, Popup.BodyMaxHeight), Mode=OneWay}"
+                                    Visibility="{x:Bind Popup.HasBody, Mode=OneWay}">
                     <TextBlock TextWrapping="Wrap" IsTextSelectionEnabled="True" Style="{StaticResource CaptionTextStyle}"
                                Text="{x:Bind Popup.Body, Mode=OneWay}"/>
-                </ScrollViewer>
+                </prim:PanelScroller>
                 <TextBlock Grid.Row="1" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                            Text="{x:Bind Popup.Source, Mode=OneWay}"
                            Visibility="{x:Bind Popup.HasSource, Mode=OneWay}"/>

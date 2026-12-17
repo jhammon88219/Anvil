@@ -188,6 +188,15 @@ namespace Anvil.Map.MapOverlays
 			return new MapOverlayClick(StormCellMap.Popup(cell, scan.Valid, vm.LoadedSite), new GeoPoint(cell.Lon, cell.Lat));
 		}
 
+		// The hand cursor only (no hover look of its own): a click here is the cell's, not the warning's under it.
+		public override IEnumerable<string> HoverSources => (string[])[CellsSource];
+
+		public override bool Hover(IReadOnlyList<FeatureHit> hits)
+		{
+			SetHovering(Click(hits) is not null);
+			return IsHovering;
+		}
+
 		// storm-cells.js's layers, bottom to top.
 		public override IEnumerable<StyleLayer> Layers(NativeMapStyle basemap)
 		{

@@ -277,15 +277,21 @@ namespace Anvil.Controls.Composites
 			PopupCard.Popup = popup;
 			PopupCard.Visibility = Visibility.Visible;
 			PlacePopup();
+			PopupChanged?.Invoke(this, EventArgs.Empty);
 		}
+
+		/// <summary><see cref="OpenPopup"/> changed: a card opened, says something else, or closed.</summary>
+		public event EventHandler? PopupChanged;
 
 		/// <summary>Closes the popup card, if one is open.</summary>
 		public void ClosePopup()
 		{
-			if (_popupView is { } view) view.CameraChanged -= OnPopupViewCameraChanged;
+			if (_popupView is not { } view) return;
+			view.CameraChanged -= OnPopupViewCameraChanged;
 			_popupView = null;
 			PopupCard.Visibility = Visibility.Collapsed;
 			PopupCard.Popup = null;
+			PopupChanged?.Invoke(this, EventArgs.Empty);
 		}
 
 		private void OnNativeMapViewLoaded(object sender, RoutedEventArgs e) => MapViewLoaded?.Invoke(sender, e);

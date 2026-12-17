@@ -13,6 +13,9 @@
 //   that matches nothing, so a tick only re-filters in place (no blink), as MapOverlayDiscussions does.
 // - CLICK (MapOverlayStack, where every other overlay yields to a dot): the topmost dot under the click opens its card.
 //   The list's row click flies there and opens the same card (storm-reports.js focus).
+// - HOVER and SELECTED (the user's pick, 2026-12-17): a light ring round the dot; thicker, and staying, while the report's
+//   text is on screen. Two circle layers UNDER the dots, so only the part outside a dot shows, on a thin dark edge that
+//   keeps the ring apart from the dot's own white one. Always present, matching nothing when there is none.
 // - The card closes when the day changes, since its report may be gone.
 
 using System;
@@ -49,6 +52,13 @@ namespace Anvil.Map.MapOverlays
 
 		private static readonly ZoomValue Radius = ZoomValue.Linear((3, 4), (7, 6), (10, 8));
 		private static readonly FeatureFilter NoneFilter = FeatureFilter.Is("kind", "");
+
+		// The rings lie under the dots: the dot's radius, its 1.5 white ring and a 1.5 dark gap are the inner circle (Gap), then
+		// the light ring outside it.
+		private const string RingPrefix = "anvil-reportring-";
+		private static readonly ZoomValue RingGap = ZoomValue.Linear((3, 7), (7, 9), (10, 11));
+		private const double HoverRingWidth = 1.5;
+		private const double SelectedRingWidth = 3;
 
 		private readonly MapViewModel _viewModel;
 		private readonly IStormReportService _service;
@@ -172,16 +182,48 @@ namespace Anvil.Map.MapOverlays
 		// time, place and remark).
 		public override MapOverlayClick? Click(IReadOnlyList<FeatureHit> hits)
 		{
-			var hit = hits.FirstOrDefault(h => h.Source == SourceName && h.Layer is CircleStyleLayer);
-			if (hit is null || Find(hit.Properties) is not { } report) return null;
+			if (DotIn(hits) is not { } hit || Find(hit.Properties) is not { } report) return null;
 			return new MapOverlayClick(Popup(report.At, report.Properties), report.At);
+		}
+
+		// The topmost dot. Not the rings: a ring reaches past its dot, and would hold the pointer off the dot beside it.
+		private static FeatureHit? DotIn(IReadOnlyList<FeatureHit> hits) =>
+			hits.FirstOrDefault(h => h.Source == SourceName && !h.Layer.Id.StartsWith(RingPrefix, StringComparison.Ordinal));
+
+		// -- HOVER AND SELECTED (see the file header) --
+
+		// Each mark with its filter, kept while the mark stays (filters are compared as objects).
+		private (ReportMark? Mark, FeatureFilter Filter) _hovered = (null, NoneFilter);
+		private (ReportMark? Mark, FeatureFilter Filter) _selected = (null, NoneFilter);
+
+		public override IEnumerable<string> HoverSources => (string[])[SourceName];
+
+		public override bool Hover(IReadOnlyList<FeatureHit> hits)
+		{
+			SetMark(ref _hovered, DotIn(hits) is { } hit ? ReportMark.From(hit.Properties) : null);
+			SetHovering(_hovered.Mark is not null);
+			return IsHovering;
+		}
+
+		public override void Select(object? mark) => SetMark(ref _selected, mark as ReportMark);
+
+		private void SetMark(ref (ReportMark? Mark, FeatureFilter Filter) slot, ReportMark? mark)
+		{
+			if (slot.Mark == mark) return;
+			slot = (mark, mark is null ? NoneFilter
+				: FeatureFilter.All(mark.Properties().Select(p => FeatureFilter.Is(p.Key, p.Value)).ToArray()));
+			RaiseChanged();
 		}
 
 		// A report's card. In a Reports only range it carries "Load radar here" (step 2 of Reports only, 2026-12-07).
 		private MapPopup Popup(GeoPoint at, IReadOnlyDictionary<string, object> properties)
 		{
 			// CanDock: a report's text can show in the pane's Selected Details section as well (the card's Map | Pane switch).
-			var popup = StormReportPopup.For(properties, _viewModel.StormReports.LoadedDay) with { CanDock = true };
+			var popup = StormReportPopup.For(properties, _viewModel.StormReports.LoadedDay) with
+			{
+				CanDock = true,
+				Mark = ReportMark.From(properties),
+			};
 			if (!_viewModel.CanLoadRadarAtReport
 				|| StormReportPopup.MomentOf(properties, _viewModel.StormReports.LoadedDay) is not { } moment) return popup;
 			return popup with { ActionText = "Load radar here", Action = () => _ = LoadRadarAtReportAsync(at, moment) };
@@ -237,21 +279,37 @@ namespace Anvil.Map.MapOverlays
 			}
 		}
 
-		// storm-reports.js's three circle layers. Present whenever the file has reports, each type matching nothing while
+		// The two rings, then storm-reports.js's three circle layers. Present whenever the file has reports, each type matching nothing while
 		// it is not drawn; above the labels and the mask, like the MapLibre dots that sit on top of everything.
 		public override IEnumerable<StyleLayer> Layers(NativeMapStyle basemap)
 		{
 			var vm = _viewModel.StormReports;
 			var layers = new List<StyleLayer>();
 			var opacity = vm.Opacity;
+			bool IsDrawn(string kind) => vm.IsModeActive && kind switch
+			{
+				"torn" => vm.ShowTornado,
+				"wind" => vm.ShowWind,
+				_ => vm.ShowHail,
+			};
+
+			// The rings under every dot. Full strength whatever the opacity slider says: they are feedback, not data. A selected
+			// report that is hovered too keeps its selected ring (drawn over the other).
+			var (ink, casing) = MapOverlayPaint.MarkInk(_host);
+			layers.Add(Ring("hover", _hovered, HoverRingWidth));
+			layers.Add(Ring("selected", _selected, SelectedRingWidth));
+			CircleStyleLayer Ring(string name, (ReportMark? Mark, FeatureFilter Filter) slot, double width) =>
+				new(RingPrefix + name, SourceName, GeoJsonSource.DefaultLayerName, casing, RingGap)
+				{
+					Filter = slot.Mark is { } mark && IsDrawn(mark.Kind) ? slot.Filter : NoneFilter,
+					StrokeColor = ink,
+					StrokeWidth = width,
+					DrawsAboveLabels = true,
+				};
+
 			foreach (var kind in StormReportPopup.Kinds)
 			{
-				var drawn = vm.IsModeActive && kind.Id switch
-				{
-					"torn" => vm.ShowTornado,
-					"wind" => vm.ShowWind,
-					_ => vm.ShowHail,
-				};
+				var drawn = IsDrawn(kind.Id);
 				layers.Add(new CircleStyleLayer($"anvil-report-{kind.Id}", SourceName, GeoJsonSource.DefaultLayerName,
 					ColorRgba.FromHex(kind.Color), Radius)
 				{

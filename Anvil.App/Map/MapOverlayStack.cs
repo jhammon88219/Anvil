@@ -11,10 +11,18 @@
 // CLICKS: one handler for the whole map, so the overlays cannot race. Overlays are asked TOP FIRST, which is also
 // MapLibre's yield order for Anvil's marks (the smallest mark sits highest):
 //
-//   radar-site key, storm report dot, storm cell, damage survey mark, meso discussion area, tropical zone, nothing
+//   radar-site key, storm report dot, storm cell, damage survey mark, warning, meso discussion area, tropical zone, nothing
 //
-// The first overlay that answers wins; a click nobody answers closes an open card, as MapLibre's closeOnClick does. The
-// state isolation's click is apart (Map/MapOverlays/MapOverlayStates.cs): it only acts while armed.
+// The first overlay that answers wins; a click nobody answers closes an open card, as MapLibre's closeOnClick does, and
+// selects nothing. The state isolation's click is apart (Map/MapOverlays/MapOverlayStates.cs): it only acts while armed.
+//
+// HOVER: one query for the whole map as the pointer moves, of the overlays' sources only (never the basemap's), asked TOP
+// FIRST like a click, so what lights up is exactly what a click would open. One query at a time: moves that arrive meanwhile
+// keep only the latest. THE HAND CURSOR is decided here: it shows while any overlay is hovered (IsHovering), including the
+// radar-site keys and an armed state, which follow the pointer themselves.
+//
+// SELECTED is never stored: it is whatever the text ON SCREEN is about (MapPopup.Mark), the open card's, else the pane's.
+// So it goes by itself when the card is closed, and it stays while the pane shows the text.
 
 using System;
 using System.Collections.Generic;
@@ -25,6 +33,7 @@ using Anvil.Models;
 using Anvil.ViewModels;
 using Microsoft.Extensions.Logging;
 using NativeMaps.Core.Cameras;
+using NativeMaps.Core.Features;
 using NativeMaps.Core.Styles.StyleLayers;
 using NativeMaps.WinUI;
 using NativeMapStyle = NativeMaps.Core.Styles.MapStyle;
@@ -40,6 +49,10 @@ namespace Anvil.Map
 		private readonly ILogger _logger;
 		private readonly List<MapOverlay> _overlays;
 
+		// The same, top to bottom: the order clicks and hovers are asked in.
+		private readonly List<MapOverlay> _topFirst;
+		private readonly HashSet<string> _hoverSources;
+
 		/// <param name="overlays">Bottom to top.</param>
 		public MapOverlayStack(NativeMapHost host, MapViewModel viewModel, ILogger logger, IEnumerable<MapOverlay> overlays)
 		{
@@ -47,8 +60,17 @@ namespace Anvil.Map
 			_viewModel = viewModel;
 			_logger = logger;
 			_overlays = overlays.ToList();
+			_topFirst = Enumerable.Reverse(_overlays).ToList();
+			_hoverSources = _overlays.SelectMany(o => o.HoverSources).ToHashSet();
 			foreach (var overlay in _overlays)
+			{
 				overlay.Changed += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
+				overlay.HoverChanged += (_, _) =>
+				{
+					if (host.View is { } view) view.ShowsHandCursor = _overlays.Any(o => o.IsHovering);
+				};
+			}
+			host.PopupChanged += (_, _) => UpdateSelected();
 
 			// WHERE A CLICKED ALERT'S TEXT SHOWS: the card's switch and the pane's both set the view model's place; either
 			// way the text then moves, so the one place that moves it is here.
@@ -65,6 +87,11 @@ namespace Anvil.Map
 			viewModel.PropertyChanged += (_, e) =>
 			{
 				if (e.PropertyName == nameof(MapViewModel.AlertDetailsPlace)) ShowDetailsWhereChosen();
+				// Everything that can bring the pane's text on screen or take it off.
+				if (e.PropertyName is nameof(MapViewModel.PaneDetails) or nameof(MapViewModel.IsNowPaneShown)
+					or nameof(MapViewModel.IsPastPaneShown) or nameof(MapViewModel.IsNowPaneMinimized)
+					or nameof(MapViewModel.IsPastPaneMinimized))
+					UpdateSelected();
 			};
 		}
 
@@ -115,13 +142,81 @@ namespace Anvil.Map
 			foreach (var overlay in _overlays)
 				await overlay.StartAsync(view);
 			view.MapClicked += OnMapClicked;
+			view.MapPointerMoved += OnMapPointerMoved;
+			view.MapPointerExited += OnMapPointerExited;
 		}
 
 		public void Stop(NativeMapView view)
 		{
 			view.MapClicked -= OnMapClicked;
+			view.MapPointerMoved -= OnMapPointerMoved;
+			view.MapPointerExited -= OnMapPointerExited;
+			ClearHover();
 			foreach (var overlay in _overlays)
 				overlay.Stop(view);
+		}
+
+		// HOVER (see the file header)
+
+		private bool _pointerOver;
+		private bool _hoverBusy;
+		private MapPointerEventArgs? _hoverNext;
+
+		private async void OnMapPointerMoved(object? sender, MapPointerEventArgs e)
+		{
+			if (sender is not NativeMapView view) return;
+			_pointerOver = true;
+			_hoverNext = e;
+			if (_hoverBusy) return;
+			_hoverBusy = true;
+			try
+			{
+				while (_hoverNext is { } next)
+				{
+					_hoverNext = null;
+					IReadOnlyList<FeatureHit> hits = ClicksPaused || _topFirst.Any(o => o.IsHoveredBeforeQuery)
+						? []
+						: await view.QueryFeaturesAsync(next.Position, sources: _hoverSources);
+					// The pointer may have left, or the view gone, while the tiles were read.
+					if (!_pointerOver || !ReferenceEquals(_host.View, view)) return;
+					Hover(hits);
+				}
+			}
+			catch (Exception ex)
+			{
+				_logger.LogWarning(ex, "NativeMaps hover failed");
+			}
+			finally
+			{
+				_hoverBusy = false;
+			}
+		}
+
+		private void OnMapPointerExited(object? sender, EventArgs e) => ClearHover();
+
+		private void ClearHover()
+		{
+			_pointerOver = false;
+			_hoverNext = null;
+			Hover([]);
+		}
+
+		// The top overlay with something under the pointer takes it; the ones below are told there is nothing.
+		private void Hover(IReadOnlyList<FeatureHit> hits)
+		{
+			foreach (var overlay in _topFirst)
+			{
+				if (overlay.Hover(hits)) hits = [];
+			}
+		}
+
+		// SELECTED (see the file header)
+
+		private void UpdateSelected()
+		{
+			var mark = _host.OpenPopup?.Mark ?? (_viewModel.CanPaneShowDetails ? _viewModel.PaneDetails?.Mark : null);
+			foreach (var overlay in _overlays)
+				overlay.Select(mark);
 		}
 
 		// The last clicked alert or report, on the map as a card or in the pane (it shows itself there: the view model's
@@ -150,13 +245,12 @@ namespace Anvil.Map
 			if (sender is not NativeMapView view || ClicksPaused) return;
 			try
 			{
-				var topFirst = Enumerable.Reverse(_overlays).ToList();
-				if (topFirst.Any(o => o.ClickBeforeQuery(view, e))) return;
+				if (_topFirst.Any(o => o.ClickBeforeQuery(view, e))) return;
 
 				var hits = await view.QueryFeaturesAsync(e.Position);
 				if (!ReferenceEquals(_host.View, view)) return;
 
-				var answer = topFirst.Select(o => o.Click(hits)).FirstOrDefault(a => a != null);
+				var answer = _topFirst.Select(o => o.Click(hits)).FirstOrDefault(a => a != null);
 				// The card opens in the pane that was clicked.
 				if (answer?.Popup is { CanDock: true } dockable)
 				{
@@ -169,7 +263,11 @@ namespace Anvil.Map
 				else if (answer?.Popup is { } popup)
 					_host.ShowPopup(answer.At ?? e.Location, popup, e.Pane);
 				else
+				{
+					// Empty map: nothing is selected any more, in the pane either, or its outline could never be put away.
+					if (answer is null) _viewModel.ClearDetails();
 					_host.ClosePopup();
+				}
 			}
 			catch (Exception ex)
 			{

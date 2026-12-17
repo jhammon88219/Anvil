@@ -44,6 +44,12 @@ namespace Anvil.Models
 		/// </summary>
 		public bool CanDock { get; init; }
 
+		/// <summary>
+		/// What this card is about, in its overlay's own terms (a <see cref="WarningMark"/>, a <see cref="ReportMark"/>): while
+		/// the text is on screen, the overlay draws that one as selected. Null for a card whose feature has no selected look.
+		/// </summary>
+		public object? Mark { get; init; }
+
 		/// <summary>How tall the body grows before it scrolls, in px. A warning's text is long, so it asks for more than 120.</summary>
 		public double BodyMaxHeight { get; init; } = 120;
 	}

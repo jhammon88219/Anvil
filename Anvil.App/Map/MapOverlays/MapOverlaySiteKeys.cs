@@ -13,9 +13,8 @@
 //   filtered to its ink. Every layer draws above the labels, and the names (a text layer marked so too) above the keys.
 // - HIT-TESTING is done here, not by a feature query: a key is a box, and NativeMaps' icon hits are circles. Each shown
 //   key is placed with TryLocationToPoint and the pointer tested against its box; the nearest key wins.
-// - HOVER lifts the zone under the pointer one step (the load zone only while the site can load) and raises
-//   HoverChanged; MapOverlayStates owns the hand cursor, which shows over a key or a hovered state. No tooltip (the
-//   user's call, 2026-12-03).
+// - HOVER lifts the zone under the pointer one step (the load zone only while the site can load). Nothing under a hovered
+//   key is hovered (IsHoveredBeforeQuery); MapOverlayStack owns the hand cursor. No tooltip (the user's call, 2026-12-03).
 // - CLICK (MapOverlayStack's ClickBeforeQuery, and the state isolation's click) checks the keys first; a press that
 //   drags pans the map, as anywhere else.
 // - PANES: the keys show in pane 0 only, as on the page (the radar's pane layers hide LayerIds in the others).
@@ -112,11 +111,8 @@ namespace Anvil.Map.MapOverlays
 			Watch(markers.Keys);
 		}
 
-		/// <summary>Raised when the pointer moves onto, off or between keys. The sender is the view.</summary>
-		public event EventHandler? HoverChanged;
-
-		/// <summary>Whether the pointer is over a key.</summary>
-		public bool IsHovering => _hover is not null;
+		// The keys follow the pointer themselves (OnPointerMoved), ahead of the stack's shared hover: StartAsync runs first.
+		public override bool IsHoveredBeforeQuery => _hover is not null;
 
 		public override System.Threading.Tasks.Task StartAsync(NativeMapView view)
 		{
@@ -135,6 +131,7 @@ namespace Anvil.Map.MapOverlays
 			view.RemoveSource(KeysSource);
 			view.RemoveSource(MarksSource);
 			_hover = null;
+			SetHovering(false);
 		}
 
 		public override IEnumerable<StyleLayer> Layers(NativeMapStyle basemap) => LayerList;
@@ -294,7 +291,7 @@ namespace Anvil.Map.MapOverlays
 			var same = hover?.Key == _hover?.Key && hover?.Menu == _hover?.Menu;
 			if (same && !force) return;
 			_hover = hover;
-			HoverChanged?.Invoke(view, EventArgs.Empty);
+			SetHovering(hover is not null);
 			try
 			{
 				// The lifted zone: the chevron's always, the load zone only on a key that can load.
