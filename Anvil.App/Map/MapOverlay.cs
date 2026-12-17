@@ -85,6 +85,10 @@ namespace Anvil.Map
 		/// shows nothing selected.</summary>
 		public virtual void Select(object? mark) { }
 
+		/// <summary>The outline of the selected thing as it is drawn now, for the line from a card that was dragged away: null when
+		/// nothing of this overlay's is selected or it is a point, empty while it is not on the map.</summary>
+		public virtual IReadOnlyList<IReadOnlyList<GeoPoint>>? SelectedOutline => null;
+
 		/// <summary>Whether the pointer is over something of this overlay's that a click would act on.</summary>
 		public bool IsHovering { get; private set; }
 

@@ -40,6 +40,21 @@ namespace NativeMaps.Tests.Sources
 		}
 
 		[Fact]
+		public void GetOutlines_GivesTheMatchingPolygonsRings_AsPlaces()
+		{
+			var source = Source(Square);
+
+			var ring = Assert.Single(source.GetOutlines(p => (string)p["kind"] == "warning" && (long)p["tier"] == 2));
+
+			Assert.Equal(4, ring.Count); // the repeated closing point is dropped
+			Assert.Equal(-10, ring[0].Longitude, 9);
+			Assert.Equal(-10, ring[0].Latitude, 9);
+			Assert.Equal(10, ring[2].Longitude, 9);
+			Assert.Equal(10, ring[2].Latitude, 9);
+			Assert.Empty(source.GetOutlines(p => (string)p["kind"] == "watch"));
+		}
+
+		[Fact]
 		public async Task APolygonBecomesAnOuterRingInTileCoordinates()
 		{
 			var layer = await LayerAsync(Source(Square), World);

@@ -30,6 +30,7 @@
 //   the radar inside stays clear. The selected one is followed through its updates (its VTEC key), so PastCast's line moves
 //   with the polygon as the frames play. With Inspect on nothing lights up: the radar is being read there.
 //   Their layers are always present, matching nothing when there is none, so a hover only re-filters in place.
+//   The selected one's outline is also where a dragged card's line ends (SelectedOutline), so that follows the updates too.
 // - NOT YET: drawing under the basemap's boundaries as MapLibre does.
 
 using System;
@@ -146,14 +147,7 @@ namespace Anvil.Map.MapOverlays
 			public IEnumerable<StyleLayer> Layers(WarningMark? hoveredMark, WarningMark? selectedMark, (ColorRgba Ink, ColorRgba Casing) line)
 			{
 				if (!viewModel.IsVisible || Filters() is not { } filters) yield break;
-				var shown = look.Kinds.Where(k => k.Tick switch
-				{
-					"TO" => viewModel.ShowTornado,
-					"SV" => viewModel.ShowSevere,
-					"FF" => viewModel.ShowFlashFlood,
-					"SQ" => viewModel.SnowSquallOn,
-					_ => viewModel.ShowMarine,
-				}).ToList();
+				var shown = look.Kinds.Where(k => IsTicked(k.Tick)).ToList();
 
 				foreach (var (tick, _, color) in shown)
 				{
@@ -204,6 +198,31 @@ namespace Anvil.Map.MapOverlays
 					if (mark is not null && (mark.Source != sourceName || !shown.Any(k => k.Phenoms.Contains(mark.Phenom)))) mark = null;
 					return kept.Mark == mark && kept.Time == _filters?.Time ? kept : MakeMarkFilters(mark, _filters?.Time);
 				}
+			}
+
+			private bool IsTicked(string tick) => tick switch
+			{
+				"TO" => viewModel.ShowTornado,
+				"SV" => viewModel.ShowSevere,
+				"FF" => viewModel.ShowFlashFlood,
+				"SQ" => viewModel.SnowSquallOn,
+				_ => viewModel.ShowMarine,
+			};
+
+			/// <summary>The warning's rings as they are drawn now; empty while it is not drawn (hidden, unticked, not in effect at
+			/// this frame, or another overlay's). The same test as the selected line's filter, MakeMarkFilters.</summary>
+			public IReadOnlyList<IReadOnlyList<GeoPoint>> Outline(WarningMark mark)
+			{
+				if (mark.Source != sourceName || !viewModel.IsVisible || Filters() is null
+					|| !look.Kinds.Any(k => k.Phenoms.Contains(mark.Phenom) && IsTicked(k.Tick))) return [];
+				var time = _filters?.Time;
+				return Source.GetOutlines(properties =>
+					WarningMark.From(sourceName, properties)?.IsSameWarning(mark, DrawsEveryVersion(time)) == true
+					&& (time is not { } t || (Number(properties, "t0") <= t && t < Number(properties, "t1"))));
+
+				// NaN (no such number) compares false, as the filter does.
+				static double Number(IReadOnlyDictionary<string, object> properties, string key) =>
+					properties.TryGetValue(key, out var value) ? value switch { long whole => whole, double part => part, _ => double.NaN } : double.NaN;
 			}
 
 			// The filters of one hovered or selected warning: all of it, and per tier (its outline's width). Kept while the warning
@@ -456,6 +475,8 @@ namespace Anvil.Map.MapOverlays
 				var bytes = await File.ReadAllBytesAsync(path);
 				await Task.Run(() => overlay.Source.SetData(bytes));
 				_logger.LogInformation("NativeMaps {What}: {Count} shapes", overlay.What, overlay.Source.ShapeCount);
+				// The new data redraws itself; a dragged card's line has to be told its warning may have a new shape.
+				if (overlay.IsWarnings) _host.RefreshPopupOutline();
 			}
 			catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
 			{
@@ -519,6 +540,10 @@ namespace Anvil.Map.MapOverlays
 			}
 			return IsHovering;
 		}
+
+		public override IReadOnlyList<IReadOnlyList<GeoPoint>>? SelectedOutline => _selectedMark is { } mark
+			? _alerts.FirstOrDefault(o => o.IsWarnings && o.SourceName == mark.Source)?.Outline(mark)
+			: null;
 
 		public override void Select(object? mark)
 		{

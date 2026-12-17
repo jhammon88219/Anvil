@@ -22,7 +22,8 @@
 // radar-site keys and an armed state, which follow the pointer themselves.
 //
 // SELECTED is never stored: it is whatever the text ON SCREEN is about (MapPopup.Mark), the open card's, else the pane's.
-// So it goes by itself when the card is closed, and it stays while the pane shows the text.
+// So it goes by itself when the card is closed, and it stays while the pane shows the text. A card the user dragged away has a
+// line to the selected outline (NativeMapHost draws it); it asks for that outline again whenever an overlay changes.
 
 using System;
 using System.Collections.Generic;
@@ -64,13 +65,21 @@ namespace Anvil.Map
 			_hoverSources = _overlays.SelectMany(o => o.HoverSources).ToHashSet();
 			foreach (var overlay in _overlays)
 			{
-				overlay.Changed += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
+				overlay.Changed += (_, _) =>
+				{
+					Changed?.Invoke(this, EventArgs.Empty);
+					host.RefreshPopupOutline();
+				};
 				overlay.HoverChanged += (_, _) =>
 				{
 					if (host.View is { } view) view.ShowsHandCursor = _overlays.Any(o => o.IsHovering);
 				};
 			}
 			host.PopupChanged += (_, _) => UpdateSelected();
+			// A card with no mark (a damage survey's) is about its point; what is selected then is the pane's warning, not its own.
+			host.PopupOutline = () => host.OpenPopup?.Mark is null
+				? null
+				: _overlays.Select(o => o.SelectedOutline).FirstOrDefault(o => o is not null);
 
 			// WHERE A CLICKED ALERT'S TEXT SHOWS: the card's switch and the pane's both set the view model's place; either
 			// way the text then moves, so the one place that moves it is here.
@@ -237,7 +246,7 @@ namespace Anvil.Map
 		{
 			_viewModel.CompleteDetails(shown, complete);
 			if (ReferenceEquals(_host.OpenPopup, shown))
-				_host.ShowPopup(_host.OpenPopupAt, complete, _host.OpenPopupPane);
+				_host.ShowPopup(_host.OpenPopupAt, complete, _host.OpenPopupPane, keepPlace: true);
 		}
 
 		private async void OnMapClicked(object? sender, MapPointerEventArgs e)

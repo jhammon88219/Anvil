@@ -4,6 +4,8 @@ using System.IO;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using NativeMaps.Core.Cameras;
+using NativeMaps.Core.Mvt;
 using NativeMaps.Core.Tiles;
 
 namespace NativeMaps.Core.Sources.GeoJson
@@ -94,6 +96,36 @@ namespace NativeMaps.Core.Sources.GeoJson
 		{
 			Volatile.Write(ref _data, new Snapshot(Array.Empty<GeoJsonShape>()));
 			TilesChanged?.Invoke(this, EventArgs.Empty);
+		}
+
+		/// <summary>
+		/// The outlines of the polygons whose properties match, at full detail: every ring (holes too), the first point not
+		/// repeated at its end. For placing something against a shape on the map, such as a line to its edge; a feature hit
+		/// carries no geometry, and a tile's is cut to the tile. Looks at every shape, so ask when something changed, not on
+		/// every frame.
+		/// </summary>
+		public IReadOnlyList<IReadOnlyList<GeoPoint>> GetOutlines(Func<IReadOnlyDictionary<string, object>, bool> matches)
+		{
+			ArgumentNullException.ThrowIfNull(matches);
+			var outlines = new List<IReadOnlyList<GeoPoint>>();
+			foreach (var shape in Volatile.Read(ref _data).Shapes)
+			{
+				if (shape.Kind != MvtGeometryType.Polygon)
+					continue;
+				var properties = new Dictionary<string, object>(shape.Properties.Length);
+				foreach (var (key, value) in shape.Properties)
+					properties[key] = value;
+				if (!matches(properties))
+					continue;
+				foreach (var part in shape.Parts)
+				{
+					var ring = new GeoPoint[part.Length / 2];
+					for (var i = 0; i < ring.Length; i++)
+						ring[i] = WebMercator.ToGeo(new WorldPoint(part[2 * i], part[2 * i + 1]));
+					outlines.Add(ring);
+				}
+			}
+			return outlines;
 		}
 
 		/// <inheritdoc/>
