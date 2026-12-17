@@ -2,7 +2,7 @@
 
 **A weather workstation for Windows.** Anvil decodes raw NEXRAD Level II radar, live or from the
 archive, and draws it on its own GPU-rendered map with warnings, watches, outlooks and storm reports on top.
-It is free, open source and in active development.
+It is open source and in active development.
 
 **Not for operational use.** Rely on official NWS products for any safety-of-life decision.
 
