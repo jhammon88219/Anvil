@@ -49,6 +49,11 @@ namespace Anvil.Controls.Composites
 
 		private void OnFixedPartSizeChanged(object sender, SizeChangedEventArgs e) => FixedHeightChanged?.Invoke(this, EventArgs.Empty);
 
+		// No facts: no gap where they would be. A margin, not a Visibility, so their size still changes and FixedHeightChanged comes.
+		public Thickness FactsMargin(bool hasFacts) => hasFacts ? new Thickness(14, 2, 14, 10) : new Thickness(0);
+
+		public Thickness FactsDivider(bool hasFacts) => hasFacts ? new Thickness(0, 1, 0, 0) : new Thickness(0);
+
 		public double BodyLimit(bool fills, double most) => fills ? double.PositiveInfinity : most;
 
 		public Visibility ShowsAction(MapPopup? popup) => popup is { HasAction: true } ? Visibility.Visible : Visibility.Collapsed;

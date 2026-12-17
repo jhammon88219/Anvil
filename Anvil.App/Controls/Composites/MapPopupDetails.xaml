@@ -4,7 +4,7 @@
      warning reads the same in both places.
 
      Parts, top to bottom:
-     - Facts: plain lines in secondary text, or Label + text rows (a 64 px label column), or text rows led by a colour chip.
+     - Facts (a warning has none: its header says it all): plain lines in secondary text, or Label + text rows (a 64 px label column), or text rows led by a colour chip.
      - Body: scrolls past the popup's BodyMaxHeight, or past the room the host gives it (FillsHeight), with the panes' own
        scrollbar (PanelScroller: a lane beside the text, never over it); then the source line. New text starts at its top.
      - Action: only when the popup has one (e.g. "Load radar here"). -->
@@ -33,7 +33,7 @@
         </Grid.RowDefinitions>
 
         <!-- Facts. -->
-        <ItemsControl x:Name="MapPopupDetailsFacts" Margin="14,2,14,10" ItemsSource="{x:Bind Popup.Facts, Mode=OneWay}"
+        <ItemsControl x:Name="MapPopupDetailsFacts" Margin="{x:Bind FactsMargin(Popup.HasFacts), Mode=OneWay}" ItemsSource="{x:Bind Popup.Facts, Mode=OneWay}"
                       SizeChanged="OnFixedPartSizeChanged">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="models:MapPopupFact">
@@ -60,8 +60,9 @@
             </ItemsControl.ItemTemplate>
         </ItemsControl>
 
-        <!-- Body and source, under a divider. -->
-        <Border Grid.Row="1" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0"
+        <!-- Body and source, under a divider when there are facts above it. -->
+        <Border Grid.Row="1" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                BorderThickness="{x:Bind FactsDivider(Popup.HasFacts), Mode=OneWay}"
                 Padding="14,8,14,10"
                 Visibility="{x:Bind ShowsFooter(Popup.HasBody, Popup.HasSource), Mode=OneWay}">
             <Grid RowSpacing="4">

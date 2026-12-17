@@ -18,6 +18,8 @@ namespace Anvil.Models
 	{
 		public bool HasBody => Body.Length > 0;
 
+		public bool HasFacts => Facts.Count > 0;
+
 		public bool HasSource => Source.Length > 0;
 
 		/// <summary>The card's one action button ("Load radar here" on a storm report in a Reports only range); empty for none.</summary>
@@ -33,6 +35,9 @@ namespace Anvil.Models
 
 		/// <summary>"#RRGGBB" the title and close button wear on the band (the hazard's bright colour).</summary>
 		public string BandInk { get; init; } = "";
+
+		/// <summary>The lines under the title, on the band with it (a warning's two times). None on a card without a band.</summary>
+		public IReadOnlyList<MapPopupBandLine> BandLines { get; init; } = [];
 
 		public bool HasBand => BandFill.Length > 0 && BandInk.Length > 0;
 
@@ -53,6 +58,9 @@ namespace Anvil.Models
 		/// <summary>How tall the body grows before it scrolls, in px. A warning's text is long, so it asks for more than 120.</summary>
 		public double BodyMaxHeight { get; init; } = 120;
 	}
+
+	/// <summary>One line on a <see cref="MapPopup"/>'s band: what it says, and what stands at its right end (both can be empty).</summary>
+	public sealed record MapPopupBandLine(string Text, string EndText = "");
 
 	/// <summary>
 	/// One line of a <see cref="MapPopup"/>: a plain fact (secondary text), a labelled one ("Hail  70% severe"), or one

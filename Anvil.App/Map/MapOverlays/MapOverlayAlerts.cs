@@ -467,20 +467,16 @@ namespace Anvil.Map.MapOverlays
 			}
 		}
 
-		// A click on warning polygons: the topmost warning's text, the others under the click listed beneath it. NowCast's carry
-		// their text (from CAP); PastCast's name the bulletin that has it, fetched now. Watches have none yet, so they let the
-		// click fall through. Drawn order is the layer index, so the highest is the one on top.
+		// A click on warning polygons: the topmost one's text. NowCast's carry their text (from CAP); PastCast's name the bulletin
+		// that has it, fetched now. Watches have none yet, so they let the click fall through. Drawn order is the layer index, so the
+		// highest is the one on top.
 		public override MapOverlayClick? Click(IReadOnlyList<FeatureHit> hits)
 		{
-			var found = WarningsIn(hits).ToList();
-			if (found.Count == 0) return null;
-			var mark = found[0].Mark;
-			var warnings = found.Select(w => w.Hit.Properties).ToList();
-			if (AlertPopup.For(warnings) is { } popup) return new MapOverlayClick(popup with { Mark = mark });
+			if (WarningsIn(hits).FirstOrDefault() is not { Mark: { } mark } top) return null;
+			if (AlertPopup.For(top.Hit.Properties) is { } popup) return new MapOverlayClick(popup with { Mark = mark });
 
-			var past = warnings.Select(PastWarningClick.From).OfType<PastWarningClick>().ToList();
-			if (AlertPopup.ForPast(past, null, AlertPopup.GettingText) is not { } answer) return null;
-			var waiting = answer with { Mark = mark };
+			if (PastWarningClick.From(top.Hit.Properties) is not { } past) return null;
+			var waiting = AlertPopup.ForPast(past, null, AlertPopup.GettingText) with { Mark = mark };
 			var complete = WithBulletinAsync(past, waiting);
 			// Fetched before: the text is already here, so it shows at once.
 			return complete.IsCompletedSuccessfully
@@ -489,12 +485,10 @@ namespace Anvil.Map.MapOverlays
 		}
 
 		// The service answers null for a bulletin it could not get; that, and one with nothing to read, says so on the card.
-		private async Task<MapPopup> WithBulletinAsync(IReadOnlyList<PastWarningClick> past, MapPopup waiting)
+		private async Task<MapPopup> WithBulletinAsync(PastWarningClick past, MapPopup waiting)
 		{
-			var raw = await _pastAlertService.FetchBulletinAsync(past[0].ProductId);
-			return AlertPopup.ForPast(past, WarningBulletin.Parse(raw, past[0].VtecKey), AlertPopup.NoText) is { } complete
-				? complete with { Mark = waiting.Mark }
-				: waiting;
+			var raw = await _pastAlertService.FetchBulletinAsync(past.ProductId);
+			return AlertPopup.ForPast(past, WarningBulletin.Parse(raw, past.VtecKey), AlertPopup.NoText) with { Mark = waiting.Mark };
 		}
 
 		// The readable warnings among the hits, topmost first. Only the resting fills count, not the hover's: that one lies

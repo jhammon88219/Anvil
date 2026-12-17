@@ -16,10 +16,12 @@ namespace Anvil.Controls.TemporalPanes
 	/// </summary>
 	public sealed partial class TemporalPaneSelectedDetails : UserControl
 	{
-		// The text's height before the user ever drags it: the facts and about seven lines.
+		// The body's height before the user ever drags it: about a dozen lines of text.
 		private const double DefaultHeight = 210;
 		// The least the body gets, when the facts are shorter (or it only shows the hint).
 		private const double LeastHeight = 40;
+		// The same for a warning, which has no facts: four lines of its text.
+		private const double LeastTextHeight = 90;
 		// What FitTo leaves for the layer list under the section: three closed rows and their gaps.
 		private const double LayerRoom = 120;
 		// The warning cards' own two distances: a small drag down opens the strip, 24 px past the facts collapses.
@@ -135,7 +137,8 @@ namespace Anvil.Controls.TemporalPanes
 
 		// The facts never get cut: they are the least the body shows.
 		private double MinHeightNow =>
-			ViewModel?.PaneDetails is null ? LeastHeight : Math.Max(LeastHeight, MapPopupDetails.FixedHeight + MapPopupDetails.Margin.Top);
+			ViewModel?.PaneDetails is not { } details ? LeastHeight
+			: Math.Max(details.HasFacts ? LeastHeight : LeastTextHeight, MapPopupDetails.FixedHeight + MapPopupDetails.Margin.Top);
 
 		// A MAXIMUM, so a short text takes less. The saved height is kept as it is when the pane has less room for now.
 		private void ApplyHeight()

@@ -7,21 +7,21 @@ using System.Text.RegularExpressions;
 namespace Anvil.Models
 {
 	/// <summary>
-	/// What one archived NWS bulletin says about one warning: who sent it, until when, and the text to read. PastCast's
+	/// What one archived NWS bulletin says about one warning: where it is, until when, and the text to read. PastCast's
 	/// counterpart of the fields the live CAP feed hands over ready-made.
 	/// </summary>
-	/// <param name="Sender">"NWS Norman OK"; empty when the bulletin has no such line.</param>
+	/// <param name="Area">"Blaine, OK; Dewey, OK", as the live feed writes it; a marine warning's waters; empty when unknown.</param>
 	/// <param name="Until">When the warning was to end, as this bulletin put it; null when unknown.</param>
 	/// <param name="Text">The paragraphs, hard-wrapped as sent (AlertPopup.Body joins them). Never empty.</param>
-	public sealed record WarningBulletin(string Sender, DateTimeOffset? Until, string Text)
+	public sealed record WarningBulletin(string Area, DateTimeOffset? Until, string Text)
 	{
-		// "National Weather Service Norman OK" alone on its line (not the sentence "The National Weather Service in Norman has...").
-		private static readonly Regex Office = new(@"^\s*NATIONAL WEATHER SERVICE (?!IN )(\S.*?)\s*$",
-			RegexOptions.IgnoreCase | RegexOptions.Multiline | RegexOptions.CultureInvariant);
-
 		// "608 PM CDT Mon May 6 2024": the last line of a bulletin's (or a segment's) heading.
 		private static readonly Regex Issued = new(@"^\s*/?\d{3,4} (AM|PM) [A-Z]{2,5}\b.*\d{4}\s*/?\s*$",
 			RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+		private static readonly Regex CodeLine = new(@"^\s*[A-Z0-9>-]+-\s*$", RegexOptions.CultureInvariant);
+
+		private static readonly Regex WarningFor = new(@"^\s*\* .*WARNING FOR\.\.\.\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
 		private static readonly Regex Spaces = new(" {2,}", RegexOptions.CultureInvariant);
 
@@ -47,8 +47,20 @@ namespace Anvil.Models
 			var text = Paragraphs(found.Skip(HeadingEnd(found, vtecAt) + 1));
 			if (text.Length == 0) return null;
 			var until = vtecAt >= 0 ? Vtec.Parse(found[vtecAt])?.Ends : null;
-			var office = Office.Match(clean);
-			return new WarningBulletin(office.Success ? "NWS " + OfficeName(office.Groups[1].Value) : "", until, text);
+			return new WarningBulletin(AreaOf(found, vtecAt), until, text);
+		}
+
+		// The county codes are the lines right above the VTEC one (there may be several VTEC lines). A marine warning's codes name
+		// waters, not counties: those are in its own words, on the line after "* Special Marine Warning for...".
+		private static string AreaOf(List<string> lines, int vtecAt)
+		{
+			var codes = lines.Take(Math.Max(vtecAt, 0)).Reverse()
+				.SkipWhile(l => l.TrimStart().StartsWith('/'))
+				.TakeWhile(l => CodeLine.IsMatch(l))
+				.Reverse();
+			if (CountyNames.Area(codes) is { Length: > 0 } counties) return counties;
+			var said = lines.FindIndex(l => WarningFor.IsMatch(l));
+			return said >= 0 && said + 1 < lines.Count ? lines[said + 1].Trim().TrimEnd('.') : "";
 		}
 
 		// The action is the second field: EXP expired, CAN cancelled, UPG replaced by another warning.
@@ -77,15 +89,6 @@ namespace Anvil.Models
 				kept.Add(line);
 			}
 			return string.Join("\n", kept).Trim();
-		}
-
-		// Bulletins before about 2016 are all capitals: "NORMAN OK" reads "Norman OK".
-		private static string OfficeName(string name)
-		{
-			if (name.Any(char.IsLower)) return name;
-			var words = CultureInfo.InvariantCulture.TextInfo.ToTitleCase(name.ToLowerInvariant()).Split(' ');
-			if (words.Length > 1 && words[^1].Length == 2) words[^1] = words[^1].ToUpperInvariant();
-			return string.Join(' ', words);
 		}
 	}
 }

@@ -325,8 +325,7 @@ namespace Anvil.Services
 							["zone"] = FirstZone(props["geocode"]), // "AMZ450" - a marine warning's water (it has no state)
 							["vtec_key"] = vtec?.Key ?? string.Empty, // "OUN.TO.W.12" - the Warnings day list's join key
 							["ends"] = vtec?.Ends is { } end ? end.ToString("o", CultureInfo.InvariantCulture) : string.Empty,
-							// The warning's own text, for the map click (AlertPopup): who issued it, what it says, what to do.
-							["sender"] = Str(props["senderName"]),
+							// The warning's own text, for the map click (AlertPopup): what it says, what to do.
 							["description"] = Str(props["description"]),
 							["instruction"] = Str(props["instruction"]),
 						},

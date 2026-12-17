@@ -6,10 +6,11 @@
 
      Top to bottom:
      - THE HEADER, one of two looks, with the Map | Pane switch at its right end in both:
-       OPEN = the hazard's band with the alert's title in the hazard's bright colour (a storm report has no band: a plain
-       grey one; nothing clicked yet: the plain one saying "Selected Details").
+       OPEN = the hazard's band with a warning's three lines: "TOR - Stutsman, ND" in the hazard's bright colour, then its issued
+       and until times in white (board F, look 2). A storm report has no hazard band: one line on a plain grey one; nothing
+       clicked yet: the plain one saying "Selected Details".
        COLLAPSED = the "Selected Details" strip, the twin of the "Warning Cards" strip. A click opens the section.
-     - THE BODY (open): MapPopupDetails (facts fixed, the text scrolls), or a one-line hint before the first click.
+     - THE BODY (open): MapPopupDetails (a report's facts fixed, the text scrolls), or a one-line hint before the first click.
      - THE GRIP: drag down = more of the text; drag up past the facts = the section dims, and letting go collapses it.
 
      Important: the switch is the SAME setting as the map card's own (MapViewModel.AlertDetailsPlace); MapOverlayStack moves the
@@ -68,6 +69,7 @@
                     <VisualState.Setters>
                         <Setter Target="TemporalPaneSelectedDetailsHeader.Height" Value="{StaticResource SectionHeaderHeight}"/>
                         <Setter Target="TemporalPaneSelectedDetailsTitle.Visibility" Value="Collapsed"/>
+                        <Setter Target="TemporalPaneSelectedDetailsPlace.Margin" Value="0,3,4,0"/>
                         <Setter Target="TemporalPaneSelectedDetailsBody.Visibility" Value="Collapsed"/>
                         <Setter Target="TemporalPaneSelectedDetailsStrip.Visibility" Value="Visible"/>
                     </VisualState.Setters>
@@ -81,8 +83,9 @@
             <RowDefinition Height="Auto"/> <!-- the grip -->
         </Grid.RowDefinitions>
 
-        <!-- THE HEADER. 30 tall open (the warning tiles' band height), a layer header's 28 as the strip. -->
-        <Grid x:Name="TemporalPaneSelectedDetailsHeader" Height="30">
+        <!-- THE HEADER. Open: a first row of 30 (the warning tiles' band height), and a warning's two lines under it. The strip: a
+             layer header's 28. -->
+        <Grid x:Name="TemporalPaneSelectedDetailsHeader">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>    <!-- the title, or the strip's words -->
                 <ColumnDefinition Width="Auto"/> <!-- Map | Pane -->
@@ -91,7 +94,7 @@
             <!-- OPEN: the title on its band. Two layers, because a theme brush can't be picked in code: the plain grey
                  band and title, and over them the hazard's (both colours DATA, like the tiles'). -->
             <Grid x:Name="TemporalPaneSelectedDetailsTitle" Grid.ColumnSpan="2">
-                <Border CornerRadius="6,6,0,0" Background="{ThemeResource OverlayBarSurfaceElevatedBrush}"
+                <Border Height="30" CornerRadius="6,6,0,0" Background="{ThemeResource OverlayBarSurfaceElevatedBrush}"
                         Visibility="{x:Bind ShowsPlainBand(ViewModel.PaneDetails), Mode=OneWay}">
                     <TextBlock Margin="10,0,104,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                FontSize="{StaticResource BodyFontSize}" FontWeight="SemiBold"
@@ -100,10 +103,15 @@
                 </Border>
                 <Border CornerRadius="6,6,0,0" Background="{x:Bind BandFill(ViewModel.PaneDetails), Mode=OneWay}"
                         Visibility="{x:Bind ShowsHazardBand(ViewModel.PaneDetails), Mode=OneWay}">
-                    <TextBlock Margin="10,0,104,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                               FontSize="{StaticResource BodyFontSize}" FontWeight="SemiBold"
-                               Foreground="{x:Bind BandInk(ViewModel.PaneDetails), Mode=OneWay}"
-                               Text="{x:Bind TitleText(ViewModel.PaneDetails), Mode=OneWay}"/>
+                    <StackPanel>
+                        <Grid Height="30">
+                            <TextBlock Margin="10,0,104,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                       FontSize="{StaticResource BodyFontSize}" FontWeight="SemiBold"
+                                       Foreground="{x:Bind BandInk(ViewModel.PaneDetails), Mode=OneWay}"
+                                       Text="{x:Bind TitleText(ViewModel.PaneDetails), Mode=OneWay}"/>
+                        </Grid>
+                        <comp:MapPopupBandLines Margin="10,0,10,6" Lines="{x:Bind ViewModel.PaneDetails.BandLines, Mode=OneWay}"/>
+                    </StackPanel>
                 </Border>
             </Grid>
 
@@ -120,8 +128,9 @@
                 </StackPanel>
             </Button>
 
-            <!-- WHERE THE TEXT SHOWS. -->
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" Margin="0,0,4,0" VerticalAlignment="Center">
+            <!-- WHERE THE TEXT SHOWS: centred in the first row, so it stays beside the title when the band is taller. -->
+            <StackPanel x:Name="TemporalPaneSelectedDetailsPlace" Grid.Column="1" Orientation="Horizontal" Spacing="2"
+                        Margin="0,4,4,0" VerticalAlignment="Top">
                 <ToggleButton x:Name="TemporalPaneSelectedDetailsPlaceMapButton" Style="{StaticResource SelectedDetailsPlaceButtonStyle}"
                               Content="Map" IsChecked="{x:Bind ViewModel.IsDetailsOnMap, Mode=OneWay}" Click="OnPlaceMapClick"
                               ToolTipService.ToolTip="Show the clicked text on a card on the map"/>

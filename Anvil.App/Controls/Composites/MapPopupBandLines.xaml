@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MapPopupBandLines - the small lines under a warning's title, on the same hazard band: "Issued 10:29 PM" and "Until 11:00 PM",
+     each with a second text at its right end (a raised damage threat, the warning's id). Shared by the map's card (MapPopupCard)
+     and the pane's Selected Details section (TemporalPaneSelectedDetails); the band and the side margins are theirs.
+
+     White in both themes, not a theme brush: the band under it is the hazard's own dark colour in both. -->
+<UserControl x:Class="Anvil.Controls.Composites.MapPopupBandLines"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:models="using:Anvil.Models"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             IsTabStop="False">
+
+    <ItemsControl ItemsSource="{x:Bind Lines, Mode=OneWay}" IsTabStop="False">
+        <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="models:MapPopupBandLine">
+                <Grid Margin="0,1" ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>    <!-- the line -->
+                        <ColumnDefinition Width="Auto"/> <!-- its right end -->
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource CaptionTextStyle}" TextTrimming="CharacterEllipsis" Foreground="White"
+                               Text="{x:Bind Text}"/>
+                    <TextBlock Grid.Column="1" Style="{StaticResource CaptionTextStyle}" Foreground="White"
+                               Text="{x:Bind EndText}"/>
+                </Grid>
+            </DataTemplate>
+        </ItemsControl.ItemTemplate>
+    </ItemsControl>
+</UserControl>

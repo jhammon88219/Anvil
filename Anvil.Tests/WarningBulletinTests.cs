@@ -81,7 +81,7 @@ namespace Anvil.Tests
 		{
 			var bulletin = WarningBulletin.Parse(NewWarning.Replace("\n", "\r\r\n"), "OUN.TO.W.97")!;
 
-			Assert.Equal("NWS Norman OK", bulletin.Sender);
+			Assert.Equal("Blaine, OK; Dewey, OK", bulletin.Area);
 			Assert.Equal(new DateTimeOffset(2024, 5, 7, 0, 0, 0, TimeSpan.Zero), bulletin.Until);
 			Assert.StartsWith("The National Weather Service in Norman has issued a", bulletin.Text);
 			Assert.EndsWith("IMPACT...Flying debris will be dangerous to those caught without\nshelter.", bulletin.Text);
@@ -95,7 +95,26 @@ namespace Anvil.Tests
 			var bulletin = WarningBulletin.Parse(TwoSegments, "OUN.TO.W.97")!;
 
 			Assert.Equal("...A TORNADO WARNING REMAINS IN EFFECT FOR BLAINE COUNTY...", bulletin.Text);
-			Assert.Equal("NWS Norman OK", bulletin.Sender);
+			Assert.Equal("Blaine, OK", bulletin.Area);
+		}
+
+		[Fact]
+		public void CountyCodes_ReadAsNames_OverSeveralLines_InSeveralStates_AndAsRanges()
+		{
+			Assert.Equal("Benson, ND; Eddy, ND; Clay, MN", CountyNames.Area(["NDC005-027-", "MNC027-210430-"]));
+			Assert.Equal("Blaine, OK; Bryan, OK; Caddo, OK", CountyNames.Area(["OKC011>015-070000-"]));
+			Assert.Equal("Orleans, LA; City of Richmond, VA", CountyNames.Area(["LAC071-VAC760-070000-"]));
+			// Waters and forecast zones have no county.
+			Assert.Equal("", CountyNames.Area(["GMZ335-355-070000-"]));
+		}
+
+		[Fact]
+		public void AMarineWarning_IsWhereItsOwnWordsSay()
+		{
+			var raw = NewWarning.Replace("OKC011-043-", "GMZ335-").Replace("Tornado Warning for", "Special Marine Warning for")
+				.Replace("Northwestern Blaine County in northwestern Oklahoma...", "Galveston Bay...");
+
+			Assert.Equal("Galveston Bay", WarningBulletin.Parse(raw, "OUN.TO.W.97")!.Area);
 		}
 
 		[Fact]
@@ -113,22 +132,22 @@ namespace Anvil.Tests
 			})!;
 
 		[Fact]
-		public void TheCard_WaitsForTheText_ThenCarriesIt_AndListsTheOtherWarnings()
+		public void TheCard_WaitsForTheText_ThenCarriesIt_WithThePlaceAndTheEnd()
 		{
-			var clicks = new[] { Click("TO", "Tornado Warning", "OUN.TO.W.97"), Click("SV", "Severe Thunderstorm Warning", "OUN.SV.W.120") };
+			var click = Click("TO", "Tornado Warning", "OUN.TO.W.97");
 
-			var waiting = AlertPopup.ForPast(clicks, null, AlertPopup.GettingText)!;
-			Assert.Equal("Tornado Warning", waiting.Title);
+			var waiting = AlertPopup.ForPast(click, null, AlertPopup.GettingText);
+			Assert.Equal("TOR", waiting.Title);
 			Assert.Equal(AlertPopup.GettingText, waiting.Body);
 			Assert.True(waiting.CanDock);
 
-			var complete = AlertPopup.ForPast(clicks, WarningBulletin.Parse(NewWarning, "OUN.TO.W.97"), AlertPopup.NoText)!;
+			var complete = AlertPopup.ForPast(click, WarningBulletin.Parse(NewWarning, "OUN.TO.W.97"), AlertPopup.NoText);
+			Assert.Equal("TOR - Blaine, OK +1 more", complete.Title);
 			Assert.StartsWith("The National Weather Service in Norman", complete.Body);
-			Assert.StartsWith("NWS Norman OK", complete.Facts[0].Text);
-			Assert.Equal("Also here: Severe Thunderstorm Warning", Assert.Single(complete.Facts, f => f.HasChip).Text);
+			Assert.StartsWith("Until ", complete.BandLines[1].Text);
+			Assert.Equal("OUN.TO.W.97", complete.BandLines[1].EndText);
 
-			Assert.Equal(AlertPopup.NoText, AlertPopup.ForPast(clicks, null, AlertPopup.NoText)!.Body);
-			Assert.Null(AlertPopup.ForPast([], null, AlertPopup.GettingText));
+			Assert.Equal(AlertPopup.NoText, AlertPopup.ForPast(click, null, AlertPopup.NoText).Body);
 		}
 
 		[Fact]
