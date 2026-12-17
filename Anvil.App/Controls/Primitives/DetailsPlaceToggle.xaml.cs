@@ -15,6 +15,9 @@ namespace Anvil.Controls.Primitives
 			InitializeComponent();
 			ShowPlace();
 			IsEnabledChanged += (_, _) => ShowPlace();
+			// Important: no IsEnabledChanged comes while the control is not on screen (bugs.md S44), and the Selected Details section
+			// switches this off before it first is, so the look is brought up to date here too.
+			Loaded += (_, _) => ShowPlace();
 		}
 
 		/// <summary>The text is on a card on the map; false = in the pane.</summary>
