@@ -603,6 +603,15 @@ namespace Anvil.Services
 			set => SetProperty(ref _hideOtherSitesWhileLoaded, value);
 		}
 
+		// Mark the NEXRAD site keys with what each site is seeing. Settings -> Radar -> Site keys. Default ON.
+		private bool _showSiteReturns = true;
+		/// <summary>Mark the radar sites that have rain, snow, hail or birds in range (NowCast).</summary>
+		public bool ShowSiteReturns
+		{
+			get => _showSiteReturns;
+			set => SetProperty(ref _showSiteReturns, value);
+		}
+
 		// SITE-REVEAL (experimental bolt-on): only the radar sites within a ring round the cursor show on the map.
 		// Settings -> Radar -> Site reveal. Default off.
 		private bool _revealSitesNearCursor;

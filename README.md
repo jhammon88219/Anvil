@@ -104,7 +104,7 @@ Anvil targets Windows 10 version 1809 and later. Windows 11 is recommended.
 
 | Data | Source |
 |---|---|
-| Radar | NEXRAD Level II, from Unidata's archive and real-time buckets on AWS |
+| Radar | NEXRAD Level II, and the Level III precipitation type, from Unidata's archive and real-time buckets on AWS |
 | Outlooks and storm reports | [NOAA/NWS Storm Prediction Center](https://www.spc.noaa.gov/) |
 | Warnings, watches and damage surveys | [National Weather Service](https://www.weather.gov/) |
 | Past alerts, storm cells and live updates | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/) |

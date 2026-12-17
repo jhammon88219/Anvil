@@ -41,6 +41,7 @@ namespace Anvil.Services
 		private HashSet<string> _delayed = new(StringComparer.OrdinalIgnoreCase);
 		private HashSet<string>? _unknown;
 		private bool _replayDay;
+		private IReadOnlyDictionary<string, SiteReturns>? _returns;
 		private MapMarkerPoint? _userLocation;
 		private MapMarkerPoint? _place;
 
@@ -97,6 +98,7 @@ namespace Anvil.Services
 			OnPropertyChanged(nameof(Keys));
 			ApplyStatus();
 			ApplyRules();
+			ApplyReturns();
 		});
 
 		public void SetSelected(string? id) => Run(() => { _selected = string.IsNullOrEmpty(id) ? null : id; ApplyRules(); });
@@ -153,6 +155,14 @@ namespace Anvil.Services
 			if (state == "delayed") _delayed.Add(id); else _delayed.Remove(id);
 			_replayDay = false;
 			if (_byId.TryGetValue(id, out var key)) key.SetStatus(StatusOf(id), _replayDay);
+		});
+
+		/// <summary>What each site is seeing, or null for no marks at all. Only NEXRAD radars tell rain from birds, so the
+		/// other networks are never marked; a NEXRAD site missing from the list has no data.</summary>
+		public void SetReturns(IReadOnlyDictionary<string, SiteReturns>? returns) => Run(() =>
+		{
+			_returns = returns;
+			ApplyReturns();
 		});
 
 		public void ShowUserLocation(double longitude, double latitude, string label) =>
@@ -260,6 +270,16 @@ namespace Anvil.Services
 				key.SetStatus(StatusOf(key.Id), _replayDay);
 		}
 
+		private void ApplyReturns()
+		{
+			foreach (var key in Keys)
+			{
+				key.Returns = _returns is null || !key.IsNexrad ? null
+					: _returns.TryGetValue(key.Id, out var returns) ? returns
+					: new SiteReturns(SiteReturnsKind.NoData);
+			}
+		}
+
 		private SiteAvailability StatusOf(string id) =>
 			_unknown is null || _unknown.Contains(id) ? SiteAvailability.Unknown
 			: _offline.Contains(id) ? SiteAvailability.Offline
@@ -304,6 +324,7 @@ namespace Anvil.Services
 	public sealed class RadarSiteKey : ObservableObject
 	{
 		private bool _isShown, _isSelected;
+		private SiteReturns? _returns;
 		private SiteAvailability _status = SiteAvailability.Unknown;
 		private bool _replayDay;
 
@@ -330,6 +351,33 @@ namespace Anvil.Services
 		public bool IsShown { get => _isShown; internal set => SetProperty(ref _isShown, value); }
 
 		public bool IsSelected { get => _isSelected; internal set => SetProperty(ref _isSelected, value); }
+
+		/// <summary>What the site is seeing; null when its key is not marked (marks off, or not a NEXRAD site).</summary>
+		public SiteReturns? Returns
+		{
+			get => _returns;
+			internal set { if (SetProperty(ref _returns, value)) RaiseMarks(); }
+		}
+
+		/// <summary>The returns as drawn: an offline site wears no mark, since it is seeing nothing.</summary>
+		public SiteReturns? Mark => IsOffline ? null : _returns;
+
+		// The badge's icon, one flag each for the loading ring's XAML.
+		public bool HasBadge => IsRainMarked || IsSnowMarked || IsHailMarked || IsBiologicalMarked;
+		public bool IsRainMarked => Mark?.Kind == SiteReturnsKind.Rain;
+		public bool IsSnowMarked => Mark?.Kind == SiteReturnsKind.Snow;
+		public bool IsHailMarked => Mark?.Kind == SiteReturnsKind.Hail;
+		public bool IsBiologicalMarked => Mark?.Kind == SiteReturnsKind.Biological;
+
+		private void RaiseMarks()
+		{
+			OnPropertyChanged(nameof(Mark));
+			OnPropertyChanged(nameof(HasBadge));
+			OnPropertyChanged(nameof(IsRainMarked));
+			OnPropertyChanged(nameof(IsSnowMarked));
+			OnPropertyChanged(nameof(IsHailMarked));
+			OnPropertyChanged(nameof(IsBiologicalMarked));
+		}
 
 		public SiteAvailability Status => _status;
 
@@ -392,6 +440,7 @@ namespace Anvil.Services
 			OnPropertyChanged(nameof(ChevronInk));
 			OnPropertyChanged(nameof(SelectedEdge));
 			OnPropertyChanged(nameof(Tooltip));
+			RaiseMarks();
 		}
 
 		protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)

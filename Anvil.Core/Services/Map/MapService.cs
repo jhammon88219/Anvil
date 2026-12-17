@@ -175,6 +175,7 @@ namespace Anvil.Services
 		public Task SetRadarSitesOutOfEraAsync(string idsJson) { Markers.SetOutOfEra(idsJson); return Done; }
 		public Task SetRadarSitesStatusAsync(string statusJson) { Markers.SetStatus(statusJson); return Done; }
 		public Task SetRadarSiteStatusAsync(string siteId, string state) { Markers.SetOneStatus(siteId, state); return Done; }
+		public Task SetRadarSiteReturnsAsync(System.Collections.Generic.IReadOnlyDictionary<string, SiteReturns>? returns) { Markers.SetReturns(returns); return Done; }
 
 		public Task ShowUserLocationAsync(double longitude, double latitude, string label)
 		{

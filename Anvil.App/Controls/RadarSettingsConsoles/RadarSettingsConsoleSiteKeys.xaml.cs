@@ -25,7 +25,7 @@ namespace Anvil.Controls.RadarSettingsConsoles
 		private async void OnRestoreDefaults(object sender, RoutedEventArgs e)
 		{
 			if (ViewModel is { } vm && await Anvil.Dialogs.ConfirmResetDialog.ConfirmAsync(this, "Restore Site keys defaults?",
-				"The three site-key switches go back to the DEFAULT column."))
+				"The four site-key switches go back to the DEFAULT column."))
 			{
 				vm.ResetSiteKeys();
 			}

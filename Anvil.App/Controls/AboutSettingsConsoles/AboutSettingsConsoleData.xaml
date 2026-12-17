@@ -14,7 +14,7 @@
 
     <prim:SettingsConsolePlate x:Name="AboutSettingsConsoleDataPlate" Title="Data sources">
         <StackPanel>
-            <local:AboutSettingsConsoleInfoRow Label="Radar" IsQuiet="True" IsValueRight="True" Value="NEXRAD Level II · Unidata's archive and chunks buckets on AWS"/>
+            <local:AboutSettingsConsoleInfoRow Label="Radar" IsQuiet="True" IsValueRight="True" Value="NEXRAD Level II and III · Unidata's buckets on AWS"/>
             <local:AboutSettingsConsoleInfoRow Label="Outlooks · reports" IsQuiet="True" IsValueRight="True" Value="NOAA/NWS Storm Prediction Center"/>
             <local:AboutSettingsConsoleInfoRow Label="Warnings · watches" IsQuiet="True" IsValueRight="True" Value="NWS alerts (api.weather.gov) and NWS map services"/>
             <local:AboutSettingsConsoleInfoRow Label="Past alerts · cells · live" IsQuiet="True" IsValueRight="True" Value="Iowa Environmental Mesonet"/>

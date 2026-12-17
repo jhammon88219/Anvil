@@ -2,14 +2,15 @@
 <!-- RadarSettingsConsoleSiteKeys - Settings -> Radar's "Site keys" section (was "Radar site keys"), on a
      Primitives/SettingsConsolePlate. Set-once PREFERENCES about the radar site keys on the map.
 
-     Title row: Site keys, Restore defaults, DEFAULT. Three checkboxes (default in brackets):
+     Title row: Site keys, Restore defaults, DEFAULT. Four checkboxes (default in brackets):
      - Hide the other sites while one is loaded (On); hint "Click the loaded site again to unload it".
      - Show only my home and favorite sites (Off); hint "Star sites in the Atlas to add them".
+     - Mark the sites that have returns (On); hint "Find something to look at on a quiet day". Not a way to hide keys.
      - Show only the sites near the cursor (Off); hint "Experimental, a 230 km ring follows ...".
      Columns: label 96 (empty), control 420 (the box), hint (one line), DEFAULT 150 right-aligned.
 
      Important: Every row is a Primitives/SettingsConsoleRow (lifts; words = Services/Settings/SettingsText by AboutKey); checkboxes
-     sit in the Control column. Each box = ONE rule in radar-sites.js's VISIBILITY RULES table (`focus`, `favorites`,
+     sit in the Control column. Each box that hides keys = ONE rule in radar-sites.js's VISIBILITY RULES table (`focus`, `favorites`,
      `reveal`); a new way to hide keys = a rule there + a row here. The network toggles (NEXRAD / TDWR / research) are
      gestures on the map-tools rail, not here.
      Important: "Show only my home and favorite sites" is the SAME property the site picker's footer binds - two switches, one value.
@@ -40,6 +41,12 @@
                           Content="Show only my home and favorite sites"
                           IsChecked="{x:Bind ViewModel.SiteFavorites.ShowOnlyFavoritesOnMap, Mode=TwoWay}"
                           ToolTipService.ToolTip="{x:Bind ViewModel.SiteFavorites.FavoritesOnlyNote, Mode=OneWay}"/>
+            </prim:SettingsConsoleRow>
+
+            <prim:SettingsConsoleRow AboutKey="sites.returns" Default="{x:Bind ViewModel.DefaultSiteReturnsText}">
+                <CheckBox x:Name="SiteReturnsCheckBox" VerticalAlignment="Center"
+                          Content="Mark the sites that have returns"
+                          IsChecked="{x:Bind ViewModel.SiteReturns.IsShown, Mode=TwoWay}"/>
             </prim:SettingsConsoleRow>
 
             <!-- SITE-REVEAL (experimental bolt-on; grep SITE-REVEAL to excise). -->

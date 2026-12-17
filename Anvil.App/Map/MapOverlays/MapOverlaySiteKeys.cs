@@ -14,6 +14,9 @@
 // - LOOK: a MapIcon bakes its colours in, so there is one layer per ink (dot, chevron, name, loaded edge), each filtered
 //   to its ink. The dot's shape is its network: a circle (NEXRAD), a diamond (TDWR), a square (research). Every layer
 //   draws above the labels, and the names (a text layer marked so too) above the keys.
+// - RETURNS (the user's pick, 2026-12-17, same canvas, board H): a key whose site has something in range wears a badge with
+//   its icon (rain, snow, hail, birds and bugs), and a dot a halo in the same colour too: thin for some, filled for a lot.
+//   A dashed grey ring is "no recent data", no mark is "nothing there". From RadarSiteKey.Mark (Core SiteReturnsRules).
 // - HIT-TESTING is done here, not by a feature query, since what takes the pointer is wider than what is drawn: a dot
 //   answers from DotReach (a 28 px circle round it), a circle from its own edge. See KeyAt for who wins where they overlap.
 // - HOVER lifts the zone under the pointer one step (the load zone only while the site can load). Nothing under a hovered
@@ -80,6 +83,17 @@ namespace Anvil.Map.MapOverlays
 		private static readonly ColorRgba Edge = ColorRgba.FromHex("#4A4E55");
 		// The dark ring that keeps a dot readable over bright radar.
 		private static readonly ColorRgba DotRing = ColorRgba.FromHex("#14161A");
+
+		// The returns marks' colours, and where the badge sits from the site (right and up) on a dot and on the circle.
+		// MapSiteKeyLoadingRing.xaml draws the circle's badge again over its ring: change both.
+		private static readonly (SiteReturnsKind Kind, ColorRgba Color)[] Marks =
+		[
+			(SiteReturnsKind.Rain, ColorRgba.FromHex("#5CD6E8")), (SiteReturnsKind.Snow, ColorRgba.FromHex("#F2F2F2")),
+			(SiteReturnsKind.Hail, ColorRgba.FromHex("#FF8FC7")), (SiteReturnsKind.Biological, ColorRgba.FromHex("#D9C77E")),
+		];
+		private const float HaloRadius = 10;
+		private const float DotBadgeAt = 8.5f, DotBadgeRadius = 6, DotBadgeScale = 0.9f;
+		private const float CircleBadgeAt = 14.5f, CircleBadgeRadius = 7.5f, CircleBadgeScale = 1.1f;
 
 		private static readonly RadarSiteClass[] Networks = [RadarSiteClass.Operational, RadarSiteClass.Tdwr, RadarSiteClass.Research];
 		private static readonly SiteAvailability[] Statuses = [SiteAvailability.Online, SiteAvailability.Delayed, SiteAvailability.Offline, SiteAvailability.Unknown];
@@ -165,7 +179,8 @@ namespace Anvil.Map.MapOverlays
 
 		private void OnKeyChanged(object? sender, PropertyChangedEventArgs e)
 		{
-			if (e.PropertyName is nameof(RadarSiteKey.IsShown) or nameof(RadarSiteKey.IsSelected) or nameof(RadarSiteKey.Ink))
+			if (e.PropertyName is nameof(RadarSiteKey.IsShown) or nameof(RadarSiteKey.IsSelected) or nameof(RadarSiteKey.Ink)
+				or nameof(RadarSiteKey.Mark))
 				QueueRebuild();
 		}
 
@@ -215,6 +230,8 @@ namespace Anvil.Map.MapOverlays
 					json.WriteString("ink", key.Ink);
 					json.WriteString("chev", key.ChevronInk);
 					json.WriteString("sel", key.IsSelected ? "1" : "0");
+					json.WriteString("ret", MarkName(key));
+					json.WriteString("lot", key.Mark is { IsALot: true } ? "1" : "0");
 					json.WriteEndObject();
 					json.WriteEndObject();
 				}
@@ -238,6 +255,8 @@ namespace Anvil.Map.MapOverlays
 			json.WriteEndObject();
 			json.WriteStartObject("properties");
 		}
+
+		private static string MarkName(RadarSiteKey key) => key.Mark is { } mark ? mark.Kind.ToString() : "";
 
 		private static string NetworkName(RadarSiteClass network) => network switch
 		{
@@ -354,6 +373,7 @@ namespace Anvil.Map.MapOverlays
 					json.WriteString("ink", key.Ink);
 					json.WriteString("chev", key.ChevronInk);
 					json.WriteString("sel", key.IsSelected ? "1" : "0");
+					json.WriteString("ret", MarkName(key));
 					json.WriteString("zone", key != _hover?.Key ? "" : _hover.Value.Menu ? "menu" : key.CanLoad ? "load" : "");
 					json.WriteEndObject();
 					json.WriteEndObject();
@@ -393,7 +413,7 @@ namespace Anvil.Map.MapOverlays
 
 		// THE LOOK
 
-		// Bottom to top: the dots, then the circles that replace them from CircleZoom in, then the grown keys' circles over
+		// Bottom to top: the halos, the dots, the dots' badges, then the circles that replace them from CircleZoom in, then the grown keys' circles over
 		// both, then every name (text draws after the icons).
 		private static List<StyleLayer> MakeLayers()
 		{
@@ -409,6 +429,19 @@ namespace Anvil.Map.MapOverlays
 			var chevrons = chevronInks.ToDictionary(ink => ink, ink => Chevron(ColorRgba.FromHex(ink)));
 
 			var layers = new List<StyleLayer>();
+			layers.Add(new IconStyleLayer("anvil-sitekey-nodata", keys, layer, NoDataRing())
+				{ Filter = FeatureFilter.Is("ret", nameof(SiteReturnsKind.NoData)), MaxZoom = CircleZoom, DrawsAboveLabels = true });
+			foreach (var (kind, color) in Marks)
+			{
+				foreach (var isALot in new[] { false, true })
+				{
+					layers.Add(new IconStyleLayer($"anvil-sitekey-halo-{kind}-{(isALot ? "lot" : "some")}", keys, layer, Halo(color, isALot))
+					{
+						Filter = FeatureFilter.All(FeatureFilter.Is("ret", kind.ToString()), FeatureFilter.Is("lot", isALot ? "1" : "0")),
+						MaxZoom = CircleZoom, DrawsAboveLabels = true,
+					});
+				}
+			}
 			foreach (var network in Networks)
 			{
 				var name = NetworkName(network);
@@ -422,12 +455,25 @@ namespace Anvil.Map.MapOverlays
 				}
 			}
 
+			foreach (var (kind, color) in Marks)
+			{
+				layers.Add(new IconStyleLayer($"anvil-sitekey-badge-{kind}", keys, layer, Badge(kind, color, DotBadgeAt, DotBadgeRadius, DotBadgeScale))
+					{ Filter = FeatureFilter.Is("ret", kind.ToString()), MaxZoom = CircleZoom, DrawsAboveLabels = true });
+			}
+
 			layers.Add(new IconStyleLayer("anvil-sitekey-face", keys, layer, face) { MinZoom = CircleZoom, DrawsAboveLabels = true });
 			layers.Add(new IconStyleLayer("anvil-sitekey-edge", keys, layer, edge) { MinZoom = CircleZoom, DrawsAboveLabels = true });
 			foreach (var ink in chevronInks)
 			{
 				layers.Add(new IconStyleLayer($"anvil-sitekey-chevron-{ink}", keys, layer, chevrons[ink])
 					{ Filter = FeatureFilter.Is("chev", ink), MinZoom = CircleZoom, DrawsAboveLabels = true });
+			}
+
+			var badges = Marks.ToDictionary(m => m.Kind, m => Badge(m.Kind, m.Color, CircleBadgeAt, CircleBadgeRadius, CircleBadgeScale));
+			foreach (var (kind, badge) in badges)
+			{
+				layers.Add(new IconStyleLayer($"anvil-sitekey-circle-badge-{kind}", keys, layer, badge)
+					{ Filter = FeatureFilter.Is("ret", kind.ToString()), MinZoom = CircleZoom, DrawsAboveLabels = true });
 			}
 
 			layers.Add(new IconStyleLayer("anvil-sitekey-grown-face", marks, layer, face) { DrawsAboveLabels = true });
@@ -447,6 +493,12 @@ namespace Anvil.Map.MapOverlays
 			{
 				layers.Add(new IconStyleLayer($"anvil-sitekey-grown-chevron-{ink}", marks, layer, chevrons[ink])
 					{ Filter = FeatureFilter.Is("chev", ink), DrawsAboveLabels = true });
+			}
+
+			foreach (var (kind, badge) in badges)
+			{
+				layers.Add(new IconStyleLayer($"anvil-sitekey-grown-badge-{kind}", marks, layer, badge)
+					{ Filter = FeatureFilter.Is("ret", kind.ToString()), DrawsAboveLabels = true });
 			}
 
 			// Text draws over every circle, so a name written by both sources would come out twice, and bolder: the loaded
@@ -481,6 +533,72 @@ namespace Anvil.Map.MapOverlays
 			icon.Stroke(DotRing, 1.5f, closed: true, shape);
 		});
 
+		// The halo round a dot: a thin ring for some, a filled one for a lot.
+		private static MapIcon Halo(ColorRgba color, bool isALot) => MapIcon.Create(icon =>
+		{
+			if (isALot) icon.Fill(color.WithAlpha(0.28f), Round(Vector2.Zero, HaloRadius + 1, 0, 360, 40));
+			icon.Stroke(isALot ? color : color.WithAlpha(0.7f), isALot ? 2.25f : 1.25f, closed: true, Round(Vector2.Zero, HaloRadius, 0, 360, 40));
+		});
+
+		// Twelve 2 px dashes: no recent data.
+		private static MapIcon NoDataRing() => MapIcon.Create(icon =>
+		{
+			var ink = ColorRgba.FromHex(RadarSiteKey.InkOf(SiteAvailability.Unknown, RadarSiteClass.Operational));
+			for (var at = 0; at < 360; at += 30)
+				icon.Stroke(ink, 1, closed: false, Round(Vector2.Zero, HaloRadius, at, at + 11.5f, 3));
+		});
+
+		// The badge: the kind's icon on a small dark plate, up and to the right of the site.
+		private static MapIcon Badge(SiteReturnsKind kind, ColorRgba color, float at, float radius, float scale) => MapIcon.Create(icon =>
+		{
+			var centre = new Vector2(at, -at);
+			Vector2 P(float x, float y) => centre + scale * new Vector2(x, y);
+			icon.Fill(DotRing, Round(centre, radius, 0, 360, 32));
+			switch (kind)
+			{
+				case SiteReturnsKind.Rain: // a drop
+					icon.Fill(color, [.. Curve(P(0, -4.8f), P(1.7f, -2.2f), P(3.4f, -0.4f), P(3.4f, 1.5f)),
+						.. Round(P(0, 1.5f), 3.4f * scale, 0, 180, 16)[1..^1],
+						.. Curve(P(-3.4f, 1.5f), P(-3.4f, -0.4f), P(-1.7f, -2.2f), P(0, -4.8f))[..^1]]);
+					break;
+				case SiteReturnsKind.Snow: // three crossed strokes
+					RoundStroke(icon, color, 1.4f * scale, P(0, -4.2f), P(0, 4.2f));
+					RoundStroke(icon, color, 1.4f * scale, P(-3.64f, -2.1f), P(3.64f, 2.1f));
+					RoundStroke(icon, color, 1.4f * scale, P(-3.64f, 2.1f), P(3.64f, -2.1f));
+					break;
+				case SiteReturnsKind.Hail: // three stones
+					icon.Fill(color, Round(P(0, -2.2f), 1.9f * scale, 0, 360, 16));
+					icon.Fill(color, Round(P(-2.4f, 1.9f), 1.9f * scale, 0, 360, 16));
+					icon.Fill(color, Round(P(2.4f, 1.9f), 1.9f * scale, 0, 360, 16));
+					break;
+				case SiteReturnsKind.Biological: // a gull; its wings are two strokes, since the notch between them is too sharp to mitre
+					RoundStroke(icon, color, 1.6f * scale, Curve(P(-4.6f, -0.4f), P(-3.2f, -2.8f), P(-1, -2.4f), P(0, 1.4f)));
+					RoundStroke(icon, color, 1.6f * scale, Curve(P(0, 1.4f), P(1, -2.4f), P(3.2f, -2.8f), P(4.6f, -0.4f)));
+					break;
+			}
+		});
+
+		// An open stroke with round ends (a small disc on each end: NativeMaps strokes have square ends).
+		private static void RoundStroke(MapIcon.Builder icon, ColorRgba color, float width, params Vector2[] points)
+		{
+			icon.Stroke(color, width, closed: false, points);
+			icon.Fill(color, Round(points[0], width / 2, 0, 360, 12));
+			icon.Fill(color, Round(points[^1], width / 2, 0, 360, 12));
+		}
+
+		// Points along a cubic curve, its ends included.
+		private static Vector2[] Curve(Vector2 from, Vector2 control1, Vector2 control2, Vector2 to)
+		{
+			const int steps = 10;
+			var points = new Vector2[steps + 1];
+			for (var i = 0; i <= steps; i++)
+			{
+				float t = i / (float)steps, u = 1 - t;
+				points[i] = u * u * u * from + 3 * u * u * t * control1 + 3 * u * t * t * control2 + t * t * t * to;
+			}
+			return points;
+		}
+
 		private static MapIcon Disc(ColorRgba color) =>
 			MapIcon.Create(icon => icon.Fill(color, Round(Vector2.Zero, CircleRadius, 0, 360, 64)));
 
@@ -497,14 +615,12 @@ namespace Anvil.Map.MapOverlays
 				: Round(Vector2.Zero, CircleRadius, 180 - cut, 360 + cut, 48)));
 		}
 
-		// The chevron: an open stroke with round ends (a small disc on each end: NativeMaps strokes have square ends).
+		// The chevron under the name.
 		private static MapIcon Chevron(ColorRgba ink) => MapIcon.Create(icon =>
 		{
 			const float width = 1.4f;
 			Vector2 left = new(-3, ChevronY - 1.5f), right = new(3, ChevronY - 1.5f);
-			icon.Stroke(ink, width, closed: false, left, new Vector2(0, ChevronY + 1.5f), right);
-			icon.Fill(ink, Round(left, width / 2, 0, 360, 12));
-			icon.Fill(ink, Round(right, width / 2, 0, 360, 12));
+			RoundStroke(icon, ink, width, left, new Vector2(0, ChevronY + 1.5f), right);
 		});
 
 		// Points round a centre from one angle to another (degrees, y down, so 270 is up). A whole turn leaves out its last

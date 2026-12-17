@@ -7,6 +7,8 @@
      WALK: the picture is later than that: dashes going round, which promise no time.
      SHOWN: the ring jumps to full and fades, leaving the loaded key's own thin ring.
 
+     BADGE: the key's returns mark again, because the map draws its own under the ring.
+
      The size is the circle's (40 px, MapOverlaySiteKeys CircleRadius); the ring lies inside its edge. The colour is the
      key's status ink, which is data, not theme. Never takes a click: the key under it still answers. -->
 
@@ -55,5 +57,36 @@
                 <RotateTransform x:Name="WalkTurn"/>
             </Ellipse.RenderTransform>
         </Ellipse>
+
+        <!-- The same plate, icons, places and colours as MapOverlaySiteKeys draws (change both): a 15 px plate centred
+             14.5 px right of and above the site, its icon at 1.1 times the drawn size. -->
+        <Canvas x:Name="ReturnsBadge" Visibility="{x:Bind Key.HasBadge, Mode=OneWay, FallbackValue=Collapsed}">
+            <Canvas.RenderTransform>
+                <TranslateTransform X="34.5" Y="5.5"/>
+            </Canvas.RenderTransform>
+            <Ellipse Width="15" Height="15" Canvas.Left="-7.5" Canvas.Top="-7.5" Fill="#FF14161A"/>
+            <Canvas>
+                <Canvas.RenderTransform>
+                    <ScaleTransform ScaleX="1.1" ScaleY="1.1"/>
+                </Canvas.RenderTransform>
+                <Path x:Name="RainIcon" Fill="#FF5CD6E8" Visibility="{x:Bind Key.IsRainMarked, Mode=OneWay, FallbackValue=Collapsed}"
+                      Data="M0,-4.8 C1.7,-2.2 3.4,-0.4 3.4,1.5 A3.4,3.4 0 0 1 -3.4,1.5 C-3.4,-0.4 -1.7,-2.2 0,-4.8 Z"/>
+                <Path x:Name="SnowIcon" Stroke="#FFF2F2F2" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                      Visibility="{x:Bind Key.IsSnowMarked, Mode=OneWay, FallbackValue=Collapsed}"
+                      Data="M0,-4.2 L0,4.2 M-3.64,-2.1 L3.64,2.1 M-3.64,2.1 L3.64,-2.1"/>
+                <Path x:Name="HailIcon" Fill="#FFFF8FC7" Visibility="{x:Bind Key.IsHailMarked, Mode=OneWay, FallbackValue=Collapsed}">
+                    <Path.Data>
+                        <GeometryGroup FillRule="Nonzero">
+                            <EllipseGeometry Center="0,-2.2" RadiusX="1.9" RadiusY="1.9"/>
+                            <EllipseGeometry Center="-2.4,1.9" RadiusX="1.9" RadiusY="1.9"/>
+                            <EllipseGeometry Center="2.4,1.9" RadiusX="1.9" RadiusY="1.9"/>
+                        </GeometryGroup>
+                    </Path.Data>
+                </Path>
+                <Path x:Name="BiologicalIcon" Stroke="#FFD9C77E" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                      StrokeLineJoin="Round" Visibility="{x:Bind Key.IsBiologicalMarked, Mode=OneWay, FallbackValue=Collapsed}"
+                      Data="M-4.6,-0.4 C-3.2,-2.8 -1,-2.4 0,1.4 C1,-2.4 3.2,-2.8 4.6,-0.4"/>
+            </Canvas>
+        </Canvas>
     </Grid>
 </UserControl>

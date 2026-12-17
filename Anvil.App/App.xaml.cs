@@ -146,6 +146,7 @@ namespace Anvil
 			services.AddSingleton<IHrrrService, HrrrService>();
 			services.AddSingleton<ILevel2RadarService, Level2RadarService>();
 			services.AddSingleton<IRadarSiteProvider, RadarSiteProvider>();
+			services.AddSingleton<ISiteReturnsService, SiteReturnsService>(); // the marks on the site keys
 			// NWS radar status (RDA state + outage FTMs) for the Atlas's NWS STATUS section. No cache.
 			services.AddSingleton<IRadarNwsStatusService, RadarNwsStatusService>();
 			services.AddSingleton<ILocationService, LocationService>();

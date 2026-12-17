@@ -59,7 +59,7 @@ namespace Anvil.ViewModels
 		private MapRegion? _mainRegion;
 
 
-		public MapViewModel(IMapService mapService, IStyleProvider styleProvider, IThemeService theme, IRegionProvider regionProvider, ISpcOutlookService spcOutlookService, ISpcWatchService watchService, IWarningService warningService, IStormReportService stormReportService, IDamageSurveyService damageSurveyService, IStormCellService stormCellService, IPastAlertService pastAlertService, IMesoDiscussionService discussionService, ITropicalService tropicalService, IRadarSiteProvider radarSiteProvider, ILevel2RadarService radarService, ILocationService locationService, IPlaceSearchService placeSearchService, ISavedEventLibrary savedEventLibrary, IDispatcher dispatcher, ISettingsService settingsService, ILoggerFactory loggerFactory, SiteUsageStore siteUsageStore, IRadarNwsStatusService radarNwsStatusService, IRadarUptimeService uptimeService, IRadarMessageHistoryService messageHistoryService, IRadarScanPatternService scanPatternService, NonStandardVcpLog nonStandardVcps, StormMotionService? stormMotion, LoopLoadLog? loopLoadLog = null, LivePollTimingLog? livePollTimingLog = null, LiveFeedHub? liveFeed = null, BasemapSetupViewModel? basemapSetup = null, IHrrrService? hrrrService = null, IStorageService? storageService = null)
+		public MapViewModel(IMapService mapService, IStyleProvider styleProvider, IThemeService theme, IRegionProvider regionProvider, ISpcOutlookService spcOutlookService, ISpcWatchService watchService, IWarningService warningService, IStormReportService stormReportService, IDamageSurveyService damageSurveyService, IStormCellService stormCellService, IPastAlertService pastAlertService, IMesoDiscussionService discussionService, ITropicalService tropicalService, IRadarSiteProvider radarSiteProvider, ILevel2RadarService radarService, ILocationService locationService, IPlaceSearchService placeSearchService, ISavedEventLibrary savedEventLibrary, IDispatcher dispatcher, ISettingsService settingsService, ILoggerFactory loggerFactory, SiteUsageStore siteUsageStore, IRadarNwsStatusService radarNwsStatusService, IRadarUptimeService uptimeService, IRadarMessageHistoryService messageHistoryService, IRadarScanPatternService scanPatternService, NonStandardVcpLog nonStandardVcps, StormMotionService? stormMotion, LoopLoadLog? loopLoadLog = null, LivePollTimingLog? livePollTimingLog = null, LiveFeedHub? liveFeed = null, BasemapSetupViewModel? basemapSetup = null, IHrrrService? hrrrService = null, IStorageService? storageService = null, ISiteReturnsService? siteReturnsService = null)
 		{
 			_mapService = mapService;
 			_startupLog = loggerFactory.CreateLogger<MapViewModel>();
@@ -88,6 +88,7 @@ namespace Anvil.ViewModels
 			// Each subsystem lives in its own view model (progressively split out of this class);
 			// the transport-bar section controls bind slices of them.
 			Radar = new RadarViewModel(mapService, radarSiteProvider, radarService, settingsService, radarNwsStatusService, stormMotion, stormCellService);
+			SiteReturns = new SiteReturnsViewModel(mapService, siteReturnsService, Radar, settingsService.Settings, loggerFactory.CreateLogger<SiteReturnsViewModel>());
 			Activity = new BarActivityViewModel();
 			Activity.WatchSiteCheck(Radar);
 			Activity.WatchLiveFrame(Radar);
@@ -397,6 +398,9 @@ namespace Anvil.ViewModels
 		/// <summary>The radar's storm-cell attributes (tracks, TVS, mesocyclones, hail) for the loaded site,
 		/// following the displayed frame. Both the Now and Past windows.</summary>
 		public StormCellsViewModel StormCells { get; }
+
+		/// <summary>The marks on the site keys: which NEXRAD sites have something to look at.</summary>
+		public SiteReturnsViewModel SiteReturns { get; }
 
 		/// <summary>PastCast's warnings + watches, as in effect at the displayed frame of the loaded replay
 		/// (IEM VTEC archive). Its own layers - never the live ones.</summary>
@@ -935,6 +939,7 @@ namespace Anvil.ViewModels
 			// are NowCast's; storm reports appear in BOTH the Now and Past windows, so either mode draws them.
 			Watches.IsModeActive = IsNowCast;
 			Warnings.IsModeActive = IsNowCast;
+			SiteReturns.IsModeActive = IsNowCast;
 			StormReports.IsModeActive = IsNowCast || IsPastCast;
 			DamageSurveys.IsModeActive = IsPastCast;
 			StormCells.IsModeActive = IsNowCast || IsPastCast;
@@ -2112,6 +2117,7 @@ namespace Anvil.ViewModels
 		{
 			Radar.HideOtherSitesWhileLoaded = FreshSettings.HideOtherSitesWhileLoaded;
 			SiteFavorites.ShowOnlyFavoritesOnMap = FreshSettings.ShowOnlyFavoriteSites;
+			SiteReturns.IsShown = FreshSettings.ShowSiteReturns;
 			Radar.RevealSitesNearCursor = FreshSettings.RevealSitesNearCursor;
 		}
 
@@ -2157,6 +2163,7 @@ namespace Anvil.ViewModels
 		public string DefaultRadarMemoryText => $"{Radar.Memory.RecommendedGb:0.#} GB (¼ of RAM)";
 		public string DefaultHideOtherSitesText => FreshSettings.HideOtherSitesWhileLoaded ? "On" : "Off";
 		public string DefaultFavoritesOnlyText => FreshSettings.ShowOnlyFavoriteSites ? "On" : "Off";
+		public string DefaultSiteReturnsText => FreshSettings.ShowSiteReturns ? "On" : "Off";
 		public string DefaultRevealSitesText => FreshSettings.RevealSitesNearCursor ? "On" : "Off";
 		public string DefaultScrubberStyleText => ScrubberStyles.Labels[ScrubberStyles.IndexOf(FreshSettings.ScrubberStyle)];
 		public string DefaultHatchColorText => "Accent";
@@ -2521,6 +2528,7 @@ namespace Anvil.ViewModels
 				System.Diagnostics.Debugger.IsAttached ? "attached" : "not attached");
 			// LAST: load-home-on-launch flies the camera, and an isolation replay above would override it.
 			await SiteFavorites.OnMapsReadyAsync();
+			SiteReturns.OnMapsReady(); // after the home site is picked: it waits for that site's first picture
 			// After the home site is picked, so it can wait for that loop's first frame. Not awaited: map-ready is done.
 			_ = ShowLaunchPanesAsync();
 		}
@@ -2559,6 +2567,7 @@ namespace Anvil.ViewModels
 			Warnings.Shutdown();
 			StormReports.Shutdown();
 			StormCells.Shutdown();
+			SiteReturns.Shutdown();
 			Discussions.Shutdown();
 			Tropical.Shutdown();
 			ShortRange.Shutdown();

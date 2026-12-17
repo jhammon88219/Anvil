@@ -491,6 +491,9 @@ namespace Anvil.Services
 		/// </summary>
 		Task SetRadarSiteStatusAsync(string siteId, string state);
 
+		/// <summary>Marks the NEXRAD site keys with what each site is seeing; null takes the marks off.</summary>
+		Task SetRadarSiteReturnsAsync(System.Collections.Generic.IReadOnlyDictionary<string, SiteReturns>? returns);
+
 		/// <summary>
 		/// Sets the accent color driving the "available" site-marker status halo, so it matches the
 		/// OS theme accent (like the OverlayBar's accent drop-shadow). <paramref name="borderColor"/>
