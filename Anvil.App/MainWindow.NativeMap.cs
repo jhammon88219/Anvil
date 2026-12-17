@@ -82,7 +82,7 @@ namespace Anvil
 			var mirror = (_mapService as MapService)?.Markers;
 			if (mirror is not null)
 				_markers = new MapMarkers(mirror, ViewModel.Markers, _mapService, NativeMapHost, DispatcherQueue);
-			var siteKeys = new MapOverlaySiteKeys(mirror, ViewModel, NativeMapHost, OnRadarSiteMenuRequested, _logger, DispatcherQueue);
+			var siteKeys = new MapOverlaySiteKeys(mirror, ViewModel, NativeMapHost, _settingsService, OnRadarSiteMenuRequested, _logger, DispatcherQueue);
 			_overlayStates = new MapOverlayStates(ViewModel, siteKeys, mirror, NativeMapHost, _logger);
 			_overlays = new MapOverlayStack(NativeMapHost, ViewModel, _logger, BuildNativeOverlays(siteKeys));
 			_overlays.Changed += (_, _) => RefreshNativeStyle();

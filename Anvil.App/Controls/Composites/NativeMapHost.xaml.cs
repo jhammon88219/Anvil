@@ -183,6 +183,18 @@ namespace Anvil.Controls.Composites
 
 		public Visibility HasText(string? text) => string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
 
+		/// <summary>A radar site began to load: its key gets a ring that fills over <paramref name="seconds"/>.</summary>
+		public void StartSiteKeyLoading(RadarSiteKey key, double seconds)
+		{
+			if (MapSiteKeyLoadingRing is not { } ring) return; // the view is not built
+			MapItemsPanel.SetLongitude(ring, key.Longitude);
+			MapItemsPanel.SetLatitude(ring, key.Latitude);
+			ring.Start(key, seconds);
+		}
+
+		/// <summary>The load ended, with its picture up (<paramref name="isShown"/>) or without one.</summary>
+		public void StopSiteKeyLoading(bool isShown) => MapSiteKeyLoadingRing?.Stop(isShown);
+
 		/// <summary>The reticle was dropped somewhere new by a drag.</summary>
 		public event EventHandler<GeoPoint>? UserLocationDragged;
 

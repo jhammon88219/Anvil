@@ -322,7 +322,7 @@ namespace Anvil.Services
 		public double Latitude { get; }
 		public RadarSiteClass Network { get; }
 
-		/// <summary>Which network glyph the key wears: a radar sweep (NEXRAD), a plane (TDWR) or a flask (research).</summary>
+		/// <summary>Which network the key is on, shown by its dot's shape: a circle (NEXRAD), a diamond (TDWR) or a square (research).</summary>
 		public bool IsNexrad => Network == RadarSiteClass.Operational;
 		public bool IsTdwr => Network == RadarSiteClass.Tdwr;
 		public bool IsResearch => Network == RadarSiteClass.Research;
@@ -338,7 +338,7 @@ namespace Anvil.Services
 
 		public bool CanLoad => !IsOffline;
 
-		/// <summary>The status ink of the glyph and the name ("#RRGGBB"). DATA, never themed.</summary>
+		/// <summary>The status ink of the dot and the name ("#RRGGBB"). DATA, never themed.</summary>
 		public string Ink => InkOf(_status, Network);
 
 		/// <summary>The chevron's ink, which differs from <see cref="Ink"/> offline (near-white) and unchecked (light grey).</summary>

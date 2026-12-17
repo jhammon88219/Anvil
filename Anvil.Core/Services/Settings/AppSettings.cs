@@ -447,6 +447,16 @@ namespace Anvil.Services
 			set => SetProperty(ref _favoriteSiteIds, value ?? new());
 		}
 
+		private List<double> _recentSiteLoadSeconds = new();
+		/// <summary>How long the last NowCast site loads took from click to picture, in seconds, newest last. Times the ring
+		/// round a loading site key (<see cref="SiteLoadEstimate"/>). Remembered, not chosen: no Settings row.</summary>
+		/// <remarks>Important: REPLACE the list, never mutate it - see FavoriteSiteIds.</remarks>
+		public List<double> RecentSiteLoadSeconds
+		{
+			get => _recentSiteLoadSeconds;
+			set => SetProperty(ref _recentSiteLoadSeconds, value ?? new());
+		}
+
 		// Only home + favorites show on the map (radar-sites.js `favorites` rule). ONE setting behind TWO switches:
 		// Settings -> Radar -> Radar site keys and the site picker's footer. Default off.
 		private bool _showOnlyFavoriteSites;
