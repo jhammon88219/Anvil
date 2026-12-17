@@ -245,6 +245,7 @@ namespace Anvil.ViewModels
 				if (e.PropertyName == nameof(RadarViewModel.IsPastEventMode))
 				{
 					OnPropertyChanged(nameof(IsPastCast));
+					ClearDetails(); // a live warning is not PastCast's, nor the other way round
 					// Entering replay takes the radar layer - disarm the (mutually exclusive) live toggle.
 					if (Radar.IsPastEventMode && _isNowCast) { _isNowCast = false; OnPropertyChanged(nameof(IsNowCast)); }
 					// NB: a replay used to FORCE ShowRadarLayer on, because only NowCast had the show/hide box.
@@ -258,6 +259,10 @@ namespace Anvil.ViewModels
 					// and OnTemporalModesChanged below gates them off - their ticks are left alone.
 					PastOutlook.OnPastModeChanged(Radar.IsPastEventMode);
 					OnTemporalModesChanged();
+				}
+				else if (e.PropertyName == nameof(RadarViewModel.HasLoadedReplayWindow))
+				{
+					ClearDetailsOfAnotherTimeframe();
 				}
 				else if (e.PropertyName == nameof(RadarViewModel.HasRadarLoop))
 				{
@@ -1098,12 +1103,25 @@ namespace Anvil.ViewModels
 		public void ShowDetails(ClickedDetails details)
 		{
 			_clickedDetails = details;
+			_detailsTimeframe = (PastCast.StartUtc, PastCast.EndUtc);
 			OnPropertyChanged(nameof(ClickedDetails));
 			OnPropertyChanged(nameof(PaneDetails));
 			if (IsDetailsInPane) { PaneDetailsArrived?.Invoke(this, EventArgs.Empty); }
 		}
 
-		/// <summary>Nothing is selected any more (a click on empty map): the pane's section goes back to its hint.</summary>
+		// What PastCast had loaded when the details were clicked (nothing in NowCast).
+		private (DateTimeOffset? Start, DateTimeOffset? End) _detailsTimeframe;
+
+		// A radar window landed: details from another one go. The same window on another site keeps them, and so does "Load
+		// radar here" (a report's own action), which keeps the Reports only range they came from.
+		private void ClearDetailsOfAnotherTimeframe()
+		{
+			if (!Radar.HasLoadedReplayWindow || PastCast.HasRange) { return; }
+			if (_detailsTimeframe != (PastCast.StartUtc, PastCast.EndUtc)) { ClearDetails(); }
+		}
+
+		/// <summary>Nothing is selected any more (a click on empty map, PastCast's Clear, another timeframe, a mode change): the
+		/// pane's section goes back to its hint, and an open card about a warning or report closes.</summary>
 		public void ClearDetails()
 		{
 			if (_clickedDetails is null) { return; }
@@ -1530,6 +1548,7 @@ namespace Anvil.ViewModels
 		/// date + start in the pickers; a played saved event's go to now (RadarViewModel.ClearReplay).</summary>
 		public void ClearPastCastTimeframe()
 		{
+			ClearDetails();
 			PastCast.Clear();
 			Radar.ClearReplay(keepPickers: SavedEvents.PickedId is null);
 			SavedEvents.ForgetPick();
@@ -1550,6 +1569,7 @@ namespace Anvil.ViewModels
 			// The start of a Reports only load, for timing it against the overlays' own log lines.
 			_startupLog.LogInformation("Reports only: Load pressed for {First} to {Last}", first, last);
 			if (Radar.HasLoadedReplayWindow) { ClearPastCastTimeframe(); }
+			ClearDetails();
 			SetAllShown(() => StormReports.AllShown, StormReports.ToggleAll, true);
 			SetAllShown(() => PastAlerts.Warnings.AllShown, PastAlerts.Warnings.ToggleAll, false);
 			SetAllShown(() => PastAlerts.Watches.AllShown, PastAlerts.Watches.ToggleAll, false);

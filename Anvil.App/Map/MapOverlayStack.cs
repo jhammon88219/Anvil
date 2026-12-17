@@ -96,6 +96,10 @@ namespace Anvil.Map
 			viewModel.PropertyChanged += (_, e) =>
 			{
 				if (e.PropertyName == nameof(MapViewModel.AlertDetailsPlace)) ShowDetailsWhereChosen();
+				// Forgotten (PastCast cleared, another timeframe or mode): its card goes too.
+				if (e.PropertyName == nameof(MapViewModel.ClickedDetails) && viewModel.ClickedDetails is null
+					&& host.OpenPopup is { CanDock: true })
+					host.ClosePopup();
 				// Everything that can bring the pane's text on screen or take it off.
 				if (e.PropertyName is nameof(MapViewModel.PaneDetails) or nameof(MapViewModel.IsNowPaneShown)
 					or nameof(MapViewModel.IsPastPaneShown) or nameof(MapViewModel.IsNowPaneMinimized)

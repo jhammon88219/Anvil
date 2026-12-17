@@ -76,6 +76,59 @@ namespace Anvil.Tests
 			Assert.True(draft.Matches(map.Radar));
 		}
 
+		private static ClickedDetails Clicked() => new(new MapPopup("TOR", "#FF0000", false, []), -98, 47, 0);
+
+		[Fact]
+		public void Clear_ForgetsTheClickedWarning()
+		{
+			var map = NewMap();
+			map.LoadReportsOnly(May3, May3);
+			map.ShowDetails(Clicked());
+
+			map.ClearPastCastTimeframe();
+
+			Assert.Null(map.ClickedDetails);
+			Assert.Null(map.PaneDetails);
+		}
+
+		[Fact]
+		public void AnotherTimeframe_ForgetsTheClickedWarning()
+		{
+			var map = NewMap();
+			map.LoadReportsOnly(May3, May3);
+			map.ShowDetails(Clicked());
+
+			map.LoadReportsOnly(May3.AddDays(1), May3.AddDays(1));
+
+			Assert.Null(map.ClickedDetails);
+		}
+
+		[Fact]
+		public void ARadarWindow_ForgetsADifferentWindowsWarning_AndKeepsItsOwn()
+		{
+			var map = NewMap();
+			map.Radar.MarkReplayWindowLoaded();
+			map.ShowDetails(Clicked());
+
+			map.Radar.MarkReplayWindowLoaded(); // the same window again, as another site does
+			Assert.NotNull(map.ClickedDetails);
+
+			map.Radar.PastEventTime += TimeSpan.FromHours(map.Radar.PastEventTime.Hours < 12 ? 3 : -3);
+			map.Radar.MarkReplayWindowLoaded();
+			Assert.Null(map.ClickedDetails);
+		}
+
+		[Fact]
+		public void LeavingPastCast_ForgetsTheClickedWarning()
+		{
+			var map = NewMap();
+			map.ShowDetails(Clicked());
+
+			map.Radar.IsPastEventMode = false;
+
+			Assert.Null(map.ClickedDetails);
+		}
+
 		[Fact]
 		public void ForMap_OpensOnAHeldReportsOnlyRange()
 		{
