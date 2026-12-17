@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MapPopupDetails - what a MapPopup SAYS, without its header: the facts, the body, the source line and the one action.
+     Shared by the map's card (MapPopupCard) and the pane's Selected Details section (TemporalPaneSelectedDetails), so a
+     warning reads the same in both places.
+
+     Parts, top to bottom:
+     - Facts: plain lines in secondary text, or Label + text rows (a 64 px label column), or text rows led by a colour chip.
+     - Body: scrolls past the popup's BodyMaxHeight (a warning's text is long; a report's is short); the source line.
+     - Action: only when the popup has one (e.g. "Load radar here"). -->
+<UserControl x:Class="Anvil.Controls.Composites.MapPopupDetails"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:models="using:Anvil.Models"
+             xmlns:converters="using:Anvil.Converters"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <!-- A converter, not an x:Bind function: the fact chips are inside a DataTemplate (see HexToBrushConverter). -->
+        <converters:HexToBrushConverter x:Key="HexToBrush"/>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <!-- Facts. -->
+        <ItemsControl Margin="14,2,14,10" ItemsSource="{x:Bind Popup.Facts, Mode=OneWay}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="models:MapPopupFact">
+                    <!-- Columns: chip, label, text. A plain line spans them all in secondary text. -->
+                    <Grid Margin="0,1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.ColumnSpan="3" TextWrapping="Wrap" Style="{StaticResource CaptionTextStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   Text="{x:Bind Text}" Visibility="{x:Bind IsPlain}"/>
+                        <Border Width="10" Height="10" Margin="0,0,8,0" VerticalAlignment="Center" CornerRadius="2"
+                                Background="{x:Bind ChipColor, Converter={StaticResource HexToBrush}}"
+                                Visibility="{x:Bind HasChip}"/>
+                        <TextBlock Grid.Column="1" Width="64" Margin="0,0,8,0" Style="{StaticResource CaptionTextStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   Text="{x:Bind Label}" Visibility="{x:Bind HasLabel}"/>
+                        <TextBlock Grid.Column="2" TextWrapping="Wrap" Style="{StaticResource CaptionTextStyle}"
+                                   Text="{x:Bind Text}" Visibility="{x:Bind IsLed}"/>
+                    </Grid>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Body and source, under a divider. -->
+        <Border BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0"
+                Padding="14,8,14,10"
+                Visibility="{x:Bind ShowsFooter(Popup.HasBody, Popup.HasSource), Mode=OneWay}">
+            <StackPanel Spacing="4">
+                <ScrollViewer MaxHeight="{x:Bind Popup.BodyMaxHeight, Mode=OneWay}" VerticalScrollBarVisibility="Auto"
+                              Visibility="{x:Bind Popup.HasBody, Mode=OneWay}">
+                    <TextBlock TextWrapping="Wrap" IsTextSelectionEnabled="True" Style="{StaticResource CaptionTextStyle}"
+                               Text="{x:Bind Popup.Body, Mode=OneWay}"/>
+                </ScrollViewer>
+                <TextBlock Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           Text="{x:Bind Popup.Source, Mode=OneWay}"
+                           Visibility="{x:Bind Popup.HasSource, Mode=OneWay}"/>
+            </StackPanel>
+        </Border>
+
+        <!-- The one action, when the popup has one ("Load radar here" on a storm report in a Reports only range). -->
+        <Border BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0"
+                Padding="14,8,14,10"
+                Visibility="{x:Bind Popup.HasAction, Mode=OneWay}">
+            <Button x:Name="MapPopupDetailsActionButton" Style="{StaticResource AccentButtonStyle}"
+                    Content="{x:Bind Popup.ActionText, Mode=OneWay}"
+                    Click="OnActionClick"/>
+        </Border>
+    </StackPanel>
+</UserControl>

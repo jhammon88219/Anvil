@@ -156,6 +156,7 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/> <!-- status bar, NowCast | time over date -->
                 <RowDefinition Height="Auto"/> <!-- the warning cards and their grip -->
+                <RowDefinition Height="Auto"/> <!-- Selected Details: the clicked warning's or report's text -->
             </Grid.RowDefinitions>
 
             <!-- THE NAME ROW: TemporalPanes/TemporalPaneHeader (one control, all three windows; it owns its
@@ -285,6 +286,11 @@
                             BorderBrush="{ThemeResource TemporalPaneGripLineBrush}"/>
                 </tp:TemporalPaneNowCastWarningCardsGrip>
             </Grid>
+
+            <!-- SELECTED DETAILS (2026-12-17, the user's design): the text of the warning or storm report last clicked on
+                 the map, under the cards. Not a layer, so it is not one of the DragMoveLayerExpanders below. -->
+            <tp:TemporalPaneSelectedDetails x:Name="TemporalPaneSelectedDetails" Grid.Row="2" Margin="0,8,0,0"
+                                            ViewModel="{x:Bind ViewModel}"/>
         </Grid>
 
     <!-- THE SECTIONS SCROLL; the header above them doesn't. Primitives/PanelScroller - present whether or not

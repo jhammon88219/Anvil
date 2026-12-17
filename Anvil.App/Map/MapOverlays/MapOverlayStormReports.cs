@@ -180,7 +180,8 @@ namespace Anvil.Map.MapOverlays
 		// A report's card. In a Reports only range it carries "Load radar here" (step 2 of Reports only, 2026-12-07).
 		private MapPopup Popup(GeoPoint at, IReadOnlyDictionary<string, object> properties)
 		{
-			var popup = StormReportPopup.For(properties, _viewModel.StormReports.LoadedDay);
+			// CanDock: a report's text can show in the pane's Selected Details section as well (the card's Map | Pane switch).
+			var popup = StormReportPopup.For(properties, _viewModel.StormReports.LoadedDay) with { CanDock = true };
 			if (!_viewModel.CanLoadRadarAtReport
 				|| StormReportPopup.MomentOf(properties, _viewModel.StormReports.LoadedDay) is not { } moment) return popup;
 			return popup with { ActionText = "Load radar here", Action = () => _ = LoadRadarAtReportAsync(at, moment) };

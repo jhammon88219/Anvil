@@ -22,7 +22,10 @@
 //   camera glides to frame the warnings' box, and their outlines FLASH - a dashed ink line on a casing, the ruler's
 //   theme pair, held 2 s then faded over 0.6 s (warnings.js flash() and map.js focusWarning, ported 2026-12-14). The
 //   flash has its OWN source, filled from the request's geometry, so it shows even while that type is unticked.
-// - NOT YET: click popups, and drawing under the basemap's boundaries as MapLibre does.
+// - CLICK: a click on a warning with text (NowCast's, from CAP) opens its text, on the map or in the pane's Selected
+//   Details section (MapOverlayStack routes it by MapViewModel.AlertDetailsPlace). Watches and PastCast's warnings have no
+//   text in their files yet.
+// - NOT YET: drawing under the basemap's boundaries as MapLibre does.
 
 using System;
 using System.Collections.Generic;
@@ -39,6 +42,7 @@ using Anvil.ViewModels;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Dispatching;
 using NativeMaps.Core.Cameras;
+using NativeMaps.Core.Features;
 using NativeMaps.Core.Sources.GeoJson;
 using NativeMaps.Core.Styles;
 using NativeMaps.Core.Styles.StyleLayers;
@@ -110,6 +114,9 @@ namespace Anvil.Map.MapOverlays
 			public string SourceName => sourceName;
 
 			public string What => idPrefix;
+
+			/// <summary>Whether this overlay draws warnings (NowCast's or PastCast's), not watches.</summary>
+			public bool IsWarnings => look == NativeWarningLook;
 
 			public GeoJsonSource Source { get; } = new();
 
@@ -386,6 +393,19 @@ namespace Anvil.Map.MapOverlays
 			{
 				_read.Release();
 			}
+		}
+
+		// A click on warning polygons: the topmost warning's text, the others under the click listed beneath it. Only the
+		// warnings that carry text answer (NowCast's, from CAP); watches and PastCast's warnings have none yet, so they
+		// let the click fall through as before. Drawn order is the layer index, so the highest is the one on top.
+		public override MapOverlayClick? Click(IReadOnlyList<FeatureHit> hits)
+		{
+			var warningSources = _alerts.Where(o => o.IsWarnings).Select(o => o.SourceName).ToHashSet();
+			var warnings = hits
+				.Where(h => h.Layer is FillStyleLayer && warningSources.Contains(h.Source))
+				.OrderByDescending(h => h.LayerIndex)
+				.Select(h => h.Properties);
+			return AlertPopup.For(warnings) is { } popup ? new MapOverlayClick(popup) : null;
 		}
 
 		// Every alert overlay's layers, bottom to top (watches under warnings), then the fly-to flash on top. Their place

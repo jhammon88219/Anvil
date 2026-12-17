@@ -3,109 +3,91 @@
      the 2026-11-30 mock-up). One card for every overlay with a popup; what it says is a MapPopup (Anvil.Core).
 
      Parts, top to bottom:
-     - Header: a chip in the feature's DATA colour (round for a dot), the title, and a close button.
-     - Facts: plain lines in secondary text, or Label + text rows (a 64 px label column), or text rows led by a colour chip.
-     - Body: scrolls past 120 px; then the source line.
-     - Action: only when the popup has one (e.g. "Load radar here").
+     - Header: a chip in the feature's DATA colour (round for a dot), the title and a close button. A popup with a BAND
+       (a warning) draws the header on a deep hazard-coloured band instead, the title and close in the bright colour, no
+       chip (2026-12-17 mock-up "Click card on the map"). A popup that CanDock also carries the Map | Pane switch, which
+       sends the text to the pane's Selected Details section.
+     - Details (MapPopupDetails): facts, body, source and the action.
      - The tip under the card: its point is the card's BottomCenter, where the host places the feature.
 
      Placement over the map is the host's (NativeMapHost); this control only draws the card and asks to be closed. -->
 <UserControl x:Class="Anvil.Controls.Composites.MapPopupCard"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:models="using:Anvil.Models"
-             xmlns:converters="using:Anvil.Converters"
+             xmlns:local="using:Anvil.Controls.Composites"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d">
 
     <UserControl.Resources>
-        <!-- A converter, not an x:Bind function: the fact chips are inside a DataTemplate (see HexToBrushConverter). -->
-        <converters:HexToBrushConverter x:Key="HexToBrush"/>
+        <!-- The Map | Pane switch's two halves: small, flat, the checked one lit. -->
+        <Style x:Key="MapPopupCardPlaceButtonStyle" TargetType="ToggleButton">
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="Padding" Value="8,0"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="CornerRadius" Value="3"/>
+        </Style>
     </UserControl.Resources>
 
-    <StackPanel Width="300">
+    <StackPanel Width="{x:Bind CardWidth(Popup), Mode=OneWay}">
         <Border Background="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}"
                 BorderBrush="{ThemeResource SurfaceStrokeColorFlyoutBrush}" BorderThickness="1"
                 CornerRadius="{ThemeResource OverlayCornerRadius}">
             <StackPanel>
-                <!-- Header: chip, title, close. -->
-                <Grid Padding="14,4,4,0" ColumnSpacing="8">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <Border Width="12" Height="12" VerticalAlignment="Center"
-                            Background="{x:Bind ChipBrush(Popup.ChipColor), Mode=OneWay}"
-                            CornerRadius="{x:Bind ChipCorners(Popup.ChipIsRound), Mode=OneWay}"
-                            BorderBrush="#D9141414" BorderThickness="1"/>
-                    <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap"
-                               Style="{StaticResource BodyStrongTextStyle}"
-                               Text="{x:Bind Popup.Title, Mode=OneWay}"/>
-                    <Button Grid.Column="2" Width="32" Height="32" Padding="0" VerticalAlignment="Top"
-                            Background="Transparent" BorderThickness="0"
-                            AutomationProperties.Name="Close" ToolTipService.ToolTip="Close"
-                            Click="OnCloseClick">
-                        <Button.Resources>
-                            <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush"/>
-                            <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush"/>
-                        </Button.Resources>
-                        <FontIcon Glyph="&#xE711;" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                    </Button>
-                </Grid>
-
-                <!-- Facts. -->
-                <ItemsControl Margin="14,2,14,10" ItemsSource="{x:Bind Popup.Facts, Mode=OneWay}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="models:MapPopupFact">
-                            <!-- Columns: chip, label, text. A plain line spans them all in secondary text. -->
-                            <Grid Margin="0,1">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.ColumnSpan="3" TextWrapping="Wrap" Style="{StaticResource CaptionTextStyle}"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                           Text="{x:Bind Text}" Visibility="{x:Bind IsPlain}"/>
-                                <Border Width="10" Height="10" Margin="0,0,8,0" VerticalAlignment="Center" CornerRadius="2"
-                                        Background="{x:Bind ChipColor, Converter={StaticResource HexToBrush}}"
-                                        Visibility="{x:Bind HasChip}"/>
-                                <TextBlock Grid.Column="1" Width="64" Margin="0,0,8,0" Style="{StaticResource CaptionTextStyle}"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                           Text="{x:Bind Label}" Visibility="{x:Bind HasLabel}"/>
-                                <TextBlock Grid.Column="2" TextWrapping="Wrap" Style="{StaticResource CaptionTextStyle}"
-                                           Text="{x:Bind Text}" Visibility="{x:Bind IsLed}"/>
+                <!-- Header: chip (or the band), title, switch, close. -->
+                <Border Background="{x:Bind BandBrush(Popup.BandFill), Mode=OneWay}" CornerRadius="7,7,0,0">
+                    <Grid Padding="14,4,4,0" ColumnSpacing="8" MinHeight="32">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Width="12" Height="12" VerticalAlignment="Center"
+                                Visibility="{x:Bind Popup.NoBand, Mode=OneWay}"
+                                Background="{x:Bind ChipBrush(Popup.ChipColor), Mode=OneWay}"
+                                CornerRadius="{x:Bind ChipCorners(Popup.ChipIsRound), Mode=OneWay}"
+                                BorderBrush="#D9141414" BorderThickness="1"/>
+                        <!-- Two titles, because a theme brush can't be picked in code: the plain one, or the one in the band's ink. -->
+                        <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap"
+                                   Style="{StaticResource BodyStrongTextStyle}"
+                                   Visibility="{x:Bind Popup.NoBand, Mode=OneWay}"
+                                   Text="{x:Bind Popup.Title, Mode=OneWay}"/>
+                        <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap"
+                                   Style="{StaticResource BodyStrongTextStyle}"
+                                   Foreground="{x:Bind BandBrush(Popup.BandInk), Mode=OneWay}"
+                                   Visibility="{x:Bind Popup.HasBand, Mode=OneWay}"
+                                   Text="{x:Bind Popup.Title, Mode=OneWay}"/>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center"
+                                    Visibility="{x:Bind Popup.CanDock, Mode=OneWay}">
+                            <ToggleButton x:Name="MapPopupCardPlaceMapButton" Style="{StaticResource MapPopupCardPlaceButtonStyle}"
+                                          Content="Map" IsChecked="True" Click="OnPlaceMapClick"
+                                          ToolTipService.ToolTip="This text is on the map"/>
+                            <ToggleButton x:Name="MapPopupCardPlacePaneButton" Style="{StaticResource MapPopupCardPlaceButtonStyle}"
+                                          Content="Pane" IsChecked="False" Click="OnPlacePaneClick"
+                                          ToolTipService.ToolTip="Show this text in the pane's Selected Details section"/>
+                        </StackPanel>
+                        <Button Grid.Column="3" Width="32" Height="32" Padding="0" VerticalAlignment="Top"
+                                Background="Transparent" BorderThickness="0"
+                                AutomationProperties.Name="Close" ToolTipService.ToolTip="Close"
+                                Click="OnCloseClick">
+                            <Button.Resources>
+                                <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush"/>
+                                <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush"/>
+                            </Button.Resources>
+                            <Grid>
+                                <FontIcon Glyph="&#xE711;" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                          Visibility="{x:Bind Popup.NoBand, Mode=OneWay}"/>
+                                <FontIcon Glyph="&#xE711;" FontSize="12" Foreground="{x:Bind BandBrush(Popup.BandInk), Mode=OneWay}"
+                                          Visibility="{x:Bind Popup.HasBand, Mode=OneWay}"/>
                             </Grid>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-
-                <!-- Body and source, under a divider. -->
-                <Border BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0"
-                        Padding="14,8,14,10"
-                        Visibility="{x:Bind ShowsFooter(Popup.HasBody, Popup.HasSource), Mode=OneWay}">
-                    <StackPanel Spacing="4">
-                        <ScrollViewer MaxHeight="120" VerticalScrollBarVisibility="Auto"
-                                      Visibility="{x:Bind Popup.HasBody, Mode=OneWay}">
-                            <TextBlock TextWrapping="Wrap" IsTextSelectionEnabled="True" Style="{StaticResource CaptionTextStyle}"
-                                       Text="{x:Bind Popup.Body, Mode=OneWay}"/>
-                        </ScrollViewer>
-                        <TextBlock Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                   Text="{x:Bind Popup.Source, Mode=OneWay}"
-                                   Visibility="{x:Bind Popup.HasSource, Mode=OneWay}"/>
-                    </StackPanel>
+                        </Button>
+                    </Grid>
                 </Border>
 
-                <!-- The one action, when the popup has one ("Load radar here" on a storm report in a Reports only range). -->
-                <Border BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0"
-                        Padding="14,8,14,10"
-                        Visibility="{x:Bind Popup.HasAction, Mode=OneWay}">
-                    <Button x:Name="MapPopupCardActionButton" Style="{StaticResource AccentButtonStyle}"
-                            Content="{x:Bind Popup.ActionText, Mode=OneWay}"
-                            Click="OnActionClick"/>
-                </Border>
+                <local:MapPopupDetails Popup="{x:Bind Popup, Mode=OneWay}" ActionClicked="OnActionClick"/>
             </StackPanel>
         </Border>
 

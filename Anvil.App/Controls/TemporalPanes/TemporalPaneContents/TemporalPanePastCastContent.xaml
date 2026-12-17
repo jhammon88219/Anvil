@@ -126,6 +126,7 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/> <!-- the name row: square, PastCast over the mode chip -->
                     <RowDefinition Height="Auto"/> <!-- the casting card: what is casting, then [Your own timeframe] or [An Atlas event] -->
+                    <RowDefinition Height="Auto"/> <!-- Selected Details: the clicked storm report's text -->
                 </Grid.RowDefinitions>
 
                 <!-- THE NAME ROW: TemporalPanes/TemporalPaneHeader (one control, all three windows; it owns its
@@ -149,6 +150,10 @@
                      and the Timeframe card). -->
                 <tp:TemporalPanePastCastCastingCard x:Name="TemporalPanePastCastCastingCard" Grid.Row="1"
                                                     Margin="0,14,0,0" ViewModel="{x:Bind ViewModel}"/>
+
+                <!-- SELECTED DETAILS (2026-12-17): the text of the storm report last clicked on the map. Not a layer. -->
+                <tp:TemporalPaneSelectedDetails x:Name="TemporalPaneSelectedDetails" Grid.Row="2" Margin="0,8,0,0"
+                                                ViewModel="{x:Bind ViewModel}"/>
             </Grid>
 
     <!-- THE SECTIONS SCROLL; Timeframe above them doesn't. Primitives/PanelScroller: its gutter is always

@@ -1038,6 +1038,47 @@ namespace Anvil.ViewModels
 			set => _settingsService.Settings.NowCastWarningCardsCollapsed = value;
 		}
 
+		// -- SELECTED DETAILS: a clicked warning's or storm report's text, on the map or in the pane --
+
+		/// <summary>Where a clicked alert's text shows: a <see cref="DetailsPlace"/> token. Persisted.</summary>
+		public string AlertDetailsPlace
+		{
+			get => _settingsService.Settings.AlertDetailsPlace;
+			set
+			{
+				if (_settingsService.Settings.AlertDetailsPlace == DetailsPlace.Normalize(value)) { return; }
+				_settingsService.Settings.AlertDetailsPlace = value;
+				OnPropertyChanged();
+				OnPropertyChanged(nameof(IsDetailsOnMap));
+				OnPropertyChanged(nameof(IsDetailsInPane));
+				OnPropertyChanged(nameof(PaneDetails));
+			}
+		}
+
+		public bool IsDetailsOnMap => AlertDetailsPlace == DetailsPlace.Map;
+
+		public bool IsDetailsInPane => AlertDetailsPlace == DetailsPlace.Pane;
+
+		private ClickedDetails? _clickedDetails;
+
+		/// <summary>The last clicked alert or report with text (null before the first). Not persisted.</summary>
+		public ClickedDetails? ClickedDetails => _clickedDetails;
+
+		/// <summary>What the pane's Selected Details section shows: the clicked details while they are set to the pane.</summary>
+		public MapPopup? PaneDetails => IsDetailsInPane ? _clickedDetails?.Popup : null;
+
+		/// <summary>Raised when new details arrive for the pane, so the section can open itself.</summary>
+		public event EventHandler? PaneDetailsArrived;
+
+		/// <summary>A click found details: remember them, and tell the pane if that is where they go.</summary>
+		public void ShowDetails(ClickedDetails details)
+		{
+			_clickedDetails = details;
+			OnPropertyChanged(nameof(ClickedDetails));
+			OnPropertyChanged(nameof(PaneDetails));
+			if (IsDetailsInPane) { PaneDetailsArrived?.Invoke(this, EventArgs.Empty); }
+		}
+
 		/// <summary>Whether NowCast's ForeCast ghost rows show: its box is on AND ForeCast runs.</summary>
 		public bool AreForeCastGhostsShown => ShowForeCastGhostRows && IsForeCast;
 

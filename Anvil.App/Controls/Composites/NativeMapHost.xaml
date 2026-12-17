@@ -318,7 +318,8 @@
 
         <Canvas x:Name="PopupLayer">
             <local:MapPopupCard x:Name="PopupCard" Visibility="Collapsed"
-                                CloseRequested="OnPopupCloseRequested" SizeChanged="OnPopupCardSizeChanged"/>
+                                CloseRequested="OnPopupCloseRequested" PlaceRequested="OnPopupPlaceRequested"
+                                SizeChanged="OnPopupCardSizeChanged"/>
         </Canvas>
     </Grid>
 </UserControl>

@@ -516,6 +516,17 @@ namespace Anvil.Services
 			set => SetProperty(ref _nowCastWarningCardsCollapsed, value);
 		}
 
+		private string _alertDetailsPlace = Models.DetailsPlace.Pane;
+		/// <summary>
+		/// Where a clicked warning's or storm report's text shows: a <see cref="Models.DetailsPlace"/> token, <c>"map"</c> (a
+		/// card at the click) or <c>"pane"</c> (the NowCast / PastCast pane's Selected Details section; the default).
+		/// </summary>
+		public string AlertDetailsPlace
+		{
+			get => _alertDetailsPlace;
+			set => SetProperty(ref _alertDetailsPlace, Models.DetailsPlace.Normalize(value));
+		}
+
 		private bool _showNowCastGhostRows;
 		/// <summary>The ForeCast window's "Show NowCast ghost rows" box.</summary>
 		public bool ShowNowCastGhostRows

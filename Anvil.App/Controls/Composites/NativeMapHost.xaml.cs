@@ -252,6 +252,12 @@ namespace Anvil.Controls.Composites
 		/// <summary>The popup that is open, or null.</summary>
 		public MapPopup? OpenPopup => _popupView is null ? null : PopupCard.Popup;
 
+		/// <summary>Where the open popup's tip points (meaningful while <see cref="OpenPopup"/> is not null).</summary>
+		public GeoPoint OpenPopupAt => _popupAt;
+
+		/// <summary>The map pane the open popup is in (0 unless the map is split).</summary>
+		public int OpenPopupPane => _popupPane;
+
 		/// <summary>
 		/// Opens the popup card on <paramref name="at"/>, replacing any card already open, as MapLibre's single popup does.
 		/// It follows the map as it pans and zooms, and hides while its point is out of view. Nothing while no view is built.
@@ -291,6 +297,11 @@ namespace Anvil.Controls.Composites
 		}
 
 		private void OnPopupCloseRequested(object? sender, EventArgs e) => ClosePopup();
+
+		/// <summary>The open card's Map | Pane switch was pressed: the <c>DetailsPlace</c> token the text should move to.</summary>
+		public event EventHandler<string>? PopupPlaceRequested;
+
+		private void OnPopupPlaceRequested(object? sender, string place) => PopupPlaceRequested?.Invoke(this, place);
 
 		private void OnPopupViewCameraChanged(object? sender, EventArgs e) => PlacePopup();
 

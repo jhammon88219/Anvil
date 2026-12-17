@@ -21,7 +21,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Anvil.Controls.Composites;
+using Anvil.Models;
+using Anvil.ViewModels;
 using Microsoft.Extensions.Logging;
+using NativeMaps.Core.Cameras;
 using NativeMaps.Core.Styles.StyleLayers;
 using NativeMaps.WinUI;
 using NativeMapStyle = NativeMaps.Core.Styles.MapStyle;
@@ -33,17 +36,33 @@ namespace Anvil.Map
 	public sealed class MapOverlayStack
 	{
 		private readonly NativeMapHost _host;
+		private readonly MapViewModel _viewModel;
 		private readonly ILogger _logger;
 		private readonly List<MapOverlay> _overlays;
 
 		/// <param name="overlays">Bottom to top.</param>
-		public MapOverlayStack(NativeMapHost host, ILogger logger, IEnumerable<MapOverlay> overlays)
+		public MapOverlayStack(NativeMapHost host, MapViewModel viewModel, ILogger logger, IEnumerable<MapOverlay> overlays)
 		{
 			_host = host;
+			_viewModel = viewModel;
 			_logger = logger;
 			_overlays = overlays.ToList();
 			foreach (var overlay in _overlays)
 				overlay.Changed += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
+
+			// WHERE A CLICKED ALERT'S TEXT SHOWS: the card's switch and the pane's both set the view model's place; either
+			// way the text then moves, so the one place that moves it is here.
+			host.PopupPlaceRequested += (_, place) =>
+			{
+				// The open card may not have come from a click (a Storm Reports list row opens one): take it as the details.
+				if (host.OpenPopup is { CanDock: true } open)
+					viewModel.ShowDetails(new ClickedDetails(open, host.OpenPopupAt.Longitude, host.OpenPopupAt.Latitude, host.OpenPopupPane));
+				viewModel.AlertDetailsPlace = place;
+			};
+			viewModel.PropertyChanged += (_, e) =>
+			{
+				if (e.PropertyName == nameof(MapViewModel.AlertDetailsPlace)) ShowDetailsWhereChosen();
+			};
 		}
 
 		/// <summary>Raised when any overlay's layers changed: the map's style must be rebuilt.</summary>
@@ -102,6 +121,17 @@ namespace Anvil.Map
 				overlay.Stop(view);
 		}
 
+		// The last clicked alert or report, on the map as a card or in the pane (it shows itself there: the view model's
+		// PaneDetails). A card that was open comes down when the text is the pane's.
+		private void ShowDetailsWhereChosen()
+		{
+			if (_viewModel.ClickedDetails is not { } details) return;
+			if (_viewModel.IsDetailsInPane)
+				_host.ClosePopup();
+			else
+				_host.ShowPopup(new GeoPoint(details.Longitude, details.Latitude), details.Popup, details.Pane);
+		}
+
 		private async void OnMapClicked(object? sender, MapPointerEventArgs e)
 		{
 			if (sender is not NativeMapView view || ClicksPaused) return;
@@ -115,7 +145,14 @@ namespace Anvil.Map
 
 				var answer = topFirst.Select(o => o.Click(hits)).FirstOrDefault(a => a != null);
 				// The card opens in the pane that was clicked.
-				if (answer?.Popup is { } popup)
+				if (answer?.Popup is { CanDock: true } dockable)
+				{
+					// A warning or a storm report: the text goes where the user chose, the map's card or the pane's section.
+					var at = answer.At ?? e.Location;
+					_viewModel.ShowDetails(new ClickedDetails(dockable, at.Longitude, at.Latitude, e.Pane));
+					ShowDetailsWhereChosen();
+				}
+				else if (answer?.Popup is { } popup)
 					_host.ShowPopup(answer.At ?? e.Location, popup, e.Pane);
 				else
 					_host.ClosePopup();

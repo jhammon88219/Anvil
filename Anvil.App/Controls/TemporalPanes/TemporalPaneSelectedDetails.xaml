@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TemporalPaneSelectedDetails - the "Selected Details" section of the NowCast and PastCast panes: the text of the warning
+     or storm report last clicked on the map (the user's pick, mock-up "Text docked in the NowCast pane", 2026-12-17).
+     It sits under the warning cards, above the layer sections, and is NOT a layer: it is not in the drag order and
+     has no map z-order.
+
+     Top to bottom:
+     - THE HEADER: the chevron and the name (the whole of it opens / closes the section), then the Map | Pane switch: where
+       the clicked text shows. "Pane" is lit while it shows here; "Map" moves it to a card on the map.
+     - THE BODY (open): the title on its hazard band (or plain), then MapPopupDetails: facts, text, source. With nothing
+       clicked, or the text set to the map, a hint says so.
+     Important: the switch is the SAME setting as the map card's own (MapViewModel.AlertDetailsPlace); MapOverlayStack moves the
+     text when it changes. A new click opens the section by itself (MapViewModel.PaneDetailsArrived). -->
+<UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPaneSelectedDetails"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:comp="using:Anvil.Controls.Composites"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             IsTabStop="False">
+
+    <UserControl.Resources>
+        <!-- The Map | Pane switch's two halves: small, flat, the checked one lit (as on the map card). -->
+        <Style x:Key="SelectedDetailsPlaceButtonStyle" TargetType="ToggleButton">
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="Padding" Value="8,0"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="CornerRadius" Value="3"/>
+        </Style>
+    </UserControl.Resources>
+
+    <StackPanel Spacing="0">
+        <!-- THE HEADER. The name is a button across the section; the switch sits beside it, not inside it. -->
+        <Grid Height="{StaticResource SectionHeaderHeight}" Background="{ThemeResource SectionHeaderBackground}" CornerRadius="4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Button Grid.Column="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Stretch"
+                    MinHeight="0" Padding="8,0" CornerRadius="4" BorderThickness="0" Background="Transparent"
+                    Click="OnHeaderClick" ToolTipService.ToolTip="Show or hide the selected details">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="12"
+                              Glyph="{x:Bind ChevronGlyph(IsOpen), Mode=OneWay}"
+                              Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    <TextBlock Text="Selected Details" FontSize="{StaticResource BodyFontSize}" VerticalAlignment="Center"
+                               Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+                </StackPanel>
+            </Button>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" Margin="0,0,6,0" VerticalAlignment="Center">
+                <ToggleButton x:Name="TemporalPaneSelectedDetailsPlaceMapButton" Style="{StaticResource SelectedDetailsPlaceButtonStyle}"
+                              Content="Map" IsChecked="{x:Bind ViewModel.IsDetailsOnMap, Mode=OneWay}" Click="OnPlaceMapClick"
+                              ToolTipService.ToolTip="Show the clicked text on a card on the map"/>
+                <ToggleButton x:Name="TemporalPaneSelectedDetailsPlacePaneButton" Style="{StaticResource SelectedDetailsPlaceButtonStyle}"
+                              Content="Pane" IsChecked="{x:Bind ViewModel.IsDetailsInPane, Mode=OneWay}" Click="OnPlacePaneClick"
+                              ToolTipService.ToolTip="Show the clicked text here"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- THE BODY. -->
+        <StackPanel Visibility="{x:Bind IsOpen, Mode=OneWay}" Margin="0,4,0,0">
+            <TextBlock Margin="8,6,8,6" TextWrapping="Wrap" Style="{StaticResource CaptionTextStyle}"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       Text="{x:Bind HintText(ViewModel.PaneDetails, ViewModel.IsDetailsOnMap), Mode=OneWay}"
+                       Visibility="{x:Bind ShowsHint(ViewModel.PaneDetails), Mode=OneWay}"/>
+
+            <StackPanel Visibility="{x:Bind ShowsDetails(ViewModel.PaneDetails), Mode=OneWay}">
+                <!-- The title: on its band when it has one (two titles, because a theme brush can't be picked in code). -->
+                <Border Background="{x:Bind BandBrush(ViewModel.PaneDetails.BandFill), Mode=OneWay}" CornerRadius="4,4,0,0">
+                    <Grid Padding="14,4,14,4" MinHeight="28">
+                        <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Style="{StaticResource BodyStrongTextStyle}"
+                                   Visibility="{x:Bind ViewModel.PaneDetails.NoBand, Mode=OneWay}"
+                                   Text="{x:Bind ViewModel.PaneDetails.Title, Mode=OneWay}"/>
+                        <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Style="{StaticResource BodyStrongTextStyle}"
+                                   Foreground="{x:Bind BandBrush(ViewModel.PaneDetails.BandInk), Mode=OneWay}"
+                                   Visibility="{x:Bind ViewModel.PaneDetails.HasBand, Mode=OneWay}"
+                                   Text="{x:Bind ViewModel.PaneDetails.Title, Mode=OneWay}"/>
+                    </Grid>
+                </Border>
+                <comp:MapPopupDetails Popup="{x:Bind ViewModel.PaneDetails, Mode=OneWay}" ActionClicked="OnActionClicked"/>
+            </StackPanel>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

@@ -27,6 +27,25 @@ namespace Anvil.Models
 		public Action? Action { get; init; }
 
 		public bool HasAction => ActionText.Length > 0 && Action is not null;
+
+		/// <summary>"#RRGGBB" of a band across the card's top (a warning's deep hazard colour); empty = no band, the plain header.</summary>
+		public string BandFill { get; init; } = "";
+
+		/// <summary>"#RRGGBB" the title and close button wear on the band (the hazard's bright colour).</summary>
+		public string BandInk { get; init; } = "";
+
+		public bool HasBand => BandFill.Length > 0 && BandInk.Length > 0;
+
+		public bool NoBand => !HasBand;
+
+		/// <summary>
+		/// True for a card whose text can show in the pane's Selected Details section instead (a warning, a storm report): the
+		/// card then carries the Map | Pane switch, and the click's answer goes where Settings (AlertDetailsPlace) says.
+		/// </summary>
+		public bool CanDock { get; init; }
+
+		/// <summary>How tall the body grows before it scrolls, in px. A warning's text is long, so it asks for more than 120.</summary>
+		public double BodyMaxHeight { get; init; } = 120;
 	}
 
 	/// <summary>
