@@ -72,6 +72,12 @@ namespace Anvil.Map
 		/// <summary>The click's answer from the features under it, or null to let the overlay below answer.</summary>
 		public virtual MapOverlayClick? Click(IReadOnlyList<FeatureHit> hits) => null;
 
+		/// <summary>One of the overlay's marks was picked off the map (a Storm Reports list row) and the map is flying to it: its
+		/// text shows as for a click on the mark.</summary>
+		public event EventHandler<ClickedDetails>? DetailsRequested;
+
+		protected void RequestDetails(ClickedDetails details) => DetailsRequested?.Invoke(this, details);
+
 		/// <summary>The sources <see cref="Hover"/> wants hits from. None (the default) = the overlay takes no part in the
 		/// shared hover. Read once, when the stack is made.</summary>
 		public virtual IEnumerable<string> HoverSources => [];

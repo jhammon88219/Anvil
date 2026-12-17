@@ -527,13 +527,22 @@ namespace Anvil.Services
 			set => SetProperty(ref _alertDetailsPlace, Models.DetailsPlace.Normalize(value));
 		}
 
-		// THE SELECTED DETAILS SECTION (2026-12-17): one height and one collapse, shared by the NowCast and PastCast panes.
-		private double _selectedDetailsHeight;
-		/// <summary>The Selected Details section's dragged text height in px (0 = nothing saved: its default).</summary>
-		public double SelectedDetailsHeight
+		// SELECTED DETAILS (2026-12-17): how much of a clicked warning's or report's text shows, a Models.DetailsHeight size (0,
+		// never dragged, = all of it). The pane's section (one for NowCast and PastCast) and the map's card each remember theirs.
+		private double _selectedDetailsPaneSize;
+		/// <summary>The size the pane's Selected Details section was left at.</summary>
+		public double SelectedDetailsPaneSize
 		{
-			get => _selectedDetailsHeight;
-			set => SetProperty(ref _selectedDetailsHeight, value);
+			get => _selectedDetailsPaneSize;
+			set => SetProperty(ref _selectedDetailsPaneSize, value);
+		}
+
+		private double _selectedDetailsCardSize;
+		/// <summary>The size the map's card was left at. Where it was dragged to is never saved.</summary>
+		public double SelectedDetailsCardSize
+		{
+			get => _selectedDetailsCardSize;
+			set => SetProperty(ref _selectedDetailsCardSize, value);
 		}
 
 		private bool _selectedDetailsCollapsed;

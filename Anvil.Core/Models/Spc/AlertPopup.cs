@@ -80,7 +80,6 @@ namespace Anvil.Models
 					new MapPopupBandLine(TimeText("Until", Text("expiration")), Text("vtec_key")),
 				],
 				CanDock = true,
-				BodyMaxHeight = 300,
 			};
 		}
 

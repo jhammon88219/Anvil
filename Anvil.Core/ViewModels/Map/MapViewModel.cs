@@ -1064,11 +1064,18 @@ namespace Anvil.ViewModels
 
 		public bool IsDetailsInPane => AlertDetailsPlace == DetailsPlace.Pane;
 
-		/// <summary>The Selected Details section's dragged text height (0 = its default). Persisted; written on a drag's release.</summary>
-		public double SelectedDetailsHeight
+		/// <summary>The size the Selected Details section was left at (<see cref="DetailsHeight"/>). Persisted; written on a drag's release.</summary>
+		public double SelectedDetailsPaneSize
 		{
-			get => _settingsService.Settings.SelectedDetailsHeight;
-			set => _settingsService.Settings.SelectedDetailsHeight = value;
+			get => _settingsService.Settings.SelectedDetailsPaneSize;
+			set => _settingsService.Settings.SelectedDetailsPaneSize = value;
+		}
+
+		/// <summary>The same for the map's card.</summary>
+		public double SelectedDetailsCardSize
+		{
+			get => _settingsService.Settings.SelectedDetailsCardSize;
+			set => _settingsService.Settings.SelectedDetailsCardSize = value;
 		}
 
 		/// <summary>Whether the Selected Details section is collapsed to its strip. Persisted.</summary>
@@ -1120,8 +1127,8 @@ namespace Anvil.ViewModels
 			if (_detailsTimeframe != (PastCast.StartUtc, PastCast.EndUtc)) { ClearDetails(); }
 		}
 
-		/// <summary>Nothing is selected any more (a click on empty map, PastCast's Clear, another timeframe, a mode change): the
-		/// pane's section goes back to its hint, and an open card about a warning or report closes.</summary>
+		/// <summary>Nothing is selected any more (a click on empty map, the card closed, PastCast's Clear, another timeframe, a
+		/// mode change): the pane's section goes back to its dimmed strip, and an open card about a warning or report closes.</summary>
 		public void ClearDetails()
 		{
 			if (_clickedDetails is null) { return; }

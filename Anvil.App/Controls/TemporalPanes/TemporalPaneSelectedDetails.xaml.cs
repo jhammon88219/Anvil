@@ -16,19 +16,13 @@ namespace Anvil.Controls.TemporalPanes
 	/// </summary>
 	public sealed partial class TemporalPaneSelectedDetails : UserControl
 	{
-		// The body's height before the user ever drags it: about a dozen lines of text.
-		private const double DefaultHeight = 210;
-		// The least the body gets, when the facts are shorter (or it only shows the hint).
-		private const double LeastHeight = 40;
-		// The same for a warning, which has no facts: four lines of its text.
-		private const double LeastTextHeight = 90;
 		// What FitTo leaves for the layer list under the section: three closed rows and their gaps.
 		private const double LayerRoom = 120;
-		// The warning cards' own two distances: a small drag down opens the strip, 24 px past the facts collapses.
+		// The warning cards' own distance: a small drag down opens the strip.
 		private const double OpenSlop = 8;
-		private const double CollapseSlop = 24;
 
-		private double _openHeight = DefaultHeight;
+		// How much of the text shows while the section is open: a DetailsHeight size.
+		private double _size = DetailsHeight.Full;
 		private double _room = double.PositiveInfinity;
 		private bool _collapsed;
 
@@ -37,13 +31,14 @@ namespace Anvil.Controls.TemporalPanes
 		private bool _dropCollapse;
 		private double _pressY;
 		private double _heightAtPress;
-		private double _openHeightAtPress;
+		private double _sizeAtPress;
 
 		public TemporalPaneSelectedDetails()
 		{
 			InitializeComponent();
+			ShowOpenOrStrip();
 			ApplyHeight();
-			// Every load, not once: the other pane may have changed the shared height or collapse since.
+			// Every load, not once: the other pane may have changed the shared size or collapse since.
 			Loaded += (_, _) => Restore();
 			Unloaded += (_, _) => EndDrag(collapse: false);
 		}
@@ -77,7 +72,7 @@ namespace Anvil.Controls.TemporalPanes
 		private void Restore()
 		{
 			if (ViewModel is not { } vm) return;
-			_openHeight = vm.SelectedDetailsHeight > 0 ? vm.SelectedDetailsHeight : DefaultHeight;
+			_size = vm.SelectedDetailsPaneSize;
 			_collapsed = vm.SelectedDetailsCollapsed;
 			ShowOpenOrStrip();
 			ApplyHeight();
@@ -85,11 +80,17 @@ namespace Anvil.Controls.TemporalPanes
 
 		// -- OPEN OR THE STRIP --
 
-		// The strip shows while the user collapsed the section, and while the text is set to the map.
-		private bool IsStrip => _collapsed || ViewModel is { IsDetailsOnMap: true };
+		// No warning or report is selected, here or on a card on the map.
+		private bool IsEmpty => ViewModel?.ClickedDetails is null;
 
-		private void ShowOpenOrStrip() =>
+		// The strip shows while nothing is selected, while the user collapsed the section, and while the text is set to the map.
+		private bool IsStrip => IsEmpty || _collapsed || ViewModel is { IsDetailsOnMap: true };
+
+		private void ShowOpenOrStrip()
+		{
 			VisualStateManager.GoToState(this, IsStrip ? "SelectedDetailsCollapsed" : "SelectedDetailsOpen", false);
+			VisualStateManager.GoToState(this, IsEmpty ? "SelectedDetailsEmpty" : "SelectedDetailsFilled", false);
+		}
 
 		private void SetCollapsed(bool collapsed)
 		{
@@ -110,6 +111,13 @@ namespace Anvil.Controls.TemporalPanes
 		// The place can change on the map card's switch too: the pane chosen there opens the section, the map leaves the strip.
 		private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
 		{
+			if (e.PropertyName == nameof(MapViewModel.ClickedDetails))
+			{
+				// Cleared under a drag (PastCast's Clear by keyboard, a new timeframe landing): there is nothing left to size.
+				if (IsEmpty) EndDrag(collapse: false);
+				ShowOpenOrStrip();
+				return;
+			}
 			if (e.PropertyName != nameof(MapViewModel.AlertDetailsPlace)) return;
 			if (ViewModel is { IsDetailsInPane: true }) SetCollapsed(false);
 			else ShowOpenOrStrip();
@@ -135,19 +143,20 @@ namespace Anvil.Controls.TemporalPanes
 
 		// -- THE HEIGHT --
 
-		// The facts never get cut: they are the least the body shows.
-		private double MinHeightNow =>
-			ViewModel?.PaneDetails is not { } details ? LeastHeight
-			: Math.Max(details.HasFacts ? LeastHeight : LeastTextHeight, MapPopupDetails.FixedHeight + MapPopupDetails.Margin.Top);
+		// The body with the header alone: a report's facts, with the gap above them.
+		private double FactsHeight => MapPopupDetails.FactsHeight is > 0 and var facts ? facts + MapPopupDetails.Margin.Top : 0;
 
-		// A MAXIMUM, so a short text takes less. The saved height is kept as it is when the pane has less room for now.
+		// The body with all of its text, or as much as the pane has room for.
+		private double FullHeight => Math.Max(FactsHeight, Math.Min(MapPopupDetails.FullHeight + MapPopupDetails.Margin.Top, _room));
+
+		// A MAXIMUM, so a short text takes less. The saved size is kept as it is when the pane has less room for now.
 		private void ApplyHeight()
 		{
-			var height = Math.Max(MinHeightNow, Math.Min(_openHeight, _room));
-			if (Math.Abs(TemporalPaneSelectedDetailsBody.MaxHeight - height) > 0.5) TemporalPaneSelectedDetailsBody.MaxHeight = height;
+			var height = DetailsHeight.Shown(_size, FactsHeight, _room);
+			if (TemporalPaneSelectedDetailsBody.MaxHeight != height) TemporalPaneSelectedDetailsBody.MaxHeight = height;
 		}
 
-		private void OnFixedHeightChanged(object? sender, EventArgs e) => ApplyHeight();
+		private void OnPartsChanged(object? sender, EventArgs e) => ApplyHeight();
 
 		/// <summary>
 		/// The pane's host says how much there is (its own height) and how much its fixed block takes (this section in it), on
@@ -161,9 +170,10 @@ namespace Anvil.Controls.TemporalPanes
 			ApplyHeight();
 		}
 
-		// -- THE GRIP (the NowCast warning cards' drag, one for one: TemporalPaneNowCastContent.xaml.cs) --
-		// Down shows more of the text, live, until the pane is out of room. Up shows less; at the facts it stops, 24 px more dims
-		// the section, and the release collapses it. From the strip, a small drag down opens it. Saved on the release.
+		// -- THE GRIP (the NowCast warning cards' drag: TemporalPaneNowCastContent.xaml.cs) --
+		// Down shows more of the text, live, until the pane is out of room. Up shows less, then snaps to the header alone; further
+		// up dims the section, and the release collapses it (DetailsHeight.Drag has the stops). From the strip, a small drag down
+		// opens it. Saved on the release.
 
 		private void OnGripEntered(object sender, PointerRoutedEventArgs e)
 		{
@@ -177,7 +187,7 @@ namespace Anvil.Controls.TemporalPanes
 
 		private void OnGripPressed(object sender, PointerRoutedEventArgs e)
 		{
-			if (ViewModel is null || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+			if (IsEmpty || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
 			// The grip holds the pointer for the whole drag, so its up-down cursor applies everywhere (TemporalPane's rule).
 			if (sender is not UIElement grip || !grip.CapturePointer(e.Pointer)) return;
 			_held = true;
@@ -186,7 +196,7 @@ namespace Anvil.Controls.TemporalPanes
 			_pressY = e.GetCurrentPoint(this).Position.Y;
 			// From what is SHOWING (a short text takes less than its maximum), so the edge moves with the first pixel.
 			_heightAtPress = IsStrip ? 0 : TemporalPaneSelectedDetailsBody.ActualHeight;
-			_openHeightAtPress = _openHeight;
+			_sizeAtPress = _size;
 			// A tooltip opening resets the cursor to the arrow (docs/bugs.md U15), so one already up closes now.
 			TemporalPaneSelectedDetailsGripToolTip.IsOpen = false;
 			ToolTipService.SetToolTip(TemporalPaneSelectedDetailsGrip, null);
@@ -202,16 +212,15 @@ namespace Anvil.Controls.TemporalPanes
 			{
 				if (dy <= OpenSlop) return;
 				Open();
-				// Out of the strip: the text opens at its least here, and grows as the drag carries on.
-				_heightAtPress = MinHeightNow - dy;
+				// Out of the strip: it opens as the header alone here, and grows as the drag carries on. The body was hidden until
+				// now, so its parts have no heights before this layout.
+				UpdateLayout();
+				_heightAtPress = FactsHeight - dy;
 			}
 			// A press that never really moves must not save the showing height over the user's own.
 			if (!_moved && Math.Abs(dy) < 2) return;
 			_moved = true;
-			var least = MinHeightNow;
-			var wanted = _heightAtPress + dy;
-			_dropCollapse = wanted < least - CollapseSlop;
-			_openHeight = Math.Clamp(wanted, least, Math.Max(least, _room));
+			(_size, _dropCollapse) = DetailsHeight.Drag(_heightAtPress + dy, FactsHeight, FullHeight, _sizeAtPress);
 			ApplyHeight();
 			VisualStateManager.GoToState(this, _dropCollapse ? "SelectedDetailsGripReleaseToCollapse" : "SelectedDetailsGripHover", false);
 			e.Handled = true;
@@ -225,7 +234,7 @@ namespace Anvil.Controls.TemporalPanes
 			e.Handled = true;
 		}
 
-		// Capture taken away mid-drag (Alt+Tab, a lost pointer): keep the height reached, collapse nothing.
+		// Capture taken away mid-drag (Alt+Tab, a lost pointer): keep the size reached, collapse nothing.
 		private void OnGripCaptureLost(object sender, PointerRoutedEventArgs e) => EndDrag(collapse: false);
 
 		// Every way a drag ends comes through here; the flag is cleared FIRST so a capture-lost raised by the release that
@@ -235,26 +244,25 @@ namespace Anvil.Controls.TemporalPanes
 			if (!_held) return;
 			_held = false;
 			_dropCollapse = false;
-			// Collapsed: it reopens at the height it had before this drag, not at the stub it was pushed up to.
-			if (collapse) _openHeight = _openHeightAtPress;
+			// Collapsed: it reopens at the size it had before this drag, not at the header it was pushed up to.
+			if (collapse) _size = _sizeAtPress;
 			VisualStateManager.GoToState(this, "SelectedDetailsGripIdle", false);
 			if (collapse) SetCollapsed(true);
 			ApplyHeight();
 			ToolTipService.SetToolTip(TemporalPaneSelectedDetailsGrip, TemporalPaneSelectedDetailsGripToolTip);
-			if (_moved && ViewModel is { } vm) vm.SelectedDetailsHeight = _openHeight;
+			if (_moved && ViewModel is { } vm) vm.SelectedDetailsPaneSize = _size;
 		}
 
-		// -- x:Bind helpers: what the header and the body show for the details (null before the first click) --
+		// -- x:Bind helpers: what the header shows for the details (null while nothing is selected, or the text is on the map) --
 
-		public string TitleText(MapPopup? details) => details?.Title ?? "Selected Details";
+		public string? EmptyHint(ClickedDetails? clicked) =>
+			clicked is null ? "Click a warning or a storm report on the map to read it" : null;
+
+		public string TitleText(MapPopup? details) => details?.Title ?? "";
 
 		public Visibility ShowsHazardBand(MapPopup? details) => Shown(details is { HasBand: true });
 
 		public Visibility ShowsPlainBand(MapPopup? details) => Shown(details is not { HasBand: true });
-
-		public Visibility ShowsDetails(MapPopup? details) => Shown(details is not null);
-
-		public Visibility ShowsHint(MapPopup? details) => Shown(details is null);
 
 		private static Visibility Shown(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
 

@@ -28,33 +28,36 @@ namespace Anvil.Controls.Composites
 				// Another text starts at its top, not where the last one was scrolled to.
 				new PropertyMetadata(null, (d, _) => ((MapPopupDetails)d).MapPopupDetailsBodyScroller?.ScrollToTop()));
 
-		/// <summary>True where the host limits the height (the pane's section): the text then scrolls in whatever room it gets,
-		/// not at the popup's own BodyMaxHeight.</summary>
-		public bool FillsHeight
+		/// <summary>The height of the facts, which always show; 0 when there are none (a warning).</summary>
+		public double FactsHeight => Popup is { HasFacts: true }
+			? MapPopupDetailsFacts.ActualHeight + MapPopupDetailsFacts.Margin.Top + MapPopupDetailsFacts.Margin.Bottom
+			: 0;
+
+		/// <summary>The height everything takes with nothing scrolled, whatever room there is now.</summary>
+		public double FullHeight
 		{
-			get => (bool)GetValue(FillsHeightProperty);
-			set => SetValue(FillsHeightProperty, value);
+			get
+			{
+				if (Popup is not { } popup) return 0;
+				var height = FactsHeight + (popup.HasAction ? MapPopupDetailsAction.ActualHeight : 0);
+				if (!popup.HasBody && !popup.HasSource) return height;
+				return height + MapPopupDetailsBody.Padding.Top + MapPopupDetailsBody.Padding.Bottom + MapPopupDetailsBody.BorderThickness.Top
+					+ MapPopupDetailsBodyRows.RowSpacing
+					+ (popup.HasBody ? MapPopupDetailsBodyText.ActualHeight : 0)
+					+ (popup.HasSource ? MapPopupDetailsSource.ActualHeight : 0);
+			}
 		}
 
-		public static readonly DependencyProperty FillsHeightProperty =
-			DependencyProperty.Register(nameof(FillsHeight), typeof(bool), typeof(MapPopupDetails), new PropertyMetadata(false));
+		/// <summary><see cref="FactsHeight"/> or <see cref="FullHeight"/> may have changed (another popup, or a narrower pane
+		/// wrapping more).</summary>
+		public event EventHandler? PartsChanged;
 
-		/// <summary>The height of the parts that never scroll (the facts and the action): the least that reads well.</summary>
-		public double FixedHeight =>
-			MapPopupDetailsFacts.ActualHeight + MapPopupDetailsFacts.Margin.Top + MapPopupDetailsFacts.Margin.Bottom
-			+ (Popup is { HasAction: true } ? MapPopupDetailsAction.ActualHeight : 0);
+		private void OnPartSizeChanged(object sender, SizeChangedEventArgs e) => PartsChanged?.Invoke(this, EventArgs.Empty);
 
-		/// <summary><see cref="FixedHeight"/> may have changed (another popup, or a narrower pane wrapping a fact).</summary>
-		public event EventHandler? FixedHeightChanged;
-
-		private void OnFixedPartSizeChanged(object sender, SizeChangedEventArgs e) => FixedHeightChanged?.Invoke(this, EventArgs.Empty);
-
-		// No facts: no gap where they would be. A margin, not a Visibility, so their size still changes and FixedHeightChanged comes.
+		// No facts: no gap where they would be. A margin, not a Visibility, so their size still changes and PartsChanged comes.
 		public Thickness FactsMargin(bool hasFacts) => hasFacts ? new Thickness(14, 2, 14, 10) : new Thickness(0);
 
 		public Thickness FactsDivider(bool hasFacts) => hasFacts ? new Thickness(0, 1, 0, 0) : new Thickness(0);
-
-		public double BodyLimit(bool fills, double most) => fills ? double.PositiveInfinity : most;
 
 		public Visibility ShowsAction(MapPopup? popup) => popup is { HasAction: true } ? Visibility.Visible : Visibility.Collapsed;
 

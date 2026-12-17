@@ -30,6 +30,10 @@ namespace Anvil.Controls.Composites
 		private global::Windows.Foundation.Point _popupDragStart;
 		private IReadOnlyList<IReadOnlyList<GeoPoint>>? _popupOutline;
 
+		// True from a card's opening until the map moves or the user takes hold of it: while it is, the card chooses again between
+		// its feature and beside it when its size or the room changes (PastCast's text arrives after the card opened).
+		private bool _popupAutoPlace;
+
 		// The line to a dot stops outside its selected ring (MapOverlayStormReports).
 		private const double PopupDotClearance = 10;
 
@@ -275,8 +279,9 @@ namespace Anvil.Controls.Composites
 		/// With the map split, it opens in <paramref name="pane"/> (the one clicked; pane 0 by default).
 		/// </summary>
 		/// <param name="keepPlace">The same card says more now (its text arrived): where the user dragged it, it stays. Otherwise
-		/// it opens on its feature.</param>
-		public void ShowPopup(GeoPoint at, MapPopup popup, int pane = 0, bool keepPlace = false)
+		/// it opens on its feature, or beside it when part of the card would be cut off there.</param>
+		/// <param name="isFlying">The map is flying to the feature: the card waits on it, whatever room there is now.</param>
+		public void ShowPopup(GeoPoint at, MapPopup popup, int pane = 0, bool keepPlace = false, bool isFlying = false)
 		{
 			if (View is not { } view) return;
 			if (!ReferenceEquals(_popupView, view))
@@ -287,11 +292,18 @@ namespace Anvil.Controls.Composites
 			}
 			_popupAt = at;
 			_popupPane = pane;
-			if (!keepPlace) ForgetPopupMove();
+			if (!keepPlace)
+			{
+				ForgetPopupMove();
+				_popupAutoPlace = !isFlying;
+			}
 			PopupCard.Popup = popup;
 			PopupCard.Visibility = Visibility.Visible;
-			PlacePopup();
+			// First the overlays, which select what the card is about: its outline is what the card goes beside. Then a layout, for
+			// the card's size.
 			PopupChanged?.Invoke(this, EventArgs.Empty);
+			PopupCard.UpdateLayout();
+			PlacePopupAgain();
 		}
 
 		/// <summary><see cref="OpenPopup"/> changed: a card opened, says something else, or closed.</summary>
@@ -318,17 +330,46 @@ namespace Anvil.Controls.Composites
 			MapViewUnloaded?.Invoke(sender, e);
 		}
 
-		private void OnPopupCloseRequested(object? sender, EventArgs e) => ClosePopup();
+		private void OnPopupCloseRequested(object? sender, EventArgs e)
+		{
+			var popup = OpenPopup;
+			ClosePopup();
+			if (popup is not null) PopupDismissed?.Invoke(this, popup);
+		}
+
+		/// <summary>The USER closed the card (its X, its action, or its bottom edge dragged all the way up): what it said.</summary>
+		public event EventHandler<MapPopup>? PopupDismissed;
 
 		/// <summary>The open card's Map | Pane switch was pressed: the <c>DetailsPlace</c> token the text should move to.</summary>
 		public event EventHandler<string>? PopupPlaceRequested;
 
 		private void OnPopupPlaceRequested(object? sender, string place) => PopupPlaceRequested?.Invoke(this, place);
 
-		private void OnPopupViewCameraChanged(object? sender, EventArgs e) => PlacePopup();
+		private void OnPopupViewCameraChanged(object? sender, EventArgs e)
+		{
+			_popupAutoPlace = false;
+			PlacePopup();
+		}
 
 		// The card's height is only known after layout, and it changes with what it says.
-		private void OnPopupCardSizeChanged(object sender, SizeChangedEventArgs e) => PlacePopup();
+		private void OnPopupCardSizeChanged(object sender, SizeChangedEventArgs e) => PlacePopupAgain();
+
+		// -- The card's size (the drag itself is the card's) --
+
+		/// <summary>How much of a card's text shows (a <see cref="DetailsHeight"/> size): one for every card.</summary>
+		public double PopupSize
+		{
+			get => PopupCard.DetailsSize;
+			set => PopupCard.DetailsSize = value;
+		}
+
+		/// <summary>The user dragged the open card to a new <see cref="PopupSize"/>.</summary>
+		public event EventHandler? PopupResized;
+
+		private void OnPopupResized(object? sender, EventArgs e) => PopupResized?.Invoke(this, EventArgs.Empty);
+
+		// A card on its feature hangs by its bottom, the very edge being dragged: it comes off, so that its top stays put.
+		private void OnPopupResizeStarted(object? sender, EventArgs e) => TakePopupOff(PopupTopLeft);
 
 		// -- The card dragged off its feature (see the XAML header) --
 
@@ -356,18 +397,42 @@ namespace Anvil.Controls.Composites
 			{
 				if (_popupInsets == value) return;
 				_popupInsets = value;
-				PlacePopup();
+				OnOpenMapChanged();
 			}
 		}
 
-		private void OnPopupLayerSizeChanged(object sender, SizeChangedEventArgs e) => PlacePopup();
+		private void OnPopupLayerSizeChanged(object sender, SizeChangedEventArgs e) => OnOpenMapChanged();
+
+		// The part of the map nothing covers.
+		private ScreenBox OpenMap => new(PopupInsets.Left, PopupInsets.Top,
+			PopupLayer.ActualWidth - PopupInsets.Right, PopupLayer.ActualHeight - PopupInsets.Bottom);
+
+		private void OnOpenMapChanged()
+		{
+			PopupCard.MostHeight = Math.Max(0, OpenMap.Bottom - OpenMap.Top);
+			PlacePopupAgain();
+		}
+
+		private global::Windows.Foundation.Point PopupTopLeft => new(Canvas.GetLeft(PopupCard), Canvas.GetTop(PopupCard));
+
+		// Off its feature, with the line, by the user's hand.
+		private void TakePopupOff(global::Windows.Foundation.Point topLeft)
+		{
+			_popupAutoPlace = false;
+			SetPopupAside(topLeft);
+		}
+
+		private void SetPopupAside(global::Windows.Foundation.Point topLeft)
+		{
+			_popupMovedTo = topLeft;
+			_popupOutline = PopupOutline?.Invoke();
+			PopupCard.IsMoved = true;
+		}
 
 		private void OnPopupDragStarted(object? sender, EventArgs e)
 		{
-			_popupDragStart = new global::Windows.Foundation.Point(Canvas.GetLeft(PopupCard), Canvas.GetTop(PopupCard));
-			_popupMovedTo = _popupDragStart;
-			_popupOutline = PopupOutline?.Invoke();
-			PopupCard.IsMoved = true;
+			_popupDragStart = PopupTopLeft;
+			TakePopupOff(_popupDragStart);
 		}
 
 		private void OnPopupDragged(object? sender, global::Windows.Foundation.Point by)
@@ -380,12 +445,19 @@ namespace Anvil.Controls.Composites
 		private void OnPopupPutBackRequested(object? sender, EventArgs e)
 		{
 			ForgetPopupMove();
-			PlacePopup();
+			_popupAutoPlace = true;
+			PlacePopupAgain();
 		}
 
 		private void ForgetPopupMove()
 		{
 			PopupCard.EndDrag();
+			_popupAutoPlace = false;
+			PutPopupOn();
+		}
+
+		private void PutPopupOn()
+		{
 			PopupCard.IsMoved = false;
 			_popupMovedTo = null;
 			_popupOutline = null;
@@ -394,11 +466,10 @@ namespace Anvil.Controls.Composites
 		// The nearest place where the whole card is on the uncovered map. A card too big for it keeps its header in reach.
 		private global::Windows.Foundation.Point OnOpenMap(global::Windows.Foundation.Point topLeft)
 		{
-			var right = PopupLayer.ActualWidth - PopupInsets.Right - PopupCard.ActualWidth;
-			var bottom = PopupLayer.ActualHeight - PopupInsets.Bottom - PopupCard.BoxHeight;
+			var map = OpenMap;
 			return new global::Windows.Foundation.Point(
-				Math.Round(Math.Max(PopupInsets.Left, Math.Min(topLeft.X, right))),
-				Math.Round(Math.Max(PopupInsets.Top, Math.Min(topLeft.Y, bottom))));
+				Math.Round(Math.Max(map.Left, Math.Min(topLeft.X, map.Right - PopupCard.ActualWidth))),
+				Math.Round(Math.Max(map.Top, Math.Min(topLeft.Y, map.Bottom - PopupCard.BoxHeight))));
 		}
 
 		// The moved card's line, or none (MapPopupLeader says where). In code because its ends are computed from the map's camera;
@@ -438,6 +509,30 @@ namespace Anvil.Controls.Composites
 				if (view.TryLocationToPoint(corner, _popupPane, out var point)) points.Add((point.X, point.Y));
 			}
 			return points;
+		}
+
+		// The card's size, or the room for it, changed. Until the map or the user moves anything, it chooses its place afresh: on
+		// its feature if the whole card shows there, else beside it with the line (MapPopupPlace).
+		private void PlacePopupAgain()
+		{
+			if (_popupAutoPlace && _popupView is { } view && PopupCard.ActualWidth > 0
+				&& view.TryLocationToPoint(_popupAt, _popupPane, out var spot))
+			{
+				var left = spot.X - PopupCard.ActualWidth / 2;
+				var top = spot.Y - PopupCard.ActualHeight - TipClearance;
+				var onFeature = new ScreenBox(left, top, left + PopupCard.ActualWidth, top + PopupCard.BoxHeight);
+				if (MapPopupPlace.Fits(onFeature, OpenMap)) PutPopupOn();
+				else
+				{
+					var points = PopupOutline?.Invoke()?.SelectMany(ring => OnView(view, ring)).ToList();
+					ScreenBox? outline = points is { Count: > 0 }
+						? new ScreenBox(points.Min(p => p.X), points.Min(p => p.Y), points.Max(p => p.X), points.Max(p => p.Y))
+						: null;
+					var place = MapPopupPlace.Beside(outline, (spot.X, spot.Y), PopupCard.ActualWidth, PopupCard.BoxHeight, OpenMap);
+					SetPopupAside(new global::Windows.Foundation.Point(place.Left, place.Top));
+				}
+			}
+			PlacePopup();
 		}
 
 		// The card's bottom centre (its tip) on the point, or out of sight while the point is off its pane. Once moved: where it

@@ -260,7 +260,7 @@ namespace Anvil.Map.MapOverlays
 			return null;
 		}
 
-		// A list row: fly there (zooming in to 9 at most, never out) and open the report's card, as a click on its dot.
+		// A list row: fly there (zooming in to 9 at most, never out) and show the report's text, as a click on its dot.
 		private void OnFocusRequested(object? sender, StormReportItem report)
 		{
 			if (_host.View is not { } view) return;
@@ -273,7 +273,7 @@ namespace Anvil.Map.MapOverlays
 					&& feature.Properties.TryGetValue("kind", out var kind) && (string)kind == report.Kind
 					&& feature.Properties.TryGetValue("time", out var time) && (string)time == report.Time)
 				{
-					_host.ShowPopup(feature.At, Popup(feature.At, feature.Properties));
+					RequestDetails(new ClickedDetails(Popup(feature.At, feature.Properties), feature.At.Longitude, feature.At.Latitude, 0));
 					return;
 				}
 			}

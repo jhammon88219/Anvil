@@ -19,7 +19,9 @@
      background, so the map under it still gets every click; only the card itself takes them. The card sits on its feature
      and follows the map until the user drags it by its header. From then on it stays where it was dropped, and the two
      PopupLine lines (light on a dark casing, the selected outline's pair; the user's pick, 2026-12-17, canvas board G, look 1)
-     join it to its feature as the map moves. A double-click on the header puts it back.
+     join it to its feature as the map moves. A double-click on the header puts it back. Dragging its bottom edge (more or less
+     of the text) takes it off the same way. A card that would be cut off above its feature opens beside it, with the line
+     (board H; MapPopupPlace, Anvil.Core). Its size is remembered (PopupSize), its place never.
 
      DOUBLE / QUAD PANES: ONE view split by NativeMaps' Panes (PaneLayout, pane 0 bottom left as in map.js), every pane the
      same camera; the markers above live in pane 0 only (the view's overlay), as on the page. The grooves between panes are
@@ -335,6 +337,7 @@
             <local:MapPopupCard x:Name="PopupCard" Visibility="Collapsed"
                                 CloseRequested="OnPopupCloseRequested" PlaceRequested="OnPopupPlaceRequested"
                                 DragStarted="OnPopupDragStarted" Dragged="OnPopupDragged" PutBackRequested="OnPopupPutBackRequested"
+                                ResizeStarted="OnPopupResizeStarted" Resized="OnPopupResized"
                                 SizeChanged="OnPopupCardSizeChanged"/>
         </Canvas>
     </Grid>

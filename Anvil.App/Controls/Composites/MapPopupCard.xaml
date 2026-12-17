@@ -8,11 +8,16 @@
        chip, and under them its issued and until lines (MapPopupBandLines; 2026-12-17 mock-up, board F, look 2). A popup that CanDock also carries the Map | Pane switch, which
        sends the text to the pane's Selected Details section.
      - Details (MapPopupDetails): facts, body, source and the action.
+     - The resize grip, along the bottom edge: the pane section's drawing and stops (TemporalPaneSelectedDetails.xaml; the
+       numbers are DetailsHeight's, Anvil.Core): all of the text (how it opens until dragged), any height down to four lines, the
+       header alone (a report keeps its facts). Further up the card dims, and letting go there closes it. The size is one for
+       every card and is remembered; closing by the grip does not change it.
      - The tip under the card: its point is the card's BottomCenter, where the host places the feature. Out of sight once the
        card was moved (IsMoved): the host draws a line to the feature then.
 
      DRAG: the header moves the card about the map, and a double-click on it puts the card back on its feature. This control
-     only says so (DragStarted, Dragged, PutBackRequested).
+     only says so (DragStarted, Dragged, PutBackRequested). The resize it does itself, and says so first (ResizeStarted), because
+     a card still on its feature hangs by its bottom: the host then takes it off, so that its top stays put.
 
      Placement over the map is the host's (NativeMapHost); this control only draws the card and asks to be closed. -->
 <UserControl x:Class="Anvil.Controls.Composites.MapPopupCard"
@@ -36,12 +41,33 @@
     </UserControl.Resources>
 
     <StackPanel Width="{x:Bind CardWidth(Popup), Mode=OneWay}">
-        <Border Background="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}"
+        <!-- The resize grip's looks. Important: BRUSHES AND OPACITY ONLY, as on the pane's grip (docs/bugs.md U15). -->
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="MapPopupCardResizeStates">
+                <VisualState x:Name="MapPopupCardResizeIdle"/>
+                <VisualState x:Name="MapPopupCardResizeHover">
+                    <VisualState.Setters>
+                        <Setter Target="MapPopupCardResizeGripLineTop.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                        <Setter Target="MapPopupCardResizeGripLineBottom.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                        <Setter Target="MapPopupCardResizeGripTab.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="MapPopupCardResizeReleaseToClose">
+                    <VisualState.Setters>
+                        <Setter Target="MapPopupCardHeader.Opacity" Value="0.4"/>
+                        <Setter Target="MapPopupCardBody.Opacity" Value="0.4"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <Border x:Name="MapPopupCardBox" Background="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}"
                 BorderBrush="{ThemeResource SurfaceStrokeColorFlyoutBrush}" BorderThickness="1"
                 CornerRadius="{ThemeResource OverlayCornerRadius}">
             <StackPanel>
                 <!-- Header: chip (or the band), title, switch, close. -->
-                <Border Background="{x:Bind BandBrush(Popup.BandFill), Mode=OneWay}" CornerRadius="7,7,0,0">
+                <Border x:Name="MapPopupCardHeader" Background="{x:Bind BandBrush(Popup.BandFill), Mode=OneWay}" CornerRadius="7,7,0,0"
+                        SizeChanged="OnHeaderSizeChanged">
                     <Grid>
                         <!-- THE DRAG SURFACE: behind the words, which let the pointer through to it, and behind the buttons, which
                              keep their own presses and the arrow cursor. No tooltip: one opening mid-drag resets the cursor
@@ -105,7 +131,31 @@
                     </Grid>
                 </Border>
 
-                <local:MapPopupDetails Popup="{x:Bind Popup, Mode=OneWay}" ActionClicked="OnActionClick"/>
+                <!-- Its MaxHeight is the dragged size (code-behind: it depends on the facts and the room on the map). -->
+                <Grid x:Name="MapPopupCardBody">
+                    <local:MapPopupDetails x:Name="MapPopupDetails" Popup="{x:Bind Popup, Mode=OneWay}"
+                                           ActionClicked="OnActionClick" PartsChanged="OnPartsChanged"/>
+                </Grid>
+
+                <!-- THE RESIZE GRIP: the pane section's drawing (two hairlines, the lower one jogging down into a small tab). -->
+                <local:MapPopupCardResizeGrip x:Name="MapPopupCardResizeGrip" Height="12" Background="Transparent"
+                                              PointerEntered="OnResizePointerEntered" PointerExited="OnResizePointerExited"
+                                              PointerPressed="OnResizePointerPressed" PointerMoved="OnResizePointerMoved"
+                                              PointerReleased="OnResizePointerReleased" PointerCaptureLost="OnResizePointerCaptureLost">
+                    <ToolTipService.ToolTip>
+                        <ToolTip x:Name="MapPopupCardResizeGripToolTip"
+                                 Content="Drag down for more of the text; drag up for the header alone, then further to close it"/>
+                    </ToolTipService.ToolTip>
+                    <Rectangle x:Name="MapPopupCardResizeGripLineTop" Height="1" Margin="0,4,0,0"
+                               VerticalAlignment="Top" Fill="{ThemeResource TemporalPaneGripLineBrush}"/>
+                    <Rectangle x:Name="MapPopupCardResizeGripLineBottom" Height="1" Margin="0,7,0,0"
+                               VerticalAlignment="Top" Fill="{ThemeResource TemporalPaneGripLineBrush}"/>
+                    <Border x:Name="MapPopupCardResizeGripTab" Width="44" Height="4" Margin="0,7,0,0"
+                            HorizontalAlignment="Center" VerticalAlignment="Top"
+                            BorderThickness="1,0,1,1" CornerRadius="0,0,2,2"
+                            Background="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}"
+                            BorderBrush="{ThemeResource TemporalPaneGripLineBrush}"/>
+                </local:MapPopupCardResizeGrip>
             </StackPanel>
         </Border>
 

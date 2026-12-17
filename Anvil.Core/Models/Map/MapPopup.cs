@@ -10,8 +10,8 @@ namespace Anvil.Models
 	/// </summary>
 	/// <remarks>
 	/// The card, top to bottom: a chip (the feature's own DATA colour, round for a dot), the Title and a close button;
-	/// the facts (plain lines in secondary text, or label + text rows); then, both optional, the Body text (scrolls when
-	/// long) and a Source line. Its tip points at the clicked feature.
+	/// the facts (plain lines in secondary text, or label + text rows); then, both optional, the Body text and a Source
+	/// line. Its tip points at the clicked feature. The user drags how much of the text shows (<see cref="DetailsHeight"/>).
 	/// </remarks>
 	public sealed record MapPopup(string Title, string ChipColor, bool ChipIsRound, IReadOnlyList<MapPopupFact> Facts,
 		string Body = "", string Source = "")
@@ -54,9 +54,6 @@ namespace Anvil.Models
 		/// the text is on screen, the overlay draws that one as selected. Null for a card whose feature has no selected look.
 		/// </summary>
 		public object? Mark { get; init; }
-
-		/// <summary>How tall the body grows before it scrolls, in px. A warning's text is long, so it asks for more than 120.</summary>
-		public double BodyMaxHeight { get; init; } = 120;
 	}
 
 	/// <summary>One line on a <see cref="MapPopup"/>'s band: what it says, and what stands at its right end (both can be empty).</summary>

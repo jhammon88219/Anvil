@@ -74,7 +74,21 @@ namespace Anvil.Map
 				{
 					if (host.View is { } view) view.ShowsHandCursor = _overlays.Any(o => o.IsHovering);
 				};
+				overlay.DetailsRequested += (_, details) =>
+				{
+					viewModel.ShowDetails(details);
+					ShowDetailsWhereChosen(isFlying: true);
+				};
 			}
+
+			// The card's size is remembered; the pane's section keeps its own.
+			host.PopupSize = viewModel.SelectedDetailsCardSize;
+			host.PopupResized += (_, _) => viewModel.SelectedDetailsCardSize = host.PopupSize;
+			// Closed by the user: what it was about is not selected any more. A survey's or a cell's card selects nothing.
+			host.PopupDismissed += (_, popup) =>
+			{
+				if (popup.CanDock) viewModel.ClearDetails();
+			};
 			host.PopupChanged += (_, _) => UpdateSelected();
 			// A card with no mark (a damage survey's) is about its point; what is selected then is the pane's warning, not its own.
 			host.PopupOutline = () => host.OpenPopup?.Mark is null
@@ -85,9 +99,6 @@ namespace Anvil.Map
 			// way the text then moves, so the one place that moves it is here.
 			host.PopupPlaceRequested += (_, place) =>
 			{
-				// The open card may not have come from a click (a Storm Reports list row opens one): take it as the details.
-				if (host.OpenPopup is { CanDock: true } open)
-					viewModel.ShowDetails(new ClickedDetails(open, host.OpenPopupAt.Longitude, host.OpenPopupAt.Latitude, host.OpenPopupPane));
 				if (place == DetailsPlace.Pane) viewModel.OpenDetailsPane();
 				viewModel.AlertDetailsPlace = place;
 				// The place may already be the pane (the card was up because the pane was minimized): no change is raised then.
@@ -235,13 +246,13 @@ namespace Anvil.Map
 		// The last clicked alert or report, on the map as a card or in the pane (it shows itself there: the view model's
 		// PaneDetails). A card that was open comes down when the text is the pane's. With that pane minimized or hidden the
 		// card opens after all, so a click never goes nowhere.
-		private void ShowDetailsWhereChosen()
+		private void ShowDetailsWhereChosen(bool isFlying = false)
 		{
 			if (_viewModel.ClickedDetails is not { } details) return;
 			if (_viewModel.IsDetailsInPane && _viewModel.CanPaneShowDetails)
 				_host.ClosePopup();
 			else
-				_host.ShowPopup(new GeoPoint(details.Longitude, details.Latitude), details.Popup, details.Pane);
+				_host.ShowPopup(new GeoPoint(details.Longitude, details.Latitude), details.Popup, details.Pane, isFlying: isFlying);
 		}
 
 		// The fetched text came in: it replaces what was shown meanwhile, on the card only while that card is still open (one
@@ -274,7 +285,11 @@ namespace Anvil.Map
 					if (answer.Complete is { } complete) CompleteDetails(dockable, await complete);
 				}
 				else if (answer?.Popup is { } popup)
+				{
+					// It takes the place of a warning's card, so that warning is not selected any more. One in the pane stays.
+					if (_host.OpenPopup is { CanDock: true }) _viewModel.ClearDetails();
 					_host.ShowPopup(answer.At ?? e.Location, popup, e.Pane);
+				}
 				else
 				{
 					// Empty map: nothing is selected any more, in the pane either, or its outline could never be put away.
