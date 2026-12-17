@@ -174,11 +174,13 @@ namespace Anvil.Tests
 				returns.OnMapsReady();
 				await Task.Delay(100);
 				Assert.Equal(0, looks); // switched off
+				Assert.DoesNotContain(returns.Status, vm.NowCastActivity.Feeds);
 
 				returns.IsShown = true;
 				await Until(() => pushed.Count == 1);
 				Assert.Equal(1, looks);
 				Assert.NotNull(pushed[0]);
+				Assert.Contains(returns.Status, vm.NowCastActivity.Feeds);
 
 				returns.IsModeActive = false; // out of NowCast: the marks come off
 				Assert.Null(pushed[^1]);

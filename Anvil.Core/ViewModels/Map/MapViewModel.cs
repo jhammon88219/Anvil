@@ -88,7 +88,7 @@ namespace Anvil.ViewModels
 			// Each subsystem lives in its own view model (progressively split out of this class);
 			// the transport-bar section controls bind slices of them.
 			Radar = new RadarViewModel(mapService, radarSiteProvider, radarService, settingsService, radarNwsStatusService, stormMotion, stormCellService);
-			SiteReturns = new SiteReturnsViewModel(mapService, siteReturnsService, Radar, settingsService.Settings, loggerFactory.CreateLogger<SiteReturnsViewModel>());
+			SiteReturns = new SiteReturnsViewModel(mapService, siteReturnsService, Radar, settingsService.Settings, dispatcher, loggerFactory.CreateLogger<SiteReturnsViewModel>());
 			Activity = new BarActivityViewModel();
 			Activity.WatchSiteCheck(Radar);
 			Activity.WatchLiveFrame(Radar);
@@ -123,7 +123,7 @@ namespace Anvil.ViewModels
 			// search isn't NowCast work. The source stays (BarActivityViewModel.WatchPlaceSearch) - re-add this line to show it.
 			// Activity.WatchPlaceSearch(PlaceSearch);
 			// Each temporal pane's ACTIVITY EXPANDER - that mode's work only. NowCast: the radar's live poll + site check and
-			// its six live feeds (in the window's layer order, re-sorted when it changes); ForeCast: the SPC outlooks; Past: none yet.
+			// its six live feeds and the site returns' check (in the window's layer order, re-sorted when it changes); ForeCast: the SPC outlooks; Past: none yet.
 			// Now + Fore both end on the live source line (LiveData).
 			var settings = settingsService.Settings;
 			NowCastActivity = new TemporalActivityViewModel(Activity,
@@ -149,6 +149,12 @@ namespace Anvil.ViewModels
 				if (e.PropertyName != nameof(ShortRangeViewModel.IsShown)) return;
 				ForeCastActivity.SetFeedShown(ShortRange.Status, ShortRange.IsShown);
 				ForeCastActivity.ApplyLayerOrder(LayerOrderFor(TemporalMode.Now));
+			};
+			// The site returns' row only while its switch is on (Settings, Radar, Site keys).
+			NowCastActivity.SetFeedShown(SiteReturns.Status, SiteReturns.IsShown);
+			SiteReturns.PropertyChanged += (_, e) =>
+			{
+				if (e.PropertyName == nameof(SiteReturnsViewModel.IsShown)) NowCastActivity.SetFeedShown(SiteReturns.Status, SiteReturns.IsShown);
 			};
 			NowCastActivity.ApplyLayerOrder(LayerOrderFor(TemporalMode.Now));
 			LayerOrderChanged += (_, mode) =>

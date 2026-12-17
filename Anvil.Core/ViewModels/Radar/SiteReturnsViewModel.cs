@@ -35,14 +35,21 @@ namespace Anvil.ViewModels
 		private bool _isMapReady, _isModeActive;
 
 		/// <param name="service">Null (tests) marks nothing.</param>
-		public SiteReturnsViewModel(IMapService mapService, ISiteReturnsService? service, RadarViewModel radar, AppSettings settings, ILogger logger)
+		public SiteReturnsViewModel(IMapService mapService, ISiteReturnsService? service, RadarViewModel radar, AppSettings settings,
+			IDispatcher? dispatcher, ILogger logger)
 		{
+			// Not a map layer, so its id is in no layer order: the row sorts below the feeds.
+			Status = new FeedStatus("sitereturns", "Site returns", dispatcher);
 			_mapService = mapService;
 			_service = service;
 			_radar = radar;
 			_settings = settings;
 			_logger = logger;
 		}
+
+		/// <summary>The NowCast activity expander's row: when the sites were last checked and when next. Shown while the
+		/// switch is on (MapViewModel).</summary>
+		public FeedStatus Status { get; }
 
 		/// <summary>The on/off switch (Settings, Radar, Site keys). Saved.</summary>
 		public bool IsShown
@@ -113,11 +120,15 @@ namespace Anvil.ViewModels
 			await Task.WhenAny(_firstPicture.Task, Task.Delay(FirstPictureFallback));
 			await BackgroundRefresh.RunPeriodicAsync(Interval, async _ =>
 			{
+				Status.Checking();
 				try
 				{
 					var sites = _radar.RadarSiteRows.Where(r => r.Site.Class == RadarSiteClass.Operational).Select(r => r.Id).ToList();
 					var returns = await _service!.GetAsync(sites, ct);
 					if (ct.IsCancellationRequested) return; // switched off meanwhile: its marks are already gone
+					// The service keeps each site's trouble to itself; not one recent answer means the bucket could not be reached.
+					if (returns.Count > 0 && returns.Values.All(r => r.Kind == SiteReturnsKind.NoData)) Status.Failed();
+					else Status.Succeeded();
 					await _mapService.SetRadarSiteReturnsAsync(returns);
 					_logger.LogInformation("Site returns: {Counts}", string.Join(", ",
 						returns.Values.GroupBy(r => r.Kind).OrderBy(g => g.Key).Select(g => $"{g.Key} {g.Count()}")));
@@ -125,7 +136,9 @@ namespace Anvil.ViewModels
 				catch (Exception ex) when (ex is not OperationCanceledException)
 				{
 					_logger.LogWarning(ex, "The site returns could not be refreshed");
+					Status.Failed();
 				}
+				Status.Scheduled(Interval);
 			}, ct);
 		}
 	}
