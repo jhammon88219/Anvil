@@ -31,7 +31,8 @@
                    Fill="{ThemeResource AccentFillColorDefaultBrush}"
                    Visibility="{x:Bind TargetVisibility(ViewModel.PaneKeys.TargetPane, ViewModel.PaneKeys.TargetNote), Mode=OneWay}"/>
 
-        <Grid x:Name="RadarMenuPaneRowPlaceMark" Width="14" Height="14" Margin="15,0,0,0"
+        <!-- Where the pane sits, on an 18 by 10 (16:9) mark in the shape of the layout; its own block is solid. -->
+        <Grid x:Name="RadarMenuPaneRowPlaceMark" Width="18" Height="10" Margin="15,0,0,0"
               HorizontalAlignment="Left" VerticalAlignment="Center" RowSpacing="2" ColumnSpacing="2"
               Opacity="{x:Bind LiveOpacity(ViewModel.PaneKeys.PanesNote, ViewModel.ShortRange.IsCompareActive), Mode=OneWay}">
             <Grid.ColumnDefinitions>
@@ -43,12 +44,18 @@
                 <RowDefinition/>
             </Grid.RowDefinitions>
             <Rectangle RadiusX="1" RadiusY="1" Fill="{ThemeResource TextFillColorPrimaryBrush}"
+                       Grid.ColumnSpan="{x:Bind MarkAcross(ViewModel.Radar.PaneLayout), Mode=OneWay}"
+                       Grid.RowSpan="{x:Bind MarkDown(ViewModel.Radar.PaneLayout), Mode=OneWay}"
                        Opacity="{x:Bind CellOpacity(ViewModel.Radar.PaneLayout, 0, 0), Mode=OneWay}"/>
             <Rectangle Grid.Column="1" RadiusX="1" RadiusY="1" Fill="{ThemeResource TextFillColorPrimaryBrush}"
+                       Grid.RowSpan="{x:Bind MarkDown(ViewModel.Radar.PaneLayout), Mode=OneWay}"
+                       Visibility="{x:Bind MarkShown(ViewModel.Radar.PaneLayout, 2), Mode=OneWay}"
                        Opacity="{x:Bind CellOpacity(ViewModel.Radar.PaneLayout, 0, 2), Mode=OneWay}"/>
             <Rectangle Grid.Row="1" RadiusX="1" RadiusY="1" Fill="{ThemeResource TextFillColorPrimaryBrush}"
+                       Visibility="{x:Bind MarkShown(ViewModel.Radar.PaneLayout, 4), Mode=OneWay}"
                        Opacity="{x:Bind CellOpacity(ViewModel.Radar.PaneLayout, 2, 0), Mode=OneWay}"/>
             <Rectangle Grid.Row="1" Grid.Column="1" RadiusX="1" RadiusY="1" Fill="{ThemeResource TextFillColorPrimaryBrush}"
+                       Visibility="{x:Bind MarkShown(ViewModel.Radar.PaneLayout, 4), Mode=OneWay}"
                        Opacity="{x:Bind CellOpacity(ViewModel.Radar.PaneLayout, 2, 2), Mode=OneWay}"/>
         </Grid>
 

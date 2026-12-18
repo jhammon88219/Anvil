@@ -63,7 +63,7 @@ namespace Anvil.Controls.Composites
 		public double CellOpacity(PaneLayout layout, int row, int column)
 		{
 			var index = Pane?.Index ?? 0;
-			var shown = index < layout.PaneCount() ? layout : index < 2 ? PaneLayout.TwoAcross : PaneLayout.Quad;
+			var shown = ShownLayout(layout);
 			var cell = shown.CellOf(index);
 			var mine = shown switch
 			{
@@ -72,6 +72,23 @@ namespace Anvil.Controls.Composites
 				_ => cell.Row == row && cell.Column == column,
 			};
 			return mine ? 1.0 : 0.25;
+		}
+
+		// The place mark takes the SHAPE of the layout it shows (one block, two halves or four quarters of a 16:9 screen),
+		// as the Pane Mode line's mark does: its first block covers the whole mark in Single, the left half in Double.
+		public int MarkAcross(PaneLayout layout) => ShownLayout(layout) == PaneLayout.Single ? 2 : 1;
+
+		public int MarkDown(PaneLayout layout) => ShownLayout(layout) == PaneLayout.Quad ? 1 : 2;
+
+		/// <summary>A block that only shows once the shown layout has this many panes.</summary>
+		public Visibility MarkShown(PaneLayout layout, int panes) =>
+			ShownLayout(layout).PaneCount() >= panes ? Visibility.Visible : Visibility.Collapsed;
+
+		// The layout this line's mark draws: the current one while the pane is up, else the first layout that has it.
+		private PaneLayout ShownLayout(PaneLayout layout)
+		{
+			var index = Pane?.Index ?? 0;
+			return index < layout.PaneCount() ? layout : index < 2 ? PaneLayout.TwoAcross : PaneLayout.Quad;
 		}
 
 		private void OnRowPressed(object sender, PointerRoutedEventArgs e)

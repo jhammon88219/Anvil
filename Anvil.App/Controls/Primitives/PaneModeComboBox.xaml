@@ -25,7 +25,7 @@
     IsEnabledChanged="OnIsEnabledChanged">
 
     <UserControl.Resources>
-        <!-- A row's drawing of its panes: solid blocks on an 18 by 18 square. -->
+        <!-- A row's drawing of its panes: an 18 by 10 (16:9) mark, as the Radar menu's, centred on an 18 square. -->
         <Style x:Key="PaneModeComboBoxMarkStyle" TargetType="Path">
             <Setter Property="Width" Value="18"/>
             <Setter Property="Height" Value="18"/>
@@ -151,16 +151,16 @@
                         </Style>
                     </ListView.ItemContainerStyle>
                     <StackPanel x:Name="ModeListSingle" Orientation="Horizontal" Spacing="10" AutomationProperties.Name="Single Pane">
-                        <Path Style="{StaticResource PaneModeComboBoxMarkStyle}" Data="M2,4 H16 V14 H2 Z"/>
+                        <Path Style="{StaticResource PaneModeComboBoxMarkStyle}" Data="M0,4 H18 V14 H0 Z"/>
                         <TextBlock Text="Single Pane" VerticalAlignment="Center"/>
                     </StackPanel>
                     <StackPanel x:Name="ModeListDouble" Orientation="Horizontal" Spacing="10" AutomationProperties.Name="Double Pane">
-                        <Path Style="{StaticResource PaneModeComboBoxMarkStyle}" Data="M2,4 H8.5 V14 H2 Z M9.5,4 H16 V14 H9.5 Z"/>
+                        <Path Style="{StaticResource PaneModeComboBoxMarkStyle}" Data="M0,4 H8 V14 H0 Z M10,4 H18 V14 H10 Z"/>
                         <TextBlock Text="Double Pane" VerticalAlignment="Center"/>
                     </StackPanel>
                     <StackPanel x:Name="ModeListQuad" Orientation="Horizontal" Spacing="10" AutomationProperties.Name="Quad Pane">
                         <Path Style="{StaticResource PaneModeComboBoxMarkStyle}"
-                              Data="M2,4 H8.5 V8.5 H2 Z M9.5,4 H16 V8.5 H9.5 Z M2,9.5 H8.5 V14 H2 Z M9.5,9.5 H16 V14 H9.5 Z"/>
+                              Data="M0,4 H8 V8 H0 Z M10,4 H18 V8 H10 Z M0,10 H8 V14 H0 Z M10,10 H18 V14 H10 Z"/>
                         <TextBlock Text="Quad Pane" VerticalAlignment="Center"/>
                     </StackPanel>
                 </ListView>

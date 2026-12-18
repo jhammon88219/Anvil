@@ -3,7 +3,6 @@ using System.ComponentModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using Windows.UI.ViewManagement;
 using Anvil.Models;
 using Anvil.ViewModels;
 
@@ -19,13 +18,9 @@ namespace Anvil.Controls.Composites
 
 		private RadarSiteFavoritesViewModel? _watched;
 
-		// Kept as a field: UISettings only raises ColorValuesChanged while the instance is alive.
-		private readonly UISettings _uiSettings = new();
-
 		public RadarMenu()
 		{
 			InitializeComponent();
-			ActualThemeChanged += (_, _) => ShowTiltLinkAccent();
 		}
 
 		/// <summary>The coordinator view model; bound from the host.</summary>
@@ -47,7 +42,7 @@ namespace Anvil.Controls.Composites
 
 		public bool Free(bool locked) => !locked;
 
-		// The Pane Mode line's mark: its first block covers the whole square in Single, the left half in Double.
+		// The Pane Mode line's 16:9 mark: its first block covers the whole mark in Single, the left half in Double.
 		public int PaneModeMarkAcross(PaneLayout layout) => layout == PaneLayout.Single ? 2 : 1;
 
 		public int PaneModeMarkDown(PaneLayout layout) => layout == PaneLayout.Quad ? 1 : 2;
@@ -80,36 +75,9 @@ namespace Anvil.Controls.Composites
 		{
 			Watch(ViewModel?.SiteFavorites);
 			MarkLoadedSite();
-			ShowTiltLinkAccent();
-			_uiSettings.ColorValuesChanged -= OnWindowsColorsChanged; // Loaded can come twice
-			_uiSettings.ColorValuesChanged += OnWindowsColorsChanged;
 		}
 
-		private void OnUnloaded(object sender, RoutedEventArgs e)
-		{
-			Watch(null);
-			_uiSettings.ColorValuesChanged -= OnWindowsColorsChanged;
-		}
-
-		// The accent changed in Windows, by hand or with the wallpaper. Raised off the UI thread.
-		private void OnWindowsColorsChanged(UISettings sender, object args) => DispatcherQueue.TryEnqueue(ShowTiltLinkAccent);
-
-		// The closed chain link = the LIVE Windows accent at full brightness: every channel is scaled by the same amount until
-		// the strongest one is at its top, so the hue and its strength stay and only the brightness goes up. On the light
-		// theme brighter would fade into the menu, so there it is the accent itself.
-		private void ShowTiltLinkAccent()
-		{
-			var color = _uiSettings.GetColorValue(UIColorType.Accent);
-			var strongest = Math.Max(color.R, Math.Max(color.G, color.B));
-			if (ActualTheme == ElementTheme.Dark && strongest > 0)
-			{
-				var boost = (double)byte.MaxValue / strongest;
-				color.R = (byte)Math.Round(color.R * boost);
-				color.G = (byte)Math.Round(color.G * boost);
-				color.B = (byte)Math.Round(color.B * boost);
-			}
-			((SolidColorBrush)Resources["RadarMenuTiltLinkBrush"]).Color = color;
-		}
+		private void OnUnloaded(object sender, RoutedEventArgs e) => Watch(null);
 
 		private void OnFavoritesOpening(object? sender, object e) => MarkLoadedSite();
 

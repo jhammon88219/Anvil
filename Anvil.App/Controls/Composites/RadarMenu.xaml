@@ -5,7 +5,7 @@
        the pane lines' columns: the mark, the name, then the picker over the product pickers.
      - PANES: one line per map pane, its product and tilt (RadarMenuPaneRow), the panes that aren't up greyed. With ALL of
        them greyed (no site, or the ForeCast model) a line says why. Beside them the CHAIN LINK that ties the tilts together.
-     - KEYS: what 1 to 7 and the arrows do (MainWindow.PaneKeys.cs), and on which pane; it starts under the product pickers.
+     - KEYS: what 1 to 7 and the arrows do (MainWindow.PaneKeys.cs), and on which pane; it starts under the pane marks.
      - SITES: the home site, then Favorites, a submenu with the starred sites. The site on the map has the tick.
      - The favorites-only tick, Unload, Open Atlas.
 
@@ -17,7 +17,7 @@
      Important: a site pick ACTS through ItemClick, never the selection: picking the site already loaded must still fly back
      to it. The selection only shows LoadedSite and is set again after every pick (MarkLoadedSite).
      Important: only the SITE lines are off in PastCast (a pick would re-target the replay); product and tilt work there.
-     The CHAIN LINK: open (grey dashes) = each pane has its own tilt; closed (solid, bright accent) = one tilt for all. Closing it
+     The CHAIN LINK: open (grey dashes) = each pane has its own tilt; closed (solid, white) = one tilt for all. Closing it
      moves every pane to the marked pane's tilt; opening it leaves them where they are (RadarViewModel.SetTiltsLinked).
      It is the bare chain, no box in any state; the pointer lifts it.
      Host contract: ViewModel (MapViewModel); handle Acted. -->
@@ -62,23 +62,20 @@
                 <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
             </Style>
 
-            <!-- The CLOSED chain link's color, lines and chain: the Windows accent, brightened. Code fills it in from the live
-                 accent (RadarMenu.xaml.cs, ShowTiltLinkAccent): WinUI's own brighter accent shades get paler, not more
-                 vivid, and looked dull here (the user, 2026-12-16). -->
-            <SolidColorBrush x:Key="RadarMenuTiltLinkBrush"/>
-
-            <!-- A line of the chain link. -->
+            <!-- A line of the chain link. CLOSED = the primary text colour (white on the dark theme), lines and chain: the
+                 brightened Windows accent read too dim on muted accents (the user's call, 2026-12-18, canvas "Radar menu:
+                 16:9 pane marks", option C). OPEN = grey dashes in the secondary text colour, a step brighter than before. -->
             <Style x:Key="RadarMenuTiltLinkOpenLineStyle" TargetType="Line">
-                <Setter Property="Stroke" Value="{ThemeResource TextFillColorTertiaryBrush}"/>
+                <Setter Property="Stroke" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
                 <Setter Property="StrokeThickness" Value="1.2"/>
             </Style>
             <Style x:Key="RadarMenuTiltLinkClosedLineStyle" TargetType="Line">
-                <Setter Property="Stroke" Value="{StaticResource RadarMenuTiltLinkBrush}"/>
+                <Setter Property="Stroke" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
                 <Setter Property="StrokeThickness" Value="2.5"/>
             </Style>
 
             <!-- The chain link's button: the bare chain. The pointer lifts it 2 (and brightens it while open; closed, it
-                 keeps the accent, like its lines); a press sets it back down.
+                 keeps the primary colour, like its lines); a press sets it back down.
                  Important: only the chain moves, never the button, or the pointer would fall off its edge and it would flicker.
                  The transparent fill is what takes the click. -->
             <Style x:Key="RadarMenuTiltLinkButtonStyle" TargetType="ToggleButton">
@@ -105,18 +102,18 @@
                                         </VisualState>
                                         <VisualState x:Name="Checked">
                                             <VisualState.Setters>
-                                                <Setter Target="Chain.Foreground" Value="{StaticResource RadarMenuTiltLinkBrush}"/>
+                                                <Setter Target="Chain.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
                                             </VisualState.Setters>
                                         </VisualState>
                                         <VisualState x:Name="CheckedPointerOver">
                                             <VisualState.Setters>
-                                                <Setter Target="Chain.Foreground" Value="{StaticResource RadarMenuTiltLinkBrush}"/>
+                                                <Setter Target="Chain.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
                                                 <Setter Target="ChainLift.Y" Value="-2"/>
                                             </VisualState.Setters>
                                         </VisualState>
                                         <VisualState x:Name="CheckedPressed">
                                             <VisualState.Setters>
-                                                <Setter Target="Chain.Foreground" Value="{StaticResource RadarMenuTiltLinkBrush}"/>
+                                                <Setter Target="Chain.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
                                             </VisualState.Setters>
                                         </VisualState>
                                     </VisualStateGroup>
@@ -178,8 +175,8 @@
                 <ColumnDefinition Width="50"/>  <!-- empty, over the chain link -->
             </Grid.ColumnDefinitions>
 
-            <!-- The panes that are up: one block, two columns or four squares. -->
-            <Grid x:Name="RadarMenuPaneModeMark" Width="14" Height="14" Margin="15,0,0,0"
+            <!-- The panes that are up, on an 18 by 10 (16:9) mark: one block, two halves or four quarters. -->
+            <Grid x:Name="RadarMenuPaneModeMark" Width="18" Height="10" Margin="15,0,0,0"
                   HorizontalAlignment="Left" VerticalAlignment="Center" RowSpacing="2" ColumnSpacing="2">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition/>
@@ -270,9 +267,9 @@
                    Text="{x:Bind ViewModel.PaneKeys.PanesNote, Mode=OneWay}"
                    Visibility="{x:Bind NoteVisibility(ViewModel.PaneKeys.PanesNote), Mode=OneWay}"/>
 
-        <!-- - KEYS - (E74A Up, E74B Down). 101 = the mark and name columns, so it starts at the product pickers' left edge.
-             Important: its longest words end 11 short of the menu's edge; more text needs a wider menu. -->
-        <StackPanel x:Name="RadarMenuKeys" Orientation="Horizontal" Spacing="6" Margin="101,4,8,6"
+        <!-- - KEYS - (E74A Up, E74B Down). 15 = the marks' column, so it starts under the pane marks (the user's call, 2026-12-18), 12 clear above and below.
+             Starting there leaves 97 to spare at the right edge. -->
+        <StackPanel x:Name="RadarMenuKeys" Orientation="Horizontal" Spacing="6" Margin="15,12,8,12"
                     Opacity="{x:Bind KeysOpacity(ViewModel.PaneKeys.IsReady), Mode=OneWay}">
             <Border Style="{StaticResource RadarMenuKeyCapStyle}">
                 <TextBlock Text="1" Style="{StaticResource RadarMenuKeyTextStyle}"/>
