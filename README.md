@@ -113,7 +113,8 @@ Anvil targets Windows 10 version 1809 and later. Windows 11 is recommended.
 | Map | [Protomaps](https://github.com/protomaps/basemaps), © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors |
 
 Velocity dealiasing started as a port of [Py-ART](https://github.com/ARM-DOE/pyart)'s region-based method. Anvil also uses
-[Vortice](https://github.com/amerkoleci/Vortice.Windows), [SharpCompress](https://github.com/adamhathcock/sharpcompress),
+[Vortice](https://github.com/amerkoleci/Vortice.Windows), [Win2D](https://github.com/microsoft/Win2D),
+[SharpCompress](https://github.com/adamhathcock/sharpcompress),
 the [.NET Community Toolkit](https://github.com/CommunityToolkit/dotnet) and [Serilog](https://github.com/serilog/serilog).
 Earlier versions drew with [MapLibre GL JS](https://maplibre.org/) and decoded with
 [nexrad-level-2-data](https://github.com/netbymatt/nexrad-level-2-data). The map's own credits are in

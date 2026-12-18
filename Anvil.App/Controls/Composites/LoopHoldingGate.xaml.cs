@@ -50,6 +50,22 @@ namespace Anvil.Controls.Composites
 			DependencyProperty.Register(nameof(ContentBottomInset), typeof(double), typeof(LoopHoldingGate),
 				new PropertyMetadata(0.0));
 
+		/// <summary>Windows' "Transparency effects" setting (MainWindow binds the theme service's). Off, the frosting is
+		/// our own copy of the acrylic, because WinUI's turns flat.</summary>
+		public bool TransparencyEffectsOn
+		{
+			get => (bool)GetValue(TransparencyEffectsOnProperty);
+			set => SetValue(TransparencyEffectsOnProperty, value);
+		}
+
+		public static readonly DependencyProperty TransparencyEffectsOnProperty =
+			DependencyProperty.Register(nameof(TransparencyEffectsOn), typeof(bool), typeof(LoopHoldingGate),
+				new PropertyMetadata(true));
+
+		// Both brushes are declared in the XAML's resources.
+		public Microsoft.UI.Xaml.Media.Brush Frosting(bool transparencyEffectsOn) =>
+			transparencyEffectsOn ? FrostingAcrylic : FrostingAcrylicStandIn;
+
 		public Thickness BottomInset(double inset) => new(0, 0, 0, System.Math.Max(0, inset));
 
 		// The event band: the type pill's PAIR (DATA colours - PastEventsAtlasTab.KindInkBrush / KindBandBrush) - the

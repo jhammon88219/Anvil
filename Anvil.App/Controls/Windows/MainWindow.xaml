@@ -277,7 +277,8 @@
              whole map.
              Important: The TEMPORAL PANES are declared after it - harmless, because every pane steps aside while the gate's frost
              is up (MapViewModel.OnLoadingScreenChanged), so the gate never has a pane to dim. -->
-        <comp:LoopHoldingGate x:Name="LoopGate" ViewModel="{x:Bind ViewModel.Radar.LoopGate}"/>
+        <comp:LoopHoldingGate x:Name="LoopGate" ViewModel="{x:Bind ViewModel.Radar.LoopGate}"
+                              TransparencyEffectsOn="{x:Bind ViewModel.Theme.TransparencyEffectsOn, Mode=OneWay}"/>
 
         <!-- ===== TOP MENU BAR (the user's call, 2026-11-01) =====
              46 tall, full width, ALWAYS shown, with a light cast shadow: Atlas, View, Settings, Temporal Mode,
