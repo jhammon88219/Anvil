@@ -421,7 +421,7 @@ namespace Anvil.ViewModels
 		private LiveLinkState _link = LiveLinkState.Off;
 		private string _sourceName = string.Empty;
 
-		/// <summary>True = a live source carries it while connected; false = always polled (storm cells, HRRR).</summary>
+		/// <summary>True = a live source carries it while connected; false = always polled (storm cells, HRRR, site returns).</summary>
 		public bool IsLive => LiveFeedKinds.IsPushed(Kind);
 
 		/// <summary>The live source is connected and carries this feed - it waits for products, no schedule.</summary>

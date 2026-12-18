@@ -88,7 +88,6 @@ namespace Anvil.ViewModels
 			// Each subsystem lives in its own view model (progressively split out of this class);
 			// the transport-bar section controls bind slices of them.
 			Radar = new RadarViewModel(mapService, radarSiteProvider, radarService, settingsService, radarNwsStatusService, stormMotion, stormCellService);
-			SiteReturns = new SiteReturnsViewModel(mapService, siteReturnsService, Radar, settingsService.Settings, dispatcher, loggerFactory.CreateLogger<SiteReturnsViewModel>());
 			Activity = new BarActivityViewModel();
 			Activity.WatchSiteCheck(Radar);
 			Activity.WatchLiveFrame(Radar);
@@ -97,6 +96,8 @@ namespace Anvil.ViewModels
 			// that never starts.
 			LiveFeed = liveFeed ?? new LiveFeedHub(settingsService, null, null, loggerFactory.CreateLogger<LiveFeedHub>());
 			LiveData = new LiveDataViewModel(LiveFeed, settingsService.Settings, dispatcher);
+			SiteReturns = new SiteReturnsViewModel(mapService, siteReturnsService, Radar, settingsService.Settings, dispatcher,
+				loggerFactory.CreateLogger<SiteReturnsViewModel>(), LiveFeed.Channel(LiveFeedKind.SiteReturns));
 			Outlook = new OutlookViewModel(mapService, spcOutlookService, dispatcher, loggerFactory.CreateLogger<OutlookViewModel>(), LiveFeed.Channel(LiveFeedKind.Outlooks));
 			PastOutlook = new PastOutlookViewModel(mapService, spcOutlookService, Radar);
 			Watches = new WatchesViewModel(mapService, watchService, dispatcher, loggerFactory.CreateLogger<WatchesViewModel>(), LiveFeed.Channel(LiveFeedKind.Watches));

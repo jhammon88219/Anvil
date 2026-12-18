@@ -920,6 +920,9 @@ namespace Anvil.Services
 		private int? _pollHrrrSeconds;
 		public int? PollHrrrSeconds { get => _pollHrrrSeconds; set => SetProperty(ref _pollHrrrSeconds, value); }
 
+		private int? _pollSiteReturnsSeconds;
+		public int? PollSiteReturnsSeconds { get => _pollSiteReturnsSeconds; set => SetProperty(ref _pollSiteReturnsSeconds, value); }
+
 		/// <summary>The stored polling interval for <paramref name="kind"/> (seconds; null = default).</summary>
 		public int? PollSecondsOf(Models.LiveFeedKind kind) => kind switch
 		{
@@ -930,6 +933,7 @@ namespace Anvil.Services
 			Models.LiveFeedKind.Tropical => PollTropicalSeconds,
 			Models.LiveFeedKind.Outlooks => PollOutlooksSeconds,
 			Models.LiveFeedKind.Hrrr => PollHrrrSeconds,
+			Models.LiveFeedKind.SiteReturns => PollSiteReturnsSeconds,
 			_ => PollStormCellsSeconds,
 		};
 
@@ -945,6 +949,7 @@ namespace Anvil.Services
 				case Models.LiveFeedKind.Tropical: PollTropicalSeconds = seconds; break;
 				case Models.LiveFeedKind.Outlooks: PollOutlooksSeconds = seconds; break;
 				case Models.LiveFeedKind.Hrrr: PollHrrrSeconds = seconds; break;
+				case Models.LiveFeedKind.SiteReturns: PollSiteReturnsSeconds = seconds; break;
 				default: PollStormCellsSeconds = seconds; break;
 			}
 		}

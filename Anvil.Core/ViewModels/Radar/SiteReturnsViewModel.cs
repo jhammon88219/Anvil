@@ -19,9 +19,6 @@ namespace Anvil.ViewModels
 	/// </remarks>
 	public sealed class SiteReturnsViewModel : ObservableObject
 	{
-		// A NEXRAD scan takes 4 to 10 minutes.
-		private static readonly TimeSpan Interval = TimeSpan.FromMinutes(5);
-
 		/// <summary>No first radar picture by then: look anyway.</summary>
 		internal TimeSpan FirstPictureFallback { get; set; } = TimeSpan.FromSeconds(15);
 
@@ -30,13 +27,14 @@ namespace Anvil.ViewModels
 		private readonly RadarViewModel _radar;
 		private readonly AppSettings _settings;
 		private readonly ILogger _logger;
+		private readonly LiveFeedChannel _live; // when to check: Settings, Live data, Polling (5 min by default)
 		private readonly TaskCompletionSource _firstPicture = new(TaskCreationOptions.RunContinuationsAsynchronously);
 		private CancellationTokenSource? _run; // the running loop, or null
 		private bool _isMapReady, _isModeActive;
 
 		/// <param name="service">Null (tests) marks nothing.</param>
 		public SiteReturnsViewModel(IMapService mapService, ISiteReturnsService? service, RadarViewModel radar, AppSettings settings,
-			IDispatcher? dispatcher, ILogger logger)
+			IDispatcher? dispatcher, ILogger logger, LiveFeedChannel? live = null)
 		{
 			// Not a map layer, so its id is in no layer order: the row sorts below the feeds.
 			Status = new FeedStatus("sitereturns", "Site returns", dispatcher);
@@ -45,6 +43,7 @@ namespace Anvil.ViewModels
 			_radar = radar;
 			_settings = settings;
 			_logger = logger;
+			_live = live ?? LiveFeedChannel.Polling(LiveFeedKind.SiteReturns, LiveFeedKinds.DefaultPoll(LiveFeedKind.SiteReturns));
 		}
 
 		/// <summary>The NowCast activity expander's row: when the sites were last checked and when next. Shown while the
@@ -118,16 +117,18 @@ namespace Anvil.ViewModels
 		private async Task RunAsync(CancellationToken ct)
 		{
 			await Task.WhenAny(_firstPicture.Task, Task.Delay(FirstPictureFallback));
-			await BackgroundRefresh.RunPeriodicAsync(Interval, async _ =>
+			await BackgroundRefresh.RunLiveAsync(_live, async _ =>
 			{
+				var failed = false;
 				Status.Checking();
 				try
 				{
 					var sites = _radar.RadarSiteRows.Where(r => r.Site.Class == RadarSiteClass.Operational).Select(r => r.Id).ToList();
 					var returns = await _service!.GetAsync(sites, ct);
-					if (ct.IsCancellationRequested) return; // switched off meanwhile: its marks are already gone
+					if (ct.IsCancellationRequested) return TimeSpan.Zero; // switched off meanwhile: its marks are already gone
 					// The service keeps each site's trouble to itself; not one recent answer means the bucket could not be reached.
-					if (returns.Count > 0 && returns.Values.All(r => r.Kind == SiteReturnsKind.NoData)) Status.Failed();
+					failed = returns.Count > 0 && returns.Values.All(r => r.Kind == SiteReturnsKind.NoData);
+					if (failed) Status.Failed();
 					else Status.Succeeded();
 					await _mapService.SetRadarSiteReturnsAsync(returns);
 					_logger.LogInformation("Site returns: {Counts}", string.Join(", ",
@@ -137,8 +138,9 @@ namespace Anvil.ViewModels
 				{
 					_logger.LogWarning(ex, "The site returns could not be refreshed");
 					Status.Failed();
+					failed = true;
 				}
-				Status.Scheduled(Interval);
+				return _live.Schedule(Status, failed); // a failure retries after a few seconds, then the usual interval
 			}, ct);
 		}
 	}
