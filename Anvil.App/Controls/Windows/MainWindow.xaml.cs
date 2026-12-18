@@ -10,7 +10,7 @@ using System;
 using Anvil.Diagnostics;
 using Anvil.Windowing;
 
-namespace Anvil
+namespace Anvil.Controls.Windows
 {
 	public sealed partial class MainWindow : Window
 	{
@@ -56,7 +56,7 @@ namespace Anvil
 			SiteMenuFavoriteIcon.Symbol = state.FavoriteSymbol;
 			SiteMenu.ShowAt(MapSurface, new Microsoft.UI.Xaml.Controls.Primitives.FlyoutShowOptions
 			{
-				Position = new Windows.Foundation.Point(x, y),
+				Position = new global::Windows.Foundation.Point(x, y),
 				Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedLeft,
 			});
 		}
@@ -295,6 +295,8 @@ namespace Anvil
 
 			// 1 to 7 and Up / Down: product and tilt on the pane last clicked (MainWindow.PaneKeys.cs).
 			InitPaneKeys();
+			// Space and Left / Right: the loop's play / stop and frame steps (MainWindow.LoopKeys.cs).
+			InitLoopKeys();
 
 			// The native map's start-up: its style, data layers and events (MainWindow.NativeMap.cs).
 			InitNativeMap();

@@ -141,7 +141,7 @@
             <Button Style="{StaticResource GlyphTransportStyle}"
                     Click="OnPrevClick"
                     IsEnabled="{x:Bind ViewModel.IsTransportEnabled, Mode=OneWay}"
-                    ToolTipService.ToolTip="Previous frame">
+                    ToolTipService.ToolTip="Previous frame (Left arrow)">
                 <FontIcon Glyph="&#xE892;" FontSize="13"/>
             </Button>
             <!-- Play is the one transport glyph at full strength: it's the one you reach for. -->
@@ -151,13 +151,13 @@
                     Foreground="{ThemeResource TextFillColorPrimaryBrush}"
                     Click="OnPlayStopClick"
                     IsEnabled="{x:Bind ViewModel.IsTransportEnabled, Mode=OneWay}"
-                    ToolTipService.ToolTip="Play / stop (stop returns to the newest frame)">
+                    ToolTipService.ToolTip="Play / stop (Space). Stop returns to the newest frame.">
                 <FontIcon Glyph="{x:Bind PlayStopGlyph(ViewModel.IsPlaying), Mode=OneWay}" FontSize="16"/>
             </Button>
             <Button Style="{StaticResource GlyphTransportStyle}"
                     Click="OnNextClick"
                     IsEnabled="{x:Bind ViewModel.IsTransportEnabled, Mode=OneWay}"
-                    ToolTipService.ToolTip="Next frame">
+                    ToolTipService.ToolTip="Next frame (Right arrow)">
                 <FontIcon Glyph="&#xE893;" FontSize="13"/>
             </Button>
             <!-- RESERVED width (FrameCountWidth): "30 / 30" must not move what follows. -->

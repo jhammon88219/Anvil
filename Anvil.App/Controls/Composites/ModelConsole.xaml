@@ -107,19 +107,19 @@
         <StackPanel Grid.Column="2" HorizontalAlignment="Left" Orientation="Horizontal" Spacing="4" Margin="16,0,0,0" VerticalAlignment="Center">
             <Button Style="{StaticResource GlyphTransportStyle}" Click="OnPrevClick"
                     IsEnabled="{x:Bind ViewModel.IsTransportEnabled, Mode=OneWay}"
-                    ToolTipService.ToolTip="Previous frame">
+                    ToolTipService.ToolTip="Previous frame (Left arrow)">
                 <FontIcon Glyph="&#xE892;" FontSize="13"/>
             </Button>
             <Button x:Name="PlayStopButton" Style="{StaticResource GlyphTransportStyle}" Width="32"
                     Foreground="{ThemeResource TextFillColorPrimaryBrush}"
                     Click="OnPlayStopClick"
                     IsEnabled="{x:Bind ViewModel.IsTransportEnabled, Mode=OneWay}"
-                    ToolTipService.ToolTip="Play / stop (stop returns to the frame nearest now)">
+                    ToolTipService.ToolTip="Play / stop (Space). Stop returns to the frame nearest now.">
                 <FontIcon Glyph="{x:Bind PlayStopGlyph(ViewModel.IsPlaying), Mode=OneWay}" FontSize="16"/>
             </Button>
             <Button Style="{StaticResource GlyphTransportStyle}" Click="OnNextClick"
                     IsEnabled="{x:Bind ViewModel.IsTransportEnabled, Mode=OneWay}"
-                    ToolTipService.ToolTip="Next frame">
+                    ToolTipService.ToolTip="Next frame (Right arrow)">
                 <FontIcon Glyph="&#xE893;" FontSize="13"/>
             </Button>
             <TextBlock IsTextScaleFactorEnabled="False"

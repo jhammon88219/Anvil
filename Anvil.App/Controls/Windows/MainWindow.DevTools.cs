@@ -1,7 +1,7 @@
 using Microsoft.UI.Xaml;
 using Anvil.Windowing;
 
-namespace Anvil
+namespace Anvil.Controls.Windows
 {
 	// DEV TOOLS (Debug builds only): the site sweep, load-time seeding and the other dev tools, in their own window
 	// (Controls/Windows/DevToolsWindow) opened from the menu bar's Dev menu. They were Settings' Dev page until

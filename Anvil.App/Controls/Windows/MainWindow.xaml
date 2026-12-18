@@ -40,7 +40,7 @@
      pane's HEADER runs across its whole pane cell, its content centred on the PANE's centre; under the headers the
      temporal panes (PastCast or NowCast on the left, ForeCast on the right). -->
 <Window
-    x:Class="Anvil.MainWindow"
+    x:Class="Anvil.Controls.Windows.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:Anvil"

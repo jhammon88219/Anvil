@@ -3,7 +3,7 @@ using Anvil.Models;
 using Anvil.Services;
 using Windows.UI.ViewManagement;
 
-namespace Anvil
+namespace Anvil.Controls.Windows
 {
 	// THEME (2026-12-04): the System theme's live follow of Windows, and the map's half of a backdrop pick.
 	// The palette half of a theme change is ApplyAppTheme in MainWindow.xaml.cs. The backdrop itself is

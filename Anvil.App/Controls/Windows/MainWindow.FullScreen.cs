@@ -41,7 +41,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 using Windows.Graphics;
 
-namespace Anvil
+namespace Anvil.Controls.Windows
 {
 	public sealed partial class MainWindow
 	{
@@ -361,7 +361,7 @@ namespace Anvil
 		// Only keys nothing below handled reach this bubbling handler (a dialog or another control's Esc wins).
 		private void OnRootKeyDownForFullScreen(object sender, KeyRoutedEventArgs e)
 		{
-			if (e.Key != Windows.System.VirtualKey.Escape || !_isFullScreen || e.Handled)
+			if (e.Key != global::Windows.System.VirtualKey.Escape || !_isFullScreen || e.Handled)
 			{
 				return;
 			}

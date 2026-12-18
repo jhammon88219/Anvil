@@ -16,7 +16,7 @@ using NativeMaps.WinUI;
 using Windows.System;
 using Windows.UI.Core;
 
-namespace Anvil
+namespace Anvil.Controls.Windows
 {
 	public sealed partial class MainWindow
 	{

@@ -10,7 +10,7 @@ using Microsoft.UI.Xaml;
 using Windows.Foundation;
 using Windows.Graphics;
 
-namespace Anvil
+namespace Anvil.Controls.Windows
 {
 	public sealed partial class MainWindow
 	{

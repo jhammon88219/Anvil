@@ -33,7 +33,7 @@ using Anvil.Diagnostics;
 using NativeMapStyle = NativeMaps.Core.Styles.MapStyle;
 using NativeMapView = NativeMaps.WinUI.MapView;
 
-namespace Anvil
+namespace Anvil.Controls.Windows
 {
 	public sealed partial class MainWindow
 	{

@@ -166,6 +166,7 @@ namespace Anvil.ViewModels
 			};
 			SiteFavorites = new RadarSiteFavoritesViewModel(Radar, settingsService, mapService);
 			PaneKeys = new RadarPaneKeysViewModel(Radar, ShortRange);
+			LoopKeys = new RadarLoopKeysViewModel(Radar, ShortRange);
 			// The home site loads at launch ONLY into a NowCast start: its live loop ARMS NowCast (the HasRadarLoop rule below),
 			// so loading it into Map only / ForeCast only / a resumed session without NowCast brought NowCast + its pane up
 			// against the user's start (docs/bugs.md S33). And a restored model field owns the map: the loop would untick it.
@@ -455,6 +456,9 @@ namespace Anvil.ViewModels
 
 		/// <summary>Product and tilt by key, and the pane those keys act on (the Radar menu shows it).</summary>
 		public RadarPaneKeysViewModel PaneKeys { get; }
+
+		/// <summary>Play / stop and frame steps by key, on whichever console is showing.</summary>
+		public RadarLoopKeysViewModel LoopKeys { get; }
 
 		/// <summary>PastCast's saved events - the curated built-ins plus the user's own, each a set of radar
 		/// legs that fill the Timeframe pickers and select a site (see SavedEventsViewModel).</summary>

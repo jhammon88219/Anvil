@@ -5,7 +5,7 @@ using NativeMaps.WinUI;
 using Anvil.Windowing;
 using NativeMapView = NativeMaps.WinUI.MapView;
 
-namespace Anvil
+namespace Anvil.Controls.Windows
 {
 	// MAP TUNER (Debug builds only; removable, see Diagnostics/MapTuner's header for the full list).
 	// The menu bar's Dev menu opens it in its own window (RightTool anchor, like the Theme Tuner). The click handler is

@@ -6,7 +6,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Anvil.Windowing;
 
-namespace Anvil
+namespace Anvil.Controls.Windows
 {
 	// THEME TUNER (Debug builds only; removable, see Diagnostics/ThemeTuner's header for the full list).
 	// The menu bar's Dev menu opens it in its own window (RightTool anchor). Everything here is compiled in Release too,
