@@ -195,6 +195,18 @@ namespace Anvil.Controls.Composites
 		/// <summary>The load ended, with its picture up (<paramref name="isShown"/>) or without one.</summary>
 		public void StopSiteKeyLoading(bool isShown) => MapSiteKeyLoadingRing?.Stop(isShown);
 
+		/// <summary>A new frame is about to show for the loaded site: a beam turns on its key.</summary>
+		public void StartSiteKeySweep(RadarSiteKey key)
+		{
+			if (MapSiteKeyFrameSweep is not { } sweep) return; // the view is not built
+			MapItemsPanel.SetLongitude(sweep, key.Longitude);
+			MapItemsPanel.SetLatitude(sweep, key.Latitude);
+			sweep.Start(key);
+		}
+
+		/// <summary>The wait ended, with the new frame on the map (<paramref name="isShown"/>) or without one.</summary>
+		public void StopSiteKeySweep(bool isShown) => MapSiteKeyFrameSweep?.Stop(isShown);
+
 		/// <summary>The reticle was dropped somewhere new by a drag.</summary>
 		public event EventHandler<GeoPoint>? UserLocationDragged;
 

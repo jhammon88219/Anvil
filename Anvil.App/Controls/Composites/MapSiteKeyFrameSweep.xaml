@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MapSiteKeyFrameSweep - the blue beam that turns on the loaded radar site's key while a new frame is about to show
+     (NowCast; the user's pick, 2026-12-18, canvas "Site key activity", board D). Placed on the site by NativeMapHost's
+     MapItemsPanel, over the circle the map draws. WHEN it runs: Core LiveFrameLead, through MapOverlaySiteKeys.FrameSweep.cs.
+
+     START: the beam fades in and turns clockwise, once in 2 seconds.
+     SHOWN: the new frame is on the map: the beam goes, the whole face turns blue and clears.
+     END: no new frame came: it fades out.
+     With Windows' animation effects off: the face is a still blue instead of the beam, and goes without a fade.
+
+     WHY THE KEY IS HERE TWICE: the beam goes behind the name, and everything here is over the map. So the loaded key's
+     face, edge, chevron, name and badge are drawn again, the same as MapOverlaySiteKeys draws them (change both). The name
+     is in the map's own label font, Noto Sans Medium, 11 px, 2 px above the middle; it does not follow Windows' text size,
+     as the map's does not.
+
+     Only opacity and a turn are animated, which Windows draws without Anvil's UI thread, so the beam stays even while a
+     frame is being built. Its picture is made by tools/make_site_key_beam.py, in the wash's blue (change both). The blue is
+     fixed, not Windows' accent: the user asked for blue. Never takes a click: the key under it still answers. -->
+
+<UserControl x:Class="Anvil.Controls.Composites.MapSiteKeyFrameSweep"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:converters="using:Anvil.Converters"
+             xmlns:local="using:Anvil.Controls.Composites"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             Width="40" Height="40" IsHitTestVisible="False" IsTabStop="False" Visibility="Collapsed">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <converters:HexToBrushConverter x:Key="HexToBrush"/>
+
+            <Storyboard x:Name="StartStoryboard">
+                <DoubleAnimation Storyboard.TargetName="SweptKey" Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.5"/>
+            </Storyboard>
+            <Storyboard x:Name="TurnStoryboard" RepeatBehavior="Forever">
+                <DoubleAnimation Storyboard.TargetName="BeamTurn" Storyboard.TargetProperty="Angle" From="0" To="360" Duration="0:0:2"/>
+            </Storyboard>
+            <!-- No From: it goes on from wherever the fade-in got to. -->
+            <Storyboard x:Name="EndStoryboard" Completed="OnEnded">
+                <DoubleAnimation Storyboard.TargetName="SweptKey" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.4"/>
+            </Storyboard>
+            <Storyboard x:Name="ShownStoryboard" Completed="OnEnded">
+                <DoubleAnimation Storyboard.TargetName="Beam" Storyboard.TargetProperty="Opacity" From="1" To="0" Duration="0:0:0.15"/>
+                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="Wash" Storyboard.TargetProperty="Opacity">
+                    <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/>
+                    <LinearDoubleKeyFrame KeyTime="0:0:0.15" Value="0.35"/>
+                    <LinearDoubleKeyFrame KeyTime="0:0:0.45" Value="0.35"/>
+                    <LinearDoubleKeyFrame KeyTime="0:0:1.2" Value="0"/>
+                </DoubleAnimationUsingKeyFrames>
+                <!-- Then back to the map's own key. -->
+                <DoubleAnimation Storyboard.TargetName="SweptKey" Storyboard.TargetProperty="Opacity" To="0"
+                                 BeginTime="0:0:1.2" Duration="0:0:0.2"/>
+            </Storyboard>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <!-- No layout rounding: it would put the name half a pixel lower than the map does. -->
+    <Grid x:Name="SweptKey" UseLayoutRounding="False">
+        <!-- The loaded key's face. -->
+        <Ellipse Fill="#FF36393E"/>
+
+        <!-- 37 px: up to the inside of the edge. -->
+        <Image x:Name="Beam" Width="37" Height="37" Source="ms-appx:///Assets/SiteKeyBeam.png" RenderTransformOrigin="0.5,0.5">
+            <Image.RenderTransform>
+                <RotateTransform x:Name="BeamTurn"/>
+            </Image.RenderTransform>
+        </Image>
+        <Ellipse x:Name="Wash" Width="37" Height="37" Fill="#FF2F8FFF" Opacity="0"/>
+
+        <Ellipse StrokeThickness="1.5" Stroke="{x:Bind Key.Ink, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
+        <Path x:Name="Chevron" Data="M17,29 L20,32 L23,29" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+              Stroke="{x:Bind Key.ChevronInk, Mode=OneWay, Converter={StaticResource HexToBrush}}"/>
+        <TextBlock Text="{x:Bind Key.Id, Mode=OneWay}" FontFamily="ms-appx:///Assets/Fonts/NotoSans-Medium.ttf#Noto Sans" FontWeight="Medium"
+                   FontSize="11" IsTextScaleFactorEnabled="False" HorizontalAlignment="Center" VerticalAlignment="Center"
+                   Foreground="{x:Bind Key.Ink, Mode=OneWay, Converter={StaticResource HexToBrush}}">
+            <TextBlock.RenderTransform>
+                <TranslateTransform Y="-2"/>
+            </TextBlock.RenderTransform>
+        </TextBlock>
+        <local:MapSiteKeyReturnsBadge Key="{x:Bind Key, Mode=OneWay}"/>
+    </Grid>
+</UserControl>

@@ -25,6 +25,8 @@
 //   drags pans the map, as anywhere else.
 // - LOADING: a NowCast load puts MapSiteKeyLoadingRing (XAML, in NativeMapHost) round the site's circle until its picture
 //   is up. How long the ring takes to fill comes from this PC's own recent loads (Core SiteLoadEstimate).
+// - A NEW FRAME: a blue beam turns on the loaded site's circle while one is about to show (MapOverlaySiteKeys.FrameSweep.cs;
+//   MapSiteKeyFrameSweep, XAML). It draws the loaded key again, so what the key looks like is there too: change both.
 // - PANES: the keys show in pane 0 only, as on the page (the radar's pane layers hide LayerIds in the others).
 
 using System;
@@ -53,7 +55,7 @@ using NativeMapView = NativeMaps.WinUI.MapView;
 namespace Anvil.Map.MapOverlays
 {
 	/// <summary>The radar-site keys: drawn, hovered and clicked. See the file header.</summary>
-	public sealed class MapOverlaySiteKeys : MapOverlay
+	public sealed partial class MapOverlaySiteKeys : MapOverlay
 	{
 		private const string KeysSource = "anvil-sitekeys";
 		private const string MarksSource = "anvil-sitekey-marks";
@@ -85,7 +87,7 @@ namespace Anvil.Map.MapOverlays
 		private static readonly ColorRgba DotRing = ColorRgba.FromHex("#14161A");
 
 		// The returns marks' colours, and where the badge sits from the site (right and up) on a dot and on the circle.
-		// MapSiteKeyLoadingRing.xaml draws the circle's badge again over its ring: change both.
+		// MapSiteKeyReturnsBadge.xaml draws the circle's badge again, over the ring and the sweep: change both.
 		private static readonly (SiteReturnsKind Kind, ColorRgba Color)[] Marks =
 		[
 			(SiteReturnsKind.Rain, ColorRgba.FromHex("#5CD6E8")), (SiteReturnsKind.Snow, ColorRgba.FromHex("#F2F2F2")),
@@ -134,6 +136,7 @@ namespace Anvil.Map.MapOverlays
 			_dispatcher = dispatcher;
 			if (markers is null) return;
 			viewModel.Radar.SiteLoadActivity += OnSiteLoadActivity;
+			WatchFrameLead(viewModel.Radar);
 			markers.PropertyChanged += (_, e) =>
 			{
 				if (e.PropertyName != nameof(MapMarkersMirror.Keys)) return;
@@ -164,6 +167,7 @@ namespace Anvil.Map.MapOverlays
 			view.RemoveSource(MarksSource);
 			_hover = null;
 			SetHovering(false);
+			EndFrameSweep(isShown: false);
 		}
 
 		public override IEnumerable<StyleLayer> Layers(NativeMapStyle basemap) => LayerList;
@@ -182,6 +186,10 @@ namespace Anvil.Map.MapOverlays
 			if (e.PropertyName is nameof(RadarSiteKey.IsShown) or nameof(RadarSiteKey.IsSelected) or nameof(RadarSiteKey.Ink)
 				or nameof(RadarSiteKey.Mark))
 				QueueRebuild();
+			// The loaded key changed, or the keys were turned off: the sweep goes with it.
+			if (e.PropertyName is nameof(RadarSiteKey.IsShown) or nameof(RadarSiteKey.IsSelected)
+				&& (sender == _sweptKey || sender is RadarSiteKey { IsSelected: true }))
+				UpdateFrameSweep();
 		}
 
 		// A rule or status change touches up to every key at once, each raising its own change: they are gathered into one
@@ -393,6 +401,7 @@ namespace Anvil.Map.MapOverlays
 			switch (load.Stage)
 			{
 				case SiteLoadStage.Finding:
+					SetSiteLoading(true);
 					if (_markers?.Keys.FirstOrDefault(k => k.IsShown && string.Equals(k.Id, load.SiteId, StringComparison.OrdinalIgnoreCase)) is { } key)
 						_host.StartSiteKeyLoading(key, SiteLoadEstimate.SecondsFor(_settings.Settings.RecentSiteLoadSeconds));
 					else
@@ -400,6 +409,7 @@ namespace Anvil.Map.MapOverlays
 					break;
 				case SiteLoadStage.Shown:
 					_host.StopSiteKeyLoading(isShown: true);
+					SetSiteLoading(false);
 					_settings.Settings.RecentSiteLoadSeconds =
 						SiteLoadEstimate.Remember(_settings.Settings.RecentSiteLoadSeconds, load.Elapsed.TotalSeconds);
 					break;
@@ -407,6 +417,7 @@ namespace Anvil.Map.MapOverlays
 				case SiteLoadStage.Failed:
 				case SiteLoadStage.Dropped:
 					_host.StopSiteKeyLoading(isShown: false);
+					SetSiteLoading(false);
 					break;
 			}
 		}
@@ -518,7 +529,7 @@ namespace Anvil.Map.MapOverlays
 			{
 				Filter = filter, Font = LabelFonts.NotoSansMedium, HaloWidth = 0,
 				Offset = new Vector2(0, NameY), AllowOverlap = true, DrawsAboveLabels = true,
-			};
+			}; // MapSiteKeyFrameSweep.xaml writes it again: change both.
 
 		// The dot, shaped by its network, inside DotRadius with its dark ring (the diamond's points reach a little further).
 		private static MapIcon Dot(RadarSiteClass network, ColorRgba ink) => MapIcon.Create(icon =>

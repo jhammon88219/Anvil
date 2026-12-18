@@ -11,6 +11,7 @@ namespace Anvil.Tests
 	/// The TYPE SCALE (Anvil.App/Controls/Styles.xaml, docs/ui-patterns.md "Type scale"): text never types a bare FontSize -
 	/// it names one of the eight roles (a *TextStyle, or {StaticResource *FontSize}). Icons are not text and keep their own
 	/// sizes: a FontIcon / SymbolIcon / *IconSource, anything with a Glyph, an icon FontFamily, or a glyph code as its Text.
+	/// Text in the MAP's label font is not the app's either: it stands in for a name the map draws, and keeps the map's size.
 	/// </summary>
 	public class TypeScaleTests
 	{
@@ -23,6 +24,7 @@ namespace Anvil.Tests
 		private static readonly Regex StyleHead = new(@"<Style\b[^>]*>");
 		private static readonly Regex FontSizeDouble = new(@"<x:Double x:Key=""(\w*FontSize)"">");
 		private static readonly Regex IconFamily = new(@"FontFamily=""[^""]*(Icons|MDL2|Symbol|Fluent|Emoji)", RegexOptions.IgnoreCase);
+		private static readonly Regex MapLabelFamily = new(@"FontFamily=""ms-appx:///Assets/Fonts/NotoSans-Medium\.ttf");
 		private static readonly Regex GlyphText = new(@"Text=""[^""]*(&#x[EF][0-9A-Fa-f]{3};|&#x1F)");
 
 		[Fact]
@@ -37,7 +39,7 @@ namespace Anvil.Tests
 				foreach (Match tag in Tag.Matches(code))
 				{
 					string element = tag.Groups[1].Value, attrs = tag.Groups[2].Value;
-					if (BareFontSize.IsMatch(attrs) && !IsIcon(element, attrs))
+					if (BareFontSize.IsMatch(attrs) && !IsIcon(element, attrs) && !MapLabelFamily.IsMatch(attrs))
 					{
 						offenders.Add($"{name}: <{element} {attrs.Trim()[..Math.Min(80, attrs.Trim().Length)]}");
 					}
