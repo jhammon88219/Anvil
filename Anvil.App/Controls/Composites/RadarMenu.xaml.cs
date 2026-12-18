@@ -57,9 +57,13 @@ namespace Anvil.Controls.Composites
 
 		public double KeysOpacity(bool ready) => ready ? 1.0 : GreyedOpacity;
 
-		// The note only re-runs the bind: it is raised whenever a pane goes up or down. One pane has nothing to tie.
+		// The OPEN link's dashes: faint for a pane that isn't up, and all faint with one pane up, which has nothing to tie.
+		// The closed link is never dimmed. The note only re-runs the bind: it is raised whenever a pane goes up or down.
 		public double LinkOpacity(string? panesNote, int pane) =>
 			ViewModel is { } vm && !vm.Radar.IsSinglePane && vm.PaneKeys.IsPaneLive(pane) ? 1.0 : GreyedOpacity;
+
+		// The chain: full while the link is closed, like its lines; open, it dims with the dashes.
+		public double ChainOpacity(bool linked, string? panesNote) => linked ? 1.0 : LinkOpacity(panesNote, 1);
 
 		public string TiltLinkTip(bool linked) => linked
 			? "Same tilt on every pane. Click to give each pane its own."

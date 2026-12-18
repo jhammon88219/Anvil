@@ -62,9 +62,9 @@
                 <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
             </Style>
 
-            <!-- A line of the chain link. CLOSED = the primary text colour (white on the dark theme), lines and chain: the
-                 brightened Windows accent read too dim on muted accents (the user's call, 2026-12-18, canvas "Radar menu:
-                 16:9 pane marks", option C). OPEN = grey dashes in the secondary text colour, a step brighter than before. -->
+            <!-- A line of the chain link. CLOSED = the primary text colour (white on the dark theme), lines and chain, never
+                 dimmed: the brightened Windows accent read too dim on muted accents (the user's call, 2026-12-18, canvas
+                 "Radar menu: 16:9 pane marks", option C). OPEN = grey dashes in the secondary text colour. -->
             <Style x:Key="RadarMenuTiltLinkOpenLineStyle" TargetType="Line">
                 <Setter Property="Stroke" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
                 <Setter Property="StrokeThickness" Value="1.2"/>
@@ -224,8 +224,9 @@
             </StackPanel>
 
             <!-- THE CHAIN LINK: a short line from each tilt to one upright, the link in its middle. The lines sit on the four
-                 rows' middles (36 tall, 2 apart: 18, 56, 94, 132); those of panes that aren't up are faint. The hint is
-                 the button's alone. -->
+                 rows' middles (36 tall, 2 apart: 18, 56, 94, 132). Open, the dashes of panes that aren't up are faint, and
+                 all of them with one pane up (LinkOpacity). Closed, the lines and the chain are always at full strength,
+                 whatever the panes (the user's call, 2026-12-18). The hint is the button's alone. -->
             <Grid x:Name="RadarMenuTiltLink" Grid.Column="1" Height="150">
                 <Grid x:Name="RadarMenuTiltLinkOpen" Visibility="{x:Bind ShownWhenNot(ViewModel.PaneKeys.AreTiltsLinked), Mode=OneWay}">
                     <Line Style="{StaticResource RadarMenuTiltLinkOpenLineStyle}" StrokeDashArray="2.5,2.5" X1="0" Y1="18" X2="22" Y2="18"
@@ -242,23 +243,21 @@
                           Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 3), Mode=OneWay}"/>
                 </Grid>
                 <Grid x:Name="RadarMenuTiltLinkClosed" Visibility="{x:Bind ViewModel.PaneKeys.AreTiltsLinked, Mode=OneWay}">
-                    <Line Style="{StaticResource RadarMenuTiltLinkClosedLineStyle}" X1="0" Y1="18" X2="22" Y2="18"
-                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 0), Mode=OneWay}"/>
-                    <Line Style="{StaticResource RadarMenuTiltLinkClosedLineStyle}" X1="0" Y1="56" X2="22" Y2="56"
-                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 1), Mode=OneWay}"/>
-                    <Line Style="{StaticResource RadarMenuTiltLinkClosedLineStyle}" X1="0" Y1="94" X2="22" Y2="94"
-                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 2), Mode=OneWay}"/>
-                    <Line Style="{StaticResource RadarMenuTiltLinkClosedLineStyle}" X1="0" Y1="132" X2="22" Y2="132"
-                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 3), Mode=OneWay}"/>
+                    <Line Style="{StaticResource RadarMenuTiltLinkClosedLineStyle}" X1="0" Y1="18" X2="22" Y2="18"/>
+                    <Line Style="{StaticResource RadarMenuTiltLinkClosedLineStyle}" X1="0" Y1="56" X2="22" Y2="56"/>
+                    <Line Style="{StaticResource RadarMenuTiltLinkClosedLineStyle}" X1="0" Y1="94" X2="22" Y2="94"/>
+                    <Line Style="{StaticResource RadarMenuTiltLinkClosedLineStyle}" X1="0" Y1="132" X2="22" Y2="132"/>
+                    <!-- The upright's outer ends are square-capped: they reach the top and bottom lines' far edges, so those
+                         two corners are square, not notched. -->
                     <Line Style="{StaticResource RadarMenuTiltLinkClosedLineStyle}" X1="22" Y1="18" X2="22" Y2="67"
-                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 1), Mode=OneWay}"/>
+                          StrokeStartLineCap="Square"/>
                     <Line Style="{StaticResource RadarMenuTiltLinkClosedLineStyle}" X1="22" Y1="83" X2="22" Y2="132"
-                          Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 3), Mode=OneWay}"/>
+                          StrokeEndLineCap="Square"/>
                 </Grid>
                 <ToggleButton x:Name="RadarMenuTiltLinkButton" Style="{StaticResource RadarMenuTiltLinkButtonStyle}"
                               Margin="8,61,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
                               IsChecked="{x:Bind ViewModel.PaneKeys.AreTiltsLinked, Mode=TwoWay}"
-                              Opacity="{x:Bind LinkOpacity(ViewModel.PaneKeys.PanesNote, 1), Mode=OneWay}"
+                              Opacity="{x:Bind ChainOpacity(ViewModel.PaneKeys.AreTiltsLinked, ViewModel.PaneKeys.PanesNote), Mode=OneWay}"
                               ToolTipService.ToolTip="{x:Bind TiltLinkTip(ViewModel.PaneKeys.AreTiltsLinked), Mode=OneWay}"
                               AutomationProperties.Name="Same tilt on every pane"/>
             </Grid>
