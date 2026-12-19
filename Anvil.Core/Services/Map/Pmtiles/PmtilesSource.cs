@@ -25,11 +25,16 @@ namespace Anvil.Services
 	public sealed class HttpPmtilesSource : IPmtilesSource
 	{
 		private readonly HttpClient _http;
+		private readonly TimeSpan? _stallAfter;
 
-		public HttpPmtilesSource(HttpClient http, Uri url)
+		public HttpPmtilesSource(HttpClient http, Uri url) : this(http, url, null) { }
+
+		/// <param name="stallAfter">The longest silence allowed mid-download (tests); null = StallDeadlineStream's own.</param>
+		internal HttpPmtilesSource(HttpClient http, Uri url, TimeSpan? stallAfter)
 		{
 			_http = http;
 			Url = url;
+			_stallAfter = stallAfter;
 		}
 
 		public Uri Url { get; }
@@ -49,18 +54,18 @@ namespace Anvil.Services
 				throw new HttpRequestException($"The map server didn't return the requested part ({(int)response.StatusCode}).",
 					null, response.StatusCode);
 			}
-			if (received is null) return await response.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
 
 			// Streamed into the one buffer, reporting each piece - fewer bytes only at the archive's end.
+			// Every read goes through StallDeadlineStream: HttpClient.Timeout stops at the headers (docs/bugs.md S48).
 			var buffer = new byte[length];
 			var got = 0;
-			await using var body = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+			await using var body = new StallDeadlineStream(await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false), _stallAfter);
 			while (got < length)
 			{
 				var n = await body.ReadAsync(buffer.AsMemory(got, Math.Min(64 * 1024, length - got)), ct).ConfigureAwait(false);
 				if (n == 0) break;
 				got += n;
-				received(n);
+				received?.Invoke(n);
 			}
 			return got == length ? buffer : buffer.AsSpan(0, got).ToArray();
 		}

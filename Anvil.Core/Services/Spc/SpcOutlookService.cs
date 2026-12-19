@@ -509,7 +509,7 @@ namespace Anvil.Services
 			// Atomic write (temp + move), so a partial or failed download never blanks the last-known-good cache.
 			await AtomicWriteAsync(cacheFile, async dst =>
 			{
-				await using var src = await response.Content.ReadAsStreamAsync(ct);
+				await using var src = new StallDeadlineStream(await response.Content.ReadAsStreamAsync(ct));
 				await src.CopyToAsync(dst, ct);
 			}, ct).ConfigureAwait(false);
 

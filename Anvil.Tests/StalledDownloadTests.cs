@@ -22,26 +22,31 @@ namespace Anvil.Tests
 		private static readonly TimeSpan Guard = TimeSpan.FromSeconds(10); // a hang fails the test instead of the run
 
 		// Answers one request with the headers for `total` bytes, then whatever `body` writes.
-		private static async Task ServeAsync(TcpListener listener, int total, Func<NetworkStream, Task> body)
+		private static async Task ServeAsync(TcpListener listener, string status, int total, Func<NetworkStream, Task> body)
 		{
 			using var client = await listener.AcceptTcpClientAsync();
 			var stream = client.GetStream();
 			await stream.ReadAsync(new byte[4096]);
-			await stream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nContent-Length: {total}\r\n\r\n"));
+			await stream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 {status}\r\nContent-Length: {total}\r\n\r\n"));
 			await body(stream);
 		}
 
-		private static async Task WithServerAsync(int total, Func<NetworkStream, Task> body, Func<HttpResponseMessage, Task> check)
+		private static Task WithServerAsync(int total, Func<NetworkStream, Task> body, Func<HttpResponseMessage, Task> check) =>
+			WithServerAsync("200 OK", total, body, async (http, url) =>
+			{
+				using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+				await check(response);
+			});
+
+		private static async Task WithServerAsync(string status, int total, Func<NetworkStream, Task> body, Func<HttpClient, Uri, Task> check)
 		{
 			var listener = new TcpListener(IPAddress.Loopback, 0);
 			listener.Start();
 			try
 			{
-				var serving = ServeAsync(listener, total, body);
+				var serving = ServeAsync(listener, status, total, body);
 				using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(1) };
-				using var response = await http.GetAsync($"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}/",
-					HttpCompletionOption.ResponseHeadersRead);
-				await check(response);
+				await check(http, new Uri($"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}/"));
 				_ = serving.ContinueWith(t => t.Exception, TaskScheduler.Default); // the client hanging up first is fine
 			}
 			finally
@@ -64,6 +69,26 @@ namespace Anvil.Tests
 				var ex = await Assert.ThrowsAsync<IOException>(() => read.WaitAsync(Guard / 2));
 				Assert.Contains("stalled", ex.Message);
 				Assert.True(Level2RadarService.IsTransientFetchFailure(ex, default)); // so an archive fetch retries it
+			});
+
+		// The outlook files are copied straight to disk rather than read by ReadBodyAsync.
+		[Fact]
+		public Task A_copy_to_disk_that_goes_silent_fails_too() =>
+			WithServerAsync(1000, HalfThenSilence, async response =>
+			{
+				await using var body = new StallDeadlineStream(await response.Content.ReadAsStreamAsync(), TimeSpan.FromMilliseconds(300));
+				await Assert.ThrowsAsync<IOException>(() => body.CopyToAsync(new MemoryStream()).WaitAsync(Guard / 2));
+			});
+
+		[Theory]
+		[InlineData(true)]
+		[InlineData(false)]
+		public Task An_offline_map_part_that_goes_silent_fails(bool reportsProgress) =>
+			WithServerAsync("206 Partial Content", 1000, HalfThenSilence, async (http, url) =>
+			{
+				var source = new HttpPmtilesSource(http, url, TimeSpan.FromMilliseconds(300));
+				var read = reportsProgress ? source.ReadAsync(0, 1000, _ => { }, default) : source.ReadAsync(0, 1000, default);
+				await Assert.ThrowsAsync<IOException>(() => read.WaitAsync(Guard / 2));
 			});
 
 		[Fact]
