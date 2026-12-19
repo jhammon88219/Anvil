@@ -321,11 +321,12 @@ namespace Anvil.Services
 		// chunk resumed there - ~9,300 UI-thread wakeups per cold Derecho seeding pass (perf.ui svcHops, 2026-10-12).
 		// Safe: they touch only locals, the AsyncLocal Meter (flows across threads), Interlocked counters and the locked
 		// Dev cap. Their CALLERS still await without it, so anything touching VM state resumes on the UI thread as before.
-		internal static async Task<byte[]> ReadBodyAsync(HttpContent content, CancellationToken ct)
+		// Important: read through StallDeadlineStream - HttpClient.Timeout stops at the headers (docs/bugs.md S48).
+		internal static async Task<byte[]> ReadBodyAsync(HttpContent content, CancellationToken ct, TimeSpan? stallAfter = null)
 		{
 			var length = content.Headers.ContentLength;
 			ExpectBytes(length);
-			await using var stream = await content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+			await using var stream = new StallDeadlineStream(await content.ReadAsStreamAsync(ct).ConfigureAwait(false), stallAfter);
 			using var body = length is > 0 and <= int.MaxValue ? new MemoryStream((int)length.Value) : new MemoryStream();
 			var chunk = System.Buffers.ArrayPool<byte>.Shared.Rent(BodyChunkBytes);
 			try
@@ -594,7 +595,7 @@ namespace Anvil.Services
 				using var response = await _http.GetAsync(BucketBase + key, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
 				response.EnsureSuccessStatusCode();
 				ExpectBytes(response.Content.Headers.ContentLength); // the whole file: the fill stops early when the tilt is in
-				await using var body = await response.Content.ReadAsStreamAsync(cancellationToken);
+				await using var body = new StallDeadlineStream(await response.Content.ReadAsStreamAsync(cancellationToken));
 				(toWrite, streamedGz) = await StreamGzBaseTiltAsync(body, site.Id, ChargeChunkAsync, prioritized, cancellationToken);
 				netMs += clock.ElapsedMilliseconds - netAt;
 			}
