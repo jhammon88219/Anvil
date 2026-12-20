@@ -32,8 +32,8 @@ namespace Anvil.Services
 
 		// WWA MapServer, layer 1 = "WatchesWarnings" (county-aggregated polygons), filtered to WATCHES (sig
 		// 'A') of phenom TO/SV + the flood family: FA (Flood Watch, one feature PER ZONE), FL (river Flood
-		// Watch) and FF (the pre-2023 Flash Flood Watch - gone from the live feed, kept so it never needs a
-		// re-add), WGS84 (outSR=4326). `wfo` + `event` (the ETN) are what count flood watches per WATCH
+		// Watch) and FF (Flash Flood Watch - rare but STILL ISSUED, so keep it: Grand Junction put one out on
+		// 2026-12-18 for an ice jam), WGS84 (outSR=4326). `wfo` + `event` (the ETN) are what count flood watches per WATCH
 		// rather than per zone. Split into a base + format so we can also ask for JUST the count to
 		// corroborate a suspicious empty GeoJSON - see the RefreshAsync guard.
 		private const string QueryBase =
