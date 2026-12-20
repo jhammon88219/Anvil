@@ -30,10 +30,6 @@ namespace Anvil.Controls.Composites
 		public event EventHandler? Acted;
 
 		// -- x:Bind functions --
-		// The side that is OFF dims while the other side runs (Past excludes Now + Fore).
-		public double DimWhen(bool other) => other ? 0.45 : 1.0;
-		public double DimWhenEither(bool a, bool b) => DimWhen(a || b);
-
 		// The tick keeps its column when off (so the names line up) - it is just not drawn.
 		public double TickOpacity(bool on) => on ? 1.0 : 0.0;
 
@@ -41,7 +37,7 @@ namespace Anvil.Controls.Composites
 		public string EyeGlyph(bool open) => open ? "" : "";
 		public string PaneTip(bool open) => open ? "Hide this pane" : "Show this pane";
 
-		// The greyed line under PastCast: what a click on the dimmed side turns off.
+		// The greyed line under PastCast: what a click on the other side turns off.
 		public string Hint(bool now, bool fore, bool past) =>
 			past ? "NowCast or ForeCast turns PastCast off"
 			: now || fore ? "Turns NowCast and ForeCast off"
@@ -49,19 +45,6 @@ namespace Anvil.Controls.Composites
 
 		public Visibility HintVisibility(bool now, bool fore, bool past) =>
 			now || fore || past ? Visibility.Visible : Visibility.Collapsed;
-
-		// A dimmed mode target reads as DISABLED at rest, so it lifts to full strength under the pointer or keyboard
-		// focus and settles back to the rule's dim after. (Opacity is x:Bind OneWay; this local value lasts until the
-		// next mode change re-binds it, which yields the same rule anyway.)
-		private void OnModeLift(object sender, RoutedEventArgs e) => ((UIElement)sender).Opacity = 1.0;
-
-		private void OnModeSettle(object sender, RoutedEventArgs e)
-		{
-			if (ViewModel is not { } vm) return;
-			((UIElement)sender).Opacity = ReferenceEquals(sender, TemporalModeMenuPastCastButton)
-				? DimWhenEither(vm.IsNowCast, vm.IsForeCast)
-				: DimWhen(vm.IsPastCast);
-		}
 
 		// -- Clicks: the MODE (MapViewModel.ToggleTemporalMode - the ONLY place a mode turns on/off) or its PANE
 		// (MapViewModel.TogglePane - the same value View's pane items tick). --

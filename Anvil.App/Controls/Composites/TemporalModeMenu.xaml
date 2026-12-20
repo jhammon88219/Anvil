@@ -2,13 +2,13 @@
 <!-- TemporalModeMenu - the BODY of the top bar's Temporal Mode menu (MainWindow.xaml, a windowed Flyout). The user's
      call, 2026-11-11 (mock-up 6A, one line per mode): each row is TWO click targets, 16 px apart, that light up apart.
 
-     Rows: NowCast, ForeCast, a rule, PastCast, then a greyed hint saying what a click on the dimmed side turns off.
+     Rows: NowCast, ForeCast, a rule, PastCast, then a greyed hint saying what a click on the other side turns off.
      - LEFT target = the MODE: on/off with a check (MapViewModel.ToggleTemporalMode).
      - RIGHT target = its PANE: open eye shown, shut eye hidden, plus the shortcut (MapViewModel.TogglePane, the SAME
        value View's pane items tick, so either one updates the other).
 
-     The rule: Now + Fore together, Past ALONE. The side that's OFF dims (45%) while the other runs (it warns, never
-     blocks) and LIFTS to full strength under the pointer / keyboard focus so it reads as clickable.
+     The rule: Now + Fore together, Past ALONE. All three mode names stay at FULL strength, running or not: the side
+     that was off used to dim, and read as unavailable (the user's call, 2026-12-19). The hint line does the warning.
      A Pane target is greyed by the SAME gate as View's item (CanPick*Pane: Past needs Past on; Now/Fore need Now OR
      Fore on, and then turn that mode on). The shortcuts belong to View's items, shown here as a reminder only.
      Important: not a MenuFlyout: a menu row is ONE click target, so the rows are Buttons dressed as menu rows (MenuRowStyle,
@@ -38,9 +38,7 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <Button x:Name="TemporalModeMenuNowCastButton" Style="{StaticResource MenuRowStyle}"
-                    Opacity="{x:Bind DimWhen(ViewModel.IsPastCast), Mode=OneWay}"
-                    Click="OnNowCastClick"
-                    PointerEntered="OnModeLift" PointerExited="OnModeSettle" GotFocus="OnModeLift" LostFocus="OnModeSettle">
+                    Click="OnNowCastClick">
                 <StackPanel Orientation="Horizontal">
                     <FontIcon Glyph="&#xE73E;" FontSize="12" Width="12" Margin="0,0,16,0"
                               Opacity="{x:Bind TickOpacity(ViewModel.IsNowCast), Mode=OneWay}"/>
@@ -72,9 +70,7 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <Button x:Name="TemporalModeMenuForeCastButton" Style="{StaticResource MenuRowStyle}"
-                    Opacity="{x:Bind DimWhen(ViewModel.IsPastCast), Mode=OneWay}"
-                    Click="OnForeCastClick"
-                    PointerEntered="OnModeLift" PointerExited="OnModeSettle" GotFocus="OnModeLift" LostFocus="OnModeSettle">
+                    Click="OnForeCastClick">
                 <StackPanel Orientation="Horizontal">
                     <FontIcon Glyph="&#xE73E;" FontSize="12" Width="12" Margin="0,0,16,0"
                               Opacity="{x:Bind TickOpacity(ViewModel.IsForeCast), Mode=OneWay}"/>
@@ -109,9 +105,7 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <Button x:Name="TemporalModeMenuPastCastButton" Style="{StaticResource MenuRowStyle}"
-                    Opacity="{x:Bind DimWhenEither(ViewModel.IsNowCast, ViewModel.IsForeCast), Mode=OneWay}"
-                    Click="OnPastCastClick"
-                    PointerEntered="OnModeLift" PointerExited="OnModeSettle" GotFocus="OnModeLift" LostFocus="OnModeSettle">
+                    Click="OnPastCastClick">
                 <StackPanel Orientation="Horizontal">
                     <FontIcon Glyph="&#xE73E;" FontSize="12" Width="12" Margin="0,0,16,0"
                               Opacity="{x:Bind TickOpacity(ViewModel.IsPastCast), Mode=OneWay}"/>
@@ -136,7 +130,7 @@
             </Button>
         </Grid>
 
-        <!-- The greyed hint: what a click on the dimmed side turns off. -->
+        <!-- The greyed hint: what a click on the other side turns off. -->
         <TextBlock x:Name="TemporalModeMenuHint" Margin="43,2,15,4" FontSize="{StaticResource CaptionFontSize}"
                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                    Text="{x:Bind Hint(ViewModel.IsNowCast, ViewModel.IsForeCast, ViewModel.IsPastCast), Mode=OneWay}"
