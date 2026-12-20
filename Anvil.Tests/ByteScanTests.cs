@@ -1,6 +1,9 @@
 ﻿using System.Text;
 using System;
 using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Anvil.Services;
 using Xunit;
 
@@ -168,6 +171,52 @@ namespace Anvil.Tests
 			var angles = Level2Format.ReadElevationAnglesFromExtractedTilt(Fixture("level2-msg5-vcp215.bin"));
 			Assert.Equal(new[] { 0.48f, 0.88f, 1.27f, 1.8f, 2.42f, 3.08f, 4.0f, 5.1f, 6.42f,
 								 8.0f, 10.02f, 12.0f, 14.02f, 16.7f, 19.51f }, angles);
+		}
+
+		/// <summary>
+		/// Reading a cached tilt's header must not copy the tilt. A real one is ~10 MB, and four such copies per frame left
+		/// hundreds of megabytes of gaps in the heap (bugs.md U20). Here the real metadata is followed by 4 MB of filler.
+		/// </summary>
+		[Fact]
+		public void ReadingAnExtractedTiltsHeaderDoesNotCopyIt()
+		{
+			var metadata = Fixture("level2-msg5-vcp212.bin");
+			var tilt = new byte[4 * 1024 * 1024];
+			metadata.CopyTo(tilt, 0);
+			tilt[metadata.Length + 15] = 31; // the first radial, where every reader stops
+
+			var before = GC.GetAllocatedBytesForCurrentThread();
+			var mode = Level2Format.ReadModeFromExtractedTilt(tilt);
+			var angles = Level2Format.ReadElevationAnglesFromExtractedTilt(tilt);
+			Level2Format.ReadRdaBuildFromExtractedTilt(tilt);
+			Level2Format.ReadMrleTiltsFromExtractedTilt(tilt);
+			var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+			Assert.Equal(212, mode.vcp);
+			Assert.Equal(14, angles.Count);
+			Assert.True(allocated < 1024 * 1024, $"allocated {allocated:N0} bytes");
+		}
+
+		[Theory]
+		[InlineData(0, 0)]
+		[InlineData(24, 0)]
+		[InlineData(5000, 4976)]
+		public async Task ReadTiltRecordsSkipsTheFileHeader(int fileLength, int expectedLength)
+		{
+			var path = Path.GetTempFileName();
+			try
+			{
+				var bytes = new byte[fileLength];
+				new Random(1).NextBytes(bytes);
+				File.WriteAllBytes(path, bytes);
+				var records = await Level2RadarService.ReadTiltRecordsAsync(path, CancellationToken.None);
+				Assert.Equal(expectedLength, records.Length);
+				Assert.Equal(bytes.Skip(24), records);
+			}
+			finally
+			{
+				File.Delete(path);
+			}
 		}
 
 		/// <summary>

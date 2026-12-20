@@ -909,11 +909,15 @@ namespace Anvil.Services
 		// record contains the ICAO string at offsets whose byte-22 can read as a bogus elevation,
 		// so ElevationOf flags a metadata block as a radial and `firstRadial` collapses to 0 - which
 		// is exactly what made an earlier firstRadial-gated version silently scan nothing.
-		internal static int ReadVcpFromMetadata(List<(byte[] block, int elev)> blocks)
+		//
+		// `start` (here and on the other metadata readers below) is where the first frame sits in each block. A cached
+		// tilt passes 24 to step over its file header. Do not slice the header off instead: slicing an array copies it,
+		// and a tilt is ~10 MB (bugs.md U20).
+		internal static int ReadVcpFromMetadata(List<(byte[] block, int elev)> blocks, int start = 0)
 		{
 			foreach (var (block, _) in blocks)
 			{
-				for (var pos = 0; pos + CtmHeaderSize + MessageHeaderSize + 6 <= block.Length; pos += RadarDataSize)
+				for (var pos = start; pos + CtmHeaderSize + MessageHeaderSize + 6 <= block.Length; pos += RadarDataSize)
 				{
 					var msgType = block[pos + CtmHeaderSize + 3];
 					if (msgType == 31)
@@ -990,9 +994,9 @@ namespace Anvil.Services
 		// table's lowest angle doesn't match <paramref name="observedRefAngle"/> (the actual observed
 		// 0.5 deg tilt) - that mismatch means the byte offsets didn't line up, so the caller keeps the
 		// trustworthy observed count rather than a plausible-but-wrong override.
-		internal static int ReadSailsSweepsFromMetadata(List<(byte[] block, int elev)> blocks, float observedRefAngle)
+		internal static int ReadSailsSweepsFromMetadata(List<(byte[] block, int elev)> blocks, float observedRefAngle, int start = 0)
 		{
-			if (!TryReadElevationTable(blocks, out var angles))
+			if (!TryReadElevationTable(blocks, out var angles, start))
 			{
 				return 0;
 			}
@@ -1020,12 +1024,12 @@ namespace Anvil.Services
 		// block starting at +22, whose elevation_angle is the leading int16 (coded as value/8*0.043945 deg)
 		// and whose waveform_type is the byte at cut+3 (1 = CS surveillance). Offsets/encoding verified
 		// against the vendored nexrad-level-2-data Message 5 parser. False if nothing parseable is found.
-		internal static bool TryReadElevationTable(List<(byte[] block, int elev)> blocks, out List<(double angle, int waveform)> cuts)
+		internal static bool TryReadElevationTable(List<(byte[] block, int elev)> blocks, out List<(double angle, int waveform)> cuts, int start = 0)
 		{
 			cuts = new List<(double angle, int waveform)>();
 			foreach (var (block, _) in blocks)
 			{
-				for (var pos = 0; pos + CtmHeaderSize + MessageHeaderSize + 8 <= block.Length; pos += RadarDataSize)
+				for (var pos = start; pos + CtmHeaderSize + MessageHeaderSize + 8 <= block.Length; pos += RadarDataSize)
 				{
 					var msgType = block[pos + CtmHeaderSize + 3];
 					if (msgType == 31)
@@ -1083,9 +1087,9 @@ namespace Anvil.Services
 		// pairs (CS+CD at one angle) and SAILS re-scans collapse to a single entry, since they're all the
 		// same physical tilt. Empty when Message 5 doesn't parse - the caller then offers no tilt choice
 		// rather than a wrong one (matching how a bad VCP read shows "VCP ?").
-		internal static IReadOnlyList<float> ReadElevationAngles(List<(byte[] block, int elev)> blocks)
+		internal static IReadOnlyList<float> ReadElevationAngles(List<(byte[] block, int elev)> blocks, int start = 0)
 		{
-			if (!TryReadElevationTable(blocks, out var cuts))
+			if (!TryReadElevationTable(blocks, out var cuts, start))
 			{
 				return Array.Empty<float>();
 			}
@@ -1118,7 +1122,7 @@ namespace Anvil.Services
 			{
 				return Array.Empty<float>();
 			}
-			return ReadElevationAngles(new List<(byte[] block, int elev)> { (tilt[headerSize..], 0) });
+			return ReadElevationAngles(new List<(byte[] block, int elev)> { (tilt, 0) }, headerSize);
 		}
 
 		// VCP number from a Message 31 radial's Volume Data Constant Block (the "VOL" block),
@@ -1217,11 +1221,11 @@ namespace Anvil.Services
 		// that leaves the word empty (16-17 do, even running SAILS; MRLE arrived in 18 so nothing is lost). Big-
 		// endian in archive volumes despite the ICD's byte-swap note - checked against the repeated tilts of
 		// ~5,000 volumes / 25 site-days (TiltCheck --supp, 2026-10-07). Same walk + VCP gate as ReadVcpFromMetadata.
-		internal static int ReadMrleTiltsFromMetadata(List<(byte[] block, int elev)> blocks)
+		internal static int ReadMrleTiltsFromMetadata(List<(byte[] block, int elev)> blocks, int start = 0)
 		{
 			foreach (var (block, _) in blocks)
 			{
-				for (var pos = 0; pos + CtmHeaderSize + MessageHeaderSize + 20 <= block.Length; pos += RadarDataSize)
+				for (var pos = start; pos + CtmHeaderSize + MessageHeaderSize + 20 <= block.Length; pos += RadarDataSize)
 				{
 					var msgType = block[pos + CtmHeaderSize + 3];
 					if (msgType == 31)
@@ -1252,7 +1256,7 @@ namespace Anvil.Services
 			const int headerSize = 24;
 			return tilt is null || tilt.Length <= headerSize
 				? 0
-				: ReadMrleTiltsFromMetadata(new List<(byte[] block, int elev)> { (tilt[headerSize..], 0) });
+				: ReadMrleTiltsFromMetadata(new List<(byte[] block, int elev)> { (tilt, 0) }, headerSize);
 		}
 
 		// SAILS shipped in RDA Build 14 (fielded site by site through 2014 - KTLX was still on 13.3 in March 2014,
@@ -1294,9 +1298,9 @@ namespace Anvil.Services
 			{
 				return (0, 0);
 			}
-			var one = new List<(byte[] block, int elev)> { (tilt[headerSize..], 0) };
-			var vcp = ReadVcpFromMetadata(one);
-			var sweeps = ReadSailsSweepsFromMetadata(one, float.NaN);
+			var one = new List<(byte[] block, int elev)> { (tilt, 0) };
+			var vcp = ReadVcpFromMetadata(one, headerSize);
+			var sweeps = ReadSailsSweepsFromMetadata(one, float.NaN, headerSize);
 			return (vcp, sweeps);
 		}
 
@@ -1305,11 +1309,11 @@ namespace Anvil.Services
 		// ones x100 (1400 = 14.0); the vendored decoder's rule tells them apart (value/100 > 2 -> x100). 0 when
 		// no Message 2 precedes the radials or the value isn't a plausible build. Same metadata walk as
 		// ReadVcpFromMetadata. Tells "SAILS didn't exist yet" (< 14) from "the office didn't run it".
-		internal static double ReadRdaBuildFromMetadata(List<(byte[] block, int elev)> blocks)
+		internal static double ReadRdaBuildFromMetadata(List<(byte[] block, int elev)> blocks, int start = 0)
 		{
 			foreach (var (block, _) in blocks)
 			{
-				for (var pos = 0; pos + CtmHeaderSize + MessageHeaderSize + 20 <= block.Length; pos += RadarDataSize)
+				for (var pos = start; pos + CtmHeaderSize + MessageHeaderSize + 20 <= block.Length; pos += RadarDataSize)
 				{
 					var msgType = block[pos + CtmHeaderSize + 3];
 					if (msgType == 31)
@@ -1338,7 +1342,7 @@ namespace Anvil.Services
 			const int headerSize = 24;
 			return tilt is null || tilt.Length <= headerSize
 				? 0
-				: ReadRdaBuildFromMetadata(new List<(byte[] block, int elev)> { (tilt[headerSize..], 0) });
+				: ReadRdaBuildFromMetadata(new List<(byte[] block, int elev)> { (tilt, 0) }, headerSize);
 		}
 
 		// Builds a minimal uncompressed volume containing ONLY the lowest elevation's records.

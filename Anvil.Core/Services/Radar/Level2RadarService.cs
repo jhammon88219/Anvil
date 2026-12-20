@@ -751,8 +751,8 @@ namespace Anvil.Services
 			if (key.EndsWith(".gz", StringComparison.Ordinal)) return 1;
 			if (ParseVolumeTime(key) is { } time && File.Exists(CacheFileFor(site.Id, time)))
 			{
-				var tilt = await File.ReadAllBytesAsync(CacheFileFor(site.Id, time), ct).ConfigureAwait(false);
-				if (tilt.Length > 24) return PlannedBasePasses(new List<(byte[] block, int elev)> { (tilt[24..], 0) });
+				var records = await ReadTiltRecordsAsync(CacheFileFor(site.Id, time), ct).ConfigureAwait(false);
+				if (records.Length > 0) return PlannedBasePasses(new List<(byte[] block, int elev)> { (records, 0) });
 			}
 			var prefix = await TryGetRangeAsync(key, PassProbeBytes, ct).ConfigureAwait(false);
 			if (prefix is null || prefix.Length < 28) return 1;
@@ -767,7 +767,20 @@ namespace Anvil.Services
 			return metadata is null ? 1 : PlannedBasePasses(new List<(byte[] block, int elev)> { (metadata, 0) });
 		}
 
-		private const int PassProbeBytes = 8 * 1024;   // the metadata record is 2.3-3.9 KB compressed (ArchiveVolumeLister)
+		// A cached tilt's records: the file without its 24-byte header, or empty when it holds nothing more. Read from past
+		// the header rather than read whole and sliced, which would make a second ~10 MB copy (bugs.md U20).
+		internal static async Task<byte[]> ReadTiltRecordsAsync(string path, CancellationToken ct)
+		{
+			const int headerSize = 24;
+			await using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 1, useAsync: true);
+			if (file.Length <= headerSize) return Array.Empty<byte>();
+			var records = new byte[file.Length - headerSize];
+			file.Position = headerSize;
+			await file.ReadExactlyAsync(records, ct).ConfigureAwait(false);
+			return records;
+		}
+
+		private const int PassProbeBytes = 8 * 1024; // the metadata record is 2.3-3.9 KB compressed (ArchiveVolumeLister)
 		private const int PassProbeConcurrency = 12;   // tiny reads; the replay backfill's parallelism
 
 		private async Task<RadarVolume?> EnsurePassCachedAsync(RadarSite site, string volumeKey, int pass, bool prioritized, CancellationToken ct)
