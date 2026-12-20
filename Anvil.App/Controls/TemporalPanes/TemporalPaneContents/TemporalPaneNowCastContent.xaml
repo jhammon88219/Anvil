@@ -284,7 +284,7 @@
                     <Border x:Name="TemporalPaneNowCastWarningCardsGripTab" Width="44" Height="4" Margin="0,7,0,0"
                             HorizontalAlignment="Center" VerticalAlignment="Top"
                             BorderThickness="1,0,1,1" CornerRadius="0,0,2,2"
-                            Background="{ThemeResource OverlayBarSurfaceBrush}"
+                            Background="{ThemeResource TemporalPaneSurfaceBrush}"
                             BorderBrush="{ThemeResource TemporalPaneGripLineBrush}"/>
                 </tp:TemporalPaneNowCastWarningCardsGrip>
             </Grid>

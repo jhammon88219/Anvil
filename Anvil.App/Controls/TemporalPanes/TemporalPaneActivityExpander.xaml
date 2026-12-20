@@ -23,8 +23,8 @@
        feed, each LIFTING on hover, its hint saying how often it checks; a failed feed's row is red, the picked one shaded.
        Feeds are in the window's layer order; "live" = a live source carries it (LiveFeedChannel).
 
-     The band is the RAISED tier face (OverlayBarSurfaceRaisedBrush) so the tab (Raised, the main rail's tabs' face)
-     blends into it with no seam. The top hairline turns the TONE colour while the radar is loud (blue = working, green =
+     The band has its OWN colour (TemporalPaneActivityBrush), and the tab wears the same one (OnActivityBand), so it
+     blends into the band with no seam. The top hairline turns the TONE colour while the radar is loud (blue = working, green =
      done, red = failed). ForeCast: no radar line, ONE feed row (Outlooks) + the source line; Hidden = "Outlooks current,
      last ...".
      PASTCAST (2026-10-19, idea A): what the LOADED EVENT downloaded; no radar line, no feed table; its own table:
@@ -94,7 +94,7 @@
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
         <!-- THE BAND. -->
-        <Grid x:Name="Band" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}">
+        <Grid x:Name="Band" Background="{ThemeResource TemporalPaneActivityBrush}">
             <!-- The top hairline (themed), then THE TONE EDGE over it: code-behind sets its literal brush and fades its
                  opacity (ApplyTone) - a quiet tone fades it out WITHOUT changing the brush, so a green flash fades green.
                  Two elements, not a Border + child: a child can't paint over its parent's own border. -->
@@ -262,12 +262,12 @@
                 Opacity="{ThemeResource ActivityShadowOpacity}"/>
         <!-- ===== /EDGE-SHADE ===== -->
 
-        <!-- THE TAB: the main rail's pull tab (Primitives/OverlayBarTab), Raised to wear the band's face, lapping the
+        <!-- THE TAB: the main rail's pull tab (Primitives/OverlayBarTab), OnActivityBand to wear the band's face, lapping the
              band's hairline 2 px (its own -2 foot margin; -26 here = its 28 less that lap). ManualToggle: a click
              Advances the state; IsShown is only the chevron (down = the click closes), Label the word. -->
         <ctl:OverlayBarTab x:Name="ActivityTab"
                            VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,-26,0,0"
-                           Raised="True" ManualToggle="True"
+                           OnActivityBand="True" ManualToggle="True"
                            Visibility="{x:Bind Shown(Activity.HasContent), Mode=OneWay}"
                            IsShown="{x:Bind Not(Activity.OpensMore), Mode=OneWay}"
                            Label="{x:Bind Activity.TabLabel, Mode=OneWay}"

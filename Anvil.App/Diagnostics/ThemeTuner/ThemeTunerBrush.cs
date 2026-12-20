@@ -12,17 +12,23 @@ namespace Anvil.Diagnostics
 	/// <remarks>
 	/// Important: Instances, not one brush. A key declared in a UserControl's own ThemeDictionaries exists once PER
 	/// INSTANCE of that control, so an edit is written to every copy the last scan found.
-	/// Important: an UNNAMED row is a brush on screen that no theme dictionary owns (a hard-coded colour in XAML). It is
-	/// listed so it can be found, never tuned: its fix is in the XAML.
+	/// Important: only a row with a PART (ThemeTunerCatalogue names it) is ever listed or edited. The scan makes rows for
+	/// every other brush too (WinUI's own, and colours fixed in the XAML), so a pick can say what it landed on.
 	/// </remarks>
 	public sealed partial class ThemeTunerBrush : ObservableObject
 	{
-		public ThemeTunerBrush(string source, string key, bool isWinUi, bool isTunable, Color original)
+		public ThemeTunerBrush(string source, string key, Color original)
 		{
 			Source = source;
 			Key = key;
-			IsWinUi = isWinUi;
-			IsTunable = isTunable;
+			if (ThemeTunerCatalogue.Find(Id) is { } named)
+			{
+				IsNamed = true;
+				IsThemeless = named.Part.Themeless;
+				Part = named.Part.Name;
+				Paints = named.Part.Paints;
+				Place = named.Place.Title;
+			}
 			OriginalColor = original;
 			_nowColor = original;
 			Preview = new SolidColorBrush(original);         // the row's own swatch brush (data colour, not the theme's)
@@ -38,13 +44,24 @@ namespace Anvil.Diagnostics
 		/// <summary>The saved-overrides id: Source|Key.</summary>
 		public string Id => Source + "|" + Key;
 
-		public bool IsWinUi { get; }
+		/// <summary>Anvil has a name for it, so it is listed and can be tuned.</summary>
+		public bool IsNamed { get; }
 
-		/// <summary>False for unnamed colours (nothing to save an edit against).</summary>
-		public bool IsTunable { get; }
+		/// <summary>One brush for every theme, so a theme change has to put its colour back (Rescan does).</summary>
+		internal bool IsThemeless { get; }
 
-		/// <summary>The control family (Everything mode) or token group this row is listed under.</summary>
-		public string Group { get; set; } = "";
+		/// <summary>Anvil's name for it ("Page"), or empty.</summary>
+		public string Part { get; } = "";
+
+		/// <summary>The side-list place it belongs to ("Settings window"), or empty.</summary>
+		public string Place { get; } = "";
+
+		/// <summary>What it paints, by Anvil control name, or empty.</summary>
+		public string Paints { get; } = "";
+
+		/// <summary>The line under the name: the brush's key, or "Shared" for the few Anvil borrows from WinUI (the tuner
+		/// shows no WinUI names).</summary>
+		public string KeyText => Source == ThemeTunerCatalogue.WinUi ? "Shared across Anvil" : Key;
 
 		/// <summary>The XAML value, read the first time the tuner saw the brush, before any edit.</summary>
 		public Color OriginalColor { get; }
@@ -56,9 +73,6 @@ namespace Anvil.Diagnostics
 
 		/// <summary>The live brush instances found by the last scan (written by every edit).</summary>
 		internal List<SolidColorBrush> Instances { get; } = new();
-
-		/// <summary>Up to three on-screen elements drawing with it, for the editor's "Used by" line.</summary>
-		internal List<string> UsedBySamples { get; } = new();
 
 		private Color _nowColor;
 
@@ -79,7 +93,7 @@ namespace Anvil.Diagnostics
 
 		public string OriginalHex => ToHex(OriginalColor);
 
-		public bool IsEdited => IsTunable && NowColor != OriginalColor;
+		public bool IsEdited => IsNamed && NowColor != OriginalColor;
 
 		private int _onScreen;
 
@@ -89,32 +103,11 @@ namespace Anvil.Diagnostics
 			get => _onScreen;
 			set
 			{
-				if (!SetProperty(ref _onScreen, value)) return;
-				OnPropertyChanged(nameof(CountText));
-				OnPropertyChanged(nameof(IsOnScreen));
+				if (SetProperty(ref _onScreen, value)) OnPropertyChanged(nameof(IsOnScreen));
 			}
 		}
 
 		public bool IsOnScreen => OnScreen > 0;
-
-		public string CountText => OnScreen > 0 ? OnScreen.ToString() : "none";
-
-		private string _aliasOf = "";
-
-		/// <summary>The key this one shares its brush instance with (a StaticResource alias), or empty.</summary>
-		public string AliasOf
-		{
-			get => _aliasOf;
-			set => SetProperty(ref _aliasOf, value);
-		}
-
-		private string _usedByText = "";
-
-		public string UsedByText
-		{
-			get => _usedByText;
-			set => SetProperty(ref _usedByText, value);
-		}
 
 		private bool _isSelected;
 

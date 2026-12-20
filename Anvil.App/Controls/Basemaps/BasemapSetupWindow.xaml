@@ -44,7 +44,7 @@
             <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
         </Style>
         <Style x:Key="BasemapSetupBoxStyle" TargetType="Border">
-            <Setter Property="Background" Value="{ThemeResource OverlayBarSurfaceRaisedBrush}"/>
+            <Setter Property="Background" Value="{ThemeResource BasemapSetupWindowCardBrush}"/>
             <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="8"/>
@@ -59,7 +59,7 @@
     </UserControl.Resources>
 
     <!-- Top padding = 20 + the 32 px caption band the surface now runs under (ExtendsContentIntoTitleBar). -->
-    <Grid Background="{ThemeResource OverlayBarSurfaceBrush}" Padding="24,52,24,20">
+    <Grid Background="{ThemeResource BasemapSetupWindowPageBrush}" Padding="24,52,24,20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/> <!-- Anvil / Weather Workstation -->
             <RowDefinition Height="*"/>    <!-- the step -->

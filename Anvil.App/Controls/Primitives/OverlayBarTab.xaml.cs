@@ -117,6 +117,18 @@ namespace Anvil.Controls.Primitives
 			DependencyProperty.Register(nameof(Raised), typeof(bool), typeof(OverlayBarTab),
 				new PropertyMetadata(false, OnSurfaceChanged));
 
+		/// <summary>The tab stands on a temporal pane's activity band, so it wears that band's own colour. Wins over
+		/// <see cref="Raised"/>; face only.</summary>
+		public bool OnActivityBand
+		{
+			get => (bool)GetValue(OnActivityBandProperty);
+			set => SetValue(OnActivityBandProperty, value);
+		}
+
+		public static readonly DependencyProperty OnActivityBandProperty =
+			DependencyProperty.Register(nameof(OnActivityBand), typeof(bool), typeof(OverlayBarTab),
+				new PropertyMetadata(false, OnSurfaceChanged));
+
 		private static void OnChromeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
 			((OverlayBarTab)d).ApplyChrome();
 
@@ -129,7 +141,8 @@ namespace Anvil.Controls.Primitives
 		// on a light theme once already).
 		// Important: Does nothing until TabButton's template is applied - see the Loaded hook in the ctor.
 		private void ApplySurface() =>
-			VisualStateManager.GoToState(TabButton, Raised ? "RaisedSurface" : "GroundSurface", false);
+			VisualStateManager.GoToState(TabButton,
+				OnActivityBand ? "ActivitySurface" : Raised ? "RaisedSurface" : "GroundSurface", false);
 
 		// Shape the tab for its edge and label: pick the EdgeStates / LabelStates declared on this control's root (the
 		// open border side, the lap margin and the corners flip together with Edge; the padding and size answer to

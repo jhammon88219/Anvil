@@ -2,6 +2,7 @@ using Anvil.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Windows.UI;
 
 namespace Anvil.Controls.Windows
@@ -22,11 +23,31 @@ namespace Anvil.Controls.Windows
 				Tuner?.StopPick();
 				if (Tuner is not null) Tuner.Picked -= OnTunerPicked;
 			};
-			// A pick lists its rows in the first group: scroll up to show them.
 			Loaded += (_, _) => { if (Tuner is not null) { Tuner.Picked -= OnTunerPicked; Tuner.Picked += OnTunerPicked; } };
 		}
 
-		private void OnTunerPicked(object? sender, System.EventArgs e) => ThemeTunerList.ScrollToTop();
+		// A pick changes the place and the rows: show its place in the side list, and its row (or the no-name card, which
+		// is at the top). After a layout, because the new rows do not exist until then.
+		private void OnTunerPicked(object? sender, System.EventArgs e)
+		{
+			ThemeTunerPlaces.ScrollIntoView(Tuner.SelectedPlace);
+			ThemeTunerList.ScrollToTop();
+			DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+			{
+				if (Tuner?.Selected is { } row) FindRow(ThemeTunerList, row)?.StartBringIntoView();
+			});
+		}
+
+		private static FrameworkElement? FindRow(DependencyObject node, ThemeTunerBrush row)
+		{
+			if (node is FrameworkElement { Tag: ThemeTunerBrush tag } element && ReferenceEquals(tag, row)) return element;
+			int count = VisualTreeHelper.GetChildrenCount(node);
+			for (int i = 0; i < count; i++)
+			{
+				if (FindRow(VisualTreeHelper.GetChild(node, i), row) is { } found) return found;
+			}
+			return null;
+		}
 
 		/// <summary>The tuner engine. Set by MainWindow before the window loads (Debug builds only).</summary>
 		public ThemeTuner Tuner
@@ -49,14 +70,10 @@ namespace Anvil.Controls.Windows
 		// A brush nothing on screen draws with is listed faded.
 		public static double RowOpacity(bool onScreen) => onScreen ? 1 : 0.55;
 
-		public static string Chevron(bool expanded) => expanded ? "" : "";
-
 		public static string PickLabel(bool picking) => picking ? "Stop picking" : "Pick";
 
 		public static string ScanLine(string scan, bool picking) =>
-			picking ? "Picking: each click in Anvil selects the colour under it. Panel windows still get the click." : scan;
-
-		public static string UsedByLine(string? usedBy) => "Used by: " + (usedBy ?? "");
+			picking ? "Picking: each click in Anvil opens the part under it. Panel windows still get the click." : scan;
 
 		public static Color PickerColor(Color color) => color;
 
@@ -84,14 +101,14 @@ namespace Anvil.Controls.Windows
 			if (sender is FrameworkElement { Tag: ThemeTunerBrush row }) Tuner.ShowMe(row);
 		}
 
-		private void OnGroupHeaderClick(object sender, RoutedEventArgs e)
-		{
-			if (sender is FrameworkElement { Tag: ThemeTunerGroup group }) group.IsExpanded = !group.IsExpanded;
-		}
-
 		private void OnRescanClick(object sender, RoutedEventArgs e) => Tuner.Rescan();
 
-		private void OnShadowsHeaderClick(object sender, RoutedEventArgs e) => Tuner.IsShadowsExpanded = !Tuner.IsShadowsExpanded;
+		// Clicking a place always shows it, even the one already chosen while a filter is up.
+		private void OnPlaceClick(object sender, ItemClickEventArgs e) => Tuner.ShowSelectedPlace();
+
+		private void OnUnnamedPickCloseClick(object sender, RoutedEventArgs e) => Tuner.DismissUnnamedPick();
+
+		private void OnCopyUnnamedPickClick(object sender, RoutedEventArgs e) => Tuner.CopyUnnamedPick();
 
 		private void OnResetShadowsClick(object sender, RoutedEventArgs e) => Tuner.ResetShadows();
 
@@ -127,12 +144,12 @@ namespace Anvil.Controls.Windows
 
 		private void OnLighterClick(object sender, RoutedEventArgs e) => Tuner.StepSelected(0.04);
 
-		private void OnResetBrushClick(object sender, RoutedEventArgs e) => Tuner.ResetSelected();
+		private void OnResetColourClick(object sender, RoutedEventArgs e) => Tuner.ResetSelected();
 
 		private async void OnResetAllClick(object sender, RoutedEventArgs e)
 		{
 			if (await Dialogs.ConfirmResetDialog.ConfirmAsync(ThemeTunerResetAll, "Reset every edit?",
-				"Every brush edited in this theme, and every shadow edit, goes back to its XAML value, and the overrides files forget them.", "Reset all"))
+				"Every colour edited in this theme, and every shadow edit, goes back to its original value.", "Reset all"))
 			{
 				Tuner.ResetAll();
 			}

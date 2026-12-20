@@ -85,8 +85,8 @@ namespace Anvil.Controls.Primitives
 		/// INSET CORNER mode (the Settings window, 2026-11-16): instead of a floating plate, the outline of a BODY that a
 		/// raised band (above) and rail (left) wrap like an L - ONE hairline down its left edge, curving
 		/// <see cref="InsetCornerRadius"/> into its top edge, plus the raised fill outside that curve so the band's grey
-		/// flows round into the rail's. Right and bottom are not stroked. Set <see cref="IsRaised"/> (the wedge is the
-		/// band/rail grey) and <see cref="ShowShadow"/> False with it.
+		/// flows round into the rail's. Right and bottom are not stroked. Set <see cref="FrameFill"/> (the band and
+		/// rail colour), <see cref="LineBrush"/>, <see cref="IsRaised"/> and <see cref="ShowShadow"/> False with it.
 		/// </summary>
 		public bool IsInsetCorner
 		{
@@ -95,11 +95,7 @@ namespace Anvil.Controls.Primitives
 		}
 
 		public static readonly DependencyProperty IsInsetCornerProperty =
-			DependencyProperty.Register(nameof(IsInsetCorner), typeof(bool), typeof(PlateOutline), new PropertyMetadata(false, (d, e) =>
-			{
-				((PlateOutline)d).ApplyFace();
-				OnShapeChanged(d, e);
-			}));
+			DependencyProperty.Register(nameof(IsInsetCorner), typeof(bool), typeof(PlateOutline), new PropertyMetadata(false, OnShapeChanged));
 
 		/// <summary>The inset corner's radius.</summary>
 		private const double InsetCornerRadius = 10;
@@ -127,6 +123,26 @@ namespace Anvil.Controls.Primitives
 
 		public static readonly DependencyProperty JoinFillProperty =
 			DependencyProperty.Register(nameof(JoinFill), typeof(Brush), typeof(PlateOutline), new PropertyMetadata(null));
+
+		/// <summary>The hairline's brush. Every host sets it (a theme brush); unset draws no line.</summary>
+		public Brush? LineBrush
+		{
+			get => (Brush?)GetValue(LineBrushProperty);
+			set => SetValue(LineBrushProperty, value);
+		}
+
+		public static readonly DependencyProperty LineBrushProperty =
+			DependencyProperty.Register(nameof(LineBrush), typeof(Brush), typeof(PlateOutline), new PropertyMetadata(null));
+
+		/// <summary>INSET CORNER: the colour of the band and rail around the body, which fills the wedge outside the curve.</summary>
+		public Brush? FrameFill
+		{
+			get => (Brush?)GetValue(FrameFillProperty);
+			set => SetValue(FrameFillProperty, value);
+		}
+
+		public static readonly DependencyProperty FrameFillProperty =
+			DependencyProperty.Register(nameof(FrameFill), typeof(Brush), typeof(PlateOutline), new PropertyMetadata(null));
 
 		/// <summary>
 		/// INSET CORNER: the body reaches out over the rail around the box <paramref name="left"/> (negative - left of the
@@ -162,11 +178,8 @@ namespace Anvil.Controls.Primitives
 		private static void OnShapeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
 			((PlateOutline)d).Rebuild();
 
-		private void ApplyFace()
-		{
+		private void ApplyFace() =>
 			VisualStateManager.GoToState(this, IsRaised ? "RaisedFace" : "GroundFace", false);
-			VisualStateManager.GoToState(this, IsInsetCorner ? "InsetLine" : "FloatingLine", false);
-		}
 
 		private void OnLoaded(object sender, RoutedEventArgs e)
 		{

@@ -96,6 +96,13 @@
                                             <Setter Target="HoverFace.Background" Value="{ThemeResource OverlayBarSurfaceRaisedHoverBrush}"/>
                                         </VisualState.Setters>
                                     </VisualState>
+                                    <!-- On the activity expander's band, which has its own colour (OnActivityBand). -->
+                                    <VisualState x:Name="ActivitySurface">
+                                        <VisualState.Setters>
+                                            <Setter Target="Root.Background" Value="{ThemeResource TemporalPaneActivityBrush}"/>
+                                            <Setter Target="HoverFace.Background" Value="{ThemeResource OverlayBarSurfaceRaisedHoverBrush}"/>
+                                        </VisualState.Setters>
+                                    </VisualState>
                                 </VisualStateGroup>
                             </VisualStateManager.VisualStateGroups>
 

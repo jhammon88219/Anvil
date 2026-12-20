@@ -141,7 +141,7 @@
     <!-- Root Grid -->
     <!-- Important: This Background IS the page ground (Settings' rule): the body outline's JOIN binds to it, so the selected rail
          entry always wears whatever the page sits on. -->
-    <Grid x:Name="AtlasWindowRoot" Background="{ThemeResource OverlayBarSurfaceBrush}">
+    <Grid x:Name="AtlasWindowRoot" Background="{ThemeResource AtlasWindowPageBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/> <!-- the title band -->
             <RowDefinition Height="*"/>    <!-- rail | the selected page -->
@@ -156,7 +156,7 @@
              extends into the title bar (the native caption shows only its buttons), so the band IS the window's title.
              Important: Its right 140 px are RESERVED: the caption buttons sit over that corner. -->
         <Border x:Name="AtlasBand" Grid.ColumnSpan="2" Height="40"
-                Background="{ThemeResource OverlayBarSurfaceRaisedBrush}">
+                Background="{ThemeResource AtlasWindowFrameBrush}">
             <Grid Padding="16,0,140,0" ColumnSpacing="10">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/> <!-- logo slot -->
@@ -179,13 +179,15 @@
         <!-- THE RAIL'S FACE - raised, NO line of its own. Its own element, UNDER the body outline, because the outline's
              JOIN paints over the rail (the selected entry) and the entries must paint over the join (SettingsWindow's
              layer order: rail face -> outline + join -> rail entries). -->
-        <Border x:Name="AtlasRailFace" Grid.Row="1" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}"/>
+        <Border x:Name="AtlasRailFace" Grid.Row="1" Background="{ThemeResource AtlasWindowFrameBrush}"/>
 
         <!-- THE BODY OUTLINE - Primitives/PlateOutline, inset-corner mode, exactly as Settings: the hairline up the body's
              left edge, round a 10 px curve, along its top; the JOIN reaches out over the rail round the SELECTED entry,
              filled with the page's ground (JoinFill = the root's Background). Its box comes from code (UpdateRailJoin). -->
         <ctl:PlateOutline x:Name="AtlasBodyOutline" Grid.Row="1" Grid.Column="1"
                           IsInsetCorner="True" IsRaised="True" ShowShadow="False" IsHitTestVisible="False"
+                          LineBrush="{ThemeResource AtlasWindowOutlineBrush}"
+                          FrameFill="{ThemeResource AtlasWindowFrameBrush}"
                           JoinFill="{x:Bind AtlasWindowRoot.Background, Mode=OneWay}"
                           SizeChanged="OnRailJoinMoved"/>
 
@@ -281,7 +283,7 @@
                                               SelectedItem="{x:Bind ViewModel.RadarAtlas.SelectedState, Mode=TwoWay}"/>
 
                                     <Border Margin="0,12,0,0" Height="1"
-                                            Background="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
+                                            Background="{ThemeResource AtlasWindowCardEdgeBrush}"/>
                                     <TextBlock Text="SORT" Margin="0,8,0,0"
                                                Style="{StaticResource AtlasFieldLabelStyle}"/>
                                     <!-- Orders the ALL SITES section only - Home and Favorites keep
@@ -328,7 +330,7 @@
                                 <!-- A chip is the detail pane's neutral pill with a x - same
                                      vocabulary, so the two regions read as one panel. -->
                                 <Border CornerRadius="11" Padding="9,2,4,2"
-                                        Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                        Background="{ThemeResource AtlasWindowCardBrush}">
                                     <StackPanel Orientation="Horizontal" Spacing="4">
                                         <TextBlock Text="{x:Bind Label}" FontSize="{StaticResource CaptionFontSize}"
                                                    VerticalAlignment="Center"/>
@@ -427,7 +429,7 @@
                                          paths. Mid-row, so square corners and no
                                          divider hairline. -->
                                     <Grid Grid.Column="2" ToolTipService.ToolTip="{x:Bind ClassLabel}">
-                                        <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}"/>
+                                        <Border Background="{ThemeResource AtlasWindowCardBrush}"/>
                                         <Border Background="{x:Bind win:AtlasWindow.NetworkBrush(Site.Class)}"/>
 
                                         <Viewbox Width="22" Height="22"
@@ -522,7 +524,7 @@
                         <!-- Status chip: neutral pill, the dot is the only colour. -->
                         <Border Grid.Column="1" VerticalAlignment="Center"
                                 CornerRadius="11" Padding="10,3"
-                                Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                Background="{ThemeResource AtlasWindowCardBrush}">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <Ellipse Width="8" Height="8" VerticalAlignment="Center"
                                          Fill="{x:Bind win:AtlasWindow.StatusBrush(ViewModel.RadarAtlas.SelectedSite.Availability), Mode=OneWay}"/>
@@ -535,7 +537,7 @@
 
                         <Border Grid.Column="2" VerticalAlignment="Center"
                                 CornerRadius="11" Padding="10,3"
-                                Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                Background="{ThemeResource AtlasWindowCardBrush}">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <TextBlock Text="{x:Bind ViewModel.RadarAtlas.DetailClassLabel, Mode=OneWay}"
                                            FontSize="{StaticResource CaptionFontSize}"
@@ -596,7 +598,7 @@
                         </Grid.ColumnDefinitions>
 
                         <Border Grid.Column="0" CornerRadius="8" Padding="12"
-                                Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                Background="{ThemeResource AtlasWindowCardBrush}">
                             <Grid>
                                 <StackPanel>
                                     <!-- Spinner and value share ONE cell: the value is empty for exactly as
@@ -619,7 +621,7 @@
                         </Border>
 
                         <Border Grid.Column="1" CornerRadius="8" Padding="12"
-                                Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                Background="{ThemeResource AtlasWindowCardBrush}">
                             <Grid>
                                 <StackPanel>
                                     <TextBlock Text="{x:Bind ViewModel.RadarAtlas.DetailScanValue, Mode=OneWay}"
@@ -633,7 +635,7 @@
                         </Border>
 
                         <Border Grid.Column="2" CornerRadius="8" Padding="12"
-                                Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                Background="{ThemeResource AtlasWindowCardBrush}"
                                 Visibility="{x:Bind VisibleWhenText(ViewModel.RadarAtlas.DetailDistanceValue), Mode=OneWay}">
                             <Grid>
                                 <StackPanel>
@@ -649,7 +651,7 @@
                         <!-- Site photo - DUMMY placeholder; nothing feeds it yet. 16:9. -->
                         <Border Grid.Column="3" MinHeight="113" VerticalAlignment="Top"
                                 CornerRadius="8"
-                                Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}">
+                                Background="{ThemeResource AtlasWindowPhotoCardBrush}">
                             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
                                 <FontIcon Glyph="&#xE722;" FontSize="24"
                                           Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
@@ -695,7 +697,7 @@
                             <StackPanel>
                                 <StackPanel Visibility="{x:Bind VisibleWhen(ViewModel.RadarAtlas.NwsDetail.HasStation), Mode=OneWay}">
                                     <Border BorderThickness="0,1,0,0" Padding="0,10"
-                                            BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}">
+                                            BorderBrush="{ThemeResource AtlasWindowCardEdgeBrush}">
                                         <Grid ColumnSpacing="16">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="110"/>
@@ -712,7 +714,7 @@
                                         </Grid>
                                     </Border>
                                     <Border BorderThickness="0,1,0,0" Padding="0,10"
-                                            BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}">
+                                            BorderBrush="{ThemeResource AtlasWindowCardEdgeBrush}">
                                         <Grid ColumnSpacing="16">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="110"/>
@@ -726,7 +728,7 @@
                                         </Grid>
                                     </Border>
                                     <Border BorderThickness="0,1,0,0" Padding="0,10"
-                                            BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}">
+                                            BorderBrush="{ThemeResource AtlasWindowCardEdgeBrush}">
                                         <Grid ColumnSpacing="16">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="110"/>
@@ -742,7 +744,7 @@
                                 </StackPanel>
 
                                 <Border BorderThickness="0,1,0,0" Padding="0,10,0,0"
-                                        BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}">
+                                        BorderBrush="{ThemeResource AtlasWindowCardEdgeBrush}">
                                 <Grid ColumnSpacing="16">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="110"/>
@@ -760,7 +762,7 @@
                                                        FontSize="{StaticResource CaptionFontSize}"
                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                                             <Border CornerRadius="6" Padding="10,8"
-                                                    Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                                    Background="{ThemeResource AtlasWindowCardBrush}">
                                                 <TextBlock Text="{x:Bind ViewModel.RadarAtlas.NwsDetail.Latest.Text, Mode=OneWay}"
                                                            FontFamily="Consolas" FontSize="{StaticResource CaptionFontSize}" LineHeight="{StaticResource CaptionLineHeight}"
                                                            TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
@@ -808,7 +810,7 @@
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 <Border Grid.Column="0" CornerRadius="8" Padding="12"
-                                        Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                        Background="{ThemeResource AtlasWindowCardBrush}">
                                     <StackPanel>
                                         <TextBlock Text="{x:Bind ViewModel.RadarAtlas.History.Uptime7Value, Mode=OneWay}"
                                                    FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>
@@ -816,7 +818,7 @@
                                     </StackPanel>
                                 </Border>
                                 <Border Grid.Column="1" CornerRadius="8" Padding="12"
-                                        Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                        Background="{ThemeResource AtlasWindowCardBrush}">
                                     <StackPanel>
                                         <TextBlock Text="{x:Bind ViewModel.RadarAtlas.History.Uptime30Value, Mode=OneWay}"
                                                    FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>
@@ -824,7 +826,7 @@
                                     </StackPanel>
                                 </Border>
                                 <Border Grid.Column="2" CornerRadius="8" Padding="12"
-                                        Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                        Background="{ThemeResource AtlasWindowCardBrush}">
                                     <StackPanel>
                                         <TextBlock Text="{x:Bind ViewModel.RadarAtlas.History.OutagesValue, Mode=OneWay}"
                                                    FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>
@@ -875,7 +877,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:UptimeHoleRow">
                                         <Border BorderThickness="0,1,0,0" Padding="0,7"
-                                                BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}">
+                                                BorderBrush="{ThemeResource AtlasWindowCardEdgeBrush}">
                                             <Grid ColumnSpacing="12">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="140"/>
@@ -928,7 +930,7 @@
                                         <TextBlock Text="{x:Bind Header}" FontSize="{StaticResource CaptionFontSize}"
                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                                         <Border CornerRadius="6" Padding="10,8"
-                                                Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                                Background="{ThemeResource AtlasWindowCardBrush}">
                                             <TextBlock Text="{x:Bind Text}"
                                                        FontFamily="Consolas" FontSize="{StaticResource CaptionFontSize}" LineHeight="{StaticResource CaptionLineHeight}"
                                                        TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
@@ -1007,7 +1009,7 @@
                         </StackPanel>
 
                         <Border CornerRadius="8" Padding="14,10"
-                                Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                Background="{ThemeResource AtlasWindowCardBrush}"
                                 Visibility="{x:Bind VisibleWhen(ViewModel.RadarAtlas.History.HasNonStandard), Mode=OneWay}">
                             <StackPanel Spacing="6">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
@@ -1077,7 +1079,7 @@
                             </Grid.ColumnDefinitions>
 
                             <Border Grid.Column="0" CornerRadius="8" Padding="12"
-                                    Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                    Background="{ThemeResource AtlasWindowCardBrush}">
                                 <StackPanel>
                                     <TextBlock Text="{x:Bind ViewModel.RadarAtlas.UsageLoadsValue, Mode=OneWay}"
                                                FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>
@@ -1087,7 +1089,7 @@
                             </Border>
 
                             <Border Grid.Column="1" CornerRadius="8" Padding="12"
-                                    Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                    Background="{ThemeResource AtlasWindowCardBrush}">
                                 <Grid>
                                     <StackPanel>
                                         <TextBlock Text="{x:Bind ViewModel.RadarAtlas.LoadTimeValue, Mode=OneWay}"
@@ -1101,7 +1103,7 @@
                             </Border>
 
                             <Border Grid.Column="2" CornerRadius="8" Padding="12"
-                                    Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                    Background="{ThemeResource AtlasWindowCardBrush}">
                                 <StackPanel>
                                     <TextBlock Text="{x:Bind ViewModel.RadarAtlas.LastUsedValue, Mode=OneWay}"
                                                FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>
@@ -1110,7 +1112,7 @@
                             </Border>
 
                             <Border Grid.Column="3" CornerRadius="8" Padding="12"
-                                    Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                    Background="{ThemeResource AtlasWindowCardBrush}">
                                 <StackPanel>
                                     <TextBlock Text="{x:Bind ViewModel.RadarAtlas.RankValue, Mode=OneWay}"
                                                FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>

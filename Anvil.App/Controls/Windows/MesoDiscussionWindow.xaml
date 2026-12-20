@@ -66,14 +66,14 @@
     </UserControl.Resources>
 
     <!-- Important: ONE label column width, 128, in every reader row - the Outlook Discussion window's rule. -->
-    <Grid Background="{ThemeResource OverlayBarSurfaceBrush}">
+    <Grid Background="{ThemeResource DiscussionWindowPageBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/> <!-- the band -->
             <RowDefinition Height="*"/>    <!-- list | reader -->
         </Grid.RowDefinitions>
 
         <!-- THE BAND (raised). Important: Right 124 + the Padding's 16 = the 140 px caption corner (the Atlas band's rule). -->
-        <Border Grid.Row="0" Padding="16,12,16,12" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}">
+        <Border Grid.Row="0" Padding="16,12,16,12" Background="{ThemeResource DiscussionWindowBandBrush}">
             <StackPanel Spacing="4" Margin="0,0,124,0">
                 <TextBlock Text="Mesoscale Discussions" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"
                            Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>

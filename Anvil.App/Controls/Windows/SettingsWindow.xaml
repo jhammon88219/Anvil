@@ -57,7 +57,7 @@
     <!-- Dark surface fills the whole window. -->
     <!-- Important: This Background IS the page ground: the body outline's JOIN binds to it, so the selected rail entry always wears
          whatever the page sits on. Change the ground HERE and the join follows. -->
-    <Grid x:Name="SettingsWindowRoot" Background="{ThemeResource OverlayBarSurfaceBrush}">
+    <Grid x:Name="SettingsWindowRoot" Background="{ThemeResource SettingsWindowPageBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/> <!-- the title band -->
             <RowDefinition Height="*"/>    <!-- rail | body -->
@@ -72,7 +72,7 @@
              license and source are on the About page. Important: Its right 140 px are RESERVED for the caption buttons
              over that corner. -->
         <Border x:Name="SettingsBand" Grid.ColumnSpan="2" Height="40"
-                Background="{ThemeResource OverlayBarSurfaceRaisedBrush}">
+                Background="{ThemeResource SettingsWindowFrameBrush}">
             <Grid Padding="16,0,140,0" ColumnSpacing="10">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/> <!-- logo slot -->
@@ -94,7 +94,7 @@
 
         <!-- THE RAIL'S FACE - raised, NO line of its own (see the body outline). Its own element, UNDER the body outline,
              because the outline's JOIN paints over the rail (the selected entry) and the entries must paint over the join. -->
-        <Border x:Name="SettingsRailFace" Grid.Row="1" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}"/>
+        <Border x:Name="SettingsRailFace" Grid.Row="1" Background="{ThemeResource SettingsWindowFrameBrush}"/>
 
         <!-- THE BODY OUTLINE - Primitives/PlateOutline, inset-corner mode: the hairline up the body's left edge, round a 10 px
              curve, along its top; the raised wedge outside the curve, so the band's grey flows into the rail's with no line
@@ -104,6 +104,8 @@
              body, never hit-testable. Rounded chrome = one outline (docs/bugs.md S30/S31) - never Borders meeting at a corner. -->
         <ctl:PlateOutline x:Name="SettingsBodyOutline" Grid.Row="1" Grid.Column="1"
                           IsInsetCorner="True" IsRaised="True" ShowShadow="False" IsHitTestVisible="False"
+                          LineBrush="{ThemeResource SettingsWindowOutlineBrush}"
+                          FrameFill="{ThemeResource SettingsWindowFrameBrush}"
                           JoinFill="{x:Bind SettingsWindowRoot.Background, Mode=OneWay}"
                           SizeChanged="OnRailJoinMoved"/>
 

@@ -165,7 +165,7 @@
 
                         <!-- Type badge: a neutral pill; the dot is the only colour (the sites chips' rule). -->
                         <Border Grid.Column="1" VerticalAlignment="Center" CornerRadius="11" Padding="10,3"
-                                Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                Background="{ThemeResource AtlasWindowCardBrush}">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <Ellipse Width="8" Height="8" VerticalAlignment="Center"
                                          Fill="{x:Bind comp:PastEventsAtlasTab.KindBrush(ViewModel.SavedEvents.AtlasSelection.Event.Kind), Mode=OneWay}"/>
@@ -241,7 +241,7 @@
                         </Grid.ColumnDefinitions>
 
                         <Border Grid.Column="0" CornerRadius="8" Padding="12"
-                                Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                Background="{ThemeResource AtlasWindowCardBrush}">
                             <StackPanel>
                                 <TextBlock Text="{x:Bind ViewModel.SavedEvents.AtlasSelection.DetailLeg.KeyValueText, Mode=OneWay}"
                                            FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
@@ -251,7 +251,7 @@
                         </Border>
 
                         <Border Grid.Column="1" CornerRadius="8" Padding="12"
-                                Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                Background="{ThemeResource AtlasWindowCardBrush}">
                             <StackPanel>
                                 <TextBlock Text="{x:Bind ViewModel.SavedEvents.AtlasSelection.DetailLeg.WindowValueText, Mode=OneWay}"
                                            FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
@@ -261,7 +261,7 @@
                         </Border>
 
                         <Border Grid.Column="2" CornerRadius="8" Padding="12"
-                                Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                Background="{ThemeResource AtlasWindowCardBrush}">
                             <StackPanel>
                                 <TextBlock Text="{x:Bind ViewModel.SavedEvents.AtlasSelection.DetailLeg.SiteText, Mode=OneWay}"
                                            FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"/>
@@ -273,7 +273,7 @@
 
                     <!-- THE EDITOR (custom only) - replaces the tiles while open. -->
                     <Border Grid.Row="2" CornerRadius="8" Padding="14,12" BorderThickness="1"
-                            Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                            Background="{ThemeResource AtlasWindowCardBrush}"
                             BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
                             Visibility="{x:Bind VisibleWhen(ViewModel.SavedEvents.IsEditing), Mode=OneWay}">
                         <StackPanel Spacing="10">
@@ -326,7 +326,7 @@
                                         <Grid>
                                             <!-- Shown = the sites list's quiet selected face: elevated + accent stroke. -->
                                             <Border CornerRadius="6" BorderThickness="1"
-                                                    Background="{ThemeResource OverlayBarSurfaceElevatedBrush}"
+                                                    Background="{ThemeResource AtlasWindowLegSelectedBrush}"
                                                     BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
                                                     Visibility="{x:Bind IsDetail, Mode=OneWay}"/>
                                             <Grid Padding="12,8" ColumnSpacing="12">

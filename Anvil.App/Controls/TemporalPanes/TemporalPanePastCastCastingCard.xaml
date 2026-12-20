@@ -186,7 +186,7 @@
                      1 px edge). Each half keeps 14 px clear on the badge's side so the words never run under it. -->
                 <Grid Grid.Row="1" CornerRadius="0,0,7,7"
                       BorderThickness="0,1,0,0" BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}"
-                      Background="{ThemeResource OverlayBarSurfaceBrush}">
+                      Background="{ThemeResource TemporalPaneSurfaceBrush}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="1"/> <!-- the hairline -->

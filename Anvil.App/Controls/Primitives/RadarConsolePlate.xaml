@@ -29,7 +29,8 @@
         <!-- Behind both slots, over the plate's whole rect. Raised face = the pane selectors'. -->
         <prim:PlateOutline x:Name="PlateOutline"
                            Grid.RowSpan="2"
-                           IsRaised="True"/>
+                           IsRaised="True"
+                           LineBrush="{ThemeResource FloatingHairlineBrush}"/>
 
         <Border x:Name="RadarConsolePlateTabSlot"
                 Grid.Row="0"

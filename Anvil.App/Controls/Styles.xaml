@@ -79,7 +79,7 @@
             <!-- A body's type-row lift (DragMoveLayerExpanderCountRow): one step off the ground, short of the header grey
                  (#1A1A1A) so a hovered row never reads as the card. -->
             <SolidColorBrush x:Key="SectionRowHoverBrush" Color="#FF141414"/>
-            <StaticResource x:Key="SectionBorderBrush" ResourceKey="CardStrokeColorDefaultSolidBrush"/>
+            <SolidColorBrush x:Key="SectionBorderBrush" Color="#FF1C1C1C"/>
 
             <!-- The OUTER hairline of the floating boxes (the pane selectors + the radar console, OverlayBar RuleFloating):
                  almost white so the box stands off the black map (the user's call, 2026-11-11). -->
@@ -114,6 +114,36 @@
                  hairline stepping out (the user's call, 2026-12-11). Hover and drag swap in the accent. -->
             <SolidColorBrush x:Key="TemporalPaneGripLineBrush" Color="#24FFFFFF"/>
 
+            <!-- ONE COLOUR PER ANVIL PART (the user's call, 2026-12-19): each window's and pane's own surfaces, so one can
+                 be recoloured without moving the others. They start at the values the parts shared before.
+                 Important: never make one an alias ({StaticResource OtherBrush}) of another: an alias IS the other brush,
+                 so the Theme Tuner could not change them separately.
+                 Adding a part = its key in all three dictionaries + a line in Diagnostics/ThemeTuner/ThemeTunerCatalogue. -->
+            <SolidColorBrush x:Key="SettingsWindowPageBrush" Color="#FF000000"/>
+            <SolidColorBrush x:Key="SettingsWindowFrameBrush" Color="#FF141414"/> <!-- the title band and the rail, one shape -->
+            <SolidColorBrush x:Key="SettingsWindowOutlineBrush" Color="#FF1C1C1C"/>
+            <SolidColorBrush x:Key="SettingsConsolePlateBrush" Color="#0DFFFFFF"/>
+            <SolidColorBrush x:Key="SettingsConsolePlateEdgeBrush" Color="#FF1C1C1C"/>
+            <SolidColorBrush x:Key="AtlasWindowPageBrush" Color="#FF000000"/>
+            <SolidColorBrush x:Key="AtlasWindowFrameBrush" Color="#FF141414"/>
+            <SolidColorBrush x:Key="AtlasWindowOutlineBrush" Color="#FF1C1C1C"/>
+            <SolidColorBrush x:Key="AtlasWindowCardBrush" Color="#0FFFFFFF"/>
+            <SolidColorBrush x:Key="AtlasWindowCardEdgeBrush" Color="#FF1C1C1C"/>
+            <SolidColorBrush x:Key="AtlasWindowPhotoCardBrush" Color="#08FFFFFF"/>
+            <SolidColorBrush x:Key="AtlasWindowLegSelectedBrush" Color="#FF2B2B2B"/>
+            <SolidColorBrush x:Key="AtlasWindowRowHoverBrush" Color="#FF141414"/>
+            <SolidColorBrush x:Key="AtlasWindowRowPressedBrush" Color="#FF242424"/>
+            <SolidColorBrush x:Key="AtlasWindowRowSelectedBrush" Color="#FF2B2B2B"/>
+            <SolidColorBrush x:Key="TemporalPaneSurfaceBrush" Color="#FF000000"/>
+            <SolidColorBrush x:Key="TemporalPaneEdgeTabHoverBrush" Color="#FF141414"/>
+            <SolidColorBrush x:Key="TemporalPaneActivityBrush" Color="#FF141414"/>
+            <SolidColorBrush x:Key="DiscussionWindowPageBrush" Color="#FF000000"/>
+            <SolidColorBrush x:Key="DiscussionWindowBandBrush" Color="#FF141414"/>
+            <SolidColorBrush x:Key="DiscussionWindowCardBrush" Color="#FF141414"/>
+            <SolidColorBrush x:Key="BasemapSetupWindowPageBrush" Color="#FF000000"/>
+            <SolidColorBrush x:Key="BasemapSetupWindowCardBrush" Color="#FF141414"/>
+            <SolidColorBrush x:Key="DevToolsWindowPageBrush" Color="#FF000000"/>
+            <SolidColorBrush x:Key="DevToolsWindowBandBrush" Color="#FF141414"/>
         </ResourceDictionary>
         <ResourceDictionary x:Key="Light">
             <SolidColorBrush x:Key="OverlayBarSurfaceBrush" Color="#FFF3F3F3"/>
@@ -133,7 +163,7 @@
             <SolidColorBrush x:Key="SectionHeaderLiftedBackground" Color="#FFD0D0D0"/>
             <SolidColorBrush x:Key="SectionBodyBackground" Color="#FFF3F3F3"/>
             <SolidColorBrush x:Key="SectionRowHoverBrush" Color="#FFEAEAEA"/>
-            <StaticResource x:Key="SectionBorderBrush" ResourceKey="CardStrokeColorDefaultSolidBrush"/>
+            <SolidColorBrush x:Key="SectionBorderBrush" Color="#FFEBEBEB"/>
 
             <!-- The floating boxes' outer hairline - the light mirror of the dark theme's near-white: near-black. -->
             <SolidColorBrush x:Key="FloatingHairlineBrush" Color="#FF3D3D3D"/>
@@ -154,6 +184,33 @@
             <SolidColorBrush x:Key="SettingsDefaultWellBrush" Color="#FFFBF3E2"/>
             <SolidColorBrush x:Key="SettingsDefaultValueForegroundBrush" Color="#FF6B4E1A"/>
             <SolidColorBrush x:Key="TemporalPaneGripLineBrush" Color="#24000000"/>
+
+            <!-- One colour per Anvil part - see the Default dictionary. -->
+            <SolidColorBrush x:Key="SettingsWindowPageBrush" Color="#FFF3F3F3"/>
+            <SolidColorBrush x:Key="SettingsWindowFrameBrush" Color="#FFEAEAEA"/>
+            <SolidColorBrush x:Key="SettingsWindowOutlineBrush" Color="#FFEBEBEB"/>
+            <SolidColorBrush x:Key="SettingsConsolePlateBrush" Color="#B3FFFFFF"/>
+            <SolidColorBrush x:Key="SettingsConsolePlateEdgeBrush" Color="#FFEBEBEB"/>
+            <SolidColorBrush x:Key="AtlasWindowPageBrush" Color="#FFF3F3F3"/>
+            <SolidColorBrush x:Key="AtlasWindowFrameBrush" Color="#FFEAEAEA"/>
+            <SolidColorBrush x:Key="AtlasWindowOutlineBrush" Color="#FFEBEBEB"/>
+            <SolidColorBrush x:Key="AtlasWindowCardBrush" Color="#09000000"/>
+            <SolidColorBrush x:Key="AtlasWindowCardEdgeBrush" Color="#FFEBEBEB"/>
+            <SolidColorBrush x:Key="AtlasWindowPhotoCardBrush" Color="#80F6F6F6"/>
+            <SolidColorBrush x:Key="AtlasWindowLegSelectedBrush" Color="#FFDCDCDC"/>
+            <SolidColorBrush x:Key="AtlasWindowRowHoverBrush" Color="#FFEAEAEA"/>
+            <SolidColorBrush x:Key="AtlasWindowRowPressedBrush" Color="#FFDDDDDD"/>
+            <SolidColorBrush x:Key="AtlasWindowRowSelectedBrush" Color="#FFDCDCDC"/>
+            <SolidColorBrush x:Key="TemporalPaneSurfaceBrush" Color="#FFF3F3F3"/>
+            <SolidColorBrush x:Key="TemporalPaneEdgeTabHoverBrush" Color="#FFEAEAEA"/>
+            <SolidColorBrush x:Key="TemporalPaneActivityBrush" Color="#FFEAEAEA"/>
+            <SolidColorBrush x:Key="DiscussionWindowPageBrush" Color="#FFF3F3F3"/>
+            <SolidColorBrush x:Key="DiscussionWindowBandBrush" Color="#FFEAEAEA"/>
+            <SolidColorBrush x:Key="DiscussionWindowCardBrush" Color="#FFEAEAEA"/>
+            <SolidColorBrush x:Key="BasemapSetupWindowPageBrush" Color="#FFF3F3F3"/>
+            <SolidColorBrush x:Key="BasemapSetupWindowCardBrush" Color="#FFEAEAEA"/>
+            <SolidColorBrush x:Key="DevToolsWindowPageBrush" Color="#FFF3F3F3"/>
+            <SolidColorBrush x:Key="DevToolsWindowBandBrush" Color="#FFEAEAEA"/>
         </ResourceDictionary>
         <ResourceDictionary x:Key="HighContrast">
             <SolidColorBrush x:Key="OverlayBarSurfaceBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
@@ -192,6 +249,33 @@
             <SolidColorBrush x:Key="SettingsDefaultWellBrush" Color="Transparent"/>
             <SolidColorBrush x:Key="SettingsDefaultValueForegroundBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
             <SolidColorBrush x:Key="TemporalPaneGripLineBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
+
+            <!-- One colour per Anvil part - see the Default dictionary. -->
+            <SolidColorBrush x:Key="SettingsWindowPageBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
+            <SolidColorBrush x:Key="SettingsWindowFrameBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
+            <SolidColorBrush x:Key="SettingsWindowOutlineBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
+            <SolidColorBrush x:Key="SettingsConsolePlateBrush" Color="{ThemeResource SystemColorWindowColor}"/>
+            <SolidColorBrush x:Key="SettingsConsolePlateEdgeBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
+            <SolidColorBrush x:Key="AtlasWindowPageBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
+            <SolidColorBrush x:Key="AtlasWindowFrameBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
+            <SolidColorBrush x:Key="AtlasWindowOutlineBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
+            <SolidColorBrush x:Key="AtlasWindowCardBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
+            <SolidColorBrush x:Key="AtlasWindowCardEdgeBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
+            <SolidColorBrush x:Key="AtlasWindowPhotoCardBrush" Color="{ThemeResource SystemColorWindowColor}"/>
+            <SolidColorBrush x:Key="AtlasWindowLegSelectedBrush" Color="{ThemeResource SystemColorHighlightColor}"/>
+            <SolidColorBrush x:Key="AtlasWindowRowHoverBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
+            <SolidColorBrush x:Key="AtlasWindowRowPressedBrush" Color="{ThemeResource SystemColorHighlightColor}"/>
+            <SolidColorBrush x:Key="AtlasWindowRowSelectedBrush" Color="{ThemeResource SystemColorHighlightColor}"/>
+            <SolidColorBrush x:Key="TemporalPaneSurfaceBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
+            <SolidColorBrush x:Key="TemporalPaneEdgeTabHoverBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
+            <SolidColorBrush x:Key="TemporalPaneActivityBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
+            <SolidColorBrush x:Key="DiscussionWindowPageBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
+            <SolidColorBrush x:Key="DiscussionWindowBandBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
+            <SolidColorBrush x:Key="DiscussionWindowCardBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
+            <SolidColorBrush x:Key="BasemapSetupWindowPageBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
+            <SolidColorBrush x:Key="BasemapSetupWindowCardBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
+            <SolidColorBrush x:Key="DevToolsWindowPageBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
+            <SolidColorBrush x:Key="DevToolsWindowBandBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 
@@ -1721,13 +1805,13 @@
                                 <!-- HOVER LIFTS: the raised surface fills in and the card rises 1 px. -->
                                 <VisualState x:Name="PointerOver">
                                     <VisualState.Setters>
-                                        <Setter Target="Card.Background" Value="{ThemeResource OverlayBarSurfaceRaisedBrush}"/>
+                                        <Setter Target="Card.Background" Value="{ThemeResource AtlasWindowRowHoverBrush}"/>
                                         <Setter Target="Lift.Y" Value="-1"/>
                                     </VisualState.Setters>
                                 </VisualState>
                                 <VisualState x:Name="Pressed">
                                     <VisualState.Setters>
-                                        <Setter Target="Card.Background" Value="{ThemeResource OverlayBarSurfaceRaisedHoverBrush}"/>
+                                        <Setter Target="Card.Background" Value="{ThemeResource AtlasWindowRowPressedBrush}"/>
                                     </VisualState.Setters>
                                 </VisualState>
                                 <!-- SELECTED IS PERMANENT: the same elevated face + accent stroke in all
@@ -1735,19 +1819,19 @@
                                      changes how it looks. -->
                                 <VisualState x:Name="Selected">
                                     <VisualState.Setters>
-                                        <Setter Target="Card.Background" Value="{ThemeResource OverlayBarSurfaceElevatedBrush}"/>
+                                        <Setter Target="Card.Background" Value="{ThemeResource AtlasWindowRowSelectedBrush}"/>
                                         <Setter Target="Card.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
                                     </VisualState.Setters>
                                 </VisualState>
                                 <VisualState x:Name="PointerOverSelected">
                                     <VisualState.Setters>
-                                        <Setter Target="Card.Background" Value="{ThemeResource OverlayBarSurfaceElevatedBrush}"/>
+                                        <Setter Target="Card.Background" Value="{ThemeResource AtlasWindowRowSelectedBrush}"/>
                                         <Setter Target="Card.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
                                     </VisualState.Setters>
                                 </VisualState>
                                 <VisualState x:Name="PressedSelected">
                                     <VisualState.Setters>
-                                        <Setter Target="Card.Background" Value="{ThemeResource OverlayBarSurfaceElevatedBrush}"/>
+                                        <Setter Target="Card.Background" Value="{ThemeResource AtlasWindowRowSelectedBrush}"/>
                                         <Setter Target="Card.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
                                     </VisualState.Setters>
                                 </VisualState>

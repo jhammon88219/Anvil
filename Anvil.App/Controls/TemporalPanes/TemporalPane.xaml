@@ -79,7 +79,7 @@
                                             <Setter Target="TemporalPaneEdgeOuterLineTop.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
                                             <Setter Target="TemporalPaneEdgeOuterLineBottom.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
                                             <Setter Target="TemporalPaneEdgeTabFace.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
-                                            <Setter Target="TemporalPaneEdgeTabFace.Background" Value="{ThemeResource OverlayBarSurfaceRaisedBrush}"/>
+                                            <Setter Target="TemporalPaneEdgeTabFace.Background" Value="{ThemeResource TemporalPaneEdgeTabHoverBrush}"/>
                                             <Setter Target="TemporalPaneEdgeTabArrow.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
                                         </VisualState.Setters>
                                     </VisualState>
@@ -107,7 +107,7 @@
                             <!-- No inner side: the tab's open side faces the pane, so the outer hairline runs into it unbroken. -->
                             <Border x:Name="TemporalPaneEdgeTabFace" Grid.Row="1" Margin="3,0,0,0"
                                     BorderThickness="0,1,1,1" CornerRadius="0,7,7,0" Control.IsTemplateFocusTarget="True"
-                                    Background="{ThemeResource OverlayBarSurfaceBrush}"
+                                    Background="{ThemeResource TemporalPaneSurfaceBrush}"
                                     BorderBrush="{ThemeResource TemporalPaneGripLineBrush}">
                                 <ContentPresenter x:Name="TemporalPaneEdgeTabArrow" Content="{TemplateBinding Content}"
                                                   Foreground="{TemplateBinding Foreground}"
@@ -121,7 +121,7 @@
     </UserControl.Resources>
 
     <!-- Dark surface fills the whole pane. -->
-    <Grid Background="{ThemeResource OverlayBarSurfaceBrush}">
+    <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}">
         <!-- The body is laid out at the pane's FULL width even while minimized. -->
         <Grid x:Name="TemporalPaneBody" x:Load="{x:Bind IsRealized}" Loaded="OnBodyLoaded"
               Width="{StaticResource TemporalPaneWidth}" HorizontalAlignment="Left">

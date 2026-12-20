@@ -15,8 +15,9 @@
      loop).
      THE SHADOW = the same outline stroked five times in black, wider and fainter outward (reach 2 to 10 px), nudged
      ShadowOffsetY (-2 = up, 2 = down). Its inner half is hidden under the face. Strength = OverlayBarShadowOpacity.
-     Colours: face = OverlayBarSurfaceBrush / Raised (IsRaised), line = FloatingHairlineBrush. Radii: Corner + InsideCurve
-     in the code-behind.
+     Colours: face = OverlayBarSurfaceBrush / Raised (IsRaised). Important: THE LINE IS THE HOST'S: every host sets
+     LineBrush (a floating plate = FloatingHairlineBrush, a window = its own Outline brush); unset = no line.
+     Radii: Corner + InsideCurve in the code-behind.
 
      INSET CORNER mode (IsInsetCorner, + IsRaised, ShowShadow False): the Settings window's BODY, wrapped by a raised
      band above and rail to the left: ONE hairline up the body's left edge, a 10 px curve, then along its top to the right
@@ -26,7 +27,7 @@
      own ground. SetJoin(left, top, bottom) (the host measures the entry); the line runs ROUND it, 8 px fillets where it
      meets the body's edge, 4 px corners on its far end; filled with JoinFill = whatever paints the body (bound by the
      host). Next to the top (the first entry) it becomes ONE S-curve into the body's top edge.
-     Three Paths, one silhouette: PlateOutlineWedge (raised), PlateOutlineJoin (JoinFill), PlateOutlineFace (the line,
+     Three Paths, one silhouette: PlateOutlineWedge (FrameFill), PlateOutlineJoin (JoinFill), PlateOutlineFace (the line,
      last).
 
      Host contract: stretch it over the plate's whole rect, BEHIND the content. TabLeft/TabWidth/TabHeight = the tab's
@@ -47,16 +48,6 @@
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
-            <!-- Which line: a floating plate's near-white hairline, or (inset corner) the window's own card stroke -
-                 the colour the band and rail hairlines always had. -->
-            <VisualStateGroup x:Name="LineStates">
-                <VisualState x:Name="FloatingLine"/>
-                <VisualState x:Name="InsetLine">
-                    <VisualState.Setters>
-                        <Setter Target="PlateOutlineFace.Stroke" Value="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
-                    </VisualState.Setters>
-                </VisualState>
-            </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
 
         <!-- THE SHADOW - five rings of the same outline, widest and faintest first. -->
@@ -72,15 +63,16 @@
             <Path x:Name="PlateOutlineShadowRing2" Stroke="Black" StrokeThickness="4" StrokeLineJoin="Round" Opacity="0.22"/>
         </Canvas>
 
-        <!-- INSET CORNER only (empty otherwise): the raised wedge outside the corner curve, then the JOIN filled with the
-             body's ground (JoinFill, the host's brush). No strokes - the line is PlateOutlineFace's, drawn last, over both. -->
-        <Path x:Name="PlateOutlineWedge" Fill="{ThemeResource OverlayBarSurfaceRaisedBrush}"/>
+        <!-- INSET CORNER only (empty otherwise): the raised wedge outside the corner curve (FrameFill, the host's band and
+             rail colour), then the JOIN filled with the body's ground (JoinFill, the host's brush). No strokes - the line is
+             PlateOutlineFace's, drawn last, over both. -->
+        <Path x:Name="PlateOutlineWedge" Fill="{x:Bind FrameFill, Mode=OneWay}"/>
         <Path x:Name="PlateOutlineJoin" Fill="{x:Bind JoinFill, Mode=OneWay}"/>
 
         <!-- THE FACE + THE HAIRLINE - one Path. StrokeThickness is set in code to one screen pixel. -->
         <Path x:Name="PlateOutlineFace"
               Fill="{ThemeResource OverlayBarSurfaceBrush}"
-              Stroke="{ThemeResource FloatingHairlineBrush}"
+              Stroke="{x:Bind LineBrush, Mode=OneWay}"
               StrokeThickness="1"/>
     </Canvas>
 </UserControl>

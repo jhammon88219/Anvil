@@ -19,7 +19,7 @@
              mc:Ignorable="d">
 
     <Grid Tapped="{x:Bind ViewModel.ChooseOffline}">
-        <Border Background="{ThemeResource OverlayBarSurfaceRaisedBrush}" CornerRadius="8"
+        <Border Background="{ThemeResource BasemapSetupWindowCardBrush}" CornerRadius="8"
                 BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}">
             <StackPanel Padding="14" Spacing="4">
                 <StackPanel Orientation="Horizontal" Spacing="8">

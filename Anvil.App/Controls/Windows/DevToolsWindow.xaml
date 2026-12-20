@@ -18,14 +18,14 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d">
 
-    <Grid Background="{ThemeResource OverlayBarSurfaceBrush}">
+    <Grid Background="{ThemeResource DevToolsWindowPageBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/> <!-- the band -->
             <RowDefinition Height="*"/>    <!-- the tools -->
         </Grid.RowDefinitions>
 
         <!-- THE BAND (raised). Important: Right 124 + the Padding's 16 = the 140 px caption corner (the Atlas band's rule). -->
-        <Border Grid.Row="0" Padding="16,12,16,12" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}">
+        <Border Grid.Row="0" Padding="16,12,16,12" Background="{ThemeResource DevToolsWindowBandBrush}">
             <Grid ColumnSpacing="10" Margin="0,0,124,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>

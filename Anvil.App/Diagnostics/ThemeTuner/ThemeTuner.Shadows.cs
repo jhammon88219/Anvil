@@ -48,15 +48,6 @@ namespace Anvil.Diagnostics
 
 		// ===== What the window binds to =================================================================
 
-		private bool _isShadowsExpanded = true;
-
-		/// <summary>The Shadows card is open.</summary>
-		public bool IsShadowsExpanded
-		{
-			get => _isShadowsExpanded;
-			set => SetProperty(ref _isShadowsExpanded, value);
-		}
-
 		/// <summary>The activity shadow's opacity in the drawn theme, 0 to 1.</summary>
 		public double ActivityShadowStrength
 		{
@@ -159,6 +150,7 @@ namespace Anvil.Diagnostics
 			OnPropertyChanged(nameof(ActivityShadowFalloff));
 			OnPropertyChanged(nameof(ShadowOriginalText));
 			OnPropertyChanged(nameof(HasShadowEdits));
+			RefreshPlaces(); // the side list's dot
 		}
 
 		/// <summary>Finds the shade in every open window (Rescan calls this), reads its originals once, and applies the

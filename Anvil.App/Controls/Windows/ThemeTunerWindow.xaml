@@ -2,14 +2,18 @@
 <!-- ThemeTunerWindow - the DEBUG-ONLY Theme Tuner, in its own OS window (WindowManager, RightTool anchor: 500 wide,
      full height, against the main window's right edge). Opened from the menu bar's Dev menu, which only Debug builds show.
      Everything it shows and does is Diagnostics/ThemeTuner (the engine's header has the rules: live brush mutation,
-     where brushes live, aliases, what the scan can and cannot see, the overrides file).
+     where brushes live, aliases, what the scan can and cannot see, the overrides file), and it lists Anvil's own parts by
+     Anvil's names (ThemeTunerCatalogue), never WinUI's.
 
      - The BAND (raised): title, and which theme is being edited (the DRAWN one).
-     - The TOOLBAR: the mode switch (Used by Anvil, Everything), Rescan, Pick; the scan line; the filter and Edited only.
-     - The LIST: first the SHADOWS card (the activity shadow's strength, depth and falloff, live), then one section
-       per brush group, rows of edited dot, swatch, key, on-screen count, hex, and Show me.
-     - The EDITOR (when a row is selected): the colour field, Original against Now, Hex, the Used by line, Darker /
-       Lighter steps, Reset this brush. The close button, Esc or tapping the selected row again hides it.
+     - The TOOLBAR: the filter, Rescan, Pick; the scan line and Edited only.
+     - The PLACES (left): one entry per window, pane or family of controls, with a dot while it has edits. Choosing one
+       clears the filter and Edited only.
+     - The ROWS (right): the chosen place's parts (edited dot, swatch, name, key, hex, Show me), or every match while
+       filtering. Shadows is a place with its own panel (the activity shadow's strength, depth and falloff, live). A pick
+       that lands on a colour with no Anvil name shows a card on top, with Copy details.
+     - The EDITOR (when a row is selected): the colour field, the place and part, what it paints, Original against Now,
+       Hex, Darker / Lighter steps, Reset this colour. The close button, Esc or tapping the selected row again hides it.
      - The FOOTER: the edit count, Reset all (asks first), Copy changes (XAML to the clipboard).
 
      Important: the tuner's own surfaces use the theme brushes too, so it recolours along with Anvil; its own tree is
@@ -25,11 +29,32 @@
              mc:Ignorable="d">
 
     <UserControl.Resources>
-        <!-- One brush row, 30 tall: edited dot, swatch over a checkerboard (so alpha shows), key (and what it shares a
-             brush with), on-screen count, hex, Show me. Tapping it selects it for the editor. -->
+        <!-- One place in the side list: its name, and a dot while any of its colours is edited. -->
+        <DataTemplate x:Key="ThemeTunerPlaceTemplate" x:DataType="diag:ThemeTunerPlace">
+            <Grid ColumnSpacing="6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="6"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{x:Bind Title}" FontSize="{StaticResource BodyFontSize}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                <Ellipse Grid.Column="1" Width="6" Height="6" VerticalAlignment="Center"
+                         Fill="{ThemeResource SettingsCautionForegroundBrush}"
+                         Visibility="{x:Bind local:ThemeTunerWindow.Vis(IsEdited), Mode=OneWay}"/>
+            </Grid>
+        </DataTemplate>
+
+        <Style x:Key="ThemeTunerPlaceItemStyle" TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+            <Setter Property="MinHeight" Value="32"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="Padding" Value="12,0,8,0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        </Style>
+
+        <!-- One part: edited dot, swatch over a checkerboard (so alpha shows), name with its key under it, hex, Show me.
+             Faded when nothing on screen draws with it. Tapping it selects it for the editor. -->
         <DataTemplate x:Key="ThemeTunerRowTemplate" x:DataType="diag:ThemeTunerBrush">
-            <Grid MinHeight="30" Background="Transparent" Tapped="OnRowTapped" Tag="{x:Bind}"
-                  ToolTipService.ToolTip="{x:Bind UsedByText, Mode=OneWay}">
+            <Grid MinHeight="40" Background="Transparent" Tapped="OnRowTapped" Tag="{x:Bind}"
+                  ToolTipService.ToolTip="{x:Bind Paints}">
                 <Border CornerRadius="4" Background="{ThemeResource SubtleFillColorSecondaryBrush}"
                         Opacity="{x:Bind local:ThemeTunerWindow.SelectedOpacity(IsSelected), Mode=OneWay}"/>
                 <Grid ColumnSpacing="8" Padding="6,3"
@@ -39,7 +64,6 @@
                         <ColumnDefinition Width="24"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="78"/>
                         <ColumnDefinition Width="24"/>
                     </Grid.ColumnDefinitions>
 
@@ -68,23 +92,18 @@
                     </Grid>
 
                     <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                        <TextBlock Text="{x:Bind Key}" FontSize="{StaticResource CaptionFontSize}" TextTrimming="CharacterEllipsis"
+                        <TextBlock Text="{x:Bind Part}" FontSize="{StaticResource BodyFontSize}" TextTrimming="CharacterEllipsis"
                                    Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
-                        <TextBlock Text="{x:Bind AliasOf, Mode=OneWay}" FontSize="{StaticResource CaptionFontSize}" TextTrimming="CharacterEllipsis"
-                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                                   Visibility="{x:Bind local:ThemeTunerWindow.VisText(AliasOf), Mode=OneWay}"/>
+                        <TextBlock Text="{x:Bind KeyText}" FontSize="{StaticResource CaptionFontSize}" TextTrimming="CharacterEllipsis"
+                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
                     </StackPanel>
 
-                    <TextBlock Grid.Column="3" Text="{x:Bind CountText, Mode=OneWay}" VerticalAlignment="Center"
-                               FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                               ToolTipService.ToolTip="Elements on screen drawing with it at the last scan"/>
-
-                    <TextBlock Grid.Column="4" Text="{x:Bind Hex, Mode=OneWay}" VerticalAlignment="Center"
+                    <TextBlock Grid.Column="3" Text="{x:Bind Hex, Mode=OneWay}" VerticalAlignment="Center"
                                FontFamily="Cascadia Mono,Consolas" FontSize="{StaticResource CaptionFontSize}"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
 
                     <!-- E7B3 RedEye: flash it magenta where it is drawn. -->
-                    <Button Grid.Column="5" Padding="0" Width="24" Height="22" MinWidth="0" Background="Transparent" BorderThickness="0"
+                    <Button Grid.Column="4" Padding="0" Width="24" Height="22" MinWidth="0" Background="Transparent" BorderThickness="0"
                             Click="OnShowMeClick" Tag="{x:Bind}" ToolTipService.ToolTip="Show me: flash it where it is drawn"
                             Visibility="{x:Bind local:ThemeTunerWindow.Vis(IsOnScreen), Mode=OneWay}">
                         <FontIcon Glyph="&#xE7B3;" FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="12"/>
@@ -93,52 +112,33 @@
             </Grid>
         </DataTemplate>
 
-        <!-- One group: a section card (the SettingsExpander look): a 40 tall header that opens and closes it, an
-             optional note, then its rows. -->
+        <!-- One place's rows: its title, an optional note, the rows, and what isn't loaded yet. -->
         <DataTemplate x:Key="ThemeTunerGroupTemplate" x:DataType="diag:ThemeTunerGroup">
-            <Border Margin="0,0,0,8" CornerRadius="6" BorderThickness="1"
-                    BorderBrush="{ThemeResource SectionBorderBrush}" Background="{ThemeResource SectionBodyBackground}">
-                <StackPanel>
-                    <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" MinHeight="40" Padding="12,0"
-                            CornerRadius="5" BorderThickness="0" Background="{ThemeResource SectionHeaderBackground}"
-                            Click="OnGroupHeaderClick" Tag="{x:Bind}">
-                        <Grid ColumnSpacing="10">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" FontSize="{StaticResource BodyFontSize}"
-                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                            <TextBlock Grid.Column="1" Text="{x:Bind Summary, Mode=OneWay}" VerticalAlignment="Center"
-                                       FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                            <!-- E70D ChevronDown / E70E ChevronUp. -->
-                            <FontIcon Grid.Column="2" FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="11"
-                                      Glyph="{x:Bind local:ThemeTunerWindow.Chevron(IsExpanded), Mode=OneWay}"/>
-                        </Grid>
-                    </Button>
-                    <StackPanel Padding="6,6,6,8" Visibility="{x:Bind local:ThemeTunerWindow.Vis(IsExpanded), Mode=OneWay}">
-                        <TextBlock Text="{x:Bind Note}" Margin="6,0,6,6" TextWrapping="Wrap"
-                                   FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                                   Visibility="{x:Bind local:ThemeTunerWindow.Vis(HasNote)}"/>
-                        <ItemsRepeater ItemsSource="{x:Bind Rows}" ItemTemplate="{StaticResource ThemeTunerRowTemplate}"/>
-                    </StackPanel>
-                </StackPanel>
-            </Border>
+            <StackPanel Margin="0,0,0,16">
+                <TextBlock Text="{x:Bind Title}" Margin="6,4,6,0" FontWeight="SemiBold" FontSize="{StaticResource BodyLargeFontSize}"
+                           Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+                <TextBlock Text="{x:Bind Note}" Margin="6,0" TextWrapping="Wrap"
+                           FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                           Visibility="{x:Bind local:ThemeTunerWindow.VisText(Note)}"/>
+                <ItemsRepeater Margin="0,6,0,0" ItemsSource="{x:Bind Rows}" ItemTemplate="{StaticResource ThemeTunerRowTemplate}"/>
+                <TextBlock Text="{x:Bind Missing}" Margin="6,6,6,0" TextWrapping="Wrap"
+                           FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                           Visibility="{x:Bind local:ThemeTunerWindow.VisText(Missing)}"/>
+            </StackPanel>
         </DataTemplate>
     </UserControl.Resources>
 
-    <Grid Background="{ThemeResource OverlayBarSurfaceBrush}">
+    <Grid Background="{ThemeResource DevToolsWindowPageBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/> <!-- the band -->
             <RowDefinition Height="Auto"/> <!-- the toolbar -->
-            <RowDefinition Height="*"/>    <!-- the list -->
+            <RowDefinition Height="*"/>    <!-- the places and their rows -->
             <RowDefinition Height="Auto"/> <!-- the editor -->
             <RowDefinition Height="Auto"/> <!-- the footer -->
         </Grid.RowDefinitions>
 
         <!-- THE BAND (raised). Important: Right 124 + the Padding's 16 = the 140 px caption corner (the Atlas band's rule). -->
-        <Border Grid.Row="0" Padding="16,12,16,12" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}">
+        <Border Grid.Row="0" Padding="16,12,16,12" Background="{ThemeResource DevToolsWindowBandBrush}">
             <Grid ColumnSpacing="10" Margin="0,0,124,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
@@ -163,9 +163,8 @@
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <ctl:SegmentedPicker HorizontalAlignment="Stretch"
-                                     ItemsSource="{x:Bind Tuner.ModeLabels}"
-                                     SelectedIndex="{x:Bind Tuner.ModeIndex, Mode=TwoWay}"/>
+                <TextBox PlaceholderText="Find a part, such as page or hover"
+                         Text="{x:Bind Tuner.Filter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                 <!-- E72C Refresh. -->
                 <Button Grid.Column="1" Click="OnRescanClick" ToolTipService.ToolTip="Scan again: what is on screen now, and re-apply edits to controls loaded since">
                     <StackPanel Orientation="Horizontal" Spacing="6">
@@ -182,79 +181,111 @@
                 </Button>
             </Grid>
 
-            <TextBlock FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                       Text="{x:Bind local:ThemeTunerWindow.ScanLine(Tuner.ScanText, Tuner.IsPicking), Mode=OneWay}"/>
-
             <Grid ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBox PlaceholderText="Filter by key or source"
-                         Text="{x:Bind Tuner.Filter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBlock VerticalAlignment="Center" TextWrapping="Wrap"
+                           FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           Text="{x:Bind local:ThemeTunerWindow.ScanLine(Tuner.ScanText, Tuner.IsPicking), Mode=OneWay}"/>
                 <CheckBox Grid.Column="1" Content="Edited only" MinWidth="0"
                           IsChecked="{x:Bind Tuner.EditedOnly, Mode=TwoWay}"/>
             </Grid>
         </StackPanel>
 
-        <!-- THE LIST. Margin right -12 + the 16 padding: the PanelScroller bleed rule (its gutter ends 4 from the edge). -->
-        <ctl:PanelScroller x:Name="ThemeTunerList" Grid.Row="2" Margin="16,0,4,8">
-            <StackPanel>
-                <!-- THE SHADOWS CARD (Diagnostics/ThemeTuner/ThemeTuner.Shadows.cs has the rules): the temporal panes'
-                     activity shadow by strength, depth and falloff, live. Same card look as a brush group; first in the
-                     list and not touched by the filter, the mode or Edited only. -->
-                <Border x:Name="ThemeTunerShadows" Margin="0,0,0,8" CornerRadius="6" BorderThickness="1"
-                        BorderBrush="{ThemeResource SectionBorderBrush}" Background="{ThemeResource SectionBodyBackground}">
-                    <StackPanel>
-                        <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" MinHeight="40" Padding="12,0"
-                                CornerRadius="5" BorderThickness="0" Background="{ThemeResource SectionHeaderBackground}"
-                                Click="OnShadowsHeaderClick">
-                            <Grid ColumnSpacing="10">
+        <Grid Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource SectionBorderBrush}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="162"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- THE PLACES. ItemClick as well as SelectedItem: clicking the place already chosen clears a filter. -->
+            <ListView x:Name="ThemeTunerPlaces" Grid.Column="0" Padding="4,6"
+                      ItemsSource="{x:Bind Tuner.Places}"
+                      SelectedItem="{x:Bind Tuner.SelectedPlace, Mode=TwoWay}"
+                      SelectionMode="Single" IsItemClickEnabled="True" ItemClick="OnPlaceClick"
+                      ItemTemplate="{StaticResource ThemeTunerPlaceTemplate}"
+                      ItemContainerStyle="{StaticResource ThemeTunerPlaceItemStyle}"
+                      AutomationProperties.Name="Places"/>
+            <Border Grid.Column="0" Width="1" HorizontalAlignment="Right" Background="{ThemeResource SectionBorderBrush}"/>
+
+            <!-- THE ROWS. Margin right 4: the PanelScroller bleed rule (its gutter ends 4 from the edge). -->
+            <ctl:PanelScroller x:Name="ThemeTunerList" Grid.Column="1" Margin="8,0,4,0">
+                <StackPanel Padding="0,8,0,8">
+                    <!-- A PICK WITH NO ANVIL NAME: what and where it is, why it can't be tuned, and Copy details (which
+                         carries what is needed to give it a name). -->
+                    <Border x:Name="ThemeTunerUnnamedPickCard" Margin="0,0,0,12" Padding="12,10" CornerRadius="6" BorderThickness="1"
+                            BorderBrush="{ThemeResource SettingsCautionBorderBrush}" Background="{ThemeResource SectionBodyBackground}"
+                            Visibility="{x:Bind local:ThemeTunerWindow.Vis(Tuner.HasUnnamedPick), Mode=OneWay}">
+                        <StackPanel Spacing="6">
+                            <Grid ColumnSpacing="8">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="Shadows" FontWeight="SemiBold" FontSize="{StaticResource BodyFontSize}" VerticalAlignment="Center"/>
-                                <Ellipse Grid.Column="1" Width="6" Height="6" VerticalAlignment="Center"
-                                         Fill="{ThemeResource SettingsCautionForegroundBrush}"
-                                         Visibility="{x:Bind local:ThemeTunerWindow.Vis(Tuner.HasShadowEdits), Mode=OneWay}"/>
-                                <!-- E70D ChevronDown / E70E ChevronUp. -->
-                                <FontIcon Grid.Column="2" FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="11"
-                                          Glyph="{x:Bind local:ThemeTunerWindow.Chevron(Tuner.IsShadowsExpanded), Mode=OneWay}"/>
+                                <TextBlock Text="Picked: no Anvil name yet" FontWeight="SemiBold" FontSize="{StaticResource BodyFontSize}"
+                                           TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                <!-- E711 Cancel. -->
+                                <Button Grid.Column="1" Padding="0" Width="24" Height="24" MinWidth="0" Background="Transparent" BorderThickness="0"
+                                        Click="OnUnnamedPickCloseClick" ToolTipService.ToolTip="Dismiss">
+                                    <FontIcon Glyph="&#xE711;" FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="10"/>
+                                </Button>
                             </Grid>
-                        </Button>
-                        <StackPanel Padding="12,8,12,12" Spacing="6"
-                                    Visibility="{x:Bind local:ThemeTunerWindow.Vis(Tuner.IsShadowsExpanded), Mode=OneWay}">
-                            <TextBlock Text="Activity shadow: the shade the temporal panes' activity expander casts up over the layer list. Strength is per theme; depth and falloff are the same in every theme."
-                                       TextWrapping="Wrap" FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
-                            <TextBlock Text="{x:Bind Tuner.ShadowScanText, Mode=OneWay}"
+                            <TextBlock Text="{x:Bind Tuner.UnnamedPick.Part, Mode=OneWay}" TextWrapping="Wrap" FontSize="{StaticResource BodyFontSize}"/>
+                            <TextBlock Text="{x:Bind Tuner.UnnamedPick.Where, Mode=OneWay}" TextWrapping="Wrap"
                                        FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-
-                            <Slider x:Name="ThemeTunerShadowStrength" Header="Strength (opacity, this theme)"
-                                    Minimum="0" Maximum="1" StepFrequency="0.05" SmallChange="0.05" LargeChange="0.1"
-                                    Value="{x:Bind Tuner.ActivityShadowStrength, Mode=TwoWay}"/>
-                            <Slider x:Name="ThemeTunerShadowDepth" Header="Depth (px it reaches up)"
-                                    Minimum="0" Maximum="96" StepFrequency="1" SmallChange="1" LargeChange="4"
-                                    Value="{x:Bind Tuner.ActivityShadowDepth, Mode=TwoWay}"/>
-                            <Slider x:Name="ThemeTunerShadowFalloff" Header="Falloff (where it turns solid: low = hard edge, high = long fade)"
-                                    Minimum="0.1" Maximum="1" StepFrequency="0.05" SmallChange="0.05" LargeChange="0.1"
-                                    Value="{x:Bind Tuner.ActivityShadowFalloff, Mode=TwoWay}"/>
-
-                            <TextBlock Text="{x:Bind Tuner.ShadowOriginalText, Mode=OneWay}"
-                                       FontFamily="Cascadia Mono,Consolas" FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                            <ctl:CautionResetButton x:Name="ThemeTunerShadowsReset" Text="Reset shadows" Click="OnResetShadowsClick"
-                                                    IsEnabled="{x:Bind Tuner.HasShadowEdits, Mode=OneWay}"/>
+                            <StackPanel Orientation="Horizontal" Spacing="8"
+                                        Visibility="{x:Bind local:ThemeTunerWindow.Vis(Tuner.UnnamedPick.HasColor), Mode=OneWay, FallbackValue=Collapsed}">
+                                <Border Width="24" Height="16" CornerRadius="3" BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}"
+                                        Background="{x:Bind Tuner.UnnamedPick.Preview, Mode=OneWay}"/>
+                                <TextBlock Text="{x:Bind Tuner.UnnamedPick.Hex, Mode=OneWay}" FontFamily="Cascadia Mono,Consolas"
+                                           FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                            </StackPanel>
+                            <TextBlock Text="{x:Bind Tuner.UnnamedPick.Reason, Mode=OneWay}" TextWrapping="Wrap"
+                                       FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                            <Button Content="Copy details" Click="OnCopyUnnamedPickClick"
+                                    ToolTipService.ToolTip="Puts what it is and where it is on the clipboard, so it can be given a name"/>
                         </StackPanel>
-                    </StackPanel>
-                </Border>
+                    </Border>
 
-                <ItemsRepeater ItemsSource="{x:Bind Tuner.Groups}" ItemTemplate="{StaticResource ThemeTunerGroupTemplate}"/>
-            </StackPanel>
-        </ctl:PanelScroller>
+                    <TextBlock Text="{x:Bind Tuner.EmptyText, Mode=OneWay}" Margin="6,4" TextWrapping="Wrap"
+                               FontSize="{StaticResource BodyFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               Visibility="{x:Bind local:ThemeTunerWindow.VisText(Tuner.EmptyText), Mode=OneWay}"/>
+
+                    <ItemsRepeater ItemsSource="{x:Bind Tuner.Groups}" ItemTemplate="{StaticResource ThemeTunerGroupTemplate}"/>
+
+                    <!-- THE SHADOWS PLACE (Diagnostics/ThemeTuner/ThemeTuner.Shadows.cs has the rules): the temporal panes'
+                         activity shadow by strength, depth and falloff, live. -->
+                    <StackPanel x:Name="ThemeTunerShadows" Padding="6,4,6,12" Spacing="6"
+                                Visibility="{x:Bind local:ThemeTunerWindow.Vis(Tuner.ShowsShadows), Mode=OneWay}">
+                        <TextBlock Text="Shadows" FontWeight="SemiBold" FontSize="{StaticResource BodyLargeFontSize}"/>
+                        <TextBlock Text="Activity shadow: the shade the temporal panes' activity expander casts up over the layer list. Strength is per theme; depth and falloff are the same in every theme."
+                                   TextWrapping="Wrap" FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                        <TextBlock Text="{x:Bind Tuner.ShadowScanText, Mode=OneWay}"
+                                   FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+
+                        <Slider x:Name="ThemeTunerShadowStrength" Header="Strength (opacity, this theme)"
+                                Minimum="0" Maximum="1" StepFrequency="0.05" SmallChange="0.05" LargeChange="0.1"
+                                Value="{x:Bind Tuner.ActivityShadowStrength, Mode=TwoWay}"/>
+                        <Slider x:Name="ThemeTunerShadowDepth" Header="Depth (px it reaches up)"
+                                Minimum="0" Maximum="96" StepFrequency="1" SmallChange="1" LargeChange="4"
+                                Value="{x:Bind Tuner.ActivityShadowDepth, Mode=TwoWay}"/>
+                        <Slider x:Name="ThemeTunerShadowFalloff" Header="Falloff (where it turns solid: low = hard edge, high = long fade)"
+                                Minimum="0.1" Maximum="1" StepFrequency="0.05" SmallChange="0.05" LargeChange="0.1"
+                                Value="{x:Bind Tuner.ActivityShadowFalloff, Mode=TwoWay}"/>
+
+                        <TextBlock Text="{x:Bind Tuner.ShadowOriginalText, Mode=OneWay}"
+                                   FontFamily="Cascadia Mono,Consolas" FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        <ctl:CautionResetButton x:Name="ThemeTunerShadowsReset" Text="Reset shadows" Click="OnResetShadowsClick"
+                                                IsEnabled="{x:Bind Tuner.HasShadowEdits, Mode=OneWay}"/>
+                    </StackPanel>
+                </StackPanel>
+            </ctl:PanelScroller>
+        </Grid>
 
         <!-- THE EDITOR: only while a row is selected. -->
-        <Border Grid.Row="3" Padding="16,12" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}"
+        <Border Grid.Row="3" Padding="16,12" Background="{ThemeResource DevToolsWindowBandBrush}"
                 Visibility="{x:Bind local:ThemeTunerWindow.Vis(Tuner.HasSelection), Mode=OneWay}">
             <Grid ColumnSpacing="16">
                 <Grid.ColumnDefinitions>
@@ -272,20 +303,23 @@
                              IsHexInputVisible="False"
                              IsColorPreviewVisible="False"
                              IsMoreButtonVisible="False"
-                             IsEnabled="{x:Bind Tuner.SelectedIsTunable, Mode=OneWay}"
                              Color="{x:Bind local:ThemeTunerWindow.PickerColor(Tuner.Selected.NowColor), Mode=OneWay}"
                              ColorChanged="OnPickerColorChanged"/>
 
                 <StackPanel Grid.Column="1" Spacing="10">
-                    <!-- The key, and the close button: it clears the selection, which hides the editor (edits stay).
+                    <!-- The place and part, and the close button: it clears the selection, which hides the editor (edits stay).
                          Esc does the same (the accelerator), and so does tapping the selected row again. -->
                     <Grid ColumnSpacing="8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="{x:Bind Tuner.Selected.Key, Mode=OneWay}" FontWeight="SemiBold" TextWrapping="Wrap"
-                                   FontSize="{StaticResource BodyFontSize}" VerticalAlignment="Center"/>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{x:Bind Tuner.Selected.Place, Mode=OneWay}" FontSize="{StaticResource CaptionFontSize}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                            <TextBlock Text="{x:Bind Tuner.Selected.Part, Mode=OneWay}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                       FontSize="{StaticResource BodyLargeFontSize}"/>
+                        </StackPanel>
                         <!-- E711 Cancel. -->
                         <Button x:Name="ThemeTunerEditorClose" Grid.Column="1" Padding="0" Width="28" Height="28" MinWidth="0"
                                 VerticalAlignment="Top" Background="Transparent" BorderThickness="0"
@@ -296,8 +330,8 @@
                             <FontIcon Glyph="&#xE711;" FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="12"/>
                         </Button>
                     </Grid>
-                    <TextBlock Text="{x:Bind Tuner.Selected.Source, Mode=OneWay}" FontSize="{StaticResource CaptionFontSize}"
-                               Foreground="{ThemeResource TextFillColorTertiaryBrush}" Margin="0,-8,0,0"/>
+                    <TextBlock Text="{x:Bind Tuner.Selected.Paints, Mode=OneWay}" FontSize="{StaticResource CaptionFontSize}" TextWrapping="Wrap"
+                               Foreground="{ThemeResource TextFillColorTertiaryBrush}" Margin="0,-6,0,0"/>
 
                     <!-- Original (the XAML value) against Now. -->
                     <Grid ColumnSpacing="8" RowSpacing="2">
@@ -323,26 +357,19 @@
                     </Grid>
 
                     <TextBox Header="Hex (#AARRGGBB or #RRGGBB, Enter to apply)" FontFamily="Cascadia Mono,Consolas"
-                             IsEnabled="{x:Bind Tuner.SelectedIsTunable, Mode=OneWay}"
                              Text="{x:Bind Tuner.Selected.Hex, Mode=OneWay}"
                              KeyDown="OnHexKeyDown" LostFocus="OnHexLostFocus"/>
-
-                    <TextBlock TextWrapping="Wrap" FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                               Text="{x:Bind local:ThemeTunerWindow.UsedByLine(Tuner.Selected.UsedByText), Mode=OneWay}"/>
 
                     <Grid ColumnSpacing="8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition/>
                             <ColumnDefinition/>
                         </Grid.ColumnDefinitions>
-                        <Button HorizontalAlignment="Stretch" Content="Step darker" Click="OnDarkerClick"
-                                IsEnabled="{x:Bind Tuner.SelectedIsTunable, Mode=OneWay}"/>
-                        <Button Grid.Column="1" HorizontalAlignment="Stretch" Content="Step lighter" Click="OnLighterClick"
-                                IsEnabled="{x:Bind Tuner.SelectedIsTunable, Mode=OneWay}"/>
+                        <Button HorizontalAlignment="Stretch" Content="Darker" Click="OnDarkerClick"/>
+                        <Button Grid.Column="1" HorizontalAlignment="Stretch" Content="Lighter" Click="OnLighterClick"/>
                     </Grid>
 
-                    <ctl:CautionResetButton Text="Reset this brush" Click="OnResetBrushClick"
-                                            IsEnabled="{x:Bind Tuner.SelectedIsTunable, Mode=OneWay}"/>
+                    <ctl:CautionResetButton Text="Reset this colour" Click="OnResetColourClick"/>
                 </StackPanel>
             </Grid>
         </Border>

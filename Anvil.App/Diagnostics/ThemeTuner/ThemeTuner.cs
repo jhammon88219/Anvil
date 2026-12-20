@@ -32,16 +32,23 @@ namespace Anvil.Diagnostics
 	// for dark, "Light"). Never resolve a theme brush through Application.Resources.TryGetValue: it answers for
 	// Application.RequestedTheme, which Anvil does not use.
 	//
+	// ANVIL'S NAMES ONLY (the user's call, 2026-12-19): the list is ThemeTunerCatalogue - places (Settings window, Map)
+	// and their parts (Page, Frame) - never WinUI's keys. Each part has its own brush, so changing one moves nothing else.
+	// The list itself: ThemeTuner.Places.cs.
+	//
 	// WHERE BRUSHES LIVE (each a "source"):
-	// - App: Controls/Styles.xaml's ThemeDictionaries (merged into App.Resources).
-	// - WinUI: XamlControlsResources. SHARED: an edit recolours every control of that kind, everywhere.
-	// - A control type: its own UserControl.Resources ThemeDictionaries. One COPY PER INSTANCE, so an edit is written
-	//   to every copy the last scan found. A control loaded after the scan keeps the XAML value until the next scan
-	//   (Rescan, a panel window opening, or a theme change all scan and re-apply).
-	// - Unnamed: a brush on screen that no theme dictionary owns (a hard-coded colour). Listed, never tuned.
+	// - App: Controls/Styles.xaml (merged into App.Resources): its ThemeDictionaries, and the theme-less storage colours.
+	// - WinUI: XamlControlsResources. Scanned so a pick can say what it hit; only the few shared ones the catalogue
+	//   names (text, thin lines, status) are listed.
+	// - A control type: its own UserControl.Resources. One COPY PER INSTANCE, so an edit is written to every copy the
+	//   last scan found. A control loaded after the scan keeps the XAML value until the next scan (Rescan, a panel window
+	//   opening, or a theme change all scan and re-apply).
+	// - Unnamed: a brush on screen that no dictionary owns (a colour fixed in the XAML). Never tuned.
+	// Important: THEME-LESS brushes are one instance for every theme, so each scan writes their edit OR their original;
+	// otherwise the dark theme's edit would stay on after switching to light.
 	//
 	// Important: ALIASES. A key declared as {StaticResource OtherKey} IS the other key's instance: editing either edits
-	// both (the row says "alias of"). Saving keeps only the row that was edited, so the two never fight.
+	// both. Saving keeps only the row that was edited, so the two never fight. No catalogued part may be an alias.
 	// Important: a Color resource (not a brush) cannot be changed live; the tuner lists brushes only.
 	//
 	// THE SCAN walks the visual tree of the main window and every open panel window (template parts included) and
@@ -50,16 +57,16 @@ namespace Anvil.Diagnostics
 	// only while hovered.
 	//
 	// SAVING: edits go to ThemeTunerOverrides.json in LocalState, per theme, and are re-applied at launch (Debug only).
-	// "Copy changes" puts the edits on the clipboard as XAML; the tuner never writes source files.
+	// "Copy changes" puts the edits on the clipboard as XAML; the tuner never writes source files. A file saved before the
+	// parts had their own brushes is brought up to date once (ThemeTunerCatalogue.Migrate).
 	//
-	// SHADOWS: the temporal panes' activity shadow (strength, depth, falloff) has its own section, in
+	// SHADOWS: the temporal panes' activity shadow (strength, depth, falloff) is its own place, in
 	// ThemeTuner.Shadows.cs.
 	public sealed partial class ThemeTuner : ObservableObject
 	{
-		private const string AppSource = "App";
-		private const string WinUiSource = "WinUI";
+		private const string AppSource = ThemeTunerCatalogue.App;
+		private const string WinUiSource = ThemeTunerCatalogue.WinUi;
 		private const string UnnamedSource = "Unnamed";
-		private const string PickedGroupTitle = "Picked";
 
 		private readonly Func<FrameworkElement?> _mainRoot;
 		private readonly Func<IEnumerable<FrameworkElement>> _panelRoots;
@@ -78,12 +85,7 @@ namespace Anvil.Diagnostics
 		private readonly Dictionary<SolidColorBrush, Color> _pristine = new(ReferenceEqualityComparer.Instance);
 		// Instance -> every row that hands it out (more than one = an alias).
 		private readonly Dictionary<SolidColorBrush, List<ThemeTunerBrush>> _rowsByInstance = new(ReferenceEqualityComparer.Instance);
-		// Group open/closed, by mode + title, so a rebuild keeps what the user opened.
-		private readonly Dictionary<string, bool> _expanded = new();
 
-		private List<ThemeTunerBrush> _picked = new();
-		private string _pickedTitle = PickedGroupTitle;
-		private string _pickedNote = "";
 		private readonly List<FrameworkElement> _pickRoots = new();
 		private readonly PointerEventHandler _pickHandler;
 
@@ -116,41 +118,9 @@ namespace Anvil.Diagnostics
 
 		// ===== What the window binds to =================================================================
 
-		/// <summary>The list as shown: groups for the current mode, filter and Edited-only toggle.</summary>
-		public ObservableCollection<ThemeTunerGroup> Groups { get; } = new();
-
-		/// <summary>The segment labels for the mode switch; index 0 = Used by Anvil, 1 = Everything.</summary>
-		public IReadOnlyList<string> ModeLabels { get; } = new[] { "Used by Anvil", "Everything" };
-
-		private int _modeIndex;
-
-		public int ModeIndex
-		{
-			get => _modeIndex;
-			set { if (SetProperty(ref _modeIndex, value)) Rebuild(); }
-		}
-
-		private bool IsEverything => ModeIndex == 1;
-
-		private string _filter = "";
-
-		public string Filter
-		{
-			get => _filter;
-			set { if (SetProperty(ref _filter, value ?? "")) Rebuild(); }
-		}
-
-		private bool _editedOnly;
-
-		public bool EditedOnly
-		{
-			get => _editedOnly;
-			set { if (SetProperty(ref _editedOnly, value)) Rebuild(); }
-		}
-
 		private string _editingText = "";
 
-		/// <summary>"Editing: Anvil Dark, dark brushes".</summary>
+		/// <summary>"Editing: Anvil Dark, dark colours".</summary>
 		public string EditingText
 		{
 			get => _editingText;
@@ -203,13 +173,21 @@ namespace Anvil.Diagnostics
 				if (old is not null) old.IsSelected = false;
 				if (value is not null) value.IsSelected = true;
 				OnPropertyChanged(nameof(HasSelection));
-				OnPropertyChanged(nameof(SelectedIsTunable));
 			}
 		}
 
 		public bool HasSelection => Selected is not null;
 
-		public bool SelectedIsTunable => Selected?.IsTunable == true;
+		private ThemeTunerUnnamedPick? _unnamedPick;
+
+		/// <summary>The last pick, when it landed on a colour Anvil has no name for; else null.</summary>
+		public ThemeTunerUnnamedPick? UnnamedPick
+		{
+			get => _unnamedPick;
+			private set { if (SetProperty(ref _unnamedPick, value)) OnPropertyChanged(nameof(HasUnnamedPick)); }
+		}
+
+		public bool HasUnnamedPick => UnnamedPick is not null;
 
 		/// <summary>Raised when a pick lands, so the window can come back to the front.</summary>
 		public event EventHandler? Picked;
@@ -250,7 +228,6 @@ namespace Anvil.Diagnostics
 			foreach (var row in rows.Values)
 			{
 				row.Instances.Clear();
-				row.UsedBySamples.Clear();
 				row.OnScreen = 0;
 			}
 			_rowsByInstance.Clear();
@@ -263,10 +240,10 @@ namespace Anvil.Diagnostics
 			WalkDictionary(Application.Current.Resources, AppSource, 0, includeMerged: false);
 
 			// 2. Every open window's tree: control-own dictionaries, and what each element draws with.
-			var usage = new Dictionary<SolidColorBrush, (int Count, List<string> Samples)>(ReferenceEqualityComparer.Instance);
+			var usage = new Dictionary<SolidColorBrush, int>(ReferenceEqualityComparer.Instance);
 			foreach (var root in Roots())
 			{
-				WalkTree(root, "", usage, countUsage: root is not Controls.Windows.ThemeTunerWindow);
+				WalkTree(root, usage, countUsage: root is not Controls.Windows.ThemeTunerWindow);
 			}
 
 			// 3. Saved edits onto every copy found (after discovery, so no row reads an edit as its original).
@@ -276,46 +253,28 @@ namespace Anvil.Diagnostics
 				{
 					foreach (var brush in row.Instances) brush.Color = color;
 				}
+				else if (row.IsThemeless)
+				{
+					foreach (var brush in row.Instances) brush.Color = row.OriginalColor;
+				}
 			}
 
 			// 4. Usage onto rows; brushes no dictionary owns become Unnamed rows.
-			foreach (var (brush, use) in usage)
+			foreach (var (brush, count) in usage)
 			{
-				if (!_rowsByInstance.TryGetValue(brush, out var owners))
-				{
-					owners = new List<ThemeTunerBrush> { Register(UnnamedSource, ThemeTunerBrush.ToHex(brush.Color), brush, false) };
-				}
-				foreach (var row in owners)
-				{
-					row.OnScreen += use.Count;
-					foreach (var sample in use.Samples)
-					{
-						if (row.UsedBySamples.Count < 3 && !row.UsedBySamples.Contains(sample)) row.UsedBySamples.Add(sample);
-					}
-				}
+				foreach (var row in OwnersOf(brush)) row.OnScreen += count;
 			}
+			foreach (var row in rows.Values) RefreshRow(row);
 
-			foreach (var row in rows.Values)
-			{
-				RefreshRow(row);
-				row.UsedByText = row.UsedBySamples.Count == 0 ? "Nothing on screen draws with it right now"
-					: string.Join(", ", row.UsedBySamples) + (row.OnScreen > row.UsedBySamples.Count ? ", ..." : "");
-				var sharers = row.Instances.Count > 0 && _rowsByInstance.TryGetValue(row.Instances[0], out var list)
-					? list.Where(r => r != row).Select(r => r.Source == AppSource || r.Source == WinUiSource ? r.Key : $"{r.Source} {r.Key}").ToList()
-					: new List<string>();
-				row.AliasOf = sharers.Count > 0 ? "Same brush as " + string.Join(", ", sharers) : "";
-			}
-
-			EditingText = $"Editing: {_themeName()}, {ThemeKey.ToLowerInvariant()} brushes";
-			int onScreen = rows.Values.Count(r => r.IsTunable && r.IsOnScreen);
-			ScanText = $"{onScreen} on screen, scanned {DateTime.Now:h:mm:ss}";
-			_logger.LogInformation("ThemeTuner: scanned {Rows} brushes ({OnScreen} on screen) for {Theme} in {Ms} ms",
-				rows.Count, onScreen, ThemeKey, clock.ElapsedMilliseconds);
+			EditingText = $"Editing: {_themeName()}, {ThemeKey.ToLowerInvariant()} colours";
+			int named = rows.Values.Count(r => r.IsNamed);
+			ScanText = $"{named} Anvil colours in {Places.Count} places, scanned {DateTime.Now:h:mm:ss}";
+			_logger.LogInformation("ThemeTuner: scanned {Rows} brushes ({Named} named) for {Theme} in {Ms} ms",
+				rows.Count, named, ThemeKey, clock.ElapsedMilliseconds);
 
 			if (Selected is not null && !rows.ContainsValue(Selected)) Selected = null;
+			ScanShadows(); // the Shadows place (ThemeTuner.Shadows.cs)
 			Rebuild();
-			ScanShadows(); // the Shadows section (ThemeTuner.Shadows.cs)
-			UpdateFooter();
 		}
 
 		private IEnumerable<FrameworkElement> Roots()
@@ -337,6 +296,11 @@ namespace Anvil.Diagnostics
 						foreach (var merged in theme.MergedDictionaries) RegisterAll(merged, source);
 						break;
 					}
+				}
+				// By key, not by enumerating: the plain entries are mostly styles and templates.
+				foreach (var part in ThemeTunerCatalogue.ThemelessOf(source))
+				{
+					if (dict.TryGetValue(part.Key, out var plain) && plain is SolidColorBrush brush) Register(source, part.Key, brush);
 				}
 				if (includeMerged)
 				{
@@ -360,20 +324,18 @@ namespace Anvil.Diagnostics
 			{
 				if (entry.Key is string key && entry.Value is SolidColorBrush brush)
 				{
-					Register(source, key, brush, true);
+					Register(source, key, brush);
 				}
 			}
 		}
 
-		private ThemeTunerBrush Register(string source, string key, SolidColorBrush brush, bool tunable)
+		private ThemeTunerBrush Register(string source, string key, SolidColorBrush brush)
 		{
 			_pristine.TryAdd(brush, brush.Color);
 			var id = source + "|" + key;
 			if (!Rows.TryGetValue(id, out var row))
 			{
-				row = new ThemeTunerBrush(source, key, source == WinUiSource, tunable, _pristine[brush]);
-				row.Group = GroupFor(row);
-				Rows[id] = row;
+				Rows[id] = row = new ThemeTunerBrush(source, key, _pristine[brush]);
 			}
 			if (!row.Instances.Contains(brush)) row.Instances.Add(brush);
 			if (!_rowsByInstance.TryGetValue(brush, out var owners)) _rowsByInstance[brush] = owners = new();
@@ -381,14 +343,13 @@ namespace Anvil.Diagnostics
 			return row;
 		}
 
-		private void WalkTree(DependencyObject node, string owner, Dictionary<SolidColorBrush, (int, List<string>)> usage, bool countUsage)
+		private void WalkTree(DependencyObject node, Dictionary<SolidColorBrush, int> usage, bool countUsage)
 		{
 			if (PickLayer is not null && ReferenceEquals(node, PickLayer)) return; // the pick layer is the tuner's, not Anvil's
 
 			if (node is UserControl control)
 			{
-				owner = control.GetType().Name;
-				WalkElementDictionary(control, owner);
+				WalkElementDictionary(control, control.GetType().Name);
 			}
 			else if (node is FrameworkElement { Name.Length: > 0 } named && named.Resources.ThemeDictionaries.Count > 0)
 			{
@@ -397,28 +358,21 @@ namespace Anvil.Diagnostics
 
 			if (countUsage)
 			{
-				foreach (var brush in BrushesOf(node))
-				{
-					var sample = owner.Length > 0 ? $"{owner} {node.GetType().Name}" : node.GetType().Name;
-					usage.TryGetValue(brush, out var use);
-					use.Item1++;
-					use.Item2 ??= new List<string>();
-					if (use.Item2.Count < 3 && !use.Item2.Contains(sample)) use.Item2.Add(sample);
-					usage[brush] = use;
-				}
+				foreach (var brush in BrushesOf(node)) usage[brush] = usage.GetValueOrDefault(brush) + 1;
 			}
 
 			int count = VisualTreeHelper.GetChildrenCount(node);
 			for (int i = 0; i < count; i++)
 			{
-				WalkTree(VisualTreeHelper.GetChild(node, i), owner, usage, countUsage);
+				WalkTree(VisualTreeHelper.GetChild(node, i), usage, countUsage);
 			}
 		}
 
 		private void WalkElementDictionary(FrameworkElement element, string source)
 		{
 			var dict = element.Resources;
-			if (dict.ThemeDictionaries.Count == 0 && dict.MergedDictionaries.Count == 0) return;
+			if (dict.ThemeDictionaries.Count == 0 && dict.MergedDictionaries.Count == 0
+				&& !ThemeTunerCatalogue.ThemelessOf(source).Any()) return;
 			WalkDictionary(dict, source, 0);
 		}
 
@@ -446,154 +400,19 @@ namespace Anvil.Diagnostics
 			if (c is SolidColorBrush sc) yield return sc;
 		}
 
-		// ===== Groups ====================================================================================
-
-		private static readonly string[] ControlFamilies = new[]
-		{
-			"AppBarButton", "AppBarToggleButton", "AppBarSeparator", "AppBar", "AutoSuggestBox", "Breadcrumb", "Button",
-			"CalendarDatePicker", "CalendarView", "CheckBox", "ColorPicker", "ComboBox", "CommandBarFlyout", "CommandBar",
-			"ContentDialog", "DatePicker", "DropDownButton", "Expander", "FlipView", "Flyout", "GridViewItem", "GridView",
-			"HyperlinkButton", "Hyperlink", "InfoBadge", "InfoBar", "ListBox", "ListViewItem", "ListView", "MenuBarItem",
-			"MenuBar", "MenuFlyoutItem", "MenuFlyoutSubItem", "MenuFlyout", "NavigationView", "NumberBox", "PersonPicture",
-			"PipsPager", "Pivot", "ProgressBar", "ProgressRing", "RadioButtons", "RadioButton", "RatingControl", "RepeatButton",
-			"RichEditBox", "ScrollBar", "ScrollViewer", "Slider", "SplitButton", "SplitView", "SwipeItem", "TabView",
-			"TeachingTip", "TextBox", "TextControl", "TimePicker", "ToggleButton", "ToggleSplitButton", "ToggleSwitch",
-			"ToolTip", "TreeViewItem", "TreeView",
-		};
-
-		private static readonly string[] ControlFamiliesLongestFirst = ControlFamilies.OrderByDescending(f => f.Length).ToArray();
-
-		/// <summary>The row's group: a control family or design-token group for WinUI, a feature for Anvil's own.</summary>
-		private static string GroupFor(ThemeTunerBrush row)
-		{
-			var key = row.Key;
-			if (row.Source == UnnamedSource) return "Unnamed colours";
-			if (row.Source == AppSource)
-			{
-				if (key.StartsWith("OverlayBar", StringComparison.Ordinal)) return "Overlay bar";
-				if (key.StartsWith("Section", StringComparison.Ordinal) || key.StartsWith("FloatingHairline", StringComparison.Ordinal)) return "Sections";
-				if (key.StartsWith("Settings", StringComparison.Ordinal) || key.StartsWith("SegmentLocked", StringComparison.Ordinal)) return "Settings";
-				if (key.StartsWith("TemporalPane", StringComparison.Ordinal)) return "Temporal panes";
-				return "Anvil, other";
-			}
-			if (row.Source != WinUiSource) return row.Source + " (its own brushes)";
-
-			foreach (var family in ControlFamiliesLongestFirst)
-			{
-				if (key.StartsWith(family, StringComparison.Ordinal)) return family;
-			}
-			if (key.StartsWith("TextFillColor", StringComparison.Ordinal) || key.StartsWith("TextOnAccent", StringComparison.Ordinal)) return "Text";
-			if (key.StartsWith("Accent", StringComparison.Ordinal)) return "Accent";
-			if (key.StartsWith("SystemFillColor", StringComparison.Ordinal)) return "Status";
-			if (key.Contains("Stroke", StringComparison.Ordinal)) return "Strokes";
-			if (key.Contains("Fill", StringComparison.Ordinal)) return "Fills";
-			if (key.StartsWith("System", StringComparison.Ordinal)) return "System";
-			return "Common";
-		}
-
-		private static bool IsTokenGroup(string group) =>
-			group is "Text" or "Accent" or "Status" or "Strokes" or "Fills" or "System" or "Common";
-
-		// The title a row is listed under in the current mode. Used mode folds every WinUI control family into one
-		// "inside controls" group; Everything lists each family on its own.
-		private string TitleFor(ThemeTunerBrush row)
-		{
-			if (row.Source == AppSource || row.Source == UnnamedSource || !row.IsWinUi) return row.Group;
-			if (IsTokenGroup(row.Group)) return "WinUI " + row.Group.ToLowerInvariant();
-			return IsEverything ? row.Group : "WinUI, inside controls";
-		}
-
-		private string NoteFor(string title, ThemeTunerBrush first)
-		{
-			if (first.Source == UnnamedSource) return "Hard-coded colours on screen. Not tunable here: change them in the XAML.";
-			if (!first.IsWinUi && first.Source != AppSource) return $"One copy per {first.Source}: an edit goes to every copy loaded.";
-			if (first.IsWinUi && IsTokenGroup(first.Group)) return "WinUI's own: shared by every control that uses it.";
-			if (first.IsWinUi) return IsEverything ? $"WinUI's own: shared by every {first.Group}." : "WinUI's own: shared by every control of that kind.";
-			return "";
-		}
-
-		// Anvil's own groups first (in this order), then WinUI's, then the unnamed colours.
-		private static int GroupRank(ThemeTunerBrush row) => row.Source switch
-		{
-			AppSource => 0,
-			UnnamedSource => 3,
-			WinUiSource => 2,
-			_ => 1,
-		};
-
-		/// <summary>Re-lists <see cref="Groups"/> from the rows (mode, filter, Edited only). Keeps open/closed state.</summary>
-		private void Rebuild()
-		{
-			foreach (var group in Groups) group.PropertyChanged -= OnGroupChanged;
-			Groups.Clear();
-
-			bool filtering = Filter.Length > 0;
-			bool Keep(ThemeTunerBrush r) =>
-				(!filtering || r.Key.Contains(Filter, StringComparison.OrdinalIgnoreCase) || r.Source.Contains(Filter, StringComparison.OrdinalIgnoreCase))
-				&& (!EditedOnly || r.IsEdited);
-
-			if (_picked.Count > 0)
-			{
-				AddGroup(_pickedTitle, _pickedNote, _picked.Where(Keep).ToList(), forceOpen: true);
-			}
-
-			// Used by Anvil: Anvil's own always; WinUI's only when on screen. Everything: all of both.
-			var rows = Rows.Values.Where(r => r.Source switch
-			{
-				UnnamedSource => r.IsOnScreen,
-				WinUiSource => IsEverything || r.IsOnScreen,
-				_ => true,
-			}).Where(Keep);
-
-			var groups = rows
-				.GroupBy(TitleFor)
-				.OrderBy(g => GroupRank(g.First()))
-				.ThenBy(g => g.Key == "Anvil, other" ? 1 : 0)
-				.ThenBy(g => g.Key, StringComparer.OrdinalIgnoreCase);
-
-			foreach (var g in groups)
-			{
-				var list = g.OrderByDescending(r => r.IsOnScreen).ThenBy(r => r.Key, StringComparer.OrdinalIgnoreCase).ToList();
-				AddGroup(g.Key, NoteFor(g.Key, list[0]), list, forceOpen: filtering || EditedOnly);
-			}
-			UpdateFooter();
-		}
-
-		private void AddGroup(string title, string note, List<ThemeTunerBrush> rows, bool forceOpen)
-		{
-			if (rows.Count == 0) return;
-			var stateKey = ModeIndex + "|" + title;
-			if (!_expanded.TryGetValue(stateKey, out var open))
-			{
-				// Used mode opens everything but the unnamed colours; Everything opens only Anvil's own groups.
-				open = title != "Unnamed colours" && (!IsEverything || !rows[0].IsWinUi);
-			}
-			var group = new ThemeTunerGroup(title, note, rows, forceOpen || open);
-			group.PropertyChanged += OnGroupChanged;
-			Groups.Add(group);
-		}
-
-		private void OnGroupChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-		{
-			if (sender is ThemeTunerGroup group && e.PropertyName == nameof(ThemeTunerGroup.IsExpanded))
-			{
-				_expanded[ModeIndex + "|" + group.Title] = group.IsExpanded;
-			}
-		}
-
 		// ===== Editing ===================================================================================
 
 		/// <summary>Sets the selected brush's colour live and saves it (the colour field, Hex box, steps).</summary>
 		public void SetSelectedColor(Color color)
 		{
-			if (Selected is not { IsTunable: true } row || row.NowColor == color) return;
+			if (Selected is not { } row || row.NowColor == color) return;
 			SetColor(row, color);
 		}
 
 		/// <summary>Lightens (amount &gt; 0) or darkens the selected brush by a step, alpha kept.</summary>
 		public void StepSelected(double amount)
 		{
-			if (Selected is not { IsTunable: true } row) return;
+			if (Selected is not { } row) return;
 			var c = row.NowColor;
 			byte Step(byte v) => (byte)Math.Clamp(Math.Round(v + 255 * amount), 0, 255);
 			SetColor(row, Color.FromArgb(c.A, Step(c.R), Step(c.G), Step(c.B)));
@@ -601,12 +420,12 @@ namespace Anvil.Diagnostics
 
 		public void ResetSelected()
 		{
-			if (Selected is { IsTunable: true } row) SetColor(row, row.OriginalColor);
+			if (Selected is { } row) SetColor(row, row.OriginalColor);
 		}
 
 		public void ResetAll()
 		{
-			foreach (var row in Rows.Values.Where(r => r.IsTunable && (r.IsEdited || Overrides.ContainsKey(r.Id))).ToList())
+			foreach (var row in Rows.Values.Where(r => r.IsNamed && (r.IsEdited || Overrides.ContainsKey(r.Id))).ToList())
 			{
 				foreach (var brush in row.Instances) brush.Color = row.OriginalColor;
 			}
@@ -636,7 +455,7 @@ namespace Anvil.Diagnostics
 		private void AfterEdit()
 		{
 			foreach (var row in Rows.Values) RefreshRow(row);
-			foreach (var group in Groups) group.RefreshSummary();
+			RefreshPlaces();
 			UpdateFooter();
 			_saveTimer.Stop();
 			_saveTimer.Start();
@@ -652,7 +471,7 @@ namespace Anvil.Diagnostics
 		{
 			int edited = Overrides.Count + ShadowEditCount;
 			HasEdits = edited > 0;
-			FooterText = edited == 0 ? "No edits" : $"{edited} edited, saved to the overrides files";
+			FooterText = edited == 0 ? "No edits" : $"{edited} edited, saved";
 		}
 
 		/// <summary>Flashes a brush magenta a few times so you can see where it is drawn.</summary>
@@ -687,8 +506,8 @@ namespace Anvil.Diagnostics
 		// ===== Pick ======================================================================================
 
 		// PICK (exact, sticky; 2026-12-11). While on, every click in Anvil selects THE brush painting the pixel under it
-		// (see Probe for the rule) and lists everything else under the click below it. It stays on until Pick is pressed
-		// again or the tuner closes.
+		// (see Probe for the rule): its place opens with the part selected. A colour Anvil has no name for fills the
+		// unnamed-pick card instead. It stays on until Pick is pressed again or the tuner closes.
 		// - Main window: MainWindow shows a click-catching layer (PickLayer) that hands clicks and moves to PickAt and
 		//   HoverBounds, so the click never reaches Anvil (no menu opens) and an outline follows the pointer. While it is
 		//   up, MainWindow also drops the caption band, so the empty menu bar picks instead of dragging the window.
@@ -720,50 +539,93 @@ namespace Anvil.Diagnostics
 			IsPicking = false;
 		}
 
-		public void ClearPick()
-		{
-			_picked = new();
-			Rebuild();
-		}
-
 		private void OnPickPressed(object sender, PointerRoutedEventArgs e)
 		{
 			if (sender is UIElement root) PickAt(e.GetCurrentPoint(root).Position, root);
 		}
 
-		/// <summary>Picks at a point in <paramref name="root"/>'s coordinates (a window's content): selects the brush
-		/// painting there, and lists it first, then every other brush under the point, top-most first.</summary>
+		/// <summary>Picks at a point in <paramref name="root"/>'s coordinates (a window's content): selects the part
+		/// painting there, or says what is there when Anvil has no name for it.</summary>
 		public void PickAt(Windows.Foundation.Point point, UIElement root)
 		{
 			if (!IsPicking) return;
-			Rescan(); // fresh instances and counts first, so the picked rows are current
+			Rescan(); // fresh instances first, so the brush found is matched to its row
 
 			var probe = Probe(point, root);
-			var picked = new List<ThemeTunerBrush>();
-			void Add(SolidColorBrush brush)
+			var owners = probe.Brush is null ? new List<ThemeTunerBrush>() : OwnersOf(probe.Brush);
+			// The most specific named owner: the control's own copy, then App, then the shared WinUI ones.
+			var row = owners.Where(r => r.IsNamed)
+				.OrderBy(r => r.Source == WinUiSource ? 2 : r.Source == AppSource ? 1 : 0).FirstOrDefault();
+			if (row is not null)
 			{
-				foreach (var row in OwnersOf(brush)) if (!picked.Contains(row)) picked.Add(row);
+				UnnamedPick = null;
+				GoTo(row);
 			}
-
-			if (probe.Brush is not null) Add(probe.Brush);
-			int winners = picked.Count;
-			foreach (var element in probe.Hits)
+			else
 			{
-				foreach (var brush in BrushesOf(element)) Add(brush);
+				Selected = null;
+				UnnamedPick = DescribeUnnamed(probe.Element, probe.Part, probe.Brush, owners, probe.Hits, root);
 			}
-
-			var at = probe.Element ?? probe.Hits.FirstOrDefault();
-			_picked = picked;
-			_pickedTitle = at is null ? PickedGroupTitle : $"{PickedGroupTitle}: {Describe(at)}";
-			_pickedNote = probe.Brush is not null
-				? $"First: the colour under the click ({probe.Part} of {Describe(probe.Element!)}). Then everything else under it, top-most first."
-				: "Nothing under the click paints with a plain colour brush (an image, the map, a gradient or acrylic). Everything under it, top-most first.";
-
-			// The most specific owner of the winning instance: the control's own copy, then App, then WinUI. (An alias
-			// edits the same instance whichever row is picked; this only chooses which key the edit is saved under.)
-			Selected = picked.Take(winners).OrderBy(r => r.IsWinUi ? 2 : r.Source == AppSource ? 1 : 0).FirstOrDefault();
-			Rebuild();
 			Picked?.Invoke(this, EventArgs.Empty);
+		}
+
+		// The card for a pick with no Anvil name. The raw brush keys go only into Copy details, never on the card.
+		private ThemeTunerUnnamedPick DescribeUnnamed(UIElement? painted, string part, SolidColorBrush? brush,
+			List<ThemeTunerBrush> owners, List<UIElement> hits, UIElement root)
+		{
+			var at = painted ?? hits.FirstOrDefault();
+			var what = at is null ? "Nothing under the click" : Describe(at) + (part.Length > 0 ? ", " + part : "");
+			var window = root is UserControl ? root.GetType().Name : "MainWindow";
+			var control = NearestControl(at);
+			var where = control is null || control == window ? $"In {window}" : $"In {control}, {window}";
+
+			string reason;
+			if (brush is null)
+			{
+				reason = part.Length > 0 ? "It is a gradient, a picture or a blur, so there is no one colour to change."
+					: "Nothing there paints a plain colour (it may be the map or a picture).";
+			}
+			else if (owners.Any(r => r.Source == WinUiSource && (r.Key.StartsWith("Accent", StringComparison.Ordinal) || r.Key.StartsWith("SystemAccent", StringComparison.Ordinal))))
+			{
+				reason = "It is your Windows accent colour, which Anvil always takes from Windows.";
+			}
+			else if (owners.All(r => r.Source == UnnamedSource))
+			{
+				reason = "Its colour is fixed in the XAML, so it can't be tuned until it has an Anvil name.";
+			}
+			else
+			{
+				reason = "Its colour is WinUI's own, so it can't be tuned until it has an Anvil name.";
+			}
+
+			var details = new StringBuilder();
+			details.AppendLine("Theme Tuner pick with no Anvil name");
+			details.AppendLine($"Part: {what}");
+			details.AppendLine($"Where: {where[3..]}");
+			details.AppendLine($"Theme: {ThemeKey}");
+			if (brush is not null)
+			{
+				details.AppendLine($"Colour: {ThemeTunerBrush.ToHex(brush.Color)}");
+				details.AppendLine($"Brush: {string.Join(", ", owners.Select(r => r.Id))}");
+			}
+			details.AppendLine($"Under the click: {string.Join(" > ", hits.Select(Describe))}");
+			return new ThemeTunerUnnamedPick(what, where, reason, brush?.Color, details.ToString());
+		}
+
+		private static string? NearestControl(UIElement? element)
+		{
+			for (DependencyObject? node = element; node is not null; node = VisualTreeHelper.GetParent(node))
+			{
+				if (node is UserControl) return node.GetType().Name;
+			}
+			return null;
+		}
+
+		public void DismissUnnamedPick() => UnnamedPick = null;
+
+		public void CopyUnnamedPick()
+		{
+			if (UnnamedPick is { } pick) CopyText(pick.Details);
 		}
 
 		/// <summary>The bounds, in <paramref name="root"/>'s coordinates, of the element a click at this point would pick
@@ -777,7 +639,7 @@ namespace Anvil.Diagnostics
 
 		private List<ThemeTunerBrush> OwnersOf(SolidColorBrush brush) =>
 			_rowsByInstance.TryGetValue(brush, out var list) ? list
-				: new List<ThemeTunerBrush> { Register(UnnamedSource, ThemeTunerBrush.ToHex(brush.Color), brush, false) };
+				: new List<ThemeTunerBrush> { Register(UnnamedSource, ThemeTunerBrush.ToHex(brush.Color), brush) };
 
 		private static string Describe(UIElement element) =>
 			element is FrameworkElement { Name.Length: > 0 } fe ? $"{element.GetType().Name} {fe.Name}" : element.GetType().Name;
@@ -848,9 +710,10 @@ namespace Anvil.Diagnostics
 
 		private void LoadOverrides()
 		{
+			bool exists = File.Exists(_overridesPath);
 			try
 			{
-				if (File.Exists(_overridesPath))
+				if (exists)
 				{
 					_overrides = JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, string>>>(File.ReadAllText(_overridesPath)) ?? new();
 				}
@@ -859,7 +722,13 @@ namespace Anvil.Diagnostics
 			{
 				_logger.LogWarning(ex, "ThemeTuner: could not read {Path}; starting with no edits", _overridesPath);
 				_overrides = new();
+				exists = false;
 			}
+
+			// Important: always, even with no file: it also stamps the format, so a new file is never migrated later.
+			if (!ThemeTunerCatalogue.Migrate(_overrides, out var dropped)) return;
+			if (dropped.Count > 0) _logger.LogInformation("ThemeTuner: dropped edits to colours it no longer lists: {Ids}", string.Join(", ", dropped));
+			if (exists) SaveOverrides();
 		}
 
 		private void SaveOverrides()
@@ -874,12 +743,12 @@ namespace Anvil.Diagnostics
 			}
 		}
 
-		/// <summary>Puts every saved edit on the clipboard, per theme and per source, as XAML to paste over the old
-		/// values. A WinUI key comes out as a NEW entry for Styles.xaml's ThemeDictionaries (an override of WinUI's).</summary>
+		/// <summary>Puts every saved edit on the clipboard, per theme and per file, as XAML to paste over the old values,
+		/// each with its part's name and its old value.</summary>
 		public void CopyChanges()
 		{
 			var text = new StringBuilder();
-			foreach (var (theme, map) in _overrides.OrderBy(t => t.Key))
+			foreach (var (theme, map) in _overrides.Where(t => ThemeTunerCatalogue.IsTheme(t.Key)).OrderBy(t => t.Key))
 			{
 				if (map.Count == 0) continue;
 				var dictKey = theme == "Light" ? "Light" : "Default";
@@ -889,22 +758,30 @@ namespace Anvil.Diagnostics
 					var where = bySource.Key switch
 					{
 						AppSource => "Controls/Styles.xaml",
-						WinUiSource => "Controls/Styles.xaml, as NEW entries overriding WinUI",
-						_ => bySource.Key + ".xaml, its own ThemeDictionaries",
+						WinUiSource => "Controls/Styles.xaml, as NEW entries",
+						"OverlayBar" => "MainWindow.xaml, TopChrome's own ThemeDictionaries",
+						_ => bySource.Key + ".xaml, its own resources",
 					};
 					text.AppendLine($"<!-- {where} -->");
 					foreach (var (id, hex) in bySource.OrderBy(kv => kv.Key))
 					{
 						var key = id[(id.IndexOf('|') + 1)..];
-						var was = _rowsByTheme.TryGetValue(theme, out var rows) && rows.TryGetValue(id, out var row) ? $" <!-- was {row.OriginalHex} -->" : "";
-						text.AppendLine($"<SolidColorBrush x:Key=\"{key}\" Color=\"{hex}\"/>{was}");
+						var part = ThemeTunerCatalogue.Find(id) is { } named
+							? $"{named.Place.Title}, {named.Part.Name}{(named.Part.Themeless ? " (one value for every theme)" : "")}" : id;
+						var was = _rowsByTheme.TryGetValue(theme, out var rows) && rows.TryGetValue(id, out var row) ? $"; was {row.OriginalHex}" : "";
+						text.AppendLine($"<SolidColorBrush x:Key=\"{key}\" Color=\"{hex}\"/> <!-- {part}{was} -->");
 					}
 				}
 				text.AppendLine();
 			}
 			AppendShadowChanges(text);
+			CopyText(text.Length > 0 ? text.ToString() : "<!-- Theme Tuner: no edits -->");
+		}
+
+		private static void CopyText(string text)
+		{
 			var package = new DataPackage();
-			package.SetText(text.Length > 0 ? text.ToString() : "<!-- Theme Tuner: no edits -->");
+			package.SetText(text);
 			Clipboard.SetContent(package);
 		}
 

@@ -283,6 +283,7 @@
         <prim:PlateOutline x:Name="FloatOutline"
                            Grid.Row="1"
                            IsRaised="{x:Bind IsRaised, Mode=OneWay}"
+                           LineBrush="{ThemeResource FloatingHairlineBrush}"
                            IsHitTestVisible="False"
                            Visibility="Collapsed"/>
 
