@@ -55,7 +55,7 @@ namespace Anvil.Controls.TemporalPanes
 	/// added to match each flip to what happened just before it. They showed no code of ours sets a cursor mid-drag
 	/// and every pointer event lands on the grip - same events before flips both ways.</para>
 	/// <para>ISOLATION TESTS: holding the caption / passthrough region writes during a drag cut the flips from ~80 in a
-	/// 10 s drag to a handful (kept: MainWindow.Caption holds them while a pane edge is held). Switching pointer capture
+	/// 10 s drag to a handful (the hold went with the pane-edge drag, 2026-12-19). Switching pointer capture
 	/// off froze the drag - the drag cover had no handlers of its own, so the release was never handled.</para>
 	/// <para>OUTCOME (2026-12-11): a deep-research pass matched all of this to a known, open WinUI bug: Windows App SDK
 	/// 2.x re-picks the cursor on layout passes and often lands on the arrow (microsoft-ui-xaml #11543, bisected to 2.0,

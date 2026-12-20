@@ -109,7 +109,7 @@
                  the DEFAULT column, and the column's values in a pale amber - "the defaults" at a glance. -->
             <SolidColorBrush x:Key="SettingsDefaultWellBrush" Color="#FF1A160E"/>
             <SolidColorBrush x:Key="SettingsDefaultValueForegroundBrush" Color="#FFD9C8A4"/>
-            <!-- A temporal pane's GRIPS at rest: the pane's map-side edge (TemporalPane) and the NowCast warning cards' edge
+            <!-- A temporal pane's EDGE LINES at rest: the pane's map-side edge (TemporalPane) and the NowCast warning cards' edge
                  (TemporalPaneNowCastContent). Both pinstripes AND the tab's outline take it, so the tab reads as the outer
                  hairline stepping out (the user's call, 2026-12-11). Hover and drag swap in the accent. -->
             <SolidColorBrush x:Key="TemporalPaneGripLineBrush" Color="#24FFFFFF"/>
@@ -782,19 +782,23 @@
          - Checked = open eye (E890 View), primary ink: every part shown.
          - Indeterminate = open eye, tertiary ink: some parts shown (the select-all's mixed state).
          - Unchecked = slashed eye (ED1A Hide), tertiary ink: hidden.
-         - Disabled = whichever eye, disabled ink. Hover / press = a subtle wash behind the eye. -->
-    <Style x:Key="LayerVisibilityEyeCheckBoxStyle" TargetType="CheckBox">
-        <Setter Property="Width" Value="20"/>
-        <Setter Property="Height" Value="20"/>
+         - Disabled = whichever eye, disabled ink. Hover / press = a subtle wash behind the eye.
+         Two styles, one template (the boxes INSIDE the expanders became eyes too, the user's call, 2026-12-19):
+         - LayerVisibilityEyeRowCheckBoxStyle: the stock box's footprint (20 px eye at the left, 8 px gap, then any
+           Content; 32 px high), so it drops in where a tick box was. Its whole width takes the click.
+         - LayerVisibilityEyeCheckBoxStyle: the bare 20 x 20 eye (layer headers, the legend's hatching). -->
+    <Style x:Key="LayerVisibilityEyeRowCheckBoxStyle" TargetType="CheckBox">
         <Setter Property="MinWidth" Value="0"/>
-        <Setter Property="MinHeight" Value="0"/>
-        <Setter Property="Padding" Value="0"/>
+        <Setter Property="MinHeight" Value="32"/>
+        <Setter Property="Padding" Value="8,0,0,0"/>
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
         <Setter Property="CornerRadius" Value="4"/>
         <Setter Property="UseSystemFocusVisuals" Value="True"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
-                    <Border x:Name="EyeRoot" Background="Transparent" CornerRadius="{TemplateBinding CornerRadius}">
+                    <!-- Transparent, not null: the empty part of a wide row must still take the click. -->
+                    <Grid Background="Transparent">
                         <VisualStateManager.VisualStateGroups>
                             <VisualStateGroup x:Name="CombinedStates">
                                 <VisualState x:Name="UncheckedNormal"/>
@@ -873,20 +877,39 @@
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
 
-                        <Grid>
-                            <FontIcon x:Name="OpenEye" Glyph="&#xE890;" FontSize="14" Visibility="Collapsed"
-                                      FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets"
-                                      HorizontalAlignment="Center" VerticalAlignment="Center"
-                                      Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
-                            <FontIcon x:Name="ClosedEye" Glyph="&#xED1A;" FontSize="14"
-                                      FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets"
-                                      HorizontalAlignment="Center" VerticalAlignment="Center"
-                                      Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
-                        </Grid>
-                    </Border>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="20"/> <!-- the eye -->
+                            <ColumnDefinition Width="*"/>  <!-- Content, if any -->
+                        </Grid.ColumnDefinitions>
+                        <Border x:Name="EyeRoot" Width="20" Height="20" VerticalAlignment="Center"
+                                Background="Transparent" CornerRadius="{TemplateBinding CornerRadius}">
+                            <Grid>
+                                <FontIcon x:Name="OpenEye" Glyph="&#xE890;" FontSize="14" Visibility="Collapsed"
+                                          FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+                                <FontIcon x:Name="ClosedEye" Glyph="&#xED1A;" FontSize="14"
+                                          FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                            </Grid>
+                        </Border>
+                        <ContentPresenter x:Name="EyeLabel" Grid.Column="1" Margin="{TemplateBinding Padding}"
+                                          VerticalAlignment="Center" TextWrapping="Wrap"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Foreground="{TemplateBinding Foreground}"/>
+                    </Grid>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+    <Style x:Key="LayerVisibilityEyeCheckBoxStyle" TargetType="CheckBox"
+           BasedOn="{StaticResource LayerVisibilityEyeRowCheckBoxStyle}">
+        <Setter Property="Width" Value="20"/>
+        <Setter Property="Height" Value="20"/>
+        <Setter Property="MinHeight" Value="0"/>
+        <Setter Property="Padding" Value="0"/>
     </Style>
 
     <!-- ============================= Slider - a layer's OPACITY slider =============================

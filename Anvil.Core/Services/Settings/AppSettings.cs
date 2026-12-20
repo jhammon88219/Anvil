@@ -787,7 +787,7 @@ namespace Anvil.Services
 		private bool _foreCastPaneHidden;
 		public bool ForeCastPaneHidden { get => _foreCastPaneHidden; set => SetProperty(ref _foreCastPaneHidden, value); }
 
-		// A temporal pane MINIMIZED to its key column (the < in its header; 2026-11-21). Independent of the mode and of
+		// A temporal pane MINIMIZED to its key column (the collapse tab on its edge). Independent of the mode and of
 		// hidden: a minimized pane that shows, shows as keys.
 		private bool _pastCastPaneMinimized;
 		public bool PastCastPaneMinimized { get => _pastCastPaneMinimized; set => SetProperty(ref _pastCastPaneMinimized, value); }
@@ -795,15 +795,6 @@ namespace Anvil.Services
 		public bool NowCastPaneMinimized { get => _nowCastPaneMinimized; set => SetProperty(ref _nowCastPaneMinimized, value); }
 		private bool _foreCastPaneMinimized;
 		public bool ForeCastPaneMinimized { get => _foreCastPaneMinimized; set => SetProperty(ref _foreCastPaneMinimized, value); }
-
-		// A temporal pane's FULL width, as the user last dragged its edge (2026-12-10). 0 = never dragged: the pane uses
-		// its minimum (Styles.xaml TemporalPaneWidth). Kept while minimized, so the pane reopens at it.
-		private double _pastCastPaneWidth;
-		public double PastCastPaneWidth { get => _pastCastPaneWidth; set => SetProperty(ref _pastCastPaneWidth, value); }
-		private double _nowCastPaneWidth;
-		public double NowCastPaneWidth { get => _nowCastPaneWidth; set => SetProperty(ref _nowCastPaneWidth, value); }
-		private double _foreCastPaneWidth;
-		public double ForeCastPaneWidth { get => _foreCastPaneWidth; set => SetProperty(ref _foreCastPaneWidth, value); }
 
 		// -- The TOP BAR (MainWindow's menu bar) and the floating pane selectors (View -> Pane selectors) --
 		private bool _menuBarVisible = true;

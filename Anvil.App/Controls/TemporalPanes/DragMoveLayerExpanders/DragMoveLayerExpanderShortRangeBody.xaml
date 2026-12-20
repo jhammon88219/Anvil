@@ -119,6 +119,7 @@
             <TextBlock Grid.Row="4" Grid.Column="0" Text="Hours" Style="{StaticResource SettingsFieldLabelStyle}"
                        Visibility="{x:Bind ViewModel.CanExtend, Mode=OneWay, Converter={StaticResource BoolToVis}}"/>
             <CheckBox x:Name="ShortRangeExtendCheckBox" Grid.Row="4" Grid.Column="1"
+                      Style="{StaticResource LayerVisibilityEyeRowCheckBoxStyle}"
                       Content="Extend to f48 (hourly past f18)"
                       Visibility="{x:Bind ViewModel.CanExtend, Mode=OneWay, Converter={StaticResource BoolToVis}}"
                       IsChecked="{x:Bind ViewModel.IsExtended, Mode=TwoWay}"
@@ -131,6 +132,7 @@
                        VerticalAlignment="Top" Margin="0,6,0,0"/>
             <StackPanel Grid.Row="5" Grid.Column="1" Spacing="2">
                 <CheckBox x:Name="ShortRangeCompareCheckBox"
+                          Style="{StaticResource LayerVisibilityEyeRowCheckBoxStyle}"
                           Content="Compare with radar"
                           IsChecked="{x:Bind ViewModel.IsComparing, Mode=TwoWay}"
                           ToolTipService.ToolTip="Live radar on the left, the HRRR on the right, at the same moment"/>

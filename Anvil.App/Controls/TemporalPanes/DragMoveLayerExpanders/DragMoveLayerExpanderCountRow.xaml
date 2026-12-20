@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- DragMoveLayerExpanderCountRow - ONE toggle row of a layer expander's body: box, map mark, name, count. EVERY
+<!-- DragMoveLayerExpanderCountRow - ONE toggle row of a layer expander's body: eye, map mark, name, count. EVERY
      expander's type rows are this control (warnings, watches, storm reports, storm cells, tropical, meso kinds, damage
      surveys), so they share one spacing, one hover and one count edge.
 
      HOVER lifts the whole row (SectionRowHoverBrush) so the eye can follow the name across to its count. The lift bleeds
-     6 px past the body's text edge each side (Margin -6 + Padding 6); text stays on the edge. Columns: box 19 + 9 = 28,
+     6 px past the body's text edge each side (Margin -6 + Padding 6); text stays on the edge. Columns: eye 20 + 8 = 28,
      mark 13 (centred), name star (trims), count Auto, right-aligned at the FAR RIGHT.
 
      COUNTS AT THE FAR RIGHT (the user's call, 2026-10-21; replaced "right-aligned against the longest name"): many
@@ -36,7 +36,8 @@
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
 
-        <CheckBox x:Name="RowCheckBox" MinWidth="0" HorizontalAlignment="Stretch"
+        <CheckBox x:Name="RowCheckBox" Style="{StaticResource LayerVisibilityEyeRowCheckBoxStyle}"
+                  HorizontalAlignment="Stretch"
                   IsChecked="{x:Bind IsChecked, Mode=TwoWay}"/>
 
         <Grid Margin="28,0,0,0" ColumnSpacing="9" IsHitTestVisible="False"

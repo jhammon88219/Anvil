@@ -212,19 +212,6 @@ namespace Anvil.Controls.Windows
 				return;
 			}
 
-			// HELD WHILE A PANE EDGE IS DRAGGED: every write made WinUI re-pick the cursor, and about half the time it
-			// picked the arrow over the edge's two-way cursor (the cursor trace, 2026-12-10: ~80 flips in a 10 s drag
-			// with writes, a handful without). A resize writes twice per step, so the writes wait for the release. A drag
-			// that changed anything shows the resize preview, and the release collapses it (and saves the width), so the
-			// release always runs a layout; _notchRegions is left stale here, so that layout writes the real rects. Cost:
-			// mid-drag the click-through rects lag the pane's width - only where a pane reaches into the title-bar band,
-			// and the drag holds the pointer anyway. The handful left is a WINUI BUG (microsoft-ui-xaml #11543: Windows App
-			// SDK 2.x re-picks the cursor on layout passes, fine on 1.8). RECHECK on each Windows App SDK update - and if it
-			// is fixed, this hold may be dropped too: docs/bugs.md U15.
-			if (TemporalPanePastCast.IsEdgeHeld || TemporalPaneNowCast.IsEdgeHeld || TemporalPaneForeCast.IsEdgeHeld)
-			{
-				return;
-			}
 			_notchRegions = next;
 			var source = InputNonClientPointerSource.GetForWindowId(AppWindow.Id);
 			if (next.Length == 0)

@@ -4,7 +4,6 @@ using System.Linq;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
 using Windows.Foundation;
 using Anvil.Controls.TemporalPanes.DragMoveLayerExpanders;
 using Anvil.ViewModels;
@@ -45,7 +44,7 @@ namespace Anvil.Controls.TemporalPanes
 
 		public static readonly DependencyProperty ViewModelProperty =
 			DependencyProperty.Register(nameof(ViewModel), typeof(MapViewModel), typeof(TemporalPane),
-				new PropertyMetadata(null, (d, _) => ((TemporalPane)d).ApplyWidth()));
+				new PropertyMetadata(null));
 
 		/// <summary>The body has been built (first show). Never goes back to false.</summary>
 		public bool IsRealized { get; private set; }
@@ -122,265 +121,28 @@ namespace Anvil.Controls.TemporalPanes
 		// The pane's OWN width is the one thing MainWindow's layout reads (strip ends, rail, headers).
 		private void OnMinimizedChanged()
 		{
-			ApplyWidth();
+			Width = IsMinimized ? MinimizedWidth : (double)Application.Current.Resources["TemporalPaneWidth"];
 			ApplyMinimized();
 		}
 
-		// ===== WIDTH + THE DRAG EDGE (2026-12-10; see the XAML's TemporalPaneResizeGrip) =====
-
-		/// <summary>The narrowest full pane: Styles.xaml TemporalPaneWidth, sized from the layer rows' columns.</summary>
-		private static double MinFullWidth => (double)Application.Current.Resources["TemporalPaneWidth"];
-
-		/// <summary>How far past the key column a drag must go before releasing opens the pane.</summary>
-		private const double OpenSlop = 8;
-
-		private double _fullWidth = double.NaN; // the full pane's width: the saved one, else the minimum
-		private bool _savedWidthRead;
-
-		/// <summary>The full pane's width. The saved width is read once, the first time the view model is there.</summary>
-		private double FullWidth
-		{
-			get
-			{
-				if (!_savedWidthRead && ViewModel is { } vm)
-				{
-					_savedWidthRead = true;
-					var saved = vm.PaneWidth(Mode);
-					if (saved >= MinFullWidth) { _fullWidth = saved; }
-				}
-				if (double.IsNaN(_fullWidth)) { _fullWidth = MinFullWidth; }
-				return _fullWidth;
-			}
-		}
-
-		/// <summary>The body's width (the XAML binds it): always the FULL width, minimized or not.</summary>
-		public double BodyWidth
-		{
-			get => (double)GetValue(BodyWidthProperty);
-			set => SetValue(BodyWidthProperty, value);
-		}
-		public static readonly DependencyProperty BodyWidthProperty =
-			DependencyProperty.Register(nameof(BodyWidth), typeof(double), typeof(TemporalPane), new PropertyMetadata(double.NaN));
-
-		/// <summary>The drag label's words: the width while resizing, else what releasing will do.</summary>
-		public string ResizeLabel
-		{
-			get => (string)GetValue(ResizeLabelProperty);
-			set => SetValue(ResizeLabelProperty, value);
-		}
-		public static readonly DependencyProperty ResizeLabelProperty =
-			DependencyProperty.Register(nameof(ResizeLabel), typeof(string), typeof(TemporalPane), new PropertyMetadata(""));
-
-		private void ApplyWidth()
-		{
-			var full = FullWidth;
-			BodyWidth = full;
-			Width = IsMinimized ? MinimizedWidth : full;
-		}
-
-		private void SetFullWidth(double width)
-		{
-			_fullWidth = Math.Round(width);
-			ApplyWidth();
-		}
+		// ===== THE EDGE + ITS COLLAPSE TAB (2026-12-19; see the XAML's TemporalPaneEdge) =====
 
 		// The edge stands on the MAP side: the right edge for the left panes, the left edge for ForeCast.
-		public HorizontalAlignment GripAlignment(bool rightPane) => rightPane ? HorizontalAlignment.Left : HorizontalAlignment.Right;
-		public Thickness GripMargin(bool rightPane) => rightPane ? new Thickness(-4, 0, 0, 0) : new Thickness(0, 0, -4, 0);
-		/// <summary>The pinstripe drawing is laid out for a left pane; ForeCast (edge on its left) mirrors it.</summary>
-		public FlowDirection GripFlowDirection(bool rightPane) => rightPane ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
-		public string GripToolTip(bool minimized) => minimized
-			? "Drag out to open the pane."
-			: "Drag to resize. Drag narrower to minimize.";
+		public HorizontalAlignment EdgeAlignment(bool rightPane) => rightPane ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+		public Thickness EdgeMargin(bool rightPane) => rightPane ? new Thickness(-TabReach, 0, 0, 0) : new Thickness(0, 0, -TabReach, 0);
 
-		private enum DragKind { None, Resize, Open }
-		private enum DropAction { None, Minimize, Open }
+		/// <summary>How far the collapse tab stands out over the map, past the pane's own width.</summary>
+		public const double TabReach = 17;
 
-		private DragKind _drag;
-		private DropAction _drop;
+		/// <summary>The edge is drawn for a left pane; ForeCast (edge on its left) mirrors it.</summary>
+		public FlowDirection EdgeFlowDirection(bool rightPane) => rightPane ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
 
-		/// <summary>
-		/// The edge is held (resizing, or dragging a minimized pane open). MainWindow holds back its title-bar
-		/// click-through region writes meanwhile: each write made WinUI re-pick the cursor, often as the arrow.
-		/// </summary>
-		public bool IsEdgeHeld => _drag != DragKind.None;
-		private double _widthAtPress;  // the full width when the drag began: a pane minimized by dragging reopens at it
-		private double _grabOffset;    // the pane's width minus the pointer's distance from the window edge, at the press
-		private double _openWidth;     // what a ReleaseToOpen drop opens the pane to
+		/// <summary>The arrow points where the edge will go: toward the window's edge to collapse, over the map to restore.</summary>
+		public string EdgeTabGlyph(bool minimized, bool rightPane) => minimized == rightPane ? "\uE76B" : "\uE76C";
 
-		/// <summary>The pointer's distance from this pane's WINDOW edge (left for Past/Now, right for ForeCast).</summary>
-		private double EdgeDistance(PointerRoutedEventArgs e)
-		{
-			var layer = Parent as FrameworkElement ?? this;
-			var x = e.GetCurrentPoint(layer).Position.X;
-			return IsFore ? layer.ActualWidth - x : x;
-		}
+		public string EdgeTabName(bool minimized) => minimized ? "Restore pane" : "Collapse pane";
 
-		private void GoToResizeState(string state) => VisualStateManager.GoToState(this, state, false);
-
-		private void OnGripEntered(object sender, PointerRoutedEventArgs e)
-		{
-			if (_drag == DragKind.None) { GoToResizeState("Hover"); }
-		}
-
-		private void OnGripExited(object sender, PointerRoutedEventArgs e)
-		{
-			if (_drag == DragKind.None) { GoToResizeState("Idle"); }
-		}
-
-		private void OnGripPressed(object sender, PointerRoutedEventArgs e)
-		{
-			if (ViewModel is null || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) { return; }
-			// The edge holds the pointer for the whole drag: its moves and its release come here wherever the pointer goes,
-			// and its two-way cursor applies everywhere (a captured pointer counts as over the edge).
-			if (sender is not UIElement grip || !grip.CapturePointer(e.Pointer)) { return; }
-			_drag = IsMinimized ? DragKind.Open : DragKind.Resize;
-			_drop = DropAction.None;
-			_widthAtPress = FullWidth;
-			_grabOffset = Width - EdgeDistance(e);
-			// A tooltip opening resets the cursor to the arrow (microsoft-ui-xaml PR #12479), so one already up closes now;
-			// the Dragging state keeps it from opening again until the release.
-			TemporalPaneResizeGripToolTip.IsOpen = false;
-			VisualStateManager.GoToState(this, "Dragging", false);
-			_escapeTarget = XamlRoot?.Content;
-			_escapeTarget?.AddHandler(KeyDownEvent, EscapeHandler, true);
-			e.Handled = true;
-		}
-
-		// ESCAPE cancels a drag: a resize goes back to the width at the press, a drag-open opens nothing. Listened for on the
-		// window's root while the edge is held (the edge has no keyboard focus).
-		private UIElement? _escapeTarget;
-		private KeyEventHandler? _escapeHandler;
-		private KeyEventHandler EscapeHandler => _escapeHandler ??= OnDragKeyDown;
-
-		private void OnDragKeyDown(object sender, KeyRoutedEventArgs e)
-		{
-			if (_drag == DragKind.None || e.Key != global::Windows.System.VirtualKey.Escape) { return; }
-			var resized = _drag == DragKind.Resize;
-			EndDrag();
-			TemporalPaneResizeGrip.ReleasePointerCaptures(); // after EndDrag, so the capture-lost it raises does nothing
-			if (resized)
-			{
-				SetFullWidth(_widthAtPress);
-				ViewModel?.SetPaneWidth(Mode, _fullWidth);
-			}
-			e.Handled = true;
-		}
-
-		private void OnGripMoved(object sender, PointerRoutedEventArgs e)
-		{
-			if (_drag == DragKind.None) { return; }
-			var wanted = EdgeDistance(e) + _grabOffset;
-
-			if (_drag == DragKind.Resize)
-			{
-				if (wanted < MinFullWidth)
-				{
-					// Past the minimum: the pane stops at it and dims; the outline is the key column it will become.
-					SetFullWidth(MinFullWidth);
-					_drop = DropAction.Minimize;
-					ResizeLabel = "Release to minimize";
-					PlaceOutline(MinimizedWidth);
-					GoToResizeState("ReleaseToMinimize");
-				}
-				else
-				{
-					SetFullWidth(wanted);
-					_drop = DropAction.None;
-					ResizeLabel = $"{_fullWidth:0} px";
-					GoToResizeState("Resizing");
-				}
-			}
-			else if (wanted <= MinimizedWidth + OpenSlop)
-			{
-				// Still on the key column: nothing to open yet.
-				_drop = DropAction.None;
-				GoToResizeState("Hover");
-			}
-			else
-			{
-				// Out over the map: the outline is the pane it will open to, at least the width it had before.
-				_openWidth = Math.Round(Math.Max(_widthAtPress, wanted));
-				_drop = DropAction.Open;
-				ResizeLabel = "Release to open";
-				PlaceOutline(_openWidth);
-				GoToResizeState("ReleaseToOpen");
-			}
-			PlaceLabel(e);
-			e.Handled = true;
-		}
-
-		private void OnGripReleased(object sender, PointerRoutedEventArgs e)
-		{
-			if (_drag == DragKind.None) { return; }
-			var drop = _drop;
-			EndDrag();
-			(sender as UIElement)?.ReleasePointerCapture(e.Pointer);
-
-			switch (drop)
-			{
-				case DropAction.Minimize:
-					// Reopens at the width it had before this drag, not at the minimum it was squeezed to.
-					SetFullWidth(_widthAtPress);
-					ViewModel?.SetPaneWidth(Mode, _fullWidth);
-					ViewModel?.SetPaneMinimized(Mode, true);
-					break;
-				case DropAction.Open:
-					SetFullWidth(_openWidth);
-					ViewModel?.SetPaneWidth(Mode, _fullWidth);
-					ViewModel?.SetPaneMinimized(Mode, false);
-					break;
-				default:
-					ViewModel?.SetPaneWidth(Mode, _fullWidth);
-					break;
-			}
-			e.Handled = true;
-		}
-
-		// Capture taken away mid-drag (another window, Alt+Tab, a lost pointer - it can come INSTEAD of the release): keep
-		// the width reached, minimize or open nothing.
-		private void OnGripCaptureLost(object sender, PointerRoutedEventArgs e) => AbandonDrag();
-
-		// The pane left the tree mid-drag (UserControl Unloaded, in the XAML): same as a lost capture, so no drag outlives it.
-		private void OnUnloaded(object sender, RoutedEventArgs e) => AbandonDrag();
-
-		private void AbandonDrag()
-		{
-			if (_drag == DragKind.None) { return; }
-			var resized = _drag == DragKind.Resize;
-			EndDrag();
-			if (resized) { ViewModel?.SetPaneWidth(Mode, _fullWidth); }
-		}
-
-		// Every way a drag ends comes through here; the state is cleared FIRST so a capture-lost raised by a release that
-		// follows finds no drag.
-		private void EndDrag()
-		{
-			_drag = DragKind.None;
-			_drop = DropAction.None;
-			_escapeTarget?.RemoveHandler(KeyDownEvent, EscapeHandler);
-			_escapeTarget = null;
-			GoToResizeState("Idle");
-			VisualStateManager.GoToState(this, "NotDragging", false);
-		}
-
-		// The outline and label follow the pointer, so their spot is computed here (geometry XAML can't express); both
-		// elements are declared in the XAML's TemporalPaneResizePreview.
-		private void PlaceOutline(double width)
-		{
-			TemporalPaneResizeOutline.Width = width;
-			TemporalPaneResizeOutline.Height = ActualHeight;
-			// Measured from the window edge: a ForeCast outline grows leftward from the pane's right edge.
-			Canvas.SetLeft(TemporalPaneResizeOutline, IsFore ? Width - width : 0);
-		}
-
-		private void PlaceLabel(PointerRoutedEventArgs e)
-		{
-			var at = e.GetCurrentPoint(this).Position;
-			var labelWidth = TemporalPaneResizeLabel.ActualWidth;
-			Canvas.SetLeft(TemporalPaneResizeLabel, IsFore ? at.X - labelWidth - 16 : at.X + 16);
-			Canvas.SetTop(TemporalPaneResizeLabel, at.Y + 20);
-		}
+		private void OnEdgeTabClick(object sender, RoutedEventArgs e) => ViewModel?.SetPaneMinimized(Mode, !IsMinimized);
 
 		private void ApplyMinimized()
 		{

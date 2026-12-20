@@ -19,7 +19,7 @@
        different faces just meet.
      - THE PANES BETWEEN THE STRIPS (the user's call, 2026-12-11, canvas "Temporal panes between the strips"): the
        TIME STRIP and the TOP ROW of pane headers run the WHOLE window width, and the temporal panes sit between them -
-       under the headers, on the strip's top (MainWindow.PlaceTemporalPanes) - so a pane and its drag edge never meet
+       under the headers, on the strip's top (MainWindow.PlaceTemporalPanes) - so a pane and its edge never meet
        chrome. A strip hidden gives its height back to the panes. The SCRUBBER is the WINDOW's midpoint (the user's
        call, 2026-11-20; "play = midpoint" is gone).
      - "Radar" (Composites/RadarMenu) = the SITE PICKER (home + favorites) and every pane's product + tilt. Don't re-add a Home key.
@@ -628,9 +628,8 @@
         </ctl:OverlayBar>
 
         <!-- ===== TEMPORAL PANES ===== (TemporalPanes/TemporalPane: one class, three declarations, Mode set here ONCE)
-             PastCast or NowCast on the left, ForeCast on the right, each as wide as the user dragged its edge (at
-             least Styles.xaml TemporalPaneWidth, the Width below until the saved width is read; 40 MINIMIZED to its
-             keys: IsMinimized), flush to its edge, BETWEEN THE STRIPS: from the top bar's foot (2026-12-14: the pane
+             PastCast or NowCast on the left, ForeCast on the right, each Styles.xaml TemporalPaneWidth wide (40
+             MINIMIZED to its keys: IsMinimized), flush to its edge, BETWEEN THE STRIPS: from the top bar's foot (2026-12-14: the pane
              headers became tabs, which the panes cover) down to the time strip's top (the window bottom while it is hidden) -
              each pane's Margin is MainWindow.PlaceTemporalPanes'. The map and the map-tools tab sit between them.
 
@@ -661,7 +660,7 @@
 
             <!-- ===== THE CHROME HAIRLINE FRAME (the user's call, 2026-12-14, canvas "Layer footers + chrome hairline
                  frame", option A) =====
-                 Each temporal pane's OUTER drag-edge hairline turns a 3 px corner at the pane's top and bottom and runs
+                 Each temporal pane's OUTER edge hairline turns a 3 px corner at the pane's top and bottom and runs
                  along the chrome: along the top bar's foot, down and around each pane header tab, and along
                  the time strip's top, up and over the tools tab (MapToolsTabHairline), to the other pane's edge or the
                  window's edge. Nothing is drawn over the panes themselves; the map gets a quiet frame.
@@ -669,7 +668,7 @@
                  ITS MARGINS, SIDES AND CORNERS ARE CODE'S (MainWindow.PlaceChromeHairlines, from the pane widths and the
                  strips): a side with no pane gets no stub and no corner. The bottom line hides with the time strip.
                  Declared after the panes (the stubs sit on each pane's last column) and BEFORE the tools tab, whose face
-                 covers the bottom line's middle. Dim always: only the drag edge lights on hover. -->
+                 covers the bottom line's middle. Dim always: only the pane edge lights, with its collapse tab. -->
             <!-- The TOP line's two CORNERS only: its straight run is ChromeHairlineTop, declared in PaneNotchLayer under
                  the pane header tabs so each tab covers it (2026-12-14). The corners stay here, over the panes' last
                  columns. Each hides while its pane does (code). -->

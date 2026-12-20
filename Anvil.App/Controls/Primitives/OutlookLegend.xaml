@@ -10,8 +10,8 @@
        colours):
        - Left: one swatch + name per level (e.g. 2%, 5%, 10% ... 60%).
        - Right (only when HatchRows.Count > 0, else left EMPTY so the colours don't jump on a product change): the hatch
-         Opacity slider (lines + outline; the user's call, 2026-10-28; greyed while Show is off), "Intensity hatching"
-         with its Show tick, then one row per group (CIG1, CIG2, CIG3) with its hatch swatch and "In Outlook" /
+         Opacity slider (lines + outline; the user's call, 2026-10-28; greyed while hidden), "Intensity hatching"
+         with its show/hide eye, then one row per group (CIG1, CIG2, CIG3) with its hatch swatch and "In Outlook" /
          "Not In Outlook" (a row not in the outlook is dimmed).
      - Swatches are 40 x 16 in both templates (the user's call, 2026-09-30).
 
@@ -151,8 +151,8 @@
                           ItemsSource="{x:Bind Entries, Mode=OneWay}"
                           ItemTemplate="{StaticResource OutlookLegendItemTemplate}"/>
 
-            <!-- Hatch opacity, then the heading + the Show box, then the groups. Absent on products with no
-                 intensity groups. The slider fades the hatch lines AND their outline; greyed while Show is off. -->
+            <!-- Hatch opacity, then the heading + its show/hide eye, then the groups. Absent on products with no
+                 intensity groups. The slider fades the hatch lines AND their outline; greyed while hidden. -->
             <StackPanel Grid.Column="1" VerticalAlignment="Top"
                         Visibility="{x:Bind HasHatch(HatchRows), Mode=OneWay}">
                 <Grid x:Name="HatchOpacityRow" Margin="0,0,0,2" ColumnSpacing="8">
@@ -186,7 +186,9 @@
                     <TextBlock Text="Intensity hatching" VerticalAlignment="Center"
                                TextTrimming="CharacterEllipsis"
                                Style="{StaticResource SettingsFieldLabelStyle}"/>
-                    <CheckBox Grid.Column="1" Content="Show" MinWidth="0"
+                    <CheckBox x:Name="HatchVisibilityCheckBox" Grid.Column="1" Margin="0,6"
+                              Style="{StaticResource LayerVisibilityEyeCheckBoxStyle}"
+                              AutomationProperties.Name="Show intensity hatching"
                               IsChecked="{x:Bind ShowHatching, Mode=TwoWay}"
                               ToolTipService.ToolTip="Show or hide the hatched intensity areas (fills stay)"/>
                 </Grid>

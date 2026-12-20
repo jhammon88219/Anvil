@@ -7,8 +7,8 @@
      2026-12-08, which was too loud): ONE 4 px rail in the status colour down both rows, no foot. The subline row
      under the title sits on the pane's own surface in secondary ink.
      Row 0 (40) = the title (30 SemiLight); row 1 (24) = the subline row.
-     NO MINIMIZE BUTTON (2026-12-10): the pane minimizes by dragging its map-side edge (TemporalPane's
-     TemporalPaneResizeGrip), so the header is the same for the left panes and ForeCast.
+     NO MINIMIZE BUTTON HERE (2026-12-10): the collapse tab on the pane's map-side edge does it (TemporalPane's
+     TemporalPaneEdge, as tall as this header and level with it), so the header is the same for every pane.
 
      - StatusFill is DATA (literal colours), never themed: NowCast's worst warning (else blue), PastCast's blue,
        ForeCast's blue. Only the rail carries it; the words are theme ink.

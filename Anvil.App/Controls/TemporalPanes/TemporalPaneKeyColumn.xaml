@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- TemporalPaneKeyColumn - a MINIMIZED temporal pane (2026-11-21): the pane shrinks to 40 px and shows only this: NO
-     header, NO activity expander, just one icon key per layer. NO EXPAND KEY (2026-12-10): the way back is dragging the
-     pane's map-side edge out (TemporalPane's TemporalPaneResizeGrip, which sits over this column's edge too).
+     header, NO activity expander, just one icon key per layer. NO EXPAND KEY (2026-12-10): the way back is the
+     collapse tab on the pane's map-side edge (TemporalPane's TemporalPaneEdge, which sits over this column's edge too).
 
      40 px wide (a 32 px key + 4 each side), top to bottom:
      - Empty space where the header / tiles / timeframe block stood.
