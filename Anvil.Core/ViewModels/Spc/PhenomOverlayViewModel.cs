@@ -73,13 +73,13 @@ namespace Anvil.ViewModels
 
 		/// <summary>
 		/// Whether this overlay HAS a third, flood type. Warnings (Flash Flood Warning, FF) and watches (Flood
-		/// Watch - FA zones, FL river points, and pre-2023 Flash Flood Watch FF) both do now. Important: When false
+		/// Watch - FA zones, FL river points, and the rare Flash Flood Watch FF) both do now. Important: When false
 		/// the tick is ignored by every aggregate below, so an overlay behaves exactly as it did with two types.
 		/// </summary>
 		public virtual bool SupportsFlashFlood => false;
 
-		/// <summary>The flood row's name - "Flash flood" on warnings, "Flood" on watches (the NWS product
-		/// names: a Flood Watch replaced the Flash Flood Watch in 2023).</summary>
+		/// <summary>The flood row's name - "Flash flood" on warnings, "Flood" on watches (that row covers every
+		/// flood watch: mostly Flood Watches, plus the Flash Flood Watch, rare but still issued).</summary>
 		public virtual string FloodLabel => "Flash flood";
 
 		/// <summary>The flood row's swatch - the literal the map draws (warnings.js FF / watches.js FA). DATA,
