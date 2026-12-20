@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using Microsoft.Extensions.Logging;
 
 namespace Anvil.Diagnostics
 {
@@ -15,8 +16,20 @@ namespace Anvil.Diagnostics
 		/// <summary>The side list, in the catalogue's order. Fixed: only the edited dots change.</summary>
 		public IReadOnlyList<ThemeTunerPlace> Places { get; } = ThemeTunerCatalogue.Places.Select(p => new ThemeTunerPlace(p)).ToList();
 
-		/// <summary>What the right side shows now.</summary>
-		public ObservableCollection<ThemeTunerGroup> Groups { get; } = new();
+		/// <summary>What the right side shows now. Important: a NEW collection for each opening of the window (see
+		/// <see cref="ForgetList"/>); the window binds it once, when it loads.</summary>
+		public ObservableCollection<ThemeTunerGroup> Groups { get; private set; } = new();
+
+		/// <summary>
+		/// Lets go of the list a closing window was showing. That window's list stays subscribed to the collection, and
+		/// Anvil rescans whenever another window opens, so changing the same collection after the close calls into a dead
+		/// window ("Unspecified error" from Groups.Clear when the Atlas opened; the Map Tuner's ForgetRows is the same rule).
+		/// </summary>
+		public void ForgetList()
+		{
+			Groups = new ObservableCollection<ThemeTunerGroup>();
+			_logger.LogInformation("ThemeTuner: window closed, its list let go");
+		}
 
 		private ThemeTunerPlace? _selectedPlace;
 

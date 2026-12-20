@@ -20,8 +20,10 @@ namespace Anvil.Controls.Windows
 			Loaded += (_, _) => Tuner?.Rescan();
 			Unloaded += (_, _) =>
 			{
-				Tuner?.StopPick();
-				if (Tuner is not null) Tuner.Picked -= OnTunerPicked;
+				if (Tuner is null) return;
+				Tuner.StopPick();
+				Tuner.Picked -= OnTunerPicked;
+				Tuner.ForgetList(); // this window is gone; later rescans must not change the list it was showing
 			};
 			Loaded += (_, _) => { if (Tuner is not null) { Tuner.Picked -= OnTunerPicked; Tuner.Picked += OnTunerPicked; } };
 		}
