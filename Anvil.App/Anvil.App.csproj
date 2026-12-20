@@ -18,6 +18,12 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Lets .NET close the gaps that loading a radar loop leaves in the large object heap; without it they were ~500 MB
+         of a ~770 MB heap (docs/bugs.md U20). 0 = off, 9 = strongest. 7 because in a stand-in test 9 closed little more
+         and paused the program about seven times as long. Goes into Anvil.runtimeconfig.json. -->
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
+  </ItemGroup>
+  <ItemGroup>
     <Content Include="Assets\Radar\radar-sites.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
