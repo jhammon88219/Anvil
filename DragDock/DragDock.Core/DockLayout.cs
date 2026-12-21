@@ -1,0 +1,131 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+
+namespace DragDock
+{
+	/// <summary>
+	/// An app's dock items, in the order they were added, plus saving and restoring their state between sessions.
+	/// </summary>
+	/// <remarks>
+	/// <para>
+	/// An app makes one layout, adds its items, and hands the layout to the WinUI side, which shows each item in its slot
+	/// or in a floating window as its state says.
+	/// </para>
+	/// <para>
+	/// SAVING: the app listens to <see cref="Changed"/> and stores <see cref="Save"/>'s result in its settings at that
+	/// moment, so a crash or a forced close loses nothing.
+	/// </para>
+	/// <para>
+	/// ORDER DOES NOT MATTER: <see cref="Load"/> may run before or after the items are added. A saved state whose item
+	/// has not been added yet waits, and is applied when <see cref="Add"/> brings that id. A saved state whose item is
+	/// never added (a feature switched off for now) is kept and written back by <see cref="Save"/>, so turning the
+	/// feature on again finds its old state.
+	/// </para>
+	/// </remarks>
+	public sealed class DockLayout
+	{
+		private readonly List<DockItem> _items = new();
+		private readonly Dictionary<string, DockLayoutItemState> _waitingStates = new(StringComparer.Ordinal);
+
+		/// <summary>Makes an empty layout.</summary>
+		public DockLayout()
+		{
+			Items = new ReadOnlyCollection<DockItem>(_items);
+		}
+
+		/// <summary>Every item, in the order it was added.</summary>
+		public IReadOnlyList<DockItem> Items { get; }
+
+		/// <summary>
+		/// Raised when any item's state or floating frame changes, including changes made by <see cref="Load"/>. The app
+		/// saves here.
+		/// </summary>
+		public event EventHandler<DockItem>? Changed;
+
+		/// <summary>Adds an item, docked in its home slot unless a saved state for its id says otherwise.</summary>
+		/// <param name="id">A stable id, unique in this layout. It is what the item is saved under.</param>
+		/// <param name="title">The name shown on the item's header and floating window.</param>
+		/// <param name="homeSlotId">The slot the item docks into.</param>
+		/// <param name="viewModel">What the app's DataTemplate is applied to.</param>
+		/// <exception cref="ArgumentException">An id, title or slot id is empty, or the id is already in use.</exception>
+		public DockItem Add(string id, string title, string homeSlotId, object? viewModel)
+		{
+			if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("A dock item needs an id.", nameof(id));
+			if (string.IsNullOrWhiteSpace(title)) throw new ArgumentException("A dock item needs a title.", nameof(title));
+			if (string.IsNullOrWhiteSpace(homeSlotId)) throw new ArgumentException("A dock item needs a home slot.", nameof(homeSlotId));
+			if (Find(id) is not null) throw new ArgumentException($"A dock item with id '{id}' is already in this layout.", nameof(id));
+
+			var item = new DockItem(id, title, homeSlotId, viewModel);
+			if (_waitingStates.TryGetValue(id, out var saved))
+			{
+				_waitingStates.Remove(id);
+				item.Restore(saved);
+			}
+
+			// Hooked AFTER the restore: adding an item is not a change worth saving.
+			item.StateChanged += OnItemChanged;
+			item.FloatingBoundsChanged += OnItemChanged;
+			_items.Add(item);
+			return item;
+		}
+
+		/// <summary>The item with this id, or null.</summary>
+		public DockItem? Find(string id) => _items.FirstOrDefault(i => string.Equals(i.Id, id, StringComparison.Ordinal));
+
+		/// <summary>The items whose home is this slot and which are docked there now, in the order they were added.</summary>
+		public IEnumerable<DockItem> DockedIn(string slotId) =>
+			_items.Where(i => i.IsDocked && string.Equals(i.HomeSlotId, slotId, StringComparison.Ordinal));
+
+		/// <summary>The items in floating windows now, in the order they were added.</summary>
+		public IEnumerable<DockItem> Floating => _items.Where(i => i.IsFloating);
+
+		/// <summary>Every item's state, plus any saved state still waiting for its item, as data to store.</summary>
+		public DockLayoutState Save()
+		{
+			var items = new Dictionary<string, DockLayoutItemState>(_waitingStates, StringComparer.Ordinal);
+			foreach (var item in _items) items[item.Id] = item.ToSaved();
+			return new DockLayoutState(DockLayoutState.CurrentVersion, items);
+		}
+
+		/// <summary>
+		/// Applies a saved layout: items already added take their saved state now (raising <see cref="Changed"/>); the rest
+		/// wait for <see cref="Add"/>. Null, an unknown version, or a damaged entry is ignored rather than thrown, so a bad
+		/// settings file never stops the app starting. Items with no saved entry are left as they are.
+		/// </summary>
+		public void Load(DockLayoutState? state)
+		{
+			if (state?.Items is null || state.Version != DockLayoutState.CurrentVersion) return;
+
+			foreach (var (id, saved) in state.Items)
+			{
+				if (string.IsNullOrWhiteSpace(id) || Clean(saved) is not { } clean) continue;
+				if (Find(id) is { } item) item.Restore(clean);
+				else _waitingStates[id] = clean;
+			}
+		}
+
+		/// <summary>
+		/// A saved entry made safe to apply, or null if it is unusable. Settings files can be hand-edited or written by an
+		/// older build, so states outside the enum fall back to Docked, and a shown state of Hidden (which means nothing)
+		/// becomes Docked. A frame with no size is dropped, so the WinUI side picks a default spot instead.
+		/// </summary>
+		private static DockLayoutItemState? Clean(DockLayoutItemState? saved)
+		{
+			if (saved is null) return null;
+
+			var state = Enum.IsDefined(saved.State) ? saved.State : DockItemState.Docked;
+			var shown = saved.ShownState is DockItemState.Docked or DockItemState.Floating ? saved.ShownState : DockItemState.Docked;
+			if (state != DockItemState.Hidden) shown = state;
+
+			var bounds = saved.FloatingBounds is { Width: > 0, Height: > 0 } b ? b : null;
+			return new DockLayoutItemState(state, shown, bounds);
+		}
+
+		private void OnItemChanged(object? sender, EventArgs e)
+		{
+			if (sender is DockItem item) Changed?.Invoke(this, item);
+		}
+	}
+}

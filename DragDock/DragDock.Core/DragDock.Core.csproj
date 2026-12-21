@@ -1,9 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- DragDock's platform-free core: the layout model (dock items, slots, each item's home, float state) and the
-       Float/Dock operations. No WinUI here, so the model is unit-tested in DragDock.Tests without a window. -->
+       Float/Dock operations. No WinUI here, so the model is unit-tested in DragDock.Tests without a window.
+       net8.0, not net10.0: an app's view models and saved settings hold DragDock types, and Anvil.Core (where those
+       live) is net8.0. A net8.0 library runs unchanged under net10.0. -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net8.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>

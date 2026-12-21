@@ -1,0 +1,23 @@
+using System.Collections.Generic;
+
+namespace DragDock
+{
+	/// <summary>
+	/// Everything about a <see cref="DockLayout"/> worth keeping between sessions, as plain data an app stores in its own
+	/// settings. DragDock never picks a file or a place to save; the app does.
+	/// </summary>
+	/// <param name="Version">The shape of this data. Bump <see cref="CurrentVersion"/> if the shape ever changes, so old
+	/// saved layouts can be recognised and converted.</param>
+	/// <param name="Items">Each item's saved state, by item id.</param>
+	public sealed record DockLayoutState(int Version, Dictionary<string, DockLayoutItemState> Items)
+	{
+		/// <summary>The version this build of DragDock writes.</summary>
+		public const int CurrentVersion = 1;
+	}
+
+	/// <summary>One item's saved state.</summary>
+	/// <param name="State">Where the item was: docked, floating or hidden.</param>
+	/// <param name="ShownState">Where it goes when shown (docked or floating), which matters when it was saved hidden.</param>
+	/// <param name="FloatingBounds">Its floating window's last frame, or null if it never floated.</param>
+	public sealed record DockLayoutItemState(DockItemState State, DockItemState ShownState, DockItemBounds? FloatingBounds);
+}

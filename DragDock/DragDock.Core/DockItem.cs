@@ -1,0 +1,161 @@
+using System;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+
+namespace DragDock
+{
+	/// <summary>
+	/// One part of an app's UI that can be docked in its home slot, floated in its own window, or hidden.
+	/// </summary>
+	/// <remarks>
+	/// <para>
+	/// An item is DATA, never a UI element. Wherever it shows (its slot, or a floating window), the WinUI side builds a
+	/// fresh view from <see cref="ViewModel"/> through the app's DataTemplate. WinUI cannot move one live element between
+	/// windows safely, so DragDock never tries (see the research write-up in Anvil's docs/research).
+	/// </para>
+	/// <para>
+	/// Items are made by <see cref="DockLayout.Add"/>, which also restores any saved state for the item's id.
+	/// </para>
+	/// <para>
+	/// Every property raises PropertyChanged, so an app can bind straight to an item, for example a View menu toggle
+	/// bound two-way to <see cref="IsVisible"/>.
+	/// </para>
+	/// </remarks>
+	public sealed class DockItem : INotifyPropertyChanged
+	{
+		private DockItemState _state = DockItemState.Docked;
+		private DockItemState _shownState = DockItemState.Docked;
+		private DockItemBounds? _floatingBounds;
+
+		internal DockItem(string id, string title, string homeSlotId, object? viewModel)
+		{
+			Id = id;
+			Title = title;
+			HomeSlotId = homeSlotId;
+			ViewModel = viewModel;
+		}
+
+		/// <summary>The stable id this item is saved under. Never change it once users have saved layouts.</summary>
+		public string Id { get; }
+
+		/// <summary>The name shown on the item's header and its floating window's title bar.</summary>
+		public string Title { get; }
+
+		/// <summary>The slot the item docks into.</summary>
+		public string HomeSlotId { get; }
+
+		/// <summary>What the app's DataTemplate is applied to, in the slot and in a floating window alike.</summary>
+		public object? ViewModel { get; }
+
+		/// <summary>Where the item is right now.</summary>
+		public DockItemState State
+		{
+			get => _state;
+			private set
+			{
+				if (_state == value) return;
+				_state = value;
+				OnPropertyChanged();
+				OnPropertyChanged(nameof(IsDocked));
+				OnPropertyChanged(nameof(IsFloating));
+				OnPropertyChanged(nameof(IsVisible));
+				StateChanged?.Invoke(this, EventArgs.Empty);
+			}
+		}
+
+		/// <summary>
+		/// Where the item goes when it is shown: Docked or Floating, never Hidden. While the item is visible this equals
+		/// <see cref="State"/>; while it is hidden it remembers where it was, so <see cref="Show"/> can put it back there.
+		/// </summary>
+		public DockItemState ShownState
+		{
+			get => _shownState;
+			private set
+			{
+				if (_shownState == value) return;
+				_shownState = value;
+				OnPropertyChanged();
+			}
+		}
+
+		/// <summary>True while the item sits in its home slot.</summary>
+		public bool IsDocked => _state == DockItemState.Docked;
+
+		/// <summary>True while the item is in its own floating window.</summary>
+		public bool IsFloating => _state == DockItemState.Floating;
+
+		/// <summary>
+		/// False while the item is hidden. Setting it calls <see cref="Show"/> or <see cref="Hide"/>, which is what lets a
+		/// menu toggle bind two-way to it.
+		/// </summary>
+		public bool IsVisible
+		{
+			get => _state != DockItemState.Hidden;
+			set
+			{
+				if (value) Show();
+				else Hide();
+			}
+		}
+
+		/// <summary>
+		/// The floating window's last frame, or null if the item has never floated (the WinUI side then picks a default
+		/// spot). Kept while the item is docked or hidden, so it floats again where it was.
+		/// </summary>
+		public DockItemBounds? FloatingBounds
+		{
+			get => _floatingBounds;
+			set
+			{
+				if (_floatingBounds == value) return;
+				_floatingBounds = value;
+				OnPropertyChanged();
+				FloatingBoundsChanged?.Invoke(this, EventArgs.Empty);
+			}
+		}
+
+		/// <summary>Raised when <see cref="State"/> changes.</summary>
+		public event EventHandler? StateChanged;
+
+		/// <summary>Raised when <see cref="FloatingBounds"/> changes.</summary>
+		public event EventHandler? FloatingBoundsChanged;
+
+		/// <inheritdoc/>
+		public event PropertyChangedEventHandler? PropertyChanged;
+
+		/// <summary>Puts the item in its own floating window, from docked or hidden.</summary>
+		public void Float() => MoveTo(DockItemState.Floating);
+
+		/// <summary>Puts the item back in its home slot, from floating or hidden.</summary>
+		public void Dock() => MoveTo(DockItemState.Docked);
+
+		/// <summary>Hides the item, remembering where it was. Does nothing if it is already hidden.</summary>
+		public void Hide() => State = DockItemState.Hidden;
+
+		/// <summary>Shows a hidden item where it was before it was hidden. Does nothing if it is already visible.</summary>
+		public void Show()
+		{
+			if (_state == DockItemState.Hidden) State = _shownState;
+		}
+
+		/// <summary>Restores a saved state. Used by <see cref="DockLayout"/> only; raises the same events as a user change.</summary>
+		internal void Restore(DockLayoutItemState saved)
+		{
+			ShownState = saved.ShownState;
+			FloatingBounds = saved.FloatingBounds;
+			State = saved.State == DockItemState.Hidden ? DockItemState.Hidden : saved.ShownState;
+		}
+
+		/// <summary>The item's state in the form an app saves.</summary>
+		internal DockLayoutItemState ToSaved() => new(_state, _shownState, _floatingBounds);
+
+		private void MoveTo(DockItemState shown)
+		{
+			ShownState = shown;
+			State = shown;
+		}
+
+		private void OnPropertyChanged([CallerMemberName] string? name = null) =>
+			PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+	}
+}
