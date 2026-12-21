@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using Windows.Foundation;
 
 namespace DragDock.WinUI
@@ -82,7 +83,18 @@ namespace DragDock.WinUI
 		internal Rect Landing => _landing ?? new Rect(0, 0, ActualWidth, Math.Min(ActualHeight, FallbackLandingHeight));
 
 		/// <summary>True while the area is on screen and can take a drop.</summary>
-		internal bool IsLive => IsLoaded && XamlRoot is not null && Visibility == Visibility.Visible && ActualWidth > 0 && ActualHeight > 0;
+		internal bool IsLive => IsLoaded && XamlRoot is not null && ActualWidth > 0 && ActualHeight > 0 && IsShown();
+
+		// Collapsing a parent (the app hides the whole pane) leaves this area loaded, sized and Visible itself, so every
+		// parent has to be asked too.
+		private bool IsShown()
+		{
+			for (DependencyObject? d = this; d is not null; d = VisualTreeHelper.GetParent(d))
+			{
+				if (d is UIElement { Visibility: Visibility.Collapsed }) return false;
+			}
+			return true;
+		}
 
 		/// <summary>This area's rectangle in its window's client area (logical px).</summary>
 		internal Rect BoundsInWindow => TransformToVisual(null).TransformBounds(new Rect(0, 0, ActualWidth, ActualHeight));
