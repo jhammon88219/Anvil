@@ -12,6 +12,11 @@
     <Project Path="NativeMaps/NativeMaps.Tests/NativeMaps.Tests.csproj" />
     <Project Path="NativeMaps/NativeMaps.WinUI/NativeMaps.WinUI.csproj" />
   </Folder>
+  <Folder Name="/DragDock/">
+    <Project Path="DragDock/DragDock.Core/DragDock.Core.csproj" />
+    <Project Path="DragDock/DragDock.Tests/DragDock.Tests.csproj" />
+    <Project Path="DragDock/DragDock.WinUI/DragDock.WinUI.csproj" />
+  </Folder>
   <Project Path="Anvil.App/Anvil.App.csproj">
     <Platform Solution="*|ARM64" Project="ARM64" />
     <Platform Solution="*|x64" Project="x64" />

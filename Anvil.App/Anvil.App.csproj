@@ -89,6 +89,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- DragDock: pull a part of the UI out into its own floating window and put it back (brings DragDock.Core). Its
+         source lives in this repo under DragDock\ while it is built alongside Anvil, the same way as NativeMaps. -->
+    <ProjectReference Include="..\DragDock\DragDock.WinUI\DragDock.WinUI.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Models / Services / ViewModels live in Anvil.Core (plain net8.0). What stays HERE is only what
          genuinely needs Windows: the XAML, Converters, and the three platform-bound
          service implementations (LocationService, SettingsService, WinUiDispatcher). SharpCompress moved

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- DragDock's platform-free core: the layout model (dock items, slots, each item's home, float state) and the
+       Float/Dock operations. No WinUI here, so the model is unit-tested in DragDock.Tests without a window. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DragDock.Tests" />
+  </ItemGroup>
+
+</Project>
