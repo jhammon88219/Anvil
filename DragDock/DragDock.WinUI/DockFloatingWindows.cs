@@ -17,7 +17,8 @@ namespace DragDock.WinUI
 	/// reason there is no minimize button (nothing to restore it from) and no maximize. Never topmost over other apps.
 	/// </para>
 	/// <para>
-	/// THE STATE DECIDES: the item's state is the only truth. Float opens the window, Dock or Hide closes it, and the
+	/// THE STATE DECIDES: the item's state is the only truth (with <see cref="DockItem.IsAvailable"/>: an unavailable
+	/// item's window stays closed, its state untouched). Float opens the window, Dock or Hide closes it, and the
 	/// user's Close on the window HIDES the item (the app's menu shows it again). The window's frame is written to the
 	/// item (<see cref="DockItem.FloatingBounds"/>) as the user moves or sizes it, so the layout's save point covers it.
 	/// </para>
@@ -56,7 +57,11 @@ namespace DragDock.WinUI
 		{
 			if (_owner is not null) throw new InvalidOperationException("DockFloatingWindows is already attached.");
 			_owner = owner;
-			foreach (var item in layout.Items) item.StateChanged += OnItemStateChanged;
+			foreach (var item in layout.Items)
+			{
+				item.StateChanged += OnItemStateChanged;
+				item.AvailabilityChanged += OnItemStateChanged;
+			}
 			owner.Closed += (_, _) =>
 			{
 				_ownerClosed = true;
@@ -87,7 +92,8 @@ namespace DragDock.WinUI
 
 		private void Sync(DockItem item)
 		{
-			bool want = item.IsFloating && !_ownerClosed;
+			// Unavailable (the app switched its feature off): the window closes but the item stays floating, so it comes back.
+			bool want = item.IsFloating && item.IsAvailable && !_ownerClosed;
 			bool have = _windows.ContainsKey(item);
 			if (want && !have) OpenWindow(item);
 			else if (!want && have) CloseWindow(item);

@@ -14,10 +14,11 @@
         <tp:TemporalPaneNowCastWarningCards ViewModel="{Binding}"/>
     </DataTemplate>
 
-    <!-- Floating: on the pane's own surface with a margin, top-aligned so a taller window leaves the space under the grip. -->
+    <!-- Floating: on the pane's own surface with a margin, no grip, stretched to the window so its size sets how many rows
+         and how many tiles a row show (the user's call, 2026-12-21: a floated part's window is its sizer, as in VS). -->
     <DataTemplate x:Key="DockItemFloatingWarningCards">
         <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,12,12">
-            <tp:TemporalPaneNowCastWarningCards ViewModel="{Binding}" VerticalAlignment="Top"/>
+            <tp:TemporalPaneNowCastWarningCards ViewModel="{Binding}" IsFloating="True"/>
         </Grid>
     </DataTemplate>
 </ResourceDictionary>

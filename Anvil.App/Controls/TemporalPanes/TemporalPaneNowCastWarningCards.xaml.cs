@@ -19,6 +19,32 @@ namespace Anvil.Controls.TemporalPanes
 			InitializeComponent();
 			Loaded += (_, _) => ApplySavedState();
 			Unloaded += (_, _) => EndCardsDrag(collapse: false);
+			SizeChanged += OnSizeChanged;
+		}
+
+		/// <summary>True for the floating window's copy (set by Controls/DockItemTemplates.xaml): no grip, and the window's
+		/// height is the tiles' room. Never saved as the docked cards' height.</summary>
+		public bool IsFloating
+		{
+			get => (bool)GetValue(IsFloatingProperty);
+			set => SetValue(IsFloatingProperty, value);
+		}
+
+		public static readonly DependencyProperty IsFloatingProperty =
+			DependencyProperty.Register(nameof(IsFloating), typeof(bool), typeof(TemporalPaneNowCastWarningCards),
+				new PropertyMetadata(false, (d, e) =>
+				{
+					var cards = (TemporalPaneNowCastWarningCards)d;
+					VisualStateManager.GoToState(cards, (bool)e.NewValue ? "WarningCardsFloating" : "WarningCardsDocked", false);
+				}));
+
+		// Floating: the control is stretched to the window's body, so its height is the room the rows open into (the panel
+		// snaps it to whole rows and steps, as the grip's drag does). Setting it re-measures the panel only, never this
+		// control, so it cannot loop.
+		private void OnSizeChanged(object sender, SizeChangedEventArgs e)
+		{
+			if (!IsFloating) { return; }
+			TemporalPaneNowCastWarningTilePanel.OpenHeight = e.NewSize.Height;
 		}
 
 		// Once per copy: a copy is never reused after it leaves (DragDock builds a fresh one), and while it lives every
@@ -28,6 +54,8 @@ namespace Anvil.Controls.TemporalPanes
 			if (_savedStateApplied || ViewModel is null) { return; }
 			_savedStateApplied = true;
 			TemporalPaneNowCastWarningTilePanel.ApplyOrder(ViewModel.NowCastWarningCardsOrder);
+			// Floating: the window sizes the tiles (OnSizeChanged); the saved height and collapse are the docked cards'.
+			if (IsFloating) { return; }
 			// Nothing saved (0) = the top row alone at its max, the cards as they first came.
 			var saved = ViewModel.NowCastWarningCardsHeight;
 			TemporalPaneNowCastWarningTilePanel.OpenHeight = saved > 0 ? saved : TemporalPaneNowCastWarningTilePanel.FullRowHeight;

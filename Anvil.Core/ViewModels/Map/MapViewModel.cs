@@ -74,6 +74,7 @@ namespace Anvil.ViewModels
 			DockLayout = new DragDock.DockLayout();
 			DockLayout.Load(settingsService.Settings.DockLayout);
 			WarningCardsDock = DockLayout.Add(WarningCardsDockId, "Warning Cards", "NowCastWarningCards", this);
+			WarningCardsDock.IsAvailable = _isNowCast; // NowCast's (see IsNowCast): no floating cards until it runs
 			DockLayout.Changed += (_, _) => _settingsService.Settings.DockLayout = DockLayout.Save();
 
 			// Built before IsSettingsWindowOpen can fire (its setter refreshes the cache readout on open).
@@ -916,6 +917,9 @@ namespace Anvil.ViewModels
 		/// </summary>
 		private void OnTemporalModesChanged()
 		{
+			// The warning cards are NowCast's: floating ones close while it is off and come back when it is on. Here, not
+			// in the IsNowCast setter, because replay and a marker click change NowCast through the field.
+			WarningCardsDock.IsAvailable = IsNowCast;
 			OpenPanesOfModesTurnedOn();
 			RefreshPanes();
 			// The discussion window reads the outlook of whichever outlook mode runs; with neither, it has none.

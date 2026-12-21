@@ -122,5 +122,45 @@ namespace DragDock.Tests
 			Assert.Contains(nameof(DockItem.IsFloating), names);
 			Assert.Contains(nameof(DockItem.IsVisible), names);
 		}
+
+		[Fact]
+		public void Availability_changes_leave_the_state_alone_and_are_not_layout_changes()
+		{
+			var layout = new DockLayout();
+			var item = layout.Add("cards", "Warning Cards", "nowcast", viewModel: null);
+			item.Float();
+			var layoutChanges = 0;
+			var availabilityChanges = 0;
+			var names = new List<string?>();
+			layout.Changed += (_, _) => layoutChanges++;
+			item.AvailabilityChanged += (_, _) => availabilityChanges++;
+			item.PropertyChanged += (_, e) => names.Add(e.PropertyName);
+
+			Assert.True(item.IsAvailable);
+			item.IsAvailable = false;
+			item.IsAvailable = false;
+
+			Assert.False(item.IsAvailable);
+			Assert.Equal(DockItemState.Floating, item.State);
+			Assert.Equal(1, availabilityChanges);
+			Assert.Equal(new[] { nameof(DockItem.IsAvailable) }, names);
+			Assert.Equal(0, layoutChanges);
+		}
+
+		[Fact]
+		public void Availability_is_not_saved()
+		{
+			var layout = new DockLayout();
+			var item = layout.Add("cards", "Warning Cards", "nowcast", viewModel: null);
+			item.Float();
+			item.IsAvailable = false;
+
+			var restored = new DockLayout();
+			restored.Load(layout.Save());
+			var again = restored.Add("cards", "Warning Cards", "nowcast", viewModel: null);
+
+			Assert.True(again.IsAvailable);
+			Assert.Equal(DockItemState.Floating, again.State);
+		}
 	}
 }

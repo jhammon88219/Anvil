@@ -26,6 +26,7 @@ namespace DragDock
 		private DockItemState _state = DockItemState.Docked;
 		private DockItemState _shownState = DockItemState.Docked;
 		private DockItemBounds? _floatingBounds;
+		private bool _isAvailable = true;
 
 		internal DockItem(string id, string title, string homeSlotId, object? viewModel)
 		{
@@ -113,6 +114,27 @@ namespace DragDock
 				FloatingBoundsChanged?.Invoke(this, EventArgs.Empty);
 			}
 		}
+
+		/// <summary>
+		/// False while the app has no use for the item right now (its feature is switched off). An unavailable floating
+		/// item's window closes, and opens again when the item is available; its state does not change and is not saved, so
+		/// it is still floating. Docked items need nothing: their slot sits in the app's own UI, which the app hides
+		/// itself. True by default; never saved (the app sets it from its own state at start-up).
+		/// </summary>
+		public bool IsAvailable
+		{
+			get => _isAvailable;
+			set
+			{
+				if (_isAvailable == value) return;
+				_isAvailable = value;
+				OnPropertyChanged();
+				AvailabilityChanged?.Invoke(this, EventArgs.Empty);
+			}
+		}
+
+		/// <summary>Raised when <see cref="IsAvailable"/> changes. Not a layout change: nothing to save.</summary>
+		public event EventHandler? AvailabilityChanged;
 
 		/// <summary>Raised when <see cref="State"/> changes.</summary>
 		public event EventHandler? StateChanged;
