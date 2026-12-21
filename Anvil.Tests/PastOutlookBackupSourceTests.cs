@@ -70,6 +70,15 @@ namespace Anvil.Tests
 			AssertCameFromSpc(await _service.EnsurePastOutlookAsync(Valid, 2, 7));
 		}
 
+		// Today's 07Z stepped back to in the afternoon, against an old PastCast event.
+		[Fact]
+		public void RecentIssuance_AsksSpcAtOnce_AnOldOneGivesIemTime()
+		{
+			var now = new DateTimeOffset(2026, 12, 21, 21, 40, 0, TimeSpan.Zero);
+			Assert.True(SpcOutlookService.AsksSpcAtOnce(new DateOnly(2026, 12, 22), 2, 7, now));
+			Assert.False(SpcOutlookService.AsksSpcAtOnce(new DateOnly(2024, 5, 6), 1, 20, now));
+		}
+
 		[Fact]
 		public async Task IemFailing_ComesFromSpc()
 		{

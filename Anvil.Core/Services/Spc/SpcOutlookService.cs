@@ -268,7 +268,12 @@ namespace Anvil.Services
 
 		// How long IEM gets to answer before SPC's archive is asked too. IEM is not dropped at this point: when SPC has
 		// nothing for the issuance (it goes back to about 2020), IEM's answer is still waited for.
-		internal TimeSpan IemPatience { get; set; } = TimeSpan.FromSeconds(5);
+		internal TimeSpan IemPatience { get; set; } = TimeSpan.FromSeconds(2);
+
+		// Important: a RECENT issuance (ForeCast's arrows) asks SPC at once, with no wait for IEM: the map is empty meanwhile,
+		// and a 5 s wait read as "nothing there", so the user had stepped away before it drew (docs/bugs.md S49).
+		internal static bool AsksSpcAtOnce(DateOnly date, int day, int cycle, DateTimeOffset now) =>
+			SpcIssuanceCycles.IssuedAtUtc(day, cycle, date) > now.AddDays(-7);
 
 		// Every archive request goes through here, so a test can stand in for the network. Null = no such file.
 		internal Func<string, CancellationToken, Task<string?>> ArchiveFetch { get; set; }
@@ -295,7 +300,8 @@ namespace Anvil.Services
 				// SPC archives no fire weather as GeoJSON, so a fire pick has only IEM to wait for.
 				if (!fireWanted)
 				{
-					await Task.WhenAny(iem, Task.Delay(IemPatience, iemCancel.Token)).ConfigureAwait(false);
+					var patience = AsksSpcAtOnce(date, day, cycle, DateTimeOffset.UtcNow) ? TimeSpan.Zero : IemPatience;
+					await Task.WhenAny(iem, Task.Delay(patience, iemCancel.Token)).ConfigureAwait(false);
 					cancellationToken.ThrowIfCancellationRequested();
 					if (!iem.IsCompletedSuccessfully &&
 						await FetchFromSpcArchiveAsync(date, day, cycle, cancellationToken).ConfigureAwait(false) is { } fromSpc)
