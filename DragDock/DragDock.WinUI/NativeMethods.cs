@@ -3,8 +3,8 @@ using System.Runtime.InteropServices;
 namespace DragDock.WinUI
 {
 	/// <summary>
-	/// The Win32 calls the floating windows need that WinUI's AppWindow does not offer: ownership, and where a window's
-	/// client area sits on the screen.
+	/// The Win32 calls the floating windows need that WinUI's AppWindow does not offer: ownership, where a window's client
+	/// area sits on the screen, and the cursor, keys and move-loop messages the drags read.
 	/// </summary>
 	internal static class NativeMethods
 	{
@@ -26,6 +26,78 @@ namespace DragDock.WinUI
 
 		[DllImport("user32.dll")]
 		internal static extern IntPtr GetForegroundWindow();
+
+		// -- DRAGGING: the cursor, the keys, and the end of Windows' own title-bar move --
+
+		internal const int VK_LBUTTON = 0x01;
+		internal const int VK_RBUTTON = 0x02;
+		internal const int VK_CONTROL = 0x11;
+		internal const int VK_ESCAPE = 0x1B;
+		private const int SM_CXDRAG = 68;
+		private const int SM_CYDRAG = 69;
+		private const int SM_SWAPBUTTON = 23;
+
+		internal const uint WM_MOVING = 0x0216;
+		internal const uint WM_ENTERSIZEMOVE = 0x0231;
+		internal const uint WM_EXITSIZEMOVE = 0x0232;
+
+		[DllImport("user32.dll")]
+		[return: MarshalAs(UnmanagedType.Bool)]
+		internal static extern bool GetCursorPos(out POINT point);
+
+		[DllImport("user32.dll")]
+		private static extern short GetAsyncKeyState(int vKey);
+
+		[DllImport("user32.dll")]
+		private static extern int GetSystemMetrics(int index);
+
+		/// <summary>True while the key or mouse button is down right now, whichever window has the input.</summary>
+		internal static bool IsDown(int vKey) => (GetAsyncKeyState(vKey) & 0x8000) != 0;
+
+		/// <summary>True while the primary mouse button is down (the right one when the user swapped them).</summary>
+		internal static bool IsPrimaryButtonDown() => IsDown(GetSystemMetrics(SM_SWAPBUTTON) != 0 ? VK_RBUTTON : VK_LBUTTON);
+
+		/// <summary>How far the pointer must move, in physical px, before a press becomes a drag (the system setting).</summary>
+		internal static (int X, int Y) DragThreshold() => (Math.Max(1, GetSystemMetrics(SM_CXDRAG)), Math.Max(1, GetSystemMetrics(SM_CYDRAG)));
+
+		internal delegate IntPtr SubclassProc(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam, UIntPtr idSubclass, UIntPtr refData);
+
+		[DllImport("comctl32.dll", SetLastError = true)]
+		[return: MarshalAs(UnmanagedType.Bool)]
+		internal static extern bool SetWindowSubclass(IntPtr hWnd, SubclassProc proc, UIntPtr idSubclass, UIntPtr refData);
+
+		[DllImport("comctl32.dll", SetLastError = true)]
+		[return: MarshalAs(UnmanagedType.Bool)]
+		internal static extern bool RemoveWindowSubclass(IntPtr hWnd, SubclassProc proc, UIntPtr idSubclass);
+
+		[DllImport("comctl32.dll")]
+		internal static extern IntPtr DefSubclassProc(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+
+		// -- THE GUIDE'S WINDOW: on top of its siblings without taking focus, with Windows 11's round corners --
+
+		private static readonly IntPtr HWND_TOP = IntPtr.Zero;
+		private const uint SWP_NOSIZE = 0x0001;
+		private const uint SWP_NOMOVE = 0x0002;
+		private const uint SWP_NOACTIVATE = 0x0010;
+		private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+		private const int DWMWCP_ROUND = 2;
+
+		[DllImport("user32.dll")]
+		[return: MarshalAs(UnmanagedType.Bool)]
+		private static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+
+		[DllImport("dwmapi.dll")]
+		private static extern int DwmSetWindowAttribute(IntPtr hWnd, int attribute, ref int value, int size);
+
+		/// <summary>Raises the window above the other windows of its owner, without activating it.</summary>
+		internal static void BringToTopNoActivate(IntPtr hWnd) => SetWindowPos(hWnd, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+
+		/// <summary>Asks for round corners on a window with no frame (Windows 11; ignored on Windows 10).</summary>
+		internal static void RoundCorners(IntPtr hWnd)
+		{
+			int round = DWMWCP_ROUND;
+			DwmSetWindowAttribute(hWnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref round, sizeof(int));
+		}
 
 		/// <summary>
 		/// Makes <paramref name="ownerHwnd"/> the owner of <paramref name="hWnd"/>: the owned window always stacks above

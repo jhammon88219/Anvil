@@ -135,14 +135,23 @@
                  dock"). Docked, they sit under a slim heading row whose buttons float or hide them; floating or hidden, this
                  whole row collapses and the pane closes the gap. The View menu's "Warning Cards" shows them again.
                  The cards themselves are TemporalPanes/TemporalPaneNowCastWarningCards, built in the slot from the app's
-                 DockItemWarningCards template (Controls/DockItemTemplates.xaml), a fresh copy each time they dock. -->
-            <Grid Grid.Row="1" Margin="0,10,0,0" Visibility="{x:Bind ViewModel.WarningCardsDock.IsDocked, Mode=OneWay}">
+                 DockItemWarningCards template (Controls/DockItemTemplates.xaml), a fresh copy each time they dock.
+                 DRAG (2026-12-21, the user's design D): the heading row is a DockDragHandle, so pulling it tears the cards
+                 off into their window; dragging that window back over the pane shows the dock guide (the pane's
+                 DockDropArea, last child of the root Grid). This row is that area's landing spot. -->
+            <Grid x:Name="TemporalPaneNowCastWarningCardsBand" Grid.Row="1" Margin="0,10,0,0"
+                  Visibility="{x:Bind ViewModel.WarningCardsDock.IsDocked, Mode=OneWay}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/> <!-- the heading row -->
                     <RowDefinition Height="Auto"/> <!-- the cards -->
                 </Grid.RowDefinitions>
 
-                <Grid x:Name="TemporalPaneNowCastWarningCardsHeading" Height="24">
+                <!-- Margin -6 / Padding 6: the hover fill reaches a little past the label, as on the mock-up. -->
+                <dd:DockDragHandle x:Name="TemporalPaneNowCastWarningCardsHeading" Height="24"
+                                   Margin="-6,0,0,0" Padding="6,0,0,0" CornerRadius="4"
+                                   Item="{x:Bind ViewModel.WarningCardsDock}"
+                                   HoverBackground="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                   ToolTipService.ToolTip="Drag to float the warning cards">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
@@ -169,7 +178,7 @@
                         <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="13" Glyph="&#xED1A;"
                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                     </Button>
-                </Grid>
+                </dd:DockDragHandle>
 
                 <dd:DockSlot x:Name="TemporalPaneNowCastWarningCardsSlot" Grid.Row="1" Margin="0,4,0,0"
                              Item="{x:Bind ViewModel.WarningCardsDock}"/>
@@ -295,5 +304,12 @@
     <!-- THE LAYER HINT in the empty space under the list (TemporalPanes/TemporalPaneLayerHint has the rules). -->
     <tp:TemporalPaneLayerHint x:Name="TemporalPaneLayerHint" Grid.Row="1"
                               Host="{x:Bind DragMoveLayerExpanderHost}" ViewModel="{x:Bind ViewModel, Mode=OneWay}"/>
+
+    <!-- THE DOCK DROP AREA (DragDock, 2026-12-21, the user's design D): the whole pane. Dragging the floating warning cards
+         over it shows their dock guide; with the pointer on the guide, the band row above lights in the accent where they
+         will land. Last, so it draws over everything; it takes no pointer input. -->
+    <dd:DockDropArea x:Name="TemporalPaneNowCastDockDropArea" Grid.RowSpan="2"
+                     Item="{x:Bind ViewModel.WarningCardsDock}"
+                     LandingTarget="{x:Bind TemporalPaneNowCastWarningCardsBand}"/>
     </Grid>
 </UserControl>

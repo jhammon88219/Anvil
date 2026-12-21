@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DockGuide - the one dock guide (Visual Studio shows a cross of five; a DragDock item has one home, so one target).
+     It fills its own small borderless window (DockGuideWindow), which sits above the floating window being dragged, so the
+     window never hides it. Letting go with the pointer on it docks the item.
+
+     The picture is a pane outline with its top filled in the accent: "into the top of this pane". Lit (the pointer on
+     it): the outline and the ring go accent. Colours are the live theme's and the live Windows accent. -->
+<UserControl x:Class="DragDock.WinUI.DockGuide"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             IsTabStop="False">
+
+    <Border x:Name="DockGuideRing" CornerRadius="8" BorderThickness="1"
+            Background="{ThemeResource SolidBackgroundFillColorTertiaryBrush}"
+            BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}">
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="DockGuideStates">
+                <VisualState x:Name="DockGuideIdle"/>
+                <VisualState x:Name="DockGuideLit">
+                    <VisualState.Setters>
+                        <Setter Target="DockGuideRing.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                        <Setter Target="DockGuideRing.Background" Value="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}"/>
+                        <Setter Target="DockGuidePaneOutline.Stroke" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <Grid Width="26" Height="26" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Rectangle x:Name="DockGuidePaneOutline" Margin="2" RadiusX="2" RadiusY="2" StrokeThickness="1.2"
+                       Stroke="{ThemeResource TextFillColorSecondaryBrush}"/>
+            <Rectangle x:Name="DockGuidePaneTop" Margin="5,5,5,0" Height="7" VerticalAlignment="Top" RadiusX="1" RadiusY="1"
+                       Fill="{ThemeResource AccentFillColorDefaultBrush}"/>
+        </Grid>
+    </Border>
+</UserControl>
