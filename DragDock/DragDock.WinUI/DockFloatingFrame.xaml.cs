@@ -26,6 +26,11 @@ namespace DragDock.WinUI
 		internal void SetCaptionInset(double logicalWidth) =>
 			DockFloatingFrameCaptionColumn.Width = new GridLength(Math.Max(0, logicalWidth));
 
-		private void OnDockClick(object sender, RoutedEventArgs e) => _item.Dock();
+		private void OnDockClick(object sender, RoutedEventArgs e)
+		{
+			DockTrace.Write("dock button: click begins");
+			_item.Dock();
+			DockTrace.Write("dock button: click ends");
+		}
 	}
 }

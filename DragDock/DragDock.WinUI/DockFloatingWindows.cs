@@ -146,6 +146,8 @@ namespace DragDock.WinUI
 			// Unavailable (the app switched its feature off): the window closes but the item stays floating, so it comes back.
 			bool want = item.IsFloating && item.IsAvailable && !_ownerClosed;
 			bool have = _windows.ContainsKey(item);
+			DockTrace.Write($"sync {item.Id}: state={item.State}, available={item.IsAvailable}, want={want}, have={have}, "
+				+ $"drop area live={DockDropArea.For(item) is not null}, dragging out={_dragOut is not null}, in move loop={_moveLoopItem is not null}");
 			if (want && !have) OpenWindow(item);
 			else if (!want && have) CloseWindow(item);
 		}
@@ -154,6 +156,7 @@ namespace DragDock.WinUI
 		{
 			if (_owner is null) return;
 
+			DockTrace.Write($"open {item.Id}: begins");
 			// The window shell has to be made in code (a Window cannot be declared inside another window's XAML); what it
 			// shows is declared in DockFloatingFrame.xaml and the app's templates.
 			var frame = new DockFloatingFrame(item);
@@ -195,11 +198,16 @@ namespace DragDock.WinUI
 
 			window.Closed += (_, _) => OnWindowClosed(item);
 			_windows[item] = window;
+			DockTrace.Write($"open {item.Id}: hwnd={hwnd:X}, guide exists={_guide is not null}");
 			_guide ??= new DockGuideWindow(_owner); // made now, not mid-drag: see DockGuideWindow
+			DockTrace.Write($"open {item.Id}: guide ready");
 			window.Activate();
+			DockTrace.Write($"open {item.Id}: activated");
+			frame.Unloaded += (_, _) => DockTrace.Write($"frame {item.Id}: unloaded");
 
 			frame.Loaded += (_, _) =>
 			{
+				DockTrace.Write($"frame {item.Id}: loaded");
 				if (frame.XamlRoot is { RasterizationScale: > 0 } root)
 				{
 					frame.SetCaptionInset(appWindow.TitleBar.RightInset / root.RasterizationScale);
@@ -344,6 +352,11 @@ namespace DragDock.WinUI
 
 		private IntPtr OnSubclassMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam, UIntPtr id, UIntPtr refData)
 		{
+			// WM_ACTIVATE, WM_CLOSE, WM_DESTROY, WM_NCDESTROY, WM_CAPTURECHANGED, WM_ENTERSIZEMOVE, WM_EXITSIZEMOVE.
+			if (msg is 0x0006 or 0x0010 or 0x0002 or 0x0082 or 0x0215 or 0x0231 or 0x0232)
+			{
+				DockTrace.Write($"message {msg:X4} to {hWnd:X}, wParam={wParam:X}");
+			}
 			switch (msg)
 			{
 				case NativeMethods.WM_ENTERSIZEMOVE:
@@ -431,6 +444,7 @@ namespace DragDock.WinUI
 
 		private void OnWindowClosed(DockItem item)
 		{
+			DockTrace.Write($"window {item.Id}: Closed, by us={_closingOurselves.Contains(item)}, owner closed={_ownerClosed}");
 			_windows.Remove(item);
 			if (_closingOurselves.Remove(item) || _ownerClosed) return;
 			// The user closed the window: the item hides, and the app's menu brings it back.
@@ -446,9 +460,13 @@ namespace DragDock.WinUI
 			if (_owner is not null && !_ownerClosed
 				&& NativeMethods.GetForegroundWindow() == WinRT.Interop.WindowNative.GetWindowHandle(window))
 			{
+				DockTrace.Write($"close {item.Id}: it is in front, activating the owner");
 				_owner.Activate();
+				DockTrace.Write($"close {item.Id}: owner activated");
 			}
+			DockTrace.Write($"close {item.Id}: calling Close");
 			window.Close();
+			DockTrace.Write($"close {item.Id}: Close returned");
 		}
 	}
 }

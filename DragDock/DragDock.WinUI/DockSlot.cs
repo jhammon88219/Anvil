@@ -63,6 +63,7 @@ namespace DragDock.WinUI
 
 		private void Refresh()
 		{
+			DockTrace.Write($"slot: refresh, docked={Item?.IsDocked}, loaded={IsLoaded}, has view={Content is not null}");
 			if (Item is { IsDocked: true } item)
 			{
 				if (Content is null)

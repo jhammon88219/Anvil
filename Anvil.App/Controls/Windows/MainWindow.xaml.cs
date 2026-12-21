@@ -339,6 +339,15 @@ namespace Anvil.Controls.Windows
 			_windows.WindowShown += (_, id) => LaunchTiming.LogMoment(_logger, $"window {id} drawn");
 			// DragDock: parts floated out of their pane (the warning cards) get owned windows with no taskbar entry; a part
 			// left floating last session opens again once this window shows.
+			// DOCK TRACE (bolt-on, 2026-12-21): each docking step on disk before the next runs, for the crash in Window.Close.
+			// dock-trace.txt beside the logs, started again each launch.
+			var dockTracePath = System.IO.Path.Combine(StorageService.LogsDirectory, "dock-trace.txt");
+			System.IO.File.WriteAllText(dockTracePath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} Anvil started{Environment.NewLine}");
+			DragDock.WinUI.DockTrace.Sink = line =>
+			{
+				try { System.IO.File.AppendAllText(dockTracePath, $"{DateTime.Now:HH:mm:ss.fff} {line}{Environment.NewLine}"); }
+				catch (System.IO.IOException) { } // a lost trace line is not worth a crash
+			};
 			_dockWindows.Attach(this, ViewModel.DockLayout);
 			// ONE settings window with a tab strip (every settings page; the dev tools have their own window, Dev menu).
 			// Important: Every panel's DEFAULT size and spot come from its anchor (WindowManager's PLACEMENT block); once
