@@ -358,7 +358,9 @@ namespace Anvil.ViewModels
 			PastOutlookResult? result = null;
 			try
 			{
-				result = await _spcOutlookService.EnsurePastOutlookAsync(valid, live.Day, cycle);
+				result = await _spcOutlookService.EnsurePastOutlookAsync(valid, live.Day, cycle,
+					fireWanted: live.Type is SpcOutlookType.FireWeather or SpcOutlookType.ExtendedFireWeather);
+				if (result.Error is { } error) { _logger.LogWarning("Outlook issuance {Cycle} fetch failed: {Error}", cycle, error); }
 			}
 			catch (Exception ex)
 			{

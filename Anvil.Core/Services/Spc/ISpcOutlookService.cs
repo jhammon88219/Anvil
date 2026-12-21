@@ -92,8 +92,10 @@ namespace Anvil.Services
 		/// live outlooks). Historical data is immutable, so results are cached and never refreshed. Returns
 		/// which products the issuance carried; a valid-but-empty issuance reports <c>Found = false</c>.
 		/// Use <see cref="SpcOutlookService.PastLocalUrl"/> to build the local URL for a cached product.
+		/// When IEM is slow or down the issuance comes from SPC's own archive instead (about 2020 on), which has no
+		/// fire weather: pass <paramref name="fireWanted"/> when that is the pick, so IEM is waited for.
 		/// </summary>
-		Task<PastOutlookResult> EnsurePastOutlookAsync(DateOnly date, int day, int cycle, CancellationToken cancellationToken = default);
+		Task<PastOutlookResult> EnsurePastOutlookAsync(DateOnly date, int day, int cycle, bool fireWanted = false, CancellationToken cancellationToken = default);
 
 		/// <summary>
 		/// The forecast discussion of a HISTORICAL issuance (day 1-3, the outlook's VALID convective day

@@ -347,7 +347,7 @@ namespace Anvil.ViewModels
 			if (_radar.LoadedReplayStartUtc is not { } replayStart) return; // NoNarrative stands: nothing is loaded
 			var date = ConvectiveDay(replayStart);
 			NarrativeText = "Loading forecast discussion…";
-			var (result, cycleUsed) = await EnsureWithFallbackAsync(date, day);
+			var (result, cycleUsed) = await EnsureWithFallbackAsync(date, day, fireWanted: false);
 			if (token != _applyToken) return; // a newer selection won
 			if (result is null || result.Error is not null || !result.Found)
 			{
@@ -526,7 +526,7 @@ namespace Anvil.ViewModels
 			SetCard(_selectedProductOption.Label, ContextFor(day, date, null), "Loading…");
 			PastStatus.Loading();
 
-			var (result, cycleUsed) = await EnsureWithFallbackAsync(date, day);
+			var (result, cycleUsed) = await EnsureWithFallbackAsync(date, day, type.Value is SpcOutlookType.FireWeather);
 			if (token != _applyToken) return; // a newer selection won
 
 			if (result is null || result.Error is not null)
@@ -582,18 +582,18 @@ namespace Anvil.ViewModels
 
 		// Honors an explicit cycle override; otherwise tries the auto cycle first, then the day's remaining
 		// issuances, using the first that actually has data (historical days vary in which cycles exist).
-		private async Task<(PastOutlookResult? Result, int CycleUsed)> EnsureWithFallbackAsync(DateOnly date, int day)
+		private async Task<(PastOutlookResult? Result, int CycleUsed)> EnsureWithFallbackAsync(DateOnly date, int day, bool fireWanted)
 		{
 			if (_selectedCycleOption.Cycle is { } forced)
 			{
-				return (await _outlookService.EnsurePastOutlookAsync(date, day, forced), forced);
+				return (await _outlookService.EnsurePastOutlookAsync(date, day, forced, fireWanted), forced);
 			}
 
 			PastOutlookResult? last = null;
 			var order = OrderedAutoCycles(day, _radar.LoadedReplayStartUtc ?? _radar.ReplayStartUtc());
 			foreach (var c in order)
 			{
-				var r = await _outlookService.EnsurePastOutlookAsync(date, day, c);
+				var r = await _outlookService.EnsurePastOutlookAsync(date, day, c, fireWanted);
 				last = r;
 				if (r.Found || r.Error is not null) return (r, c);
 			}

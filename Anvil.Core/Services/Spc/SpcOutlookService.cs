@@ -30,6 +30,7 @@ namespace Anvil.Services
 		// Some NOAA/IEM endpoints reject requests without a User-Agent (the base sends "Anvil/1.0").
 		public SpcOutlookService() : base("SpcOutlooks")
 		{
+			ArchiveFetch = FetchArchiveTextAsync;
 			// Project the editable endpoint table into the public product list, adding
 			// the stable cache filename and local URL for each.
 			_products = SpcOutlookCatalog.All
@@ -240,8 +241,8 @@ namespace Anvil.Services
 				: null;
 
 		// -- Historical outlooks for PastCast (IEM archive; see SpcOutlookColors + PastOutlookViewModel) --
-		// SPC's own site serves only the latest outlook, so historical issuances come from the Iowa
-		// Environmental Mesonet API (parses SPC's PTS product; polygons back to ~2002). One convective (C)
+		// Historical issuances come from the Iowa Environmental Mesonet API (parses SPC's PTS product; polygons back to
+		// ~2002), with SPC's own archive as the BACKUP (see FetchFromSpcArchiveAsync). One convective (C)
 		// call returns every category for the issuance; a fire (F) call returns fire. IEM ships no colors,
 		// so SpcOutlookColors transforms each into the renderer's fill/stroke/LABEL schema and we cache one
 		// file per product. Historical data is immutable -> fetch-once, cache-forever (no refresh loop).
@@ -265,16 +266,46 @@ namespace Anvil.Services
 		public string PastLocalUrl(DateOnly date, int day, int cycle, SpcOutlookType type) =>
 			$"https://{CacheHostName}/{PastCacheName(date, day, cycle, type)}";
 
+		// How long IEM gets to answer before SPC's archive is asked too. IEM is not dropped at this point: when SPC has
+		// nothing for the issuance (it goes back to about 2020), IEM's answer is still waited for.
+		internal TimeSpan IemPatience { get; set; } = TimeSpan.FromSeconds(5);
+
+		// Every archive request goes through here, so a test can stand in for the network. Null = no such file.
+		internal Func<string, CancellationToken, Task<string?>> ArchiveFetch { get; set; }
+
+		private async Task<string?> FetchArchiveTextAsync(string url, CancellationToken ct)
+		{
+			using var response = await Http.GetAsync(url, ct).ConfigureAwait(false);
+			// Important: a server error is a FAILURE, not "no such issuance", or an IEM outage reads as "not archived".
+			if ((int)response.StatusCode >= 500) { response.EnsureSuccessStatusCode(); }
+			return response.IsSuccessStatusCode ? await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false) : null;
+		}
+
 		public async Task<PastOutlookResult> EnsurePastOutlookAsync(DateOnly date, int day, int cycle,
-			CancellationToken cancellationToken = default)
+			bool fireWanted = false, CancellationToken cancellationToken = default)
 		{
 			var available = new List<SpcOutlookType>();
 			SpcOutlookTimes? times = null;
+			using var iemCancel = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
 			try
 			{
 				// Convective: one call yields every category; split + color each into its own cache file.
-				var convective = await FetchIemAsync(day, date, cycle, "C", cancellationToken).ConfigureAwait(false);
+				var iem = FetchIemAsync(day, date, cycle, "C", iemCancel.Token);
+				// SPC archives no fire weather as GeoJSON, so a fire pick has only IEM to wait for.
+				if (!fireWanted)
+				{
+					await Task.WhenAny(iem, Task.Delay(IemPatience, iemCancel.Token)).ConfigureAwait(false);
+					cancellationToken.ThrowIfCancellationRequested();
+					if (!iem.IsCompletedSuccessfully &&
+						await FetchFromSpcArchiveAsync(date, day, cycle, cancellationToken).ConfigureAwait(false) is { } fromSpc)
+					{
+						_ = iem.ContinueWith(t => _ = t.Exception, TaskScheduler.Default); // abandoned: its failure is expected
+						iemCancel.Cancel();
+						return fromSpc;
+					}
+				}
+				var convective = await iem.ConfigureAwait(false);
 				// PERF PROBE (perf.ui "feedBy" pastOutlook): the parse + per-category builds are timed when they run on the UI
 				// thread (the cache writes between them are not). Grep RadarPerfCounters.
 				RadarPerfCounters.NoteFeedRefresh("pastOutlook");
@@ -315,9 +346,14 @@ namespace Anvil.Services
 					}
 				}
 			}
-			catch (OperationCanceledException)
+			catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 			{
 				throw;
+			}
+			catch (OperationCanceledException)
+			{
+				// Important: HttpClient reports its own TIMEOUT as a cancellation too; nobody cancelled this one.
+				return new PastOutlookResult(false, cycle, Array.Empty<SpcOutlookType>(), null, "IEM's archive isn't answering.");
 			}
 			catch (Exception ex)
 			{
@@ -327,13 +363,63 @@ namespace Anvil.Services
 			return new PastOutlookResult(available.Count > 0, cycle, available, times, null);
 		}
 
-		// Fetches one IEM outlook GeoJSON, or null on a non-success/empty response (so the caller can try
-		// another cycle). Empty-but-valid collections parse fine and simply yield no products above.
-		private async Task<string?> FetchIemAsync(int day, DateOnly date, int cycle, string outlookType, CancellationToken ct)
+		// Fetches one IEM outlook GeoJSON, or null when IEM has none (so the caller can try another cycle).
+		// Empty-but-valid collections parse fine and simply yield no products above.
+		private Task<string?> FetchIemAsync(int day, DateOnly date, int cycle, string outlookType, CancellationToken ct) =>
+			ArchiveFetch($"{IemOutlookBase}?day={day}&valid={date:yyyy-MM-dd}&cycle={cycle}&outlook_type={outlookType}", ct);
+
+		// The BACKUP: SPC's own archived files, beside the discussion pages PastNarrativeUrls names. They are the live
+		// feed's format, colours included, so they are cached as they come. Null when SPC has no such issuance or can't
+		// be reached either: the caller then goes by IEM's answer.
+		private async Task<PastOutlookResult?> FetchFromSpcArchiveAsync(DateOnly date, int day, int cycle, CancellationToken ct)
 		{
-			var url = $"{IemOutlookBase}?day={day}&valid={date:yyyy-MM-dd}&cycle={cycle}&outlook_type={outlookType}";
-			using var response = await Http.GetAsync(url, ct).ConfigureAwait(false);
-			return response.IsSuccessStatusCode ? await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false) : null;
+			try
+			{
+				foreach (var page in PastNarrativeUrls(date, day, cycle))
+				{
+					string UrlOf(SpcOutlookType type) => page[..^".html".Length] + $"_{TypeSlug(type)}.lyr.geojson";
+
+					// Every issuance has a categorical file, so it settles which stamp this one was archived under.
+					var categorical = await ArchiveFetch(UrlOf(SpcOutlookType.Categorical), ct).ConfigureAwait(false);
+					if (categorical is null) { continue; }
+
+					var others = day == 3
+						? new[] { SpcOutlookType.ProbabilisticCombined }
+						: new[] { SpcOutlookType.Tornado, SpcOutlookType.Wind, SpcOutlookType.Hail };
+					var texts = await Task.WhenAll(others.Select(t => ArchiveFetch(UrlOf(t), ct))).ConfigureAwait(false);
+
+					var available = new List<SpcOutlookType>();
+					SpcOutlookTimes? times = null;
+					foreach (var (type, text) in others.Zip(texts).Prepend((SpcOutlookType.Categorical, categorical)))
+					{
+						// A "Less Than 2% All Areas" file has no shapes: not carried, the same as IEM leaving it out.
+						if (text is null || !HasRiskAreas(text)) { continue; }
+						var file = PastCacheName(date, day, cycle, type);
+						await WriteCacheAsync(file, text, ct).ConfigureAwait(false);
+						available.Add(type);
+						times ??= ReadTimes(new SpcOutlookProduct(file, day, type, file, file, file));
+					}
+					return new PastOutlookResult(available.Count > 0, cycle, available, times, null);
+				}
+			}
+			catch (OperationCanceledException) when (ct.IsCancellationRequested)
+			{
+				throw;
+			}
+			catch
+			{
+				// SPC is unreachable as well - IEM's own answer or error is the one to report.
+			}
+			return null;
+		}
+
+		// Whether an SPC file holds a real area: its "no areas" placeholder is one feature with DN 0.
+		private static bool HasRiskAreas(string geojson)
+		{
+			using var doc = JsonDocument.Parse(geojson);
+			return doc.RootElement.TryGetProperty("features", out var features) &&
+				features.EnumerateArray().Any(f => f.TryGetProperty("properties", out var p) &&
+					p.TryGetProperty("DN", out var dn) && dn.TryGetInt32(out var n) && n > 0);
 		}
 
 		// Atomic write into the shared cache dir (temp + move), so a failed write never corrupts a cache file.
