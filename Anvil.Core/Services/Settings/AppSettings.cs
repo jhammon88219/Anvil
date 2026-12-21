@@ -828,6 +828,16 @@ namespace Anvil.Services
 			set => SetProperty(ref _windowPlacements, value ?? new());
 		}
 
+		private DragDock.DockLayoutState? _dockLayout;
+		/// <summary>The DragDock layout: which parts are docked, floating (and where) or hidden (MapViewModel.DockLayout).
+		/// Null = nothing saved: every part docked.</summary>
+		/// <remarks>Important: REPLACE the value, never mutate it - see FavoriteSiteIds. DockLayout.Save makes a new one.</remarks>
+		public DragDock.DockLayoutState? DockLayout
+		{
+			get => _dockLayout;
+			set => SetProperty(ref _dockLayout, value);
+		}
+
 		// -- HATCH SCRUBBER look (Settings -> Radar Console) - its OWN values, not the edge's. Models/Radar/HatchScrubberLook --
 		private string _hatchScrubberColor = Models.HatchScrubberLook.Accent;
 		/// <summary>A <c>#RRGGBB</c>, or empty = the accent.</summary>

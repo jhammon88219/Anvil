@@ -450,6 +450,10 @@
                                     <ToggleMenuFlyoutItem x:Name="ViewMapToolsItem" Text="Map tools"
                                                           IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
                                                           IsChecked="{x:Bind ViewModel.IsMapControlsStripVisible, Mode=TwoWay}"/>
+                                    <!-- DragDock (2026-12-21): NowCast's warning cards. Off = hidden; on = back where they
+                                         were, docked in the pane or floating. Closing their floating window turns it off. -->
+                                    <ToggleMenuFlyoutItem x:Name="ViewWarningCardsItem" Text="Warning Cards"
+                                                          IsChecked="{x:Bind ViewModel.WarningCardsDock.IsVisible, Mode=TwoWay}"/>
                                     <!-- FULL-SCREEN (bolt-on): never remembered. IsChecked is set from code (the window's state). -->
                                     <MenuFlyoutSeparator/>
                                     <ToggleMenuFlyoutItem x:Name="ViewFullScreenItem" Text="Full screen"

@@ -1,0 +1,48 @@
+using Microsoft.UI.Xaml;
+
+namespace DragDock.WinUI
+{
+	/// <summary>
+	/// Finds the app's DataTemplate for a dock item. The app declares them in its Application.Resources (directly or in a
+	/// merged dictionary), keyed by the item's id:
+	/// <list type="bullet">
+	/// <item><c>DockItem&lt;id&gt;</c>: the item's view, used in its slot and, when there is no floating one, in its floating
+	/// window too.</item>
+	/// <item><c>DockItemFloating&lt;id&gt;</c> (optional): the view used in the floating window, for an item that needs a
+	/// background or padding of its own there.</item>
+	/// </list>
+	/// </summary>
+	/// <remarks>
+	/// Important: APPLICATION resources, never a page's or a window's: a floating window is its own XAML tree and cannot see
+	/// the main window's resources. Each use applies the template afresh, so every slot or window gets its own new view
+	/// bound to the same view model; a view is never moved from one window to another.
+	/// </remarks>
+	public static class DockTemplates
+	{
+		/// <summary>The key prefix of an item's view.</summary>
+		public const string Prefix = "DockItem";
+
+		/// <summary>The key prefix of an item's floating view.</summary>
+		public const string FloatingPrefix = "DockItemFloating";
+
+		/// <summary>The item's view template, or null if the app declared none.</summary>
+		public static DataTemplate? ForSlot(DockItem item) => Find(Prefix + item.Id);
+
+		/// <summary>The item's floating view template, falling back to its ordinary one.</summary>
+		public static DataTemplate? ForFloating(DockItem item) => Find(FloatingPrefix + item.Id) ?? ForSlot(item);
+
+		private static DataTemplate? Find(string key) =>
+			Application.Current?.Resources is { } resources ? Lookup(resources, key) as DataTemplate : null;
+
+		// A dictionary's own keys, then its merged dictionaries', last merged first (XAML's own lookup order).
+		private static object? Lookup(ResourceDictionary dictionary, string key)
+		{
+			if (dictionary.TryGetValue(key, out var value)) return value;
+			for (int i = dictionary.MergedDictionaries.Count - 1; i >= 0; i--)
+			{
+				if (Lookup(dictionary.MergedDictionaries[i], key) is { } found) return found;
+			}
+			return null;
+		}
+	}
+}

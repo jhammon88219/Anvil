@@ -12,7 +12,7 @@ using Windows.System;
 namespace Anvil.Controls.TemporalPanes
 {
 	/// <summary>
-	/// Lays out the NowCast warning tiles (declared as its children in TemporalPaneNowCastContent.xaml) and owns dragging
+	/// Lays out the NowCast warning tiles (declared as its children in TemporalPaneNowCastWarningCards.xaml) and owns dragging
 	/// one to a new place. Makes no elements. A Panel because the rules below are computed geometry no stock panel has.
 	/// </summary>
 	/// <remarks>

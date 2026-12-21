@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DockItemTemplates - the views of Anvil's DragDock items (DragDock/DragDock.WinUI DockTemplates), merged into App.xaml.
+     Important: they live in APPLICATION resources because a floating window is its own XAML tree and sees nothing of the
+     main window's. Each key is "DockItem" + the item's id (MapViewModel's DockLayout), and "DockItemFloating" + the id for
+     the floating window's version where it needs one; renaming an id means renaming its keys here.
+     Each use builds a fresh view bound to the item's view model (the MapViewModel), so the pane and a floating window never
+     share an element. {Binding}, not x:Bind: a template in a plain resource dictionary has no code-behind to bind with. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:tp="using:Anvil.Controls.TemporalPanes">
+
+    <!-- THE WARNING CARDS (item "WarningCards"). Docked: the cards alone, in the NowCast pane's slot under its heading row. -->
+    <DataTemplate x:Key="DockItemWarningCards">
+        <tp:TemporalPaneNowCastWarningCards ViewModel="{Binding}"/>
+    </DataTemplate>
+
+    <!-- Floating: on the pane's own surface with a margin, top-aligned so a taller window leaves the space under the grip. -->
+    <DataTemplate x:Key="DockItemFloatingWarningCards">
+        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,12,12">
+            <tp:TemporalPaneNowCastWarningCards ViewModel="{Binding}" VerticalAlignment="Top"/>
+        </Grid>
+    </DataTemplate>
+</ResourceDictionary>

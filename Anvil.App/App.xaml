@@ -9,6 +9,8 @@
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
                 <ResourceDictionary Source="ms-appx:///Controls/Styles.xaml" />
+                <!-- DragDock item views: must be app-wide, a floating window sees nothing else (see the file's header). -->
+                <ResourceDictionary Source="ms-appx:///Controls/DockItemTemplates.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

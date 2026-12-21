@@ -199,6 +199,10 @@ namespace Anvil.Controls.Windows
 		// with it after construction (below).
 		private readonly WindowManager _windows;
 
+		// DragDock's floating windows (the warning cards when floated). Not a WindowManager panel: no taskbar button,
+		// and its open state is the part's dock state, not a flag on the view model.
+		private readonly DragDock.WinUI.DockFloatingWindows _dockWindows = new();
+
 		/// <summary>Serilog-backed log for this window (launch timing, pane draws, the native map's reports).</summary>
 		private readonly ILogger<MainWindow> _logger;
 
@@ -333,6 +337,9 @@ namespace Anvil.Controls.Windows
 				monitorMode: () => ViewModel.MonitorMode);
 			ViewModel.WindowPositionsReset += (_, _) => _windows.PlaceAllAtDefault();
 			_windows.WindowShown += (_, id) => LaunchTiming.LogMoment(_logger, $"window {id} drawn");
+			// DragDock: parts floated out of their pane (the warning cards) get owned windows with no taskbar entry; a part
+			// left floating last session opens again once this window shows.
+			_dockWindows.Attach(this, ViewModel.DockLayout);
 			// ONE settings window with a tab strip (every settings page; the dev tools have their own window, Dev menu).
 			// Important: Every panel's DEFAULT size and spot come from its anchor (WindowManager's PLACEMENT block); once
 			// the user moves it, it reopens where they left it. Nothing sizes to its content.
@@ -436,6 +443,7 @@ namespace Anvil.Controls.Windows
 			// Important: A panel window is its own top-level XAML tree and takes its palette once, when it opens -
 			// nothing propagates a later change, so open ones have to be told.
 			_windows.ApplyOwnerTheme();
+			_dockWindows.ApplyOwnerTheme();
 			OnThemeTunerThemeChanged(); // Debug only: re-apply the other theme's tuner edits (MainWindow.ThemeTuner.cs)
 		}
 	}

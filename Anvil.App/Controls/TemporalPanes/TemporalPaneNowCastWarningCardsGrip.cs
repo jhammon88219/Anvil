@@ -4,7 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 namespace Anvil.Controls.TemporalPanes
 {
 	/// <summary>
-	/// The NowCast warning cards' drag edge, under the tiles (declared in TemporalPaneNowCastContent.xaml, which also owns
+	/// The NowCast warning cards' drag edge, under the tiles (declared in TemporalPaneNowCastWarningCards.xaml, which also owns
 	/// the drag). A plain Grid; the class exists ONLY for the up-down cursor: ProtectedCursor can't be set from XAML, only
 	/// from a subclass.
 	/// </summary>

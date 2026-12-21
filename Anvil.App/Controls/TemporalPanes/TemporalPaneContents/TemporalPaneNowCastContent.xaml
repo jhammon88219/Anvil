@@ -91,6 +91,7 @@
              xmlns:prim="using:Anvil.Controls.Primitives"
              xmlns:layout="using:Anvil.Layout"
              xmlns:conv="using:Anvil.Converters"
+             xmlns:dd="using:DragDock.WinUI"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d">
@@ -100,46 +101,6 @@
     </UserControl.Resources>
 
     <Grid>
-        <!-- THE WARNING CARDS' looks (code-behind goes to them as the grip is used):
-             - WarningCardsGripStates: Idle = dim hairlines; Hover and Dragging = the hairlines and the tab's outline turn
-               accent; ReleaseToCollapse = the hairlines back to dim and the tiles dim, as the pane does before it minimizes.
-               Important: BRUSHES AND OPACITY ONLY, never a size or Visibility: a layout pass mid-drag can flip the cursor to
-               the arrow (WinUI #11543, docs/bugs.md U15). The tab is never filled with accent.
-             - WarningCardsStates: Open = the tiles; Collapsed = the "Warning Cards" strip in their place. -->
-        <VisualStateManager.VisualStateGroups>
-            <VisualStateGroup x:Name="WarningCardsGripStates">
-                <VisualState x:Name="WarningCardsGripIdle"/>
-                <VisualState x:Name="WarningCardsGripHover">
-                    <VisualState.Setters>
-                        <Setter Target="TemporalPaneNowCastWarningCardsGripLineTop.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
-                        <Setter Target="TemporalPaneNowCastWarningCardsGripLineBottom.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
-                        <Setter Target="TemporalPaneNowCastWarningCardsGripTab.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
-                    </VisualState.Setters>
-                </VisualState>
-                <VisualState x:Name="WarningCardsGripDragging">
-                    <VisualState.Setters>
-                        <Setter Target="TemporalPaneNowCastWarningCardsGripLineTop.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
-                        <Setter Target="TemporalPaneNowCastWarningCardsGripLineBottom.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
-                        <Setter Target="TemporalPaneNowCastWarningCardsGripTab.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
-                    </VisualState.Setters>
-                </VisualState>
-                <VisualState x:Name="WarningCardsGripReleaseToCollapse">
-                    <VisualState.Setters>
-                        <Setter Target="TemporalPaneNowCastWarningTilePanel.Opacity" Value="0.4"/>
-                    </VisualState.Setters>
-                </VisualState>
-            </VisualStateGroup>
-            <VisualStateGroup x:Name="WarningCardsStates">
-                <VisualState x:Name="WarningCardsOpen"/>
-                <VisualState x:Name="WarningCardsCollapsed">
-                    <VisualState.Setters>
-                        <Setter Target="TemporalPaneNowCastWarningTilePanel.Visibility" Value="Collapsed"/>
-                        <Setter Target="TemporalPaneNowCastWarningCardsStrip.Visibility" Value="Visible"/>
-                    </VisualState.Setters>
-                </VisualState>
-            </VisualStateGroup>
-        </VisualStateManager.VisualStateGroups>
-
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/> <!-- the header: clock + warning tiles, always there -->
             <RowDefinition Height="*"/>    <!-- the sections, in the scroller -->
@@ -169,124 +130,49 @@
                                      StatusFill="{x:Bind ViewModel.Warnings.HeaderSquareFill, Mode=OneWay, Converter={StaticResource HexToBrush}}"
                                      StatusToolTip="{x:Bind ViewModel.Warnings.HeaderSquareTip, Mode=OneWay}"/>
 
-            <!-- THE WARNING CARDS (2026-12-11, the user's design; mock-up canvas "NowCast warning band: more rows"): the
-                 tiles, or their collapsed strip, over the grip that sizes them. -->
-            <Grid Grid.Row="1" Margin="0,14,0,0">
+            <!-- THE WARNING CARDS: a DragDock item (id "WarningCards", MapViewModel.WarningCardsDock), so they can float in
+                 their own window (2026-12-21, the user's design B; mock-up canvas "DragDock: Warning Cards float, hide and
+                 dock"). Docked, they sit under a slim heading row whose buttons float or hide them; floating or hidden, this
+                 whole row collapses and the pane closes the gap. The View menu's "Warning Cards" shows them again.
+                 The cards themselves are TemporalPanes/TemporalPaneNowCastWarningCards, built in the slot from the app's
+                 DockItemWarningCards template (Controls/DockItemTemplates.xaml), a fresh copy each time they dock. -->
+            <Grid Grid.Row="1" Margin="0,10,0,0" Visibility="{x:Bind ViewModel.WarningCardsDock.IsDocked, Mode=OneWay}">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/> <!-- the tiles, or the strip -->
-                    <RowDefinition Height="Auto"/> <!-- the grip -->
+                    <RowDefinition Height="Auto"/> <!-- the heading row -->
+                    <RowDefinition Height="Auto"/> <!-- the cards -->
                 </Grid.RowDefinitions>
 
-                <!-- COLLAPSED: one strip the height of a layer header. A click (or dragging the grip down) opens the cards
-                     again at the height they had. Shown only by the Collapsed state. -->
-                <Button x:Name="TemporalPaneNowCastWarningCardsStrip" Visibility="Collapsed" Click="OnWarningCardsStripClick"
-                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalContentAlignment="Center"
-                        Height="{StaticResource SectionHeaderHeight}" MinHeight="0" Padding="8,0" CornerRadius="4"
-                        BorderThickness="0" Background="{ThemeResource SectionHeaderBackground}"
-                        ToolTipService.ToolTip="Show the warning cards">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="12" Glyph="&#xE76C;"
+                <Grid x:Name="TemporalPaneNowCastWarningCardsHeading" Height="24">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="WARNING CARDS" VerticalAlignment="Center"
+                               FontSize="{StaticResource CaptionFontSize}" FontWeight="SemiBold" CharacterSpacing="60"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    <Button x:Name="TemporalPaneNowCastWarningCardsFloatButton" Grid.Column="1"
+                            Width="24" Height="24" MinWidth="0" MinHeight="0" Padding="0"
+                            Background="Transparent" BorderThickness="0"
+                            Click="{x:Bind ViewModel.WarningCardsDock.Float}"
+                            ToolTipService.ToolTip="Float the warning cards in their own window"
+                            AutomationProperties.Name="Float the warning cards">
+                        <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="13" Glyph="&#xE8A7;"
                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                        <TextBlock Text="Warning Cards" FontSize="{StaticResource BodyFontSize}" VerticalAlignment="Center"
-                                   Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
-                    </StackPanel>
-                </Button>
+                    </Button>
+                    <Button x:Name="TemporalPaneNowCastWarningCardsHideButton" Grid.Column="2"
+                            Width="24" Height="24" MinWidth="0" MinHeight="0" Padding="0"
+                            Background="Transparent" BorderThickness="0"
+                            Click="{x:Bind ViewModel.WarningCardsDock.Hide}"
+                            ToolTipService.ToolTip="Hide the warning cards (View, Warning Cards brings them back)"
+                            AutomationProperties.Name="Hide the warning cards">
+                        <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="13" Glyph="&#xED1A;"
+                                  Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    </Button>
+                </Grid>
 
-                <!-- THE NINE TILES: TemporalPanes/TemporalPaneNowCastWarningTile, one control used nine times (x:Name = type
-                     name + hazard), laid out by TemporalPanes/TemporalPaneNowCastWarningTilePanel: as many a row as fit at
-                     112 px, every row a FIXED whole-line height; the grip steps the top row from half height to full,
-                     then opens the rest.
-                     THE ORDER HERE IS THE DEFAULT ORDER they flow in as the pane widens; the user can drag a card by its
-                     name to a new place, and that order is saved (MapViewModel.NowCastWarningCardsOrder, by x:Name: renaming
-                     a tile drops it to the end of a saved order).
-                     Band colours are DATA literals, never themed: DEEP band + BRIGHT ink per hazard. Important: every Ink is
-                     the NWS's OFFICIAL warning colour, the one the map draws (2026-12-14): WarningsViewModel's fills, and
-                     TropicalProducts' for the tropical three - change both. The band is the same colour at 38% brightness.
-                     The ONE exception is Flash Flood: its official DarkRed is too dark to read as ink, so the band wears the
-                     official colour itself and the ink is a light tint of it.
-                     Important: the three TROPICAL tiles count ZONES in effect (TropicalViewModel; one landfall can be 25+),
-                     not warnings, and have no arrows or state lines (TropicalViewModel.NoSteps). Squall and Dust are fetched
-                     for these tiles only: the map and the Warnings list don't show them yet. -->
-                <tp:TemporalPaneNowCastWarningTilePanel x:Name="TemporalPaneNowCastWarningTilePanel" Reordered="OnWarningCardsReordered">
-                    <tp:TemporalPaneNowCastWarningTile x:Name="TemporalPaneNowCastWarningTileTornado"
-                                                           Label="Tornado" Hazard="tornado"
-                                                           BandFill="#610000" Ink="#FF0000"
-                                                           ViewModel="{x:Bind ViewModel.Warnings.TornadoStepper, Mode=OneWay}"
-                                                           Count="{x:Bind ViewModel.Warnings.TornadoCount, Mode=OneWay}"
-                                                           Threats="{x:Bind ViewModel.Warnings.TornadoThreats, Mode=OneWay}"/>
-                    <tp:TemporalPaneNowCastWarningTile x:Name="TemporalPaneNowCastWarningTileSevere"
-                                                           Label="Severe" Hazard="severe thunderstorm"
-                                                           BandFill="#613F00" Ink="#FFA500"
-                                                           ViewModel="{x:Bind ViewModel.Warnings.SevereStepper, Mode=OneWay}"
-                                                           Count="{x:Bind ViewModel.Warnings.SevereCount, Mode=OneWay}"
-                                                           Threats="{x:Bind ViewModel.Warnings.SevereThreats, Mode=OneWay}"/>
-                    <tp:TemporalPaneNowCastWarningTile x:Name="TemporalPaneNowCastWarningTileFlashFlood"
-                                                           Label="Flash Flood" Hazard="flash flood"
-                                                           BandFill="#8B0000" Ink="#FF8A8A"
-                                                           ViewModel="{x:Bind ViewModel.Warnings.FlashFloodStepper, Mode=OneWay}"
-                                                           Count="{x:Bind ViewModel.Warnings.FlashFloodCount, Mode=OneWay}"
-                                                           Threats="{x:Bind ViewModel.Warnings.FlashFloodThreats, Mode=OneWay}"/>
-                    <tp:TemporalPaneNowCastWarningTile x:Name="TemporalPaneNowCastWarningTileExtremeWind"
-                                                           Label="Ext Wind" Hazard="extreme wind"
-                                                           BandFill="#613500" Ink="#FF8C00"
-                                                           CountTip="Extreme Wind Warning zones in effect (the Tropical layer's count)"
-                                                           ViewModel="{x:Bind ViewModel.Tropical.NoSteps}"
-                                                           Count="{x:Bind ViewModel.Tropical.ExtremeWindWarning.Count, Mode=OneWay}"/>
-                    <tp:TemporalPaneNowCastWarningTile x:Name="TemporalPaneNowCastWarningTileHurricane"
-                                                           Label="Hurricane" Hazard="hurricane"
-                                                           BandFill="#540817" Ink="#DC143C"
-                                                           CountTip="Hurricane Warning zones in effect (the Tropical layer's count)"
-                                                           ViewModel="{x:Bind ViewModel.Tropical.NoSteps}"
-                                                           Count="{x:Bind ViewModel.Tropical.HurricaneWarning.Count, Mode=OneWay}"/>
-                    <tp:TemporalPaneNowCastWarningTile x:Name="TemporalPaneNowCastWarningTileTropicalStorm"
-                                                           Label="Trop Storm" Hazard="tropical storm"
-                                                           BandFill="#440D0D" Ink="#B22222"
-                                                           CountTip="Tropical Storm Warning zones in effect (the Tropical layer's count)"
-                                                           ViewModel="{x:Bind ViewModel.Tropical.NoSteps}"
-                                                           Count="{x:Bind ViewModel.Tropical.TropicalStormWarning.Count, Mode=OneWay}"/>
-                    <tp:TemporalPaneNowCastWarningTile x:Name="TemporalPaneNowCastWarningTileSnowSquall"
-                                                           Label="Squall" Hazard="snow squall"
-                                                           BandFill="#4C0833" Ink="#C71585"
-                                                           ViewModel="{x:Bind ViewModel.Warnings.SnowSquallStepper, Mode=OneWay}"
-                                                           Count="{x:Bind ViewModel.Warnings.SnowSquallCount, Mode=OneWay}"/>
-                    <tp:TemporalPaneNowCastWarningTile x:Name="TemporalPaneNowCastWarningTileDustStorm"
-                                                           Label="Dust" Hazard="dust storm"
-                                                           BandFill="#61574A" Ink="#FFE4C4"
-                                                           ViewModel="{x:Bind ViewModel.Warnings.DustStormStepper, Mode=OneWay}"
-                                                           Count="{x:Bind ViewModel.Warnings.DustStormCount, Mode=OneWay}"/>
-                    <tp:TemporalPaneNowCastWarningTile x:Name="TemporalPaneNowCastWarningTileMarine"
-                                                           Label="Marine" Hazard="special marine"
-                                                           BandFill="#613F00" Ink="#FFA500"
-                                                           ViewModel="{x:Bind ViewModel.Warnings.MarineStepper, Mode=OneWay}"
-                                                           Count="{x:Bind ViewModel.Warnings.MarineCount, Mode=OneWay}"/>
-                </tp:TemporalPaneNowCastWarningTilePanel>
-
-                <!-- THE GRIP (the pane edge's look turned on its side): two hairlines across the pane, the lower one jogging
-                     down into a small tab. Drag DOWN = the rows under the top one open (half height first, growing to
-                     full, then it stops: the section's max height); drag UP past half the top row = the tiles dim, and
-                     letting go collapses them to the strip. Its looks are the WarningCardsGripStates below; the drag is
-                     code-behind. -->
-                <tp:TemporalPaneNowCastWarningCardsGrip x:Name="TemporalPaneNowCastWarningCardsGrip" Grid.Row="1" Height="12"
-                                                         Background="Transparent"
-                                                         PointerEntered="OnWarningCardsGripEntered" PointerExited="OnWarningCardsGripExited"
-                                                         PointerPressed="OnWarningCardsGripPressed" PointerMoved="OnWarningCardsGripMoved"
-                                                         PointerReleased="OnWarningCardsGripReleased"
-                                                         PointerCaptureLost="OnWarningCardsGripCaptureLost">
-                    <ToolTipService.ToolTip>
-                        <ToolTip x:Name="TemporalPaneNowCastWarningCardsGripToolTip"
-                                 Content="Drag down for more warning cards; drag up to collapse them"/>
-                    </ToolTipService.ToolTip>
-                    <Rectangle x:Name="TemporalPaneNowCastWarningCardsGripLineTop" Height="1" Margin="0,4,0,0"
-                               VerticalAlignment="Top" Fill="{ThemeResource TemporalPaneGripLineBrush}"/>
-                    <Rectangle x:Name="TemporalPaneNowCastWarningCardsGripLineBottom" Height="1" Margin="0,7,0,0"
-                               VerticalAlignment="Top" Fill="{ThemeResource TemporalPaneGripLineBrush}"/>
-                    <!-- The tab: its surface fill hides the lower line where it jogs down, so the line runs into its sides. -->
-                    <Border x:Name="TemporalPaneNowCastWarningCardsGripTab" Width="44" Height="4" Margin="0,7,0,0"
-                            HorizontalAlignment="Center" VerticalAlignment="Top"
-                            BorderThickness="1,0,1,1" CornerRadius="0,0,2,2"
-                            Background="{ThemeResource TemporalPaneSurfaceBrush}"
-                            BorderBrush="{ThemeResource TemporalPaneGripLineBrush}"/>
-                </tp:TemporalPaneNowCastWarningCardsGrip>
+                <dd:DockSlot x:Name="TemporalPaneNowCastWarningCardsSlot" Grid.Row="1" Margin="0,4,0,0"
+                             Item="{x:Bind ViewModel.WarningCardsDock}"/>
             </Grid>
 
             <!-- SELECTED DETAILS (2026-12-17, the user's design): the text of the warning or storm report last clicked on

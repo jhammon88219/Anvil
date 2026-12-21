@@ -58,6 +58,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- DragDock's model (net8.0 like this project): the dock layout lives on MapViewModel and is saved in AppSettings. -->
+    <ProjectReference Include="..\DragDock\DragDock.Core\DragDock.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Level2Format's `internal` members. TiltCheck used to see them by compiling the .cs INTO its own
          assembly; now it references this project, so the visibility has to be granted explicitly. -->
     <InternalsVisibleTo Include="TiltCheck" />

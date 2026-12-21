@@ -8,7 +8,7 @@ namespace Anvil.Controls.TemporalPanes
 {
 	/// <summary>
 	/// One warning tile under the NowCast header (see the XAML header): a band with the label and < >, the count,
-	/// the state lines and the tag line. One control, nine uses (TemporalPaneNowCastContent's warning cards).
+	/// the state lines and the tag line. One control, nine uses (TemporalPaneNowCastWarningCards).
 	/// </summary>
 	public sealed partial class TemporalPaneNowCastWarningTile : UserControl
 	{

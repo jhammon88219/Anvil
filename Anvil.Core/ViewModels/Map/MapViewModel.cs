@@ -69,6 +69,13 @@ namespace Anvil.ViewModels
 			_locationService = locationService;
 			_placeSearchService = placeSearchService;
 
+			// DragDock: the parts that can leave their pane. Loaded BEFORE the items are added, so each starts where it was
+			// left without counting as a change; every change after that is saved at once (a crash loses nothing).
+			DockLayout = new DragDock.DockLayout();
+			DockLayout.Load(settingsService.Settings.DockLayout);
+			WarningCardsDock = DockLayout.Add(WarningCardsDockId, "Warning Cards", "NowCastWarningCards", this);
+			DockLayout.Changed += (_, _) => _settingsService.Settings.DockLayout = DockLayout.Save();
+
 			// Built before IsSettingsWindowOpen can fire (its setter refreshes the cache readout on open).
 			// Settings -> Storage. Only the DI app sweeps weather data + logs at launch - a test passes no storage
 			// service, and must never trim the real %LocalAppData% folders.
@@ -1012,6 +1019,20 @@ namespace Anvil.ViewModels
 				OnPropertyChanged(nameof(AreNowCastGhostsShown));
 			}
 		}
+
+		// -- DRAGDOCK: parts that float in their own window or hide (DragDock/DragDock.Core) --
+
+		/// <summary>The warning cards' dock id. Saved in the layout and named by its templates
+		/// (Anvil.App Controls/DockItemTemplates.xaml, "DockItem" + id): never rename it.</summary>
+		public const string WarningCardsDockId = "WarningCards";
+
+		/// <summary>Every part that can leave its pane, and where each is. Saved in AppSettings.DockLayout on every change;
+		/// MainWindow hands it to DragDock's floating windows.</summary>
+		public DragDock.DockLayout DockLayout { get; }
+
+		/// <summary>NowCast's warning cards: docked in the pane, floating, or hidden. The pane's heading buttons and the View
+		/// menu's "Warning Cards" toggle (IsVisible) drive it.</summary>
+		public DragDock.DockItem WarningCardsDock { get; }
 
 		/// <summary>The NowCast warning cards' dragged height (0 = nothing saved: the top row at full height). Persisted; written on a drag's release.</summary>
 		public double NowCastWarningCardsHeight

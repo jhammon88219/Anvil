@@ -1,0 +1,31 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+
+namespace DragDock.WinUI
+{
+	/// <summary>
+	/// The content of one floating window (see the XAML header). Made by <see cref="DockFloatingWindows"/> for one item.
+	/// </summary>
+	public sealed partial class DockFloatingFrame : UserControl
+	{
+		private readonly DockItem _item;
+
+		internal DockFloatingFrame(DockItem item)
+		{
+			_item = item;
+			InitializeComponent();
+			DockFloatingFrameTitle.Text = item.Title;
+			DockFloatingFrameContent.ContentTemplate = DockTemplates.ForFloating(item);
+			DockFloatingFrameContent.Content = item.ViewModel;
+		}
+
+		/// <summary>The part of the title row that drags the window (handed to Window.SetTitleBar).</summary>
+		internal UIElement DragArea => DockFloatingFrameDragArea;
+
+		/// <summary>Keeps the title row's right end clear of the system caption buttons.</summary>
+		internal void SetCaptionInset(double logicalWidth) =>
+			DockFloatingFrameCaptionColumn.Width = new GridLength(Math.Max(0, logicalWidth));
+
+		private void OnDockClick(object sender, RoutedEventArgs e) => _item.Dock();
+	}
+}
