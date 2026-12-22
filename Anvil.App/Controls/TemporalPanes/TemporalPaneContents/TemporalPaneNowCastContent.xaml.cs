@@ -23,17 +23,9 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 	{
 		private bool _orderApplied;
 
-		// The header clock. Ticks 4x/s but only WRITES when the shown second changes, so a timer that drifts
-		// against the wall clock never skips or doubles a second. Runs only while this body is loaded.
-		private readonly DispatcherTimer _clock = new() { Interval = System.TimeSpan.FromMilliseconds(250) };
-		private long _shownSecond = -1;
-
 		public TemporalPaneNowCastContent()
 		{
 			InitializeComponent();
-			_clock.Tick += (_, _) => UpdateClock();
-			Loaded += (_, _) => { _shownSecond = -1; UpdateClock(); _clock.Start(); };
-			Unloaded += (_, _) => _clock.Stop();
 			// The Now + Fore order is SHARED: a drag in the ForeCast window (its ghost rows) moves these too.
 			Loaded += (_, _) => { if (ViewModel is not null) { ViewModel.LayerOrderChanged += OnLayerOrderChanged; } };
 			Unloaded += (_, _) => { if (ViewModel is not null) { ViewModel.LayerOrderChanged -= OnLayerOrderChanged; } };
@@ -84,26 +76,8 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 
 		private void OnTropicalHeaderClick(object sender, RoutedEventArgs e) => ViewModel.Tropical.ToggleAll();
 
-		// -- Header (the tiles are TemporalPaneNowCastWarningTile; their helpers live there) --
-
-		private void UpdateClock()
-		{
-			var now = System.DateTimeOffset.Now;
-			var second = now.ToUnixTimeSeconds();
-			if (second == _shownSecond) { return; }
-			_shownSecond = second;
-
-			// The date goes in the header's band (no clock since 2026-12-08). The status colour is bound in XAML
-			// (WarningsViewModel.HeaderSquareFill).
-			// Full weekday + the date part per Settings -> Units -> Date ("Sunday Nov 16", "Sunday 11/16" ...), in the display zone.
-			TemporalPaneHeader.Subtitle = Anvil.Models.UnitFormat.Date(now, "dddd") + " " + Anvil.Models.UnitFormat.DateShort(now);
-		}
-
 		/// <summary>The layer list - the MINIMIZED pane's keys are its layers (TemporalPane).</summary>
 		internal DragMoveLayerExpanders.DragMoveLayerExpanderHost LayerHost => DragMoveLayerExpanderHost;
-
-		/// <summary>The name row - its < minimizes the pane, and the key column's > stands level with it.</summary>
-		internal TemporalPaneHeader HeaderRow => TemporalPaneHeader;
 
 		/// <summary>The coordinator view model; bound from the host.</summary>
 		public MapViewModel ViewModel

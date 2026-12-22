@@ -1,35 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TemporalPaneHeaderPastCastReadout - the PastCast header's MODE, nothing else. It is the header's SUBLINE
-     (TemporalPaneHeader SubtitleContent; the user's design, 2026-12-08): "RADAR + REPORTS" or "REPORTS ONLY" as flat
-     text at the right end of the title's line (2026-12-22), the words themselves clickable.
+<!-- TemporalPanePastCastCastingMode - what PastCast is replaying, at the right end of the Casting title row: "RADAR + REPORTS"
+     or "REPORTS ONLY" as flat text, the words themselves clickable. (It sat in the pane header until 2026-12-22, when the
+     headers were removed.)
 
-     A click opens Timeframe with Show already on the OTHER mode; nothing changes until Load there. Both modes
-     look the same (the user's call, 2026-12-08): only the words differ. Nothing loaded: neither shows and the
-     title stands alone. Since 2026-12-10 the header has no solid band (a 4 px status rail instead), so these
-     words sit on the pane in secondary ink with the stock Button hover and press washes.
+     A click opens Timeframe with Show already on the OTHER mode; nothing changes until Load there. Both modes look the
+     same (the user's call, 2026-12-08): only the words differ. Nothing loaded: neither shows.
 
      Important: NO TIMEFRAME HERE (the user's call, 2026-12-08). The Casting card already says what is loaded.
      The two modes are both declared here; the loaded mode picks which one shows. -->
 
-<UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPaneHeaderReadouts.TemporalPaneHeaderPastCastReadout"
+<UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPanePastCastCastingMode"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:tp="using:Anvil.Controls.TemporalPanes"
-             xmlns:temporalPaneHeaderReadouts="using:Anvil.Controls.TemporalPanes.TemporalPaneHeaderReadouts"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
-             HorizontalAlignment="Stretch"
-             VerticalAlignment="Stretch"
              IsTabStop="False">
 
     <UserControl.Resources>
-        <!-- The mode: flat on the pane, the header's subline ink (secondary text; the solid band and its dark ink
-             went 2026-12-10). 26 tall at the header's foot, words centred: that leaves 5 px under them, so they sit
-             on the title's baseline like the other panes' subline. Right margin -8 = the right padding, so the WORDS
-             end at the header's edge and only the hover wash reaches past it. -->
-        <Style x:Key="PastCastModeBandButtonStyle" TargetType="Button">
-            <Setter Property="Height" Value="26"/>
+        <!-- 24 tall = the title row. Right margin -8 = the right padding, so the WORDS end at the row's edge and only the
+             hover wash reaches past it. -->
+        <Style x:Key="CastingModeButtonStyle" TargetType="Button">
+            <Setter Property="Height" Value="24"/>
             <Setter Property="Margin" Value="0,0,-8,0"/>
             <Setter Property="Padding" Value="8,0,8,0"/>
             <Setter Property="MinWidth" Value="0"/>
@@ -39,26 +31,24 @@
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
             <Setter Property="HorizontalAlignment" Value="Right"/>
-            <Setter Property="VerticalAlignment" Value="Bottom"/>
-            <Setter Property="HorizontalContentAlignment" Value="Right"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
     </UserControl.Resources>
 
     <Grid>
-        <!-- THE MODE: one of the two shows while something is loaded. -->
-        <Button x:Name="PastCastModeBandRadar" Style="{StaticResource PastCastModeBandButtonStyle}"
+        <Button x:Name="CastingModeRadar" Style="{StaticResource CastingModeButtonStyle}"
                 Visibility="{x:Bind ShownWhen(ViewModel.HasLoadedReplayWindow), Mode=OneWay}"
                 AutomationProperties.Name="Showing radar and reports. Switch to reports only"
                 ToolTipService.ToolTip="Showing radar and reports. Click to choose a range of days, reports only"
-                Click="OnModeChipClick">
+                Click="OnModeClick">
             <TextBlock Text="RADAR + REPORTS" FontSize="{StaticResource CaptionFontSize}" FontWeight="SemiBold" CharacterSpacing="60"/>
         </Button>
-        <Button x:Name="PastCastModeBandReports" Style="{StaticResource PastCastModeBandButtonStyle}"
+        <Button x:Name="CastingModeReports" Style="{StaticResource CastingModeButtonStyle}"
                 Visibility="{x:Bind ShownWhen(Span.IsReportsOnly), Mode=OneWay}"
                 AutomationProperties.Name="Showing reports only. Switch to radar and reports"
                 ToolTipService.ToolTip="Showing reports only, no radar. Click to choose a radar timeframe"
-                Click="OnModeChipClick">
+                Click="OnModeClick">
             <TextBlock Text="REPORTS ONLY" FontSize="{StaticResource CaptionFontSize}" FontWeight="SemiBold" CharacterSpacing="60"/>
         </Button>
     </Grid>

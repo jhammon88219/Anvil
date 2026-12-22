@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DockTitle - the words that name a section, wherever it is: on its heading row while docked and in the title row of its
+     floating window (DockFloatingFrame). The group it belongs to first, quiet, then a thin divider, then the title in small
+     capitals. One control for both places, so a section looks the same when it is pulled out.
+
+     The group answers "which part of the app is this from" once sections have been moved around. With no group, only the
+     title shows. Words only: the row around it adds the drag, the buttons and the margins. -->
+<UserControl x:Class="DragDock.WinUI.DockTitle"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             VerticalAlignment="Center"
+             IsTabStop="False">
+
+    <Grid ColumnSpacing="8">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/> <!-- the group, then its divider -->
+            <ColumnDefinition Width="*"/>    <!-- the title -->
+        </Grid.ColumnDefinitions>
+
+        <Grid x:Name="DockTitleGroup" ColumnSpacing="8" Visibility="{x:Bind ShownWhenText(Group), Mode=OneWay}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="{x:Bind Group, Mode=OneWay}" VerticalAlignment="Center" Opacity="0.8"
+                       Style="{ThemeResource CaptionTextBlockStyle}"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+            <Rectangle Grid.Column="1" Width="1" Height="12" VerticalAlignment="Center" Opacity="0.45"
+                       Fill="{ThemeResource TextFillColorSecondaryBrush}"/>
+        </Grid>
+
+        <TextBlock Grid.Column="1" Text="{x:Bind Capitals(Title), Mode=OneWay}" VerticalAlignment="Center"
+                   TextTrimming="CharacterEllipsis"
+                   Style="{ThemeResource CaptionTextBlockStyle}" FontWeight="SemiBold" CharacterSpacing="60"
+                   Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+    </Grid>
+</UserControl>

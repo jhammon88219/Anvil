@@ -5,9 +5,9 @@
      Named as the tree reads (TemporalPane, then TemporalPaneNowCastContent). Bound to the coordinator MapViewModel.
 
      Top to bottom:
-     - THE HEADER: FIXED, no section header, can't collapse. The STATUS square (22 x row height), then the window's ONLY
-       "NowCast" (TemporalPane has no title row) with the date under it on the left, then behind a hairline the clock
-       (the MACHINE's time, no seconds, styled as the console clock).
+     - NO PANE HEADER (removed 2026-12-22, the user's call: name, date and status rail). Every section opens with a 24 px
+       title row that names the mode, "NowCast | WARNING CARDS" (DragDock's DockTitle; canvas "Section titles with the
+       mode name", option A), so it still says where it is from once it is docked somewhere else.
      - THE WARNING CARDS (2026-12-11; the band of 2026-10-07 grew from three tiles to nine): Tornado, Severe, Flash
        Flood always on the top row; Extreme Wind, Hurricane, Tropical Storm, Snow Squall, Dust Storm, Special Marine
        under them, opened by the grip below the tiles, and flowing up as the pane widens. The grip collapses them to a
@@ -65,17 +65,9 @@
      Important: this tab does NOT arm or clear NowCast; that is the NowCast key in the bottom bar's centre cluster.
      A tab body configures a mode, the key runs it.
 
-     THE HEADER is NowCast's twin of PastCast's Timeframe block: fixed above the sections, same padding. Its height is
+     THE FIXED BLOCK is NowCast's twin of PastCast's: it stays above the scrolling layers, same padding. Its height is
      the warning cards' (their grip sizes them), so the gap under them never changes: no shared MinHeight since
      2026-12-11.
-     - Name row: the status bar, "NowCast" over the date (weekday spelled out), then behind a hairline the
-       clock, styled as a copy of the radar console's (the user's call, 2026-10-01). Zone + UTC + age moved
-       into TOOLTIPS (clock / bar).
-     - Clock: the machine's local time, ticked by a DispatcherTimer that runs only while this body is loaded
-       (code-behind). The zone label is built from Windows' zone NAME ("Central Daylight Time" gives "CDT").
-     - STATUS SQUARE = the WORST warning in effect (user's call, 2026-10-19; ForeCast's highest-risk theory):
-       Tornado red, then Severe yellow, then Flash flood green, the tiles' Ink colours, counting every active warning;
-       none = PastCast's blue. Feed freshness is the activity expander's job (it was this square's, until now).
      - Tiles: TemporalPanes/TemporalPaneNowCastWarningTile x9. Warnings.TornadoCount/SevereCount/FlashFloodCount count
        EVERY active warning in the fetch, never the ticked rows (user's call). Tag lines = WarningThreatCounts, split per
        type. Stripe colours are DATA (the same literals as DragMoveLayerExpanderAlertsBody's swatches), never themed. -->
@@ -83,52 +75,37 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:tp="using:Anvil.Controls.TemporalPanes"
-             xmlns:temporalPaneHeaderReadouts="using:Anvil.Controls.TemporalPanes.TemporalPaneHeaderReadouts"
              xmlns:temporalPaneContents="using:Anvil.Controls.TemporalPanes.TemporalPaneContents"
              xmlns:dragMoveLayerExpanders="using:Anvil.Controls.TemporalPanes.DragMoveLayerExpanders"
              xmlns:comp="using:Anvil.Controls.Composites"
              xmlns:vm="using:Anvil.ViewModels"
              xmlns:prim="using:Anvil.Controls.Primitives"
              xmlns:layout="using:Anvil.Layout"
-             xmlns:conv="using:Anvil.Converters"
              xmlns:dd="using:DragDock.WinUI"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d">
 
-    <UserControl.Resources>
-        <conv:HexToBrushConverter x:Key="HexToBrush"/>
-    </UserControl.Resources>
-
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/> <!-- the header: clock + warning tiles, always there -->
-            <RowDefinition Height="*"/>    <!-- the sections, in the scroller -->
+            <RowDefinition Height="Auto"/> <!-- the fixed block: warning cards, Selected Details, the Layers title -->
+            <RowDefinition Height="*"/>    <!-- the layers, in the scroller -->
         </Grid.RowDefinitions>
 
-        <!-- ===================== HEADER: clock, then the three warning tiles ===================== -->
-        <!-- Bottom 12 = the gap from the cards' grip to the first section header (the ghost rows box that sat between
-             them moved to View, Ghost rows, 2026-12-11).
+        <!-- ===================== THE FIXED BLOCK ===================== -->
+        <!-- Bottom 4 = the gap from the Layers title to the first layer, as under every section title.
              Important: LEFT 0 / RIGHT 4 = the section STACK's own edges (the user's call, 2026-10-02 - it was inset 12 to the
              section bodies): PanelScroller.GutterWidth (16) - the scroller's 12 px bleed = 4 short of the right.
              PastCast's Timeframe rule exactly. Change them together.
              Important: NO MinHeight (2026-12-11, the user's call): the warning cards' grip sets this block's height, so the
              gap under the grip stays the same at every card height.
-             Important: NO top padding (2026-12-22): the space above the title is TemporalPane's 14 px Content margin. -->
-        <Grid x:Name="TemporalPaneNowCastFixedBlock" Grid.Row="0" Padding="0,0,4,12" SizeChanged="OnFixedBlockSizeChanged">
+             Important: NO top padding (2026-12-22): the space above the first title is TemporalPane's 10 px Content margin. -->
+        <Grid x:Name="TemporalPaneNowCastFixedBlock" Grid.Row="0" Padding="0,0,4,4" SizeChanged="OnFixedBlockSizeChanged">
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/> <!-- the name row: rail, NowCast, the date at the right -->
-                <RowDefinition Height="Auto"/> <!-- the warning cards and their grip -->
+                <RowDefinition Height="Auto"/> <!-- the warning cards: title row, cards, grip -->
                 <RowDefinition Height="Auto"/> <!-- Selected Details: the clicked warning's or report's text -->
+                <RowDefinition Height="Auto"/> <!-- the Layers title (its rows scroll, it doesn't) -->
             </Grid.RowDefinitions>
-
-            <!-- THE NAME ROW: TemporalPanes/TemporalPaneHeader (one control, all three windows; it owns its
-                 height). The block AND its band = the WORST warning in effect (WarningsViewModel.HeaderSquareFill;
-                 no warnings = PastCast's blue); the band carries the date, written by the clock tick (code-behind).
-                 No clock (the user's call, 2026-12-08: "for now"; TemporalPaneHeaderNowCastReadout is kept). -->
-            <tp:TemporalPaneHeader x:Name="TemporalPaneHeader" Grid.Row="0" Title="NowCast"
-                                     StatusFill="{x:Bind ViewModel.Warnings.HeaderSquareFill, Mode=OneWay, Converter={StaticResource HexToBrush}}"
-                                     StatusToolTip="{x:Bind ViewModel.Warnings.HeaderSquareTip, Mode=OneWay}"/>
 
             <!-- THE WARNING CARDS: a DragDock item (id "WarningCards", MapViewModel.WarningCardsDock), so they can float in
                  their own window (2026-12-21, the user's design B; mock-up canvas "DragDock: Warning Cards float, hide and
@@ -139,7 +116,7 @@
                  DRAG (2026-12-21, the user's design D): the heading row is a DockDragHandle, so pulling it tears the cards
                  off into their window; dragging that window back over the pane shows the dock guide (the pane's
                  DockDropArea, last child of the root Grid). This row is that area's landing spot. -->
-            <Grid x:Name="TemporalPaneNowCastWarningCardsBand" Grid.Row="1" Margin="0,10,0,0"
+            <Grid x:Name="TemporalPaneNowCastWarningCardsBand" Grid.Row="0"
                   Visibility="{x:Bind ViewModel.WarningCardsDock.IsDocked, Mode=OneWay}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/> <!-- the heading row -->
@@ -157,9 +134,9 @@
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="WARNING CARDS" VerticalAlignment="Center"
-                               FontSize="{StaticResource CaptionFontSize}" FontWeight="SemiBold" CharacterSpacing="60"
-                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    <!-- The item's own names, so this row and its floating window always read the same. -->
+                    <dd:DockTitle x:Name="TemporalPaneNowCastWarningCardsTitle"
+                                  Group="{x:Bind ViewModel.WarningCardsDock.Group}" Title="{x:Bind ViewModel.WarningCardsDock.Title}"/>
                     <Button x:Name="TemporalPaneNowCastWarningCardsFloatButton" Grid.Column="1"
                             Width="24" Height="24" MinWidth="0" MinHeight="0" Padding="0"
                             Background="Transparent" BorderThickness="0"
@@ -187,11 +164,16 @@
             <!-- SELECTED DETAILS (2026-12-17, the user's design): the text of the warning or storm report last clicked on
                  the map, under the cards, with a grip of its own like theirs. Not a layer, so it is not one of the
                  DragMoveLayerExpanders below. -->
-            <tp:TemporalPaneSelectedDetails x:Name="TemporalPaneSelectedDetails" Grid.Row="2" Margin="0,8,0,0"
-                                            ViewModel="{x:Bind ViewModel}"/>
+            <tp:TemporalPaneSelectedDetails x:Name="TemporalPaneSelectedDetails" Grid.Row="1" Margin="0,8,0,0"
+                                            Group="NowCast" ViewModel="{x:Bind ViewModel}"/>
+
+            <!-- THE LAYERS TITLE: names the list below. No float or hide buttons: the list can't leave the pane yet. -->
+            <Grid x:Name="TemporalPaneNowCastLayersHeading" Grid.Row="2" Height="24" Margin="0,4,0,0">
+                <dd:DockTitle x:Name="TemporalPaneNowCastLayersTitle" Group="NowCast" Title="Layers"/>
+            </Grid>
         </Grid>
 
-    <!-- THE SECTIONS SCROLL; the header above them doesn't. Primitives/PanelScroller - present whether or not
+    <!-- THE LAYERS SCROLL; the fixed block above them doesn't. Primitives/PanelScroller - present whether or not
          the sections overflow yet (the user's call, 2026-09-30): its gutter is always claimed, the thumb only
          draws on overflow. Important: Margin right -12 BLEEDS the gutter into the window's 16 px body margin (see the
          PanelScroller header): the gutter ends 4 px from the window edge, as in PastCast. -->

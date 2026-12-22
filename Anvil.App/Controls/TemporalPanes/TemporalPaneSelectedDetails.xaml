@@ -5,6 +5,8 @@
      not an expander, not in the drag order, no map z-order.
 
      Top to bottom:
+     - THE TITLE ROW (open only, 2026-12-22): DragDock's DockTitle, "NowCast | SELECTED DETAILS" (Group = the host's mode).
+       Collapsed, the same words ARE the strip, so the section takes one row and not two.
      - THE HEADER, one of two looks, with the Map | Pane toggle (DetailsPlaceToggle) at its right end in both:
        OPEN = the hazard's band with a warning's three lines: "TOR - Stutsman, ND" in the hazard's bright colour, then its issued
        and until times in white (board F, look 2). A storm report has no hazard band: one line on a plain grey one.
@@ -29,6 +31,7 @@
              xmlns:tp="using:Anvil.Controls.TemporalPanes"
              xmlns:comp="using:Anvil.Controls.Composites"
              xmlns:prim="using:Anvil.Controls.Primitives"
+             xmlns:dd="using:DragDock.WinUI"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -76,6 +79,7 @@
                 <VisualState x:Name="SelectedDetailsOpen"/>
                 <VisualState x:Name="SelectedDetailsCollapsed">
                     <VisualState.Setters>
+                        <Setter Target="TemporalPaneSelectedDetailsTitleRow.Visibility" Value="Collapsed"/>
                         <Setter Target="TemporalPaneSelectedDetailsHeader.Height" Value="{StaticResource SectionHeaderHeight}"/>
                         <Setter Target="TemporalPaneSelectedDetailsTitle.Visibility" Value="Collapsed"/>
                         <Setter Target="DetailsPlaceToggle.Margin" Value="0,3,4,0"/>
@@ -90,7 +94,7 @@
                     <VisualState.Setters>
                         <Setter Target="TemporalPaneSelectedDetailsStrip.IsEnabled" Value="False"/>
                         <Setter Target="TemporalPaneSelectedDetailsStripChevron.Foreground" Value="{ThemeResource TextFillColorDisabledBrush}"/>
-                        <Setter Target="TemporalPaneSelectedDetailsStripTitle.Foreground" Value="{ThemeResource TextFillColorDisabledBrush}"/>
+                        <Setter Target="TemporalPaneSelectedDetailsStripTitle.Opacity" Value="0.5"/>
                         <Setter Target="DetailsPlaceToggle.IsEnabled" Value="False"/>
                         <Setter Target="TemporalPaneSelectedDetailsGrip.IsHitTestVisible" Value="False"/>
                         <Setter Target="TemporalPaneSelectedDetailsGrip.Opacity" Value="0.5"/>
@@ -100,14 +104,20 @@
         </VisualStateManager.VisualStateGroups>
 
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/> <!-- the title row (open only) -->
             <RowDefinition Height="Auto"/> <!-- the header: the title's band, or the strip -->
             <RowDefinition Height="Auto"/> <!-- the body -->
             <RowDefinition Height="Auto"/> <!-- the grip -->
         </Grid.RowDefinitions>
 
+        <!-- THE TITLE ROW: 24 + 4 under it, as on every section of the pane. -->
+        <Grid x:Name="TemporalPaneSelectedDetailsTitleRow" Height="24" Margin="0,0,0,4">
+            <dd:DockTitle Group="{x:Bind Group, Mode=OneWay}" Title="Selected Details"/>
+        </Grid>
+
         <!-- THE HEADER. Open: a first row of 30 (the warning tiles' band height), and a warning's two lines under it. The strip: a
              layer header's 28. The tooltip is for the empty strip only: switched off, its button shows none of its own. -->
-        <Grid x:Name="TemporalPaneSelectedDetailsHeader" Background="Transparent"
+        <Grid x:Name="TemporalPaneSelectedDetailsHeader" Grid.Row="1" Background="Transparent"
               ToolTipService.ToolTip="{x:Bind EmptyHint(ViewModel.ClickedDetails), Mode=OneWay}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>    <!-- the title, or the strip's words -->
@@ -142,13 +152,12 @@
             <Button x:Name="TemporalPaneSelectedDetailsStrip" Grid.ColumnSpan="2" Visibility="Collapsed" Click="OnStripClick"
                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Stretch" VerticalContentAlignment="Center"
                     MinHeight="0" Padding="8,0" CornerRadius="4" BorderThickness="0" Background="{ThemeResource SectionHeaderBackground}"
+                    AutomationProperties.Name="Selected Details"
                     ToolTipService.ToolTip="Show the selected details here">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <FontIcon x:Name="TemporalPaneSelectedDetailsStripChevron" FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="12"
                               Glyph="&#xE76C;" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                    <TextBlock x:Name="TemporalPaneSelectedDetailsStripTitle" Text="Selected Details"
-                               FontSize="{StaticResource BodyFontSize}" VerticalAlignment="Center"
-                               Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+                    <dd:DockTitle x:Name="TemporalPaneSelectedDetailsStripTitle" Group="{x:Bind Group, Mode=OneWay}" Title="Selected Details"/>
                 </StackPanel>
             </Button>
 
@@ -158,7 +167,7 @@
         </Grid>
 
         <!-- THE BODY: its MaxHeight is the dragged size (code-behind: it depends on the facts and the room in the pane). -->
-        <Grid x:Name="TemporalPaneSelectedDetailsBody" Grid.Row="1" CornerRadius="0,0,6,6"
+        <Grid x:Name="TemporalPaneSelectedDetailsBody" Grid.Row="2" CornerRadius="0,0,6,6"
               Background="{ThemeResource OverlayBarSurfaceHoverBrush}">
             <comp:MapPopupDetails x:Name="MapPopupDetails" Margin="0,4,0,0"
                                   Popup="{x:Bind ViewModel.PaneDetails, Mode=OneWay}"
@@ -166,7 +175,7 @@
         </Grid>
 
         <!-- THE GRIP: the warning cards' drawing (two hairlines, the lower one jogging down into a small tab). -->
-        <tp:TemporalPaneSelectedDetailsGrip x:Name="TemporalPaneSelectedDetailsGrip" Grid.Row="2" Height="12"
+        <tp:TemporalPaneSelectedDetailsGrip x:Name="TemporalPaneSelectedDetailsGrip" Grid.Row="3" Height="12"
                                             Background="Transparent"
                                             PointerEntered="OnGripEntered" PointerExited="OnGripExited"
                                             PointerPressed="OnGripPressed" PointerMoved="OnGripMoved"

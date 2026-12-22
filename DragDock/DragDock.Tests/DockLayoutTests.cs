@@ -23,6 +23,15 @@ namespace DragDock.Tests
 			Assert.Null(layout.Find("nope"));
 		}
 
+		[Fact]
+		public void Add_keeps_the_group_and_leaves_it_empty_when_none_is_given()
+		{
+			var layout = new DockLayout();
+
+			Assert.Equal("NowCast", layout.Add("cards", "Warning Cards", "nowcast", null, "NowCast").Group);
+			Assert.Equal("", layout.Add("reports", "Storm Reports", "nowcast", null).Group);
+		}
+
 		[Theory]
 		[InlineData("", "Title", "slot")]
 		[InlineData("id", " ", "slot")]

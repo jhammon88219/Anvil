@@ -14,7 +14,8 @@ namespace DragDock.WinUI
 		{
 			_item = item;
 			InitializeComponent();
-			DockFloatingFrameTitle.Text = item.Title;
+			DockFloatingFrameTitle.Group = item.Group;
+			DockFloatingFrameTitle.Title = item.Title;
 			DockFloatingFrameContent.ContentTemplate = DockTemplates.ForFloating(item);
 			DockFloatingFrameContent.Content = item.ViewModel;
 		}

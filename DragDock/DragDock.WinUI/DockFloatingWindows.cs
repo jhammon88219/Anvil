@@ -282,7 +282,7 @@ namespace DragDock.WinUI
 			var frame = new DockFloatingFrame(item);
 			if (_owner!.Content is FrameworkElement ownerRoot) frame.RequestedTheme = ownerRoot.ActualTheme;
 
-			var window = new Window { Title = item.Title, Content = frame };
+			var window = new Window { Title = $"{item.Group} {item.Title}".Trim(), Content = frame };
 			window.ExtendsContentIntoTitleBar = true;
 			window.SetTitleBar(frame.DragArea);
 

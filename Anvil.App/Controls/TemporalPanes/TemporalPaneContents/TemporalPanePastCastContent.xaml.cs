@@ -7,8 +7,8 @@ using Anvil.ViewModels;
 namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 {
 	/// <summary>
-	/// The PastCast window's Content (see the XAML header) - the header and the casting card
-	/// (each its own control: TemporalPaneHeader, TemporalPanePastCastCastingCard), then the layer sections. Bound to the coordinator
+	/// The PastCast window's Content (see the XAML header) - the casting card
+	/// (TemporalPanePastCastCastingCard) and Selected Details, then the layer sections. Bound to the coordinator
 	/// <see cref="MapViewModel"/>; the historical outlook drives <c>ViewModel.PastOutlook</c>.
 	/// </summary>
 	public sealed partial class TemporalPanePastCastContent : UserControl
@@ -38,9 +38,6 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 
 		/// <summary>The layer list - the MINIMIZED pane's keys are its layers (TemporalPane).</summary>
 		internal DragMoveLayerExpanders.DragMoveLayerExpanderHost LayerHost => DragMoveLayerExpanderHost;
-
-		/// <summary>The name row - its < minimizes the pane, and the key column's > stands level with it.</summary>
-		internal TemporalPaneHeader HeaderRow => TemporalPaneHeader;
 
 		/// <summary>The coordinator view model; bound from the host.</summary>
 		public MapViewModel ViewModel
@@ -122,8 +119,8 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 		private void OnLayersReordered(object? sender, EventArgs e) =>
 			ViewModel?.SetLayerOrder(TemporalMode.Past, DragMoveLayerExpanderHost.LayerOrder);
 
-		// The header's mode chip: Timeframe opens with Show on the OTHER mode; nothing changes until Load there.
-		private void OnModeChipClick(object? sender, EventArgs e)
+		// The Casting title's mode words: Timeframe opens with Show on the OTHER mode; nothing changes until Load there.
+		private void OnCastingModeClick(object? sender, EventArgs e)
 		{
 			if (ViewModel is not { } map) return;
 			_ = TemporalPanePastCastCastingCard.OpenTimeframeAsync(showReportsOnly: !map.PastCast.IsReportsOnly);

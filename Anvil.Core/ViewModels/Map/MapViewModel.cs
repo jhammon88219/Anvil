@@ -73,7 +73,7 @@ namespace Anvil.ViewModels
 			// left without counting as a change; every change after that is saved at once (a crash loses nothing).
 			DockLayout = new DragDock.DockLayout();
 			DockLayout.Load(settingsService.Settings.DockLayout);
-			WarningCardsDock = DockLayout.Add(WarningCardsDockId, "Warning Cards", "NowCastWarningCards", this);
+			WarningCardsDock = DockLayout.Add(WarningCardsDockId, "Warning Cards", "NowCastWarningCards", this, group: "NowCast");
 			WarningCardsDock.IsAvailable = _isNowCast; // NowCast's (see IsNowCast): no floating cards until it runs
 			DockLayout.Changed += (_, _) => _settingsService.Settings.DockLayout = DockLayout.Save();
 

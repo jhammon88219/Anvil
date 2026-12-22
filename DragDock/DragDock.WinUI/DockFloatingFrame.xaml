@@ -2,7 +2,7 @@
 <!-- DockFloatingFrame - the whole content of one floating window (DockFloatingWindows): a slim title row, then the item's
      floating view.
 
-     The title row is drawn here because the window extends its content into the title bar: the title on the left (the
+     The title row is drawn here because the window extends its content into the title bar: the DockTitle on the left (the
      only part that drags the window, DockFloatingFrameDragArea), the Dock button, then a gap kept clear for the system
      Close button (its width is set by DockFloatingWindows from the window's real caption inset). There is no minimize or
      maximize: the window has no taskbar button to come back from, and it already rides along with its owner.
@@ -12,6 +12,7 @@
 <UserControl x:Class="DragDock.WinUI.DockFloatingFrame"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:DragDock.WinUI"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d">
@@ -31,9 +32,7 @@
 
             <!-- The drag handle: a transparent fill so the whole cell drags, not just the letters. -->
             <Border x:Name="DockFloatingFrameDragArea" Grid.Column="0" Background="Transparent">
-                <TextBlock x:Name="DockFloatingFrameTitle" Margin="12,0,0,0" VerticalAlignment="Center"
-                           Style="{ThemeResource CaptionTextBlockStyle}"
-                           Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+                <local:DockTitle x:Name="DockFloatingFrameTitle" Margin="12,0,0,0"/>
             </Border>
 
             <!-- Dock: puts the item back in its slot. Sized like a system caption button so it reads as one. -->

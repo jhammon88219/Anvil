@@ -28,10 +28,11 @@ namespace DragDock
 		private DockItemBounds? _floatingBounds;
 		private bool _isAvailable = true;
 
-		internal DockItem(string id, string title, string homeSlotId, object? viewModel)
+		internal DockItem(string id, string title, string homeSlotId, object? viewModel, string group = "")
 		{
 			Id = id;
 			Title = title;
+			Group = group;
 			HomeSlotId = homeSlotId;
 			ViewModel = viewModel;
 		}
@@ -41,6 +42,12 @@ namespace DragDock
 
 		/// <summary>The name shown on the item's header and its floating window's title bar.</summary>
 		public string Title { get; }
+
+		/// <summary>
+		/// The part of the app the item belongs to, shown before the title so a moved item still says where it is from.
+		/// Empty = none. Display only: never saved.
+		/// </summary>
+		public string Group { get; }
 
 		/// <summary>The slot the item docks into.</summary>
 		public string HomeSlotId { get; }

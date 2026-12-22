@@ -6,8 +6,8 @@
      MapViewModel; every real control here drives ViewModel.Outlook.
 
      Top to bottom:
-     - THE NAME ROW (Past/Now's, matched): the square = the HIGHEST category in the shown outlook, in its SPC colour
-       (blue = no areas); "ForeCast" over the day; the readout = that category + the refresh countdown.
+     - NO PANE HEADER (removed 2026-12-22, the user's call). The layer list opens with a 24 px title row that names the
+       mode, "ForeCast | LAYERS" (DragDock's DockTitle), as in NowCast and PastCast.
      - (The "Show NowCast ghost rows" box that sat here moved to the top bar's View menu, Ghost rows, 2026-12-11.)
      - The layer run in a PanelScroller (a 16 px gutter always claimed, thumb only on overflow):
        - GHOSTS (DragMoveLayerExpander IsGhost): NowCast's layers, 25%, drag-only; only while View's tick is on AND NowCast
@@ -67,7 +67,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:tp="using:Anvil.Controls.TemporalPanes"
-             xmlns:temporalPaneHeaderReadouts="using:Anvil.Controls.TemporalPanes.TemporalPaneHeaderReadouts"
+             xmlns:dd="using:DragDock.WinUI"
              xmlns:temporalPaneContents="using:Anvil.Controls.TemporalPanes.TemporalPaneContents"
              xmlns:dragMoveLayerExpanders="using:Anvil.Controls.TemporalPanes.DragMoveLayerExpanders"
              xmlns:conv="using:Anvil.Converters"
@@ -88,23 +88,16 @@
          the star row is the SCROLLER, which fills it. -->
     <Grid x:Name="Root">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/> <!-- THE NAME ROW: square, ForeCast over the day | highest risk -->
+            <RowDefinition Height="Auto"/> <!-- the Layers title -->
             <RowDefinition Height="*"/>    <!-- the layer run in PanelScroller: fills the space, scrolls when it can't -->
         </Grid.RowDefinitions>
 
-        <!-- ===================== THE NAME ROW: TemporalPanes/TemporalPaneHeader (one control, all three windows) =====================
-             The window's chrome carries no title any more (TemporalPane); the name shows once, here. The header
-             owns its height.
-             Important: NO SPC LINK (the user's call, 2026-12-08): the block and its band are a fixed blue, PastCast's
-             (OutlookViewModel.NoAreasFill), and the highest-risk readout is gone (TemporalPaneHeaderForeCastReadout
-             is kept, unused). The band carries the outlook period ("Day 1, Tue Dec 8").
-             Important: Margin LEFT 0 / RIGHT 4 = the section stack's edges - PastCast's + NowCast's rule; change together.
-             Bottom 10 = the other two panes' gap under the header. No top margin (2026-12-22): the space above the title
-             is TemporalPane's 14 px Content margin. -->
-        <tp:TemporalPaneHeader x:Name="TemporalPaneHeader" Grid.Row="0" Margin="0,0,4,10"
-                                   Title="ForeCast"
-                                   StatusFill="#FF2F81F7"
-                                   Subtitle="{x:Bind ViewModel.Outlook.HeaderDayText, Mode=OneWay}"/>
+        <!-- ===================== THE LAYERS TITLE ===================== -->
+        <!-- Important: Margin LEFT 0 / RIGHT 4 = the section stack's edges - PastCast's + NowCast's rule; change together.
+             Bottom 4 = the gap under every section title. The space above it is TemporalPane's 10 px Content margin. -->
+        <Grid x:Name="TemporalPaneForeCastLayersHeading" Grid.Row="0" Height="24" Margin="0,0,4,4">
+            <dd:DockTitle x:Name="TemporalPaneForeCastLayersTitle" Group="ForeCast" Title="Layers"/>
+        </Grid>
 
         <!-- ===================== THE LAYER RUN: one contiguous block of layer sections ===================== -->
         <!-- Important: In Primitives/PanelScroller, like Past/Now's sections - present whether or not the outlook overflows

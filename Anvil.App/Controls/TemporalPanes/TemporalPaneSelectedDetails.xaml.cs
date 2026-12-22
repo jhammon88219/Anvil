@@ -53,6 +53,16 @@ namespace Anvil.Controls.TemporalPanes
 			DependencyProperty.Register(nameof(ViewModel), typeof(MapViewModel), typeof(TemporalPaneSelectedDetails),
 				new PropertyMetadata(null, OnViewModelChanged));
 
+		/// <summary>The mode this copy belongs to, shown before the title ("NowCast"). Set once by the host.</summary>
+		public string Group
+		{
+			get => (string)GetValue(GroupProperty);
+			set => SetValue(GroupProperty, value);
+		}
+
+		public static readonly DependencyProperty GroupProperty =
+			DependencyProperty.Register(nameof(Group), typeof(string), typeof(TemporalPaneSelectedDetails), new PropertyMetadata(""));
+
 		private static void OnViewModelChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
 		{
 			var control = (TemporalPaneSelectedDetails)d;

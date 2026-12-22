@@ -49,15 +49,16 @@ namespace DragDock
 		/// <param name="title">The name shown on the item's header and floating window.</param>
 		/// <param name="homeSlotId">The slot the item docks into.</param>
 		/// <param name="viewModel">What the app's DataTemplate is applied to.</param>
+		/// <param name="group">The part of the app the item belongs to, shown before the title. Empty = none.</param>
 		/// <exception cref="ArgumentException">An id, title or slot id is empty, or the id is already in use.</exception>
-		public DockItem Add(string id, string title, string homeSlotId, object? viewModel)
+		public DockItem Add(string id, string title, string homeSlotId, object? viewModel, string group = "")
 		{
 			if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("A dock item needs an id.", nameof(id));
 			if (string.IsNullOrWhiteSpace(title)) throw new ArgumentException("A dock item needs a title.", nameof(title));
 			if (string.IsNullOrWhiteSpace(homeSlotId)) throw new ArgumentException("A dock item needs a home slot.", nameof(homeSlotId));
 			if (Find(id) is not null) throw new ArgumentException($"A dock item with id '{id}' is already in this layout.", nameof(id));
 
-			var item = new DockItem(id, title, homeSlotId, viewModel);
+			var item = new DockItem(id, title, homeSlotId, viewModel, group);
 			if (_waitingStates.TryGetValue(id, out var saved))
 			{
 				_waitingStates.Remove(id);

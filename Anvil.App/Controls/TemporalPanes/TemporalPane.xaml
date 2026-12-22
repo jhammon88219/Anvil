@@ -5,7 +5,9 @@
 
      One fixed width (Styles.xaml TemporalPaneWidth = 388; dragging the edge to resize was removed 2026-12-19, the user's
      call), full height. Its map-side edge carries the COLLAPSE TAB (TemporalPaneEdge, below). Top to bottom:
-     - NO title row: each CONTENT opens with a TemporalPanes/TemporalPaneHeader.
+     - NO title row and NO pane header (removed 2026-12-22, the user's call: it only named the pane). Each SECTION in a
+       Content names its own mode instead, on its title row (DragDock's DockTitle: "NowCast | WARNING CARDS"), so a
+       section still says which mode it is from wherever it is docked.
      - That mode's CONTENT (it scrolls itself): all three are declared below (TemporalPaneNowCastContent,
        TemporalPanePastCastContent, TemporalPaneForeCastContent), only Mode's one x:Load'ed.
      - A shadow + the one pull tab, then the TemporalPaneActivityExpander: this MODE's activity, Hidden / Full.
@@ -14,8 +16,8 @@
      Important: ONE CLASS, THREE PANES, all declared in MainWindow.xaml (TemporalPanePastCast / ...NowCast /
      ...ForeCast), each with its Mode set there ONCE. Three near-identical classes would be three copies of one layout
      waiting to drift apart.
-     NAMES READ AS THE TREE: TemporalPane, then TemporalPane<Mode>Content, then TemporalPaneHeader, then
-     TemporalPaneHeader<Mode>Readout; each x:Name equals its type name.
+     NAMES READ AS THE TREE: TemporalPane, then TemporalPane<Mode>Content, then its sections; each x:Name equals its
+     type name.
 
      Important: BUILT ON FIRST SHOW, then KEPT. TemporalPaneBody is behind x:Load bound to IsRealized, which turns true the
      first time the pane becomes Visible and never goes back, so a mode that never runs costs nothing, and hiding a
@@ -28,7 +30,7 @@
 
      MINIMIZED (2026-11-21, MapViewModel.Is*PaneMinimized; the edge's collapse
      tab toggles it, 2026-12-19): the pane is 40 px wide and shows only TemporalPanes/TemporalPaneKeyColumn: no
-     header, no activity expander, one icon key per layer. The first layer key sits ON the first row, then the keys
+     titles, no activity expander, one icon key per layer. The first layer key sits ON the first row, then the keys
      follow the rows' pitch with every section CLOSED (an open body leaves no gap).
      Important: the BODY keeps its FULL width (TemporalPaneWidth) at all times, so minimizing never re-lays it
      out narrow: on minimize it goes invisible, the keys are placed from its last layout (TemporalPane.PlaceKeys: the
@@ -57,8 +59,8 @@
              ONE BUTTON DRAWS IT ALL so its own states light the hairlines too, with no code; but ONLY THE TAB takes the
              pointer (the hairlines don't hit-test and the root has no Background).
              Drawn for a LEFT pane; FlowDirection mirrors it for ForeCast, whose edge is on its left.
-             THE TAB'S TOP IS 14 = the header's: the Content's top margin. 40 tall = the header's height
-             (TemporalPaneHeader, one line since 2026-12-22). Change them together.
+             THE TAB'S TOP IS 10 = the first section title's: the Contents' top margin. Change them together. 40 tall, more
+             than the 24 of a title row, so it stays easy to hit.
              THE CHROME FRAME (2026-12-14): the OUTER hairline stops 4 px short of the pane's top and bottom, where
              MainWindow's ChromeHairlineTop / ChromeHairlineBottom take it round a 3 px corner. The gap is theirs: don't
              close it, or the two lines overlap and the corner shows brighter.
@@ -94,8 +96,8 @@
                                 </VisualStateGroup>
                             </VisualStateManager.VisualStateGroups>
                             <Grid.RowDefinitions>
-                                <RowDefinition Height="14"/> <!-- outer hairline, down to the header's top -->
-                                <RowDefinition Height="40"/> <!-- the tab, as tall as the header -->
+                                <RowDefinition Height="10"/> <!-- outer hairline, down to the first section title's top -->
+                                <RowDefinition Height="40"/> <!-- the tab -->
                                 <RowDefinition Height="*"/>  <!-- outer hairline, the rest -->
                             </Grid.RowDefinitions>
                             <Rectangle x:Name="TemporalPaneEdgeInnerLine" Grid.RowSpan="3" Width="1" HorizontalAlignment="Left"
@@ -132,13 +134,13 @@
 
             <!-- Important: NO ScrollViewer HERE. The pane is the FULL height above the bottom chrome, so a Content shorter than
                  that just shows surface below it. A Content scrolls ITSELF with Primitives/PanelScroller (all three have
-                 it), because only the Content knows what stays fixed - PastCast's Timeframe and NowCast's clock + tiles
-                 don't scroll, their sections do. Each Content stretches to the full row height. -->
-            <temporalPaneContents:TemporalPanePastCastContent x:Name="TemporalPanePastCastContent" x:Load="{x:Bind IsPast}" Margin="16,14,16,0"
+                 it), because only the Content knows what stays fixed - PastCast's Casting card and NowCast's warning
+                 cards don't scroll, the layers do. Each Content stretches to the full row height. -->
+            <temporalPaneContents:TemporalPanePastCastContent x:Name="TemporalPanePastCastContent" x:Load="{x:Bind IsPast}" Margin="16,10,16,0"
                               ViewModel="{x:Bind ViewModel}"/>
-            <temporalPaneContents:TemporalPaneNowCastContent x:Name="TemporalPaneNowCastContent" x:Load="{x:Bind IsNow}" Margin="16,14,16,0"
+            <temporalPaneContents:TemporalPaneNowCastContent x:Name="TemporalPaneNowCastContent" x:Load="{x:Bind IsNow}" Margin="16,10,16,0"
                              ViewModel="{x:Bind ViewModel}"/>
-            <temporalPaneContents:TemporalPaneForeCastContent x:Name="TemporalPaneForeCastContent" x:Load="{x:Bind IsFore}" Margin="16,14,16,0"
+            <temporalPaneContents:TemporalPaneForeCastContent x:Name="TemporalPaneForeCastContent" x:Load="{x:Bind IsFore}" Margin="16,10,16,0"
                               ViewModel="{x:Bind ViewModel}"/>
 
             <!-- THE ACTIVITY EXPANDER: this mode's activity (MapViewModel.ActivityFor(Mode)). ONE declaration for all three
