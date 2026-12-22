@@ -19,44 +19,47 @@
          IsTabStop="False">
 
     <Grid CornerRadius="6" Background="{ThemeResource OverlayBarSurfaceHoverBrush}">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/> <!-- the band -->
-            <RowDefinition Height="*"/>    <!-- the text -->
-        </Grid.RowDefinitions>
-
-        <TextBlock x:Name="TemporalPaneSelectedDetailsHint" Grid.RowSpan="2" Margin="10,0" VerticalAlignment="Center" HorizontalAlignment="Center"
+        <TextBlock x:Name="TemporalPaneSelectedDetailsHint" Margin="10,0" VerticalAlignment="Center" HorizontalAlignment="Center"
                    TextWrapping="Wrap" TextAlignment="Center" FontSize="{StaticResource BodyFontSize}"
                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                   Text="{x:Bind HintText(ViewModel.ClickedDetails, ViewModel.IsDetailsOnMap), Mode=OneWay}"
-                   Visibility="{x:Bind ShowsHint(ViewModel.PaneDetails), Mode=OneWay}"/>
+                   Text="{x:Bind HintText(ViewModel.HasClickedDetails, ViewModel.IsDetailsOnMap), Mode=OneWay}"
+                   Visibility="{x:Bind ShowsHint(ViewModel.HasPaneDetails), Mode=OneWay}"/>
 
-        <!-- THE BAND: a first row of 30 (the warning tiles' band height), and a warning's two lines under it. Two layers,
-             because a theme brush can't be picked in code: the plain grey one, or the hazard's (both colours DATA, like the
-             tiles'). -->
-        <Border x:Name="TemporalPaneSelectedDetailsPlainBand" Height="30" Background="{ThemeResource OverlayBarSurfaceElevatedBrush}"
-                Visibility="{x:Bind ShowsPlainBand(ViewModel.PaneDetails), Mode=OneWay}">
-            <TextBlock Margin="10,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                       FontSize="{StaticResource BodyFontSize}" FontWeight="SemiBold"
-                       Foreground="{ThemeResource TextFillColorPrimaryBrush}"
-                       Text="{x:Bind TitleText(ViewModel.PaneDetails), Mode=OneWay}"/>
-        </Border>
-        <Border x:Name="TemporalPaneSelectedDetailsHazardBand" Background="{x:Bind BandFill(ViewModel.PaneDetails), Mode=OneWay}"
-                Visibility="{x:Bind ShowsHazardBand(ViewModel.PaneDetails), Mode=OneWay}">
-            <StackPanel>
-                <Grid Height="30">
-                    <TextBlock Margin="10,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                               FontSize="{StaticResource BodyFontSize}" FontWeight="SemiBold"
-                               Foreground="{x:Bind BandInk(ViewModel.PaneDetails), Mode=OneWay}"
-                               Text="{x:Bind TitleText(ViewModel.PaneDetails), Mode=OneWay}"/>
-                </Grid>
-                <comp:MapPopupBandLines Margin="10,0,10,6" Lines="{x:Bind ViewModel.PaneDetails.BandLines, Mode=OneWay}"/>
-            </StackPanel>
-        </Border>
+        <!-- THE TEXT: gone as a whole with nothing to show. Important: by HasPaneDetails, never by a function given PaneDetails,
+             which x:Bind does not call when it becomes null (docs/bugs.md S50); what is inside keeps its last look. -->
+        <Grid x:Name="TemporalPaneSelectedDetailsText" Visibility="{x:Bind ViewModel.HasPaneDetails, Mode=OneWay}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/> <!-- the band -->
+                <RowDefinition Height="*"/>    <!-- the text -->
+            </Grid.RowDefinitions>
 
-        <!-- Top: with room to spare the source line stays right under the text. -->
-        <comp:MapPopupDetails x:Name="MapPopupDetails" Grid.Row="1" Margin="0,4,0,0" VerticalAlignment="Top"
-                              Popup="{x:Bind ViewModel.PaneDetails, Mode=OneWay}"
-                              Visibility="{x:Bind ShowsText(ViewModel.PaneDetails), Mode=OneWay}"
-                              ActionClicked="OnActionClicked"/>
+            <!-- THE BAND: a first row of 30 (the warning tiles' band height), and a warning's two lines under it. Two layers,
+                 because a theme brush can't be picked in code: the plain grey one, or the hazard's (both colours DATA, like the
+                 tiles'). -->
+            <Border x:Name="TemporalPaneSelectedDetailsPlainBand" Height="30" Background="{ThemeResource OverlayBarSurfaceElevatedBrush}"
+                    Visibility="{x:Bind ShowsPlainBand(ViewModel.PaneDetails), Mode=OneWay}">
+                <TextBlock Margin="10,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           FontSize="{StaticResource BodyFontSize}" FontWeight="SemiBold"
+                           Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                           Text="{x:Bind TitleText(ViewModel.PaneDetails), Mode=OneWay}"/>
+            </Border>
+            <Border x:Name="TemporalPaneSelectedDetailsHazardBand" Background="{x:Bind BandFill(ViewModel.PaneDetails), Mode=OneWay}"
+                    Visibility="{x:Bind ShowsHazardBand(ViewModel.PaneDetails), Mode=OneWay}">
+                <StackPanel>
+                    <Grid Height="30">
+                        <TextBlock Margin="10,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                   FontSize="{StaticResource BodyFontSize}" FontWeight="SemiBold"
+                                   Foreground="{x:Bind BandInk(ViewModel.PaneDetails), Mode=OneWay}"
+                                   Text="{x:Bind TitleText(ViewModel.PaneDetails), Mode=OneWay}"/>
+                    </Grid>
+                    <comp:MapPopupBandLines Margin="10,0,10,6" Lines="{x:Bind ViewModel.PaneDetails.BandLines, Mode=OneWay}"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Top: with room to spare the source line stays right under the text. -->
+            <comp:MapPopupDetails x:Name="MapPopupDetails" Grid.Row="1" Margin="0,4,0,0" VerticalAlignment="Top"
+                                  Popup="{x:Bind ViewModel.PaneDetails, Mode=OneWay}"
+                                  ActionClicked="OnActionClicked"/>
+        </Grid>
     </Grid>
 </UserControl>

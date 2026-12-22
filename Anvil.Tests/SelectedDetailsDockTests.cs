@@ -85,6 +85,23 @@ namespace Anvil.Tests
 		}
 
 		[Fact]
+		public void The_text_leaves_the_section_when_it_goes_to_the_map_or_is_cleared()
+		{
+			// 2026-12-22 (S50): the section kept showing it. It shows by HasPaneDetails, so that must say so, and be raised.
+			var vm = NowCastRunning();
+			var seen = new System.Collections.Generic.List<bool>();
+			vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(vm.HasPaneDetails)) seen.Add(vm.HasPaneDetails); };
+
+			vm.ShowDetails(new ClickedDetails(new MapPopup("TOR", "#FF0000", false, []), -97, 35, 0));
+			vm.AlertDetailsPlace = DetailsPlace.Map;
+			Assert.True(vm.HasClickedDetails);
+			vm.AlertDetailsPlace = DetailsPlace.Pane;
+			vm.ClearDetails();
+			Assert.False(vm.HasClickedDetails);
+			Assert.Equal(new[] { true, false, true, false }, seen);
+		}
+
+		[Fact]
 		public void Where_it_was_left_is_saved()
 		{
 			var settings = new AppSettings();

@@ -1112,6 +1112,7 @@ namespace Anvil.ViewModels
 				OnPropertyChanged(nameof(IsDetailsOnMap));
 				OnPropertyChanged(nameof(IsDetailsInPane));
 				OnPropertyChanged(nameof(PaneDetails));
+				OnPropertyChanged(nameof(HasPaneDetails));
 			}
 		}
 
@@ -1163,6 +1164,15 @@ namespace Anvil.ViewModels
 		/// <summary>The last clicked alert or report with text (null before the first). Not persisted.</summary>
 		public ClickedDetails? ClickedDetails => _clickedDetails;
 
+		// Important: the two Has... flags are for XAML. x:Bind does not call a function again when an object it is given becomes
+		// null, so nothing on screen can be hidden by "PaneDetails is null" (docs/bugs.md S50). A bool always gets through.
+
+		/// <summary>Whether something is selected.</summary>
+		public bool HasClickedDetails => _clickedDetails is not null;
+
+		/// <summary>Whether the Selected Details section has a text to show.</summary>
+		public bool HasPaneDetails => PaneDetails is not null;
+
 		/// <summary>What the pane's Selected Details section shows: the clicked details while they are set to the pane.</summary>
 		public MapPopup? PaneDetails => IsDetailsInPane ? _clickedDetails?.Popup : null;
 
@@ -1175,7 +1185,9 @@ namespace Anvil.ViewModels
 			_clickedDetails = details;
 			_detailsTimeframe = (PastCast.StartUtc, PastCast.EndUtc);
 			OnPropertyChanged(nameof(ClickedDetails));
+			OnPropertyChanged(nameof(HasClickedDetails));
 			OnPropertyChanged(nameof(PaneDetails));
+			OnPropertyChanged(nameof(HasPaneDetails));
 			if (IsDetailsInPane) { PaneDetailsArrived?.Invoke(this, EventArgs.Empty); }
 		}
 
@@ -1197,7 +1209,9 @@ namespace Anvil.ViewModels
 			if (_clickedDetails is null) { return; }
 			_clickedDetails = null;
 			OnPropertyChanged(nameof(ClickedDetails));
+			OnPropertyChanged(nameof(HasClickedDetails));
 			OnPropertyChanged(nameof(PaneDetails));
+			OnPropertyChanged(nameof(HasPaneDetails));
 		}
 
 		/// <summary>The rest of a click's text came in: it takes the place of the card shown meanwhile, quietly (a section shut
@@ -1207,7 +1221,9 @@ namespace Anvil.ViewModels
 			if (_clickedDetails is not { } details || !ReferenceEquals(details.Popup, shown)) { return; }
 			_clickedDetails = details with { Popup = complete };
 			OnPropertyChanged(nameof(ClickedDetails));
+			OnPropertyChanged(nameof(HasClickedDetails));
 			OnPropertyChanged(nameof(PaneDetails));
+			OnPropertyChanged(nameof(HasPaneDetails));
 		}
 
 		/// <summary>Whether NowCast's ForeCast ghost rows show: its box is on AND ForeCast runs.</summary>

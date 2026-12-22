@@ -26,18 +26,16 @@ namespace Anvil.Controls.TemporalPanes
 		// The action ("Load radar here" on a storm report) just runs: the section stays where it is.
 		private void OnActionClicked(object? sender, EventArgs e) => ViewModel?.PaneDetails?.Action?.Invoke();
 
-		// -- x:Bind helpers: what shows for the details (null while nothing is selected, or the text is on the map) --
+		// -- x:Bind helpers. Not called when the details become null, so none of them may be what hides the text: see the XAML. --
 
-		public string HintText(ClickedDetails? clicked, bool isOnMap) =>
-			clicked is not null ? "Showing on the map"
+		public string HintText(bool isSelected, bool isOnMap) =>
+			isSelected ? "Showing on the map"
 			: isOnMap ? "Set to the map: a warning, watch or storm report you click opens there"
 			: "Click a warning, watch or storm report on the map to read it here";
 
 		public string TitleText(MapPopup? details) => details?.Title ?? "";
 
-		public Visibility ShowsHint(MapPopup? details) => Shown(details is null);
-
-		public Visibility ShowsText(MapPopup? details) => Shown(details is not null);
+		public Visibility ShowsHint(bool hasText) => Shown(!hasText);
 
 		public Visibility ShowsHazardBand(MapPopup? details) => Shown(details is { HasBand: true });
 
