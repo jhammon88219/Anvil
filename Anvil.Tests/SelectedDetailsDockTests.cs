@@ -102,6 +102,21 @@ namespace Anvil.Tests
 		}
 
 		[Fact]
+		public void Sending_the_text_to_the_map_shuts_the_section_and_sending_it_back_opens_it_at_its_height()
+		{
+			var vm = NowCastRunning();
+			vm.SelectedDetailsHeight = 300;
+			// What a section reads when it hears of the change.
+			var seen = new System.Collections.Generic.List<bool>();
+			vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(vm.AlertDetailsPlace)) seen.Add(vm.SelectedDetailsCollapsed); };
+
+			vm.AlertDetailsPlace = DetailsPlace.Map;
+			vm.AlertDetailsPlace = DetailsPlace.Pane;
+			Assert.Equal(new[] { true, false }, seen);
+			Assert.Equal(300, vm.SelectedDetailsHeight);
+		}
+
+		[Fact]
 		public void Where_it_was_left_is_saved()
 		{
 			var settings = new AppSettings();

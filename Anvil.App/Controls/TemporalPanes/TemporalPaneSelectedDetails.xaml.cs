@@ -88,7 +88,7 @@ namespace Anvil.Controls.TemporalPanes
 			ApplyHeight();
 		}
 
-		// -- WHAT OPENS A SHUT SECTION, besides its handle --
+		// -- WHAT OPENS AND SHUTS IT, besides its handle --
 
 		private void Open()
 		{
@@ -101,10 +101,15 @@ namespace Anvil.Controls.TemporalPanes
 
 		private void OnPaneDetailsArrived(object? sender, EventArgs e) => Open();
 
-		// The place can change on the map card's icon too.
+		// Sent to the map the section shuts, sent back it opens at the height it had (the view model decides). The place can
+		// change on the map card's icon too.
 		private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
 		{
-			if (e.PropertyName == nameof(MapViewModel.AlertDetailsPlace) && ViewModel is { IsDetailsInPane: true }) Open();
+			if (e.PropertyName == nameof(MapViewModel.AlertDetailsPlace) && ViewModel is { } vm)
+			{
+				_shut = vm.SelectedDetailsCollapsed;
+				ApplyHeight();
+			}
 			// A pane that comes back may find the shared height changed in the other one meanwhile (panes are never unloaded).
 			if (e.PropertyName is nameof(MapViewModel.IsNowPaneShown) or nameof(MapViewModel.IsPastPaneShown)) Restore();
 		}

@@ -16,8 +16,9 @@
      section was. Hidden, a click on the map opens its text on the map's card, or the click would seem dead. This control itself
      stays in the pane with no height, which tells the drop area where a dragged window would land.
 
-     Important: ONE exception to "only the handle": on a section that is shut, a new click on the map (PaneDetailsArrived) or
-     sending the text here opens it, at the height it had, or the click would seem dead.
+     Important: the exceptions to "only the handle": sending the text to the map SHUTS the section to its title row (it has
+     nothing to show; the user's call, 2026-12-22). Sending it back, or a new click on the map while the text shows here
+     (PaneDetailsArrived), opens a shut one at the height it had.
      Important: the icon is the SAME setting as the map card's own (MapViewModel.AlertDetailsPlace); MapOverlayStack moves the
      text when it changes.
      Important: the height is also capped by the pane (FitTo), so a few layer rows always stay in view under it; the saved one is

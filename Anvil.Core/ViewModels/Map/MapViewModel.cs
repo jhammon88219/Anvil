@@ -1100,7 +1100,8 @@ namespace Anvil.ViewModels
 
 		// -- SELECTED DETAILS: a clicked warning's or storm report's text, on the map or in the pane --
 
-		/// <summary>Where a clicked alert's text shows: a <see cref="DetailsPlace"/> token. Persisted.</summary>
+		/// <summary>Where a clicked alert's text shows: a <see cref="DetailsPlace"/> token. Persisted. A change also shuts the
+		/// Selected Details section (to the map: it has nothing to show) or opens it (to the pane).</summary>
 		public string AlertDetailsPlace
 		{
 			get => _settingsService.Settings.AlertDetailsPlace;
@@ -1108,6 +1109,8 @@ namespace Anvil.ViewModels
 			{
 				if (_settingsService.Settings.AlertDetailsPlace == DetailsPlace.Normalize(value)) { return; }
 				_settingsService.Settings.AlertDetailsPlace = value;
+				// Before the change is raised: the sections read it then.
+				SelectedDetailsCollapsed = IsDetailsOnMap;
 				OnPropertyChanged();
 				OnPropertyChanged(nameof(IsDetailsOnMap));
 				OnPropertyChanged(nameof(IsDetailsInPane));
