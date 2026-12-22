@@ -1,13 +1,14 @@
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Media;
 using Windows.Graphics;
 
 namespace DragDock.WinUI
 {
 	/// <summary>
-	/// Keeps one floating window open for every item of a <see cref="DockLayout"/> that is floating, and none for the rest.
+	/// Shows one floating window for every item of a <see cref="DockLayout"/> that is floating, and none for the rest.
 	/// The app makes one, adds every item to its layout, then calls <see cref="Attach"/> once its main window exists.
 	/// </summary>
 	/// <remarks>
@@ -19,9 +20,17 @@ namespace DragDock.WinUI
 	/// </para>
 	/// <para>
 	/// THE STATE DECIDES: the item's state is the only truth (with <see cref="DockItem.IsAvailable"/>: an unavailable
-	/// item's window stays closed, its state untouched). Float opens the window, Dock or Hide closes it, and the
+	/// item's window stays hidden, its state untouched). Float shows the window, Dock or Hide hides it, and the
 	/// user's Close on the window HIDES the item (the app's menu shows it again). The window's frame is written to the
 	/// item (<see cref="DockItem.FloatingBounds"/>) as the user moves or sizes it, so the layout's save point covers it.
+	/// </para>
+	/// <para>
+	/// MADE AHEAD, THEN KEPT (2026-12-22): a window and its content take half a second or more to build, and building them
+	/// once the pull had begun left the user dragging an empty frame. So a docked item with a drag handle gets its window
+	/// made in the background (<see cref="Prepare"/>), content loaded, and hidden; pulling the item out only places and
+	/// shows it. Docking hides it again, and it lives until the owner closes. Important: the floating view therefore EXISTS WHILE
+	/// THE ITEM IS DOCKED, beside the slot's own view. An app's view must follow its view model at all times, not read it
+	/// once on loading.
 	/// </para>
 	/// <para>
 	/// WHERE IT OPENS: at its saved frame if that is still on a screen. Otherwise beside where its slot just was, the same
@@ -50,6 +59,11 @@ namespace DragDock.WinUI
 	{
 		// Which instance runs each item's windows, for DockDragHandle, which only knows its item.
 		private static readonly Dictionary<DockItem, DockFloatingWindows> s_byItem = new();
+		// Items whose drag handle has appeared, kept for a handle that appears before Attach.
+		private static readonly HashSet<DockItem> s_prepareAsked = new();
+
+		// Where a window loads its content unseen, physical px.
+		private const int OffScreenSpot = -32000;
 
 		/// <summary>The title row's height in logical px (DockFloatingFrame.xaml's first row).</summary>
 		private const double TitleHeight = 32;
@@ -61,8 +75,8 @@ namespace DragDock.WinUI
 		private const double FallbackInset = 48;
 
 		private readonly Dictionary<DockItem, Window> _windows = new();
-		// Items whose window we are closing ourselves, so its Closed is not taken for the user's Close.
-		private readonly HashSet<DockItem> _closingOurselves = new();
+		// The items whose window is showing. A window in _windows but not here is made and waiting, hidden.
+		private readonly HashSet<DockItem> _shown = new();
 		private Window? _owner;
 		private bool _ownerClosed;
 
@@ -112,7 +126,7 @@ namespace DragDock.WinUI
 				_ownerClosed = true;
 				EndDragOut();
 				HideGuide();
-				foreach (var item in new List<DockItem>(_windows.Keys)) CloseWindow(item);
+				foreach (var window in new List<Window>(_windows.Values)) window.Close();
 				// Closed while the owner still exists: an owned window torn down with its owner can take the process down.
 				_guide?.Close();
 				_guide = null;
@@ -120,7 +134,11 @@ namespace DragDock.WinUI
 			// Low priority: after the owner's first show, so the windows have a placed, visible owner.
 			owner.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
 			{
-				foreach (var item in layout.Items) Sync(item);
+				foreach (var item in layout.Items)
+				{
+					Sync(item);
+					if (s_prepareAsked.Contains(item)) PrepareSoon(item);
+				}
 			});
 		}
 
@@ -143,24 +161,126 @@ namespace DragDock.WinUI
 
 		private void Sync(DockItem item)
 		{
-			// Unavailable (the app switched its feature off): the window closes but the item stays floating, so it comes back.
+			// Unavailable (the app switched its feature off): the window hides but the item stays floating, so it comes back.
 			bool want = item.IsFloating && item.IsAvailable && !_ownerClosed;
-			bool have = _windows.ContainsKey(item);
-			DockTrace.Write($"sync {item.Id}: state={item.State}, available={item.IsAvailable}, want={want}, have={have}, "
-				+ $"drop area live={DockDropArea.For(item) is not null}, dragging out={_dragOut is not null}, in move loop={_moveLoopItem is not null}");
-			if (want && !have) OpenWindow(item);
-			else if (!want && have) CloseWindow(item);
+			bool shown = _shown.Contains(item);
+			DockTrace.Write($"sync {item.Id}: state={item.State}, available={item.IsAvailable}, want={want}, shown={shown}, "
+				+ $"made={_windows.ContainsKey(item)}, drop area live={DockDropArea.For(item) is not null}, in move loop={_moveLoopItem is not null}");
+			if (want && !shown) ShowWindow(item);
+			else if (!want && shown) HideWindow(item);
 		}
 
-		private void OpenWindow(DockItem item)
+		// -- MADE AHEAD: see the remarks --
+
+		/// <summary>Asks for a docked item's window to be made ahead, hidden, so a drag out has it at once (DockDragHandle
+		/// calls this when its row appears). Does nothing if it is already made.</summary>
+		internal static void Prepare(DockItem item)
+		{
+			s_prepareAsked.Add(item);
+			if (s_byItem.TryGetValue(item, out var manager)) manager.PrepareSoon(item);
+		}
+
+		// In two turns of the dispatcher, so input and drawing get in between the guide's window and the item's.
+		private void PrepareSoon(DockItem item)
+		{
+			if (_owner is null || _windows.ContainsKey(item)) return;
+			_owner.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+			{
+				if (_ownerClosed) return;
+				_guide ??= new DockGuideWindow(_owner);
+				DockTrace.Write($"prepare {item.Id}: guide ready");
+				_owner.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => LoadHidden(item));
+			});
+		}
+
+		// A window's content loads only once the window shows, so it shows off screen, without taking focus, then hides.
+		private void LoadHidden(DockItem item)
+		{
+			if (_ownerClosed || _windows.ContainsKey(item)) return;
+			var window = MakeWindow(item);
+			var size = item.FloatingBounds is { Width: > 0, Height: > 0 } last
+				? new SizeInt32(last.Width, last.Height)
+				: window.AppWindow.Size;
+			window.AppWindow.MoveAndResize(new RectInt32(OffScreenSpot, OffScreenSpot, size.Width, size.Height));
+			((FrameworkElement)window.Content).Loaded += (_, _) =>
+			{
+				DockTrace.Write($"prepare {item.Id}: content loaded");
+				// Unless a drag or Float took the window in the meantime.
+				_owner?.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+				{
+					if (!_ownerClosed && !_shown.Contains(item)) window.AppWindow.Hide();
+				});
+			};
+			window.AppWindow.Show(false);
+		}
+
+		private void ShowWindow(DockItem item)
 		{
 			if (_owner is null) return;
+			DockTrace.Write($"show {item.Id}: begins, made ahead={_windows.ContainsKey(item)}");
+			if (!_windows.TryGetValue(item, out var window)) window = MakeWindow(item);
+			var appWindow = window.AppWindow;
 
-			DockTrace.Write($"open {item.Id}: begins");
+			// Placed BEFORE it shows, so it never flashes at its old or default spot.
+			if (ReferenceEquals(item, _dragOutOpening))
+			{
+				PlaceUnderPointer(item, appWindow);
+			}
+			else if (OnScreen(item.FloatingBounds) is { } saved)
+			{
+				appWindow.MoveAndResize(new RectInt32(saved.X, saved.Y, saved.Width, saved.Height));
+			}
+			else
+			{
+				PlaceBesideSlot(item, appWindow);
+			}
+
+			_guide ??= new DockGuideWindow(_owner); // made now, not mid-drag: see DockGuideWindow
+			_shown.Add(item); // only now: the placing above is ours, not the user's, and is not saved
+			var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(window);
+			NativeMethods.SetCloaked(hwnd, true); // until drawn: a window just shown is blank for a few frames
+			appWindow.Show(true);
+			window.Activate();
+			SetCaptionInset(window);
+			RevealWhenDrawn(item, window, hwnd);
+			DockTrace.Write($"show {item.Id}: shown");
+		}
+
+		// Lifts the cloak once the content's drawing has reached the screen compositor.
+		private static async void RevealWhenDrawn(DockItem item, Window window, IntPtr hwnd)
+		{
+			try
+			{
+				window.Content.UpdateLayout();
+				await ElementCompositionPreview.GetElementVisual(window.Content).Compositor.RequestCommitAsync();
+			}
+			catch (Exception e)
+			{
+				DockTrace.Write($"show {item.Id}: waiting for the drawing failed, {e.Message}");
+			}
+			finally
+			{
+				NativeMethods.SetCloaked(hwnd, false); // always: a window left cloaked could never be seen
+				DockTrace.Write($"show {item.Id}: revealed");
+			}
+		}
+
+		private static void SetCaptionInset(Window window)
+		{
+			if (window.Content is DockFloatingFrame { XamlRoot.RasterizationScale: > 0 } frame && window.AppWindow.TitleBar.RightInset > 0)
+			{
+				frame.SetCaptionInset(window.AppWindow.TitleBar.RightInset / frame.XamlRoot.RasterizationScale);
+			}
+		}
+
+		// Makes the item's window, not yet shown or placed. It lives until the owner closes.
+		private Window MakeWindow(DockItem item)
+		{
+			DockTrace.Write($"make {item.Id}: begins");
 			// The window shell has to be made in code (a Window cannot be declared inside another window's XAML); what it
 			// shows is declared in DockFloatingFrame.xaml and the app's templates.
 			var frame = new DockFloatingFrame(item);
-			if (_owner.Content is FrameworkElement ownerRoot) frame.RequestedTheme = ownerRoot.ActualTheme;
+			if (_owner!.Content is FrameworkElement ownerRoot) frame.RequestedTheme = ownerRoot.ActualTheme;
 
 			var window = new Window { Title = item.Title, Content = frame };
 			window.ExtendsContentIntoTitleBar = true;
@@ -178,47 +298,34 @@ namespace DragDock.WinUI
 			}
 			NativeMethods.SetOwner(hwnd, WinRT.Interop.WindowNative.GetWindowHandle(_owner));
 
-			// Placed BEFORE the first show, so it never flashes at WinUI's default size.
-			if (ReferenceEquals(item, _dragOutOpening))
-			{
-				PlaceUnderPointer(item, appWindow);
-			}
-			else if (OnScreen(item.FloatingBounds) is { } saved)
-			{
-				appWindow.MoveAndResize(new RectInt32(saved.X, saved.Y, saved.Width, saved.Height));
-			}
-			else
-			{
-				PlaceBesideSlot(item, appWindow);
-			}
-
 			// Hears Windows' own title-bar move, for the drag back (OnSubclassMessage).
 			_byHwnd[hwnd] = item;
 			NativeMethods.SetWindowSubclass(hwnd, _subclassProc, UIntPtr.Zero, UIntPtr.Zero);
 
-			window.Closed += (_, _) => OnWindowClosed(item);
+			// The user's Close HIDES the item (the app's menu brings it back) and keeps the window for next time.
+			appWindow.Closing += (_, e) =>
+			{
+				if (_ownerClosed) return;
+				e.Cancel = true;
+				item.Hide();
+			};
+			window.Closed += (_, _) => { _windows.Remove(item); _shown.Remove(item); };
 			_windows[item] = window;
-			DockTrace.Write($"open {item.Id}: hwnd={hwnd:X}, guide exists={_guide is not null}");
-			_guide ??= new DockGuideWindow(_owner); // made now, not mid-drag: see DockGuideWindow
-			DockTrace.Write($"open {item.Id}: guide ready");
-			window.Activate();
-			DockTrace.Write($"open {item.Id}: activated");
-			frame.Unloaded += (_, _) => DockTrace.Write($"frame {item.Id}: unloaded");
 
+			frame.Unloaded += (_, _) => DockTrace.Write($"frame {item.Id}: unloaded");
 			frame.Loaded += (_, _) =>
 			{
 				DockTrace.Write($"frame {item.Id}: loaded");
-				if (frame.XamlRoot is { RasterizationScale: > 0 } root)
-				{
-					frame.SetCaptionInset(appWindow.TitleBar.RightInset / root.RasterizationScale);
-				}
+				SetCaptionInset(window);
 			};
-			// Hooked only now: the placing above is ours, not the user's, and is not saved.
+			// The user's moves and sizes are saved; ours, while the window is hidden or being placed, are not.
 			appWindow.Changed += (sender, e) =>
 			{
-				if (!(e.DidPositionChange || e.DidSizeChange) || !_windows.ContainsKey(item)) return;
+				if (!(e.DidPositionChange || e.DidSizeChange) || !_shown.Contains(item)) return;
 				item.FloatingBounds = new DockItemBounds(sender.Position.X, sender.Position.Y, sender.Size.Width, sender.Size.Height);
 			};
+			DockTrace.Write($"make {item.Id}: made, hwnd={hwnd:X}");
+			return window;
 		}
 
 		// A saved frame whose title band still touches a connected screen, or null.
@@ -305,9 +412,9 @@ namespace DragDock.WinUI
 			_boundsBeforeDragOut = item.FloatingBounds;
 			_grabX = grabX;
 			_dragOutOpening = item;
-			item.Float(); // opens the window under the pointer (OpenWindow, PlaceUnderPointer)
+			item.Float(); // shows the window under the pointer (ShowWindow, PlaceUnderPointer)
 			_dragOutOpening = null;
-			if (!_windows.ContainsKey(item)) return; // not available now: it stays floating with no window, as Float does
+			if (!_shown.Contains(item)) return; // not available now: it stays floating with no window, as Float does
 			_dragOut = item;
 			CompositionTarget.Rendering += OnDragOutFrame;
 		}
@@ -316,7 +423,7 @@ namespace DragDock.WinUI
 		// otherwise the window follows the cursor.
 		private void OnDragOutFrame(object? sender, object e)
 		{
-			if (_dragOut is not { } item || !_windows.TryGetValue(item, out var window))
+			if (_dragOut is not { } item || !_shown.Contains(item) || !_windows.TryGetValue(item, out var window))
 			{
 				EndDragOut();
 				HideGuide();
@@ -379,7 +486,7 @@ namespace DragDock.WinUI
 						bool dock = _moveLoopMoved && _guideLit && !NativeMethods.IsDown(NativeMethods.VK_ESCAPE);
 						_moveLoopItem = null;
 						HideGuide();
-						// After the move loop has fully unwound: docking closes this very window.
+						// After the move loop has fully unwound: docking hides this very window.
 						if (dock) _owner?.DispatcherQueue.TryEnqueue(() => moved.Dock());
 					}
 					break;
@@ -442,31 +549,18 @@ namespace DragDock.WinUI
 			_guideLit = false;
 		}
 
-		private void OnWindowClosed(DockItem item)
+		private void HideWindow(DockItem item)
 		{
-			DockTrace.Write($"window {item.Id}: Closed, by us={_closingOurselves.Contains(item)}, owner closed={_ownerClosed}");
-			_windows.Remove(item);
-			if (_closingOurselves.Remove(item) || _ownerClosed) return;
-			// The user closed the window: the item hides, and the app's menu brings it back.
-			item.Hide();
-		}
-
-		private void CloseWindow(DockItem item)
-		{
-			if (!_windows.TryGetValue(item, out var window)) return;
-			_closingOurselves.Add(item);
-			// Closing the foreground window hands activation to whatever Windows picks next, which can be another app.
+			if (!_shown.Remove(item) || !_windows.TryGetValue(item, out var window)) return;
+			// Hiding the foreground window hands activation to whatever Windows picks next, which can be another app.
 			// Give it back to the owner first, so the app stays in front.
 			if (_owner is not null && !_ownerClosed
 				&& NativeMethods.GetForegroundWindow() == WinRT.Interop.WindowNative.GetWindowHandle(window))
 			{
-				DockTrace.Write($"close {item.Id}: it is in front, activating the owner");
 				_owner.Activate();
-				DockTrace.Write($"close {item.Id}: owner activated");
 			}
-			DockTrace.Write($"close {item.Id}: calling Close");
-			window.Close();
-			DockTrace.Write($"close {item.Id}: Close returned");
+			window.AppWindow.Hide();
+			DockTrace.Write($"hide {item.Id}: hidden");
 		}
 	}
 }

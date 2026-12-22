@@ -1049,8 +1049,16 @@ namespace Anvil.ViewModels
 		public IReadOnlyList<string> NowCastWarningCardsOrder
 		{
 			get => _settingsService.Settings.NowCastWarningCardsOrder.Split(',', StringSplitOptions.RemoveEmptyEntries);
-			set => _settingsService.Settings.NowCastWarningCardsOrder = string.Join(",", value);
+			set
+			{
+				_settingsService.Settings.NowCastWarningCardsOrder = string.Join(",", value);
+				NowCastWarningCardsOrderChanged?.Invoke(this, EventArgs.Empty);
+			}
 		}
+
+		/// <summary>The cards were dragged to a new order. The docked and the floating copy both exist at once (DragDock makes
+		/// the floating one ahead), so each follows the other's order through this.</summary>
+		public event EventHandler? NowCastWarningCardsOrderChanged;
 
 		/// <summary>Whether the NowCast warning cards are collapsed to their strip. Persisted.</summary>
 		public bool NowCastWarningCardsCollapsed

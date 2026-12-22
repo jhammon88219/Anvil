@@ -16,7 +16,7 @@ namespace DragDock.WinUI
 	/// </para>
 	/// <para>
 	/// OWNED BY THE MAIN WINDOW, never by a floating one: Windows destroys owned windows with their owner, and a floating
-	/// window closes the moment its item docks. Raised to the top of the owner's windows each time it shows, without
+	/// window hides the moment its item docks, taking the windows it owns with it. Raised to the top of the owner's windows each time it shows, without
 	/// taking focus (that would end Windows' own title-bar move).
 	/// </para>
 	/// <para>
@@ -32,6 +32,8 @@ namespace DragDock.WinUI
 		private readonly DockGuide _guide;
 		private readonly IntPtr _hwnd;
 		private bool _shown;
+		private bool _lit;
+		private RectInt32 _spot;
 
 		internal DockGuideWindow(Window owner)
 		{
@@ -64,7 +66,12 @@ namespace DragDock.WinUI
 		internal void Show(PointInt32 centre, double scale, bool lit)
 		{
 			var size = (int)Math.Round(DockGuide.Size * scale);
-			_window.AppWindow.MoveAndResize(new RectInt32(centre.X - size / 2, centre.Y - size / 2, size, size));
+			var spot = new RectInt32(centre.X - size / 2, centre.Y - size / 2, size, size);
+			// Called every frame of a drag, so nothing is done again that has not changed.
+			if (_shown && spot.Equals(_spot) && lit == _lit) return;
+			if (!spot.Equals(_spot)) _window.AppWindow.MoveAndResize(spot);
+			_spot = spot;
+			_lit = lit;
 			_guide.SetLit(lit);
 			if (!_shown)
 			{

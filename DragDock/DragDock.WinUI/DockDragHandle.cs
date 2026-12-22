@@ -44,6 +44,8 @@ namespace DragDock.WinUI
 			PointerMoved += OnPointerMoved;
 			PointerReleased += OnPointerReleased;
 			PointerCaptureLost += (_, _) => _pressed = false;
+			// The row can be pulled from now on: have the item's window ready before it is.
+			Loaded += (_, _) => { if (Item is { } item) DockFloatingWindows.Prepare(item); };
 		}
 
 		/// <summary>The item this handle pulls out.</summary>

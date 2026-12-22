@@ -99,6 +99,15 @@ namespace DragDock.WinUI
 			DwmSetWindowAttribute(hWnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref round, sizeof(int));
 		}
 
+		private const int DWMWA_CLOAK = 13;
+
+		/// <summary>Cloaks a window (it shows and draws, but is not put on the screen) or lifts the cloak.</summary>
+		internal static void SetCloaked(IntPtr hWnd, bool cloaked)
+		{
+			int value = cloaked ? 1 : 0;
+			DwmSetWindowAttribute(hWnd, DWMWA_CLOAK, ref value, sizeof(int));
+		}
+
 		/// <summary>
 		/// Makes <paramref name="ownerHwnd"/> the owner of <paramref name="hWnd"/>: the owned window always stacks above
 		/// its owner, minimizes and restores with it, and gets no taskbar button of its own. GWLP_HWNDPARENT sets the

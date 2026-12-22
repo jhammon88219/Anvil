@@ -117,7 +117,7 @@ namespace DragDock
 
 		/// <summary>
 		/// False while the app has no use for the item right now (its feature is switched off). An unavailable floating
-		/// item's window closes, and opens again when the item is available; its state does not change and is not saved, so
+		/// item's window goes away, and shows again when the item is available; its state does not change and is not saved, so
 		/// it is still floating. Docked items need nothing: their slot sits in the app's own UI, which the app hides
 		/// itself. True by default; never saved (the app sets it from its own state at start-up).
 		/// </summary>

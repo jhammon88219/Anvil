@@ -7,8 +7,8 @@ using Anvil.ViewModels;
 namespace Anvil.Controls.TemporalPanes
 {
 	/// <summary>
-	/// NowCast's warning cards (see the XAML header). One copy lives in the NowCast pane's DockSlot while docked, another
-	/// in the floating window while floating; each comes back as the last one was left (order, height, collapse).
+	/// NowCast's warning cards (see the XAML header). One copy lives in the NowCast pane's DockSlot while docked; the
+	/// floating window has its own, which exists (hidden) while they are docked too, so both follow one saved order.
 	/// </summary>
 	public sealed partial class TemporalPaneNowCastWarningCards : UserControl
 	{
@@ -18,9 +18,22 @@ namespace Anvil.Controls.TemporalPanes
 		{
 			InitializeComponent();
 			Loaded += (_, _) => ApplySavedState();
-			Unloaded += (_, _) => EndCardsDrag(collapse: false);
+			Unloaded += (_, _) =>
+			{
+				EndCardsDrag(collapse: false);
+				if (_followed is not null) { _followed.NowCastWarningCardsOrderChanged -= OnOrderChanged; }
+				_followed = null;
+				_savedStateApplied = false;
+			};
 			SizeChanged += OnSizeChanged;
 		}
+
+		// The view model whose order this copy follows while loaded.
+		private MapViewModel? _followed;
+
+		// The other copy's cards were reordered (or this one's own: already in that order, so nothing moves).
+		private void OnOrderChanged(object? sender, EventArgs e) =>
+			TemporalPaneNowCastWarningTilePanel.ApplyOrder(ViewModel.NowCastWarningCardsOrder);
 
 		/// <summary>True for the floating window's copy (set by Controls/DockItemTemplates.xaml): no grip, and the window's
 		/// height is the tiles' room. Never saved as the docked cards' height.</summary>
@@ -47,12 +60,13 @@ namespace Anvil.Controls.TemporalPanes
 			TemporalPaneNowCastWarningTilePanel.OpenHeight = e.NewSize.Height;
 		}
 
-		// Once per copy: a copy is never reused after it leaves (DragDock builds a fresh one), and while it lives every
-		// change is saved as it happens.
+		// Once per load; while the copy lives, every change is saved as it happens and the order follows the other copy's.
 		private void ApplySavedState()
 		{
 			if (_savedStateApplied || ViewModel is null) { return; }
 			_savedStateApplied = true;
+			_followed = ViewModel;
+			_followed.NowCastWarningCardsOrderChanged += OnOrderChanged;
 			TemporalPaneNowCastWarningTilePanel.ApplyOrder(ViewModel.NowCastWarningCardsOrder);
 			// Floating: the window sizes the tiles (OnSizeChanged); the saved height and collapse are the docked cards'.
 			if (IsFloating) { return; }
