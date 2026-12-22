@@ -9,6 +9,8 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Anvil.Models;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Anvil.Services
 {
@@ -26,10 +28,12 @@ namespace Anvil.Services
 		public const string CacheHostName = "spcoutlooks";
 
 		private readonly IReadOnlyList<SpcOutlookProduct> _products;
+		private readonly ILogger _logger;
 
 		// Some NOAA/IEM endpoints reject requests without a User-Agent (the base sends "Anvil/1.0").
-		public SpcOutlookService() : base("SpcOutlooks")
+		public SpcOutlookService(ILogger<SpcOutlookService>? logger = null) : base("SpcOutlooks")
 		{
+			_logger = logger ?? (ILogger)NullLogger.Instance;
 			ArchiveFetch = FetchArchiveTextAsync;
 			// Project the editable endpoint table into the public product list, adding
 			// the stable cache filename and local URL for each.
@@ -89,10 +93,11 @@ namespace Anvil.Services
 				}
 
 				// Convective products expose clean ISO fields; fire-weather (ArcGIS) only
-				// carries lowercase yyyyMMddHHmm valid/expire (UTC) and no issue time.
-				var issued = ReadIso(props, "ISSUE_ISO");
-				var valid = ReadIso(props, "VALID_ISO") ?? ReadStamp(props, "valid");
-				var expire = ReadIso(props, "EXPIRE_ISO") ?? ReadStamp(props, "expire");
+				// carries lowercase yyyyMMddHHmm valid/expire (UTC) and no issue time. SPC's older archived
+				// files (2024 and before, at least) have the uppercase stamps and no ISO fields.
+				var issued = ReadIso(props, "ISSUE_ISO") ?? ReadStamp(props, "ISSUE");
+				var valid = ReadIso(props, "VALID_ISO") ?? ReadStamp(props, "VALID") ?? ReadStamp(props, "valid");
+				var expire = ReadIso(props, "EXPIRE_ISO") ?? ReadStamp(props, "EXPIRE") ?? ReadStamp(props, "expire");
 
 				return (issued is null && valid is null && expire is null)
 					? null
@@ -282,12 +287,86 @@ namespace Anvil.Services
 		{
 			using var response = await Http.GetAsync(url, ct).ConfigureAwait(false);
 			// Important: a server error is a FAILURE, not "no such issuance", or an IEM outage reads as "not archived".
-			if ((int)response.StatusCode >= 500) { response.EnsureSuccessStatusCode(); }
+			// "Too many requests" is one too: the answer is saved for good, so it must never record a refusal as "none".
+			if ((int)response.StatusCode >= 500 || response.StatusCode == HttpStatusCode.TooManyRequests) { response.EnsureSuccessStatusCode(); }
 			return response.IsSuccessStatusCode ? await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false) : null;
+		}
+
+		// What a downloaded issuance held and where it came from, saved beside its product files. Its presence is what
+		// makes the files reusable: the files alone can't say whether a missing product was absent or never fetched.
+		internal sealed record SavedIssuance(string Source, DateTimeOffset DownloadedAt, IReadOnlyList<SpcOutlookType> Types, SpcOutlookTimes? Times);
+
+		private const string FromSpc = "SPC", FromIem = "IEM";
+
+		// SPC can correct an issuance soon after sending it, so a copy counts as final only when it was downloaded this
+		// long after the nominal time. An earlier copy is downloaded again, and used only if that fails.
+		private static readonly TimeSpan CorrectionWindow = TimeSpan.FromHours(2);
+
+		private string SavedIssuanceFile(DateOnly date, int day, int cycle) =>
+			Path.Combine(CacheDirectory, $"past-{date:yyyyMMdd}-d{day}-c{cycle:D2}-saved.json");
+
+		// The saved copy, or null when there is none, a product file is gone (the storage limits removed it), or fire is
+		// wanted and the copy came from SPC, which has no fire.
+		private async Task<SavedIssuance?> ReadSavedAsync(DateOnly date, int day, int cycle, bool fireWanted, CancellationToken ct)
+		{
+			try
+			{
+				var file = SavedIssuanceFile(date, day, cycle);
+				if (!File.Exists(file)) { return null; }
+				var saved = JsonSerializer.Deserialize<SavedIssuance>(await File.ReadAllTextAsync(file, ct).ConfigureAwait(false));
+				return saved is { Types.Count: > 0 } && (!fireWanted || saved.Source == FromIem) &&
+					saved.Types.All(t => File.Exists(Path.Combine(CacheDirectory, PastCacheName(date, day, cycle, t))))
+					? saved : null;
+			}
+			catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+			{
+				return null; // unreadable: download it again
+			}
 		}
 
 		public async Task<PastOutlookResult> EnsurePastOutlookAsync(DateOnly date, int day, int cycle,
 			bool fireWanted = false, CancellationToken cancellationToken = default)
+		{
+			var watch = System.Diagnostics.Stopwatch.StartNew();
+			var name = $"Day {day} {SpcIssuanceCycles.Label(cycle)} for {date:yyyy-MM-dd}";
+			var saved = await ReadSavedAsync(date, day, cycle, fireWanted, cancellationToken).ConfigureAwait(false);
+			PastOutlookResult FromSaved() => new(true, cycle, saved!.Types, saved.Times, null);
+
+			if (saved is not null && saved.DownloadedAt >= SpcIssuanceCycles.IssuedAtUtc(day, cycle, date) + CorrectionWindow)
+			{
+				_logger.LogInformation("Past outlook {Name}: saved copy (from {Source}), {Ms} ms", name, saved.Source, watch.ElapsedMilliseconds);
+				return FromSaved();
+			}
+
+			var (result, source, iemProblem) = await DownloadPastOutlookAsync(date, day, cycle, fireWanted, cancellationToken).ConfigureAwait(false);
+			var note = iemProblem is null ? "" : $" (IEM: {iemProblem})";
+			if (result.Error is not null)
+			{
+				_logger.LogWarning("Past outlook {Name}: failed after {Ms} ms{Copy}{Note}", name, watch.ElapsedMilliseconds,
+					saved is null ? "" : ", using the saved copy", note);
+				return saved is null ? result : FromSaved();
+			}
+			_logger.LogInformation("Past outlook {Name}: {Outcome} from {Source}, {Ms} ms{Note}", name,
+				result.Found ? string.Join("/", result.AvailableTypes) : "no areas or not archived", source, watch.ElapsedMilliseconds, note);
+			if (result.Found)
+			{
+				// Written last, so it never vouches for product files that aren't there. Best effort: the result stands.
+				try
+				{
+					await AtomicWriteAsync(SavedIssuanceFile(date, day, cycle), JsonSerializer.Serialize(
+						new SavedIssuance(source, DateTimeOffset.UtcNow, result.AvailableTypes, result.Times)), cancellationToken).ConfigureAwait(false);
+				}
+				catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+				{
+					_logger.LogWarning(ex, "Past outlook {Name}: could not be saved for reuse", name);
+				}
+			}
+			return result;
+		}
+
+		// IemProblem: why IEM's answer was not the one used, for the log; null when it was, or was not waited for.
+		private async Task<(PastOutlookResult Result, string Source, string? IemProblem)> DownloadPastOutlookAsync(
+			DateOnly date, int day, int cycle, bool fireWanted, CancellationToken cancellationToken)
 		{
 			var available = new List<SpcOutlookType>();
 			SpcOutlookTimes? times = null;
@@ -306,9 +385,13 @@ namespace Anvil.Services
 					if (!iem.IsCompletedSuccessfully &&
 						await FetchFromSpcArchiveAsync(date, day, cycle, cancellationToken).ConfigureAwait(false) is { } fromSpc)
 					{
+						var problem = iem.IsFaulted ? iem.Exception!.GetBaseException().Message
+							: iem.IsCanceled ? "timed out"
+							: patience > TimeSpan.Zero ? $"no answer in {patience.TotalSeconds:0.#} s"
+							: null;
 						_ = iem.ContinueWith(t => _ = t.Exception, TaskScheduler.Default); // abandoned: its failure is expected
 						iemCancel.Cancel();
-						return fromSpc;
+						return (fromSpc, FromSpc, problem);
 					}
 				}
 				var convective = await iem.ConfigureAwait(false);
@@ -359,14 +442,14 @@ namespace Anvil.Services
 			catch (OperationCanceledException)
 			{
 				// Important: HttpClient reports its own TIMEOUT as a cancellation too; nobody cancelled this one.
-				return new PastOutlookResult(false, cycle, Array.Empty<SpcOutlookType>(), null, "IEM's archive isn't answering.");
+				return (new PastOutlookResult(false, cycle, Array.Empty<SpcOutlookType>(), null, "IEM's archive isn't answering."), FromIem, "timed out");
 			}
 			catch (Exception ex)
 			{
-				return new PastOutlookResult(false, cycle, Array.Empty<SpcOutlookType>(), null, ex.Message);
+				return (new PastOutlookResult(false, cycle, Array.Empty<SpcOutlookType>(), null, ex.Message), FromIem, ex.Message);
 			}
 
-			return new PastOutlookResult(available.Count > 0, cycle, available, times, null);
+			return (new PastOutlookResult(available.Count > 0, cycle, available, times, null), FromIem, null);
 		}
 
 		// Fetches one IEM outlook GeoJSON, or null when IEM has none (so the caller can try another cycle).

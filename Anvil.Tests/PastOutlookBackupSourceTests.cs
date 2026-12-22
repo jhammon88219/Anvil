@@ -124,6 +124,83 @@ namespace Anvil.Tests
 			Assert.All(_asked, url => Assert.StartsWith(Iem, url));
 		}
 
+		// The second look reads the saved copy: nothing is asked for, so it works with both servers down.
+		[Fact]
+		public async Task SecondLook_UsesTheSavedCopy()
+		{
+			Answer(Never, SpcArchive);
+			var first = await _service.EnsurePastOutlookAsync(Valid, 2, 7);
+			_asked.Clear();
+			var again = await _service.EnsurePastOutlookAsync(Valid, 2, 7);
+			Assert.Empty(_asked);
+			AssertCameFromSpc(again);
+			Assert.Equal(first.Times, again.Times);
+		}
+
+		[Fact]
+		public async Task ProductFileGone_IsDownloadedAgain()
+		{
+			Answer(Never, SpcArchive);
+			await _service.EnsurePastOutlookAsync(Valid, 2, 7);
+			File.Delete(Path.Combine(_service.CacheDirectory, SpcOutlookService.PastCacheName(Valid, 2, 7, SpcOutlookType.Wind)));
+			_asked.Clear();
+			AssertCameFromSpc(await _service.EnsurePastOutlookAsync(Valid, 2, 7));
+			Assert.NotEmpty(_asked);
+		}
+
+		// SPC's copy can't say whether there was a fire outlook, so a fire pick still goes to IEM.
+		[Fact]
+		public async Task SavedFromSpc_FirePickStillAsksIem()
+		{
+			Answer(Never, SpcArchive);
+			await _service.EnsurePastOutlookAsync(Valid, 2, 7);
+			_asked.Clear();
+			Answer(_ => Task.FromResult<string?>(IemFile), SpcArchive);
+			await _service.EnsurePastOutlookAsync(Valid, 2, 7, fireWanted: true);
+			Assert.NotEmpty(_asked);
+		}
+
+		// A copy taken just after the issue time may still be corrected: downloaded again, and used only if that fails.
+		[Fact]
+		public async Task SavedTooSoonAfterIssue_IsRefreshed_AndUsedOnlyWhenThatFails()
+		{
+			Answer(Never, SpcArchive);
+			await _service.EnsurePastOutlookAsync(Valid, 2, 7);
+			var file = Path.Combine(_service.CacheDirectory, $"past-{Valid:yyyyMMdd}-d2-c07-saved.json");
+			var saved = System.Text.Json.JsonSerializer.Deserialize<SpcOutlookService.SavedIssuance>(File.ReadAllText(file))!;
+			var early = SpcIssuanceCycles.IssuedAtUtc(2, 7, Valid).AddMinutes(30);
+			File.WriteAllText(file, System.Text.Json.JsonSerializer.Serialize(saved with { DownloadedAt = early }));
+			_asked.Clear();
+			Answer(_ => Task.FromException<string?>(new HttpRequestException("down")), _ => null);
+			AssertCameFromSpc(await _service.EnsurePastOutlookAsync(Valid, 2, 7));
+			Assert.NotEmpty(_asked);
+		}
+
+		// SPC's older files (seen in 2020 and 2024) carry plain stamps, not the ISO fields.
+		[Fact]
+		public async Task OlderSpcFile_StillHasItsTimes()
+		{
+			Answer(Never, url => SpcArchive(url)?
+				.Replace("\"ISSUE_ISO\":\"1901-12-21T06:32:00+00:00\"", "\"ISSUE\":\"190112210632\"")
+				.Replace("\"VALID_ISO\":\"1901-12-22T12:00:00+00:00\"", "\"VALID\":\"190112221200\"")
+				.Replace("\"EXPIRE_ISO\":\"1901-12-23T12:00:00+00:00\"", "\"EXPIRE\":\"190112231200\""));
+			var result = await _service.EnsurePastOutlookAsync(Valid, 2, 7);
+			Assert.Equal(new SpcOutlookTimes(
+				new DateTimeOffset(1901, 12, 21, 6, 32, 0, TimeSpan.Zero),
+				new DateTimeOffset(1901, 12, 22, 12, 0, 0, TimeSpan.Zero),
+				new DateTimeOffset(1901, 12, 23, 12, 0, 0, TimeSpan.Zero)), result.Times);
+		}
+
+		[Fact]
+		public async Task NothingFound_IsNotSaved()
+		{
+			Answer(_ => Task.FromResult<string?>(null), _ => null);
+			Assert.False((await _service.EnsurePastOutlookAsync(Valid, 2, 7)).Found);
+			_asked.Clear();
+			await _service.EnsurePastOutlookAsync(Valid, 2, 7);
+			Assert.NotEmpty(_asked);
+		}
+
 		[Fact]
 		public async Task CallerCancelling_StillThrows()
 		{
