@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TemporalPaneHeaderPastCastReadout - the PastCast header's MODE, nothing else. It fills the words area of the
-     header's SUBLINE ROW (TemporalPaneHeader SubtitleContent; the user's design, 2026-12-08): "RADAR + REPORTS" or
-     "REPORTS ONLY" as flat text, the whole words area clickable (the chevron is the header's own, not
-     this control's).
+<!-- TemporalPaneHeaderPastCastReadout - the PastCast header's MODE, nothing else. It is the header's SUBLINE
+     (TemporalPaneHeader SubtitleContent; the user's design, 2026-12-08): "RADAR + REPORTS" or "REPORTS ONLY" as flat
+     text at the right end of the title's line (2026-12-22), the words themselves clickable.
 
      A click opens Timeframe with Show already on the OTHER mode; nothing changes until Load there. Both modes
      look the same (the user's call, 2026-12-08): only the words differ. Nothing loaded: neither shows and the
-     subline row is empty. Since 2026-12-10 the header has no solid band (a 4 px status rail instead), so these
+     title stands alone. Since 2026-12-10 the header has no solid band (a 4 px status rail instead), so these
      words sit on the pane in secondary ink with the stock Button hover and press washes.
 
      Important: NO TIMEFRAME HERE (the user's call, 2026-12-08). The Casting card already says what is loaded.
@@ -26,18 +25,22 @@
 
     <UserControl.Resources>
         <!-- The mode: flat on the pane, the header's subline ink (secondary text; the solid band and its dark ink
-             went 2026-12-10). -->
+             went 2026-12-10). 26 tall at the header's foot, words centred: that leaves 5 px under them, so they sit
+             on the title's baseline like the other panes' subline. Right margin -8 = the right padding, so the WORDS
+             end at the header's edge and only the hover wash reaches past it. -->
         <Style x:Key="PastCastModeBandButtonStyle" TargetType="Button">
-            <Setter Property="Padding" Value="12,0,12,0"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="Margin" Value="0,0,-8,0"/>
+            <Setter Property="Padding" Value="8,0,8,0"/>
             <Setter Property="MinWidth" Value="0"/>
             <Setter Property="MinHeight" Value="0"/>
             <Setter Property="CornerRadius" Value="4"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
-            <Setter Property="HorizontalAlignment" Value="Stretch"/>
-            <Setter Property="VerticalAlignment" Value="Stretch"/>
-            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="VerticalAlignment" Value="Bottom"/>
+            <Setter Property="HorizontalContentAlignment" Value="Right"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
     </UserControl.Resources>

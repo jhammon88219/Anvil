@@ -8,7 +8,7 @@ namespace Anvil.Controls.TemporalPanes
 {
 	/// <summary>
 	/// The name row every temporal pane opens with (see TemporalPaneHeader.xaml): the status block, the title, and
-	/// the subline row under the title. The same control in all three panes; only the contents differ.
+	/// the subline at the right end of the title's line. The same control in all three panes; only the contents differ.
 	/// </summary>
 	[ContentProperty(Name = nameof(Readout))]
 	public sealed partial class TemporalPaneHeader : UserControl
@@ -45,7 +45,7 @@ namespace Anvil.Controls.TemporalPanes
 		public static readonly DependencyProperty TitleProperty =
 			DependencyProperty.Register(nameof(Title), typeof(string), typeof(TemporalPaneHeader), new PropertyMetadata(""));
 
-		/// <summary>The line under the title (a date or day).</summary>
+		/// <summary>The words at the right end of the title's line (a date or day).</summary>
 		public string Subtitle
 		{
 			get => (string)GetValue(SubtitleProperty);
@@ -54,7 +54,7 @@ namespace Anvil.Controls.TemporalPanes
 		public static readonly DependencyProperty SubtitleProperty =
 			DependencyProperty.Register(nameof(Subtitle), typeof(string), typeof(TemporalPaneHeader), new PropertyMetadata(""));
 
-		/// <summary>The subline as a control instead of words (PastCast's mode chip). Shown under the title.</summary>
+		/// <summary>The subline as a control instead of words (PastCast's mode chip). Shown in the same place.</summary>
 		public object? SubtitleContent
 		{
 			get => GetValue(SubtitleContentProperty);

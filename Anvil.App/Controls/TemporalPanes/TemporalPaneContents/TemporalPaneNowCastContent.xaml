@@ -113,11 +113,11 @@
              section bodies): PanelScroller.GutterWidth (16) - the scroller's 12 px bleed = 4 short of the right.
              PastCast's Timeframe rule exactly. Change them together.
              Important: NO MinHeight (2026-12-11, the user's call): the warning cards' grip sets this block's height, so the
-             gap under the grip stays the same at every card height. It used to take TemporalHeaderMinHeight to match
-             PastCast's Timeframe block, and a short card section left the slack under the grip. -->
-        <Grid x:Name="TemporalPaneNowCastFixedBlock" Grid.Row="0" Padding="0,12,4,12" SizeChanged="OnFixedBlockSizeChanged">
+             gap under the grip stays the same at every card height.
+             Important: NO top padding (2026-12-22): the space above the title is TemporalPane's 14 px Content margin. -->
+        <Grid x:Name="TemporalPaneNowCastFixedBlock" Grid.Row="0" Padding="0,0,4,12" SizeChanged="OnFixedBlockSizeChanged">
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/> <!-- status bar, NowCast | time over date -->
+                <RowDefinition Height="Auto"/> <!-- the name row: rail, NowCast, the date at the right -->
                 <RowDefinition Height="Auto"/> <!-- the warning cards and their grip -->
                 <RowDefinition Height="Auto"/> <!-- Selected Details: the clicked warning's or report's text -->
             </Grid.RowDefinitions>

@@ -4,9 +4,10 @@
      the title and what the band says.
 
      THE RAIL (the user's pick, band option C on the mock-up canvas, 2026-12-10; it replaced the solid colour band of
-     2026-12-08, which was too loud): ONE 4 px rail in the status colour down both rows, no foot. The subline row
-     under the title sits on the pane's own surface in secondary ink.
-     Row 0 (40) = the title (30 SemiLight); row 1 (24) = the subline row.
+     2026-12-08, which was too loud): ONE 4 px rail in the status colour down the row, no foot.
+     ONE LINE (2026-12-22, option B on the canvas "Temporal pane header: one-line title"; it was two rows, 64 tall):
+     the title at the left, the subline on the same baseline against the right edge, in secondary ink on the pane's
+     own surface. It gives every pane 24 px back.
      NO MINIMIZE BUTTON HERE (2026-12-10): the collapse tab on the pane's map-side edge does it (TemporalPane's
      TemporalPaneEdge, as tall as this header and level with it), so the header is the same for every pane.
 
@@ -19,9 +20,9 @@
        ForeCast's risk readout came out) and stays hidden while empty; the controls are kept in
        TemporalPaneHeaderReadouts for now.
 
-     Important: THE HEIGHT IS THIS CONTROL'S (64 = title 40 + band 24, set on the root below): never on a use, never a
-     shared constant, so all three headers match by construction (the user's call, 2026-10-16). Not to be
-     confused with Styles.xaml TemporalHeaderMinHeight, which sizes the Now/Past FIXED BLOCK around this.
+     Important: THE HEIGHT IS THIS CONTROL'S (40, set on the root below): never on a use, never a shared constant, so
+     all three headers match by construction (the user's call, 2026-10-16). TemporalPane's collapse tab is drawn to
+     the same 40: change them together.
      Important: the row's top/bottom spacing and its right 4 px inset belong to the HOST's layout grid, not here. -->
 
 <UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPaneHeader"
@@ -34,19 +35,16 @@
              HorizontalAlignment="Stretch"
              IsTabStop="False">
 
-    <Grid Height="64">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="40"/> <!-- the title -->
-            <RowDefinition Height="24"/> <!-- the subline row (BandHeight in code-behind) -->
-        </Grid.RowDefinitions>
+    <Grid Height="40">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="4"/>    <!-- the status rail -->
-            <ColumnDefinition Width="*"/>    <!-- title over the subline row -->
+            <ColumnDefinition Width="Auto"/> <!-- the title -->
+            <ColumnDefinition Width="*"/>    <!-- the subline, against the right edge -->
             <ColumnDefinition Width="Auto"/> <!-- hairline, Readout (unused, hidden) -->
         </Grid.ColumnDefinitions>
 
-        <!-- The status rail: both rows, fully rounded. -->
-        <Border x:Name="StatusBlock" Grid.RowSpan="2" CornerRadius="2"
+        <!-- The status rail: full height, fully rounded. -->
+        <Border x:Name="StatusBlock" CornerRadius="2"
                 Background="{x:Bind StatusFill, Mode=OneWay}"
                 ToolTipService.ToolTip="{x:Bind StatusToolTip, Mode=OneWay}"/>
 
@@ -54,20 +52,22 @@
                    Text="{x:Bind Title, Mode=OneWay}" FontSize="{StaticResource TitleFontSize}" FontWeight="SemiLight"
                    Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
 
-        <!-- THE SUBLINE ROW: on the pane's surface, no fill. -->
-        <Grid x:Name="TemporalPaneHeaderBand" Grid.Row="1" Grid.Column="1">
-            <TextBlock Margin="12,0,12,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+        <!-- THE SUBLINE: on the pane's surface, no fill. Bottom 5 puts its baseline on the title's (a Grid can't align
+             baselines itself); PastCast's mode button lands its words on the same line. -->
+        <Grid x:Name="TemporalPaneHeaderBand" Grid.Column="2">
+            <TextBlock Margin="0,0,0,5" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                       TextTrimming="CharacterEllipsis"
                        Text="{x:Bind BandText(Subtitle), Mode=OneWay}"
                        FontSize="{StaticResource CaptionFontSize}" FontWeight="SemiBold" CharacterSpacing="60"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                        Visibility="{x:Bind ShownWhenText(Subtitle), Mode=OneWay}"/>
-            <!-- The subline as a control instead of words (PastCast: its mode words). Fills the words area. -->
+            <!-- The subline as a control instead of words (PastCast: its mode words). It places itself in the area. -->
             <ContentPresenter HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                               Content="{x:Bind SubtitleContent, Mode=OneWay}"
                               Visibility="{x:Bind ShownWhenSet(SubtitleContent), Mode=OneWay}"/>
         </Grid>
 
-        <Border Grid.Column="2" Grid.RowSpan="2" BorderThickness="1,0,0,0" Padding="12,0,0,0" Margin="12,0,0,0"
+        <Border Grid.Column="3" BorderThickness="1,0,0,0" Padding="12,0,0,0" Margin="12,0,0,0"
                 BorderBrush="{ThemeResource CardStrokeColorDefaultSolidBrush}"
                 Visibility="{x:Bind ShownWhenSet(Readout), Mode=OneWay}">
             <ContentPresenter Content="{x:Bind Readout, Mode=OneWay}" VerticalAlignment="Center"/>

@@ -118,21 +118,23 @@
 
         <!-- ===================== TIMEFRAME: the card, then the pickers ===================== -->
         <!-- Important: NOT A SECTION ANY MORE (2026-09-27): it is what the whole window acts on, so it can't be
-             collapsed or scrolled away. The bottom 24 is the gap before the first section header.
+             collapsed or scrolled away. The bottom 12 is the gap before the first section header, as in NowCast.
+             Important: NO top padding and NO MinHeight (2026-12-22, the user's call: all the height goes to the layers).
+             The space above the title is TemporalPane's 14 px Content margin alone.
              Important: LEFT 0 / RIGHT 4 = the section STACK's own edges (the user's call, 2026-10-02 - it was inset 12 to the
              section bodies): the sections start flush left and end PanelScroller.GutterWidth (16) - the scroller's
              12 px bleed = 4 short of the right. TemporalPaneNowCastContent's header follows the same rule. Change them together. -->
-            <Grid x:Name="TemporalPanePastCastFixedBlock" Grid.Row="0" Padding="0,12,4,24" MinHeight="{StaticResource TemporalHeaderMinHeight}"
+            <Grid x:Name="TemporalPanePastCastFixedBlock" Grid.Row="0" Padding="0,0,4,12"
                   SizeChanged="OnFixedBlockSizeChanged">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/> <!-- the name row: square, PastCast over the mode chip -->
+                    <RowDefinition Height="Auto"/> <!-- the name row: rail, PastCast, the mode chip at the right -->
                     <RowDefinition Height="Auto"/> <!-- the casting card: what is casting, then [Your own timeframe] or [An Atlas event] -->
                     <RowDefinition Height="Auto"/> <!-- Selected Details: the clicked storm report's text -->
                 </Grid.RowDefinitions>
 
                 <!-- THE NAME ROW: TemporalPanes/TemporalPaneHeader (one control, all three windows; it owns its
                      height). No date and no right-hand Readout (the user's call, 2026-12-08: the Casting card
-                     already says what is loaded). Under the title sits the MODE CHIP, "Radar + reports" or
+                     already says what is loaded). At the right end sits the MODE CHIP, "Radar + reports" or
                      "Reports only"; with nothing loaded neither shows and the title stands alone.
                      Important: The square is BLUE, a literal, and means nothing yet - recency doesn't apply to a replay
                      (the user's call: blue "until we decide otherwise"). -->
@@ -150,7 +152,7 @@
                      the Atlas). TemporalPanes/TemporalPanePastCastCastingCard (2026-12-07: it merged the old "or" card
                      and the Timeframe card). -->
                 <tp:TemporalPanePastCastCastingCard x:Name="TemporalPanePastCastCastingCard" Grid.Row="1"
-                                                    Margin="0,14,0,0" ViewModel="{x:Bind ViewModel}"/>
+                                                    Margin="0,10,0,0" ViewModel="{x:Bind ViewModel}"/>
 
                 <!-- SELECTED DETAILS (2026-12-17): the text of the storm report last clicked on the map, sized and
                      collapsed by its own grip. Not a layer. -->
