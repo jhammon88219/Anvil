@@ -7,7 +7,10 @@
      Important: it NEVER FLIPS ITSELF. The place is the view model's (MapViewModel.AlertDetailsPlace), so this shows IsOnMap and
      raises FlipRequested; the host changes the place and the icon follows.
 
-     The host sets the Width, Height and Foreground. HasText False (nothing is selected) = switched off and dimmed. -->
+     Important: it is NEVER SWITCHED OFF, not even with nothing selected: it is a setting, so it then says where the next click's
+     text will show (a dimmed icon that ignored clicks read as broken, 2026-12-22).
+
+     The host sets the Width, Height and Foreground. -->
 <UserControl x:Class="Anvil.Controls.Primitives.DetailsPlaceButton"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -16,7 +19,7 @@
              mc:Ignorable="d"
              IsTabStop="False">
 
-    <Button x:Name="DetailsPlaceButtonButton" Click="OnClick" IsEnabled="{x:Bind HasText, Mode=OneWay}"
+    <Button x:Name="DetailsPlaceButtonButton" Click="OnClick"
             HorizontalAlignment="Stretch" VerticalAlignment="Stretch" MinWidth="0" MinHeight="0" Padding="0"
             Background="Transparent" BorderThickness="0"
             AutomationProperties.Name="{x:Bind Hint(IsOnMap), Mode=OneWay}"
@@ -24,9 +27,8 @@
         <Button.Resources>
             <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush"/>
             <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush"/>
-            <StaticResource x:Key="ButtonBackgroundDisabled" ResourceKey="SubtleFillColorTransparentBrush"/>
         </Button.Resources>
-        <Grid Opacity="{x:Bind IconOpacity(HasText), Mode=OneWay}">
+        <Grid>
             <!-- To the map: a pin. -->
             <FontIcon x:Name="DetailsPlaceButtonMapIcon" FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="13" Glyph="&#xE7B7;"
                       Foreground="{x:Bind Foreground, Mode=OneWay}" Visibility="{x:Bind Shown(IsOnMap, x:False), Mode=OneWay}"/>

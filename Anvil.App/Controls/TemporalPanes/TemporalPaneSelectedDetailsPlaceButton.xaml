@@ -12,6 +12,5 @@
              IsTabStop="False">
 
     <prim:DetailsPlaceButton x:Name="DetailsPlaceButton" Foreground="{x:Bind Foreground, Mode=OneWay}"
-                             HasText="{x:Bind IsSelected(ViewModel.ClickedDetails), Mode=OneWay}"
                              IsOnMap="{x:Bind ViewModel.IsDetailsOnMap, Mode=OneWay}" FlipRequested="OnFlipRequested"/>
 </UserControl>

@@ -26,7 +26,5 @@ namespace Anvil.Controls.TemporalPanes
 		{
 			if (ViewModel is { } vm) vm.AlertDetailsPlace = vm.IsDetailsOnMap ? DetailsPlace.Pane : DetailsPlace.Map;
 		}
-
-		public bool IsSelected(ClickedDetails? clicked) => clicked is not null;
 	}
 }

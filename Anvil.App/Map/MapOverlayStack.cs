@@ -109,7 +109,13 @@ namespace Anvil.Map
 			};
 			viewModel.PropertyChanged += (_, e) =>
 			{
-				if (e.PropertyName == nameof(MapViewModel.AlertDetailsPlace)) ShowDetailsWhereChosen();
+				if (e.PropertyName == nameof(MapViewModel.AlertDetailsPlace))
+				{
+					ShowDetailsWhereChosen();
+					_logger.LogInformation("Details place: {Place}, selected {Title}, section on screen {OnScreen}, card open {CardOpen}",
+						viewModel.AlertDetailsPlace, viewModel.ClickedDetails?.Popup.Title ?? "nothing",
+						viewModel.CanPaneShowDetails, host.OpenPopup is not null);
+				}
 				// Forgotten (PastCast cleared, another timeframe or mode): its card goes too.
 				if (e.PropertyName == nameof(MapViewModel.ClickedDetails) && viewModel.ClickedDetails is null
 					&& host.OpenPopup is { CanDock: true })

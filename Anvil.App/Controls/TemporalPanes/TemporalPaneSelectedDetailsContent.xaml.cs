@@ -28,8 +28,10 @@ namespace Anvil.Controls.TemporalPanes
 
 		// -- x:Bind helpers: what shows for the details (null while nothing is selected, or the text is on the map) --
 
-		public string HintText(ClickedDetails? clicked) =>
-			clicked is null ? "Click a warning, watch or storm report on the map" : "Showing on the map";
+		public string HintText(ClickedDetails? clicked, bool isOnMap) =>
+			clicked is not null ? "Showing on the map"
+			: isOnMap ? "Set to the map: a warning, watch or storm report you click opens there"
+			: "Click a warning, watch or storm report on the map to read it here";
 
 		public string TitleText(MapPopup? details) => details?.Title ?? "";
 
