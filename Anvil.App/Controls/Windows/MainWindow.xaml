@@ -454,6 +454,9 @@
                                          were, docked in the pane or floating. Closing their floating window turns it off. -->
                                     <ToggleMenuFlyoutItem x:Name="ViewWarningCardsItem" Text="Warning Cards"
                                                           IsChecked="{x:Bind ViewModel.WarningCardsDock.IsVisible, Mode=TwoWay}"/>
+                                    <!-- The Selected Details section of the mode that runs: NowCast's or PastCast's. -->
+                                    <ToggleMenuFlyoutItem x:Name="ViewSelectedDetailsItem" Text="Selected Details"
+                                                          IsChecked="{x:Bind ViewModel.IsSelectedDetailsVisible, Mode=TwoWay}"/>
                                     <!-- FULL-SCREEN (bolt-on): never remembered. IsChecked is set from code (the window's state). -->
                                     <MenuFlyoutSeparator/>
                                     <ToggleMenuFlyoutItem x:Name="ViewFullScreenItem" Text="Full screen"

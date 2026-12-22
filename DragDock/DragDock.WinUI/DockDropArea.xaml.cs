@@ -13,6 +13,8 @@ namespace DragDock.WinUI
 	/// <remarks>
 	/// THE LANDING SPOT is the app's <see cref="LandingTarget"/> (for the warning cards, the row holding their heading and
 	/// slot), measured whenever it has a size and remembered while it is collapsed, which is exactly while the item floats.
+	/// A target that stays in the layout with no height while its item is away (it collapses only what is inside it) keeps
+	/// showing where it is, so the spot follows whatever moved above it since.
 	/// Before it has ever been measured (the item was already floating at launch) the spot is the top of this area.
 	/// </remarks>
 	public sealed partial class DockDropArea : UserControl
@@ -80,7 +82,19 @@ namespace DragDock.WinUI
 		}
 
 		/// <summary>The landing spot in this area's coordinates (logical px).</summary>
-		internal Rect Landing => _landing ?? new Rect(0, 0, ActualWidth, Math.Min(ActualHeight, FallbackLandingHeight));
+		internal Rect Landing
+		{
+			get
+			{
+				var height = _landing?.Height ?? Math.Min(ActualHeight, FallbackLandingHeight);
+				if (LandingTarget is { Visibility: Visibility.Visible, IsLoaded: true, ActualWidth: > 0, ActualHeight: 0 } target)
+				{
+					var spot = target.TransformToVisual(this).TransformPoint(default);
+					return new Rect(spot.X, spot.Y, target.ActualWidth, Math.Min(height, Math.Max(0, ActualHeight - spot.Y)));
+				}
+				return _landing ?? new Rect(0, 0, ActualWidth, height);
+			}
+		}
 
 		/// <summary>True while the area is on screen and can take a drop.</summary>
 		internal bool IsLive => IsLoaded && XamlRoot is not null && ActualWidth > 0 && ActualHeight > 0 && IsShown();

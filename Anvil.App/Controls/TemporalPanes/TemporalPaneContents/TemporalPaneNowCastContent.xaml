@@ -174,7 +174,7 @@
                  the map, with its own title row and handle inside. Not a layer, so it is not one of the DragMoveLayerExpanders
                  below. -->
             <tp:TemporalPaneSelectedDetails x:Name="TemporalPaneSelectedDetails" Grid.Row="1"
-                                            Group="NowCast" ViewModel="{x:Bind ViewModel}"/>
+                                            Item="{x:Bind ViewModel.NowCastSelectedDetailsDock}" ViewModel="{x:Bind ViewModel}"/>
 
             <!-- THE LAYERS TITLE: names the list below. No float or hide buttons: the list can't leave the pane yet. -->
             <Grid x:Name="TemporalPaneNowCastLayersHeading" Grid.Row="2" Height="24">
@@ -296,11 +296,14 @@
     <tp:TemporalPaneLayerHint x:Name="TemporalPaneLayerHint" Grid.Row="1"
                               Host="{x:Bind DragMoveLayerExpanderHost}" ViewModel="{x:Bind ViewModel, Mode=OneWay}"/>
 
-    <!-- THE DOCK DROP AREA (DragDock, 2026-12-21, the user's design D): the whole pane. Dragging the floating warning cards
-         over it shows their dock guide; with the pointer on the guide, the band row above lights in the accent where they
-         will land. Last, so it draws over everything; it takes no pointer input. -->
+    <!-- THE DOCK DROP AREAS (DragDock, 2026-12-21, the user's design D), one for each part that can float: each the whole pane.
+         Dragging the floating part over it shows its dock guide; with the pointer on the guide, the spot where the part will
+         land lights in the accent. Last, so they draw over everything; they take no pointer input. -->
     <dd:DockDropArea x:Name="TemporalPaneNowCastDockDropArea" Grid.RowSpan="2"
                      Item="{x:Bind ViewModel.WarningCardsDock}"
                      LandingTarget="{x:Bind TemporalPaneNowCastWarningCardsBand}"/>
+    <dd:DockDropArea x:Name="TemporalPaneNowCastSelectedDetailsDropArea" Grid.RowSpan="2"
+                     Item="{x:Bind ViewModel.NowCastSelectedDetailsDock}"
+                     LandingTarget="{x:Bind TemporalPaneSelectedDetails}"/>
     </Grid>
 </UserControl>

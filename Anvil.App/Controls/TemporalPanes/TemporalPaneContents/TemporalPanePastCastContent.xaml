@@ -155,7 +155,7 @@
                 <!-- SELECTED DETAILS (2026-12-17): the text of the storm report last clicked on the map, sized and shut by
                      its own handle. Not a layer. The card above always needs its whole height, so it has no handle. -->
                 <tp:TemporalPaneSelectedDetails x:Name="TemporalPaneSelectedDetails" Grid.Row="2" Margin="0,8,0,0"
-                                                Group="PastCast" ViewModel="{x:Bind ViewModel}"/>
+                                                Item="{x:Bind ViewModel.PastCastSelectedDetailsDock}" ViewModel="{x:Bind ViewModel}"/>
 
                 <!-- THE LAYERS TITLE: names the list below, as in NowCast. -->
                 <Grid x:Name="TemporalPanePastCastLayersHeading" Grid.Row="3" Height="24">
@@ -511,5 +511,10 @@
     <!-- THE LAYER HINT in the empty space under the list (TemporalPanes/TemporalPaneLayerHint has the rules). -->
     <tp:TemporalPaneLayerHint x:Name="TemporalPaneLayerHint" Grid.Row="1"
                               Host="{x:Bind DragMoveLayerExpanderHost}" ViewModel="{x:Bind ViewModel, Mode=OneWay}"/>
+
+    <!-- Where a floating Selected Details can be dragged back in, as in NowCast. Last, so it draws over everything. -->
+    <dd:DockDropArea x:Name="TemporalPanePastCastSelectedDetailsDropArea" Grid.RowSpan="2"
+                     Item="{x:Bind ViewModel.PastCastSelectedDetailsDock}"
+                     LandingTarget="{x:Bind TemporalPaneSelectedDetails}"/>
     </Grid>
 </UserControl>

@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- DockItemTemplates - the views of Anvil's DragDock items (DragDock/DragDock.WinUI DockTemplates), merged into App.xaml.
      Important: they live in APPLICATION resources because a floating window is its own XAML tree and sees nothing of the
-     main window's. Each key is "DockItem" + the item's id (MapViewModel's DockLayout), and "DockItemFloating" + the id for
-     the floating window's version where it needs one; renaming an id means renaming its keys here.
+     main window's. Each key is "DockItem" + the item's id (MapViewModel's DockLayout), "DockItemFloating" + the id for
+     the floating window's version where it needs one, and "DockItemTitleButtons" + the id for buttons of the item's own in
+     that window's title row; renaming an id means renaming its keys here.
      Each use builds a fresh view bound to the item's view model (the MapViewModel), so the pane and a floating window never
      share an element. {Binding}, not x:Bind: a template in a plain resource dictionary has no code-behind to bind with. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -20,5 +21,32 @@
         <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,12,12">
             <tp:TemporalPaneNowCastWarningCards ViewModel="{Binding}" IsFloating="True"/>
         </Grid>
+    </DataTemplate>
+
+    <!-- SELECTED DETAILS (items "NowCastSelectedDetails" and "PastCastSelectedDetails", one for each pane that has the section).
+         Written out for each: a key names one item. Floating, the window's title row has the icon that sends the text to the
+         map, as the pane's title row does; the window is its sizer. -->
+    <DataTemplate x:Key="DockItemNowCastSelectedDetails">
+        <tp:TemporalPaneSelectedDetailsContent ViewModel="{Binding}"/>
+    </DataTemplate>
+    <DataTemplate x:Key="DockItemFloatingNowCastSelectedDetails">
+        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,12,12">
+            <tp:TemporalPaneSelectedDetailsContent ViewModel="{Binding}"/>
+        </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="DockItemTitleButtonsNowCastSelectedDetails">
+        <tp:TemporalPaneSelectedDetailsPlaceButton Width="46" Height="32" ViewModel="{Binding}"/>
+    </DataTemplate>
+
+    <DataTemplate x:Key="DockItemPastCastSelectedDetails">
+        <tp:TemporalPaneSelectedDetailsContent ViewModel="{Binding}"/>
+    </DataTemplate>
+    <DataTemplate x:Key="DockItemFloatingPastCastSelectedDetails">
+        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,12,12">
+            <tp:TemporalPaneSelectedDetailsContent ViewModel="{Binding}"/>
+        </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="DockItemTitleButtonsPastCastSelectedDetails">
+        <tp:TemporalPaneSelectedDetailsPlaceButton Width="46" Height="32" ViewModel="{Binding}"/>
     </DataTemplate>
 </ResourceDictionary>

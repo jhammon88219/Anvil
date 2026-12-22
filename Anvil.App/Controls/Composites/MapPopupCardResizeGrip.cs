@@ -6,7 +6,7 @@ namespace Anvil.Controls.Composites
 	/// <summary>
 	/// The map card's bottom edge, dragged to show more or less of its text (declared in MapPopupCard.xaml, which also owns the
 	/// drag). A plain Grid; the class exists ONLY for the up-down cursor: ProtectedCursor can't be set from XAML, only from a
-	/// subclass (TemporalPaneSelectedDetailsGrip's reason).
+	/// subclass.
 	/// </summary>
 	public sealed partial class MapPopupCardResizeGrip : Grid
 	{

@@ -156,7 +156,9 @@ namespace DragDock.WinUI
 
 		private void OnItemStateChanged(object? sender, EventArgs e)
 		{
-			if (sender is DockItem item) Sync(item);
+			if (sender is not DockItem item) return;
+			Sync(item);
+			if (s_prepareAsked.Contains(item)) PrepareSoon(item); // its feature may have just been switched on
 		}
 
 		private void Sync(DockItem item)
@@ -183,11 +185,12 @@ namespace DragDock.WinUI
 		// In two turns of the dispatcher, so input and drawing get in between the guide's window and the item's.
 		private void PrepareSoon(DockItem item)
 		{
-			if (_owner is null || _windows.ContainsKey(item)) return;
+			// Not for a feature that is off: its window may never be wanted, and costs half a second to build.
+			if (_owner is null || !item.IsAvailable || _windows.ContainsKey(item)) return;
 			_owner.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
 			{
 				if (_ownerClosed) return;
-				_guide ??= new DockGuideWindow(_owner);
+				_guide ??= new DockGuideWindow(_owner!);
 				DockTrace.Write($"prepare {item.Id}: guide ready");
 				_owner.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => LoadHidden(item));
 			});
@@ -374,7 +377,7 @@ namespace DragDock.WinUI
 		}
 
 		// A drag out: the size it last floated at (else the slot's), the title bar held under the pointer at the spot the
-		// row was held, kept clear of the Dock and Close buttons.
+		// row was held, kept clear of the title row's buttons.
 		private void PlaceUnderPointer(DockItem item, AppWindow appWindow)
 		{
 			var scale = (_owner?.Content as FrameworkElement)?.XamlRoot?.RasterizationScale ?? 1.0;
@@ -388,7 +391,7 @@ namespace DragDock.WinUI
 			}
 			var width = appWindow.Size.Width;
 			var edge = Px(8, scale);
-			var buttons = Px(2 * 46, scale);
+			var buttons = Px((DockTemplates.ForTitleButtons(item) is null ? 2 : 3) * 46, scale);
 			_grabX = Math.Clamp(_grabX, edge, Math.Max(edge, width - buttons - edge));
 			_grabY = Px(TitleHeight / 2, scale);
 			NativeMethods.GetCursorPos(out var p);

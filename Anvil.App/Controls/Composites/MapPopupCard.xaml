@@ -6,7 +6,7 @@
      - Header: a chip in the feature's DATA colour (round for a dot), the title and a close button. A popup with a BAND
        (a warning) draws the header on a deep hazard-coloured band instead: the title and close in the bright colour, no
        chip, and under them its issued and until lines (MapPopupBandLines; 2026-12-17 mock-up, board F, look 2). A popup that
-       CanDock also carries the Map | Pane toggle (DetailsPlaceToggle), which sends the text to the pane's Selected Details section.
+       CanDock also carries an icon (DetailsPlaceButton) that sends the text to the pane's Selected Details section.
      - Details (MapPopupDetails): facts, body, source and the action.
      - The resize grip, along the bottom edge: the pane section's drawing and stops (TemporalPaneSelectedDetails.xaml; the
        numbers are DetailsHeight's, Anvil.Core): all of the text (how it opens until dragged), any height down to four lines, the
@@ -88,10 +88,16 @@
                                            Foreground="{x:Bind BandBrush(Popup.BandInk), Mode=OneWay}"
                                            Visibility="{x:Bind Popup.HasBand, Mode=OneWay}"
                                            Text="{x:Bind Popup.Title, Mode=OneWay}"/>
-                                <!-- The card is only ever on the map, so "Map" is always the lit half here. -->
-                                <prim:DetailsPlaceToggle x:Name="DetailsPlaceToggle" Grid.Column="2" Height="24" VerticalAlignment="Center"
-                                                         IsOnMap="True" FlipRequested="OnPlaceFlipRequested"
-                                                         Visibility="{x:Bind Popup.CanDock, Mode=OneWay}"/>
+                                <!-- To the pane: the card is only ever on the map. Two, for the title's reason: the plain colour or the ink. -->
+                                <Grid Grid.Column="2" Width="32" Height="32" Margin="0,0,-8,0" VerticalAlignment="Top"
+                                      Visibility="{x:Bind Popup.CanDock, Mode=OneWay}">
+                                    <prim:DetailsPlaceButton x:Name="DetailsPlaceButtonPlain" IsOnMap="True" FlipRequested="OnPlaceFlipRequested"
+                                                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                             Visibility="{x:Bind Popup.NoBand, Mode=OneWay}"/>
+                                    <prim:DetailsPlaceButton x:Name="DetailsPlaceButtonBand" IsOnMap="True" FlipRequested="OnPlaceFlipRequested"
+                                                             Foreground="{x:Bind BandBrush(Popup.BandInk), Mode=OneWay}"
+                                                             Visibility="{x:Bind Popup.HasBand, Mode=OneWay}"/>
+                                </Grid>
                                 <Button Grid.Column="3" Width="32" Height="32" Padding="0" VerticalAlignment="Top"
                                         Background="Transparent" BorderThickness="0"
                                         AutomationProperties.Name="Close" ToolTipService.ToolTip="Close"

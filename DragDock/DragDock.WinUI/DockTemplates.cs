@@ -10,6 +10,8 @@ namespace DragDock.WinUI
 	/// window too.</item>
 	/// <item><c>DockItemFloating&lt;id&gt;</c> (optional): the view used in the floating window, for an item that needs a
 	/// background or padding of its own there.</item>
+	/// <item><c>DockItemTitleButtons&lt;id&gt;</c> (optional): buttons of the item's own for its floating window's title row,
+	/// left of the Dock button. Make each 46 by 32, a caption button's size.</item>
 	/// </list>
 	/// </summary>
 	/// <remarks>
@@ -24,6 +26,12 @@ namespace DragDock.WinUI
 
 		/// <summary>The key prefix of an item's floating view.</summary>
 		public const string FloatingPrefix = "DockItemFloating";
+
+		/// <summary>The key prefix of an item's own buttons in its floating window's title row.</summary>
+		public const string TitleButtonsPrefix = "DockItemTitleButtons";
+
+		/// <summary>The item's title row buttons, or null if it has none.</summary>
+		public static DataTemplate? ForTitleButtons(DockItem item) => Find(TitleButtonsPrefix + item.Id);
 
 		/// <summary>The item's view template, or null if the app declared none.</summary>
 		public static DataTemplate? ForSlot(DockItem item) => Find(Prefix + item.Id);

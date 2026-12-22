@@ -3,7 +3,8 @@
      floating view.
 
      The title row is drawn here because the window extends its content into the title bar: the DockTitle on the left (the
-     only part that drags the window, DockFloatingFrameDragArea), the Dock button, then a gap kept clear for the system
+     only part that drags the window, DockFloatingFrameDragArea), the item's own buttons if the app gave it any
+     (DockItemTitleButtons<id>), the Dock button, then a gap kept clear for the system
      Close button (its width is set by DockFloatingWindows from the window's real caption inset). There is no minimize or
      maximize: the window has no taskbar button to come back from, and it already rides along with its owner.
 
@@ -27,6 +28,7 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition x:Name="DockFloatingFrameCaptionColumn" Width="46"/>
             </Grid.ColumnDefinitions>
 
@@ -35,8 +37,10 @@
                 <local:DockTitle x:Name="DockFloatingFrameTitle" Margin="12,0,0,0"/>
             </Border>
 
+            <ContentControl x:Name="DockFloatingFrameTitleButtons" Grid.Column="1" IsTabStop="False"/>
+
             <!-- Dock: puts the item back in its slot. Sized like a system caption button so it reads as one. -->
-            <Button x:Name="DockFloatingFrameDockButton" Grid.Column="1" Width="46" Height="32" MinWidth="0" MinHeight="0"
+            <Button x:Name="DockFloatingFrameDockButton" Grid.Column="2" Width="46" Height="32" MinWidth="0" MinHeight="0"
                     Padding="0" CornerRadius="0" BorderThickness="0" Background="Transparent"
                     Click="OnDockClick"
                     ToolTipService.ToolTip="Dock back in place" AutomationProperties.Name="Dock back in place">

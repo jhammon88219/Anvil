@@ -75,6 +75,12 @@ namespace Anvil.ViewModels
 			DockLayout.Load(settingsService.Settings.DockLayout);
 			WarningCardsDock = DockLayout.Add(WarningCardsDockId, "Warning Cards", "NowCastWarningCards", this, group: "NowCast");
 			WarningCardsDock.IsAvailable = _isNowCast; // NowCast's (see IsNowCast): no floating cards until it runs
+			NowCastSelectedDetailsDock = DockLayout.Add(NowCastSelectedDetailsDockId, "Selected Details", "NowCastSelectedDetails", this, group: "NowCast");
+			NowCastSelectedDetailsDock.IsAvailable = _isNowCast;
+			PastCastSelectedDetailsDock = DockLayout.Add(PastCastSelectedDetailsDockId, "Selected Details", "PastCastSelectedDetails", this, group: "PastCast");
+			PastCastSelectedDetailsDock.IsAvailable = false; // OnTemporalModesChanged says when PastCast runs
+			NowCastSelectedDetailsDock.StateChanged += (_, _) => OnPropertyChanged(nameof(IsSelectedDetailsVisible));
+			PastCastSelectedDetailsDock.StateChanged += (_, _) => OnPropertyChanged(nameof(IsSelectedDetailsVisible));
 			DockLayout.Changed += (_, _) => _settingsService.Settings.DockLayout = DockLayout.Save();
 
 			// Built before IsSettingsWindowOpen can fire (its setter refreshes the cache readout on open).
@@ -917,9 +923,12 @@ namespace Anvil.ViewModels
 		/// </summary>
 		private void OnTemporalModesChanged()
 		{
-			// The warning cards are NowCast's: floating ones close while it is off and come back when it is on. Here, not
+			// Each floating part closes while its mode is off and comes back when it is on. Here, not
 			// in the IsNowCast setter, because replay and a marker click change NowCast through the field.
 			WarningCardsDock.IsAvailable = IsNowCast;
+			NowCastSelectedDetailsDock.IsAvailable = IsNowCast;
+			PastCastSelectedDetailsDock.IsAvailable = IsPastCast;
+			OnPropertyChanged(nameof(IsSelectedDetailsVisible)); // the other mode's section may be hidden where this one's is not
 			OpenPanesOfModesTurnedOn();
 			RefreshPanes();
 			// The discussion window reads the outlook of whichever outlook mode runs; with neither, it has none.
@@ -1038,6 +1047,28 @@ namespace Anvil.ViewModels
 		/// menu's "Warning Cards" toggle (IsVisible) drive it.</summary>
 		public DragDock.DockItem WarningCardsDock { get; }
 
+		/// <summary>Selected Details' dock ids, as <see cref="WarningCardsDockId"/>: never rename them.</summary>
+		public const string NowCastSelectedDetailsDockId = "NowCastSelectedDetails";
+
+		public const string PastCastSelectedDetailsDockId = "PastCastSelectedDetails";
+
+		/// <summary>NowCast's Selected Details section: docked, floating or hidden. PastCast's is an item of its own, because an
+		/// item docks in one place and is named after one mode; the two never show together.</summary>
+		public DragDock.DockItem NowCastSelectedDetailsDock { get; }
+
+		/// <summary>PastCast's Selected Details section.</summary>
+		public DragDock.DockItem PastCastSelectedDetailsDock { get; }
+
+		private DragDock.DockItem SelectedDetailsDock => IsPastCast ? PastCastSelectedDetailsDock : NowCastSelectedDetailsDock;
+
+		/// <summary>The View menu's "Selected Details": whether the running mode's section shows, docked or floating. Also
+		/// raised when it floats or docks.</summary>
+		public bool IsSelectedDetailsVisible
+		{
+			get => SelectedDetailsDock.IsVisible;
+			set => SelectedDetailsDock.IsVisible = value;
+		}
+
 		/// <summary>The NowCast warning cards' dragged height (0 = nothing saved: the top row at full height). Persisted; written on a drag's release.</summary>
 		public double NowCastWarningCardsHeight
 		{
@@ -1109,12 +1140,20 @@ namespace Anvil.ViewModels
 			set => _settingsService.Settings.SelectedDetailsCollapsed = value;
 		}
 
-		/// <summary>Whether a pane with a Selected Details section is on screen at full width (NowCast's or PastCast's).</summary>
-		public bool CanPaneShowDetails => (IsNowPaneShown && !IsNowPaneMinimized) || (IsPastPaneShown && !IsPastPaneMinimized);
+		/// <summary>Whether a Selected Details section is on screen: in its own window, or docked in a pane that shows at full
+		/// width (NowCast's or PastCast's).</summary>
+		public bool CanPaneShowDetails =>
+			IsSectionOnScreen(NowCastSelectedDetailsDock, IsNowPaneShown && !IsNowPaneMinimized)
+			|| IsSectionOnScreen(PastCastSelectedDetailsDock, IsPastPaneShown && !IsPastPaneMinimized);
 
-		/// <summary>The text was sent to the pane: a minimized NowCast or PastCast pane opens to show it.</summary>
+		private static bool IsSectionOnScreen(DragDock.DockItem section, bool isPaneOpen) =>
+			section.IsAvailable && (section.IsFloating || (section.IsDocked && isPaneOpen));
+
+		/// <summary>The text was sent to the section: a hidden one shows again, and the minimized pane it is docked in opens.</summary>
 		public void OpenDetailsPane()
 		{
+			SelectedDetailsDock.Show();
+			if (SelectedDetailsDock.IsFloating) { return; }
 			if (IsNowPaneShown) { SetPaneMinimized(TemporalMode.Now, false); }
 			if (IsPastPaneShown) { SetPaneMinimized(TemporalMode.Past, false); }
 		}

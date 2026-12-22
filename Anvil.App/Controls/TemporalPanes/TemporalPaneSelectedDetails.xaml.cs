@@ -1,7 +1,5 @@
 using System;
 using System.ComponentModel;
-using Anvil.Converters;
-using Anvil.Models;
 using Anvil.Services;
 using Anvil.ViewModels;
 using DragDock;
@@ -14,7 +12,8 @@ namespace Anvil.Controls.TemporalPanes
 {
 	/// <summary>
 	/// The Selected Details section of the NowCast and PastCast panes (see the XAML header): the clicked warning's or storm
-	/// report's text, the Map | Pane toggle, and the handle that sizes and shuts it. The map side is MapOverlayStack's.
+	/// report's text in a dock slot, the title row's icons, and the handle that sizes and shuts it. The map side is
+	/// MapOverlayStack's.
 	/// </summary>
 	public sealed partial class TemporalPaneSelectedDetails : UserControl
 	{
@@ -51,15 +50,19 @@ namespace Anvil.Controls.TemporalPanes
 			DependencyProperty.Register(nameof(ViewModel), typeof(MapViewModel), typeof(TemporalPaneSelectedDetails),
 				new PropertyMetadata(null, OnViewModelChanged));
 
-		/// <summary>The mode this copy belongs to, shown before the title ("NowCast"). Set once by the host.</summary>
-		public string Group
+		/// <summary>This pane's own dock item: where its section is, and its names. Set once by the host.</summary>
+		public DockItem? Item
 		{
-			get => (string)GetValue(GroupProperty);
-			set => SetValue(GroupProperty, value);
+			get => (DockItem?)GetValue(ItemProperty);
+			set => SetValue(ItemProperty, value);
 		}
 
-		public static readonly DependencyProperty GroupProperty =
-			DependencyProperty.Register(nameof(Group), typeof(string), typeof(TemporalPaneSelectedDetails), new PropertyMetadata(""));
+		public static readonly DependencyProperty ItemProperty =
+			DependencyProperty.Register(nameof(Item), typeof(DockItem), typeof(TemporalPaneSelectedDetails), new PropertyMetadata(null));
+
+		private void OnFloatClick(object sender, RoutedEventArgs e) => Item?.Float();
+
+		private void OnHideClick(object sender, RoutedEventArgs e) => Item?.Hide();
 
 		private static void OnViewModelChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
 		{
@@ -98,34 +101,31 @@ namespace Anvil.Controls.TemporalPanes
 
 		private void OnPaneDetailsArrived(object? sender, EventArgs e) => Open();
 
-		// The place can change on the map card's toggle too.
+		// The place can change on the map card's icon too.
 		private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
 		{
 			if (e.PropertyName == nameof(MapViewModel.AlertDetailsPlace) && ViewModel is { IsDetailsInPane: true }) Open();
+			// A pane that comes back may find the shared height changed in the other one meanwhile (panes are never unloaded).
+			if (e.PropertyName is nameof(MapViewModel.IsNowPaneShown) or nameof(MapViewModel.IsPastPaneShown)) Restore();
 		}
-
-		private void OnPlaceFlipRequested(object? sender, EventArgs e)
-		{
-			if (ViewModel is { } vm) vm.AlertDetailsPlace = vm.IsDetailsOnMap ? DetailsPlace.Pane : DetailsPlace.Map;
-		}
-
-		// The action ("Load radar here" on a storm report) just runs: the section stays where it is.
-		private void OnActionClicked(object? sender, EventArgs e) => ViewModel?.PaneDetails?.Action?.Invoke();
 
 		// -- THE HEIGHT --
 
-		/// <summary>The content's height as it shows now; 0 = shut.</summary>
-		internal double ShownHeight => _shut ? 0 : Math.Max(LeastHeight, Math.Min(_height, _room));
+		// Floating or hidden, the section takes no room here, and nobody's drag may change what it had.
+		private bool IsHere => Item is { IsDocked: true };
+
+		/// <summary>The content's height as it shows now; 0 = shut, or not in the pane.</summary>
+		internal double ShownHeight => _shut || !IsHere ? 0 : Math.Max(LeastHeight, Math.Min(_height, _room));
 
 		private void ApplyHeight()
 		{
 			VisualStateManager.GoToState(this, _shut ? "SelectedDetailsShut" : "SelectedDetailsOpen", false);
-			if (!_shut) TemporalPaneSelectedDetailsContent.Height = ShownHeight;
+			if (!_shut) TemporalPaneSelectedDetailsRoom.Height = Math.Max(LeastHeight, Math.Min(_height, _room));
 		}
 
 		// Cuts off what is taller than the content (a band at one line's height), whatever the parts ask for.
-		private void OnContentSizeChanged(object sender, SizeChangedEventArgs e) =>
-			TemporalPaneSelectedDetailsContent.Clip = new RectangleGeometry { Rect = new Rect(0, 0, e.NewSize.Width, e.NewSize.Height) };
+		private void OnRoomSizeChanged(object sender, SizeChangedEventArgs e) =>
+			TemporalPaneSelectedDetailsRoom.Clip = new RectangleGeometry { Rect = new Rect(0, 0, e.NewSize.Width, e.NewSize.Height) };
 
 		/// <summary>
 		/// The pane's host says how much there is (its own height) and how much its fixed block takes (this section in it), on
@@ -134,7 +134,7 @@ namespace Anvil.Controls.TemporalPanes
 		internal void FitTo(double paneHeight, double fixedBlockHeight)
 		{
 			if (paneHeight <= 0) return;
-			var content = _shut ? 0 : TemporalPaneSelectedDetailsContent.ActualHeight;
+			var content = _shut || !IsHere ? 0 : TemporalPaneSelectedDetailsRoom.ActualHeight;
 			_room = Math.Max(0, paneHeight - (fixedBlockHeight - content) - LayerRoom);
 			ApplyHeight();
 		}
@@ -151,6 +151,7 @@ namespace Anvil.Controls.TemporalPanes
 		/// <summary>The content's height during a drag; 0 = shut. Saved by <see cref="EndResize"/>, never per move.</summary>
 		internal void ResizeTo(double height)
 		{
+			if (!IsHere) return;
 			_shut = height <= 0;
 			if (!_shut) _height = height;
 			ApplyHeight();
@@ -160,6 +161,7 @@ namespace Anvil.Controls.TemporalPanes
 		/// one line it was last seen at.</summary>
 		internal void EndResize()
 		{
+			if (!IsHere) return;
 			if (_shut) _height = _heightAtDragStart;
 			SaveHeight();
 		}
@@ -179,31 +181,5 @@ namespace Anvil.Controls.TemporalPanes
 
 		private void OnSplitterDragEnded(object? sender, EventArgs e) => EndResize();
 
-		// -- x:Bind helpers: what shows for the details (null while nothing is selected, or the text is on the map) --
-
-		public bool IsSelected(ClickedDetails? clicked) => clicked is not null;
-
-		public string HintText(ClickedDetails? clicked) =>
-			clicked is null ? "Click a warning, watch or storm report on the map" : "Showing on the map";
-
-		public string TitleText(MapPopup? details) => details?.Title ?? "";
-
-		public Visibility ShowsHint(MapPopup? details) => Shown(details is null);
-
-		public Visibility ShowsText(MapPopup? details) => Shown(details is not null);
-
-		public Visibility ShowsHazardBand(MapPopup? details) => Shown(details is { HasBand: true });
-
-		public Visibility ShowsPlainBand(MapPopup? details) => Shown(details is { HasBand: false });
-
-		private static Visibility Shown(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
-
-		public Brush BandFill(MapPopup? details) => HazardBrush(details?.BandFill);
-
-		public Brush BandInk(MapPopup? details) => HazardBrush(details?.BandInk);
-
-		// The band's colours are DATA (the hazard's); no band = nothing painted.
-		private static Brush HazardBrush(string? hex) =>
-			new SolidColorBrush(string.IsNullOrEmpty(hex) ? Microsoft.UI.Colors.Transparent : ColorUtil.FromHex(hex));
 	}
 }

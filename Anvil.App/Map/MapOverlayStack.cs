@@ -114,10 +114,14 @@ namespace Anvil.Map
 				if (e.PropertyName == nameof(MapViewModel.ClickedDetails) && viewModel.ClickedDetails is null
 					&& host.OpenPopup is { CanDock: true })
 					host.ClosePopup();
+				// The section was shown, hidden or floated: a card that stood in for it comes down.
+				if (e.PropertyName == nameof(MapViewModel.IsSelectedDetailsVisible) && host.OpenPopup is { CanDock: true }
+					&& viewModel is { IsDetailsInPane: true, CanPaneShowDetails: true })
+					ShowDetailsWhereChosen();
 				// Everything that can bring the pane's text on screen or take it off.
 				if (e.PropertyName is nameof(MapViewModel.PaneDetails) or nameof(MapViewModel.IsNowPaneShown)
 					or nameof(MapViewModel.IsPastPaneShown) or nameof(MapViewModel.IsNowPaneMinimized)
-					or nameof(MapViewModel.IsPastPaneMinimized))
+					or nameof(MapViewModel.IsPastPaneMinimized) or nameof(MapViewModel.IsSelectedDetailsVisible))
 					UpdateSelected();
 			};
 		}
@@ -247,8 +251,8 @@ namespace Anvil.Map
 		}
 
 		// The last clicked alert or report, on the map as a card or in the pane (it shows itself there: the view model's
-		// PaneDetails). A card that was open comes down when the text is the pane's. With that pane minimized or hidden the
-		// card opens after all, so a click never goes nowhere.
+		// PaneDetails). A card that was open comes down when the text is the pane's. With that pane or section
+		// minimized or hidden the card opens after all, so a click never goes nowhere.
 		private void ShowDetailsWhereChosen(bool isFlying = false)
 		{
 			if (_viewModel.ClickedDetails is not { } details) return;

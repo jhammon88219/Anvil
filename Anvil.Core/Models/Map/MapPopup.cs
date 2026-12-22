@@ -45,7 +45,7 @@ namespace Anvil.Models
 
 		/// <summary>
 		/// True for a card whose text can show in the pane's Selected Details section instead (a warning, a storm report): the
-		/// card then carries the Map | Pane switch, and the click's answer goes where Settings (AlertDetailsPlace) says.
+		/// card then carries the icon that sends the text to the pane, and the click's answer goes where Settings (AlertDetailsPlace) says.
 		/// </summary>
 		public bool CanDock { get; init; }
 
