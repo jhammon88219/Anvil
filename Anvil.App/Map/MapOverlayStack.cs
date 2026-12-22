@@ -24,6 +24,8 @@
 // SELECTED is never stored: it is whatever the text ON SCREEN is about (MapPopup.Mark), the open card's, else the pane's.
 // So it goes by itself when the card is closed, and it stays while the pane shows the text. A card the user dragged away has a
 // line to the selected outline (NativeMapHost draws it); it asks for that outline again whenever an overlay changes.
+// A mesoscale discussion is the exception: it is read in its own window, so its selection is Discussions.Selected. A click on
+// the empty map puts that away too, unless the window is open (it would go blank).
 
 using System;
 using System.Collections.Generic;
@@ -293,7 +295,11 @@ namespace Anvil.Map
 				else
 				{
 					// Empty map: nothing is selected any more, in the pane either, or its outline could never be put away.
-					if (answer is null) _viewModel.ClearDetails();
+					if (answer is null)
+					{
+						_viewModel.ClearDetails();
+						if (!_viewModel.IsMesoDiscussionOpen) _viewModel.Discussions.Selected = null;
+					}
 					_host.ClosePopup();
 				}
 			}

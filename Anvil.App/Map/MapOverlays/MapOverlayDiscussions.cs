@@ -4,7 +4,8 @@
 // discussions.js's look, and a click on one opens it in the reader, as discussions.js's click does:
 //
 //     per shown kind   fill: the kind's Fill at 0.12 x opacity      outline: the kind's Outline, 2 px
-//     the selected one a dark casing (7 px) under its Fill colour at 4 px, drawn EVEN WHEN NOT IN EFFECT
+//     the hovered one  its own Fill at 0.24 more (not when it is the selected one)
+//     the selected one a light line (8 px) on a casing (11 px), under its own outline, drawn EVEN WHEN NOT IN EFFECT
 //
 //     drawn = kind shown AND (in effect at the moment, t0 <= Moment < t1, OR the one being read)
 //
@@ -14,8 +15,13 @@
 //   filters are kept). The file read shares the alerts' read gate.
 // - CLICK (MapOverlayStack): the topmost discussion fill under the click, the most recently issued of several
 //   (discussions.js's rule), goes to Discussions.SelectByKey, unless a report dot or a survey mark is under it.
-// - NOT YET: the "MD 0647, 95%" labels (NativeMaps labels points, not polygon areas, and has no text expressions), the
-//   pointer cursor over an area, and the reader's fly-to framing.
+// - HOVER and SELECTED look as the warnings' do (MapOverlayAlerts), at full strength whatever the opacity slider says. The
+//   hovered one is the one a click would open, by the same rule; nothing is hovered while Inspect is on. Selected is the view
+//   model's Selected (the reader's), not MapPopup.Mark: a discussion has no card. With the reader closed, a click on the
+//   empty map puts it away (MapOverlayStack). Before 2026-12-22 the selected line was the area's own purple on near
+//   black, which could hardly be seen on the dark map.
+// - NOT YET: the "MD 0647, 95%" labels (NativeMaps labels points, not polygon areas, and has no text expressions), and the
+//   reader's fly-to framing.
 
 using System;
 using System.Collections.Generic;
@@ -42,6 +48,13 @@ namespace Anvil.Map.MapOverlays
 	public sealed class MapOverlayDiscussions : MapOverlay
 	{
 		private const string DiscussionsSource = "anvil-discussions";
+
+		// The warnings' hover and selected look (MapOverlayAlerts), round this overlay's 2 px outline.
+		private const double OutlineWidth = 2;
+		private const double HoverFillOpacity = 0.24;
+		private const double SelectedLineWidth = OutlineWidth + 6;
+		private const double SelectedCasingWidth = SelectedLineWidth + 3;
+		private const double SelectedCasingOpacity = 0.55;
 
 		private readonly MapViewModel _viewModel;
 		private readonly IMesoDiscussionService _discussionService;
@@ -117,22 +130,44 @@ namespace Anvil.Map.MapOverlays
 			}
 		}
 
-		// Opens the discussion under the click in the reader, the most recently issued of several; the click is taken and
-		// any card closes. Null when the click is not on one.
+		// The key of the discussion a click or a hover is on: the most recently issued of several. Null when on none.
+		private static string? PickedIn(IReadOnlyList<FeatureHit> hits) => hits
+			.Where(h => h.Source == DiscussionsSource && h.Layer is FillStyleLayer)
+			.OrderByDescending(h => h.Properties.TryGetValue("t0", out var t0) && t0 is long ms ? ms : 0)
+			.Select(h => h.Properties.TryGetValue("key", out var key) ? key as string : null)
+			.FirstOrDefault(key => !string.IsNullOrEmpty(key));
+
+		// Opens the discussion under the click in the reader; the click is taken and any card closes. Null when the click is
+		// not on one.
 		public override MapOverlayClick? Click(IReadOnlyList<FeatureHit> hits)
 		{
-			var picked = hits
-				.Where(h => h.Source == DiscussionsSource && h.Layer is FillStyleLayer)
-				.OrderByDescending(h => h.Properties.TryGetValue("t0", out var t0) && t0 is long ms ? ms : 0)
-				.Select(h => h.Properties.TryGetValue("key", out var key) ? key as string : null)
-				.FirstOrDefault(key => !string.IsNullOrEmpty(key));
-			if (picked is null) return null;
+			if (PickedIn(hits) is not { } picked) return null;
 			_viewModel.Discussions.SelectByKey(picked);
 			return new MapOverlayClick(null);
 		}
 
-		// discussions.js's five layers minus the labels: per shown kind a fill and an outline, then the selected one's
-		// casing and outline on top. Nothing while the mode is off or no kind is shown.
+		// The hovered discussion's key; empty = none.
+		private string _hoveredKey = string.Empty;
+
+		// The hovered one's filter, kept while the key and its kind's filter stay the same.
+		private (string Key, FeatureFilter Kind, FeatureFilter Filter)? _hoverFilter;
+
+		public override IEnumerable<string> HoverSources => new[] { DiscussionsSource };
+
+		public override bool Hover(IReadOnlyList<FeatureHit> hits)
+		{
+			var key = (_viewModel.Radar.IsInspecting ? null : PickedIn(hits)) ?? string.Empty;
+			SetHovering(key.Length > 0);
+			if (key != _hoveredKey)
+			{
+				_hoveredKey = key;
+				RaiseChanged();
+			}
+			return IsHovering;
+		}
+
+		// Per shown kind a fill and an outline, with the hovered one's fill and the selected one's casing and line between the
+		// fills and the outlines. Nothing while the mode is off or no kind is shown.
 		public override IEnumerable<StyleLayer> Layers(NativeMapStyle basemap)
 		{
 			var vm = _viewModel.Discussions;
@@ -149,19 +184,34 @@ namespace Anvil.Map.MapOverlays
 				layers.Add(new FillStyleLayer($"anvil-md-fill-{kind.Id}", DiscussionsSource, GeoJsonSource.DefaultLayerName,
 					ColorRgba.FromHex(kind.Fill)) { Filter = filters[kind.Id], Opacity = 0.12 * opacity });
 			}
+			// Hovered and selected are always present (matching nothing until there is one of a shown kind), so a hover or a pick
+			// only re-filters the layers in place instead of adding some, which would rebuild the tiles and blink the areas.
+			// The selected one is not filled while hovered, or the click would seem to do nothing.
+			var hovered = _hoveredKey == selected ? string.Empty : _hoveredKey;
+			var hoveredKind = shown.FirstOrDefault(k => hovered.StartsWith(k.Id + "-", StringComparison.Ordinal)) ?? shown[0];
+			layers.Add(new FillStyleLayer("anvil-md-hover", DiscussionsSource, GeoJsonSource.DefaultLayerName,
+				ColorRgba.FromHex(hoveredKind.Fill)) { Filter = HoverFilter(hovered, filters[hoveredKind.Id]), Opacity = HoverFillOpacity });
+			var (ink, casing) = MapOverlayPaint.MarkInk(_host);
+			layers.Add(new LineStyleLayer("anvil-md-selected-casing", DiscussionsSource, GeoJsonSource.DefaultLayerName,
+				casing, SelectedCasingWidth) { Filter = filters["selected"], Opacity = SelectedCasingOpacity });
+			layers.Add(new LineStyleLayer("anvil-md-selected", DiscussionsSource, GeoJsonSource.DefaultLayerName,
+				ink, SelectedLineWidth) { Filter = filters["selected"] });
+
 			foreach (var kind in shown)
 			{
 				layers.Add(new LineStyleLayer($"anvil-md-line-{kind.Id}", DiscussionsSource, GeoJsonSource.DefaultLayerName,
-					ColorRgba.FromHex(kind.Outline), 2) { Filter = filters[kind.Id], Opacity = opacity });
+					ColorRgba.FromHex(kind.Outline), OutlineWidth) { Filter = filters[kind.Id], Opacity = opacity });
 			}
-			// Always present (matching nothing until something of a shown kind is selected), so picking a discussion only
-			// re-filters the layers in place instead of adding two, which would rebuild the tiles and blink the areas.
-			var selectedKind = shown.FirstOrDefault(k => k.Id == vm.Selected?.Discussion.Kind.Id);
-			layers.Add(new LineStyleLayer("anvil-md-selected-casing", DiscussionsSource, GeoJsonSource.DefaultLayerName,
-				ColorRgba.FromHex("#141414"), 7) { Filter = filters["selected"], Opacity = 0.85 * opacity });
-			layers.Add(new LineStyleLayer("anvil-md-selected", DiscussionsSource, GeoJsonSource.DefaultLayerName,
-				ColorRgba.FromHex((selectedKind ?? shown[0]).Fill), 4) { Filter = filters["selected"], Opacity = opacity });
 			return layers;
+		}
+
+		// The hovered one, only while its kind's filter draws it: its fill goes with it when it expires under a still pointer.
+		private FeatureFilter HoverFilter(string key, FeatureFilter kind)
+		{
+			if (_hoverFilter is { } kept && kept.Key == key && ReferenceEquals(kept.Kind, kind)) return kept.Filter;
+			var filter = FeatureFilter.All(kind, FeatureFilter.Is("key", key));
+			_hoverFilter = (key, kind, filter);
+			return filter;
 		}
 
 		// Per kind: that kind AND (in effect at the moment OR the selected one); "selected": the selected one alone.
