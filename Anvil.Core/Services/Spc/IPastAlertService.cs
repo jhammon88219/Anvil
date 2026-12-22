@@ -29,6 +29,12 @@ namespace Anvil.Services
 		/// <summary>The whole NWS bulletin with this IEM product id (a warning polygon's <c>product_id</c>), as it was sent. Kept on
 		/// disk, so a second ask answers at once. Null = the archive has none, or it did not answer (never throws for that).</summary>
 		Task<string?> FetchBulletinAsync(string productId, CancellationToken cancellationToken = default);
+
+		/// <summary>SPC's text and probabilities for a tornado or severe thunderstorm watch, NowCast's as well as PastCast's. Kept on
+		/// disk like the bulletins. Null = it could not be fetched (never throws for that); a watch the archive has no text for
+		/// answers with empty ones.</summary>
+		/// <param name="year">The year its number belongs to; null = the watch that was in effect just before <paramref name="until"/>.</param>
+		Task<WatchText?> FetchWatchTextAsync(int number, int? year, DateTimeOffset until, CancellationToken cancellationToken = default);
 	}
 
 	/// <summary>The window's warning versions and watch counties (for the counts), and the two page files.</summary>

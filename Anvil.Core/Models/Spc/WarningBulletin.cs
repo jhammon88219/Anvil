@@ -16,7 +16,7 @@ namespace Anvil.Models
 	public sealed record WarningBulletin(string Area, DateTimeOffset? Until, string Text)
 	{
 		// "608 PM CDT Mon May 6 2024": the last line of a bulletin's (or a segment's) heading.
-		private static readonly Regex Issued = new(@"^\s*/?\d{3,4} (AM|PM) [A-Z]{2,5}\b.*\d{4}\s*/?\s*$",
+		internal static readonly Regex Issued = new(@"^\s*/?\d{3,4} (AM|PM) [A-Z]{2,5}\b.*\d{4}\s*/?\s*$",
 			RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
 		private static readonly Regex CodeLine = new(@"^\s*[A-Z0-9>-]+-\s*$", RegexOptions.CultureInvariant);

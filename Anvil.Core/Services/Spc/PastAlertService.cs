@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -149,6 +150,78 @@ namespace Anvil.Services
 			{
 				return null;
 			}
+		}
+
+		// -- ONE WATCH'S TEXT (a click on a watch, live or past): IEM's list of a year's watches names the two products of each:
+		// SPC's bulletin (SEL) and its probability table (WWP). The products are then fetched like any other bulletin --
+		private const string WatchListEndpoint = "https://mesonet.agron.iastate.edu/json/watches.py?year=";
+
+		// With no year to go by, a number is the right watch only if it was issued this shortly before it ends.
+		private static readonly TimeSpan LongestWatch = TimeSpan.FromHours(24);
+
+		/// <summary>One watch in IEM's list. The product ids are empty where the archive has none.</summary>
+		internal sealed record ListedWatch(DateTimeOffset Issued, string BulletinId, string ProbabilitiesId);
+
+		public async Task<WatchText?> FetchWatchTextAsync(int number, int? year, DateTimeOffset until, CancellationToken cancellationToken = default)
+		{
+			// Numbers start over each January, so a live watch that ends on New Year's Day may be the old year's.
+			int[] years = year is { } known ? [known] : [until.UtcDateTime.Year, until.UtcDateTime.Year - 1];
+			foreach (var y in years)
+			{
+				if (await FindWatchAsync(y, number, cancellationToken).ConfigureAwait(false) is not { } watch) { continue; }
+				if (year is null && (watch.Issued > until || until - watch.Issued > LongestWatch)) { continue; }
+				if (watch.BulletinId.Length == 0) { return new WatchText(watch.Issued, "", ""); }
+
+				var bulletin = FetchBulletinAsync(watch.BulletinId, cancellationToken);
+				var probabilities = FetchBulletinAsync(watch.ProbabilitiesId, cancellationToken);
+				// The table is an extra: its loss does not lose the text.
+				return await bulletin.ConfigureAwait(false) is { } text
+					? new WatchText(watch.Issued, text, await probabilities.ConfigureAwait(false) ?? "")
+					: null;
+			}
+			return null;
+		}
+
+		// The kept list answers for a watch it has. It is fetched again for one it lacks (a new watch) or has no text for yet,
+		// unless it was fetched after its year ended: then it is complete.
+		private async Task<ListedWatch?> FindWatchAsync(int year, int number, CancellationToken cancellationToken)
+		{
+			var path = Path.Combine(CacheDirectory, $"watch-list-{year.ToString(CultureInfo.InvariantCulture)}.json");
+			try
+			{
+				if (File.Exists(path))
+				{
+					var kept = ParseWatchList(File.ReadAllText(path), number);
+					if (kept is { BulletinId.Length: > 0 } || File.GetLastWriteTimeUtc(path).Year > year) { return kept; }
+				}
+				var json = await Http.GetStringAsync(WatchListEndpoint + year.ToString(CultureInfo.InvariantCulture), cancellationToken).ConfigureAwait(false);
+				var found = ParseWatchList(json, number);
+				await AtomicWriteAsync(path, json, cancellationToken).ConfigureAwait(false);
+				return found;
+			}
+			catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+			{
+				throw;
+			}
+			catch (Exception)
+			{
+				return null;
+			}
+		}
+
+		/// <summary>The watch with this number in IEM's list of a year; null when it is not there. Throws when the body is not such a
+		/// list, so a broken answer is never kept. Internal for tests.</summary>
+		internal static ListedWatch? ParseWatchList(string json, int number)
+		{
+			using var document = JsonDocument.Parse(json);
+			foreach (var watch in document.RootElement.GetProperty("events").EnumerateArray())
+			{
+				if (watch.GetProperty("num").GetInt32() != number) { continue; }
+				return new ListedWatch(watch.GetProperty("issue").GetDateTimeOffset(), Id("product_id_sel"), Id("product_id_wwp"));
+
+				string Id(string name) => watch.TryGetProperty(name, out var id) ? id.GetString() ?? "" : "";
+			}
+			return null;
 		}
 
 		/// <summary>sbw_interval GeoJSON -> one <see cref="WarningTarget"/> per TO/SV/FF/MA/SQ warning EVENT (advisories and the

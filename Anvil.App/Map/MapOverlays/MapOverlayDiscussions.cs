@@ -137,6 +137,10 @@ namespace Anvil.Map.MapOverlays
 			.Select(h => h.Properties.TryGetValue("key", out var key) ? key as string : null)
 			.FirstOrDefault(key => !string.IsNullOrEmpty(key));
 
+		/// <summary>Whether a click with these hits would open a discussion: the watches, drawn above but larger, then leave it to
+		/// this overlay (MapOverlayAlerts).</summary>
+		public static bool IsIn(IReadOnlyList<FeatureHit> hits) => PickedIn(hits) is not null;
+
 		// Opens the discussion under the click in the reader; the click is taken and any card closes. Null when the click is
 		// not on one.
 		public override MapOverlayClick? Click(IReadOnlyList<FeatureHit> hits)

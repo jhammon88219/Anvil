@@ -11,8 +11,9 @@
 // CLICKS: one handler for the whole map, so the overlays cannot race. Overlays are asked TOP FIRST, which is also
 // MapLibre's yield order for Anvil's marks (the smallest mark sits highest):
 //
-//   radar-site key, storm report dot, storm cell, damage survey mark, warning, meso discussion area, tropical zone, nothing
+//   radar-site key, storm report dot, storm cell, damage survey mark, warning, meso discussion area, watch, tropical zone, nothing
 //
+// (Watches are the warnings' overlay, above the discussions': it passes on a watch click that is also on a discussion.)
 // The first overlay that answers wins; a click nobody answers closes an open card, as MapLibre's closeOnClick does, and
 // selects nothing. The state isolation's click is apart (Map/MapOverlays/MapOverlayStates.cs): it only acts while armed.
 //

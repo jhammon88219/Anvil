@@ -35,6 +35,20 @@ namespace Anvil.Models
 	}
 
 	/// <summary>
+	/// Which tornado or severe thunderstorm watch on the map is hovered or selected. A watch is many polygons in its file, one per
+	/// county, so its mark is the property they all share.
+	/// </summary>
+	/// <param name="Source">The map source it is in (NowCast's and PastCast's watches are apart).</param>
+	/// <param name="KeyName">That property's name: NowCast's file has "event", PastCast's "key".</param>
+	/// <param name="Key">Its value: "0730", or "TO.A.191.2013".</param>
+	public sealed record WatchMark(string Source, string Phenom, string KeyName, string Key)
+	{
+		/// <summary>Whether a polygon with these properties is part of this watch.</summary>
+		public bool IsPart(IReadOnlyDictionary<string, object> properties) =>
+			MarkText.Of(properties, "phenom") == Phenom && MarkText.Of(properties, KeyName) == Key;
+	}
+
+	/// <summary>
 	/// Which storm report on the map is hovered or selected. Its remark is left out: a report's remark can be filled in later
 	/// (StormReportsViewModel.RemarksUpdated), and it is still the same report.
 	/// </summary>
