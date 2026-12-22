@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml.Media;
 using Anvil.Controls.Primitives;
 using Anvil.ViewModels;
 using Anvil.Diagnostics;
+using DragDock;
 
 namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 {
@@ -46,6 +47,45 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneContents
 
 		private void FitSelectedDetails() =>
 			TemporalPaneSelectedDetails.FitTo(ActualHeight, TemporalPaneNowCastFixedBlock.ActualHeight);
+
+		// -- THE HANDLE BETWEEN THE CARDS AND SELECTED DETAILS (DockSplit has the rule). Every step is worked out from the heights
+		// the drag began with, so nothing adds up along the way and dragging back undoes it exactly. --
+
+		private double _cardsAtDragStart;
+		private double _detailsAtDragStart;
+		private double _cardsMost;
+
+		// The docked copy of the cards; DockSlot builds it from its template and drops it when they float.
+		private TemporalPaneNowCastWarningCards? WarningCards =>
+			TemporalPaneNowCastWarningCardsSlot.ContentTemplateRoot as TemporalPaneNowCastWarningCards;
+
+		private void OnWarningCardsSplitterDragStarted(object? sender, EventArgs e)
+		{
+			if (WarningCards is not { } cards) { return; }
+			cards.BeginResize();
+			TemporalPaneSelectedDetails.BeginResize();
+			_cardsAtDragStart = cards.ShownHeight;
+			_detailsAtDragStart = TemporalPaneSelectedDetails.ShownHeight;
+			_cardsMost = Math.Min(cards.MostHeight, DockSplit.Most(
+				_cardsAtDragStart,
+				_detailsAtDragStart, TemporalPaneSelectedDetails.LeastHeight,
+				ActualHeight - TemporalPaneNowCastFixedBlock.ActualHeight, TemporalPaneSelectedDetails.LayerRoom));
+		}
+
+		private void OnWarningCardsSplitterDragDelta(object? sender, double moved)
+		{
+			if (WarningCards is not { } cards) { return; }
+			cards.ResizeTo(DockSplit.Stop(_cardsAtDragStart + moved, TemporalPaneNowCastWarningCards.LeastHeight, _cardsMost));
+			// What the cards really took: they go in whole steps, so Selected Details gives that and not what the pointer asked.
+			TemporalPaneSelectedDetails.ResizeTo(DockSplit.Yield(
+				_detailsAtDragStart, TemporalPaneSelectedDetails.LeastHeight, cards.ShownHeight - _cardsAtDragStart));
+		}
+
+		private void OnWarningCardsSplitterDragEnded(object? sender, EventArgs e)
+		{
+			WarningCards?.EndResize();
+			TemporalPaneSelectedDetails.EndResize();
+		}
 
 		private void OnLayersReordered(object? sender, System.EventArgs e) =>
 			ViewModel.SetLayerOrder(TemporalMode.Now, DragMoveLayerExpanderHost.LayerOrder);

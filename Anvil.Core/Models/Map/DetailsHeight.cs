@@ -3,9 +3,9 @@ using System;
 namespace Anvil.Models
 {
 	/// <summary>
-	/// The stops a clicked warning's or report's text can be dragged to, the same in the pane's Selected Details section and on
+	/// The stops a clicked warning's or report's text can be dragged to, on
 	/// the map's card: all of the text, any height down to <see cref="LeastText"/>, the header alone, and (let go past the
-	/// header) closed. Both bodies start with the part that always shows: a report's facts, nothing on a warning.
+	/// header) closed. The body starts with the part that always shows: a report's facts, nothing on a warning.
 	/// </summary>
 	/// <remarks>A remembered SIZE is <see cref="Full"/>, <see cref="HeaderOnly"/>, or the height of the text in px, without the
 	/// facts, so the same size reads alike on a warning and on a report.</remarks>

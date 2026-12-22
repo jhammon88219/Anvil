@@ -499,8 +499,8 @@ namespace Anvil.Services
 			set => SetProperty(ref _showForeCastGhostRows, value);
 		}
 
-		// THE NOWCAST WARNING CARDS (2026-12-11): how far the user dragged the tiles open, and whether they are collapsed to
-		// their strip. Height 0 = nothing saved: the top row alone at full height (the default).
+		// THE NOWCAST WARNING CARDS (2026-12-11): how far the user dragged the tiles open, and whether they are shut to
+		// their title row. Height 0 = nothing saved: the top row alone at full height (the default).
 		private double _nowCastWarningCardsHeight;
 		/// <summary>The NowCast warning cards' dragged height in px (0 = nothing saved: the top row at full height).</summary>
 		public double NowCastWarningCardsHeight
@@ -519,7 +519,7 @@ namespace Anvil.Services
 		}
 
 		private bool _nowCastWarningCardsCollapsed;
-		/// <summary>Whether the NowCast warning cards are collapsed to their "Warning Cards" strip.</summary>
+		/// <summary>Whether the NowCast warning cards are shut to their title row.</summary>
 		public bool NowCastWarningCardsCollapsed
 		{
 			get => _nowCastWarningCardsCollapsed;
@@ -537,18 +537,25 @@ namespace Anvil.Services
 			set => SetProperty(ref _alertDetailsPlace, Models.DetailsPlace.Normalize(value));
 		}
 
-		// SELECTED DETAILS (2026-12-17): how much of a clicked warning's or report's text shows, a Models.DetailsHeight size (0,
-		// never dragged, = all of it). The pane's section (one for NowCast and PastCast) and the map's card each remember theirs.
-		private double _selectedDetailsPaneSize;
-		/// <summary>The size the pane's Selected Details section was left at.</summary>
-		public double SelectedDetailsPaneSize
+		// SELECTED DETAILS (2026-12-17), a clicked warning's or report's text: how tall the pane's section is (one height for NowCast
+		// and PastCast), and how much of the text the map's card shows.
+
+		/// <summary>The pane's section before it was ever dragged: a warning's band, its facts and a few lines of its text.</summary>
+		public const double SelectedDetailsDefaultHeight = 224;
+
+		// A new key on 2026-12-22, when the section went from "how much of the text" to a plain height: the old
+		// SelectedDetailsPaneSize in a settings file is ignored.
+		private double _selectedDetailsHeight = SelectedDetailsDefaultHeight;
+		/// <summary>The height in px the pane's Selected Details section was left at, without its title row.</summary>
+		public double SelectedDetailsHeight
 		{
-			get => _selectedDetailsPaneSize;
-			set => SetProperty(ref _selectedDetailsPaneSize, value);
+			get => _selectedDetailsHeight;
+			set => SetProperty(ref _selectedDetailsHeight, value);
 		}
 
 		private double _selectedDetailsCardSize;
-		/// <summary>The size the map's card was left at. Where it was dragged to is never saved.</summary>
+		/// <summary>The size the map's card was left at, a <see cref="Models.DetailsHeight"/> size (0, never dragged, = all of the
+		/// text). Where it was dragged to is never saved.</summary>
 		public double SelectedDetailsCardSize
 		{
 			get => _selectedDetailsCardSize;
@@ -556,7 +563,7 @@ namespace Anvil.Services
 		}
 
 		private bool _selectedDetailsCollapsed;
-		/// <summary>Whether the Selected Details section is collapsed to its strip.</summary>
+		/// <summary>Whether the Selected Details section is shut to its title row.</summary>
 		public bool SelectedDetailsCollapsed
 		{
 			get => _selectedDetailsCollapsed;

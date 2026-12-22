@@ -1060,7 +1060,7 @@ namespace Anvil.ViewModels
 		/// the floating one ahead), so each follows the other's order through this.</summary>
 		public event EventHandler? NowCastWarningCardsOrderChanged;
 
-		/// <summary>Whether the NowCast warning cards are collapsed to their strip. Persisted.</summary>
+		/// <summary>Whether the NowCast warning cards are shut to their title row. Persisted.</summary>
 		public bool NowCastWarningCardsCollapsed
 		{
 			get => _settingsService.Settings.NowCastWarningCardsCollapsed;
@@ -1088,21 +1088,21 @@ namespace Anvil.ViewModels
 
 		public bool IsDetailsInPane => AlertDetailsPlace == DetailsPlace.Pane;
 
-		/// <summary>The size the Selected Details section was left at (<see cref="DetailsHeight"/>). Persisted; written on a drag's release.</summary>
-		public double SelectedDetailsPaneSize
+		/// <summary>The height the Selected Details section was left at, without its title row. Persisted; written on a drag's release.</summary>
+		public double SelectedDetailsHeight
 		{
-			get => _settingsService.Settings.SelectedDetailsPaneSize;
-			set => _settingsService.Settings.SelectedDetailsPaneSize = value;
+			get => _settingsService.Settings.SelectedDetailsHeight;
+			set => _settingsService.Settings.SelectedDetailsHeight = value;
 		}
 
-		/// <summary>The same for the map's card.</summary>
+		/// <summary>The size the map's card was left at (<see cref="DetailsHeight"/>).</summary>
 		public double SelectedDetailsCardSize
 		{
 			get => _settingsService.Settings.SelectedDetailsCardSize;
 			set => _settingsService.Settings.SelectedDetailsCardSize = value;
 		}
 
-		/// <summary>Whether the Selected Details section is collapsed to its strip. Persisted.</summary>
+		/// <summary>Whether the Selected Details section is shut to its title row. Persisted.</summary>
 		public bool SelectedDetailsCollapsed
 		{
 			get => _settingsService.Settings.SelectedDetailsCollapsed;
@@ -1152,7 +1152,7 @@ namespace Anvil.ViewModels
 		}
 
 		/// <summary>Nothing is selected any more (a click on empty map, the card closed, PastCast's Clear, another timeframe, a
-		/// mode change): the pane's section goes back to its dimmed strip, and an open card about a warning or report closes.</summary>
+		/// mode change): the pane's section says so, and an open card about a warning or report closes.</summary>
 		public void ClearDetails()
 		{
 			if (_clickedDetails is null) { return; }
@@ -1161,7 +1161,7 @@ namespace Anvil.ViewModels
 			OnPropertyChanged(nameof(PaneDetails));
 		}
 
-		/// <summary>The rest of a click's text came in: it takes the place of the card shown meanwhile, quietly (a section collapsed
+		/// <summary>The rest of a click's text came in: it takes the place of the card shown meanwhile, quietly (a section shut
 		/// since stays so). Nothing when another feature was clicked in between.</summary>
 		public void CompleteDetails(MapPopup shown, MapPopup complete)
 		{

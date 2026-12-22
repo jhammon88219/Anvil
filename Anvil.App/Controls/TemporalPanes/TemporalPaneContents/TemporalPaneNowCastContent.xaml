@@ -10,11 +10,11 @@
        mode name", option A), so it still says where it is from once it is docked somewhere else.
      - THE WARNING CARDS (2026-12-11; the band of 2026-10-07 grew from three tiles to nine): Tornado, Severe, Flash
        Flood always on the top row; Extreme Wind, Hurricane, Tropical Storm, Snow Squall, Dust Storm, Special Marine
-       under them, opened by the grip below the tiles, and flowing up as the pane widens. The grip collapses them to a
-       "Warning Cards" strip. Each tile: a DEEP shade of the warning colour, the name in the BRIGHT colour (risk-card
-       style), the count with the stacked back/forward stepper arrows beside it, a rule, then the STATE LINES.
+       under them, opened by the handle below the tiles, and flowing up as the pane widens. Each tile: a DEEP shade of
+       the warning colour, the name in the BRIGHT colour (risk-card style), the count with the stacked
+       back/forward stepper arrows beside it, a rule, then the STATE LINES.
      - SELECTED DETAILS (TemporalPanes/TemporalPaneSelectedDetails, 2026-12-17): the text of the warning or storm report
-       last clicked on the map, sized and collapsed by its own grip, the cards' way.
+       last clicked on the map, sized and shut by its own handle, as the cards are.
      - (The "Show ForeCast ghost rows" box that sat here moved to the top bar's View menu, Ghost rows, 2026-12-11.)
      - The layer sections in a PanelScroller (a 16 px gutter on the right ALWAYS claimed; its thumb draws only once they
        overflow; the header above does not scroll). TOP of the list = TOP of the map. Default order: Storm cells, Storm
@@ -66,8 +66,7 @@
      A tab body configures a mode, the key runs it.
 
      THE FIXED BLOCK is NowCast's twin of PastCast's: it stays above the scrolling layers, same padding. Its height is
-     the warning cards' (their grip sizes them), so the gap under them never changes: no shared MinHeight since
-     2026-12-11.
+     what the user left its sections at (their handles), nothing more: no MinHeight.
      - Tiles: TemporalPanes/TemporalPaneNowCastWarningTile x9. Warnings.TornadoCount/SevereCount/FlashFloodCount count
        EVERY active warning in the fetch, never the ticked rows (user's call). Tag lines = WarningThreatCounts, split per
        type. Stripe colours are DATA (the same literals as DragMoveLayerExpanderAlertsBody's swatches), never themed. -->
@@ -97,12 +96,15 @@
              Important: LEFT 0 / RIGHT 4 = the section STACK's own edges (the user's call, 2026-10-02 - it was inset 12 to the
              section bodies): PanelScroller.GutterWidth (16) - the scroller's 12 px bleed = 4 short of the right.
              PastCast's Timeframe rule exactly. Change them together.
-             Important: NO MinHeight (2026-12-11, the user's call): the warning cards' grip sets this block's height, so the
-             gap under the grip stays the same at every card height.
+             EVERY SECTION is a title row, its content, then a DockSplitter handle (2026-12-22, the user's call; canvas "One rule
+             for every pane section", option B). The handle is the only way to resize: what one section takes the next one
+             gives, and the layers after it; all the way up shuts a section to its title row. The gap to the next title is part
+             of the handle. The layers fill what is left, so they have none.
+             Important: NO MinHeight (2026-12-11, the user's call): the handles alone set this block's height.
              Important: NO top padding (2026-12-22): the space above the first title is TemporalPane's 10 px Content margin. -->
         <Grid x:Name="TemporalPaneNowCastFixedBlock" Grid.Row="0" Padding="0,0,4,4" SizeChanged="OnFixedBlockSizeChanged">
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/> <!-- the warning cards: title row, cards, grip -->
+                <RowDefinition Height="Auto"/> <!-- the warning cards: title row, cards, handle -->
                 <RowDefinition Height="Auto"/> <!-- Selected Details: the clicked warning's or report's text -->
                 <RowDefinition Height="Auto"/> <!-- the Layers title (its rows scroll, it doesn't) -->
             </Grid.RowDefinitions>
@@ -121,6 +123,7 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/> <!-- the heading row -->
                     <RowDefinition Height="Auto"/> <!-- the cards -->
+                    <RowDefinition Height="Auto"/> <!-- the handle: it leaves with them -->
                 </Grid.RowDefinitions>
 
                 <!-- Margin -6 / Padding 6: the hover fill reaches a little past the label, as on the mock-up. -->
@@ -157,18 +160,24 @@
                     </Button>
                 </dd:DockDragHandle>
 
-                <dd:DockSlot x:Name="TemporalPaneNowCastWarningCardsSlot" Grid.Row="1" Margin="0,4,0,0"
+                <dd:DockSlot x:Name="TemporalPaneNowCastWarningCardsSlot" Grid.Row="1"
                              Item="{x:Bind ViewModel.WarningCardsDock}"/>
+
+                <dd:DockSplitter x:Name="TemporalPaneNowCastWarningCardsSplitter" Grid.Row="2"
+                                 LineBrush="{ThemeResource TemporalPaneGripLineBrush}" SurfaceBrush="{ThemeResource TemporalPaneSurfaceBrush}"
+                                 Hint="Drag to resize Warning Cards; all the way up shuts it"
+                                 DragStarted="OnWarningCardsSplitterDragStarted" DragDelta="OnWarningCardsSplitterDragDelta"
+                                 DragEnded="OnWarningCardsSplitterDragEnded"/>
             </Grid>
 
-            <!-- SELECTED DETAILS (2026-12-17, the user's design): the text of the warning or storm report last clicked on
-                 the map, under the cards, with a grip of its own like theirs. Not a layer, so it is not one of the
-                 DragMoveLayerExpanders below. -->
-            <tp:TemporalPaneSelectedDetails x:Name="TemporalPaneSelectedDetails" Grid.Row="1" Margin="0,8,0,0"
+            <!-- SELECTED DETAILS (2026-12-17, the user's design): the text of the warning, watch or storm report last clicked on
+                 the map, with its own title row and handle inside. Not a layer, so it is not one of the DragMoveLayerExpanders
+                 below. -->
+            <tp:TemporalPaneSelectedDetails x:Name="TemporalPaneSelectedDetails" Grid.Row="1"
                                             Group="NowCast" ViewModel="{x:Bind ViewModel}"/>
 
             <!-- THE LAYERS TITLE: names the list below. No float or hide buttons: the list can't leave the pane yet. -->
-            <Grid x:Name="TemporalPaneNowCastLayersHeading" Grid.Row="2" Height="24" Margin="0,4,0,0">
+            <Grid x:Name="TemporalPaneNowCastLayersHeading" Grid.Row="2" Height="24">
                 <dd:DockTitle x:Name="TemporalPaneNowCastLayersTitle" Group="NowCast" Title="Layers"/>
             </Grid>
         </Grid>

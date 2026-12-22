@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DockSplitter - the handle between two sections docked one over the other, and the only way to resize them. Two hairlines
+     across, the lower one jogging down into a small tab in the middle. Accent coloured under the pointer and while dragged.
+
+     It only REPORTS the drag (DragStarted, DragDelta, DragEnded); the host decides what grows and what gives (DockSplit has
+     the rule). It has the keyboard too: Tab to it, then Up and Down.
+
+     The host gives the two colours that are its own: LineBrush (the hairlines at rest) and SurfaceBrush (the ground it sits
+     on, which hides the lower hairline behind the tab).
+
+     The last 2 of its 14 px are the gap to the next section's title row, so the gap goes away with the handle. -->
+<UserControl x:Class="DragDock.WinUI.DockSplitter"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             Height="14"
+             IsTabStop="True"
+             UseSystemFocusVisuals="True">
+
+    <Grid x:Name="DockSplitterGrip" Background="Transparent">
+        <!-- Important: BRUSHES ONLY in these states, never a size or Visibility: a layout change here in the middle of a drag
+             can flip the pointer back to the arrow (WinUI #11543). -->
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="DockSplitterStates">
+                <VisualState x:Name="DockSplitterIdle"/>
+                <VisualState x:Name="DockSplitterActive">
+                    <VisualState.Setters>
+                        <Setter Target="DockSplitterLineTop.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                        <Setter Target="DockSplitterLineBottom.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                        <Setter Target="DockSplitterTab.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <ToolTipService.ToolTip>
+            <ToolTip x:Name="DockSplitterToolTip" Content="{x:Bind Hint, Mode=OneWay}"/>
+        </ToolTipService.ToolTip>
+
+        <Rectangle x:Name="DockSplitterLineTop" Height="1" Margin="0,4,0,0" VerticalAlignment="Top"
+                   Fill="{x:Bind LineBrush, Mode=OneWay}"/>
+        <Rectangle x:Name="DockSplitterLineBottom" Height="1" Margin="0,7,0,0" VerticalAlignment="Top"
+                   Fill="{x:Bind LineBrush, Mode=OneWay}"/>
+        <Border x:Name="DockSplitterTab" Width="44" Height="4" Margin="0,7,0,0"
+                HorizontalAlignment="Center" VerticalAlignment="Top"
+                BorderThickness="1,0,1,1" CornerRadius="0,0,2,2"
+                Background="{x:Bind SurfaceBrush, Mode=OneWay}" BorderBrush="{x:Bind LineBrush, Mode=OneWay}"/>
+    </Grid>
+</UserControl>

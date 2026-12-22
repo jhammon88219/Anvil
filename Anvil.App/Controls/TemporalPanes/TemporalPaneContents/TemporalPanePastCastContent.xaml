@@ -152,13 +152,13 @@
                 <tp:TemporalPanePastCastCastingCard x:Name="TemporalPanePastCastCastingCard" Grid.Row="1"
                                                     Margin="0,4,0,0" ViewModel="{x:Bind ViewModel}"/>
 
-                <!-- SELECTED DETAILS (2026-12-17): the text of the storm report last clicked on the map, sized and
-                     collapsed by its own grip. Not a layer. -->
+                <!-- SELECTED DETAILS (2026-12-17): the text of the storm report last clicked on the map, sized and shut by
+                     its own handle. Not a layer. The card above always needs its whole height, so it has no handle. -->
                 <tp:TemporalPaneSelectedDetails x:Name="TemporalPaneSelectedDetails" Grid.Row="2" Margin="0,8,0,0"
                                                 Group="PastCast" ViewModel="{x:Bind ViewModel}"/>
 
                 <!-- THE LAYERS TITLE: names the list below, as in NowCast. -->
-                <Grid x:Name="TemporalPanePastCastLayersHeading" Grid.Row="3" Height="24" Margin="0,4,0,0">
+                <Grid x:Name="TemporalPanePastCastLayersHeading" Grid.Row="3" Height="24">
                     <dd:DockTitle x:Name="TemporalPanePastCastLayersTitle" Group="PastCast" Title="Layers"/>
                 </Grid>
             </Grid>

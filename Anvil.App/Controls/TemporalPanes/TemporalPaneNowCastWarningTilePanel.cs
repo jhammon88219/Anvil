@@ -21,12 +21,12 @@ namespace Anvil.Controls.TemporalPanes
 	///   gives every row one more tile and the tiles flow up from the rows below, in their order.
 	/// - FIXED HEIGHTS: a row is always one of <see cref="TemporalPaneNowCastWarningTile.HeightFor"/>'s whole-line steps,
 	///   whatever is in effect: the min (band and count), then one, two, three whole state lines (the max).
-	/// - <see cref="OpenHeight"/> (the grip's drag) fills the rows ONE AT A TIME, top first (2026-12-14, the user's call):
+	/// - <see cref="OpenHeight"/> (the drag of the handle under the cards) fills the rows ONE AT A TIME, top first (2026-12-14, the user's call):
 	///   a row steps from the min through every whole-line step to the max before the next row shows, and that row then
-	///   opens at the min (once the grip has gone half its room) and steps up the same way. All rows at the max is the
-	///   section's max height (<see cref="MaxOpenHeight"/>). Every step is taken when the grip is halfway to it. Dragging
+	///   opens at the min (once the handle has gone half its room) and steps up the same way. All rows at the max is the
+	///   section's max height (<see cref="MostHeight"/>). Every step is taken when the handle is halfway to it. Dragging
 	///   smaller runs the same steps backwards: the last row shrinks to the min and goes before the row above it shrinks.
-	/// - <see cref="ShownHeight"/> is what that came to: the grip sits under it, so a drag starts from there.
+	/// - <see cref="SnappedHeight"/> is what that came to: the handle sits under it, so a drag starts from there.
 	///
 	/// Important: THE CARD DRAG (the layer list's way, DragMoveLayerExpanderHost): a tile's grip reports press / move /
 	/// release here. NOTHING MOVES IN THE VISUAL TREE DURING A DRAG: removing an element cancels its pointer capture, and a
@@ -51,7 +51,7 @@ namespace Anvil.Controls.TemporalPanes
 			_escapeHandler = OnEscape;
 		}
 
-		/// <summary>The height the grip asks for (px). Up to the max = the top row alone at that (snapped) height.</summary>
+		/// <summary>The height the handle asks for (px). Up to the max = the top row alone at that (snapped) height.</summary>
 		public double OpenHeight
 		{
 			get => (double)GetValue(OpenHeightProperty);
@@ -70,11 +70,14 @@ namespace Anvil.Controls.TemporalPanes
 		/// <summary>A row's least height: a card's band and count.</summary>
 		public static double MinRowHeight => TemporalPaneNowCastWarningTile.HeightFor(0);
 
-		/// <summary>Every row at the max: the most the grip can open the section to at this width.</summary>
-		public double MaxOpenHeight { get; private set; }
+		// Both are worked out from a width and not read off the last layout, so they are right while the panel is hidden too
+		// (the cards shut, before it was ever laid out).
 
-		/// <summary>The section's height as laid out (what <see cref="OpenHeight"/> snapped to).</summary>
-		public double ShownHeight { get; private set; }
+		/// <summary>Every row at the max: the most the cards can open to at a width.</summary>
+		public double MostHeight(double width) => RowCountFor(ColumnsFor(width)) * (FullRowHeight + Spacing) - Spacing;
+
+		/// <summary>What <see cref="OpenHeight"/> snaps to at a width: the height the cards take.</summary>
+		public double SnappedHeight(double width) => Total(RowsFor(OpenHeight, ColumnsFor(width)));
 
 		/// <summary>The cards' names (x:Name), first first: the saved order.</summary>
 		public IReadOnlyList<string> Order => Children.OfType<FrameworkElement>().Select(x => x.Name).ToList();
@@ -101,25 +104,9 @@ namespace Anvil.Controls.TemporalPanes
 			var n = Children.Count;
 			if (n == 0) { return new Size(0, 0); }
 			var width = double.IsInfinity(availableSize.Width) ? n * (TileMinWidth + Spacing) - Spacing : availableSize.Width;
-			_columns = Math.Clamp((int)Math.Floor((width + Spacing) / (TileMinWidth + Spacing)), 1, n);
+			_columns = ColumnsFor(width);
 			var columnWidth = Math.Max(0, (width - Spacing * (_columns - 1)) / _columns);
-
-			var full = FullRowHeight;
-			var min = MinRowHeight;
-			var extraRows = (n + _columns - 1) / _columns - 1;
-			MaxOpenHeight = full + extraRows * (full + Spacing);
-
-			// One row at a time, each filled min to max before the next opens. The top row always shows; a further row
-			// opens (at the min) once the grip has gone half of the min row's room past the row above at its max.
-			var rows = new List<double> { Snap(OpenHeight) };
-			var room = OpenHeight - full;
-			while (rows[^1] >= full && rows.Count <= extraRows && room >= (min + Spacing) / 2)
-			{
-				rows.Add(Snap(room - Spacing));
-				room -= full + Spacing;
-			}
-			_rowHeights = rows.ToArray();
-			ShownHeight = _rowHeights.Sum() + (_rowHeights.Length - 1) * Spacing;
+			_rowHeights = RowsFor(OpenHeight, _columns);
 
 			for (var i = 0; i < n; i++)
 			{
@@ -127,8 +114,30 @@ namespace Anvil.Controls.TemporalPanes
 				var h = row < _rowHeights.Length ? _rowHeights[row] : 0;
 				Children[i].Measure(new Size(h > 0 ? columnWidth : 0, h));
 			}
-			return new Size(width, ShownHeight);
+			return new Size(width, Total(_rowHeights));
 		}
+
+		private int ColumnsFor(double width) =>
+			Math.Clamp((int)Math.Floor((width + Spacing) / (TileMinWidth + Spacing)), 1, Math.Max(1, Children.Count));
+
+		private int RowCountFor(int columns) => (Children.Count + columns - 1) / columns;
+
+		// One row at a time, each filled min to max before the next opens. The top row always shows; a further row opens (at
+		// the min) once the handle has gone half of the min row's room past the row above at its max.
+		private double[] RowsFor(double openHeight, int columns)
+		{
+			var full = FullRowHeight;
+			var rows = new List<double> { Snap(openHeight) };
+			var room = openHeight - full;
+			while (rows[^1] >= full && rows.Count < RowCountFor(columns) && room >= (MinRowHeight + Spacing) / 2)
+			{
+				rows.Add(Snap(room - Spacing));
+				room -= full + Spacing;
+			}
+			return rows.ToArray();
+		}
+
+		private static double Total(double[] rows) => rows.Sum() + (rows.Length - 1) * Spacing;
 
 		// The tallest whole-line step that the height has passed the halfway mark to.
 		private static double Snap(double height)

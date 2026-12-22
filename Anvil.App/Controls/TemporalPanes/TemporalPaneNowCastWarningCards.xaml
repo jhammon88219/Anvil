@@ -1,20 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TemporalPaneNowCastWarningCards - NowCast's warning cards: the nine tiles (or their collapsed strip) over the grip that
-     sizes them. Lifted out of TemporalPaneNowCastContent on 2026-12-21 so the cards can FLOAT (DragDock): the pane's
+<!-- TemporalPaneNowCastWarningCards - NowCast's warning cards: the nine tiles, and nothing that names or resizes them. The title
+     row and the handle belong to the place they are in: the pane (TemporalPaneNowCastContent) or a floating window.
+     Lifted out of TemporalPaneNowCastContent on 2026-12-21 so the cards can FLOAT (DragDock): the pane's
      DockSlot and the floating window each build their own copy from Controls/DockItemTemplates.xaml, bound to the same
-     MapViewModel, so a copy is never moved between windows. Order, height and collapse live in the settings (MapViewModel
+     MapViewModel, so a copy is never moved between windows. Order, height and shut live in the settings (MapViewModel
      NowCastWarningCards*), so a fresh copy comes back as the last one was left.
 
      THE TILES (2026-12-11; the band of 2026-10-07 grew from three tiles to nine): Tornado, Severe, Flash Flood always on
      the top row; Extreme Wind, Hurricane, Tropical Storm, Snow Squall, Dust Storm, Special Marine under them, opened by the
-     grip below the tiles, and flowing up as the space widens. The grip collapses them to a "Warning Cards" strip. Each
-     tile: a DEEP shade of the warning colour, the name in the BRIGHT colour (risk-card style), the count with the stacked
-     back/forward stepper arrows beside it, a rule, then the STATE LINES. The rules for counts, lines and arrows are in
-     TemporalPaneNowCastContent's header.
+     handle below the cards, and flowing up as the space widens. Each tile: a DEEP shade of the warning colour, the name in
+     the BRIGHT colour (risk-card style), the count with the stacked back/forward stepper arrows beside it, a rule, then the
+     STATE LINES. The rules for counts, lines and arrows are in TemporalPaneNowCastContent's header.
 
-     FLOATING (IsFloating, set by the floating template, 2026-12-21, the user's call): no grip and no strip. The window's
-     height is the tiles' room: the rows open one at a time as it grows, by the grip's own steps, and its width sets how
-     many tiles a row holds. Nothing it does is saved as the docked cards' height or collapse. -->
+     SHUT (2026-12-22, the user's call; canvas "One rule for every pane section", option B): dragged all the way up, the
+     tiles go and only the title row is left. No strip in their place, so the title never shows twice.
+
+     FLOATING (IsFloating, set by the floating template, 2026-12-21, the user's call): the window's height is the tiles'
+     room: the rows open one at a time as it grows, by the handle's own steps, and its width sets how many tiles a row
+     holds. Never shut, and nothing it does is saved as the docked cards' height. -->
 <UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPaneNowCastWarningCards"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -24,79 +27,25 @@
              mc:Ignorable="d">
 
     <Grid>
-        <!-- THE WARNING CARDS' looks (code-behind goes to them as the grip is used):
-             - WarningCardsGripStates: Idle = dim hairlines; Hover and Dragging = the hairlines and the tab's outline turn
-               accent; ReleaseToCollapse = the hairlines back to dim and the tiles dim, as the pane does before it minimizes.
-               Important: BRUSHES AND OPACITY ONLY, never a size or Visibility: a layout pass mid-drag can flip the cursor to
-               the arrow (WinUI #11543, docs/bugs.md U15). The tab is never filled with accent.
-             - WarningCardsStates: Open = the tiles; Collapsed = the "Warning Cards" strip in their place.
-             - WarningCardsPlaceStates (IsFloating): Docked = with the grip; Floating = NO grip, the window's size sets how
-               many rows show (Visual Studio's way: a floated part's window is its sizer). Floating is always Open. -->
         <VisualStateManager.VisualStateGroups>
-            <VisualStateGroup x:Name="WarningCardsPlaceStates">
-                <VisualState x:Name="WarningCardsDocked"/>
-                <VisualState x:Name="WarningCardsFloating">
-                    <VisualState.Setters>
-                        <Setter Target="TemporalPaneNowCastWarningCardsGrip.Visibility" Value="Collapsed"/>
-                    </VisualState.Setters>
-                </VisualState>
-            </VisualStateGroup>
-            <VisualStateGroup x:Name="WarningCardsGripStates">
-                <VisualState x:Name="WarningCardsGripIdle"/>
-                <VisualState x:Name="WarningCardsGripHover">
-                    <VisualState.Setters>
-                        <Setter Target="TemporalPaneNowCastWarningCardsGripLineTop.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
-                        <Setter Target="TemporalPaneNowCastWarningCardsGripLineBottom.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
-                        <Setter Target="TemporalPaneNowCastWarningCardsGripTab.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
-                    </VisualState.Setters>
-                </VisualState>
-                <VisualState x:Name="WarningCardsGripDragging">
-                    <VisualState.Setters>
-                        <Setter Target="TemporalPaneNowCastWarningCardsGripLineTop.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
-                        <Setter Target="TemporalPaneNowCastWarningCardsGripLineBottom.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
-                        <Setter Target="TemporalPaneNowCastWarningCardsGripTab.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
-                    </VisualState.Setters>
-                </VisualState>
-                <VisualState x:Name="WarningCardsGripReleaseToCollapse">
-                    <VisualState.Setters>
-                        <Setter Target="TemporalPaneNowCastWarningTilePanel.Opacity" Value="0.4"/>
-                    </VisualState.Setters>
-                </VisualState>
-            </VisualStateGroup>
             <VisualStateGroup x:Name="WarningCardsStates">
                 <VisualState x:Name="WarningCardsOpen"/>
-                <VisualState x:Name="WarningCardsCollapsed">
+                <VisualState x:Name="WarningCardsShut">
                     <VisualState.Setters>
                         <Setter Target="TemporalPaneNowCastWarningTilePanel.Visibility" Value="Collapsed"/>
-                        <Setter Target="TemporalPaneNowCastWarningCardsStrip.Visibility" Value="Visible"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="WarningCardsFloating">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPaneNowCastWarningTilePanel.Margin" Value="0"/>
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
 
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/> <!-- the tiles, or the strip -->
-            <RowDefinition Height="Auto"/> <!-- the grip -->
-        </Grid.RowDefinitions>
-
-        <!-- COLLAPSED: one strip the height of a layer header. A click (or dragging the grip down) opens the cards
-             again at the height they had. Shown only by the Collapsed state. -->
-        <Button x:Name="TemporalPaneNowCastWarningCardsStrip" Visibility="Collapsed" Click="OnWarningCardsStripClick"
-                HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalContentAlignment="Center"
-                Height="{StaticResource SectionHeaderHeight}" MinHeight="0" Padding="8,0" CornerRadius="4"
-                BorderThickness="0" Background="{ThemeResource SectionHeaderBackground}"
-                ToolTipService.ToolTip="Show the warning cards">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="12" Glyph="&#xE76C;"
-                          Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                <TextBlock Text="Warning Cards" FontSize="{StaticResource BodyFontSize}" VerticalAlignment="Center"
-                           Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
-            </StackPanel>
-        </Button>
-
         <!-- THE NINE TILES: TemporalPanes/TemporalPaneNowCastWarningTile, one control used nine times (x:Name = type
              name + hazard), laid out by TemporalPanes/TemporalPaneNowCastWarningTilePanel: as many a row as fit at
-             112 px, every row a FIXED whole-line height; the grip steps the top row from half height to full,
+             112 px, every row a FIXED whole-line height; the handle steps the top row from half height to full,
              then opens the rest.
              THE ORDER HERE IS THE DEFAULT ORDER they flow in as the space widens; the user can drag a card by its
              name to a new place, and that order is saved (MapViewModel.NowCastWarningCardsOrder, by x:Name: renaming
@@ -108,8 +57,9 @@
              official colour itself and the ink is a light tint of it.
              Important: the three TROPICAL tiles count ZONES in effect (TropicalViewModel; one landfall can be 25+),
              not warnings, and have no arrows or state lines (TropicalViewModel.NoSteps). Squall and Dust are fetched
-             for these tiles only: the map and the Warnings list don't show them yet. -->
-        <tp:TemporalPaneNowCastWarningTilePanel x:Name="TemporalPaneNowCastWarningTilePanel" Reordered="OnWarningCardsReordered">
+             for these tiles only: the map and the Warnings list don't show them yet.
+             Margin: the 4 px under the pane's title row. It is here, and not on the pane's slot, so it goes when they shut. -->
+        <tp:TemporalPaneNowCastWarningTilePanel x:Name="TemporalPaneNowCastWarningTilePanel" Margin="0,4,0,0" Reordered="OnWarningCardsReordered">
             <tp:TemporalPaneNowCastWarningTile x:Name="TemporalPaneNowCastWarningTileTornado"
                                                    Label="Tornado" Hazard="tornado"
                                                    BandFill="#610000" Ink="#FF0000"
@@ -162,31 +112,5 @@
                                                    ViewModel="{x:Bind ViewModel.Warnings.MarineStepper, Mode=OneWay}"
                                                    Count="{x:Bind ViewModel.Warnings.MarineCount, Mode=OneWay}"/>
         </tp:TemporalPaneNowCastWarningTilePanel>
-
-        <!-- THE GRIP (the pane edge's look turned on its side): two hairlines across, the lower one jogging down into a
-             small tab. Drag DOWN = the rows under the top one open (half height first, growing to full, then it stops:
-             the section's max height); drag UP past half the top row = the tiles dim, and letting go collapses them to
-             the strip. Its looks are the WarningCardsGripStates above; the drag is code-behind. -->
-        <tp:TemporalPaneNowCastWarningCardsGrip x:Name="TemporalPaneNowCastWarningCardsGrip" Grid.Row="1" Height="12"
-                                                 Background="Transparent"
-                                                 PointerEntered="OnWarningCardsGripEntered" PointerExited="OnWarningCardsGripExited"
-                                                 PointerPressed="OnWarningCardsGripPressed" PointerMoved="OnWarningCardsGripMoved"
-                                                 PointerReleased="OnWarningCardsGripReleased"
-                                                 PointerCaptureLost="OnWarningCardsGripCaptureLost">
-            <ToolTipService.ToolTip>
-                <ToolTip x:Name="TemporalPaneNowCastWarningCardsGripToolTip"
-                         Content="Drag down for more warning cards; drag up to collapse them"/>
-            </ToolTipService.ToolTip>
-            <Rectangle x:Name="TemporalPaneNowCastWarningCardsGripLineTop" Height="1" Margin="0,4,0,0"
-                       VerticalAlignment="Top" Fill="{ThemeResource TemporalPaneGripLineBrush}"/>
-            <Rectangle x:Name="TemporalPaneNowCastWarningCardsGripLineBottom" Height="1" Margin="0,7,0,0"
-                       VerticalAlignment="Top" Fill="{ThemeResource TemporalPaneGripLineBrush}"/>
-            <!-- The tab: its surface fill hides the lower line where it jogs down, so the line runs into its sides. -->
-            <Border x:Name="TemporalPaneNowCastWarningCardsGripTab" Width="44" Height="4" Margin="0,7,0,0"
-                    HorizontalAlignment="Center" VerticalAlignment="Top"
-                    BorderThickness="1,0,1,1" CornerRadius="0,0,2,2"
-                    Background="{ThemeResource TemporalPaneSurfaceBrush}"
-                    BorderBrush="{ThemeResource TemporalPaneGripLineBrush}"/>
-        </tp:TemporalPaneNowCastWarningCardsGrip>
     </Grid>
 </UserControl>
