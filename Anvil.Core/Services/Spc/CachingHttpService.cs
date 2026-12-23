@@ -29,8 +29,9 @@ namespace Anvil.Services
 		/// because a burst of short sessions leaves hundreds of them well inside any age window.
 		/// </param>
 		/// <param name="keepStampedNewest">How many of <paramref name="stampedLogPattern"/> to keep.</param>
+		/// <param name="handler">What answers the requests; null = the network. For tests.</param>
 		protected CachingHttpService(string cacheSubfolder, string userAgent = "Anvil/1.0",
-			string? stampedLogPattern = null, int keepStampedNewest = 15)
+			string? stampedLogPattern = null, int keepStampedNewest = 15, HttpMessageHandler? handler = null)
 		{
 			CacheDirectory = Path.Combine(
 				Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -38,7 +39,7 @@ namespace Anvil.Services
 			Directory.CreateDirectory(CacheDirectory);
 			s_cacheDirectories.TryAdd(CacheDirectory, 0);
 
-			Http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+			Http = new HttpClient(handler ?? new HttpClientHandler()) { Timeout = TimeSpan.FromSeconds(30) };
 			Http.DefaultRequestHeaders.UserAgent.ParseAdd(userAgent);
 
 			SweepCacheOnStartup(stampedLogPattern, keepStampedNewest);

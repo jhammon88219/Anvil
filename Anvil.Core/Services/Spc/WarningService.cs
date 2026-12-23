@@ -22,7 +22,7 @@ namespace Anvil.Services
 	/// bug, and same-source corroboration couldn't detect them). CAP is authoritative, stable, and its
 	/// active feed already carries the storm-based polygon. We query the three storm-based warning events
 	/// (Tornado / Severe Thunderstorm / Flash Flood) and TRANSFORM each alert into our render schema -
-	/// `phenom` (TO/SV/FF, which warnings.js colors by), `cap_id` (the CAP URN = our merge key),
+	/// `phenom` (TO/SV/FF, which warnings.js colors by), `cap_id` (the CAP URN), `vtec_key` (the event = our merge key),
 	/// `expiration`, `prod_type`, and the IBW damage-threat TIER (see <see cref="ThreatTier"/>).
 	///
 	/// NORTH-STAR CHECK: every cycle we also fetch the WWA mapservice's id set as an independent
@@ -30,10 +30,10 @@ namespace Anvil.Services
 	/// to the cache folder), so divergence between what NWS has and what we show is diagnosable after
 	/// the fact.
 	///
-	/// ROBUSTNESS: even the authoritative source can blink, so we DON'T replace the display wholesale -
-	/// we keep an in-memory set keyed by `cap_id`, MERGE each fetch in (<see cref="ApplyFetch"/>), and
-	/// only drop a warning when it's genuinely gone (an authoritative complete snapshot omits it, a
-	/// CONFIRMED all-clear, or past its `expiration`). A bad fetch can't lose active warnings.
+	/// ROBUSTNESS: the active list is NOT proof that a warning is over. NWS serves outdated and incomplete lists now and
+	/// then (2026-12-22, bugs.md S51: live tornado warnings left out for up to 28 s). So we keep our own set, one entry per
+	/// NWS EVENT (its VTEC key, the same through every update), and a warning leaves it for two reasons only: its end time
+	/// passed, or NWS published its cancellation. One missing from the list is looked up in the alert history (<see cref="HistoryUrl"/>).
 	/// </summary>
 	public sealed class WarningService : CachingHttpService, IWarningService
 	{
@@ -51,6 +51,15 @@ namespace Anvil.Services
 			"https://api.weather.gov/alerts/active?event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Special%20Marine%20Warning," +
 			"Snow%20Squall%20Warning,Dust%20Storm%20Warning";
 
+		// The alert HISTORY (every message, cancellations included): asked only when the active list leaves out a warning still in
+		// effect, for the messages sent since that warning's version. ~0.5 MB for an hour of a busy evening. Newest first.
+		private const string HistoryUrl =
+			"https://api.weather.gov/alerts?event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Special%20Marine%20Warning," +
+			"Snow%20Squall%20Warning,Dust%20Storm%20Warning&limit=500&start=";
+
+		// The history only settles whether a warning is over, so it may not hold up the new warnings of the same refresh for long.
+		private static readonly TimeSpan HistoryTimeout = TimeSpan.FromSeconds(5);
+
 		// CROSS-CHECK only (never rendered): the WWA mapservice id set for the same warnings, so the
 		// health log can compare the two independent NWS systems. cap_id, no geometry (lightweight).
 		private const string WwaCrossCheckUrl =
@@ -64,28 +73,36 @@ namespace Anvil.Services
 		private static readonly TimeSpan ExpirationGrace = TimeSpan.FromMinutes(2);
 		// If a feature arrives with no parseable expiration, assume this lifetime so it can't linger forever.
 		private static readonly TimeSpan DefaultLifetime = TimeSpan.FromMinutes(90);
-		// Clearing the whole set to zero requires this many CONSECUTIVE "empty" cycles, so a single blink
-		// of the authoritative source can't wipe active warnings.
-		private const int EmptyConfirmations = 2;
+		// How long a cancellation is remembered, so that an outdated list can't bring the warning back. Longer than any of them last.
+		private static readonly TimeSpan CancelledMemory = TimeSpan.FromDays(1);
 
 		private readonly WarningsHealthLog _health;
+		private readonly Func<DateTimeOffset> _clock;
 
-		// The current active warning set, keyed by cap_id. Mutated only from the (serial) refresh loop - one refresh at a
+		// The warnings in effect, keyed by EVENT (EventKey). Mutated only from the (serial) refresh loop - one refresh at a
 		// time, so no lock, though since 2026-10-12 a refresh runs on POOL threads (see RefreshAsync's Important:).
 		private readonly Dictionary<string, ActiveWarning> _active = new();
-		private int _consecutiveEmpty;
-		private string _lastClassification = "init";
+		// Cancelled events -> when the cancellation was sent.
+		private readonly Dictionary<string, DateTimeOffset> _cancelled = new();
 
-		private readonly record struct ActiveWarning(JsonNode Feature, DateTimeOffset Expires);
+		// One event's newest version. Features = its polygons: one, unless NWS ever sends a version in parts.
+		private sealed record ActiveWarning(List<JsonNode> Features, DateTimeOffset Sent, DateTimeOffset Ends);
+
+		private IEnumerable<JsonNode> ActiveFeatures => _active.Values.SelectMany(w => w.Features);
 
 		// A descriptive User-Agent is REQUIRED by api.weather.gov (it 403s a blank UA) and harmless to the
 		// WWA service. Accept is set per-request (geo+json for CAP; */* for the Akamai-fronted WWA
 		// cross-check, which caches keyed on Accept - a no-Accept request can be served a stale empty).
 		// Important: WarningsHealthLog writes ONE warnings-health-{stamp}.jsonl per app run into this same folder
 		// (plus a rewritten -latest.md), so this is the one service with per-launch files to bound.
-		public WarningService() : base("Warnings", "Anvil/1.0 (severe-weather app)",
-			stampedLogPattern: "warnings-health-*.jsonl", keepStampedNewest: 15)
+		public WarningService() : this("Warnings", null, () => DateTimeOffset.UtcNow) { }
+
+		/// <summary>For tests: its own cache folder, scripted answers and clock, so a whole refresh runs as the app runs it.</summary>
+		internal WarningService(string cacheSubfolder, HttpMessageHandler? handler, Func<DateTimeOffset> clock)
+			: base(cacheSubfolder, "Anvil/1.0 (severe-weather app)",
+				stampedLogPattern: "warnings-health-*.jsonl", keepStampedNewest: 15, handler: handler)
 		{
+			_clock = clock;
 			_health = new WarningsHealthLog(CacheDirectory);
 		}
 
@@ -123,17 +140,16 @@ namespace Anvil.Services
 			// when it ran on the UI thread. Grep RadarPerfCounters.
 			RadarPerfCounters.NoteFeedRefresh("warnings");
 			var feedT = RadarPerfCounters.BeginFeed();
-			if (!TryTransformCap(capJson, out var features, out var primaryIds))
+			if (!TryTransformCap(capJson, out var features, out var primaryIds, out var listUpdated))
 			{
 				RadarPerfCounters.EndFeed(feedT, "warnings");
 				WriteFailedHealth("CAP response was not a GeoJSON FeatureCollection.");
 				return Failed(cacheExists, "CAP response was not a GeoJSON FeatureCollection.");
 			}
 
-			// CAP's active feed is the COMPLETE authoritative set (one page comfortably holds every active
-			// warning nationwide), so its own feature count is the authoritative count for the merge.
-			ApplyFetch(features, features.Count, DateTimeOffset.UtcNow);
+			var merge = ApplyFetch(features, _clock());
 			RadarPerfCounters.EndFeed(feedT, "warnings");
+			await CheckHeldAsync(merge.Held, cancellationToken).ConfigureAwait(false);
 
 			// Write the merged set atomically (temp then move) so a partial write never blanks the cache.
 			await WriteCollectionAsync(cacheFile, cancellationToken).ConfigureAwait(false);
@@ -141,12 +157,14 @@ namespace Anvil.Services
 			// NORTH-STAR CHECK: independent WWA cross-check (best-effort), then reconcile + persist.
 			var crossIds = await WwaCrossCheckIdsAsync(cancellationToken).ConfigureAwait(false);
 			feedT = RadarPerfCounters.BeginFeed();
-			_health.Write(WarningsHealthLog.Reconcile(
-				DateTimeOffset.Now, _active.Keys, primaryIds, crossIds, _lastClassification));
+			var health = WarningsHealthLog.Reconcile(
+				DateTimeOffset.Now, ActiveIds, primaryIds, crossIds, merge.Summary, merge.Outdated, merge.Ended, listUpdated);
+			_health.Write(health);
 
 			var (tornado, severe, flashFlood, marine, snowSquall, dustStorm, threats) = CountByPhenom();
 			var result = new WarningFetchResult(WarningFetchStatus.Updated, _active.Count, tornado, severe,
-				FlashFloodCount: flashFlood, MarineCount: marine, Threats: threats, Targets: TargetsOf(_active.Values.Select(w => w.Feature)),
+				Message: health.Verdict == "FEED_GAP" ? "The NWS list was outdated or incomplete: " + merge.Summary : null,
+				FlashFloodCount: flashFlood, MarineCount: marine, Threats: threats, Targets: TargetsOf(ActiveFeatures),
 				SnowSquallCount: snowSquall, DustStormCount: dustStorm);
 			RadarPerfCounters.EndFeed(feedT, "warnings");
 			return result;
@@ -194,7 +212,8 @@ namespace Anvil.Services
 		private (int Tornado, int Severe, int FlashFlood, int Marine, int SnowSquall, int DustStorm, WarningThreatCounts Threats) CountByPhenom()
 		{
 			var tagged = _active.Values
-				.Select(w => (Phenom: Str(w.Feature["properties"]?["phenom"]), Tier: TierOf(w.Feature["properties"])))
+				.Select(w => w.Features[0]["properties"])
+				.Select(p => (Phenom: Str(p?["phenom"]), Tier: TierOf(p)))
 				.ToList();
 			return (tagged.Count(a => a.Phenom == "TO"), tagged.Count(a => a.Phenom == "SV"), tagged.Count(a => a.Phenom == "FF"),
 				tagged.Count(a => a.Phenom == "MA"), tagged.Count(a => a.Phenom == "SQ"), tagged.Count(a => a.Phenom == "DS"),
@@ -204,76 +223,123 @@ namespace Anvil.Services
 		private static int TierOf(JsonNode? props) =>
 			props?["threat_tier"] is JsonValue v && v.TryGetValue<int>(out var t) ? t : 0;
 
-		/// <summary>
-		/// The robustness core: folds one fetch (its <paramref name="fetched"/> features and the
-		/// <paramref name="authoritative"/> count, -1 = unknown) into the running active set, using
-		/// <paramref name="now"/> as the clock. Kept HTTP-free and <c>internal</c> so it can be unit-tested
-		/// with scripted empty/partial/full/expired scenarios. Returns the resulting active count.
-		/// </summary>
-		internal int ApplyFetch(IReadOnlyList<JsonNode> fetched, int authoritative, DateTimeOffset now)
+		/// <summary>What one active list did to the set.</summary>
+		/// <param name="Held">Events still in effect that the list left out: look them up in the history.</param>
+		/// <param name="Outdated">Ids in the list that were ignored: a newer version, or a cancellation, had replaced them.</param>
+		/// <param name="Ended">Ids in the list that are past their end time.</param>
+		internal sealed record MergeOutcome(IReadOnlyList<string> Held, IReadOnlyList<string> Outdated, IReadOnlyList<string> Ended)
 		{
-			// 1) MERGE: add/update every fetched feature by id. This alone means a partial fetch never
-			//    loses the warnings it omitted - they stay from a previous cycle.
-			var fetchedIds = new HashSet<string>();
-			foreach (var feature in fetched)
-			{
-				var id = FeatureId(feature);
-				fetchedIds.Add(id);
-				_active[id] = new ActiveWarning(feature.DeepClone(), FeatureExpiry(feature, now));
-			}
-
-			// 2) RECONCILE: only prune based on absence when we trust this fetch as a COMPLETE snapshot.
-			var complete = authoritative >= 0 && fetched.Count == authoritative;
-			var bothEmpty = fetched.Count == 0 && authoritative == 0;
-			var dropped = 0;
-			if (bothEmpty)
-			{
-				// "Nothing active" - require repeated agreement before wiping, so a one-cycle blink of the
-				// source can't clear a live set.
-				if (++_consecutiveEmpty >= EmptyConfirmations)
-				{
-					dropped = _active.Count;
-					_active.Clear();
-					_lastClassification = "cleared";
-				}
-				else
-				{
-					_lastClassification = "blink-held";
-				}
-			}
-			else
-			{
-				_consecutiveEmpty = 0;
-				if (complete && fetched.Count > 0)
-				{
-					// Trustworthy full snapshot: drop anything the source no longer lists (a cancelled or
-					// expired warning) promptly, instead of waiting for its expiration.
-					foreach (var goneKey in _active.Keys.Where(k => !fetchedIds.Contains(k)).ToList())
-					{
-						_active.Remove(goneKey);
-						dropped++;
-					}
-					_lastClassification = $"complete(dropped={dropped})";
-				}
-				else
-				{
-					// Partial / spurious-empty / count-unknown: keep the union; step 3 caps staleness.
-					_lastClassification = fetched.Count == 0 ? "spurious-empty-held" : "partial-held";
-				}
-			}
-
-			// 3) EXPIRE: hard cap on staleness - a warning past its own expiration (or a cancelled one that
-			//    lingered because we only ever saw partial fetches) is dropped regardless.
-			foreach (var kv in _active.Where(kv => now > kv.Value.Expires + ExpirationGrace).ToList())
-			{
-				_active.Remove(kv.Key);
-			}
-
-			return _active.Count;
+			public string Summary => $"left out={Held.Count}, outdated={Outdated.Count}, ended={Ended.Count}";
 		}
 
-		/// <summary>Test hook: the ids currently in the active set.</summary>
-		internal IReadOnlyCollection<string> ActiveIds => _active.Keys.ToList();
+		/// <summary>
+		/// The robustness core: folds one active list into the set, with <paramref name="now"/> as the clock. Adds what is new,
+		/// takes the newest version of each event, removes what is past its end time or cancelled. Important: a warning the list
+		/// leaves out STAYS (it is reported in <see cref="MergeOutcome.Held"/>), an empty list included: nothing in the list itself
+		/// says whether it is complete. HTTP-free and <c>internal</c> for unit tests.
+		/// </summary>
+		internal MergeOutcome ApplyFetch(IReadOnlyList<JsonNode> fetched, DateTimeOffset now)
+		{
+			foreach (var (key, sent) in FullCancellations(fetched)) { Cancel(key, sent); }
+
+			var listed = new HashSet<string>();
+			var outdated = new List<string>();
+			var warnings = fetched.Where(f => !IsCancellation(f)).ToList();
+			foreach (var feature in warnings)
+			{
+				if (Take(feature, now)) { listed.Add(EventKey(feature)); }
+				else { outdated.Add(FeatureId(feature)); }
+			}
+
+			Expire(now);
+			var ended = warnings.Where(f => listed.Contains(EventKey(f)) && !_active.ContainsKey(EventKey(f))).Select(FeatureId).ToList();
+			var held = _active.Keys.Where(k => !listed.Contains(k)).ToList();
+			return new MergeOutcome(held, outdated, ended);
+		}
+
+		/// <summary>Folds the alert history into the set: cancellations and newer versions of the warnings it already holds.
+		/// Important: it adds no event of its own - the history is full of warnings that are over.</summary>
+		internal void ApplyHistory(IReadOnlyList<JsonNode> history, DateTimeOffset now)
+		{
+			foreach (var (key, sent) in FullCancellations(history))
+			{
+				if (_active.ContainsKey(key)) { Cancel(key, sent); }
+			}
+			foreach (var feature in history.Where(f => !IsCancellation(f) && _active.ContainsKey(EventKey(f)))) { Take(feature, now); }
+			Expire(now);
+		}
+
+		// Adds a version, or replaces an older one. False = refused: a newer version or a later cancellation is known.
+		private bool Take(JsonNode feature, DateTimeOffset now)
+		{
+			var key = EventKey(feature);
+			var sent = SentAt(feature);
+			if (_cancelled.TryGetValue(key, out var cancelled))
+			{
+				if (sent < cancelled) { return false; }
+				// Sent together with the cancellation: only a part of the warning was cancelled, and this is the rest.
+				_cancelled.Remove(key);
+			}
+			var parts = new List<JsonNode>();
+			if (_active.TryGetValue(key, out var known))
+			{
+				if (sent < known.Sent) { return false; }
+				if (sent == known.Sent) { parts.AddRange(known.Features.Where(f => FeatureId(f) != FeatureId(feature))); }
+			}
+			parts.Add(feature.DeepClone());
+			_active[key] = new ActiveWarning(parts, sent, EndOf(feature, now));
+			return true;
+		}
+
+		// A version sent at the same time as the cancellation or later is not what was cancelled.
+		private void Cancel(string key, DateTimeOffset sent)
+		{
+			if (_active.TryGetValue(key, out var known))
+			{
+				if (known.Sent >= sent) { return; }
+				_active.Remove(key);
+			}
+			_cancelled[key] = sent;
+		}
+
+		private void Expire(DateTimeOffset now)
+		{
+			foreach (var key in _active.Where(kv => now > kv.Value.Ends + ExpirationGrace).Select(kv => kv.Key).ToList()) { _active.Remove(key); }
+			foreach (var key in _cancelled.Where(kv => now - kv.Value > CancelledMemory).Select(kv => kv.Key).ToList()) { _cancelled.Remove(key); }
+		}
+
+		// The events these messages cancel completely. Important: NWS also cancels PART of a warning (counties the storm has
+		// left): that cancellation comes with a continuation (CON) of the same event, sent at the same time, and is not listed here.
+		private static List<(string Key, DateTimeOffset Sent)> FullCancellations(IReadOnlyList<JsonNode> messages)
+		{
+			var continued = messages.Where(f => !IsCancellation(f)).Select(f => (EventKey(f), SentAt(f))).ToHashSet();
+			return messages.Where(IsCancellation).Select(f => (EventKey(f), SentAt(f))).Where(c => !continued.Contains(c)).Distinct().ToList();
+		}
+
+		// Looks up the warnings the active list left out. When it can't be read they stay, and the next refresh asks again.
+		private async Task CheckHeldAsync(IReadOnlyList<string> held, CancellationToken cancellationToken)
+		{
+			// Without a VTEC key no message can be matched to the warning: it stays until its end time.
+			var since = held.Select(k => _active[k]).Where(w => Str(w.Features[0]["properties"]?["vtec_key"]).Length > 0)
+				.Select(w => (DateTimeOffset?)w.Sent).Min();
+			if (since is not { } start) { return; }
+			try
+			{
+				using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+				limit.CancelAfter(HistoryTimeout);
+				var url = HistoryUrl + start.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
+				var json = await GetAsync(url, "application/geo+json", limit.Token).ConfigureAwait(false);
+				var feedT = RadarPerfCounters.BeginFeed();
+				if (TryTransformCap(json, out var messages, out _)) { ApplyHistory(messages, _clock()); }
+				RadarPerfCounters.EndFeed(feedT, "warnings");
+			}
+			// Only a real cancel: running out of time throws this type too, and that is a history that can't be read.
+			catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+			catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or IOException) { }
+		}
+
+		/// <summary>The CAP ids of the warnings in the set.</summary>
+		internal IReadOnlyCollection<string> ActiveIds => ActiveFeatures.Select(FeatureId).ToList();
 
 		/// <summary>
 		/// Transforms a CAP active-alerts geo+json body into our render-schema features (keyed by cap_id,
@@ -281,16 +347,24 @@ namespace Anvil.Services
 		/// alerts without a polygon or a recognized event. Returns false if the body isn't a
 		/// FeatureCollection at all (caller keeps last-known-good). Pure + <c>internal</c> for unit tests.
 		/// </summary>
-		internal static bool TryTransformCap(string capJson, out List<JsonNode> features, out List<string> ids)
+		internal static bool TryTransformCap(string capJson, out List<JsonNode> features, out List<string> ids) =>
+			TryTransformCap(capJson, out features, out ids, out _);
+
+		/// <inheritdoc cref="TryTransformCap(string, out List{JsonNode}, out List{string})"/>
+		/// <param name="updated">The list's own time stamp, when it has one.</param>
+		internal static bool TryTransformCap(string capJson, out List<JsonNode> features, out List<string> ids, out DateTimeOffset? updated)
 		{
+			updated = null;
 			features = new List<JsonNode>();
 			ids = new List<string>();
 			try
 			{
-				if (JsonNode.Parse(capJson)?["features"] is not JsonArray arr)
+				var root = JsonNode.Parse(capJson);
+				if (root?["features"] is not JsonArray arr)
 				{
 					return false;
 				}
+				if (DateTimeOffset.TryParse(Str(root["updated"]), CultureInfo.InvariantCulture, DateTimeStyles.None, out var stamp)) { updated = stamp; }
 				foreach (var f in arr)
 				{
 					var props = f?["properties"];
@@ -316,21 +390,22 @@ namespace Anvil.Services
 						{
 							["phenom"] = phenom,          // TO/SV/FF - warnings.js colors by this
 							["prod_type"] = evt,          // human label
-							["cap_id"] = id,              // CAP URN = merge key (matches WWA cap_id)
+							["cap_id"] = id,              // CAP URN, new with every update (matches WWA cap_id)
 							["expiration"] = Str(props["expires"]),
 							["threat"] = threat,          // the IBW tag verbatim, lowercased ("" = base)
 							["threat_tier"] = ThreatTier(threat), // 0/1/2 - warnings.js widens the outline by this
 							["sent"] = Str(props["sent"]),     // issue time - the NowCast tiles' step order
 							["area"] = Str(props["areaDesc"]), // "Cleveland, OK; McClain, OK" - the tiles' "where"
 							["zone"] = FirstZone(props["geocode"]), // "AMZ450" - a marine warning's water (it has no state)
-							["vtec_key"] = vtec?.Key ?? string.Empty, // "OUN.TO.W.12" - the Warnings day list's join key
+							["vtec_key"] = vtec?.Key ?? string.Empty, // "OUN.TO.W.12" - the merge key + the day list's join key
+							["vtec_action"] = vtec?.Action ?? string.Empty, // "CAN" = a cancellation, never drawn
 							["ends"] = vtec?.Ends is { } end ? end.ToString("o", CultureInfo.InvariantCulture) : string.Empty,
 							// The warning's own text, for the map click (AlertPopup): what it says, what to do.
 							["description"] = Str(props["description"]),
 							["instruction"] = Str(props["instruction"]),
 						},
 					});
-					ids.Add(id);
+					if (vtec?.Action != "CAN") { ids.Add(id); }
 				}
 				return true;
 			}
@@ -396,9 +471,9 @@ namespace Anvil.Services
 		{
 			var feedT = RadarPerfCounters.BeginFeed();
 			var features = new JsonArray();
-			foreach (var w in _active.Values)
+			foreach (var feature in ActiveFeatures)
 			{
-				features.Add(w.Feature.DeepClone());
+				features.Add(feature.DeepClone());
 			}
 			var collection = new JsonObject { ["type"] = "FeatureCollection", ["features"] = features };
 			var text = collection.ToJsonString();
@@ -470,18 +545,25 @@ namespace Anvil.Services
 			return string.Join('|', Str(props?["phenom"]), Str(props?["prod_type"]), Str(props?["expiration"]));
 		}
 
-		// Parses the feature's stated expiration (ISO-8601 with offset, e.g. 2026-07-21T16:15:00-05:00) to
-		// UTC; falls back to a default lifetime from now if it's missing/unparseable.
-		private static DateTimeOffset FeatureExpiry(JsonNode feature, DateTimeOffset now)
+		// One warning through all its updates: the VTEC key ("OUN.TO.W.116"), else the message's own id.
+		private static string EventKey(JsonNode feature)
 		{
-			var expStr = Str(feature["properties"]?["expiration"]);
-			if (!string.IsNullOrEmpty(expStr) &&
-				DateTimeOffset.TryParse(expStr, CultureInfo.InvariantCulture, DateTimeStyles.None, out var exp))
-			{
-				return exp.ToUniversalTime();
-			}
-			return now + DefaultLifetime;
+			var key = Str(feature["properties"]?["vtec_key"]);
+			return key.Length > 0 ? key : FeatureId(feature);
 		}
+
+		private static bool IsCancellation(JsonNode feature) => Str(feature["properties"]?["vtec_action"]) == "CAN";
+
+		private static DateTimeOffset SentAt(JsonNode feature) => TimeOf(feature, "sent") ?? DateTimeOffset.MinValue;
+
+		// When the warning itself ends (VTEC), else when its message expires, else a default lifetime from now. Important: the two
+		// differ: the last statement of a warning ending at 19:15 expires at 19:19.
+		private static DateTimeOffset EndOf(JsonNode feature, DateTimeOffset now) =>
+			TimeOf(feature, "ends") ?? TimeOf(feature, "expiration") ?? now + DefaultLifetime;
+
+		private static DateTimeOffset? TimeOf(JsonNode feature, string property) =>
+			DateTimeOffset.TryParse(Str(feature["properties"]?[property]), CultureInfo.InvariantCulture, DateTimeStyles.None, out var time)
+				? time.ToUniversalTime() : null;
 
 		private static string Str(JsonNode? node)
 		{

@@ -11,10 +11,11 @@ namespace Anvil.Models
 	/// drops the office's leading K/P/T and the ETN's zero padding. Important: The begin time is NOT read: a follow-up
 	/// statement for an event already in effect carries 000000T0000Z there.
 	/// </summary>
-	public sealed record Vtec(string Key, DateTimeOffset? Ends)
+	/// <param name="Action">What this message did to the warning: NEW, CON, EXT, CAN (cancelled, all or part of it), EXP...</param>
+	public sealed record Vtec(string Key, DateTimeOffset? Ends, string Action = "")
 	{
 		private static readonly Regex Pattern = new(
-			@"/[OTEX]\.[A-Z]{3}\.([A-Z]{4})\.([A-Z]{2})\.([A-Z])\.(\d{4})\.\d{6}T\d{4}Z-(\d{6}T\d{4}Z)/",
+			@"/[OTEX]\.(?<action>[A-Z]{3})\.([A-Z]{4})\.([A-Z]{2})\.([A-Z])\.(\d{4})\.\d{6}T\d{4}Z-(\d{6}T\d{4}Z)/",
 			RegexOptions.CultureInvariant);
 
 		/// <summary>The key IEM would give the same event. Pure.</summary>
@@ -30,7 +31,7 @@ namespace Anvil.Models
 				int.Parse(m.Groups[4].Value, CultureInfo.InvariantCulture));
 			DateTimeOffset? ends = DateTimeOffset.TryParseExact(m.Groups[5].Value, "yyMMdd'T'HHmm'Z'", CultureInfo.InvariantCulture,
 				DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var e) ? e : null;
-			return new Vtec(key, ends);
+			return new Vtec(key, ends, m.Groups["action"].Value);
 		}
 	}
 }

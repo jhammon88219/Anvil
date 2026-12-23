@@ -125,10 +125,8 @@ namespace Anvil.Tests
 			var svc = new WarningService();
 			WarningService.TryTransformCap(CapSample, out var features, out _);
 
-			// CAP is authoritative + complete -> its own count is the authoritative count.
-			var count = svc.ApplyFetch(features, features.Count, new DateTimeOffset(2026, 7, 21, 22, 0, 0, TimeSpan.Zero));
+			svc.ApplyFetch(features, new DateTimeOffset(2026, 7, 21, 22, 0, 0, TimeSpan.Zero));
 
-			Assert.Equal(2, count);
 			Assert.Equal(new[] { "urn:svr:1", "urn:tor:1" }, svc.ActiveIds.OrderBy(x => x));
 		}
 
