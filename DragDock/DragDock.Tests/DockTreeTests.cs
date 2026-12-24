@@ -19,7 +19,7 @@ namespace DragDock.Tests
 		private static DockLayout NewLayout(DockNodeState? arrangement = null, string ids = "a b c d")
 		{
 			var layout = new DockLayout();
-			foreach (var id in ids.Split(' ')) layout.Add(id, id.ToUpperInvariant(), "home", null);
+			foreach (var id in ids.Split(' ')) layout.Add(id, id.ToUpperInvariant(), null);
 			layout.Tree.SetDefault(arrangement ?? Usual());
 			return layout;
 		}
@@ -52,7 +52,7 @@ namespace DragDock.Tests
 		public void An_app_that_never_uses_the_tree_has_none_and_saves_none()
 		{
 			var layout = new DockLayout();
-			layout.Add("a", "A", "home", null);
+			layout.Add("a", "A", null);
 			Assert.Null(layout.Tree.Root);
 			Assert.Null(layout.Save().Tree);
 			Assert.Empty(layout.Tree.Arrange(1000, 800, Free).Cells);
@@ -208,6 +208,19 @@ namespace DragDock.Tests
 		}
 
 		[Fact]
+		public void A_floating_tab_can_go_back_to_the_tabs_it_left()
+		{
+			var layout = NewLayout(Row(Tabs(1, "a", "b"), Background(3)), "a b");
+			var a = layout.Find("a")!;
+			var home = DockTarget.Item("b", DockSide.Center);
+			Assert.False(layout.Tree.CanDock("a", home));             // it is there already
+			a.Float();
+			Assert.NotNull(layout.Tree.Preview("a", home, 1000, 800, Free));
+			Assert.True(layout.Dock(a, home));
+			Assert.Equal("a", layout.Tree.ActiveIn(layout.Tree.TabsOf("b")!));
+		}
+
+		[Fact]
 		public void Docking_a_tab_on_a_shut_item_opens_it()
 		{
 			var layout = NewLayout();
@@ -230,7 +243,7 @@ namespace DragDock.Tests
 			b.Hide();                                                 // the whole side goes away
 			var alone = layout.Tree.Arrange(1000, 800, Free);
 			Assert.Single(alone.Cells);
-			AssertRect(new DockRect(0, 0, 750, 800), alone.Background!.Value);
+			AssertRect(new DockRect(0, 0, 800, 800), alone.Background!.Value); // the other side is as wide as it was
 
 			a.Dock();
 			b.Show();
@@ -250,6 +263,26 @@ namespace DragDock.Tests
 			Assert.Empty(empty.Cells);
 			Assert.Empty(empty.Lines);
 			AssertRect(new DockRect(0, 0, 1000, 800), empty.Background!.Value);
+		}
+
+		[Fact]
+		public void Taking_a_side_away_for_good_leaves_the_other_side_as_it_was_too()
+		{
+			var layout = NewLayout(ids: "a b c");
+			layout.Dock(layout.Find("c")!, DockTarget.Item("a", DockSide.Center));
+			Assert.Equal(200, RectOf(layout, "b").Width, 3);
+		}
+
+		[Theory]
+		[InlineData(true)]
+		[InlineData(false)]
+		public void Docking_at_an_edge_takes_its_fifth_from_the_background_alone(bool window)
+		{
+			var layout = NewLayout();
+			layout.Find("c")!.Hide();
+			layout.Dock(layout.Find("d")!, window ? DockTarget.Window(DockSide.Right) : DockTarget.Background(DockSide.Right));
+			Assert.Equal(200, RectOf(layout, "a").Width, 3);
+			Assert.Equal(200, RectOf(layout, "d").Width, 3);
 		}
 
 		// -- SIZES --
@@ -333,7 +366,7 @@ namespace DragDock.Tests
 
 			var early = new DockLayout();
 			early.Load(JsonSerializer.Deserialize<DockLayoutState>(json));
-			foreach (var id in new[] { "a", "b", "c", "d" }) early.Add(id, id, "home", null);
+			foreach (var id in new[] { "a", "b", "c", "d" }) early.Add(id, id, null);
 			early.Tree.SetDefault(Usual());
 
 			var late = NewLayout();
@@ -356,7 +389,7 @@ namespace DragDock.Tests
 		public void An_item_new_to_an_old_save_goes_where_the_default_has_it()
 		{
 			var layout = new DockLayout();
-			foreach (var id in new[] { "a", "b", "c", "d" }) layout.Add(id, id, "home", null);
+			foreach (var id in new[] { "a", "b", "c", "d" }) layout.Add(id, id, null);
 			layout.Tree.Load(Row(Tabs(1, "c"), Background(3), Tabs(1, "a")));     // the user swapped the sides
 			layout.Tree.SetDefault(Row(Column(1, Tabs(1, "a"), Tabs(3, "b")), Background(3), Tabs(1, "c", "d")));
 			Assert.Equal("row(c+d * col(a b))", Shape(layout));
@@ -386,10 +419,10 @@ namespace DragDock.Tests
 		public void An_id_no_item_has_is_kept_for_when_one_does()
 		{
 			var layout = new DockLayout();
-			layout.Add("a", "A", "home", null);
+			layout.Add("a", "A", null);
 			layout.Tree.SetDefault(Row(Tabs(1, "a"), Tabs(1, "later"), Background(2)));
 			Assert.Single(layout.Tree.Arrange(1000, 800, Free).Cells);
-			layout.Add("later", "Later", "home", null);
+			layout.Add("later", "Later", null);
 			Assert.Equal(2, layout.Tree.Arrange(1000, 800, Free).Cells.Count);
 		}
 

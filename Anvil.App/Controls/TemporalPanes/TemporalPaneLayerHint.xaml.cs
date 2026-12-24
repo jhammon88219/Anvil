@@ -8,7 +8,7 @@ using Anvil.ViewModels;
 namespace Anvil.Controls.TemporalPanes
 {
 	/// <summary>
-	/// The empty-space hint under a temporal pane's layer list (see the XAML header). Reads its pane's
+	/// The empty-space hint under a mode's layer list (see the XAML header). Reads its pane's
 	/// <see cref="Host"/> (is any layer open, where the list ends) and <see cref="MapViewModel.HasReorderedLayers"/>.
 	/// </summary>
 	public sealed partial class TemporalPaneLayerHint : UserControl

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TemporalPaneLayerHint - the watermark in a temporal pane's empty space under its layer list (the user's design,
+<!-- TemporalPaneLayerHint - the watermark in a mode's empty space under its layer list (the user's design,
      2026-12-14): two quiet lines, centred both ways in the free space between the list's last header and the
-     activity expander's tab and shade.
+     Activity section's tab and shade.
 
      WHEN IT SHOWS (the user's rule): no layer in THIS pane is open (DragMoveLayerExpanderHost.IsAnyExpanded), AND no
      layer list has been re-ordered in any pane since launch (MapViewModel.HasReorderedLayers, never saved, so it comes

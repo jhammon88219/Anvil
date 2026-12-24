@@ -21,6 +21,10 @@ namespace Anvil.Tests
 			return vm;
 		}
 
+		// The map's room in a window of a fixed size: it says where the docked sections are, and how big.
+		private static DockRect RoomLeft(MapViewModel vm) =>
+			vm.DockLayout.Tree.Arrange(2400, 1000, new DockMetrics(388, 88, 24, 14, 100, 100)).Background!.Value;
+
 		[Fact]
 		public void Each_combo_comes_back_as_it_was_left()
 		{
@@ -28,38 +32,39 @@ namespace Anvil.Tests
 			var vm = Running(s, TemporalMode.Now);
 			vm.WarningCardsDock.Float();
 			vm.WarningCardsDock.FloatingBounds = new DockItemBounds(10, 20, 300, 200);
-			vm.SelectedDetailsHeight = 111;
+			vm.DockLayout.Dock(vm.NowCastLayersDock, DockTarget.Window(DockSide.Right));
+			var alone = RoomLeft(vm);
 
 			vm.ToggleTemporalMode(TemporalMode.Fore);                 // NowCast + ForeCast, first time: as it is
 			Assert.True(vm.WarningCardsDock.IsFloating);
 			vm.WarningCardsDock.Dock();
 			vm.NowCastLayersDock.Hide();
-			vm.SetPaneMinimized(TemporalMode.Fore, true);
-			vm.SelectedDetailsHeight = 222;
+			vm.DockLayout.Tree.SetShut(vm.ForeCastLayersDock.Id, true);
+			vm.DockLayout.Dock(vm.NowCastActivityDock, DockTarget.Window(DockSide.Bottom));
+			var together = RoomLeft(vm);
+			Assert.NotEqual(alone, together);
 
 			vm.ToggleTemporalMode(TemporalMode.Fore);                 // NowCast alone again
 			Assert.True(vm.WarningCardsDock.IsFloating);
 			Assert.Equal(new DockItemBounds(10, 20, 300, 200), vm.WarningCardsDock.FloatingBounds);
 			Assert.True(vm.NowCastLayersDock.IsDocked);
-			Assert.Equal(111, vm.SelectedDetailsHeight);
+			Assert.Equal(alone, RoomLeft(vm));
 
 			vm.ToggleTemporalMode(TemporalMode.Fore);                 // and the two together
 			Assert.True(vm.WarningCardsDock.IsDocked);
 			Assert.Equal(DockItemState.Hidden, vm.NowCastLayersDock.State);
-			Assert.True(vm.IsForePaneMinimized);
-			Assert.Equal(222, vm.SelectedDetailsHeight);
+			Assert.False(vm.DockLayout.Tree.IsOpen(vm.ForeCastLayersDock.Id));
+			Assert.Equal(together, RoomLeft(vm));
 		}
 
 		[Fact]
-		public void A_hidden_section_and_pane_stay_hidden_across_modes()
+		public void A_hidden_section_stays_hidden_across_modes()
 		{
 			var vm = Running(new AppSettings(), TemporalMode.Now);
 			vm.WarningCardsDock.Hide();
-			vm.TogglePane(TemporalMode.Now);
 			vm.ToggleTemporalMode(TemporalMode.Past);
-			Assert.True(vm.IsPastPaneShown);
+			Assert.True(vm.HasSectionsOnScreen(TemporalMode.Past));
 			vm.ToggleTemporalMode(TemporalMode.Now);
-			Assert.True(vm.IsNowPaneHidden);
 			Assert.False(vm.WarningCardsDock.IsVisible);
 		}
 
@@ -83,13 +88,13 @@ namespace Anvil.Tests
 			vm.WarningCardsDock.Float();
 			vm.ToggleTemporalMode(TemporalMode.Fore);
 			vm.WarningCardsDock.Hide();
-			vm.TogglePane(TemporalMode.Fore);
+			vm.ForeCastLayersDock.Hide();
 
 			var file = JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(s))!;
 			var again = Running(file);
 			Assert.True(again.IsNowCast && again.IsForeCast);
 			Assert.False(again.WarningCardsDock.IsVisible);
-			Assert.True(again.IsForePaneHidden);
+			Assert.False(again.ForeCastLayersDock.IsVisible);
 			again.ToggleTemporalMode(TemporalMode.Fore);
 			Assert.True(again.WarningCardsDock.IsFloating);
 		}
@@ -111,10 +116,13 @@ namespace Anvil.Tests
 		[Fact]
 		public void A_layout_from_before_there_was_one_per_combo_goes_to_the_first_that_runs()
 		{
-			var s = new AppSettings { NowCastOn = true, NowCastPaneMinimized = true, SelectedDetailsHeight = 99 };
+			// Such a file has no places, only docked, floating and hidden: every section then starts in its first place.
+			var old = new DockLayout();
+			old.Add(MapViewModel.WarningCardsDockId, "Warning Cards", null!, "NowCast").Hide();
+			var s = new AppSettings { NowCastOn = true, DockLayout = old.Save() with { Tree = null } };
 			var vm = Running(s);
-			Assert.True(vm.IsNowPaneMinimized);
-			Assert.Equal(99, vm.SelectedDetailsHeight);
+			Assert.False(vm.WarningCardsDock.IsVisible);
+			Assert.True(vm.NowCastLayersDock.IsDocked && vm.DockLayout.Tree.IsOpen(vm.NowCastLayersDock.Id));
 			Assert.Equal(TemporalLayoutKeys.Now, s.TemporalLayoutKey);
 		}
 
@@ -141,31 +149,18 @@ namespace Anvil.Tests
 			vm.WarningCardsDock.Float();
 			vm.ToggleTemporalMode(TemporalMode.Fore);
 			vm.NowCastLayersDock.Hide();
-			vm.TogglePane(TemporalMode.Now);
-			vm.SetPaneMinimized(TemporalMode.Fore, true);
-			vm.SelectedDetailsCollapsed = true;
-			var applied = 0;
-			vm.TemporalLayoutApplied += (_, _) => applied++;
+			vm.DockLayout.Tree.SetShut(vm.ForeCastLayersDock.Id, true);
+			vm.DockLayout.Dock(vm.ForeCastActivityDock, DockTarget.Window(DockSide.Left));
 
 			Assert.Equal("NowCast + ForeCast", vm.TemporalLayoutName);
 			vm.ResetTemporalLayout();
 			Assert.True(vm.WarningCardsDock.IsDocked && vm.NowCastLayersDock.IsDocked);
-			Assert.True(vm.IsNowPaneShown && vm.IsForePaneShown);
-			Assert.False(vm.IsForePaneMinimized || vm.SelectedDetailsCollapsed);
-			Assert.Equal(1, applied);
+			Assert.True(vm.HasSectionsOnScreen(TemporalMode.Now) && vm.HasSectionsOnScreen(TemporalMode.Fore));
+			Assert.True(vm.DockLayout.Tree.IsOpen(vm.ForeCastLayersDock.Id));
+			Assert.Equal(RoomLeft(Running(new AppSettings(), TemporalMode.Now, TemporalMode.Fore)), RoomLeft(vm));
 
 			vm.ToggleTemporalMode(TemporalMode.Fore);
 			Assert.True(vm.WarningCardsDock.IsFloating);
-		}
-
-		[Fact]
-		public void Views_pane_item_shows_the_pane_of_a_mode_it_turns_on()
-		{
-			var vm = Running(new AppSettings(), TemporalMode.Now, TemporalMode.Fore);
-			vm.TogglePane(TemporalMode.Fore);                         // hidden
-			vm.ToggleTemporalMode(TemporalMode.Fore);
-			vm.TogglePane(TemporalMode.Fore);                         // asked for by name
-			Assert.True(vm.IsForeCast && vm.IsForePaneShown);
 		}
 
 		// -- NowCast PAUSED by a forecast model --
@@ -176,12 +171,12 @@ namespace Anvil.Tests
 			var s = new AppSettings();
 			var vm = Running(s, TemporalMode.Now, TemporalMode.Fore);
 			vm.WarningCardsDock.Float();
-			var paneChanges = 0;
-			vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(vm.IsNowPaneShown)) paneChanges++; };
+			var changes = 0;
+			vm.NowCastLayersDock.AvailabilityChanged += (_, _) => { if (!vm.NowCastLayersDock.IsAvailable) changes++; };
 
 			vm.ShortRange.IsShown = true;
 			Assert.False(vm.IsNowCast);
-			Assert.True(vm.IsNowCastPaused && vm.IsNowPaneShown);
+			Assert.True(vm.IsNowCastPaused && vm.HasSectionsOnScreen(TemporalMode.Now));
 			Assert.True(vm.WarningCardsDock.IsAvailable && vm.WarningCardsDock.IsFloating);
 			Assert.False(vm.WarningCardsDock.IsEnabled || vm.NowCastLayersDock.IsEnabled || vm.NowCastSelectedDetailsDock.IsEnabled);
 			Assert.True(vm.ForeCastLayersDock.IsEnabled);
@@ -190,19 +185,7 @@ namespace Anvil.Tests
 			vm.ShortRange.IsShown = false;
 			Assert.True(vm.IsNowCast && vm.WarningCardsDock.IsEnabled);
 			Assert.False(vm.IsNowCastPaused);
-			Assert.Equal(0, paneChanges);                             // it never left, not even for a moment
-		}
-
-		[Fact]
-		public void View_hides_and_shows_a_paused_pane_without_starting_NowCast()
-		{
-			var vm = Running(new AppSettings(), TemporalMode.Now, TemporalMode.Fore);
-			vm.ShortRange.IsShown = true;
-			vm.TogglePane(TemporalMode.Now);
-			Assert.False(vm.IsNowPaneShown);
-			vm.TogglePane(TemporalMode.Now);
-			Assert.True(vm.IsNowPaneShown);
-			Assert.False(vm.IsNowCast);
+			Assert.Equal(0, changes);                                 // it never left, not even for a moment
 		}
 
 		[Fact]
@@ -212,7 +195,7 @@ namespace Anvil.Tests
 			var vm = Running(s, TemporalMode.Now, TemporalMode.Fore);
 			vm.ShortRange.IsShown = true;
 			vm.ToggleTemporalMode(TemporalMode.Past);
-			Assert.False(vm.IsNowCastPaused || vm.IsNowPaneShown || vm.WarningCardsDock.IsAvailable);
+			Assert.False(vm.IsNowCastPaused || vm.HasSectionsOnScreen(TemporalMode.Now) || vm.WarningCardsDock.IsAvailable);
 			Assert.Equal(TemporalLayoutKeys.Past, s.TemporalLayoutKey);
 		}
 
@@ -223,7 +206,7 @@ namespace Anvil.Tests
 			var vm = Running(s, TemporalMode.Now, TemporalMode.Fore);
 			vm.ShortRange.IsShown = true;
 			vm.ToggleTemporalMode(TemporalMode.Fore);
-			Assert.True(vm.IsNowCast && vm.IsNowPaneShown && vm.WarningCardsDock.IsEnabled);
+			Assert.True(vm.IsNowCast && vm.HasSectionsOnScreen(TemporalMode.Now) && vm.WarningCardsDock.IsEnabled);
 			Assert.Equal(TemporalLayoutKeys.Now, s.TemporalLayoutKey);
 		}
 	}

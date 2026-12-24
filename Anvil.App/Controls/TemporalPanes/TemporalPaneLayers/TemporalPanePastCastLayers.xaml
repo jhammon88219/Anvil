@@ -102,7 +102,7 @@
 
         <!-- ===================== STORM REPORTS ===================== -->
         <!-- Important: The heading is HERE, not inside DragMoveLayerExpanderStormReportsBody: that control is shared by BOTH
-             temporal panes, and a window owns its own section structure while the control is just
+             docked sections, and a window owns its own section structure while the control is just
              content. Putting it inside would give this section a heading in a window whose other
              sections might not have one. -->
         <dragMoveLayerExpanders:DragMoveLayerExpander Header="Storm Reports" LayerId="reports"

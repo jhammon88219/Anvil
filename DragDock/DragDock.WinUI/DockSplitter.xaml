@@ -1,21 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- DockSplitter - the handle between two sections docked one over the other, and the only way to resize them. Two hairlines
-     across, the lower one jogging down into a small tab in the middle. Accent coloured under the pointer and while dragged.
+<!-- DockSplitter - the line between two docked sections, and the only way to resize them. Two hairlines, the far one stepping
+     out into a small tab in the middle. Accent coloured under the pointer and while dragged.
 
-     It only REPORTS the drag (DragStarted, DragDelta, DragEnded); the host decides what grows and what gives (DockSplit has
-     the rule). It has the keyboard too: Tab to it, then Up and Down.
+     Lying (between sections one over the other) the tab points down; IsUpright (side by side) it points right; IsMirrored
+     turns it the other way, which DockHost does when the app's background is on that side.
 
-     The host gives the two colours that are its own: LineBrush (the hairlines at rest) and SurfaceBrush (the ground it sits
-     on, which hides the lower hairline behind the tab).
+     It only REPORTS the drag (DragStarted, DragDelta, DragEnded); the host decides what grows and what gives. It has the
+     keyboard too: Tab to it, then the arrow keys.
 
-     The last 2 of its 14 px are the gap to the next section's title row, so the gap goes away with the handle. -->
+     The host gives the two colours that are its own: LineBrush (the hairlines at rest) and SurfaceBrush (the ground they sit
+     on, which also hides the far hairline behind the tab). The ground runs the whole 14 px between two sections; with the
+     background beyond (IsOpenBeyond) it stops at the far hairline and the background shows through the rest. -->
 <UserControl x:Class="DragDock.WinUI.DockSplitter"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
-             Height="14"
              IsTabStop="True"
              UseSystemFocusVisuals="True">
 
@@ -27,9 +28,12 @@
                 <VisualState x:Name="DockSplitterIdle"/>
                 <VisualState x:Name="DockSplitterActive">
                     <VisualState.Setters>
-                        <Setter Target="DockSplitterLineTop.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
-                        <Setter Target="DockSplitterLineBottom.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
-                        <Setter Target="DockSplitterTab.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                        <Setter Target="DockSplitterLyingNearLine.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                        <Setter Target="DockSplitterLyingFarLine.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                        <Setter Target="DockSplitterLyingTab.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                        <Setter Target="DockSplitterUprightNearLine.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                        <Setter Target="DockSplitterUprightFarLine.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                        <Setter Target="DockSplitterUprightTab.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
@@ -39,13 +43,36 @@
             <ToolTip x:Name="DockSplitterToolTip" Content="{x:Bind Hint, Mode=OneWay}"/>
         </ToolTipService.ToolTip>
 
-        <Rectangle x:Name="DockSplitterLineTop" Height="1" Margin="0,4,0,0" VerticalAlignment="Top"
-                   Fill="{x:Bind LineBrush, Mode=OneWay}"/>
-        <Rectangle x:Name="DockSplitterLineBottom" Height="1" Margin="0,7,0,0" VerticalAlignment="Top"
-                   Fill="{x:Bind LineBrush, Mode=OneWay}"/>
-        <Border x:Name="DockSplitterTab" Width="44" Height="4" Margin="0,7,0,0"
-                HorizontalAlignment="Center" VerticalAlignment="Top"
-                BorderThickness="1,0,1,1" CornerRadius="0,0,2,2"
-                Background="{x:Bind SurfaceBrush, Mode=OneWay}" BorderBrush="{x:Bind LineBrush, Mode=OneWay}"/>
+        <!-- LYING: 14 px tall. -->
+        <Grid x:Name="DockSplitterLying" Visibility="{x:Bind LyingShown(IsUpright), Mode=OneWay}" RenderTransformOrigin="0.5,0.5">
+            <Grid.RenderTransform>
+                <ScaleTransform ScaleY="{x:Bind Turn(IsMirrored), Mode=OneWay}"/>
+            </Grid.RenderTransform>
+            <Rectangle Height="{x:Bind Ground(IsOpenBeyond), Mode=OneWay}" VerticalAlignment="Top" Fill="{x:Bind SurfaceBrush, Mode=OneWay}"/>
+            <Rectangle x:Name="DockSplitterLyingNearLine" Height="1" Margin="0,4,0,0" VerticalAlignment="Top"
+                       Fill="{x:Bind LineBrush, Mode=OneWay}"/>
+            <Rectangle x:Name="DockSplitterLyingFarLine" Height="1" Margin="0,7,0,0" VerticalAlignment="Top"
+                       Fill="{x:Bind LineBrush, Mode=OneWay}"/>
+            <Border x:Name="DockSplitterLyingTab" Width="44" Height="4" Margin="0,7,0,0"
+                    HorizontalAlignment="Center" VerticalAlignment="Top"
+                    BorderThickness="1,0,1,1" CornerRadius="0,0,2,2"
+                    Background="{x:Bind SurfaceBrush, Mode=OneWay}" BorderBrush="{x:Bind LineBrush, Mode=OneWay}"/>
+        </Grid>
+
+        <!-- UPRIGHT: the same, 14 px wide. -->
+        <Grid x:Name="DockSplitterUpright" Visibility="{x:Bind UprightShown(IsUpright), Mode=OneWay}" RenderTransformOrigin="0.5,0.5">
+            <Grid.RenderTransform>
+                <ScaleTransform ScaleX="{x:Bind Turn(IsMirrored), Mode=OneWay}"/>
+            </Grid.RenderTransform>
+            <Rectangle Width="{x:Bind Ground(IsOpenBeyond), Mode=OneWay}" HorizontalAlignment="Left" Fill="{x:Bind SurfaceBrush, Mode=OneWay}"/>
+            <Rectangle x:Name="DockSplitterUprightNearLine" Width="1" Margin="4,0,0,0" HorizontalAlignment="Left"
+                       Fill="{x:Bind LineBrush, Mode=OneWay}"/>
+            <Rectangle x:Name="DockSplitterUprightFarLine" Width="1" Margin="{x:Bind FarLineMargin(StartGap, EndGap), Mode=OneWay}" HorizontalAlignment="Left"
+                       Fill="{x:Bind LineBrush, Mode=OneWay}"/>
+            <Border x:Name="DockSplitterUprightTab" Width="4" Height="44" Margin="7,0,0,0"
+                    HorizontalAlignment="Left" VerticalAlignment="Center"
+                    BorderThickness="0,1,1,1" CornerRadius="0,2,2,0"
+                    Background="{x:Bind SurfaceBrush, Mode=OneWay}" BorderBrush="{x:Bind LineBrush, Mode=OneWay}"/>
+        </Grid>
     </Grid>
 </UserControl>

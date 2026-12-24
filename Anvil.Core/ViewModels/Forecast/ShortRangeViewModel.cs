@@ -98,7 +98,7 @@ namespace Anvil.ViewModels
 			_live.Wake();
 		}
 
-		/// <summary>This section's row in the ForeCast activity expander (MapViewModel shows it only while ticked).</summary>
+		/// <summary>This section's row in the ForeCast Activity section (MapViewModel shows it only while ticked).</summary>
 		public FeedStatus Status { get; }
 
 		// -- The box --

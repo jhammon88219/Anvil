@@ -6,7 +6,7 @@
 // The root's BUBBLING KeyDown (and the open Radar menu's own, a separate window whose keys never reach the root), like Esc in MainWindow.FullScreen.cs: a slider, a list, a menu or a scrolling pane that uses
 // the key itself has already taken it. Text boxes need the extra check below, as a typed digit still bubbles. A click on
 // the map takes the keyboard focus, so the arrows act on the radar and not on the slider used last.
-// Important: plain keys only. Ctrl+1 to 3 are View's pane items and Alt+Up / Down moves a layer.
+// Important: plain keys only: Alt+Up / Down moves a layer.
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;

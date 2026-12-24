@@ -31,8 +31,6 @@ namespace Anvil.Diagnostics
 	{
 		public const string App = "App";
 		public const string WinUi = "WinUI";
-		public const string ShadowsTitle = "Shadows";
-
 		private const string TopBar = "OverlayBar"; // only the top bar (MainWindow's TopChrome) declares its own copies
 		private const string MapHost = "NativeMapHost";
 		private const string Dots = "DotMatrixScrubber";
@@ -78,18 +76,17 @@ namespace Anvil.Diagnostics
 				new("Floating outline", App, "FloatingHairlineBrush", "PlateOutline: the line round the floating boxes"),
 				new("Divider dots", "MapControlsStripSeparator", "MapControlsStripSeparatorDotBrush", "MapControlsStripSeparator: the dots between tools")),
 
-			new("Temporal panes", "PastCast, NowCast and ForeCast.",
-				new("Pane", App, "TemporalPaneSurfaceBrush", "TemporalPane: the body"),
+			new("Sections", "PastCast, NowCast and ForeCast.",
+				new("Section", App, "TemporalPaneSurfaceBrush", "DockHost: behind every section"),
 				new("Header tab", "PaneHeader", "PaneHeaderTabSurfaceBrush", "PaneHeader: the title tab"),
-				new("Pinstripes", App, "TemporalPaneGripLineBrush", "The lines at the pane's edge"),
-				new("Edge tab, hover", App, "TemporalPaneEdgeTabHoverBrush", "TemporalPaneEdgeTabFace under the pointer"),
+				new("Pinstripes", App, "TemporalPaneGripLineBrush", "The lines between sections"),
 				new("Layer header", App, "SectionHeaderBackground", "DragMoveLayerExpander: its header"),
 				new("Layer header, hover", App, "SectionHeaderPointerOverBackground", "The header under the pointer"),
 				new("Layer header, dragged", App, "SectionHeaderLiftedBackground", "The header while you drag it"),
 				new("Layer body", App, "SectionBodyBackground", "DragMoveLayerExpander: the open part"),
 				new("Layer row, hover", App, "SectionRowHoverBrush", "A layer's row under the pointer"),
 				new("Layer edge", App, "SectionBorderBrush", "DragMoveLayerExpander: the line round it"),
-				new("Activity", App, "TemporalPaneActivityBrush", "TemporalPaneActivityExpander: its band and tab"),
+				new("Activity", App, "TemporalPaneActivityBrush", "TemporalPaneActivity: its card"),
 				new("Activity row, hover", App, "ActivityRowHoverBrush", "An activity row under the pointer")),
 
 			new("Discussion windows", "Outlook and mesoscale discussions.",
@@ -163,8 +160,6 @@ namespace Anvil.Diagnostics
 			new("Dev tools windows", "Theme Tuner, Map Tuner and Dev Tools.",
 				new("Page", App, "DevToolsWindowPageBrush", "The ground"),
 				new("Band", App, "DevToolsWindowBandBrush", "The title band, and the editor below here")),
-
-			new(ShadowsTitle, ""), // no brushes: its own panel (ThemeTuner.Shadows.cs)
 		};
 
 		private static readonly Dictionary<string, (ThemeTunerPart Part, ThemeTunerPlaceInfo Place)> ById =
@@ -193,7 +188,7 @@ namespace Anvil.Diagnostics
 			("App|OverlayBarSurfaceRaisedBrush", new[]
 			{
 				"App|SettingsWindowFrameBrush", "App|AtlasWindowFrameBrush", "App|AtlasWindowRowHoverBrush",
-				"App|TemporalPaneActivityBrush", "App|TemporalPaneEdgeTabHoverBrush", "App|DiscussionWindowBandBrush",
+				"App|TemporalPaneActivityBrush", "App|DiscussionWindowBandBrush",
 				"App|DiscussionWindowCardBrush", "App|BasemapSetupWindowCardBrush", "App|DevToolsWindowBandBrush",
 			}),
 		};

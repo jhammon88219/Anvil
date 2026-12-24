@@ -30,7 +30,7 @@ namespace Anvil.ViewModels
 		private bool _isMapReady;
 		private int _applyToken; // guards a stale async apply when the selection changes mid-fetch
 
-		/// <summary>This layer's row in PastCast's activity expander (what the loaded event downloaded).</summary>
+		/// <summary>This layer's row in PastCast's Activity section (what the loaded event downloaded).</summary>
 		public PastLayerStatus PastStatus { get; } = new(LayerOrder.Outlook, "SPC outlook", "IEM");
 
 		public PastOutlookViewModel(IMapService mapService, ISpcOutlookService outlookService, RadarViewModel radar)

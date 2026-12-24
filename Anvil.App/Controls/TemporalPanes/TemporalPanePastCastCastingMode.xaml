@@ -18,11 +18,9 @@
              IsTabStop="False">
 
     <UserControl.Resources>
-        <!-- 24 tall = the title row. Right margin -8 = the right padding, so the WORDS end at the row's edge and only the
-             hover wash reaches past it. -->
+        <!-- 24 tall = the title row, where it sits left of the Float button. -->
         <Style x:Key="CastingModeButtonStyle" TargetType="Button">
             <Setter Property="Height" Value="24"/>
-            <Setter Property="Margin" Value="0,0,-8,0"/>
             <Setter Property="Padding" Value="8,0,8,0"/>
             <Setter Property="MinWidth" Value="0"/>
             <Setter Property="MinHeight" Value="0"/>
@@ -38,14 +36,14 @@
 
     <Grid>
         <Button x:Name="CastingModeRadar" Style="{StaticResource CastingModeButtonStyle}"
-                Visibility="{x:Bind ShownWhen(ViewModel.HasLoadedReplayWindow), Mode=OneWay}"
+                Visibility="{x:Bind ShownWhen(ViewModel.Radar.HasLoadedReplayWindow), Mode=OneWay}"
                 AutomationProperties.Name="Showing radar and reports. Switch to reports only"
                 ToolTipService.ToolTip="Showing radar and reports. Click to choose a range of days, reports only"
                 Click="OnModeClick">
             <TextBlock Text="RADAR + REPORTS" FontSize="{StaticResource CaptionFontSize}" FontWeight="SemiBold" CharacterSpacing="60"/>
         </Button>
         <Button x:Name="CastingModeReports" Style="{StaticResource CastingModeButtonStyle}"
-                Visibility="{x:Bind ShownWhen(Span.IsReportsOnly), Mode=OneWay}"
+                Visibility="{x:Bind ShownWhen(ViewModel.PastCast.IsReportsOnly), Mode=OneWay}"
                 AutomationProperties.Name="Showing reports only. Switch to radar and reports"
                 ToolTipService.ToolTip="Showing reports only, no radar. Click to choose a radar timeframe"
                 Click="OnModeClick">

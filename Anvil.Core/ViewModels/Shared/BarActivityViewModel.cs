@@ -23,8 +23,8 @@ namespace Anvil.ViewModels
 	public enum BarActivityTone { Radar, Housekeeping, Done, Failed, Idle }
 
 	/// <summary>
-	/// NOWCAST'S ACTIVITY (<c>MapViewModel.Activity</c> -> <c>Controls/TemporalPanes/TemporalPaneActivityExpander</c>, the NowCast
-	/// window's ACTIVITY EXPANDER - it was the main bar's activity slot until 2026-10-16): what Anvil is WORKING ON right now, when
+	/// NOWCAST'S ACTIVITY (<c>MapViewModel.Activity</c> -> <c>Controls/TemporalPanes/TemporalPaneActivity</c>, the NowCast
+	/// window's ACTIVITY SECTION - it was the main bar's activity slot until 2026-10-16): what Anvil is WORKING ON right now, when
 	/// knowing it explains why the map looks unfinished. (The "Bar" in the name is history.)
 	/// </summary>
 	/// <remarks>
@@ -358,7 +358,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// -- The IDLE LINES, kept current even while an activity shows (the activity expander's Full state shows them
+		// -- The IDLE LINES, kept current even while an activity shows (the Activity section's Full state shows them
 		// under a busy scan, 2026-10-17). ApplyIdle copies them into the drawn lines when nothing is active. --
 
 		private string _idleTitle = string.Empty, _idleDetail = string.Empty, _idleLastFrame = string.Empty;
@@ -397,7 +397,7 @@ namespace Anvil.ViewModels
 		/// <summary>The idle line while NowCast has no radar site loaded.</summary>
 		internal const string NoSiteTitle = "Select a radar site to view activity";
 
-		/// <summary>The radar's row in the activity expander's FEED table: the live poll's last good check and next check
+		/// <summary>The radar's row in the Activity section's FEED table: the live poll's last good check and next check
 		/// (UI thread only - the live-frame events arrive there).</summary>
 		public FeedStatus Status { get; } = new(Models.LayerOrder.Radar, "Radar", null);
 

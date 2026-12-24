@@ -50,10 +50,10 @@ namespace Anvil.ViewModels
 		// Live windows move, so a live key is just the site: a refresh re-fetches the same key.
 		private sealed record FetchKey(string Site, bool Live, DateTimeOffset Start, DateTimeOffset End);
 
-		/// <summary>This feed's refresh timing for the NowCast activity expander (FeedStatus).</summary>
+		/// <summary>This feed's refresh timing for the NowCast Activity section (FeedStatus).</summary>
 		public FeedStatus Status { get; }
 
-		/// <summary>This layer's row in PastCast's activity expander (what the loaded event downloaded).</summary>
+		/// <summary>This layer's row in PastCast's Activity section (what the loaded event downloaded).</summary>
 		public PastLayerStatus PastStatus { get; } = new(Models.LayerOrder.Cells, "Storm cells", "IEM");
 
 		public StormCellsViewModel(IMapService mapService, IStormCellService service, RadarViewModel radar,

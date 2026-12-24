@@ -19,7 +19,7 @@ namespace Anvil.ViewModels
 	}
 
 	/// <summary>
-	/// ONE PastCast layer's row in the window's activity expander - LAYER, RESULT, SOURCE (mock-up idea A, the user's
+	/// ONE PastCast layer's row in the window's Activity section - LAYER, RESULT, SOURCE (mock-up idea A, the user's
 	/// pick 2026-10-19): what the loaded event downloaded for it, or why not, and a Retry when it failed. Each PastCast
 	/// layer VM owns one (<c>PastStatus</c>; PastAlerts owns two) and reports from its window fetch.
 	/// </summary>

@@ -9,7 +9,7 @@ using Windows.Foundation;
 namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 {
 	/// <summary>
-	/// The ONE container of <see cref="DragMoveLayerExpander"/>s: a temporal pane's LAYER STACK. It stacks them
+	/// The ONE container of <see cref="DragMoveLayerExpander"/>s: a mode's LAYER STACK. It stacks them
 	/// top-down <see cref="Spacing"/> apart, and its CHILD ORDER is the map's z-order (top of list = top of map).
 	/// It owns everything about that order: the drag area and the drag itself (the expander's grip only reports
 	/// press / move / release here), Alt+Up/Down steps, <see cref="Reordered"/>, reading (<see cref="LayerOrder"/>)
@@ -74,19 +74,6 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 		public IReadOnlyList<string> LayerOrder => Expanders.Select(x => x.LayerId).ToList();
 
 		private IEnumerable<DragMoveLayerExpander> Expanders => Children.Cast<DragMoveLayerExpander>();
-
-		/// <summary>The layers a MINIMIZED pane shows as keys, top first: every visible expander but the ghost rows
-		/// (another mode's layers are that mode's keys).</summary>
-		internal IReadOnlyList<DragMoveLayerExpander> KeyLayers =>
-			Expanders.Where(x => !x.IsGhost && x.Visibility == Visibility.Visible).ToList();
-
-		/// <summary>Where this list's FIRST row sits in <paramref name="root"/> with the list scrolled to the top - the
-		/// scroller's own top plus this host's top margin. A minimized pane's first key goes here (the rows' places with
-		/// every section closed). Null before layout, or outside a PanelScroller.</summary>
-		internal double? UnscrolledTop(UIElement root) =>
-			Scroller is { ActualHeight: > 0 } scroller
-				? scroller.TransformToVisual(root).TransformPoint(new Point(0, 0)).Y + Margin.Top
-				: null;
 
 		/// <summary>The PanelScroller this list scrolls in (its size moves the list's top when the block above grows).</summary>
 		internal FrameworkElement? Scroller

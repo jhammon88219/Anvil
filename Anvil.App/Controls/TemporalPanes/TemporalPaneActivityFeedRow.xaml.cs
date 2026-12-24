@@ -7,13 +7,13 @@ using Anvil.ViewModels;
 namespace Anvil.Controls.TemporalPanes
 {
 	/// <summary>
-	/// One row of the activity expander's FEED table, or its labels (<see cref="IsHeader"/>) - see the XAML header.
+	/// One row of the Activity section's FEED table, or its labels (<see cref="IsHeader"/>) - see the XAML header.
 	/// </summary>
-	public sealed partial class TemporalPaneActivityExpanderFeedRow : UserControl
+	public sealed partial class TemporalPaneActivityFeedRow : UserControl
 	{
 		private FeedStatus? _watched;
 
-		public TemporalPaneActivityExpanderFeedRow()
+		public TemporalPaneActivityFeedRow()
 		{
 			InitializeComponent();
 			Loaded += (_, _) => Watch(Status); // re-watch after an unload (Unloaded drops it)
@@ -28,8 +28,8 @@ namespace Anvil.Controls.TemporalPanes
 		}
 
 		public static readonly DependencyProperty StatusProperty =
-			DependencyProperty.Register(nameof(Status), typeof(FeedStatus), typeof(TemporalPaneActivityExpanderFeedRow),
-				new PropertyMetadata(null, (d, e) => ((TemporalPaneActivityExpanderFeedRow)d).Watch(e.NewValue as FeedStatus)));
+			DependencyProperty.Register(nameof(Status), typeof(FeedStatus), typeof(TemporalPaneActivityFeedRow),
+				new PropertyMetadata(null, (d, e) => ((TemporalPaneActivityFeedRow)d).Watch(e.NewValue as FeedStatus)));
 
 		/// <summary>True = the table's fixed column labels (FEED, LAST, NEXT); never lifts on hover.</summary>
 		public bool IsHeader
@@ -39,7 +39,7 @@ namespace Anvil.Controls.TemporalPanes
 		}
 
 		public static readonly DependencyProperty IsHeaderProperty =
-			DependencyProperty.Register(nameof(IsHeader), typeof(bool), typeof(TemporalPaneActivityExpanderFeedRow), new PropertyMetadata(false));
+			DependencyProperty.Register(nameof(IsHeader), typeof(bool), typeof(TemporalPaneActivityFeedRow), new PropertyMetadata(false));
 
 		// -- x:Bind helpers --
 

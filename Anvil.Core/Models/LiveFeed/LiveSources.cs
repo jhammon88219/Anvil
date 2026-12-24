@@ -30,7 +30,7 @@ namespace Anvil.Models
 			_ => Iem,
 		};
 
-		/// <summary>The source's name in the activity expander and Settings.</summary>
+		/// <summary>The source's name in the Activity section and Settings.</summary>
 		public static string NameOf(string token) => Normalize(token) switch
 		{
 			Nwws => "NOAA Weather Wire",

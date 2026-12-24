@@ -5,8 +5,8 @@ using Windows.Graphics;
 namespace DragDock.WinUI
 {
 	/// <summary>
-	/// The small borderless window the dock guide (<see cref="DockGuide"/>) is drawn in during a drag. One per
-	/// <see cref="DockFloatingWindows"/>, made once and then only shown and hidden.
+	/// The small borderless window one dock guide (<see cref="DockGuide"/>) is drawn in during a drag. <see cref="DockGuides"/> makes
+	/// each once, and then only shows and hides it.
 	/// </summary>
 	/// <remarks>
 	/// <para>
@@ -35,11 +35,11 @@ namespace DragDock.WinUI
 		private bool _lit;
 		private RectInt32 _spot;
 
-		internal DockGuideWindow(Window owner)
+		internal DockGuideWindow(Window owner, DockSide side)
 		{
 			// The window shell has to be made in code (a Window cannot be declared inside another window's XAML); the
 			// guide it shows is declared in DockGuide.xaml.
-			_guide = new DockGuide();
+			_guide = new DockGuide(side);
 			if (owner.Content is FrameworkElement ownerRoot) _guide.RequestedTheme = ownerRoot.ActualTheme;
 			_window = new Window { Title = "Dock guide", Content = _guide };
 			_hwnd = WinRT.Interop.WindowNative.GetWindowHandle(_window);

@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- DockGuide - the one dock guide (Visual Studio shows a cross of five; a DragDock item has one home, so one target).
-     It fills its own small borderless window (DockGuideWindow), which sits above the floating window being dragged, so the
-     window never hides it. Letting go with the pointer on it docks the item.
+<!-- DockGuide - one dock guide, as Visual Studio shows them: up, left, down, right and center round the middle of a section, and
+     one at each edge of the window. It fills its own small borderless window (DockGuideWindow), which sits above the floating
+     window being dragged, so the window never hides it. Letting go with the pointer on it docks the item there.
 
-     The picture is a pane outline with its top filled in the accent: "into the top of this pane". Lit (the pointer on
-     it): the outline and the ring go accent. Colours are the live theme's and the live Windows accent. -->
+     The picture is an outline with the part the item would take filled in the accent; Center (a tab with what is there) is
+     filled but for two small tabs along its foot. Lit (the pointer on it): the outline and the ring go accent. Colours are the
+     live theme's and the live Windows accent. -->
 <UserControl x:Class="DragDock.WinUI.DockGuide"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -32,8 +33,20 @@
         <Grid Width="26" Height="26" HorizontalAlignment="Center" VerticalAlignment="Center">
             <Rectangle x:Name="DockGuidePaneOutline" Margin="2" RadiusX="2" RadiusY="2" StrokeThickness="1.2"
                        Stroke="{ThemeResource TextFillColorSecondaryBrush}"/>
-            <Rectangle x:Name="DockGuidePaneTop" Margin="5,5,5,0" Height="7" VerticalAlignment="Top" RadiusX="1" RadiusY="1"
-                       Fill="{ThemeResource AccentFillColorDefaultBrush}"/>
+            <!-- One of these five shows: the guide's Side. -->
+            <Rectangle x:Name="DockGuideLeft" Margin="5,5,0,5" Width="7" HorizontalAlignment="Left" RadiusX="1" RadiusY="1"
+                       Visibility="{x:Bind IsSide(0)}" Fill="{ThemeResource AccentFillColorDefaultBrush}"/>
+            <Rectangle x:Name="DockGuideTop" Margin="5,5,5,0" Height="7" VerticalAlignment="Top" RadiusX="1" RadiusY="1"
+                       Visibility="{x:Bind IsSide(1)}" Fill="{ThemeResource AccentFillColorDefaultBrush}"/>
+            <Rectangle x:Name="DockGuideRight" Margin="0,5,5,5" Width="7" HorizontalAlignment="Right" RadiusX="1" RadiusY="1"
+                       Visibility="{x:Bind IsSide(2)}" Fill="{ThemeResource AccentFillColorDefaultBrush}"/>
+            <Rectangle x:Name="DockGuideBottom" Margin="5,0,5,5" Height="7" VerticalAlignment="Bottom" RadiusX="1" RadiusY="1"
+                       Visibility="{x:Bind IsSide(3)}" Fill="{ThemeResource AccentFillColorDefaultBrush}"/>
+            <Grid x:Name="DockGuideCenter" Margin="5" Visibility="{x:Bind IsSide(4)}">
+                <Rectangle Margin="0,0,0,4" RadiusX="1" RadiusY="1" Fill="{ThemeResource AccentFillColorDefaultBrush}"/>
+                <Rectangle Width="7" Height="3" HorizontalAlignment="Left" VerticalAlignment="Bottom" Fill="{ThemeResource AccentFillColorDefaultBrush}"/>
+                <Rectangle Width="7" Height="3" HorizontalAlignment="Right" VerticalAlignment="Bottom" Fill="{ThemeResource TextFillColorSecondaryBrush}"/>
+            </Grid>
         </Grid>
     </Border>
 </UserControl>

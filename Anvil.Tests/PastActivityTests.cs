@@ -7,7 +7,7 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// PastCast's activity expander - what the LOADED EVENT downloaded (LAYER, RESULT, SOURCE, idea A): a layer row's
+	/// PastCast's Activity section - what the LOADED EVENT downloaded (LAYER, RESULT, SOURCE, idea A): a layer row's
 	/// states and Retry, the one summary line (both states), the rows' layer order, and the radar row's wording.
 	/// </summary>
 	public class PastActivityTests
@@ -15,7 +15,7 @@ namespace Anvil.Tests
 		private static PastLayerStatus Row(string id, string name) => new(id, name, "IEM");
 
 		private static TemporalActivityViewModel Past(params PastLayerStatus[] rows) =>
-			new(null, Array.Empty<FeedStatus>(), () => "hidden", _ => { }, pastLayers: rows);
+			new(null, Array.Empty<FeedStatus>(), pastLayers: rows);
 
 		[Fact]
 		public void A_row_reads_each_state()
@@ -137,8 +137,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void Nowcast_activity_has_no_past_table()
 		{
-			var vm = new TemporalActivityViewModel(null, new[] { new FeedStatus(LayerOrder.Warnings, "Warnings", null) },
-				() => "hidden", _ => { });
+			var vm = new TemporalActivityViewModel(null, new[] { new FeedStatus(LayerOrder.Warnings, "Warnings", null) });
 			Assert.False(vm.HasPastLayers);
 			Assert.True(vm.HasFeedTable);
 			Assert.Equal("Warnings starting", vm.Summary); // one feed is named

@@ -14,8 +14,8 @@ namespace DragDock.Tests
 		{
 			var layout = new DockLayout();
 			var vm = new object();
-			var cards = layout.Add("cards", "Warning Cards", "nowcast", vm);
-			var reports = layout.Add("reports", "Storm Reports", "nowcast", null);
+			var cards = layout.Add("cards", "Warning Cards", vm);
+			var reports = layout.Add("reports", "Storm Reports", null);
 
 			Assert.Equal(new[] { cards, reports }, layout.Items);
 			Assert.Same(cards, layout.Find("cards"));
@@ -28,40 +28,37 @@ namespace DragDock.Tests
 		{
 			var layout = new DockLayout();
 
-			Assert.Equal("NowCast", layout.Add("cards", "Warning Cards", "nowcast", null, "NowCast").Group);
-			Assert.Equal("", layout.Add("reports", "Storm Reports", "nowcast", null).Group);
+			Assert.Equal("NowCast", layout.Add("cards", "Warning Cards", null, "NowCast").Group);
+			Assert.Equal("", layout.Add("reports", "Storm Reports", null).Group);
 		}
 
 		[Theory]
-		[InlineData("", "Title", "slot")]
-		[InlineData("id", " ", "slot")]
-		[InlineData("id", "Title", "")]
-		public void Add_refuses_empty_names(string id, string title, string slot)
+		[InlineData("", "Title")]
+		[InlineData("id", " ")]
+		public void Add_refuses_empty_names(string id, string title)
 		{
-			Assert.Throws<ArgumentException>(() => new DockLayout().Add(id, title, slot, null));
+			Assert.Throws<ArgumentException>(() => new DockLayout().Add(id, title, null));
 		}
 
 		[Fact]
 		public void Add_refuses_a_duplicate_id()
 		{
 			var layout = new DockLayout();
-			layout.Add("cards", "Warning Cards", "nowcast", null);
+			layout.Add("cards", "Warning Cards", null);
 
-			Assert.Throws<ArgumentException>(() => layout.Add("cards", "Again", "nowcast", null));
+			Assert.Throws<ArgumentException>(() => layout.Add("cards", "Again", null));
 		}
 
 		[Fact]
-		public void DockedIn_and_Floating_list_items_by_where_they_are()
+		public void Floating_lists_only_the_floating_items()
 		{
 			var layout = new DockLayout();
-			var a = layout.Add("a", "A", "left", null);
-			var b = layout.Add("b", "B", "left", null);
-			var c = layout.Add("c", "C", "right", null);
+			layout.Add("a", "A", null);
+			var b = layout.Add("b", "B", null);
+			var c = layout.Add("c", "C", null);
 			b.Float();
 			c.Hide();
 
-			Assert.Equal(new[] { a }, layout.DockedIn("left"));
-			Assert.Empty(layout.DockedIn("right"));
 			Assert.Equal(new[] { b }, layout.Floating);
 		}
 
@@ -72,7 +69,7 @@ namespace DragDock.Tests
 			var seen = new List<DockItem>();
 			layout.Changed += (_, item) => seen.Add(item);
 
-			var item = layout.Add("cards", "Warning Cards", "nowcast", null);
+			var item = layout.Add("cards", "Warning Cards", null);
 			Assert.Empty(seen);
 
 			item.Float();
@@ -85,18 +82,18 @@ namespace DragDock.Tests
 		public void Save_then_load_into_a_new_layout_restores_every_item()
 		{
 			var first = new DockLayout();
-			var floating = first.Add("cards", "Warning Cards", "nowcast", null);
-			var hidden = first.Add("reports", "Storm Reports", "nowcast", null);
-			first.Add("docked", "Docked", "nowcast", null);
+			var floating = first.Add("cards", "Warning Cards", null);
+			var hidden = first.Add("reports", "Storm Reports", null);
+			first.Add("docked", "Docked", null);
 			floating.Float();
 			floating.FloatingBounds = SomeBounds;
 			hidden.Float();
 			hidden.Hide();
 
 			var second = new DockLayout();
-			var cards = second.Add("cards", "Warning Cards", "nowcast", null);
-			var reports = second.Add("reports", "Storm Reports", "nowcast", null);
-			var docked = second.Add("docked", "Docked", "nowcast", null);
+			var cards = second.Add("cards", "Warning Cards", null);
+			var reports = second.Add("reports", "Storm Reports", null);
+			var docked = second.Add("docked", "Docked", null);
 			second.Load(first.Save());
 
 			Assert.Equal(DockItemState.Floating, cards.State);
@@ -115,7 +112,7 @@ namespace DragDock.Tests
 			layout.Changed += (_, _) => raised++;
 
 			layout.Load(saved);
-			var cards = layout.Add("cards", "Warning Cards", "nowcast", null);
+			var cards = layout.Add("cards", "Warning Cards", null);
 
 			Assert.Equal(DockItemState.Floating, cards.State);
 			Assert.Equal(SomeBounds, cards.FloatingBounds);
@@ -126,7 +123,7 @@ namespace DragDock.Tests
 		public void Load_after_add_raises_changed_so_the_ui_follows()
 		{
 			var layout = new DockLayout();
-			var cards = layout.Add("cards", "Warning Cards", "nowcast", null);
+			var cards = layout.Add("cards", "Warning Cards", null);
 			var raised = 0;
 			layout.Changed += (_, _) => raised++;
 
@@ -142,7 +139,7 @@ namespace DragDock.Tests
 			var parked = new DockLayoutItemState(DockItemState.Floating, DockItemState.Floating, SomeBounds);
 			var layout = new DockLayout();
 			layout.Load(Saved(("switched-off", parked)));
-			layout.Add("cards", "Warning Cards", "nowcast", null);
+			layout.Add("cards", "Warning Cards", null);
 
 			var state = layout.Save();
 
@@ -154,7 +151,7 @@ namespace DragDock.Tests
 		public void Load_ignores_null_and_unknown_versions()
 		{
 			var layout = new DockLayout();
-			var cards = layout.Add("cards", "Warning Cards", "nowcast", null);
+			var cards = layout.Add("cards", "Warning Cards", null);
 			var floating = new DockLayoutItemState(DockItemState.Floating, DockItemState.Floating, null);
 
 			layout.Load(null);
@@ -167,10 +164,10 @@ namespace DragDock.Tests
 		public void Load_repairs_damaged_entries_instead_of_throwing()
 		{
 			var layout = new DockLayout();
-			var badState = layout.Add("bad-state", "A", "slot", null);
-			var badShown = layout.Add("bad-shown", "B", "slot", null);
-			var badBounds = layout.Add("bad-bounds", "C", "slot", null);
-			var nullEntry = layout.Add("null-entry", "D", "slot", null);
+			var badState = layout.Add("bad-state", "A", null);
+			var badShown = layout.Add("bad-shown", "B", null);
+			var badBounds = layout.Add("bad-bounds", "C", null);
+			var nullEntry = layout.Add("null-entry", "D", null);
 
 			layout.Load(new DockLayoutState(DockLayoutState.CurrentVersion, new()
 			{
@@ -192,7 +189,7 @@ namespace DragDock.Tests
 		public void Saved_state_round_trips_through_system_text_json()
 		{
 			var layout = new DockLayout();
-			var cards = layout.Add("cards", "Warning Cards", "nowcast", null);
+			var cards = layout.Add("cards", "Warning Cards", null);
 			cards.Float();
 			cards.FloatingBounds = SomeBounds;
 			cards.Hide();

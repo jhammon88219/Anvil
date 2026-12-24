@@ -24,7 +24,7 @@ namespace Anvil.Services
 		NeedsAccount,
 	}
 
-	/// <summary>What the hub knows right now, for the activity expander's source line and Settings -> Live Data.</summary>
+	/// <summary>What the hub knows right now, for the Activity section's source line and Settings -> Live Data.</summary>
 	/// <param name="Since">Connected since (Connected) or lost at (Down).</param>
 	/// <param name="LastProduct">The newest product that woke a feed this session.</param>
 	/// <param name="Missed">Products the source's own numbering says it skipped this session (NWWS-OI only).</param>

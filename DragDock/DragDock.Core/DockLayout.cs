@@ -39,7 +39,7 @@ namespace DragDock
 		/// <summary>Every item, in the order it was added.</summary>
 		public IReadOnlyList<DockItem> Items { get; }
 
-		/// <summary>Where the docked items sit in the window. Empty unless the app uses it. Its own Changed event says when to save.</summary>
+		/// <summary>Where the docked items sit in the window. Its own Changed event says when to save.</summary>
 		public DockTree Tree { get; }
 
 		/// <summary>Docks an item at this place in the <see cref="Tree"/>, from wherever it is.</summary>
@@ -57,21 +57,19 @@ namespace DragDock
 		/// </summary>
 		public event EventHandler<DockItem>? Changed;
 
-		/// <summary>Adds an item, docked in its home slot unless a saved state for its id says otherwise.</summary>
+		/// <summary>Adds an item, docked unless a saved state for its id says otherwise. Its place is the <see cref="Tree"/>'s.</summary>
 		/// <param name="id">A stable id, unique in this layout. It is what the item is saved under.</param>
 		/// <param name="title">The name shown on the item's header and floating window.</param>
-		/// <param name="homeSlotId">The slot the item docks into.</param>
 		/// <param name="viewModel">What the app's DataTemplate is applied to.</param>
 		/// <param name="group">The part of the app the item belongs to, shown before the title. Empty = none.</param>
-		/// <exception cref="ArgumentException">An id, title or slot id is empty, or the id is already in use.</exception>
-		public DockItem Add(string id, string title, string homeSlotId, object? viewModel, string group = "")
+		/// <exception cref="ArgumentException">An id or title is empty, or the id is already in use.</exception>
+		public DockItem Add(string id, string title, object? viewModel, string group = "")
 		{
 			if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("A dock item needs an id.", nameof(id));
 			if (string.IsNullOrWhiteSpace(title)) throw new ArgumentException("A dock item needs a title.", nameof(title));
-			if (string.IsNullOrWhiteSpace(homeSlotId)) throw new ArgumentException("A dock item needs a home slot.", nameof(homeSlotId));
 			if (Find(id) is not null) throw new ArgumentException($"A dock item with id '{id}' is already in this layout.", nameof(id));
 
-			var item = new DockItem(id, title, homeSlotId, viewModel, group);
+			var item = new DockItem(id, title, viewModel, group);
 			if (_waitingStates.TryGetValue(id, out var saved))
 			{
 				_waitingStates.Remove(id);
@@ -87,10 +85,6 @@ namespace DragDock
 
 		/// <summary>The item with this id, or null.</summary>
 		public DockItem? Find(string id) => _items.FirstOrDefault(i => string.Equals(i.Id, id, StringComparison.Ordinal));
-
-		/// <summary>The items whose home is this slot and which are docked there now, in the order they were added.</summary>
-		public IEnumerable<DockItem> DockedIn(string slotId) =>
-			_items.Where(i => i.IsDocked && string.Equals(i.HomeSlotId, slotId, StringComparison.Ordinal));
 
 		/// <summary>The items in floating windows now, in the order they were added.</summary>
 		public IEnumerable<DockItem> Floating => _items.Where(i => i.IsFloating);

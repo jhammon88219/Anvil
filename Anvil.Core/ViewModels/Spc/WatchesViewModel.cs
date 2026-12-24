@@ -24,7 +24,7 @@ namespace Anvil.ViewModels
 		private readonly IDispatcher _dispatcher;
 		private readonly ILogger<WatchesViewModel> _logger;
 
-		/// <summary>This feed's refresh timing for the NowCast activity expander (FeedStatus).</summary>
+		/// <summary>This feed's refresh timing for the NowCast Activity section (FeedStatus).</summary>
 		public FeedStatus Status { get; }
 
 		/// <param name="live">This feed's schedule from the live-feed hub (null = poll at the default interval).</param>

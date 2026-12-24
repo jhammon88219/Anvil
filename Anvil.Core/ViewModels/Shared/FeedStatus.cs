@@ -9,7 +9,7 @@ namespace Anvil.ViewModels
 	public enum FeedState { Waiting, Checking, Ok, Failed }
 
 	/// <summary>
-	/// ONE live feed's timing for the temporal pane's activity expander - a row of its FEED, LAST, NEXT table
+	/// ONE live feed's timing for the mode's Activity section - a row of its FEED, LAST, NEXT table
 	/// (warnings, watches, reports, cells, tropical, MDs, and the radar's live poll). Each feed VM owns one (<c>Status</c>);
 	/// its refresh LOOP ends every cycle with <c>LiveFeedChannel.Schedule(Status)</c> (-> <see cref="Scheduled"/> or
 	/// <see cref="Live"/>), its FETCH calls <see cref="Checking"/> /
@@ -61,7 +61,7 @@ namespace Anvil.ViewModels
 			: $"Checks every {_every}";
 
 		private string _line = string.Empty;
-		/// <summary>This feed as the activity expander's ONE line, when the arrows pick it (2026-12-11):
+		/// <summary>This feed as the Activity section's ONE line, when the arrows pick it (2026-12-11):
 		/// "Watches current · next 11:01:27 AM", "Warnings live · last 10:59:57 AM", "Storm cells failed · retry 11:01:25 AM".</summary>
 		public string Line { get => _line; private set => SetProperty(ref _line, value); }
 

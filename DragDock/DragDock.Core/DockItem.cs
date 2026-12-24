@@ -5,11 +5,11 @@ using System.Runtime.CompilerServices;
 namespace DragDock
 {
 	/// <summary>
-	/// One part of an app's UI that can be docked in its home slot, floated in its own window, or hidden.
+	/// One part of an app's UI that can be docked in the app's window, floated in its own window, or hidden.
 	/// </summary>
 	/// <remarks>
 	/// <para>
-	/// An item is DATA, never a UI element. Wherever it shows (its slot, or a floating window), the WinUI side builds a
+	/// An item is DATA, never a UI element. Wherever it shows (docked, or in a floating window), the WinUI side builds a
 	/// fresh view from <see cref="ViewModel"/> through the app's DataTemplate. WinUI cannot move one live element between
 	/// windows safely, so DragDock never tries (see the research write-up in Anvil's docs/research).
 	/// </para>
@@ -29,12 +29,11 @@ namespace DragDock
 		private bool _isAvailable = true;
 		private bool _isEnabled = true;
 
-		internal DockItem(string id, string title, string homeSlotId, object? viewModel, string group = "")
+		internal DockItem(string id, string title, object? viewModel, string group = "")
 		{
 			Id = id;
 			Title = title;
 			Group = group;
-			HomeSlotId = homeSlotId;
 			ViewModel = viewModel;
 		}
 
@@ -50,10 +49,7 @@ namespace DragDock
 		/// </summary>
 		public string Group { get; }
 
-		/// <summary>The slot the item docks into.</summary>
-		public string HomeSlotId { get; }
-
-		/// <summary>What the app's DataTemplate is applied to, in the slot and in a floating window alike.</summary>
+		/// <summary>What the app's DataTemplate is applied to, docked and in a floating window alike.</summary>
 		public object? ViewModel { get; }
 
 		/// <summary>Where the item is right now.</summary>
@@ -87,7 +83,7 @@ namespace DragDock
 			}
 		}
 
-		/// <summary>True while the item sits in its home slot.</summary>
+		/// <summary>True while the item sits in its place in the <see cref="DockLayout.Tree"/>.</summary>
 		public bool IsDocked => _state == DockItemState.Docked;
 
 		/// <summary>True while the item is in its own floating window.</summary>
@@ -126,8 +122,8 @@ namespace DragDock
 		/// <summary>
 		/// False while the app has no use for the item right now (its feature is switched off). An unavailable floating
 		/// item's window goes away, and shows again when the item is available; its state does not change and is not saved, so
-		/// it is still floating. Docked items need nothing: their slot sits in the app's own UI, which the app hides
-		/// itself. True by default; never saved (the app sets it from its own state at start-up).
+		/// it is still floating. Docked, it takes no room for as long, and its
+		/// place waits for it. True by default; never saved (the app sets it from its own state at start-up).
 		/// </summary>
 		public bool IsAvailable
 		{
@@ -146,7 +142,7 @@ namespace DragDock
 
 		/// <summary>
 		/// False while the app has paused the item's feature but wants the item to keep its place: its content dims and takes
-		/// no input, in the slot and in a floating window alike, while its title row still works. True by default; never saved.
+		/// no input, docked and in a floating window alike, while its title row still works. True by default; never saved.
 		/// </summary>
 		public bool IsEnabled
 		{
@@ -171,7 +167,7 @@ namespace DragDock
 		/// <summary>Puts the item in its own floating window, from docked or hidden.</summary>
 		public void Float() => MoveTo(DockItemState.Floating);
 
-		/// <summary>Puts the item back in its home slot, from floating or hidden.</summary>
+		/// <summary>Puts the item back in the place it last had, from floating or hidden.</summary>
 		public void Dock() => MoveTo(DockItemState.Docked);
 
 		/// <summary>Hides the item, remembering where it was. Does nothing if it is already hidden.</summary>

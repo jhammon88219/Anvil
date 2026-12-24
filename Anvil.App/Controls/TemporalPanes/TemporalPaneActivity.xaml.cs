@@ -8,10 +8,10 @@ using Anvil.ViewModels;
 namespace Anvil.Controls.TemporalPanes
 {
 	/// <summary>
-	/// A temporal pane's activity band in three states (see the XAML header). Every state is
-	/// <see cref="TemporalActivityViewModel"/>'s (and its radar's / feeds'); this only draws it and forwards the tab.
+	/// A mode's Activity section (see the XAML header). Everything it says is <see cref="TemporalActivityViewModel"/>'s (and its
+	/// radar's / feeds'); this draws it, and picks one line or the table by its own height.
 	/// </summary>
-	public sealed partial class TemporalPaneActivityExpander : UserControl
+	public sealed partial class TemporalPaneActivity : UserControl
 	{
 		// Tone / state literals (see the XAML header's Important:): radar = the gate's built-bar blue; done / failed = the old
 		// site-check toast's green / red; waiting / housekeeping = a neutral that reads on both themes.
@@ -22,15 +22,20 @@ namespace Anvil.Controls.TemporalPanes
 
 		private const double IdleOpacity = 0.45;
 
+		// From this height on, the table: its first rows are in view and the rest scrolls. Below it, one line.
+		private const double FullFrom = 130;
+
 		private BarActivityViewModel? _radar;
 
-		public TemporalPaneActivityExpander()
+		public TemporalPaneActivity()
 		{
 			InitializeComponent();
 			// Attach on Loaded too: the visual states only apply once the control is in the tree, and a pane that is
 			// unloaded and loaded again keeps the same Activity (no property change to re-attach it).
 			Loaded += (_, _) => AttachRadar();
 			Unloaded += (_, _) => DetachRadar();
+			// The card is stretched to the section, so what it shows never changes its height and this cannot loop.
+			SizeChanged += (_, e) => IsFull = e.NewSize.Height >= FullFrom;
 		}
 
 		/// <summary>This window's activity (MapViewModel.ActivityFor(mode)).</summary>
@@ -41,10 +46,18 @@ namespace Anvil.Controls.TemporalPanes
 		}
 
 		public static readonly DependencyProperty ActivityProperty =
-			DependencyProperty.Register(nameof(Activity), typeof(TemporalActivityViewModel), typeof(TemporalPaneActivityExpander),
-				new PropertyMetadata(null, (d, e) => ((TemporalPaneActivityExpander)d).AttachRadar()));
+			DependencyProperty.Register(nameof(Activity), typeof(TemporalActivityViewModel), typeof(TemporalPaneActivity),
+				new PropertyMetadata(null, (d, e) => ((TemporalPaneActivity)d).AttachRadar()));
 
-		private void OnTabClicked(object sender, RoutedEventArgs e) => Activity?.Advance();
+		/// <summary>The section is tall enough for the table.</summary>
+		public bool IsFull
+		{
+			get => (bool)GetValue(IsFullProperty);
+			private set => SetValue(IsFullProperty, value);
+		}
+
+		public static readonly DependencyProperty IsFullProperty =
+			DependencyProperty.Register(nameof(IsFull), typeof(bool), typeof(TemporalPaneActivity), new PropertyMetadata(false));
 
 		private void OnPickPreviousClick(object sender, RoutedEventArgs e) => Activity?.PickPrevious();
 
@@ -54,27 +67,12 @@ namespace Anvil.Controls.TemporalPanes
 
 		public Visibility Shown(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
 
-		public Visibility ShownWhen(bool a, bool b) => a && b ? Visibility.Visible : Visibility.Collapsed;
 
-		// Hidden's summary line only where there's no radar line to be the one line (ForeCast, PastCast).
-		public Visibility SummaryShown(bool hidden, bool has, bool radar) => hidden && has && !radar ? Visibility.Visible : Visibility.Collapsed;
+		// The radar's bar on the top edge: one line, and a radar to show.
+		public Visibility EdgeProgressShown(bool full, bool radar) => !full && radar ? Visibility.Visible : Visibility.Collapsed;
 
-		/// <summary>This expander is the RIGHT-edge pane's (ForeCast): its Hidden one-line summary sits RIGHT-aligned, clear of
-		/// the time strip's scan line that ends at the pane's left edge (the user's call, 2026-11-20). Set once by the pane.</summary>
-		public bool IsRightPane
-		{
-			get => (bool)GetValue(IsRightPaneProperty);
-			set => SetValue(IsRightPaneProperty, value);
-		}
-
-		public static readonly DependencyProperty IsRightPaneProperty =
-			DependencyProperty.Register(nameof(IsRightPane), typeof(bool), typeof(TemporalPaneActivityExpander), new PropertyMetadata(false));
-
-		public HorizontalAlignment SummaryAlignment(bool right) => right ? HorizontalAlignment.Right : HorizontalAlignment.Left;
-
-		public bool Not(bool value) => !value;
-
-		public string TabHint(bool opensMore, bool past) => !opensMore ? "Show less" : past ? "Show what this event downloaded" : "Show every feed's times";
+		// The summary line only where there's no radar line to be the one line (ForeCast, PastCast).
+		public Visibility SummaryShown(bool full, bool has, bool radar) => !full && has && !radar ? Visibility.Visible : Visibility.Collapsed;
 
 		// Active = full strength; idle = dimmed, NEVER gone (the idle line stays readable). Only the RADAR's line dims: a
 		// picked feed's line is full strength (a failed one must read red, not a faded red).

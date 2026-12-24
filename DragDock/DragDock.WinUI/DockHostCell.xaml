@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DockHostCell - the frame of one docked section in a DockHost: its surface, its title row and, when more than one item
+     shares the place, a strip of tabs along the bottom. The section's own view is NOT in here: the host draws it over the
+     room in the middle, so regrouping sections never builds a view again (DockHost.xaml).
+
+     THE TITLE ROW: "group | TITLE", then the item's own docked buttons if the app gave it any (DockItemDockedButtons<id>),
+     then Float and Hide. All of the row drags the item out; the buttons keep their clicks.
+     THE TABS: equal widths, the one in front lighter with an accent line under it. A click brings one to the front; a drag
+     pulls it out. -->
+<UserControl x:Class="DragDock.WinUI.DockHostCell"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:DragDock.WinUI"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             IsTabStop="False">
+
+    <UserControl.Resources>
+        <Style x:Key="DockHostCellButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+            <Setter Property="Width" Value="24"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <!-- A click must not take the keyboard from the app's own content. Tab still reaches it. -->
+            <Setter Property="AllowFocusOnInteraction" Value="False"/>
+        </Style>
+
+        <ItemsPanelTemplate x:Key="DockHostCellTabsPanel">
+            <local:DockTabsPanel/>
+        </ItemsPanelTemplate>
+
+        <DataTemplate x:Key="DockHostCellTabTemplate" x:DataType="local:DockTabPlace">
+            <local:DockDragHandle Item="{x:Bind Item, Mode=OneWay}" HasMoveCursor="False" Height="26" Padding="10,0"
+                                  IsTabStop="True" UseSystemFocusVisuals="True" AllowFocusOnInteraction="False"
+                                  Click="OnTabClick">
+                <Rectangle Margin="-10,0" Fill="{ThemeResource SubtleFillColorSecondaryBrush}"
+                           Visibility="{x:Bind ShownWhen(IsActive), Mode=OneWay}"/>
+                <Rectangle Margin="-10,0" Height="2" VerticalAlignment="Bottom" Fill="{ThemeResource AccentFillColorDefaultBrush}"
+                           Visibility="{x:Bind ShownWhen(IsActive), Mode=OneWay}"/>
+                <local:DockTitle HorizontalAlignment="Center" Group="{x:Bind Item.Group, Mode=OneWay}" Title="{x:Bind Item.Title, Mode=OneWay}"/>
+            </local:DockDragHandle>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid Background="{x:Bind Cell.Host.SurfaceBrush, Mode=OneWay}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/> <!-- the title row -->
+            <RowDefinition Height="*"/>    <!-- the section's view goes over this (DockHost) -->
+            <RowDefinition Height="Auto"/> <!-- the tabs -->
+        </Grid.RowDefinitions>
+
+        <!-- Margin 10 and padding 6 = the name on the section's 16 px edge, with the hover fill reaching a little past it. -->
+        <local:DockDragHandle x:Name="DockHostCellTitle" Height="24" Padding="6,0,0,0" CornerRadius="4"
+                              Margin="{x:Bind TitleMargin(Cell.TitleTop), Mode=OneWay}"
+                              Item="{x:Bind Cell.Item, Mode=OneWay}"
+                              HoverBackground="{ThemeResource SubtleFillColorSecondaryBrush}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <local:DockTitle Group="{x:Bind Cell.Item.Group, Mode=OneWay}" Title="{x:Bind Cell.Item.Title, Mode=OneWay}"/>
+            <ContentControl x:Name="DockHostCellButtons" Grid.Column="1" IsTabStop="False" VerticalAlignment="Center"
+                            ContentTemplate="{x:Bind ButtonsTemplate(Cell.Item), Mode=OneWay}"
+                            Content="{x:Bind ButtonsContent(Cell.Item), Mode=OneWay}"/>
+            <Button x:Name="DockHostCellFloatButton" Grid.Column="2" Style="{StaticResource DockHostCellButtonStyle}" Click="OnFloatClick"
+                    ToolTipService.ToolTip="Float in its own window" AutomationProperties.Name="Float in its own window">
+                <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="13" Glyph="&#xE8A7;"
+                          Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+            </Button>
+            <Button x:Name="DockHostCellHideButton" Grid.Column="3" Style="{StaticResource DockHostCellButtonStyle}" Click="OnHideClick"
+                    ToolTipService.ToolTip="{x:Bind Cell.Host.HideHint, Mode=OneWay}" AutomationProperties.Name="Hide">
+                <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="13" Glyph="&#xED1A;"
+                          Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+            </Button>
+        </local:DockDragHandle>
+
+        <ItemsControl x:Name="DockHostCellTabs" Grid.Row="2" IsTabStop="False"
+                      Visibility="{x:Bind ShownWhen(Cell.HasTabs), Mode=OneWay}"
+                      ItemsSource="{x:Bind Cell.Tabs, Mode=OneWay}"
+                      ItemsPanel="{StaticResource DockHostCellTabsPanel}"
+                      ItemTemplate="{StaticResource DockHostCellTabTemplate}"/>
+    </Grid>
+</UserControl>

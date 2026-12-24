@@ -176,12 +176,12 @@ namespace Anvil.Controls.Windows
 			var captionRight = AppWindow.Size.Width - AppWindow.TitleBar.RightInset;
 
 			// The TOP BAR's controls sit IN the caption band (it is the bar), so they are the holes that matter now; the
-			// tab, selectors and panes are listed too so nothing interactive can ever end up under a caption rect.
+			// tab, selectors and sections are listed too so nothing interactive can ever end up under a caption rect.
 			var rects = new List<RectInt32>(PaneLayoutInfo.MaxPanes + 8);
 			foreach (var notch in new FrameworkElement[]
 				{ MenuBarMenus, PlaceSearchBox, CaptionKey, RadarStrip,
 				  PaneHeaderPane0, PaneHeaderPane1, PaneHeaderPane2, PaneHeaderPane3,
-				  TemporalPanePastCast, TemporalPaneNowCast, TemporalPaneForeCast })
+				  DockHost })
 			{
 				// A hidden pane selector is invisible but laid out (IsNotchShown) - not hit-testable, so it is no hole either.
 				if (notch.Visibility != Visibility.Visible || !notch.IsHitTestVisible || notch.ActualWidth <= 0 || notch.ActualHeight <= 0)

@@ -20,7 +20,7 @@ namespace Anvil.Tests
 	/// The live-update subsystem (Settings -> Live Data): which products wake which feed, the polling floors, IEM's room
 	/// JSON, the per-feed schedule (live = no polling, a trigger's re-check run, the safety re-check), the hub's state
 	/// rules (drops wake the feeds, stale runs are ignored, duplicates dropped), NWWS-OI's parsing and its no-read-ahead
-	/// XML reader, and the activity expander's source line.
+	/// XML reader, and the Activity section's source line.
 	/// </summary>
 	public class LiveFeedTests
 	{
@@ -549,7 +549,7 @@ namespace Anvil.Tests
 		public void One_feed_summary_names_it()
 		{
 			var outlooks = new FeedStatus(LayerOrder.Outlook, "Outlooks", Inline);
-			var vm = new TemporalActivityViewModel(null, new[] { outlooks }, () => "hidden", _ => { });
+			var vm = new TemporalActivityViewModel(null, new[] { outlooks });
 			Assert.Equal("Outlooks starting", vm.Summary);
 			outlooks.Succeeded();
 			Assert.StartsWith("Outlooks current · last ", vm.Summary);
@@ -557,7 +557,7 @@ namespace Anvil.Tests
 			Assert.StartsWith("Outlooks failed at ", vm.Summary);
 		}
 
-		// -- The activity expander's source line --
+		// -- The Activity section's source line --
 
 		[Fact]
 		public void Source_line_words()

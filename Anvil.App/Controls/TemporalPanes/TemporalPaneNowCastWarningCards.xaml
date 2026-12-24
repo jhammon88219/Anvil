@@ -1,23 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TemporalPaneNowCastWarningCards - NowCast's warning cards: the nine tiles, and nothing that names or resizes them. The title
-     row and the handle belong to the place they are in: the pane (TemporalPaneNowCastContent) or a floating window.
-     Lifted out of TemporalPaneNowCastContent on 2026-12-21 so the cards can FLOAT (DragDock): the pane's
-     DockSlot and the floating window each build their own copy from Controls/DockItemTemplates.xaml, bound to the same
-     MapViewModel, so a copy is never moved between windows. Order, height and shut live in the settings (MapViewModel
-     NowCastWarningCards*), so a fresh copy comes back as the last one was left.
+<!-- TemporalPaneNowCastWarningCards - NowCast's warning cards: the nine tiles, and nothing that names or resizes them. The DragDock
+     view of the item "WarningCards": docked and floating each build their own copy from Controls/DockItemTemplates.xaml, bound
+     to the same MapViewModel, so a copy is never moved between windows. The order is saved (NowCastWarningCardsOrder).
+
+     THEY FILL THE ROOM THEY ARE GIVEN: the height is the tiles' room, the rows opening one at a time as it grows, and the width
+     sets how many tiles a row holds.
 
      THE TILES (2026-12-11; the band of 2026-10-07 grew from three tiles to nine): Tornado, Severe, Flash Flood always on
-     the top row; Extreme Wind, Hurricane, Tropical Storm, Snow Squall, Dust Storm, Special Marine under them, opened by the
-     handle below the cards, and flowing up as the space widens. Each tile: a DEEP shade of the warning colour, the name in
+     the top row; Extreme Wind, Hurricane, Tropical Storm, Snow Squall, Dust Storm, Special Marine under them, opened by more
+     height, and flowing up as the space widens. Each tile: a DEEP shade of the warning colour, the name in
      the BRIGHT colour (risk-card style), the count with the stacked back/forward stepper arrows beside it, a rule, then the
-     STATE LINES. The rules for counts, lines and arrows are in TemporalPaneNowCastContent's header.
-
-     SHUT (2026-12-22, the user's call; canvas "One rule for every pane section", option B): dragged all the way up, the
-     tiles go and only the title row is left. No strip in their place, so the title never shows twice.
-
-     FLOATING (IsFloating, set by the floating template, 2026-12-21, the user's call): the window's height is the tiles'
-     room: the rows open one at a time as it grows, by the handle's own steps, and its width sets how many tiles a row
-     holds. Never shut, and nothing it does is saved as the docked cards' height. -->
+     STATE LINES.
+     - Every warning IN EFFECT counts (never only the ticked rows: the user's call); a zero tile DIMS.
+     - STATE LINES (*Stepper.States), 13 px whole-row buttons: most first; a warning counts ONCE, in its first county's
+       state, so lines sum to the count. NO CAP: tiles grow.
+     - The arrows = WarningStepper: forward flies to the next (worst first, wraps); back = a back stack, off until
+       forward is used; the COUNT resets. Flash even if unticked. While the arrows have you on a warning the tag line
+       reads "2 of 3, place, PDS" in accent (NO outline: removed).
+     - A LIT line (accent wash + text) = the state of that warning, or a CLICKED line, which frames + flashes ALL its
+       warnings ("All 3 in Oklahoma"); not on the back stack, doesn't narrow the arrows. -->
 <UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPaneNowCastWarningCards"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -27,25 +28,9 @@
              mc:Ignorable="d">
 
     <Grid>
-        <VisualStateManager.VisualStateGroups>
-            <VisualStateGroup x:Name="WarningCardsStates">
-                <VisualState x:Name="WarningCardsOpen"/>
-                <VisualState x:Name="WarningCardsShut">
-                    <VisualState.Setters>
-                        <Setter Target="TemporalPaneNowCastWarningTilePanel.Visibility" Value="Collapsed"/>
-                    </VisualState.Setters>
-                </VisualState>
-                <VisualState x:Name="WarningCardsFloating">
-                    <VisualState.Setters>
-                        <Setter Target="TemporalPaneNowCastWarningTilePanel.Margin" Value="0"/>
-                    </VisualState.Setters>
-                </VisualState>
-            </VisualStateGroup>
-        </VisualStateManager.VisualStateGroups>
-
         <!-- THE NINE TILES: TemporalPanes/TemporalPaneNowCastWarningTile, one control used nine times (x:Name = type
              name + hazard), laid out by TemporalPanes/TemporalPaneNowCastWarningTilePanel: as many a row as fit at
-             112 px, every row a FIXED whole-line height; the handle steps the top row from half height to full,
+             112 px, every row a FIXED whole-line height; more room steps the top row from half height to full,
              then opens the rest.
              THE ORDER HERE IS THE DEFAULT ORDER they flow in as the space widens; the user can drag a card by its
              name to a new place, and that order is saved (MapViewModel.NowCastWarningCardsOrder, by x:Name: renaming
@@ -57,9 +42,8 @@
              official colour itself and the ink is a light tint of it.
              Important: the three TROPICAL tiles count ZONES in effect (TropicalViewModel; one landfall can be 25+),
              not warnings, and have no arrows or state lines (TropicalViewModel.NoSteps). Squall and Dust are fetched
-             for these tiles only: the map and the Warnings list don't show them yet.
-             Margin: the 4 px under the pane's title row. It is here, and not on the pane's slot, so it goes when they shut. -->
-        <tp:TemporalPaneNowCastWarningTilePanel x:Name="TemporalPaneNowCastWarningTilePanel" Margin="0,4,0,0" Reordered="OnWarningCardsReordered">
+             for these tiles only: the map and the Warnings list don't show them yet. -->
+        <tp:TemporalPaneNowCastWarningTilePanel x:Name="TemporalPaneNowCastWarningTilePanel" Reordered="OnWarningCardsReordered">
             <tp:TemporalPaneNowCastWarningTile x:Name="TemporalPaneNowCastWarningTileTornado"
                                                    Label="Tornado" Hazard="tornado"
                                                    BandFill="#610000" Ink="#FF0000"

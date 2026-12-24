@@ -10,7 +10,6 @@ namespace Anvil.Diagnostics
 	//
 	// - Nothing typed, Edited only off: the right side shows the SELECTED place.
 	// - A filter or Edited only: it shows every place with a match. Choosing a place in the side list clears both.
-	// - Shadows is a place with no brushes: its panel (ThemeTuner.Shadows.cs) shows instead of rows.
 	public sealed partial class ThemeTuner
 	{
 		/// <summary>The side list, in the catalogue's order. Fixed: only the edited dots change.</summary>
@@ -60,15 +59,6 @@ namespace Anvil.Diagnostics
 		{
 			get => _editedOnly;
 			set { if (SetProperty(ref _editedOnly, value)) Rebuild(); }
-		}
-
-		private bool _showsShadows;
-
-		/// <summary>The Shadows panel is on the right side.</summary>
-		public bool ShowsShadows
-		{
-			get => _showsShadows;
-			private set => SetProperty(ref _showsShadows, value);
 		}
 
 		private string _emptyText = "";
@@ -121,10 +111,7 @@ namespace Anvil.Diagnostics
 				Groups.Add(new ThemeTunerGroup(place.Title, place.Info.Note, searching ? "" : MissingText(missing), rows));
 			}
 
-			ShowsShadows = searching
-				? (Filter.Length == 0 || Has("Shadows activity shadow strength depth falloff")) && (!EditedOnly || HasShadowEdits)
-				: SelectedPlace!.IsShadows;
-			EmptyText = Groups.Count > 0 || ShowsShadows ? "" : EditedOnly && Filter.Length == 0 ? "No edits in this theme." : "No part matches.";
+			EmptyText = Groups.Count > 0 ? "" : EditedOnly && Filter.Length == 0 ? "No edits in this theme." : "No part matches.";
 			RefreshPlaces();
 			UpdateFooter();
 		}
@@ -138,7 +125,7 @@ namespace Anvil.Diagnostics
 		{
 			foreach (var place in Places)
 			{
-				place.IsEdited = place.IsShadows ? HasShadowEdits : place.Info.Parts.Any(p => Overrides.ContainsKey(p.Id));
+				place.IsEdited = place.Info.Parts.Any(p => Overrides.ContainsKey(p.Id));
 			}
 		}
 	}

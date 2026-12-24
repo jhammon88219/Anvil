@@ -13,7 +13,7 @@ using Windows.UI.Core;
 namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 {
 	/// <summary>
-	/// One MAP LAYER in a temporal pane - a fixed-height header over a collapsible <see cref="Body"/>, dragged
+	/// One MAP LAYER in a docked section - a fixed-height header over a collapsible <see cref="Body"/>, dragged
 	/// by its grip to re-order (see DragMoveLayerExpander.xaml). Important: Lives ONLY in a
 	/// <see cref="DragMoveLayerExpanderHost"/>, which owns the order, the drag and the persistence; outside one the
 	/// grip does nothing. Non-layer sections (Settings) are <see cref="SettingsExpander"/>.
@@ -188,8 +188,8 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 		// SliderColumn: FIXED 148 px (2026-12-08), never grows. The TITLE column takes all the spare width instead (at
 		// least 118 px), so as the user widens the pane the gap between the layer name and its slider grows and every
 		// slider stays the same length, pinned to the header's right end (the user's call, 2026-12-11).
-		// Important: Styles.xaml TemporalPaneWidth is sized from these columns at their minimums; widen one and the pane's
-		// minimum must widen too.
+		// Important: a section is never narrower than MainWindow's DockHost LeastWidth (388), which is sized from these columns at
+		// their minimums; widen one and that must widen too.
 		private const double BoxColumn = 28, TitleColumn = 118, SliderColumn = 148;
 
 		public GridLength BoxWidth(bool showBox) => new(showBox ? BoxColumn : 0);
@@ -288,15 +288,6 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 		private void OnHeaderPointerExited(object sender, PointerRoutedEventArgs e)
 		{
 			if (!_dragging) { VisualStateManager.GoToState(this, "Normal", false); }
-		}
-
-		/// <summary>The MINIMIZED pane's key for this layer was clicked: exactly what a click on the header box does
-		/// (the same <see cref="CheckBoxClick"/> -> VM), so the key and the box can never disagree. Nothing while the box
-		/// is hidden or greyed.</summary>
-		internal void ToggleFromKey()
-		{
-			if (!ShowCheckBox || !IsCheckBoxEnabled || IsGhost) { return; }
-			CheckBoxClick?.Invoke(this, new RoutedEventArgs());
 		}
 
 		private void OnHeaderBoxClick(object sender, RoutedEventArgs e)

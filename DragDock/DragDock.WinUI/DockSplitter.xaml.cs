@@ -9,38 +9,102 @@ using Windows.System;
 namespace DragDock.WinUI
 {
 	/// <summary>
-	/// The handle between two docked sections (see the XAML header). It reports how far it has been dragged and changes
-	/// nothing itself: the host resizes its sections, with <see cref="DockSplit"/>'s rule.
+	/// The line between two docked sections (see the XAML header). It reports how far it has been dragged and changes
+	/// nothing itself: <see cref="DockHost"/> passes it on to the dock tree (<see cref="DockLineDrag"/>).
 	/// </summary>
 	public sealed partial class DockSplitter : UserControl
 	{
+		/// <summary>The room it takes between two sections, logical px.</summary>
+		public const double Thickness = 14;
+
+		/// <summary>The part of that up to and with the far hairline.</summary>
+		internal const double GroundThickness = 8;
+
 		// A press that never really moves is no drag, so a plain click changes and saves nothing.
 		private const double DragSlop = 2;
 
-		// One press of Up or Down. Over half of the tallest least height a section is likely to have, so one press is enough
+		// One press of an arrow key. Over half of the tallest least height a section is likely to have, so one press is enough
 		// to open a shut one.
 		private const double KeyStep = 48;
 
 		private bool _held;
 		private bool _dragging;
-		private double _pressY;
+		private double _pressAt;
 
 		/// <summary>Makes a handle at rest.</summary>
 		public DockSplitter()
 		{
 			InitializeComponent();
-			// Only a subclass can set its cursor, never XAML.
-			ProtectedCursor = InputSystemCursor.Create(InputSystemCursorShape.SizeNorthSouth);
+			ShowCursor();
 		}
 
-		/// <summary>The handle began to move: note the heights the drag starts from.</summary>
+		// Only a subclass can set its cursor, never XAML.
+		private void ShowCursor() => ProtectedCursor =
+			InputSystemCursor.Create(IsUpright ? InputSystemCursorShape.SizeWestEast : InputSystemCursorShape.SizeNorthSouth);
+
+		/// <summary>True = it stands between two sections side by side, and drags left and right.</summary>
+		public bool IsUpright
+		{
+			get => (bool)GetValue(IsUprightProperty);
+			set => SetValue(IsUprightProperty, value);
+		}
+
+		/// <summary>Identifies <see cref="IsUpright"/>.</summary>
+		public static readonly DependencyProperty IsUprightProperty =
+			DependencyProperty.Register(nameof(IsUpright), typeof(bool), typeof(DockSplitter), new PropertyMetadata(false, (d, _) => ((DockSplitter)d).ShowCursor()));
+
+		/// <summary>Its tab points up, or left, instead of down or right.</summary>
+		public bool IsMirrored
+		{
+			get => (bool)GetValue(IsMirroredProperty);
+			set => SetValue(IsMirroredProperty, value);
+		}
+
+		/// <summary>Identifies <see cref="IsMirrored"/>.</summary>
+		public static readonly DependencyProperty IsMirroredProperty =
+			DependencyProperty.Register(nameof(IsMirrored), typeof(bool), typeof(DockSplitter), new PropertyMetadata(false));
+
+		/// <summary>The app's background is past the far hairline and shows through the room there.</summary>
+		public bool IsOpenBeyond
+		{
+			get => (bool)GetValue(IsOpenBeyondProperty);
+			set => SetValue(IsOpenBeyondProperty, value);
+		}
+
+		/// <summary>Identifies <see cref="IsOpenBeyond"/>.</summary>
+		public static readonly DependencyProperty IsOpenBeyondProperty =
+			DependencyProperty.Register(nameof(IsOpenBeyond), typeof(bool), typeof(DockSplitter), new PropertyMetadata(false));
+
+		/// <summary>How far short of its top an upright line's far hairline stops.</summary>
+		public double StartGap
+		{
+			get => (double)GetValue(StartGapProperty);
+			set => SetValue(StartGapProperty, value);
+		}
+
+		/// <summary>Identifies <see cref="StartGap"/>.</summary>
+		public static readonly DependencyProperty StartGapProperty =
+			DependencyProperty.Register(nameof(StartGap), typeof(double), typeof(DockSplitter), new PropertyMetadata(0d));
+
+		/// <summary>How far short of its bottom an upright line's far hairline stops.</summary>
+		public double EndGap
+		{
+			get => (double)GetValue(EndGapProperty);
+			set => SetValue(EndGapProperty, value);
+		}
+
+		/// <summary>Identifies <see cref="EndGap"/>.</summary>
+		public static readonly DependencyProperty EndGapProperty =
+			DependencyProperty.Register(nameof(EndGap), typeof(double), typeof(DockSplitter), new PropertyMetadata(0d));
+
+		/// <summary>The line began to move.</summary>
 		public event EventHandler? DragStarted;
 
-		/// <summary>How far the handle has moved since <see cref="DragStarted"/>, in px, down positive. The whole way each time,
+		/// <summary>How far the line has moved since <see cref="DragStarted"/>, in px, down or right positive. The whole way each time,
 		/// not the last step.</summary>
 		public event EventHandler<double>? DragDelta;
 
-		/// <summary>The drag is over, let go or taken away: keep the heights reached.</summary>
+		/// <summary>The drag is over, let go or taken away: keep the sizes reached.</summary>
 		public event EventHandler? DragEnded;
 
 		/// <summary>The hairlines at rest.</summary>
@@ -95,11 +159,11 @@ namespace DragDock.WinUI
 		protected override void OnPointerPressed(PointerRoutedEventArgs e)
 		{
 			base.OnPointerPressed(e);
-			// The handle keeps the pointer for the whole drag, so its up-down cursor shows everywhere.
+			// The handle keeps the pointer for the whole drag, so its cursor shows everywhere.
 			if (!e.GetCurrentPoint(null).Properties.IsLeftButtonPressed || !CapturePointer(e.Pointer)) return;
 			_held = true;
 			// In the WINDOW's own coordinates: the handle moves with every resize, so it can't be its own ruler.
-			_pressY = e.GetCurrentPoint(null).Position.Y;
+			_pressAt = Along(e);
 			// A tooltip opening resets the cursor to the arrow, so one already up closes and none opens during the drag.
 			DockSplitterToolTip.IsOpen = false;
 			ToolTipService.SetToolTip(DockSplitterGrip, null);
@@ -112,7 +176,7 @@ namespace DragDock.WinUI
 		{
 			base.OnPointerMoved(e);
 			if (!_held) return;
-			var moved = e.GetCurrentPoint(null).Position.Y - _pressY;
+			var moved = Along(e) - _pressAt;
 			if (!_dragging)
 			{
 				if (Math.Abs(moved) < DragSlop) return;
@@ -137,7 +201,7 @@ namespace DragDock.WinUI
 		protected override void OnPointerCaptureLost(PointerRoutedEventArgs e)
 		{
 			base.OnPointerCaptureLost(e);
-			// Taken away mid-drag (Alt+Tab): the heights reached are kept. After a normal release there is nothing left to end.
+			// Taken away mid-drag (Alt+Tab): the sizes reached are kept. After a normal release there is nothing left to end.
 			EndDrag();
 			ShowActive(false);
 		}
@@ -146,9 +210,10 @@ namespace DragDock.WinUI
 		protected override void OnKeyDown(KeyRoutedEventArgs e)
 		{
 			base.OnKeyDown(e);
-			if (_held || e.Key is not (VirtualKey.Up or VirtualKey.Down)) return;
+			var (back, on) = IsUpright ? (VirtualKey.Left, VirtualKey.Right) : (VirtualKey.Up, VirtualKey.Down);
+			if (_held || (e.Key != back && e.Key != on)) return;
 			DragStarted?.Invoke(this, EventArgs.Empty);
-			DragDelta?.Invoke(this, e.Key == VirtualKey.Down ? KeyStep : -KeyStep);
+			DragDelta?.Invoke(this, e.Key == on ? KeyStep : -KeyStep);
 			DragEnded?.Invoke(this, EventArgs.Empty);
 			e.Handled = true;
 		}
@@ -162,6 +227,22 @@ namespace DragDock.WinUI
 			ToolTipService.SetToolTip(DockSplitterGrip, DockSplitterToolTip);
 			if (dragged) DragEnded?.Invoke(this, EventArgs.Empty);
 		}
+
+		// The pointer's place along the way the line moves, in the window's own coordinates.
+		private double Along(PointerRoutedEventArgs e) =>
+			IsUpright ? e.GetCurrentPoint(null).Position.X : e.GetCurrentPoint(null).Position.Y;
+
+		// -- x:Bind helpers --
+
+		private Visibility LyingShown(bool upright) => upright ? Visibility.Collapsed : Visibility.Visible;
+
+		private Visibility UprightShown(bool upright) => upright ? Visibility.Visible : Visibility.Collapsed;
+
+		private double Turn(bool mirrored) => mirrored ? -1 : 1;
+
+		private double Ground(bool openBeyond) => openBeyond ? GroundThickness : Thickness;
+
+		private Microsoft.UI.Xaml.Thickness FarLineMargin(double start, double end) => new(7, start, 0, end);
 
 		private void ShowActive(bool active) =>
 			VisualStateManager.GoToState(this, active ? "DockSplitterActive" : "DockSplitterIdle", false);

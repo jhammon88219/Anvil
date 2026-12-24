@@ -21,7 +21,7 @@
      Important: the arrows drive the tile's WarningStepper (Forward / Back); tapping the COUNT resets it (Reset). Their
      glyphs take Ink, so a DISABLED arrow dims itself (ArrowOpacity): the template's grey can't reach an explicit
      Foreground.
-     Important: NO OUTLINE (the user's call, 2026-09-30). Glyphs E76B / E76C are the activity expander's. -->
+     Important: NO OUTLINE (the user's call, 2026-09-30). Glyphs E76B / E76C are the Activity section's. -->
 
 <UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPaneNowCastWarningTile"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -113,7 +113,7 @@
             <Setter Property="Margin" Value="0,6,0,4"/>
             <Setter Property="Background" Value="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
         </Style>
-        <!-- One of the pager's back / forward arrows beside the count. TWO STEPS UP from the activity expander's (the
+        <!-- One of the pager's back / forward arrows beside the count. TWO STEPS UP from the Activity section's (the
              user's call, 2026-12-11): the x/x goes Caption 12 to Body 14 to BodyLarge 16, and the buttons and chevrons
              grow by the same third (18 by 26 to 24 by 34, chevrons 11 to 14). The stock button's template (its hover/
              pressed/disabled faces), made transparent at rest so it sits on the tile rather than on a plate of its own. -->
@@ -176,7 +176,7 @@
                         <RowDefinition Height="Auto"/> <!-- the tag line (off) -->
                     </Grid.RowDefinitions>
                     <!-- THE COUNT ROW: the count, then the PAGER beside its digits: back, "x/x", forward, in a row (option A,
-                         the user's pick, 2026-12-11; canvas "Pager beside the count"; the activity expander's < x/x >).
+                         the user's pick, 2026-12-11; canvas "Pager beside the count"; the Activity section's < x/x >).
                          Important: the pager is CENTRED ON THE DIGITS, not the line: the count uses TextLineBounds Tight
                          (its box is cap top to baseline, the digits' ink), the inner Grid's Auto row takes that height,
                          and the pager centres in it. It follows the digits, so a two-digit count pushes it right. -->

@@ -44,6 +44,7 @@ namespace Anvil.Controls.TemporalPanes
 		// in C#). Every other value here is a plain x:Bind; do not route more through here.
 		private void OnViewModelChanged(DependencyPropertyChangedEventArgs e)
 		{
+			if (e.NewValue is not null) Bindings.Update(); // the template's Binding may set it after x:Bind has run once with nothing
 			if (e.OldValue is MapViewModel old && old.Radar is RadarViewModel oldRadar)
 			{
 				oldRadar.PropertyChanged -= OnRadarPropertyChanged;
@@ -108,18 +109,20 @@ namespace Anvil.Controls.TemporalPanes
 		// ===== The buttons =====
 
 		// Your own timeframe: open the Timeframe window; Load there writes the pickers, and the load runs here once it has closed.
-		private async void OnTimeframeClick(object sender, RoutedEventArgs e) => await OpenTimeframeAsync();
-
-		/// <summary>Opens the Timeframe window (<paramref name="showReportsOnly"/> presets its Show switch, for the header's
-		/// mode chip) and runs a radar load once it has closed. A Reports only range is loaded by the window itself (no
-		/// radar), so only the focus moves here.</summary>
-		public async Task OpenTimeframeAsync(bool? showReportsOnly = null)
+		private async void OnTimeframeClick(object sender, RoutedEventArgs e)
 		{
-			if (ViewModel is not MapViewModel map) return;
-			switch (await PastCastTimeframeDialog.ShowAsync(this, map, showReportsOnly))
+			if (ViewModel is MapViewModel map) await OpenTimeframeAsync(this, map);
+		}
+
+		/// <summary>Opens the Timeframe window (<paramref name="showReportsOnly"/> presets its Show switch, for the title
+		/// row's mode words, which are a view of their own: TemporalPanePastCastCastingMode) and runs a radar load once it has closed. A Reports only range is loaded by the window itself (no
+		/// radar), so only the focus moves here.</summary>
+		internal static async Task OpenTimeframeAsync(FrameworkElement from, MapViewModel map, bool? showReportsOnly = null)
+		{
+			switch (await PastCastTimeframeDialog.ShowAsync(from, map, showReportsOnly))
 			{
-				case PastCastTimeframeLoad.Radar: await LoadAsync(map.Radar); break;
-				case PastCastTimeframeLoad.ReportsOnly: FocusMap(); break;
+				case PastCastTimeframeLoad.Radar: await LoadAsync(from, map.Radar); break;
+				case PastCastTimeframeLoad.ReportsOnly: FocusMap(from); break;
 			}
 		}
 
@@ -128,24 +131,25 @@ namespace Anvil.Controls.TemporalPanes
 
 		private async void OnLoadAgainClick(object sender, RoutedEventArgs e)
 		{
-			if (ViewModel?.Radar is RadarViewModel radar) await LoadAsync(radar);
+			if (ViewModel?.Radar is RadarViewModel radar) await LoadAsync(this, radar);
 		}
 
 		private void OnClearClick(object sender, RoutedEventArgs e) => ViewModel?.ClearPastCastTimeframe();
 
 		// On a successful load, hand focus back to the map so the user can click radar sites.
-		private async Task LoadAsync(RadarViewModel radar)
+		private static async Task LoadAsync(FrameworkElement from, RadarViewModel radar)
 		{
 			if (await radar.LoadSelectedPastEventAsync())
 			{
-				FocusMap();
+				FocusMap(from);
 			}
 		}
 
-		// Return focus to the map (the native map host). Finds it because the pane shares the main window's XamlRoot.
-		private void FocusMap()
+		// Return focus to the map (the native map host). Docked, the section shares the main window's XamlRoot; floating, it
+		// does not, and the focus stays in its own window.
+		private static void FocusMap(FrameworkElement from)
 		{
-			if (XamlRoot?.Content is FrameworkElement root && root.FindName("NativeMapHost") is UIElement map)
+			if (from.XamlRoot?.Content is FrameworkElement root && root.FindName("NativeMapHost") is UIElement map)
 			{
 				map.Focus(FocusState.Programmatic);
 			}

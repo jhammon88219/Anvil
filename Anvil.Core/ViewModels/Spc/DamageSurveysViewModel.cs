@@ -53,7 +53,7 @@ namespace Anvil.ViewModels
 			PastStatus.OnRetry(() => _ = EnsureAndShowAsync());
 		}
 
-		/// <summary>This layer's row in PastCast's activity expander (what the loaded event downloaded).</summary>
+		/// <summary>This layer's row in PastCast's Activity section (what the loaded event downloaded).</summary>
 		public PastLayerStatus PastStatus { get; } = new(LayerOrder.Damage, "Damage surveys", "NWS DAT + NCEI");
 
 		// -- Per-layer toggles --

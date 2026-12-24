@@ -117,18 +117,6 @@ namespace Anvil.Controls.Primitives
 			DependencyProperty.Register(nameof(Raised), typeof(bool), typeof(OverlayBarTab),
 				new PropertyMetadata(false, OnSurfaceChanged));
 
-		/// <summary>The tab stands on a temporal pane's activity band, so it wears that band's own colour. Wins over
-		/// <see cref="Raised"/>; face only.</summary>
-		public bool OnActivityBand
-		{
-			get => (bool)GetValue(OnActivityBandProperty);
-			set => SetValue(OnActivityBandProperty, value);
-		}
-
-		public static readonly DependencyProperty OnActivityBandProperty =
-			DependencyProperty.Register(nameof(OnActivityBand), typeof(bool), typeof(OverlayBarTab),
-				new PropertyMetadata(false, OnSurfaceChanged));
-
 		private static void OnChromeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
 			((OverlayBarTab)d).ApplyChrome();
 
@@ -142,7 +130,7 @@ namespace Anvil.Controls.Primitives
 		// Important: Does nothing until TabButton's template is applied - see the Loaded hook in the ctor.
 		private void ApplySurface() =>
 			VisualStateManager.GoToState(TabButton,
-				OnActivityBand ? "ActivitySurface" : Raised ? "RaisedSurface" : "GroundSurface", false);
+				Raised ? "RaisedSurface" : "GroundSurface", false);
 
 		// Shape the tab for its edge and label: pick the EdgeStates / LabelStates declared on this control's root (the
 		// open border side, the lap margin and the corners flip together with Edge; the padding and size answer to
@@ -195,7 +183,7 @@ namespace Anvil.Controls.Primitives
 				? (shown ? "Hide these controls" : "Show the controls")
 				: (shown ? $"Hide the {target.ToLowerInvariant()}" : $"Show the {target.ToLowerInvariant()}");
 
-		// -- MORE THAN TWO STATES (the temporal pane's activity expander, 2026-10-17) --
+		// -- MORE THAN TWO STATES (the mode's Activity section, 2026-10-17) --
 		// A host with its own state machine sets ManualToggle: a click raises Clicked and leaves IsShown alone; the host
 		// moves its state and re-points IsShown (the chevron) and Label (the word) itself. Default off = every existing tab.
 

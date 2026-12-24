@@ -105,7 +105,7 @@ namespace Anvil.Tests
 		{
 			var outlooks = new FeedStatus(LayerOrder.Outlook, "Outlooks", null);
 			var hrrr = new FeedStatus(LayerOrder.ModelField, "HRRR", null);
-			var activity = new TemporalActivityViewModel(null, new[] { outlooks }, () => "", _ => { });
+			var activity = new TemporalActivityViewModel(null, new[] { outlooks });
 			Assert.Equal("Outlooks starting", activity.Summary);
 
 			activity.SetFeedShown(hrrr, true);

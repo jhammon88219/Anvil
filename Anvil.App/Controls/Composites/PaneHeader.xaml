@@ -15,7 +15,7 @@
      Single = one tab; Double = one per column; Quad = four. The content is the COMPACT form in Quad (126 px ramp),
      the same rule the floating selector had (IsCompact = layout is Quad).
      Important: THE TAB NEVER MOVES (the user's call, 2026-12-14): it is centred on its PANE CELL (this control spans
-     the cell; MainWindow.PlacePaneHeaders sets only its top), even where a temporal pane covers it. The panes are
+     the cell; MainWindow.PlacePaneHeaders sets only its top), even where a docked section covers it. The panes are
      declared after the headers, so a pane paints over a tab it overlaps.
      Important: the control spans its cell but has NO background outside the tab, so the map beside the tab still
      takes the pointer.

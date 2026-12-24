@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- DragMoveLayerExpanderStormCellsBody - the radar's storm-cell attributes (StormCellsViewModel): a card, one row per mark.
-     Shown in BOTH temporal panes (live cells in Now, the loaded window's in Past) for the LOADED radar site.
+     Shown in BOTH modes' lists (live cells in Now, the loaded window's in Past) for the LOADED radar site.
 
      - The card (DragMoveLayerExpanderHeaderCard, FLUSH under the header, ONE line): cells in the scan ON SCREEN on the
        left, which scan and site on the right; loading / failure / "no scan near this frame" take that slot.

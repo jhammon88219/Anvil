@@ -10,8 +10,9 @@ namespace DragDock
 	/// </summary>
 	/// <remarks>
 	/// <para>
-	/// AN ITEM KEEPS ITS PLACE while it floats, is hidden or is unavailable. It takes no room then, and what is left spreads over
-	/// it; docking or showing it brings it back to that place. Only <see cref="Dock"/> moves it.
+	/// AN ITEM KEEPS ITS PLACE while it floats, is hidden or is unavailable. It takes no room then: the background gets it, so the
+	/// other sides stay as wide as they were, and where there is no background the ones beside it spread over it. Docking or showing
+	/// it brings it back to that place. Only <see cref="Dock"/> moves it.
 	/// </para>
 	/// <para>
 	/// IDS, NOT ITEMS: the tree may hold an id the layout does not have (yet). It takes no room and is kept, so a saved
@@ -19,7 +20,7 @@ namespace DragDock
 	/// </para>
 	/// <para>
 	/// EMPTY UNTIL ASKED: an app that never calls <see cref="SetDefault"/>, <see cref="Load"/> or <see cref="Dock"/> has no tree,
-	/// and its items dock in their home slots alone.
+	/// and its docked items show nowhere.
 	/// </para>
 	/// <para>
 	/// SIZES are shares, never pixels, so a side takes the same part of any window. <see cref="Arrange"/> turns them into places
@@ -57,10 +58,18 @@ namespace DragDock
 		public string? ActiveIn(DockTabs tabs) =>
 			tabs.Ids.Contains(tabs.ActiveId) && _shows(tabs.ActiveId) ? tabs.ActiveId : ShownIn(tabs).FirstOrDefault();
 
+		/// <summary>True if the item's own view is on screen here: docked, in front of its tabs, and not shut to its title row.</summary>
+		public bool IsOpen(string itemId) =>
+			_shows(itemId) && TabsOf(itemId) is { } tabs && ActiveIn(tabs) == itemId && !IsShutNow(tabs);
+
+		/// <summary>True if only its title row shows. Alone in its stack it shows whole, shut or not.</summary>
+		internal bool IsShutNow(DockTabs tabs) =>
+			tabs.Parent is { } parent && DockStrip.IsShut(parent, tabs) && ShownParts(parent).Count > 1;
+
 		// -- MOVING ITEMS --
 
 		/// <summary>True if docking the item there would do something. False for a target that is not in the tree, the center of the
-		/// background or window, and an item against itself.</summary>
+		/// background or window, and an item against itself. An item that floats or is hidden can go back to the tabs it left.</summary>
 		public bool CanDock(string itemId, DockTarget target)
 		{
 			if (string.IsNullOrWhiteSpace(itemId)) return false;
@@ -69,7 +78,8 @@ namespace DragDock
 				case DockTargetKind.Item:
 					if (TabsOf(target.ItemId) is not { } tabs) return false;
 					// Its own tabs: a side takes it out of them, which needs another item to stay behind.
-					return !tabs.Ids.Contains(itemId) || (target.Side != DockSide.Center && tabs.Ids.Count > 1);
+					return !tabs.Ids.Contains(itemId)
+						|| (tabs.Ids.Count > 1 && (target.Side != DockSide.Center || (!_shows(itemId) && target.ItemId != itemId)));
 				case DockTargetKind.Background:
 					return target.Side != DockSide.Center && Background is not null;
 				default:
@@ -84,7 +94,13 @@ namespace DragDock
 		public bool Dock(string itemId, DockTarget target)
 		{
 			if (!CanDock(itemId, target)) return false;
+			Move(itemId, target);
+			Changed?.Invoke(this, EventArgs.Empty);
+			return true;
+		}
 
+		private void Move(string itemId, DockTarget target)
+		{
 			// The leaf docked against outlives the tidying: that only takes out empty tabs and needless splits.
 			DockNode? against = target.Kind switch
 			{
@@ -109,15 +125,18 @@ namespace DragDock
 				double part = target.Kind switch
 				{
 					DockTargetKind.Item => 0.5,
-					DockTargetKind.Background => Math.Min(0.5, EdgePart / PartOfWindow(against, isRow)),
+					DockTargetKind.Background => Math.Min(0.9, Math.Min(0.5, EdgePart / PartOfWindow(against, isRow)) * Lent(against, isRow)),
 					_ => EdgePart,
 				};
 				var added = new DockTabs { ActiveId = itemId };
 				added.Ids.Add(itemId);
 				if (target.Kind == DockTargetKind.Window && against is DockSplitNode split && split.IsRow == isRow)
 				{
-					// The window is already cut this way: one more part at its end, the others keeping their proportions.
-					added.Share = SharesOf(ShownOrAll(split)) * part / (1 - part);
+					// The window is already cut this way: one more part at its end. The background makes the room if it has it, or else
+					// they all do, in proportion.
+					added.Share = SharesIn(split) * part;
+					if (KeeperOf(split) is { } keeper && keeper.Share > added.Share * 1.5) keeper.Share -= added.Share;
+					else added.Share /= 1 - part;
 					split.Insert(target.Side is DockSide.Left or DockSide.Top ? 0 : split.ChildList.Count, added);
 				}
 				else
@@ -126,8 +145,6 @@ namespace DragDock
 				}
 			}
 			Tidy();
-			Changed?.Invoke(this, EventArgs.Empty);
-			return true;
 		}
 
 		/// <summary>Brings an item to the front of its tabs.</summary>
@@ -156,8 +173,9 @@ namespace DragDock
 		/// cannot dock there. Nothing is changed.</summary>
 		public DockRect? Preview(string itemId, DockTarget target, double width, double height, DockMetrics metrics)
 		{
+			if (!CanDock(itemId, target)) return null;
 			var tryOut = new DockTree(id => id == itemId || _shows(id)) { Root = Build(Save(), new(), new()) };
-			if (!tryOut.Dock(itemId, target)) return null;
+			tryOut.Move(itemId, target);
 			return tryOut.Arrange(width, height, metrics).Cells.First(c => c.Tabs.Ids.Contains(itemId)).Rect;
 		}
 
@@ -276,6 +294,24 @@ namespace DragDock
 
 		private List<DockNode> ShownOrAll(DockSplitNode split) => ShownParts(split) is { Count: > 0 } shown ? shown : split.ChildList;
 
+		// The part of a split that holds the background, which gets the room of the ones that do not show. Null = none does.
+		private static DockNode? KeeperOf(DockSplitNode split) => split.ChildList.FirstOrDefault(c => Leaves(c).Any(l => l is DockBackground));
+
+		/// <summary>The parts of a split that do not show, when their room goes to the one with the background.</summary>
+		internal List<DockNode> AbsentIn(DockSplitNode split) =>
+			KeeperOf(split) is null ? new() : split.ChildList.Where(c => !Shows(c)).ToList();
+
+		/// <summary>The share a part that shows takes now: its own, and for the one with the background the absent ones' too.</summary>
+		internal double ShareNow(DockSplitNode split, DockNode part) =>
+			part.Share + (KeeperOf(split) == part ? SharesOf(AbsentIn(split)) : 0);
+
+		// What the parts that show share between them now.
+		private double SharesIn(DockSplitNode split) => SharesOf(KeeperOf(split) is null ? ShownOrAll(split) : split.ChildList);
+
+		// How much more room a part has now than its own share gives it.
+		private double Lent(DockNode part, bool isRow) =>
+			part.Parent is { } split && split.IsRow == isRow ? ShareNow(split, part) / part.Share : 1;
+
 		private static double SharesOf(IEnumerable<DockNode> nodes) => nodes.Sum(n => n.Share);
 
 		// How much of the window's width (or height) a part takes, going by the shares alone.
@@ -284,7 +320,8 @@ namespace DragDock
 			double part = 1;
 			for (var n = node; n.Parent is { } split; n = split)
 			{
-				if (split.IsRow == isRow) part *= n.Share / SharesOf(ShownOrAll(split).Append(n).Distinct());
+				if (split.IsRow != isRow) continue;
+				part *= KeeperOf(split) is null ? n.Share / SharesOf(ShownOrAll(split).Append(n).Distinct()) : ShareNow(split, n) / SharesIn(split);
 			}
 			return part;
 		}
@@ -339,6 +376,8 @@ namespace DragDock
 			if (node is DockTabs tabs) return tabs.Ids.Count == 0 ? null : tabs;
 			if (node is not DockSplitNode split) return node;
 
+			var gone = split.ChildList.Where(c => c is DockTabs { Ids.Count: 0 }).ToList();
+			if (KeeperOf(split) is { } keeper) keeper.Share += SharesOf(gone);
 			var parts = split.ChildList.Select(Tidied).OfType<DockNode>().ToList();
 			split.ChildList.Clear();
 			foreach (var part in parts)
@@ -346,7 +385,7 @@ namespace DragDock
 				if (part is DockSplitNode inner && inner.IsRow == split.IsRow)
 				{
 					// Its parts join this split, sharing out the room it had.
-					var each = inner.Share / SharesOf(ShownOrAll(inner));
+					var each = inner.Share / SharesIn(inner);
 					foreach (var child in inner.ChildList.ToList())
 					{
 						child.Share *= each;

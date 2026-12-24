@@ -1,14 +1,16 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Anvil.Models;
 using Anvil.Services;
 using Anvil.ViewModels;
+using DragDock;
 using Xunit;
 
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// The Layers sections as DragDock items, one per pane, and the rule that a pane with nothing docked goes away.
+	/// The Layers sections as DragDock items, one per mode, and where every section starts.
 	/// </summary>
 	public class LayersDockTests
 	{
@@ -21,74 +23,32 @@ namespace Anvil.Tests
 		}
 
 		[Fact]
-		public void ForeCasts_pane_goes_when_its_layers_leave_and_comes_back_when_they_dock()
+		public void Out_of_the_box_the_map_has_the_middle_and_each_mode_its_side()
 		{
 			var vm = Running(TemporalMode.Now, TemporalMode.Fore);
-			vm.ForeCastLayersDock.Float();
-			Assert.False(vm.IsForePaneShown || vm.IsForePaneOpen);
-			Assert.True(vm.IsForePaneEmpty);
-			Assert.True(vm.IsForeCast);                       // the mode runs on
-			Assert.False(vm.IsForePaneHidden);                // gone because it is empty, not because the user hid it
-			Assert.True(vm.IsNowPaneShown);                   // each pane on its own
+			var room = vm.DockLayout.Tree.Arrange(2000, 1000, new DockMetrics(388, 88, 24, 14, 100, 100)).Background!.Value;
+			Assert.Equal(400, room.X, 20.0);                  // a fifth of the window each
+			Assert.Equal(1600, room.X + room.Width, 20.0);
 
-			vm.ForeCastLayersDock.Dock();
-			Assert.True(vm.IsForePaneShown);
-			Assert.False(vm.IsForePaneEmpty);
+			vm.ToggleTemporalMode(TemporalMode.Fore);         // its side is the map's again, and NowCast's stays as wide
+			room = vm.DockLayout.Tree.Arrange(2000, 1000, new DockMetrics(388, 88, 24, 14, 100, 100)).Background!.Value;
+			Assert.Equal(400, room.X, 20.0);
+			Assert.Equal(2000, room.X + room.Width, 1.0);
 		}
 
 		[Fact]
-		public void NowCasts_pane_stays_until_its_last_section_leaves()
+		public void Every_section_has_a_default_place()
 		{
-			var vm = Running(TemporalMode.Now);
-			vm.NowCastLayersDock.Float();
-			vm.WarningCardsDock.Hide();
-			Assert.True(vm.IsNowPaneShown);
-			vm.NowCastSelectedDetailsDock.Float();
-			Assert.False(vm.IsNowPaneShown);
-
-			vm.WarningCardsDock.IsVisible = true;             // View, Warning Cards
-			Assert.True(vm.IsNowPaneShown);
-		}
-
-		[Fact]
-		public void PastCasts_pane_stays_with_its_casting_card()
-		{
-			var vm = Running(TemporalMode.Past);
-			vm.PastCastLayersDock.Hide();
-			vm.PastCastSelectedDetailsDock.Hide();
-			Assert.True(vm.IsPastPaneShown);
-		}
-
-		[Fact]
-		public void The_view_menus_pane_item_brings_an_empty_pane_back_with_its_layers()
-		{
-			var vm = Running(TemporalMode.Fore);
-			vm.ForeCastLayersDock.Hide();
-			vm.TogglePane(TemporalMode.Fore);
-			Assert.True(vm.IsForePaneShown && vm.ForeCastLayersDock.IsDocked);
-
-			// Hidden by the user AND empty: one pick still brings it back.
-			vm.TogglePane(TemporalMode.Fore);
-			Assert.True(vm.IsForePaneHidden);
-			vm.ForeCastLayersDock.Float();
-			Assert.False(vm.IsForePaneEmpty);                 // the user hid it: no drop areas where it was
-			vm.TogglePane(TemporalMode.Fore);
-			Assert.True(vm.IsForePaneShown);
-			Assert.False(vm.IsForePaneHidden);
-		}
-
-		[Fact]
-		public void Selected_details_docking_into_an_empty_pane_finds_the_pane_already_up()
-		{
-			// The map's outline asks IsSelectedDetailsOnScreen as it hears of the change, so the pane must be back by then.
-			var vm = Running(TemporalMode.Now);
-			vm.NowCastLayersDock.Hide();
-			vm.WarningCardsDock.Hide();
-			vm.NowCastSelectedDetailsDock.Hide();
-			var seen = new List<bool>();
-			vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(vm.IsSelectedDetailsVisible)) seen.Add(vm.IsSelectedDetailsOnScreen); };
-			vm.IsSelectedDetailsVisible = true;
-			Assert.Equal(new[] { true }, seen);
+			var vm = TemporalSessionTests.New(new AppSettings());
+			Assert.Equal(10, vm.DockLayout.Items.Count);
+			var ids = new HashSet<string>();
+			void Walk(DockNodeState node)
+			{
+				foreach (var id in node.ItemIds ?? []) Assert.True(ids.Add(id), id);
+				foreach (var child in node.Children ?? []) Walk(child);
+			}
+			Walk(vm.DockLayout.Tree.Save()!);
+			Assert.Equal(ids.Order(), vm.DockLayout.Items.Select(i => i.Id).Order());
 		}
 
 		[Fact]
@@ -114,21 +74,22 @@ namespace Anvil.Tests
 		}
 
 		[Fact]
-		public async Task A_launch_with_an_empty_pane_goes_straight_on_to_the_next()
+		public async Task A_launch_with_nothing_docked_goes_straight_on_to_the_next()
 		{
 			var settings = new AppSettings { StartupResume = false, StartupMode = "nowfore" };
 			var before = TemporalSessionTests.New(settings);
 			before.WarningCardsDock.Float();
 			before.NowCastSelectedDetailsDock.Float();
 			before.NowCastLayersDock.Float();
+			before.NowCastActivityDock.Float();
 
 			var vm = TemporalSessionTests.New(settings);
 			vm.LaunchLoopStarting = () => false;
-			vm.PaneShownTimeoutMs = 60_000;                   // an empty pane never draws, so nothing may wait for it
+			vm.PaneShownTimeoutMs = 60_000;                   // a floating section draws in its own window, so nothing may wait for it
 			vm.RestoreTemporalSession(deferPanes: true);
 			await vm.ShowLaunchPanesAsync().WaitAsync(System.TimeSpan.FromSeconds(5));
-			Assert.False(vm.IsNowPaneShown);
-			Assert.True(vm.IsForePaneShown);
+			Assert.False(vm.HasSectionsOnScreen(TemporalMode.Now));
+			Assert.True(vm.HasSectionsOnScreen(TemporalMode.Fore));
 		}
 	}
 }

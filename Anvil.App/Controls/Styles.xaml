@@ -57,7 +57,7 @@
             <SolidColorBrush x:Key="OverlayBarSurfaceHoverBrush" Color="#FF1A1A1A"/>
             <SolidColorBrush x:Key="OverlayBarSurfaceRaisedBrush" Color="#FF141414"/>
             <SolidColorBrush x:Key="OverlayBarSurfaceRaisedHoverBrush" Color="#FF242424"/>
-            <SolidColorBrush x:Key="ActivityRowHoverBrush" Color="#FF1F1F1F"/> <!-- the activity expander's FEED row lift: one step off the raised face (#141414) -->
+            <SolidColorBrush x:Key="ActivityRowHoverBrush" Color="#FF1F1F1F"/> <!-- the Activity section's FEED row lift: one step off the raised face (#141414) -->
             <SolidColorBrush x:Key="OverlayBarSurfaceElevatedBrush" Color="#FF2B2B2B"/>
             <SolidColorBrush x:Key="OverlayBarSurfaceElevatedHoverBrush" Color="#FF383838"/>
 
@@ -66,9 +66,6 @@
                  their STRENGTH is themed. A light ground needs far less of it before the shadow reads
                  as grime rather than as depth. 0 would disable shadows entirely. -->
             <x:Double x:Key="OverlayBarShadowOpacity">1</x:Double>
-            <!-- The temporal panes' activity shadow (ActivityShadowFadeUp): its own strength, split from the bars' so it
-                 can be tuned alone (Theme Tuner, Shadows). Starts equal to OverlayBarShadowOpacity. -->
-            <x:Double x:Key="ActivityShadowOpacity">1</x:Double>
 
             <!-- TemporalPanes/DragMoveLayerExpanders/DragMoveLayerExpander + SettingsExpander (every panel section). Header on the raised face, body on the ground;
                  LIFTED = the layer expander being dragged. -->
@@ -109,9 +106,8 @@
                  the DEFAULT column, and the column's values in a pale amber - "the defaults" at a glance. -->
             <SolidColorBrush x:Key="SettingsDefaultWellBrush" Color="#FF1A160E"/>
             <SolidColorBrush x:Key="SettingsDefaultValueForegroundBrush" Color="#FFD9C8A4"/>
-            <!-- A temporal pane's EDGE LINES at rest: the pane's map-side edge (TemporalPane) and the NowCast warning cards' edge
-                 (TemporalPaneNowCastContent). Both pinstripes AND the tab's outline take it, so the tab reads as the outer
-                 hairline stepping out (the user's call, 2026-12-11). Hover and drag swap in the accent. -->
+            <!-- The LINES between docked sections at rest (DragDock's DockSplitter) and the chrome's hairline frame. Both pinstripes AND
+                 the tab's outline take it, so the tab reads as the outer hairline stepping out (the user's call, 2026-12-11). Hover and drag swap in the accent. -->
             <SolidColorBrush x:Key="TemporalPaneGripLineBrush" Color="#24FFFFFF"/>
 
             <!-- ONE COLOUR PER ANVIL PART (the user's call, 2026-12-19): each window's and pane's own surfaces, so one can
@@ -135,7 +131,6 @@
             <SolidColorBrush x:Key="AtlasWindowRowPressedBrush" Color="#FF242424"/>
             <SolidColorBrush x:Key="AtlasWindowRowSelectedBrush" Color="#FF2B2B2B"/>
             <SolidColorBrush x:Key="TemporalPaneSurfaceBrush" Color="#FF000000"/>
-            <SolidColorBrush x:Key="TemporalPaneEdgeTabHoverBrush" Color="#FF141414"/>
             <SolidColorBrush x:Key="TemporalPaneActivityBrush" Color="#FF141414"/>
             <SolidColorBrush x:Key="DiscussionWindowPageBrush" Color="#FF000000"/>
             <SolidColorBrush x:Key="DiscussionWindowBandBrush" Color="#FF141414"/>
@@ -150,12 +145,11 @@
             <SolidColorBrush x:Key="OverlayBarSurfaceHoverBrush" Color="#FFE4E4E4"/>
             <SolidColorBrush x:Key="OverlayBarSurfaceRaisedBrush" Color="#FFEAEAEA"/>
             <SolidColorBrush x:Key="OverlayBarSurfaceRaisedHoverBrush" Color="#FFDDDDDD"/>
-            <SolidColorBrush x:Key="ActivityRowHoverBrush" Color="#FFE2E2E2"/> <!-- the activity expander's FEED row lift: one step off the raised face -->
+            <SolidColorBrush x:Key="ActivityRowHoverBrush" Color="#FFE2E2E2"/> <!-- the Activity section's FEED row lift: one step off the raised face -->
             <SolidColorBrush x:Key="OverlayBarSurfaceElevatedBrush" Color="#FFDCDCDC"/>
             <SolidColorBrush x:Key="OverlayBarSurfaceElevatedHoverBrush" Color="#FFD0D0D0"/>
 
             <x:Double x:Key="OverlayBarShadowOpacity">0.4</x:Double>
-            <x:Double x:Key="ActivityShadowOpacity">0.4</x:Double>
 
             <!-- DragMoveLayerExpander + SettingsExpander - see the Default dictionary. -->
             <SolidColorBrush x:Key="SectionHeaderBackground" Color="#FFE4E4E4"/>
@@ -202,7 +196,6 @@
             <SolidColorBrush x:Key="AtlasWindowRowPressedBrush" Color="#FFDDDDDD"/>
             <SolidColorBrush x:Key="AtlasWindowRowSelectedBrush" Color="#FFDCDCDC"/>
             <SolidColorBrush x:Key="TemporalPaneSurfaceBrush" Color="#FFF3F3F3"/>
-            <SolidColorBrush x:Key="TemporalPaneEdgeTabHoverBrush" Color="#FFEAEAEA"/>
             <SolidColorBrush x:Key="TemporalPaneActivityBrush" Color="#FFEAEAEA"/>
             <SolidColorBrush x:Key="DiscussionWindowPageBrush" Color="#FFF3F3F3"/>
             <SolidColorBrush x:Key="DiscussionWindowBandBrush" Color="#FFEAEAEA"/>
@@ -223,7 +216,6 @@
 
             <!-- No shadows in high contrast: depth cues are exactly what that mode removes. -->
             <x:Double x:Key="OverlayBarShadowOpacity">0</x:Double>
-            <x:Double x:Key="ActivityShadowOpacity">0</x:Double>
 
             <!-- DragMoveLayerExpander + SettingsExpander. Important: Must exist here too: the controls read them by key, and a key
                  missing from the active theme dictionary is a XAML parse failure, not a fallback. -->
@@ -267,7 +259,6 @@
             <SolidColorBrush x:Key="AtlasWindowRowPressedBrush" Color="{ThemeResource SystemColorHighlightColor}"/>
             <SolidColorBrush x:Key="AtlasWindowRowSelectedBrush" Color="{ThemeResource SystemColorHighlightColor}"/>
             <SolidColorBrush x:Key="TemporalPaneSurfaceBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
-            <SolidColorBrush x:Key="TemporalPaneEdgeTabHoverBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
             <SolidColorBrush x:Key="TemporalPaneActivityBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
             <SolidColorBrush x:Key="DiscussionWindowPageBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
             <SolidColorBrush x:Key="DiscussionWindowBandBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
@@ -368,7 +359,7 @@
          STRENGTH is themed, through OverlayBarShadowOpacity on each element - one number per theme instead of eight
          gradients. Three stops, not two: a linear ramp reads as a grey band with an edge on it, and the whole point is
          that this edge has none. Shared by Primitives/OverlayBar (every bar and notch) and
-         TemporalPanes/TemporalPaneActivityExpander (moved here from OverlayBar, 2026-10-17). -->
+         TemporalPanes/TemporalPaneActivity (moved here from OverlayBar, 2026-10-17). -->
     <LinearGradientBrush x:Key="ShadowFadeUp" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="#00000000" Offset="0"/>
         <GradientStop Color="#2E000000" Offset="0.55"/>
@@ -394,19 +385,8 @@
          black at the edge, so text or map sliding under it can't be read. 36 deep wherever it's used (literal in each host):
          a pull tab rises 26 (its 28 less the 2 px lap), so the fade starts 10 above the tab and the tab stands in its
          dark part. Strength themed through OverlayBarShadowOpacity like the rest. Used by the bottom chrome's
-         bottom-edge tiers (Primitives/OverlayBar's CastShadow) and TemporalPaneActivityExpander. -->
+         bottom-edge tiers (Primitives/OverlayBar's CastShadow). -->
     <LinearGradientBrush x:Key="DenseShadowFadeUp" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#00000000" Offset="0"/>
-        <GradientStop Color="#8C000000" Offset="0.25"/>
-        <GradientStop Color="#E6000000" Offset="0.5"/>
-        <GradientStop Color="#FF000000" Offset="1"/>
-    </LinearGradientBrush>
-
-    <!-- The temporal panes' ACTIVITY SHADOW (TemporalPaneActivityExpander's edge-shade): its OWN copy of
-         DenseShadowFadeUp, so its falloff can be tuned without touching the main bars' shadow (the user's call,
-         2026-12-14). The Theme Tuner's Shadows section moves the two middle stops live. Strength is themed
-         (ActivityShadowOpacity); depth is the Border's Height + Margin in TemporalPaneActivityExpander. -->
-    <LinearGradientBrush x:Key="ActivityShadowFadeUp" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="#00000000" Offset="0"/>
         <GradientStop Color="#8C000000" Offset="0.25"/>
         <GradientStop Color="#E6000000" Offset="0.5"/>
@@ -423,9 +403,8 @@
     <!-- Maps (2026-11-16): the land-green of a map, apart from Weather data's teal. The bar's FIRST segment. -->
     <SolidColorBrush x:Key="StorageMapsBrush" Color="#FF7CB85A"/>
 
-    <!-- The room under the LAST layer section of a temporal pane, so scrolled to the end it clears the activity
-         expander's tab (26 high) and shade (36 deep). The Contents keep no bottom margin. -->
-    <Thickness x:Key="TemporalListEndClearance">0,0,0,44</Thickness>
+    <!-- The room under the LAST layer row, scrolled to the end. -->
+    <Thickness x:Key="TemporalListEndClearance">0,0,0,12</Thickness>
 
     <!-- TABULAR DIGITS for any readout whose numbers change while you watch (counts, clocks, countdowns, %): every digit
          the same width, so a line doesn't wobble as it ticks. Tabular digits fix DIGIT width only - a line that changes
@@ -997,8 +976,7 @@
     </Style>
 
     <!-- ============================= Slider - a layer's OPACITY slider =============================
-         Every layer header's slider (DragMoveLayerExpander), a minimized pane key's opacity row
-         (TemporalPaneKeyColumnKey) and the outlook legend's hatching slider. The stock Slider's look, cut down to
+         Every layer header's slider (DragMoveLayerExpander) and the outlook legend's hatching slider. The stock Slider's look, cut down to
          what these use: HORIZONTAL ONLY, no tick bars, no header, and 18 px tall so its thumb centres in a 28 px
          header (the stock one is 32).
          WHY ITS OWN TEMPLATE (startup freeze hunt, 2026-12-03): the stock template also builds a vertical slider and
@@ -1547,13 +1525,6 @@
         </Setter>
     </Style>
 
-    <!-- A temporal pane's width (TemporalPanes/TemporalPane, in MainWindow's map band). The map-tools rail docks to a left
-         pane's inner edge (MainWindow.LayoutRadarStrip reads the declared pane's Width), so this is the one value.
-         388 (was 480; 2026-12-08, for a 1080p monitor): just wide enough for a layer header's fixed columns
-         (DragMoveLayerExpander: grip, chevron, box, title 118, slider 148) plus the content margins and the scroller
-         gutter. Narrower and the header's slider is cut off. -->
-    <x:Double x:Key="TemporalPaneWidth">388</x:Double>
-
     <!-- The TIME STRIP's height (MainWindow.RadarStrip - the bottom of the rail's L). MainWindow.LayoutRadarStrip reads the
          declared strip's Height for the rail's and the panes' bottom margins, so this is the one value. -->
     <x:Double x:Key="RadarStripHeight">40</x:Double>
@@ -1561,7 +1532,7 @@
     <!-- ============================= TextBlock - settings-body labels =============================
 
          The inline FIELD label ("State", "Spacing (mi)") inside a panel body. Shared because every Settings
-         tab and every temporal pane uses it, so local copies can't drift.
+         tab and every docked section uses it, so local copies can't drift.
 
          Important: a SECTION title is not a style here: it is the Header of one of the two section expanders
          (see SectionHeaderHeight above). -->

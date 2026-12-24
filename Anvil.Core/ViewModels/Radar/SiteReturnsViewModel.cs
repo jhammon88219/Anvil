@@ -46,7 +46,7 @@ namespace Anvil.ViewModels
 			_live = live ?? LiveFeedChannel.Polling(LiveFeedKind.SiteReturns, LiveFeedKinds.DefaultPoll(LiveFeedKind.SiteReturns));
 		}
 
-		/// <summary>The NowCast activity expander's row: when the sites were last checked and when next. Shown while the
+		/// <summary>The NowCast Activity section's row: when the sites were last checked and when next. Shown while the
 		/// switch is on (MapViewModel).</summary>
 		public FeedStatus Status { get; }
 

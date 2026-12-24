@@ -1,6 +1,7 @@
 using Anvil.Models;
 using Anvil.Services;
 using Anvil.ViewModels;
+using DragDock;
 using Xunit;
 
 namespace Anvil.Tests
@@ -17,25 +18,34 @@ namespace Anvil.Tests
 		{
 			var vm = TemporalSessionTests.New(settings ?? new AppSettings());
 			vm.ToggleTemporalMode(TemporalMode.Now);
-			Assert.True(vm.IsNowPaneShown);
+			Assert.True(vm.HasSectionsOnScreen(TemporalMode.Now));
 			return vm;
 		}
 
 		[Fact]
-		public void Docked_it_shows_the_text_only_while_its_pane_is_open()
+		public void Docked_it_shows_the_text_unless_it_is_shut_or_behind_another_tab()
 		{
 			var vm = NowCastRunning();
+			var tree = vm.DockLayout.Tree;
+			var section = vm.NowCastSelectedDetailsDock;
 			Assert.True(vm.IsSelectedDetailsOnScreen);
-			vm.SetPaneMinimized(TemporalMode.Now, true);
+			tree.SetShut(section.Id, true);
 			Assert.False(vm.IsSelectedDetailsOnScreen);
+			tree.SetShut(section.Id, false);
+
+			vm.DockLayout.Dock(vm.WarningCardsDock, DockTarget.Item(section.Id, DockSide.Center));
+			Assert.False(vm.IsSelectedDetailsOnScreen);
+			tree.Activate(section.Id);
+			Assert.True(vm.IsSelectedDetailsOnScreen);
 		}
 
 		[Fact]
-		public void Floating_it_shows_the_text_whatever_the_pane_does()
+		public void The_loading_screen_takes_the_docked_text_away_but_not_a_floating_one()
 		{
 			var vm = NowCastRunning();
+			vm.OnLoadingScreenChanged(true);
+			Assert.False(vm.IsSelectedDetailsOnScreen);
 			vm.NowCastSelectedDetailsDock.Float();
-			vm.SetPaneMinimized(TemporalMode.Now, true);
 			Assert.True(vm.IsSelectedDetailsOnScreen);
 		}
 
@@ -56,28 +66,16 @@ namespace Anvil.Tests
 		}
 
 		[Fact]
-		public void A_click_opens_the_minimized_or_hidden_pane_the_section_is_docked_in()
+		public void A_click_opens_a_shut_section_and_brings_one_behind_a_tab_to_the_front()
 		{
 			var vm = NowCastRunning();
-			vm.SetPaneMinimized(TemporalMode.Now, true);
+			vm.DockLayout.Tree.SetShut(vm.NowCastSelectedDetailsDock.Id, true);
 			vm.ShowDetails(Clicked());
-			Assert.False(vm.IsNowPaneMinimized);
-
-			vm.TogglePane(TemporalMode.Now);
-			Assert.False(vm.IsNowPaneShown);
-			vm.ShowDetails(Clicked());
-			Assert.True(vm.IsNowPaneShown);
 			Assert.True(vm.IsSelectedDetailsOnScreen);
-		}
 
-		[Fact]
-		public void A_click_leaves_the_pane_alone_while_the_section_floats()
-		{
-			var vm = NowCastRunning();
-			vm.NowCastSelectedDetailsDock.Float();
-			vm.SetPaneMinimized(TemporalMode.Now, true);
+			vm.DockLayout.Dock(vm.WarningCardsDock, DockTarget.Item(vm.NowCastSelectedDetailsDock.Id, DockSide.Center));
 			vm.ShowDetails(Clicked());
-			Assert.True(vm.IsNowPaneMinimized);
+			Assert.True(vm.IsSelectedDetailsOnScreen);
 		}
 
 		[Fact]
@@ -95,18 +93,6 @@ namespace Anvil.Tests
 			vm.ShowDetails(Clicked("Another"));
 			vm.CompleteDetails(waiting, Clicked("Late"));
 			Assert.Equal("Another", vm.ClickedDetails!.Title);
-		}
-
-		[Fact]
-		public void The_view_menu_item_hides_only_the_running_modes_section()
-		{
-			var vm = NowCastRunning();
-			var raised = 0;
-			vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(vm.IsSelectedDetailsVisible)) raised++; };
-			vm.IsSelectedDetailsVisible = false;
-			Assert.Equal(1, raised);
-			Assert.False(vm.NowCastSelectedDetailsDock.IsVisible);
-			Assert.True(vm.PastCastSelectedDetailsDock.IsVisible);
 		}
 
 		[Fact]

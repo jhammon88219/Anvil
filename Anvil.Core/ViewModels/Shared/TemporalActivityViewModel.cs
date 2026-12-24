@@ -9,37 +9,30 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Anvil.ViewModels
 {
 	/// <summary>
-	/// ONE temporal mode's ACTIVITY (the window's <c>TemporalPanes/TemporalPaneActivityExpander</c>): the radar's live
+	/// ONE temporal mode's ACTIVITY (its Activity section, <c>TemporalPanes/TemporalPaneActivity</c>): the radar's live
 	/// work (<see cref="Radar"/>, NowCast only), the mode's live feeds (<see cref="Feeds"/>, in the window's layer order),
-	/// the collapsed state's one-line feed summary, and the expander's state (Hidden <-> Full, persisted per window).
+	/// and the one-line feed summary a section too short for the table shows. The section's height decides which (the view's).
 	/// </summary>
 	/// <remarks>
 	/// Important: ONLY THAT MODE'S WORK (the user's rule, 2026-10-16): NowCast = the live poll, the site check and its six live
-	/// feeds; ForeCast = the SPC outlooks (2026-10-19); PastCast has none yet (empty - the window shows a bare band, no
-	/// tab). Give a mode its own by building it with a radar activity and/or feeds in <c>MapViewModel</c>.
+	/// feeds; ForeCast = the SPC outlooks (2026-10-19); PastCast what the loaded event downloaded. Give a mode its own by building it with a radar activity and/or feeds in <c>MapViewModel</c>.
 	/// Important: NOTHING TICKS: every row shows clock times (FeedStatus), so there is no timer here (removed 2026-10-19).
 	/// </remarks>
 	public sealed class TemporalActivityViewModel : ObservableObject
 	{
-		private readonly Action<string> _writeState;
-		private string _state;
 		private string _summary = string.Empty;
 		private bool _summaryHasFailure;
 
-		/// <param name="readState">Reads the persisted state token (an <c>AppSettings</c> property).</param>
-		/// <param name="writeState">Writes it back.</param>
 		/// <param name="live">Where the feeds' updates come from (the Full table's SOURCE LINE); null = no line.</param>
 		/// <param name="pastLayers">PastCast's LAYER, RESULT, SOURCE rows (what the loaded event downloaded); null = none.</param>
 		public TemporalActivityViewModel(BarActivityViewModel? radar, IEnumerable<FeedStatus> feeds,
-			Func<string> readState, Action<string> writeState, LiveDataViewModel? live = null,
+			LiveDataViewModel? live = null,
 			IEnumerable<PastLayerStatus>? pastLayers = null)
 		{
 			Radar = radar;
 			Live = live;
 			Feeds = new ObservableCollection<FeedStatus>(feeds);
 			PastLayers = new ObservableCollection<PastLayerStatus>(pastLayers ?? Array.Empty<PastLayerStatus>());
-			_writeState = writeState;
-			_state = ActivityExpanderStates.Normalize(readState());
 			foreach (var f in Feeds) f.PropertyChanged += OnFeedChanged;
 			foreach (var l in PastLayers) l.PropertyChanged += OnPastLayerChanged;
 			if (Radar is not null)
@@ -211,37 +204,7 @@ namespace Anvil.ViewModels
 		/// <summary>There's a one-line <see cref="Summary"/> to show.</summary>
 		public bool HasSummary => HasFeeds || HasPastLayers;
 
-		// -- The expander's state (ActivityExpanderStates tokens) --
-
-		/// <summary>The current token. Setting it persists it.</summary>
-		public string State
-		{
-			get => _state;
-			set
-			{
-				var token = ActivityExpanderStates.Normalize(value);
-				if (!SetProperty(ref _state, token)) return;
-				_writeState(token);
-				OnPropertyChanged(nameof(IsHidden));
-				OnPropertyChanged(nameof(IsFull));
-				OnPropertyChanged(nameof(OpensMore));
-				OnPropertyChanged(nameof(TabLabel));
-			}
-		}
-
-		public bool IsHidden => !IsFull;
-		public bool IsFull => ActivityExpanderStates.IsFull(_state);
-
-		/// <summary>The tab's next click opens (chevron up) - else it closes.</summary>
-		public bool OpensMore => ActivityExpanderStates.OpensMore(_state);
-
-		/// <summary>"More" / "Less" - what the tab's click does.</summary>
-		public string TabLabel => OpensMore ? "More" : "Less";
-
-		/// <summary>The tab's click: Hidden <-> Full.</summary>
-		public void Advance() => State = ActivityExpanderStates.Next(_state);
-
-		// -- The collapsed state's FEED SUMMARY: one line that names a feed only when it has a problem --
+		// -- The FEED SUMMARY: one line that names a feed only when it has a problem --
 
 		/// <summary>"All 6 feeds current, last 12:04:31 PM", "Tropical failed at 12:00 PM", "2 feeds failed: ...",
 		/// "4 of 6 feeds current, ..." while some haven't reported yet, "Feeds starting" before any have.</summary>

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DockHost - shows a DockLayout's docked items in the app's window: every section where the dock tree has it, the lines
+     between them to drag, and what is left for the app's own background (a document, a map). The app lays it over that
+     background, the size of the room to share out. It has no fill of its own, so wherever no section is, the background
+     shows and takes the pointer. Knows nothing about what the items are.
+
+     FOUR LAYERS, bottom to top, each a list whose entries sit where the tree puts them (DockPlacePanel):
+     1. DockHostCells: the frames, with the title rows and tabs (DockHostCell).
+     2. DockHostContents: each item's own view (DockSlot, from the app's DockItem<id> template), over its frame's middle.
+        Apart from the frames so that moving, tabbing or hiding a section never builds its view again.
+     3. DockHostLines: the lines (DockSplitter).
+     4. DockHostPreview: where an item being dragged would land, in the live accent. -->
+<UserControl x:Class="DragDock.WinUI.DockHost"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:DragDock.WinUI"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             IsTabStop="False">
+
+    <UserControl.Resources>
+        <ItemsPanelTemplate x:Key="DockHostPlacePanel">
+            <local:DockPlacePanel/>
+        </ItemsPanelTemplate>
+
+        <DataTemplate x:Key="DockHostCellTemplate" x:DataType="local:DockCellPlace">
+            <local:DockHostCell Cell="{x:Bind}"/>
+        </DataTemplate>
+
+        <DataTemplate x:Key="DockHostContentTemplate" x:DataType="local:DockContentPlace">
+            <Grid Visibility="{x:Bind ShownWhen(IsShown), Mode=OneWay}">
+                <local:DockSlot Item="{x:Bind Item}" Loaded="OnContentLoaded"/>
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="DockHostLineTemplate" x:DataType="local:DockLinePlace">
+            <local:DockSplitter IsUpright="{x:Bind IsUpright, Mode=OneWay}"
+                                IsMirrored="{x:Bind IsMirrored, Mode=OneWay}"
+                                IsOpenBeyond="{x:Bind IsOpenBeyond, Mode=OneWay}"
+                                StartGap="{x:Bind StartGap, Mode=OneWay}"
+                                EndGap="{x:Bind EndGap, Mode=OneWay}"
+                                LineBrush="{x:Bind Host.LineBrush, Mode=OneWay}"
+                                SurfaceBrush="{x:Bind Host.SurfaceBrush, Mode=OneWay}"
+                                Hint="{x:Bind Host.LineHint, Mode=OneWay}"
+                                DragStarted="OnLineDragStarted" DragDelta="OnLineDragDelta" DragEnded="OnLineDragEnded"/>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <ItemsControl x:Name="DockHostCells" IsTabStop="False" ItemsSource="{x:Bind Cells}"
+                      ItemsPanel="{StaticResource DockHostPlacePanel}" ItemTemplate="{StaticResource DockHostCellTemplate}"/>
+        <ItemsControl x:Name="DockHostContents" IsTabStop="False" ItemsSource="{x:Bind Contents}"
+                      ItemsPanel="{StaticResource DockHostPlacePanel}" ItemTemplate="{StaticResource DockHostContentTemplate}"/>
+        <ItemsControl x:Name="DockHostLines" IsTabStop="False" ItemsSource="{x:Bind Lines}"
+                      ItemsPanel="{StaticResource DockHostPlacePanel}" ItemTemplate="{StaticResource DockHostLineTemplate}"/>
+
+        <Grid x:Name="DockHostPreview" Visibility="Collapsed" IsHitTestVisible="False"
+              HorizontalAlignment="Left" VerticalAlignment="Top">
+            <Rectangle Fill="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0.22" RadiusX="4" RadiusY="4"/>
+            <Rectangle Stroke="{ThemeResource AccentFillColorDefaultBrush}" StrokeThickness="2" RadiusX="4" RadiusY="4"/>
+        </Grid>
+    </Grid>
+</UserControl>

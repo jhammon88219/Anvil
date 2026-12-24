@@ -17,9 +17,6 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneLayers
 			Unloaded += (_, _) => _link.Detach();
 		}
 
-		/// <summary>The rows. The MINIMIZED pane's keys are its layers (TemporalPane).</summary>
-		internal DragMoveLayerExpanders.DragMoveLayerExpanderHost LayerHost => DragMoveLayerExpanderHost;
-
 		/// <summary>The coordinator view model; set by the template (Controls/DockItemTemplates.xaml).</summary>
 		public MapViewModel ViewModel
 		{

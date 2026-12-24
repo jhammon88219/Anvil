@@ -77,9 +77,7 @@ namespace Anvil.Map
 			viewModel.PropertyChanged += (_, e) =>
 			{
 				// Everything that can bring the section's text on screen or take it off.
-				if (e.PropertyName is nameof(MapViewModel.ClickedDetails) or nameof(MapViewModel.IsNowPaneShown)
-					or nameof(MapViewModel.IsPastPaneShown) or nameof(MapViewModel.IsNowPaneMinimized)
-					or nameof(MapViewModel.IsPastPaneMinimized) or nameof(MapViewModel.IsSelectedDetailsVisible))
+				if (e.PropertyName is nameof(MapViewModel.ClickedDetails) or nameof(MapViewModel.IsSelectedDetailsOnScreen))
 					UpdateSelected();
 			};
 		}

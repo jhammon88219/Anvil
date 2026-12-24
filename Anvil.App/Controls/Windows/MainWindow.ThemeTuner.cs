@@ -50,8 +50,8 @@ namespace Anvil.Controls.Windows
 				title: "Theme Tuner", anchor: WindowAnchor.RightTool,
 				customChrome: true);
 
-			// Saved edits come back at launch, and reach what loads later: a panel window opening or a temporal pane
-			// building its body brings new per-control dictionaries, so those scan again (only when there is
+			// Saved edits come back at launch, and reach what loads later: a panel window opening or a section
+			// building its view brings new per-control dictionaries, so those scan again (only when there is
 			// something to apply, or the tuner is open to show the new counts).
 			if (Content is FrameworkElement root)
 			{
@@ -63,9 +63,17 @@ namespace Anvil.Controls.Windows
 				root.Loaded += OnRootLoaded;
 			}
 			_windows.WindowShown += (_, id) => { if (id != ThemeTunerWindowId) RescanThemeTunerIfNeeded(); };
-			TemporalPanePastCast.Shown += (_, _) => RescanThemeTunerIfNeeded();
-			TemporalPaneNowCast.Shown += (_, _) => RescanThemeTunerIfNeeded();
-			TemporalPaneForeCast.Shown += (_, _) => RescanThemeTunerIfNeeded();
+			// A mode's sections build together: one scan for them all.
+			var isScanQueued = false;
+			DockHost.ContentShown += (_, _) =>
+			{
+				if (isScanQueued) return;
+				isScanQueued = DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+				{
+					isScanQueued = false;
+					RescanThemeTunerIfNeeded();
+				});
+			};
 #endif
 		}
 

@@ -1,20 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- TemporalModeMenu - the BODY of the top bar's Temporal Mode menu (MainWindow.xaml, a windowed Flyout). The user's
-     call, 2026-11-11 (mock-up 6A, one line per mode): each row is TWO click targets, 16 px apart, that light up apart.
+     call, 2026-11-11): one row per mode, on or off with a check (MapViewModel.ToggleTemporalMode). Each row had a second
+     target for the mode's pane until 2026-12-24, when the panes went; the View menu lists a running mode's sections.
 
      Rows: NowCast, ForeCast, a rule, PastCast, then a greyed hint saying what a click on the other side turns off.
-     - LEFT target = the MODE: on/off with a check (MapViewModel.ToggleTemporalMode).
-     - RIGHT target = its PANE: open eye shown, shut eye hidden, plus the shortcut (MapViewModel.TogglePane, the SAME
-       value View's pane items tick, so either one updates the other).
-
      The rule: Now + Fore together, Past ALONE. All three mode names stay at FULL strength, running or not: the side
      that was off used to dim, and read as unavailable (the user's call, 2026-12-19). The hint line does the warning.
-     A Pane target is greyed by the SAME gate as View's item (CanPick*Pane: Past needs Past on; Now/Fore need Now OR
-     Fore on, and then turn that mode on). The shortcuts belong to View's items, shown here as a reminder only.
-     Important: not a MenuFlyout: a menu row is ONE click target, so the rows are Buttons dressed as menu rows (MenuRowStyle,
+     Important: not a MenuFlyout: the rows are Buttons dressed as menu rows (MenuRowStyle,
      Styles.xaml). Every click raises Acted, and the host closes the flyout, a menu's behaviour.
-     The shortcuts are the row's own colour at 77% (WinUI's secondary text), so they grey with a greyed row.
-     Important: glyphs: E73E CheckMark, E890 View (open eye), ED1A Hide; ED1A is UNVERIFIED, check it renders.
+     Glyph: E73E CheckMark.
      Host contract: ViewModel (MapViewModel); handle Acted. -->
 <UserControl x:Class="Anvil.Controls.Composites.TemporalModeMenu"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -23,112 +17,39 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d">
 
-    <UserControl.Resources>
-        <!-- A PANE target: eye + "Pane" + the shortcut, fixed width so the three line up. -->
-        <Style x:Key="TemporalModeMenuPaneButtonStyle" TargetType="Button" BasedOn="{StaticResource MenuRowStyle}">
-            <Setter Property="Width" Value="140"/>
-        </Style>
-    </UserControl.Resources>
-
-    <StackPanel Width="308">
+    <StackPanel Width="236">
         <!-- - NowCast - -->
-        <Grid ColumnSpacing="8">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <Button x:Name="TemporalModeMenuNowCastButton" Style="{StaticResource MenuRowStyle}"
-                    Click="OnNowCastClick">
-                <StackPanel Orientation="Horizontal">
-                    <FontIcon Glyph="&#xE73E;" FontSize="12" Width="12" Margin="0,0,16,0"
-                              Opacity="{x:Bind TickOpacity(ViewModel.IsNowCast), Mode=OneWay}"/>
-                    <TextBlock Text="NowCast"/>
-                </StackPanel>
-            </Button>
-            <Button x:Name="TemporalModeMenuNowCastPaneButton" Grid.Column="1" Style="{StaticResource TemporalModeMenuPaneButtonStyle}"
-                    IsEnabled="{x:Bind ViewModel.CanPickNowPane, Mode=OneWay}"
-                    ToolTipService.ToolTip="{x:Bind PaneTip(ViewModel.IsNowPaneOpen), Mode=OneWay}"
-                    Click="OnNowPaneClick">
-                <Grid ColumnSpacing="8">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <FontIcon Glyph="{x:Bind EyeGlyph(ViewModel.IsNowPaneOpen), Mode=OneWay}" FontSize="16"/>
-                    <TextBlock Grid.Column="1" Text="Pane" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="Ctrl+2" FontSize="{StaticResource CaptionFontSize}" VerticalAlignment="Center"
-                               Opacity="0.77"/>
-                </Grid>
-            </Button>
-        </Grid>
+        <Button x:Name="TemporalModeMenuNowCastButton" Style="{StaticResource MenuRowStyle}"
+                Click="OnNowCastClick">
+            <StackPanel Orientation="Horizontal">
+                <FontIcon Glyph="&#xE73E;" FontSize="12" Width="12" Margin="0,0,16,0"
+                          Opacity="{x:Bind TickOpacity(ViewModel.IsNowCast), Mode=OneWay}"/>
+                <TextBlock Text="NowCast"/>
+            </StackPanel>
+        </Button>
 
         <!-- - ForeCast - -->
-        <Grid ColumnSpacing="8">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <Button x:Name="TemporalModeMenuForeCastButton" Style="{StaticResource MenuRowStyle}"
-                    Click="OnForeCastClick">
-                <StackPanel Orientation="Horizontal">
-                    <FontIcon Glyph="&#xE73E;" FontSize="12" Width="12" Margin="0,0,16,0"
-                              Opacity="{x:Bind TickOpacity(ViewModel.IsForeCast), Mode=OneWay}"/>
-                    <TextBlock Text="ForeCast"/>
-                </StackPanel>
-            </Button>
-            <Button x:Name="TemporalModeMenuForeCastPaneButton" Grid.Column="1" Style="{StaticResource TemporalModeMenuPaneButtonStyle}"
-                    IsEnabled="{x:Bind ViewModel.CanPickForePane, Mode=OneWay}"
-                    ToolTipService.ToolTip="{x:Bind PaneTip(ViewModel.IsForePaneOpen), Mode=OneWay}"
-                    Click="OnForePaneClick">
-                <Grid ColumnSpacing="8">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <FontIcon Glyph="{x:Bind EyeGlyph(ViewModel.IsForePaneOpen), Mode=OneWay}" FontSize="16"/>
-                    <TextBlock Grid.Column="1" Text="Pane" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="Ctrl+3" FontSize="{StaticResource CaptionFontSize}" VerticalAlignment="Center"
-                               Opacity="0.77"/>
-                </Grid>
-            </Button>
-        </Grid>
+        <Button x:Name="TemporalModeMenuForeCastButton" Style="{StaticResource MenuRowStyle}"
+                Click="OnForeCastClick">
+            <StackPanel Orientation="Horizontal">
+                <FontIcon Glyph="&#xE73E;" FontSize="12" Width="12" Margin="0,0,16,0"
+                          Opacity="{x:Bind TickOpacity(ViewModel.IsForeCast), Mode=OneWay}"/>
+                <TextBlock Text="ForeCast"/>
+            </StackPanel>
+        </Button>
 
         <!-- The rule: Now + Fore together, Past ALONE. -->
         <Rectangle x:Name="TemporalModeMenuRule" Style="{StaticResource MenuRuleStyle}"/>
 
         <!-- - PastCast - -->
-        <Grid ColumnSpacing="8">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <Button x:Name="TemporalModeMenuPastCastButton" Style="{StaticResource MenuRowStyle}"
-                    Click="OnPastCastClick">
-                <StackPanel Orientation="Horizontal">
-                    <FontIcon Glyph="&#xE73E;" FontSize="12" Width="12" Margin="0,0,16,0"
-                              Opacity="{x:Bind TickOpacity(ViewModel.IsPastCast), Mode=OneWay}"/>
-                    <TextBlock Text="PastCast"/>
-                </StackPanel>
-            </Button>
-            <Button x:Name="TemporalModeMenuPastCastPaneButton" Grid.Column="1" Style="{StaticResource TemporalModeMenuPaneButtonStyle}"
-                    IsEnabled="{x:Bind ViewModel.CanPickPastPane, Mode=OneWay}"
-                    ToolTipService.ToolTip="{x:Bind PaneTip(ViewModel.IsPastPaneOpen), Mode=OneWay}"
-                    Click="OnPastPaneClick">
-                <Grid ColumnSpacing="8">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <FontIcon Glyph="{x:Bind EyeGlyph(ViewModel.IsPastPaneOpen), Mode=OneWay}" FontSize="16"/>
-                    <TextBlock Grid.Column="1" Text="Pane" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="Ctrl+1" FontSize="{StaticResource CaptionFontSize}" VerticalAlignment="Center"
-                               Opacity="0.77"/>
-                </Grid>
-            </Button>
-        </Grid>
+        <Button x:Name="TemporalModeMenuPastCastButton" Style="{StaticResource MenuRowStyle}"
+                Click="OnPastCastClick">
+            <StackPanel Orientation="Horizontal">
+                <FontIcon Glyph="&#xE73E;" FontSize="12" Width="12" Margin="0,0,16,0"
+                          Opacity="{x:Bind TickOpacity(ViewModel.IsPastCast), Mode=OneWay}"/>
+                <TextBlock Text="PastCast"/>
+            </StackPanel>
+        </Button>
 
         <!-- The greyed hint: what a click on the other side turns off. -->
         <TextBlock x:Name="TemporalModeMenuHint" Margin="43,2,15,4" FontSize="{StaticResource CaptionFontSize}"

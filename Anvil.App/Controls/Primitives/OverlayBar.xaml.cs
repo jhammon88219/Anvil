@@ -215,7 +215,7 @@ namespace Anvil.Controls.Primitives
 			DependencyProperty.Register(nameof(TabTarget), typeof(string), typeof(OverlayBar),
 				new PropertyMetadata(string.Empty, OnChromeChanged));
 
-		/// <summary>The surface's height without the tab - 0 while hidden. MainWindow lays the temporal panes and the
+		/// <summary>The surface's height without the tab - 0 while hidden. MainWindow lays the docked sections and the
 		/// caption band off the top bar's.</summary>
 		public double SurfaceHeight => BarBorder.Visibility == Visibility.Visible ? BarBorder.ActualHeight : 0;
 

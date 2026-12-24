@@ -12,8 +12,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Anvil.ViewModels
 {
 	/// <summary>Which temporal feature a toggle click refers to (PastCast / NowCast / ForeCast). Identifies
-	/// the mode for <see cref="MapViewModel.ToggleTemporalMode"/>, and addresses that mode's pane
-	/// (<see cref="MapViewModel.IsPaneShown"/>) - every mode has exactly one pane, so one enum names both.</summary>
+	/// the mode for <see cref="MapViewModel.ToggleTemporalMode"/>, and whose sections, layer order and activity are meant.</summary>
 	public enum TemporalMode { Past, Now, Fore }
 
 	/// <summary>Which tab the Settings window shows. Identifies a tab for <see cref="MapViewModel.OpenSettings"/>
@@ -69,28 +68,25 @@ namespace Anvil.ViewModels
 			_locationService = locationService;
 			_placeSearchService = placeSearchService;
 
-			// DragDock: the parts that can leave their pane. Loaded BEFORE the items are added, so each starts where it was
-			// left without counting as a change; every change after that is saved at once (a crash loses nothing).
+			// DragDock: every section, and where it is. Loaded BEFORE the items are added, so each starts where it was left without
+			// counting as a change; every change after that is saved at once (a crash loses nothing). Unavailable until its mode runs
+			// (SetSectionsAvailable).
 			DockLayout = new DragDock.DockLayout();
 			DockLayout.Load(settingsService.Settings.DockLayout);
-			WarningCardsDock = DockLayout.Add(WarningCardsDockId, "Warning Cards", "NowCastWarningCards", this, group: "NowCast");
-			WarningCardsDock.IsAvailable = _isNowCast; // NowCast's (see IsNowCast): no floating cards until it runs
-			NowCastSelectedDetailsDock = DockLayout.Add(NowCastSelectedDetailsDockId, "Selected Details", "NowCastSelectedDetails", this, group: "NowCast");
-			NowCastSelectedDetailsDock.IsAvailable = _isNowCast;
-			PastCastSelectedDetailsDock = DockLayout.Add(PastCastSelectedDetailsDockId, "Selected Details", "PastCastSelectedDetails", this, group: "PastCast");
-			PastCastSelectedDetailsDock.IsAvailable = false; // OnTemporalModesChanged says when PastCast runs
-			NowCastLayersDock = DockLayout.Add(NowCastLayersDockId, "Layers", "NowCastLayers", this, group: "NowCast");
-			NowCastLayersDock.IsAvailable = _isNowCast;
-			ForeCastLayersDock = DockLayout.Add(ForeCastLayersDockId, "Layers", "ForeCastLayers", this, group: "ForeCast");
-			ForeCastLayersDock.IsAvailable = false; // OnTemporalModesChanged says when these two modes run
-			PastCastLayersDock = DockLayout.Add(PastCastLayersDockId, "Layers", "PastCastLayers", this, group: "PastCast");
-			PastCastLayersDock.IsAvailable = false;
+			WarningCardsDock = AddSection(WarningCardsDockId, "Warning Cards", TemporalMode.Now);
+			NowCastSelectedDetailsDock = AddSection(NowCastSelectedDetailsDockId, "Selected Details", TemporalMode.Now);
+			NowCastLayersDock = AddSection(NowCastLayersDockId, "Layers", TemporalMode.Now);
+			NowCastActivityDock = AddSection(NowCastActivityDockId, "Activity", TemporalMode.Now);
+			PastCastCastingDock = AddSection(PastCastCastingDockId, "Casting", TemporalMode.Past);
+			PastCastSelectedDetailsDock = AddSection(PastCastSelectedDetailsDockId, "Selected Details", TemporalMode.Past);
+			PastCastLayersDock = AddSection(PastCastLayersDockId, "Layers", TemporalMode.Past);
+			PastCastActivityDock = AddSection(PastCastActivityDockId, "Activity", TemporalMode.Past);
+			ForeCastLayersDock = AddSection(ForeCastLayersDockId, "Layers", TemporalMode.Fore);
+			ForeCastActivityDock = AddSection(ForeCastActivityDockId, "Activity", TemporalMode.Fore);
+			DockLayout.Tree.SetDefault(DefaultSections());
 			CreateTemporalLayouts(); // one arrangement of these per mode combo
-			// A pane with nothing docked goes away. Hooked FIRST: whatever else hears of the change finds the panes right.
-			foreach (var item in DockLayout.Items) item.StateChanged += (_, _) => { if (!_temporalLayouts.IsApplying) { RefreshPanes(); } };
-			NowCastSelectedDetailsDock.StateChanged += (_, _) => OnPropertyChanged(nameof(IsSelectedDetailsVisible));
-			PastCastSelectedDetailsDock.StateChanged += (_, _) => OnPropertyChanged(nameof(IsSelectedDetailsVisible));
-			DockLayout.Changed += (_, _) => _settingsService.Settings.DockLayout = DockLayout.Save();
+			DockLayout.Changed += (_, _) => OnDockLayoutChanged();
+			DockLayout.Tree.Changed += (_, _) => OnDockLayoutChanged();
 
 			// Built before IsSettingsWindowOpen can fire (its setter refreshes the cache readout on open).
 			// Settings -> Storage. Only the DI app sweeps weather data + logs at launch - a test passes no storage
@@ -143,21 +139,20 @@ namespace Anvil.ViewModels
 			reflectivityOption.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(RadarProductOption.Ramp)) ShortRange.RefreshLegend(); };
 			Markers = new MarkersViewModel(mapService, locationService);
 			PlaceSearch = new PlaceSearchViewModel(placeSearchService, Markers);
-			// SEARCH STATUS HIDDEN (2026-10-16, the user's call): activity now shows in the NowCast window's activity expander, and a
+			// SEARCH STATUS HIDDEN (2026-10-16, the user's call): activity now shows in the NowCast window's Activity section, and a
 			// search isn't NowCast work. The source stays (BarActivityViewModel.WatchPlaceSearch) - re-add this line to show it.
 			// Activity.WatchPlaceSearch(PlaceSearch);
-			// Each temporal pane's ACTIVITY EXPANDER - that mode's work only. NowCast: the radar's live poll + site check and
+			// Each mode's ACTIVITY SECTION - that mode's work only. NowCast: the radar's live poll + site check and
 			// its six live feeds and the site returns' check (in the window's layer order, re-sorted when it changes); ForeCast: the SPC outlooks; Past: none yet.
 			// Now + Fore both end on the live source line (LiveData).
-			var settings = settingsService.Settings;
 			NowCastActivity = new TemporalActivityViewModel(Activity,
 				new[] { Warnings.Status, Watches.Status, StormReports.Status, StormCells.Status, Tropical.Status, Discussions.Status },
-				() => settings.NowCastActivity, t => settings.NowCastActivity = t, LiveData);
+				LiveData);
 			// PastCast: what the LOADED EVENT downloaded - one LAYER, RESULT, SOURCE row per layer (each VM's PastStatus),
 			// the radar's read off the loop holding gate (PastRadarLoadRow), in PastCast's own layer order.
 			var pastRadar = new PastLayerStatus(LayerOrder.Radar, "Radar", "NEXRAD (AWS)");
 			PastCastActivity = new TemporalActivityViewModel(null, Array.Empty<FeedStatus>(),
-				() => settings.PastCastActivity, t => settings.PastCastActivity = t, pastLayers: new[]
+				pastLayers: new[]
 				{
 					pastRadar, StormCells.PastStatus, StormReports.PastStatus, DamageSurveys.PastStatus,
 					PastAlerts.WarningsStatus, PastAlerts.WatchesStatus, Tropical.PastStatus, Discussions.PastStatus,
@@ -166,7 +161,7 @@ namespace Anvil.ViewModels
 			_pastRadarRow = PastRadarLoadRow.Attach(Radar, pastRadar, PastCastActivity);
 			PastCastActivity.ApplyLayerOrder(LayerOrderFor(TemporalMode.Past));
 			ForeCastActivity = new TemporalActivityViewModel(null, new[] { Outlook.Status },
-				() => settings.ForeCastActivity, t => settings.ForeCastActivity = t, LiveData);
+				LiveData);
 			// The HRRR's row only while Short Range is ticked; Fore shares Now's layer order (GHOST ROWS), so it sorts by it.
 			ShortRange.PropertyChanged += (_, e) =>
 			{
@@ -248,7 +243,7 @@ namespace Anvil.ViewModels
 			// The temporal SESSION: modes + open panes restore at map-ready. See that region.
 			PropertyChanged += (_, e) => SaveTemporalSession(e.PropertyName);
 
-			// The loading screen hides the temporal panes while it's up - see "Loading screen" below.
+			// The loading screen hides the docked sections while it's up - see "Loading screen" below.
 			Radar.PropertyChanged += (_, e) =>
 			{
 				if (e.PropertyName == nameof(RadarViewModel.AreControlsLocked)) OnLoadingScreenChanged(Radar.AreControlsLocked);
@@ -366,7 +361,7 @@ namespace Anvil.ViewModels
 		/// color scale, inspector). The transport-bar section controls bind to this.</summary>
 		public RadarViewModel Radar { get; }
 
-		/// <summary>The radar's live work (the live poll, the site check) - NowCast's activity expander shows it, through
+		/// <summary>The radar's live work (the live poll, the site check) - NowCast's Activity section shows it, through
 		/// <see cref="NowCastActivity"/>. Fed by the subsystems; see <see cref="BarActivityViewModel"/>.</summary>
 		public BarActivityViewModel Activity { get; }
 
@@ -374,7 +369,7 @@ namespace Anvil.ViewModels
 		/// <c>MainWindow</c> starts it before the feeds' loops.</summary>
 		public LiveFeedHub LiveFeed { get; }
 
-		/// <summary>Settings -> Live Data, and the NowCast activity expander's source line.</summary>
+		/// <summary>Settings -> Live Data, and the NowCast Activity section's source line.</summary>
 		public LiveDataViewModel LiveData { get; }
 
 		/// <summary>NATIVE-MAP (bolt-on, dev switch): MapLibre or NativeMaps draws the main map. Settings -> Dev -> Map engine.</summary>
@@ -383,7 +378,7 @@ namespace Anvil.ViewModels
 		/// <summary>Settings -> Basemap, and the map setup window shown before launch (<see cref="BasemapSetupViewModel"/>).</summary>
 		public BasemapSetupViewModel BasemapSetup { get; }
 
-		/// <summary>Each temporal pane's activity expander (<c>TemporalPanes/TemporalPaneActivityExpander</c>).</summary>
+		/// <summary>Each mode's Activity section (<c>TemporalPanes/TemporalPaneActivity</c>).</summary>
 		public TemporalActivityViewModel NowCastActivity { get; }
 		public TemporalActivityViewModel PastCastActivity { get; }
 
@@ -391,7 +386,7 @@ namespace Anvil.ViewModels
 		private readonly PastRadarLoadRow _pastRadarRow;
 		public TemporalActivityViewModel ForeCastActivity { get; }
 
-		/// <summary>The activity expander of <paramref name="mode"/>'s window.</summary>
+		/// <summary>The Activity section of <paramref name="mode"/>'s window.</summary>
 		public TemporalActivityViewModel ActivityFor(TemporalMode mode) => mode switch
 		{
 			TemporalMode.Past => PastCastActivity,
@@ -518,15 +513,11 @@ namespace Anvil.ViewModels
 		// Radar/Outlook subscriptions. With ALL THREE OFF the map is a blank basemap (the "cleared" state - click the active
 		// toggle to reach it). ALL THREE START OFF - nothing is armed at launch (a clean map).
 		//
-		// Important: A TOGGLE ONLY TOGGLES ITS MODE (Temporal Panes spec, 2026-10-28): the bar keys are plain on/off keys, and a
-		// mode's PANE simply follows its mode - up while it runs, gone when it stops (see "The three temporal panes").
-		// Nothing opens or closes a pane on its own, so there is no second state to hide on a key. HISTORY, do not undo:
-		// the keys once meant "turn on" when unlit and "flip my window" when lit (state you could not see); then the
-		// panels were tabs of one window; then each key was SPLIT into a mode square + a window side car. The panes
-		// replaced all of that: a pane is open exactly while its mode is on (the user's call, 2026-10-30 - a collapse
-		// rail + docking were built and removed; more ideas to come from this starting point).
-		// Important: 2026-11-01: a running mode's pane can now be HIDDEN from the top bar's View menu (the key shows a dot) -
-		// see "The three temporal panes". Turning a mode on brings its pane back as its layout has it; off closes it.
+		// Important: A TOGGLE ONLY TOGGLES ITS MODE (2026-10-28): the bar keys are plain on/off keys, and a
+		// mode's SECTIONS simply follow it - there while it runs, gone when it stops, back as the combo's layout left them (hidden
+		// ones stay hidden until the View menu shows them). HISTORY, do not undo: the keys once meant "turn on" when unlit and
+		// "flip my window" when lit (state you could not see); then the panels were tabs of one window; then each key was SPLIT
+		// into a mode square + a window side car; then each mode had one pane (until 2026-12-24).
 
 		/// <summary>PastCast (historical replay). Projection of <see cref="RadarViewModel.IsPastEventMode"/>:
 		/// on enters replay (clearing any live loop), off exits replay to a blank basemap. Turning it on
@@ -703,123 +694,21 @@ namespace Anvil.ViewModels
 			});
 		}
 
-		// ===== The three temporal panes (one per mode) ===================================================
-		// A pane (TemporalPanes/TemporalPane, in MainWindow's map band) has THREE states (the user's call, 2026-11-01):
-		// OFF (mode off, pane closed), ON + OPEN, ON + HIDDEN. A pane never shows while its mode is off:
-		//   - turning a mode ON opens its pane as that mode combo's own layout has it, so one the user hid stays HIDDEN
-		//     (2026-12-24, the user's call; MapViewModel.TemporalLayouts.cs);
-		//   - turning it OFF closes it; the top bar's View menu (TogglePane) HIDES / SHOWS a running mode's pane.
-		//   - ONLY the Temporal Mode menu turns modes on/off (the user's call, 2026-11-03), with ONE looser case: while
-		//     NowCast OR ForeCast runs, View on the OTHER one's pane turns that mode on too (they coexist). View's PastCast
-		//     pane needs PastCast on; with nothing (or Past) running, Now/Fore's are disabled too - CanPick*Pane.
-		// Two things still hold an open pane back for a while:
-		//   - the LAUNCH order: restored modes' panes come up one at a time (LAUNCH WINDOWS below - the first pane build
-		//     froze the UI ~1-2 s at launch);
-		//   - the LOOP HOLDING GATE: every pane steps aside while a PastCast loop loads (Loading screen below).
-		// And an EMPTY pane goes away (2026-12-22, the user's call, as in VS): with every section floating or hidden (DragDock)
-		// there is nothing to show. Docking or showing one brings it back, and so does its View item (with the Layers).
-		// So IsXPaneShown = mode on AND not hidden AND not empty AND not held - READ-ONLY, recomputed by RefreshPanes.
+		// ===== A mode's SECTIONS =========================================================================
+		// Each mode has sections (SectionsOf), and they come and go WITH IT: DragDock puts them where that mode combo's layout has
+		// them (MapViewModel.TemporalLayouts.cs), docked round the map or floating. One the user hid stays hidden until View brings
+		// it back. There are no panes any more (2026-12-24, the user's call): a side is only what is docked there.
+		// Two things hold sections back for a while, and neither changes the layout:
+		//   - the LAUNCH order: restored modes' sections come up one mode at a time (LAUNCH WINDOWS below);
+		//   - the LOOP HOLDING GATE: the docked ones step aside while a PastCast loop loads (Loading screen below).
 
-		private bool _isPastPaneShown;
-		private bool _isNowPaneShown;
-		private bool _isForePaneShown;
+		private bool _areSectionsShown = true;
 
-		private bool _isPastPaneOpen, _isNowPaneOpen, _isForePaneOpen;
-		private bool _isPastPaneHidden, _isNowPaneHidden, _isForePaneHidden;
+		/// <summary>False while the PastCast loading screen is up: the docked sections step aside (DockHost.AreSectionsShown).</summary>
+		public bool AreSectionsShown { get => _areSectionsShown; private set => SetProperty(ref _areSectionsShown, value); }
 
-		/// <summary>View menu tick: PastCast runs and its pane is NOT hidden or empty (launch/loading holds don't untick it).</summary>
-		public bool IsPastPaneOpen { get => _isPastPaneOpen; private set => SetProperty(ref _isPastPaneOpen, value); }
-		public bool IsNowPaneOpen { get => _isNowPaneOpen; private set => SetProperty(ref _isNowPaneOpen, value); }
-		public bool IsForePaneOpen { get => _isForePaneOpen; private set => SetProperty(ref _isForePaneOpen, value); }
-
-		/// <summary>PastCast runs with its pane HIDDEN - the temporal key's dot.</summary>
-		public bool IsPastPaneHidden { get => _isPastPaneHidden; private set => SetProperty(ref _isPastPaneHidden, value); }
-		public bool IsNowPaneHidden { get => _isNowPaneHidden; private set => SetProperty(ref _isNowPaneHidden, value); }
-		public bool IsForePaneHidden { get => _isForePaneHidden; private set => SetProperty(ref _isForePaneHidden, value); }
-
-		private bool _isNowPaneEmpty, _isForePaneEmpty;
-
-		/// <summary>NowCast's pane would be up, but every section of it floats or is hidden. MainWindow puts the sections' drop
-		/// areas where the pane was, so one can still be dragged back.</summary>
-		public bool IsNowPaneEmpty { get => _isNowPaneEmpty; private set => SetProperty(ref _isNowPaneEmpty, value); }
-		/// <summary>The same for ForeCast's pane, whose only section is its Layers.</summary>
-		public bool IsForePaneEmpty { get => _isForePaneEmpty; private set => SetProperty(ref _isForePaneEmpty, value); }
-
-		private bool _canPickPastPane, _canPickNowPane, _canPickForePane;
-
-		/// <summary>View's PastCast pane item is enabled: PastCast runs (only Temporal Mode turns it on).</summary>
-		public bool CanPickPastPane { get => _canPickPastPane; private set => SetProperty(ref _canPickPastPane, value); }
-		/// <summary>View's NowCast pane item is enabled: NowCast OR ForeCast runs (picking it then turns NowCast on).</summary>
-		public bool CanPickNowPane { get => _canPickNowPane; private set => SetProperty(ref _canPickNowPane, value); }
-		/// <summary>View's ForeCast pane item is enabled: NowCast OR ForeCast runs (picking it then turns ForeCast on).</summary>
-		public bool CanPickForePane { get => _canPickForePane; private set => SetProperty(ref _canPickForePane, value); }
-
-		/// <summary>The View menu's pane item: a running mode's pane flips between open and hidden. While NowCast or ForeCast
-		/// runs, the other one's item turns that mode ON and shows its pane, hidden before or not. Nothing else here changes a mode - a
-		/// disabled item (see CanPick*Pane) does nothing.</summary>
-		public void TogglePane(TemporalMode which)
-		{
-			if (HasSections(which))
-			{
-				if (!IsHiddenFlag(which) && HasDockedSection(which)) { SetPaneHidden(which, true); }
-				else { ShowPane(which); }
-			}
-			else if (which != TemporalMode.Past && (IsNowCast || IsForeCast))
-			{
-				ToggleTemporalMode(which);
-				if (HasSections(which)) { ShowPane(which); }
-			}
-			// Re-asserted: the menu item has already flipped its own tick (same trap as the bar keys).
-			OnPropertyChanged(which switch
-			{
-				TemporalMode.Past => nameof(IsPastPaneOpen),
-				TemporalMode.Now => nameof(IsNowPaneOpen),
-				_ => nameof(IsForePaneOpen),
-			});
-		}
-
-		// The user asked for the pane. With every section floating or hidden it comes back with its Layers.
-		private void ShowPane(TemporalMode which)
-		{
-			SetPaneHidden(which, false);
-			if (!HasDockedSection(which)) { LayersDockFor(which).Dock(); }
-		}
-
-		// Whether the mode's pane has anything in it. PastCast's always has: its Casting card can't leave.
-		private bool HasDockedSection(TemporalMode which) => which switch
-		{
-			TemporalMode.Past => true,
-			TemporalMode.Now => WarningCardsDock.IsDocked || NowCastSelectedDetailsDock.IsDocked || NowCastLayersDock.IsDocked,
-			_ => ForeCastLayersDock.IsDocked,
-		};
-
-		// HIDDEN by the user (View menu) - meaningful only while the mode runs. Read straight from settings, like minimized.
-		private bool IsHiddenFlag(TemporalMode which) => which switch
-		{
-			TemporalMode.Past => _settingsService.Settings.PastCastPaneHidden,
-			TemporalMode.Now => _settingsService.Settings.NowCastPaneHidden,
-			_ => _settingsService.Settings.ForeCastPaneHidden,
-		};
-
-		private bool IsMinimizedFlag(TemporalMode which) => which switch
-		{
-			TemporalMode.Past => IsPastPaneMinimized,
-			TemporalMode.Now => IsNowPaneMinimized,
-			_ => IsForePaneMinimized,
-		};
-
-		private void SetPaneHidden(TemporalMode which, bool hidden)
-		{
-			if (IsHiddenFlag(which) == hidden) { return; }
-			var s = _settingsService.Settings;
-			switch (which)
-			{
-				case TemporalMode.Past: s.PastCastPaneHidden = hidden; break;
-				case TemporalMode.Now: s.NowCastPaneHidden = hidden; break;
-				default: s.ForeCastPaneHidden = hidden; break;
-			}
-			if (!_temporalLayouts.IsApplying) { RefreshPanes(); }
-		}
+		/// <summary>Whether any section of <paramref name="which"/> mode is docked and on screen.</summary>
+		internal bool HasSectionsOnScreen(TemporalMode which) => AreSectionsShown && SectionsOf(which).Any(s => s.IsAvailable && s.IsDocked);
 
 		// ===== TOP BAR (MainWindow's menu bar) =====
 		/// <summary>The top menu bar is showing (its centred tab hides it). Persisted.</summary>
@@ -859,80 +748,8 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ===== MINIMIZED PANES (2026-11-21) =====
-		// The collapse tab on a pane's map-side edge shrinks it to a KEY COLUMN (one icon key per layer: click = show/hide,
-		// right-click = opacity) and brings it back (2026-12-19; it replaced dragging the edge, which had replaced the
-		// header chevron). Persisted per pane, read straight from settings - nothing else changes it, and it says nothing about whether the pane SHOWS (that is still Is*PaneShown).
-
-		/// <summary>The PastCast pane is minimized to its keys.</summary>
-		public bool IsPastPaneMinimized => _settingsService.Settings.PastCastPaneMinimized;
-		/// <summary>The NowCast pane is minimized to its keys.</summary>
-		public bool IsNowPaneMinimized => _settingsService.Settings.NowCastPaneMinimized;
-		/// <summary>The ForeCast pane is minimized to its keys.</summary>
-		public bool IsForePaneMinimized => _settingsService.Settings.ForeCastPaneMinimized;
-
-		/// <summary>Minimize (true) or restore (false) <paramref name="which"/> mode's pane.</summary>
-		public void SetPaneMinimized(TemporalMode which, bool minimized)
-		{
-			var s = _settingsService.Settings;
-			switch (which)
-			{
-				case TemporalMode.Past:
-					if (s.PastCastPaneMinimized == minimized) { return; }
-					s.PastCastPaneMinimized = minimized;
-					OnPropertyChanged(nameof(IsPastPaneMinimized));
-					break;
-				case TemporalMode.Now:
-					if (s.NowCastPaneMinimized == minimized) { return; }
-					s.NowCastPaneMinimized = minimized;
-					OnPropertyChanged(nameof(IsNowPaneMinimized));
-					break;
-				default:
-					if (s.ForeCastPaneMinimized == minimized) { return; }
-					s.ForeCastPaneMinimized = minimized;
-					OnPropertyChanged(nameof(IsForePaneMinimized));
-					break;
-			}
-		}
-
-		/// <summary>The PastCast pane is up (PastCast runs, not held - see the region note).</summary>
-		public bool IsPastPaneShown { get => _isPastPaneShown; private set => SetProperty(ref _isPastPaneShown, value); }
-
-		/// <summary>The NowCast pane is up.</summary>
-		public bool IsNowPaneShown { get => _isNowPaneShown; private set => SetProperty(ref _isNowPaneShown, value); }
-
-		/// <summary>The ForeCast pane is up.</summary>
-		public bool IsForePaneShown { get => _isForePaneShown; private set => SetProperty(ref _isForePaneShown, value); }
-
-		/// <summary>Whether <paramref name="which"/> mode's pane is up.</summary>
-		public bool IsPaneShown(TemporalMode which) => which switch
-		{
-			TemporalMode.Past => IsPastPaneShown,
-			TemporalMode.Now => IsNowPaneShown,
-			_ => IsForePaneShown,
-		};
-
-		private void RefreshPanes()
-		{
-			bool pastHidden = IsHiddenFlag(TemporalMode.Past), nowHidden = IsHiddenFlag(TemporalMode.Now), foreHidden = IsHiddenFlag(TemporalMode.Fore);
-			bool now = HasSections(TemporalMode.Now);
-			IsPastPaneOpen = IsPastCast && !pastHidden;
-			IsNowPaneOpen = now && !nowHidden && HasDockedSection(TemporalMode.Now);
-			IsForePaneOpen = IsForeCast && !foreHidden && HasDockedSection(TemporalMode.Fore);
-			IsPastPaneHidden = IsPastCast && pastHidden;
-			IsNowPaneHidden = IsNowCast && nowHidden;
-			IsForePaneHidden = IsForeCast && foreHidden;
-			CanPickPastPane = IsPastCast;
-			CanPickNowPane = CanPickForePane = IsNowCast || IsForeCast;
-			IsPastPaneShown = IsPastPaneOpen && !_panesHeldForLoad && !_launchHeld.Past;
-			IsNowPaneShown = IsNowPaneOpen && !_panesHeldForLoad && !_launchHeld.Now;
-			IsForePaneShown = IsForePaneOpen && !_panesHeldForLoad && !_launchHeld.Fore;
-			IsNowPaneEmpty = now && !nowHidden && !_panesHeldForLoad && !HasDockedSection(TemporalMode.Now);
-			IsForePaneEmpty = IsForeCast && !foreHidden && !_panesHeldForLoad && !HasDockedSection(TemporalMode.Fore);
-		}
-
 		/// <summary>
-		/// Keep the panes and every mode-gated layer honest about which modes are running. Called from every place a
+		/// Keep the sections and every mode-gated layer honest about which modes are running. Called from every place a
 		/// mode can change: the Radar subscriptions (Past + the marker-click arming of Now), the Outlook subscription
 		/// (Fore) and the <see cref="IsNowCast"/> setter.
 		/// </summary>
@@ -946,8 +763,7 @@ namespace Anvil.ViewModels
 			foreach (var section in SectionsOf(TemporalMode.Now)) { section.IsEnabled = !IsNowCastPaused; }
 			OnPropertyChanged(nameof(IsNowCastPaused));
 			OnPropertyChanged(nameof(CanResetTemporalLayout));
-			OnPropertyChanged(nameof(IsSelectedDetailsVisible)); // the other mode's section may be hidden where this one's is not
-			RefreshPanes();
+			RefreshSelectedDetailsOnScreen(); // the other mode's section may be hidden where this one's is not
 			// The discussion window reads the outlook of whichever outlook mode runs; with neither, it has none.
 			if (!IsPastCast && !IsForeCast) { IsOutlookDiscussionOpen = false; }
 			// The MD window reads the discussions of Now or Past; with neither, the list is cleared.
@@ -974,7 +790,7 @@ namespace Anvil.ViewModels
 			PushOverlayOrder(); // Past and Now keep separate stacks, so a mode change can swap which one draws
 		}
 
-		// ===== Overlay ORDER (the temporal panes' draggable layer sections) ===========================
+		// ===== Overlay ORDER (the layer lists' draggable layers) ===========================
 		// The user drags a window's layer sections into any order and the map follows, top of the list on
 		// top. Important: Each window keeps its OWN order (AppSettings.NowCastLayerOrder / PastCastLayerOrder), and
 		// the map draws the one for the mode that owns the overlays: PastCast while it runs, NowCast
@@ -1050,73 +866,91 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// -- DRAGDOCK: parts that float in their own window or hide (DragDock/DragDock.Core) --
+		// -- DRAGDOCK: the sections (DragDock/DragDock.Core) --
 
-		/// <summary>The warning cards' dock id. Saved in the layout and named by its templates
-		/// (Anvil.App Controls/DockItemTemplates.xaml, "DockItem" + id): never rename it.</summary>
+		// Important: every id is SAVED in the layouts and names its templates (Anvil.App Controls/DockItemTemplates.xaml, "DockItem"
+		// + id): never rename one.
 		public const string WarningCardsDockId = "WarningCards";
+		public const string NowCastSelectedDetailsDockId = "NowCastSelectedDetails";
+		public const string NowCastLayersDockId = "NowCastLayers";
+		public const string NowCastActivityDockId = "NowCastActivity";
+		public const string PastCastCastingDockId = "PastCastCasting";
+		public const string PastCastSelectedDetailsDockId = "PastCastSelectedDetails";
+		public const string PastCastLayersDockId = "PastCastLayers";
+		public const string PastCastActivityDockId = "PastCastActivity";
+		public const string ForeCastLayersDockId = "ForeCastLayers";
+		public const string ForeCastActivityDockId = "ForeCastActivity";
 
-		/// <summary>Every part that can leave its pane, and where each is. Saved in AppSettings.DockLayout on every change;
-		/// MainWindow hands it to DragDock's floating windows.</summary>
+		/// <summary>Every section, and where each is. Saved in AppSettings.DockLayout on every change; MainWindow's DockHost shows the
+		/// docked ones and DragDock's floating windows the rest.</summary>
 		public DragDock.DockLayout DockLayout { get; }
 
-		/// <summary>NowCast's warning cards: docked in the pane, floating, or hidden. The pane's heading buttons and the View
-		/// menu's "Warning Cards" toggle (IsVisible) drive it.</summary>
+		/// <summary>NowCast's warning cards.</summary>
 		public DragDock.DockItem WarningCardsDock { get; }
 
-		/// <summary>Selected Details' dock ids, as <see cref="WarningCardsDockId"/>: never rename them.</summary>
-		public const string NowCastSelectedDetailsDockId = "NowCastSelectedDetails";
-
-		public const string PastCastSelectedDetailsDockId = "PastCastSelectedDetails";
-
-		/// <summary>NowCast's Selected Details section: docked, floating or hidden. PastCast's is an item of its own, because an
-		/// item docks in one place and is named after one mode; the two never show together.</summary>
+		/// <summary>NowCast's Selected Details. PastCast's is a section of its own, named after its mode; the two never show together.</summary>
 		public DragDock.DockItem NowCastSelectedDetailsDock { get; }
 
-		/// <summary>PastCast's Selected Details section.</summary>
-		public DragDock.DockItem PastCastSelectedDetailsDock { get; }
-
-		/// <summary>The Layers sections' dock ids, as <see cref="WarningCardsDockId"/>: never rename them.</summary>
-		public const string NowCastLayersDockId = "NowCastLayers";
-
-		public const string ForeCastLayersDockId = "ForeCastLayers";
-
-		public const string PastCastLayersDockId = "PastCastLayers";
-
-		/// <summary>NowCast's layer list: docked, floating or hidden, with every layer in it (2026-12-22). One item per pane.
-		/// Hiding the list hides no layer on the map.</summary>
+		/// <summary>NowCast's layer list. Hiding a list hides no layer on the map.</summary>
 		public DragDock.DockItem NowCastLayersDock { get; }
 
-		/// <summary>ForeCast's layer list, its pane's only section.</summary>
-		public DragDock.DockItem ForeCastLayersDock { get; }
+		/// <summary>What Anvil is working on for NowCast.</summary>
+		public DragDock.DockItem NowCastActivityDock { get; }
+
+		/// <summary>What PastCast plays, and where to pick it.</summary>
+		public DragDock.DockItem PastCastCastingDock { get; }
+
+		/// <summary>PastCast's Selected Details.</summary>
+		public DragDock.DockItem PastCastSelectedDetailsDock { get; }
 
 		/// <summary>PastCast's layer list.</summary>
 		public DragDock.DockItem PastCastLayersDock { get; }
 
-		/// <summary>The layer list of <paramref name="which"/> mode's pane.</summary>
-		public DragDock.DockItem LayersDockFor(TemporalMode which) => which switch
+		/// <summary>What the loaded event downloaded.</summary>
+		public DragDock.DockItem PastCastActivityDock { get; }
+
+		/// <summary>ForeCast's layer list.</summary>
+		public DragDock.DockItem ForeCastLayersDock { get; }
+
+		/// <summary>What Anvil is working on for ForeCast.</summary>
+		public DragDock.DockItem ForeCastActivityDock { get; }
+
+		private DragDock.DockItem AddSection(string id, string title, TemporalMode mode)
 		{
-			TemporalMode.Past => PastCastLayersDock,
-			TemporalMode.Now => NowCastLayersDock,
-			_ => ForeCastLayersDock,
-		};
+			var section = DockLayout.Add(id, title, this, TemporalLayoutKeys.Name(mode));
+			section.IsAvailable = false;
+			return section;
+		}
+
+		// Where everything goes until the user moves it, and what "Reset this layout" goes back to: NowCast's and PastCast's sections
+		// share the left side (they never run together), ForeCast's are on the right, each side a fifth of the window. The map is the
+		// background. Each number is a part's share of what it sits in.
+		private static DragDock.DockNodeState DefaultSections()
+		{
+			static DragDock.DockNodeState Section(double share, string id) => DragDock.DockNodeState.Tabs(share, id);
+			return DragDock.DockNodeState.Row(
+				DragDock.DockNodeState.Column(0.2,
+					Section(0.24, WarningCardsDockId),
+					Section(0.24, NowCastSelectedDetailsDockId),
+					Section(0.44, NowCastLayersDockId),
+					Section(0.08, NowCastActivityDockId),
+					Section(0.2, PastCastCastingDockId),
+					Section(0.24, PastCastSelectedDetailsDockId),
+					Section(0.48, PastCastLayersDockId),
+					Section(0.08, PastCastActivityDockId)),
+				DragDock.DockNodeState.Background(0.6),
+				DragDock.DockNodeState.Column(0.2,
+					Section(0.92, ForeCastLayersDockId),
+					Section(0.08, ForeCastActivityDockId)));
+		}
+
+		private void OnDockLayoutChanged()
+		{
+			_settingsService.Settings.DockLayout = DockLayout.Save();
+			RefreshSelectedDetailsOnScreen();
+		}
 
 		private DragDock.DockItem SelectedDetailsDock => IsPastCast ? PastCastSelectedDetailsDock : NowCastSelectedDetailsDock;
-
-		/// <summary>The View menu's "Selected Details": whether the running mode's section shows, docked or floating. Also
-		/// raised when it floats or docks.</summary>
-		public bool IsSelectedDetailsVisible
-		{
-			get => SelectedDetailsDock.IsVisible;
-			set => SelectedDetailsDock.IsVisible = value;
-		}
-
-		/// <summary>The NowCast warning cards' dragged height (0 = nothing saved: the top row at full height). Persisted; written on a drag's release.</summary>
-		public double NowCastWarningCardsHeight
-		{
-			get => _settingsService.Settings.NowCastWarningCardsHeight;
-			set => _settingsService.Settings.NowCastWarningCardsHeight = value;
-		}
 
 		/// <summary>The NowCast warning cards' dragged order (their x:Names, first first; empty = as declared). Persisted.</summary>
 		public IReadOnlyList<string> NowCastWarningCardsOrder
@@ -1133,50 +967,31 @@ namespace Anvil.ViewModels
 		/// the floating one ahead), so each follows the other's order through this.</summary>
 		public event EventHandler? NowCastWarningCardsOrderChanged;
 
-		/// <summary>Whether the NowCast warning cards are shut to their title row. Persisted.</summary>
-		public bool NowCastWarningCardsCollapsed
-		{
-			get => _settingsService.Settings.NowCastWarningCardsCollapsed;
-			set => _settingsService.Settings.NowCastWarningCardsCollapsed = value;
-		}
-
 		// -- SELECTED DETAILS: the text of whatever was last clicked on the map. One place for it (2026-12-24, the user's call; there
-		// was a card on the map too): docked it is in the pane, floating it is over the map. --
+		// was a card on the map too): its section, docked or floating. --
 
-		/// <summary>The height the Selected Details section was left at, without its title row. Persisted; written on a drag's release.</summary>
-		public double SelectedDetailsHeight
-		{
-			get => _settingsService.Settings.SelectedDetailsHeight;
-			set => _settingsService.Settings.SelectedDetailsHeight = value;
-		}
+		private bool _isSelectedDetailsOnScreen;
 
-		/// <summary>Whether the Selected Details section is shut to its title row. Persisted.</summary>
-		public bool SelectedDetailsCollapsed
-		{
-			get => _settingsService.Settings.SelectedDetailsCollapsed;
-			set => _settingsService.Settings.SelectedDetailsCollapsed = value;
-		}
+		/// <summary>Whether a Selected Details section's text is on screen: in its own window, or docked, in front of its tabs and not
+		/// shut to its title row.</summary>
+		public bool IsSelectedDetailsOnScreen { get => _isSelectedDetailsOnScreen; private set => SetProperty(ref _isSelectedDetailsOnScreen, value); }
 
-		/// <summary>Whether a Selected Details section is on screen: in its own window, or docked in a pane that shows at full
-		/// width (NowCast's or PastCast's).</summary>
-		public bool IsSelectedDetailsOnScreen =>
-			IsSectionOnScreen(NowCastSelectedDetailsDock, IsNowPaneShown && !IsNowPaneMinimized)
-			|| IsSectionOnScreen(PastCastSelectedDetailsDock, IsPastPaneShown && !IsPastPaneMinimized);
+		private void RefreshSelectedDetailsOnScreen() =>
+			IsSelectedDetailsOnScreen = IsSectionOnScreen(NowCastSelectedDetailsDock) || IsSectionOnScreen(PastCastSelectedDetailsDock);
 
-		private static bool IsSectionOnScreen(DragDock.DockItem section, bool isPaneOpen) =>
-			section.IsAvailable && (section.IsFloating || (section.IsDocked && isPaneOpen));
+		private bool IsSectionOnScreen(DragDock.DockItem section) =>
+			section.IsAvailable && (section.IsFloating || (AreSectionsShown && DockLayout.Tree.IsOpen(section.Id)));
 
-		// A click never goes nowhere (2026-12-24, the user's call): a hidden section comes back where it last was, and the pane it is
-		// docked in comes up at full width.
+		// A click never goes nowhere (2026-12-24, the user's call): a hidden section comes back where it last was, a shut one opens, and
+		// one behind another tab comes to the front.
 		private void BringSelectedDetailsOnScreen()
 		{
 			var section = SelectedDetailsDock;
 			if (!section.IsAvailable) { return; }
 			section.Show();
 			if (section.IsFloating) { return; }
-			var mode = IsPastCast ? TemporalMode.Past : TemporalMode.Now;
-			SetPaneHidden(mode, false);
-			SetPaneMinimized(mode, false);
+			DockLayout.Tree.SetShut(section.Id, false);
+			DockLayout.Tree.Activate(section.Id);
 		}
 
 		private MapPopup? _clickedDetails;
@@ -1195,16 +1010,12 @@ namespace Anvil.ViewModels
 			OnPropertyChanged(nameof(HasClickedDetails));
 		}
 
-		/// <summary>Raised when a click brought new details, so a section shut to its title row can open itself.</summary>
-		public event EventHandler? ClickedDetailsArrived;
-
 		/// <summary>A click found details: show them, and bring the section on screen if it is not.</summary>
 		public void ShowDetails(MapPopup details)
 		{
 			_detailsTimeframe = (PastCast.StartUtc, PastCast.EndUtc);
 			SetClickedDetails(details);
 			BringSelectedDetailsOnScreen();
-			ClickedDetailsArrived?.Invoke(this, EventArgs.Empty);
 		}
 
 		// What PastCast had loaded when the details were clicked (nothing in NowCast).
@@ -1264,18 +1075,18 @@ namespace Anvil.ViewModels
 			_ = _mapService.SetOverlayOrderAsync(LayerOrder.Normalize(LayerOrderFor(mode)));
 		}
 
-		// The user turned a mode on (its setter): a pane still waiting its LAUNCH turn comes up now. Not while the session
+		// The user turned a mode on (its setter): sections still waiting their LAUNCH turn come up now. Not while the session
 		// restores - that is the launch.
 		private void ReleaseLaunchHold(TemporalMode which)
 		{
 			if (_restoringSession) { return; }
 			var (past, now, fore) = _launchHeld;
 			_launchHeld = (past && which != TemporalMode.Past, now && which != TemporalMode.Now, fore && which != TemporalMode.Fore);
-			RefreshPanes();
+			SetSectionsAvailable(leavingOnly: false);
 		}
 
 		// ===== Temporal SESSION (which modes were on) - persisted =====================================
-		// Important: MODES + PANES restore at MAP-READY (RestoreTemporalSession): turning a mode on drives the map.
+		// Important: MODES + SECTIONS restore at MAP-READY (RestoreTemporalSession): turning a mode on drives the map.
 		// Saving starts only after that restore, and stops at Shutdown - the app closing is not the user
 		// switching things off.
 		// Important: PastCast comes back ARMED, not loaded: the saved timeframe is in the pickers, Load is one click.
@@ -1283,30 +1094,31 @@ namespace Anvil.ViewModels
 		private bool _sessionRestored;
 		private bool _shuttingDown;
 
-		// ===== LAUNCH WINDOWS (2026-10-10): the restored panes show AFTER the home radar's first frame, ONE AT A TIME =====
-		// Building + first-laying-out the Now and Fore panes froze the UI ~1-2 s at launch (Start-menu runs; ~2x under the
-		// debugger), while the home loop started and the map sat behind them. Map-ready now restores the MODES at once but
-		// holds their panes (deferPanes -> _launchHeld) for ShowLaunchPanesAsync, which releases each and waits for it to
-		// draw (OnTemporalPaneShown <- TemporalPane.Shown; PaneShownTimeoutMs) before the next, so two layouts never stack.
-		// Important: 2026-10-19 (user's call): the FIRST pane doesn't wait for the home radar's first frame - the radar's ~2-3 s of
-		// download + decompress runs on pool threads, so the UI thread is idle enough to build one pane in that gap. Every
-		// LATER pane still waits for that first frame too (only when a live loop is starting; LaunchPaneFallbackMs if it
-		// never comes), so at most ONE pane build lands on the radar's startup. "Launch:" log lines measure both.
-		// A mode turned on by the user meanwhile shows its pane at once (ReleaseLaunchHold).
+		// ===== LAUNCH WINDOWS (2026-10-10): the restored sections show AFTER the home radar's first frame, ONE MODE AT A TIME =====
+		// Building + first-laying-out NowCast's and ForeCast's sections froze the UI ~1-2 s at launch (Start-menu runs; ~2x under
+		// the debugger), while the home loop started and the map sat behind them. Map-ready now restores the MODES at once but
+		// holds their sections (deferPanes -> _launchHeld -> unavailable) for ShowLaunchPanesAsync, which releases each mode's and
+		// waits for them to draw (OnSectionsDrawn <- DockHost.ContentShown; PaneShownTimeoutMs) before the next, so two layouts
+		// never stack.
+		// Important: 2026-10-19 (user's call): the FIRST mode's don't wait for the home radar's first frame - the radar's ~2-3 s of
+		// download + decompress runs on pool threads, so the UI thread is idle enough to build one mode's in that gap. Every
+		// LATER one still waits for that first frame too (only when a live loop is starting; LaunchPaneFallbackMs if it
+		// never comes), so at most ONE build lands on the radar's startup. "Launch:" log lines measure both.
+		// A mode turned on by the user meanwhile shows its sections at once (ReleaseLaunchHold).
 		private (bool Past, bool Now, bool Fore) _launchHeld;
 		private TaskCompletionSource? _paneShown;
 
-		/// <summary>No first radar frame by then -> the launch panes show anyway.</summary>
+		/// <summary>No first radar frame by then -> the held sections show anyway.</summary>
 		internal int LaunchPaneFallbackMs { get; set; } = 5000;
 
-		/// <summary>A pane that never reports drawing doesn't hold the next past this.</summary>
+		/// <summary>Sections that never report drawing don't hold the next past this.</summary>
 		internal int PaneShownTimeoutMs { get; set; } = 1500;
 
 		/// <summary>True when the launch is starting a live radar loop worth waiting for (test seam).</summary>
 		internal Func<bool>? LaunchLoopStarting { get; set; }
 
-		/// <summary>MainWindow: a temporal pane's body drew for the first time.</summary>
-		public void OnTemporalPaneShown() => _paneShown?.TrySetResult();
+		/// <summary>MainWindow: a section's view drew for the first time.</summary>
+		public void OnSectionsDrawn() => _paneShown?.TrySetResult();
 
 		internal async Task ShowLaunchPanesAsync()
 		{
@@ -1332,32 +1144,26 @@ namespace Anvil.ViewModels
 				var shownOne = false;
 				foreach (var mode in new[] { TemporalMode.Past, TemporalMode.Now, TemporalMode.Fore })
 				{
-					if (!IsLaunchHeld(mode) || _shuttingDown) continue;
+					if (!IsHeldAtLaunch(mode) || _shuttingDown) continue;
 					if (shownOne)
 					{
 						var shown = _paneShown?.Task ?? Task.CompletedTask;
 						await Task.WhenAll(Task.WhenAny(shown, Task.Delay(PaneShownTimeoutMs)), first.Task);
-						if (!IsLaunchHeld(mode) || _shuttingDown) continue; // the user already turned it on meanwhile
+						if (!IsHeldAtLaunch(mode) || _shuttingDown) continue; // the user already turned it on meanwhile
 					}
 					_paneShown = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 					ReleaseLaunchHold(mode);
 					// Off meanwhile, or the loading screen holds it (it shows when that goes): nothing built, no wait.
-					shownOne = IsPaneShown(mode);
+					shownOne = HasSectionsOnScreen(mode);
 				}
 			}
 			finally
 			{
 				Radar.FirstFrameShown -= OnFirst;
 				_launchHeld = default; // nothing stays held past the launch
-				RefreshPanes();
+				SetSectionsAvailable(leavingOnly: false);
 			}
 
-			bool IsLaunchHeld(TemporalMode m) => m switch
-			{
-				TemporalMode.Past => _launchHeld.Past,
-				TemporalMode.Now => _launchHeld.Now,
-				_ => _launchHeld.Fore,
-			};
 		}
 
 		internal void RestoreTemporalSession(bool deferPanes = false) // internal: TemporalSessionTests call it without a full map-ready
@@ -1385,12 +1191,13 @@ namespace Anvil.ViewModels
 			// not a visit to NowCast alone.
 			SwitchTemporalLayout(TemporalLayoutKeys.For(past, now, fore));
 
-			// At launch the panes are HELD for ShowLaunchPanesAsync (LAUNCH WINDOWS above) - set BEFORE the modes come
-			// back, or each would show (and build) the moment its mode turns on. A HIDDEN pane isn't held: it isn't
-			// coming up, and the launch must not wait for it to draw.
+			// At launch the sections are HELD for ShowLaunchPanesAsync (LAUNCH WINDOWS above) - set BEFORE the modes come
+			// back, or each would show (and build) the moment its mode turns on. A mode with every section HIDDEN isn't held:
+			// nothing is coming up, and the launch must not wait for it to draw.
 			if (deferPanes)
 			{
-				_launchHeld = (past && !s.PastCastPaneHidden, now && !past && !s.NowCastPaneHidden, fore && !past && !s.ForeCastPaneHidden);
+				bool Shows(TemporalMode m) => SectionsOf(m).Any(section => section.IsVisible);
+				_launchHeld = (past && Shows(TemporalMode.Past), now && !past && Shows(TemporalMode.Now), fore && !past && Shows(TemporalMode.Fore));
 			}
 
 			_restoringSession = true;
@@ -1405,7 +1212,6 @@ namespace Anvil.ViewModels
 				}
 			}
 			finally { _restoringSession = false; }
-			RefreshPanes();
 			_sessionRestored = true;
 		}
 
@@ -1422,23 +1228,19 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		// ===== Loading screen: the temporal panes step aside ===========================================
-		// While a PastCast loop loads the map is frosted behind the loading screen, and a pane sat UNBLURRED over it
+		// ===== Loading screen: the docked sections step aside ==========================================
+		// While a PastCast loop loads the map is frosted behind the loading screen, and a section sat UNBLURRED over it
 		// (the user's call, 2026-10-04: it looked odd). The screen's FROST clock decides (Radar.AreControlsLocked: on with
-		// the dim after FadeInDelayMs, so a cached load that never shows the screen never flickers a pane; off at once).
-		// Up -> every pane steps aside; down - "View event", "Got it" after a cancel, a dismiss - -> each running mode's
-		// pane is back (RefreshPanes). Nothing is saved either way: a pane follows its mode, and the mode didn't change.
-		private bool _panesHeldForLoad;
-
+		// the dim after FadeInDelayMs, so a cached load that never shows the screen never flickers a section; off at once).
+		// Down - "View event", "Got it" after a cancel, a dismiss - they are back. Nothing is saved either way.
 		internal void OnLoadingScreenChanged(bool up) // internal: TemporalSessionTests drive it without a real load
 		{
-			if (_panesHeldForLoad == up) return;
-			_panesHeldForLoad = up;
-			RefreshPanes();
+			AreSectionsShown = !up;
+			RefreshSelectedDetailsOnScreen();
 		}
 
 		// ===== App-wide windows (Settings / Radar Atlas) ================================================
-		// Same model as the temporal panes above: one independent bool per window, opened by its key on the
+		// One independent bool per window, opened by its key on the
 		// bar's right edge and closed by the window's caption Close. No one-at-a-time grouping - these are real
 		// OS windows, so any combination may be open at once.
 		// Important: There used to be FOUR keys here. Map Controls and the dev tools are no longer windows of their own
@@ -2575,7 +2377,7 @@ namespace Anvil.ViewModels
 			// Hand off subsystem startup: outlook (startup overlay + progress), watches (source + toggle),
 			// and radar (site markers, offline-status loop, radar progress bar). Markers has no startup
 			// work - just flip its readiness so user-driven locate/marker pushes are allowed.
-			// Important: Every step is AWAITED IN ORDER, and the temporal panes + the home radar come only after the last - so a
+			// Important: Every step is AWAITED IN ORDER, and the docked sections + the home radar come only after the last - so a
 			// step must never wait on the NETWORK (fire its fetch detached). A storm-report fetch here held launches for up to
 			// 22.8 s (2026-10-10). Each step is TIMED, and the slow ones are named in the log ("Map-ready startup").
 			Markers.SetMapReady();

@@ -13,8 +13,8 @@ namespace DragDock.Tests
 		// "one" covers a, "two" covers b, anything else covers both.
 		public DockLayoutSetTests()
 		{
-			_a = _layout.Add("a", "A", "left", null);
-			_b = _layout.Add("b", "B", "right", null);
+			_a = _layout.Add("a", "A", null);
+			_b = _layout.Add("b", "B", null);
 			_set = NewSet(_layout);
 		}
 
@@ -129,8 +129,8 @@ namespace DragDock.Tests
 
 			var layout = new DockLayout();
 			layout.Load(_layout.Save());
-			var a = layout.Add("a", "A", "left", null);
-			layout.Add("b", "B", "right", null);
+			var a = layout.Add("a", "A", null);
+			layout.Add("b", "B", null);
 			var set = NewSet(layout);
 			set.Load(_set.CurrentKey, _set.Remembered.ToList());
 

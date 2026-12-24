@@ -49,7 +49,7 @@ namespace Anvil.Windowing
 	// Important: PLACEMENT (the default spot): measured off the MAIN WINDOW'S client area (never the monitor), so the spot
 	// travels with the main window to whatever screen it is on:
 	// - 5 px margins from the main window's edges.
-	// - The left and right "strips" are the in-window temporal panes (480 wide), not windows.
+	// - The left and right "strips" are the room docked sections usually take (480 wide), not windows.
 	// - Center: ~16:9, sized as if BOTH edge strips were occupied (so it never depends on what else happens to be
 	//   open), and stopping 5 px above the bottom chrome (the map tools tier, or the bar if hidden).
 	//
@@ -71,16 +71,16 @@ namespace Anvil.Windowing
 
 	/// <summary>A panel window's DEFAULT spot, relative to the main window: where it opens until the user moves it. See the
 	/// PLACEMENT block above.</summary>
-	/// <remarks>The Left / Right edge windows became the in-window temporal panes (TemporalPanes/TemporalPane).
+	/// <remarks>The Left / Right edge windows became docked sections (DragDock).
 	/// RightTool is the one placement added since, for a narrow dev tool.</remarks>
 	public enum WindowAnchor
 	{
-		/// <summary>Centred, ~16:9, sized between the two temporal-pane strips (Settings, Radar Atlas).</summary>
+		/// <summary>Centred, ~16:9, sized between the two default sides of sections (Settings, Radar Atlas).</summary>
 		Center,
 
 		/// <summary>A narrow, full-height tool window against the main window's RIGHT edge (the Debug-only Theme
-		/// Tuner): ToolWidth wide, top margin down to the bottom chrome. It covers the ForeCast pane on purpose, so the
-		/// map and the left pane stay in view while tuning.</summary>
+		/// Tuner): ToolWidth wide, top margin down to the bottom chrome. It covers the right side's sections on purpose, so the
+		/// map and the left side stay in view while tuning.</summary>
 		RightTool,
 	}
 
@@ -93,8 +93,8 @@ namespace Anvil.Windowing
 	{
 		// ----- Placement geometry, in LOGICAL px (scaled by the owner's DPI at open) -----
 		private const double Margin = 5;
-		// The temporal panes' width (Styles.xaml TemporalPaneWidth): the centre window is sized as if both strips were
-		// occupied. Kept at its old reach so centre windows open exactly where they did.
+		// The room left for sections on each side: the centre window is sized as if both were occupied. A fixed number, kept at
+		// its old reach so centre windows open exactly where they did.
 		private const double EdgeWidth = 480;
 		private const double CenterMinWidth = 520;
 		private const double CenterMinHeight = 400;

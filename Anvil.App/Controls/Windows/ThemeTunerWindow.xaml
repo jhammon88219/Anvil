@@ -10,7 +10,7 @@
      - The PLACES (left): one entry per window, pane or family of controls, with a dot while it has edits. Choosing one
        clears the filter and Edited only.
      - The ROWS (right): the chosen place's parts (edited dot, swatch, name, key, hex, Show me), or every match while
-       filtering. Shadows is a place with its own panel (the activity shadow's strength, depth and falloff, live). A pick
+       filtering. A pick
        that lands on a colour with no Anvil name shows a card on top, with Copy details.
      - The EDITOR (when a row is selected): the colour field, the place and part, what it paints, Original against Now,
        Hex, Darker / Lighter steps, Reset this colour. The close button, Esc or tapping the selected row again hides it.
@@ -254,32 +254,6 @@
                                Visibility="{x:Bind local:ThemeTunerWindow.VisText(Tuner.EmptyText), Mode=OneWay}"/>
 
                     <ItemsRepeater ItemsSource="{x:Bind Tuner.Groups}" ItemTemplate="{StaticResource ThemeTunerGroupTemplate}"/>
-
-                    <!-- THE SHADOWS PLACE (Diagnostics/ThemeTuner/ThemeTuner.Shadows.cs has the rules): the temporal panes'
-                         activity shadow by strength, depth and falloff, live. -->
-                    <StackPanel x:Name="ThemeTunerShadows" Padding="6,4,6,12" Spacing="6"
-                                Visibility="{x:Bind local:ThemeTunerWindow.Vis(Tuner.ShowsShadows), Mode=OneWay}">
-                        <TextBlock Text="Shadows" FontWeight="SemiBold" FontSize="{StaticResource BodyLargeFontSize}"/>
-                        <TextBlock Text="Activity shadow: the shade the temporal panes' activity expander casts up over the layer list. Strength is per theme; depth and falloff are the same in every theme."
-                                   TextWrapping="Wrap" FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
-                        <TextBlock Text="{x:Bind Tuner.ShadowScanText, Mode=OneWay}"
-                                   FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-
-                        <Slider x:Name="ThemeTunerShadowStrength" Header="Strength (opacity, this theme)"
-                                Minimum="0" Maximum="1" StepFrequency="0.05" SmallChange="0.05" LargeChange="0.1"
-                                Value="{x:Bind Tuner.ActivityShadowStrength, Mode=TwoWay}"/>
-                        <Slider x:Name="ThemeTunerShadowDepth" Header="Depth (px it reaches up)"
-                                Minimum="0" Maximum="96" StepFrequency="1" SmallChange="1" LargeChange="4"
-                                Value="{x:Bind Tuner.ActivityShadowDepth, Mode=TwoWay}"/>
-                        <Slider x:Name="ThemeTunerShadowFalloff" Header="Falloff (where it turns solid: low = hard edge, high = long fade)"
-                                Minimum="0.1" Maximum="1" StepFrequency="0.05" SmallChange="0.05" LargeChange="0.1"
-                                Value="{x:Bind Tuner.ActivityShadowFalloff, Mode=TwoWay}"/>
-
-                        <TextBlock Text="{x:Bind Tuner.ShadowOriginalText, Mode=OneWay}"
-                                   FontFamily="Cascadia Mono,Consolas" FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                        <ctl:CautionResetButton x:Name="ThemeTunerShadowsReset" Text="Reset shadows" Click="OnResetShadowsClick"
-                                                IsEnabled="{x:Bind Tuner.HasShadowEdits, Mode=OneWay}"/>
-                    </StackPanel>
                 </StackPanel>
             </ctl:PanelScroller>
         </Grid>

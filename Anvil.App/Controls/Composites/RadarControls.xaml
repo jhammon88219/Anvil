@@ -2,13 +2,13 @@
 <!-- RadarControls - the GLOBAL time module, and only that: ONE ROW inside the TIME STRIP (MainWindow's L with the
      map-tools rail, 2026-11-20, canvas "Pane headers + L strip", scan option 1).
 
-     Slots, left to right: the SCAN LINE (at the left end, under the temporal pane; up to ScanLineWidth, trims); the CLOCK
+     Slots, left to right: the SCAN LINE (at the left end, under the docked section; up to ScanLineWidth, trims); the CLOCK
      BLOCK (time + age, a FIXED width, right-aligned against the scrubber); the SCRUBBER
      (the window's centre: the column is centred on the WHOLE window); transport, frame count and "check now".
 
      Important: THE SCRUBBER IS THE CENTRE (the user's call, 2026-11-20: it replaced "play = the window midpoint" and the
      CentreOnPlay padding). This control is laid out over the WHOLE window width by its host, so its [*, 420, *] grid puts
-     the scrubber on the window's midpoint. The strip spans the whole window and the temporal panes stop on its top (the
+     the scrubber on the window's midpoint. The strip spans the whole window and the docked sections stop on its top (the
      user's call, 2026-12-11), so no pane ever covers a side block.
      Important: FIXED WIDTHS: the clock block is a FIXED width (its text trims) and the scan line starts at the edge, so
      nothing on the strip moves as the text changes.
@@ -49,7 +49,7 @@
         </Grid.ColumnDefinitions>
 
         <!-- ===== THE SCAN LINE: VCP, mode, rescans, ONE line, at the strip's LEFT end =====
-             Under the temporal pane (the user's call, 2026-12-16: it was at the right end). Starts 16 from the window's
+             Under the docked section (the user's call, 2026-12-16: it was at the right end). Starts 16 from the window's
              edge; up to ScanLineWidth, and trims before it reaches the clock block (ScanLineMargin's right side). -->
         <Grid x:Name="ScanLine" Grid.Column="0"
               MaxWidth="{x:Bind ScanLineWidth}"

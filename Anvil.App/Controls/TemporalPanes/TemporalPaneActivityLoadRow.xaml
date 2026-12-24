@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TemporalPaneActivityExpanderLoadRow - ONE row of PastCast's LAYER / RESULT table (a PastLayerStatus: what the loaded
+<!-- TemporalPaneActivityLoadRow - ONE row of PastCast's LAYER / RESULT table (a PastLayerStatus: what the loaded
      event downloaded for that layer), or, with IsHeader, the table's fixed column labels. ONE control for both so the
-     column widths are written ONCE. NowCast/ForeCast's sibling is TemporalPaneActivityExpanderFeedRow.
+     column widths are written ONCE. NowCast/ForeCast's sibling is TemporalPaneActivityFeedRow.
 
      Columns: state dot 10, LAYER star, RESULT 160 (ColumnSpacing 12, Padding 6,0, CornerRadius 4). IsHeader: 11 px
      small caps, never lifts. A row: 26 tall, 13 px; HOVER lifts the row. Failed: RESULT red (tooltip = why) + Retry at
@@ -12,7 +12,7 @@
      RESULT reads primary when it holds something, secondary when it doesn't ("none in window", "not shown", a dash).
      Important: CLOCK TIMES ONLY ("failed 3:12 PM"). TABULAR digits so a count never shifts the row.
      Important: brushes in VisualStates are {ThemeResource} (never resolved in C#); the red is a literal DATA colour. -->
-<UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPaneActivityExpanderLoadRow"
+<UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPaneActivityLoadRow"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"

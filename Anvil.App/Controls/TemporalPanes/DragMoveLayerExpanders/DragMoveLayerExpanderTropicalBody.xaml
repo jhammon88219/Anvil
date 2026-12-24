@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- DragMoveLayerExpanderTropicalBody - the "Tropical" section body (TropicalViewModel): hurricane, tropical storm, storm
-     surge and extreme wind watches + warnings as forecast zones. Shown in BOTH temporal panes: live in Now, the loaded
+     surge and extreme wind watches + warnings as forecast zones. Shown in BOTH modes' lists: live in Now, the loaded
      window in Past (counts as in effect at the displayed frame; they follow the scrubber).
 
      - The card (DragMoveLayerExpanderHeaderCard, FLUSH under the header, ONE line): the storm(s) in effect (NHC's ATCF

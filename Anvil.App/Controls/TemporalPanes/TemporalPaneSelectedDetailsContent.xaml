@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- TemporalPaneSelectedDetailsContent - what the Selected Details section shows, and nothing that names or resizes it: the text of
      whatever was last clicked on the map: a warning, watch, storm report, storm cell, damage survey or tropical alert. The DragDock view of the items "NowCastSelectedDetails" and
-     "PastCastSelectedDetails": the pane's slot (TemporalPaneSelectedDetails) and a floating window each build their own copy from
+     "PastCastSelectedDetails": docked and floating each build their own copy from
      Controls/DockItemTemplates.xaml. It fills the height it is given.
 
      A warning = its hazard's band with three lines, "TOR - Stutsman, ND" in the hazard's bright colour, then its issued and until

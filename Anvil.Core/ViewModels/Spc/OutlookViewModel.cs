@@ -108,7 +108,7 @@ namespace Anvil.ViewModels
 		// file on the user's polling interval (Settings -> Live Data). Conditional GETs make unchanged files cheap 304s.
 		private readonly LiveFeedChannel _live;
 
-		/// <summary>This feed's refresh timing for the ForeCast activity expander (FeedStatus).</summary>
+		/// <summary>This feed's refresh timing for the ForeCast Activity section (FeedStatus).</summary>
 		public FeedStatus Status { get; }
 
 		private Task RefreshOutlooksInBackgroundAsync() => BackgroundRefresh.RunLiveAsync(_live, async first =>
@@ -529,7 +529,7 @@ namespace Anvil.ViewModels
 		}
 
 		// -- The ForeCast window's section card --
-		// Three lines in the shape every card in the two temporal panes uses (headline / context /
+		// Three lines in the shape every card in the docked sections uses (headline / context /
 		// footer), composed from state this VM already kept - the title, the issued/valid line and the
 		// countdown were all being computed and shown NOWHERE. Important: Nothing new is fetched or tracked here;
 		// if a line looks wrong, the bug is upstream in ApplyCurrentOutlook, not in these three getters.

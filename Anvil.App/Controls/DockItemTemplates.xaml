@@ -2,41 +2,69 @@
 <!-- DockItemTemplates - the views of Anvil's DragDock items (DragDock/DragDock.WinUI DockTemplates), merged into App.xaml.
      Important: they live in APPLICATION resources because a floating window is its own XAML tree and sees nothing of the
      main window's. Each key is "DockItem" + the item's id (MapViewModel's DockLayout), "DockItemFloating" + the id for
-     the floating window's version where it needs one, and "DockItemTitleButtons" + the id for buttons of the item's own in
-     that window's title row; renaming an id means renaming its keys here.
-     Each use builds a fresh view bound to the item's view model (the MapViewModel), so the pane and a floating window never
-     share an element. {Binding}, not x:Bind: a template in a plain resource dictionary has no code-behind to bind with. -->
+     the floating window's version, "DockItemTitleButtons" + the id for buttons of the item's own in that window's title row,
+     and "DockItemDockedButtons" + the id for the same in the docked title row; renaming an id means renaming its keys here.
+     Each use builds a fresh view bound to the item's view model (the MapViewModel), so the docked place and a floating window
+     never share an element. {Binding}, not x:Bind: a template in a plain resource dictionary has no code-behind to bind with.
+
+     DOCKED, a view is as wide as its section, edge to edge: 16 px sides here = the title row's own. The title row's 4 px gap is
+     DragDock's. FLOATING, the window is the sizer, on the section surface. A view that scrolls has 4 on the right: the
+     scroller's 16 px gutter makes up the rest. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:tp="using:Anvil.Controls.TemporalPanes"
+                    xmlns:prim="using:Anvil.Controls.Primitives"
                     xmlns:tl="using:Anvil.Controls.TemporalPanes.TemporalPaneLayers">
 
-    <!-- THE WARNING CARDS (item "WarningCards"). Docked: the cards alone, in the NowCast pane's slot under its heading row. -->
+    <!-- NOWCAST'S WARNING CARDS. The room sets how many rows, and how many tiles a row, show. -->
     <DataTemplate x:Key="DockItemWarningCards">
-        <tp:TemporalPaneNowCastWarningCards ViewModel="{Binding}"/>
+        <Grid Padding="16,0,16,6">
+            <tp:TemporalPaneNowCastWarningCards ViewModel="{Binding}"/>
+        </Grid>
     </DataTemplate>
-
-    <!-- Floating: on the pane's own surface with a margin, stretched to the window so its size sets how many rows
-         and how many tiles a row show (the user's call, 2026-12-21: a floated part's window is its sizer, as in VS). -->
     <DataTemplate x:Key="DockItemFloatingWarningCards">
         <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,12,12">
-            <tp:TemporalPaneNowCastWarningCards ViewModel="{Binding}" IsFloating="True"/>
+            <tp:TemporalPaneNowCastWarningCards ViewModel="{Binding}"/>
         </Grid>
     </DataTemplate>
 
-    <!-- SELECTED DETAILS (items "NowCastSelectedDetails" and "PastCastSelectedDetails", one for each pane that has the section).
-         Written out for each: a key names one item. Floating, the window is its sizer. -->
+    <!-- PASTCAST'S CASTING: what plays, and the two ways to pick it. Its title row also holds the radar / reports mode. -->
+    <DataTemplate x:Key="DockItemPastCastCasting">
+        <Grid Padding="16,0,4,6">
+            <prim:PanelScroller>
+                <tp:TemporalPanePastCastCastingCard ViewModel="{Binding}"/>
+            </prim:PanelScroller>
+        </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="DockItemFloatingPastCastCasting">
+        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,4,12">
+            <prim:PanelScroller>
+                <tp:TemporalPanePastCastCastingCard ViewModel="{Binding}"/>
+            </prim:PanelScroller>
+        </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="DockItemDockedButtonsPastCastCasting">
+        <tp:TemporalPanePastCastCastingMode ViewModel="{Binding}"/>
+    </DataTemplate>
+    <DataTemplate x:Key="DockItemTitleButtonsPastCastCasting">
+        <tp:TemporalPanePastCastCastingMode ViewModel="{Binding}"/>
+    </DataTemplate>
+
+    <!-- SELECTED DETAILS, one item for each mode that has it. Written out for each: a key names one item. -->
     <DataTemplate x:Key="DockItemNowCastSelectedDetails">
-        <tp:TemporalPaneSelectedDetailsContent ViewModel="{Binding}"/>
+        <Grid Padding="16,0,16,6">
+            <tp:TemporalPaneSelectedDetailsContent ViewModel="{Binding}"/>
+        </Grid>
     </DataTemplate>
     <DataTemplate x:Key="DockItemFloatingNowCastSelectedDetails">
         <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,12,12">
             <tp:TemporalPaneSelectedDetailsContent ViewModel="{Binding}"/>
         </Grid>
     </DataTemplate>
-
     <DataTemplate x:Key="DockItemPastCastSelectedDetails">
-        <tp:TemporalPaneSelectedDetailsContent ViewModel="{Binding}"/>
+        <Grid Padding="16,0,16,6">
+            <tp:TemporalPaneSelectedDetailsContent ViewModel="{Binding}"/>
+        </Grid>
     </DataTemplate>
     <DataTemplate x:Key="DockItemFloatingPastCastSelectedDetails">
         <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,12,12">
@@ -44,10 +72,11 @@
         </Grid>
     </DataTemplate>
 
-    <!-- THE LAYERS (items "NowCastLayers", "ForeCastLayers" and "PastCastLayers"): each pane's whole layer list. Floating, no bottom
-         padding: the list scrolls to the window's edge. Right 4: the scroller's own gutter makes up the rest. -->
+    <!-- THE LAYERS: each mode's whole layer list. No bottom room: the list scrolls to the edge. -->
     <DataTemplate x:Key="DockItemNowCastLayers">
-        <tl:TemporalPaneNowCastLayers ViewModel="{Binding}"/>
+        <Grid Padding="16,0,4,0">
+            <tl:TemporalPaneNowCastLayers ViewModel="{Binding}"/>
+        </Grid>
     </DataTemplate>
     <DataTemplate x:Key="DockItemFloatingNowCastLayers">
         <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,4,0">
@@ -55,7 +84,9 @@
         </Grid>
     </DataTemplate>
     <DataTemplate x:Key="DockItemForeCastLayers">
-        <tl:TemporalPaneForeCastLayers ViewModel="{Binding}"/>
+        <Grid Padding="16,0,4,0">
+            <tl:TemporalPaneForeCastLayers ViewModel="{Binding}"/>
+        </Grid>
     </DataTemplate>
     <DataTemplate x:Key="DockItemFloatingForeCastLayers">
         <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,4,0">
@@ -63,11 +94,45 @@
         </Grid>
     </DataTemplate>
     <DataTemplate x:Key="DockItemPastCastLayers">
-        <tl:TemporalPanePastCastLayers ViewModel="{Binding}"/>
+        <Grid Padding="16,0,4,0">
+            <tl:TemporalPanePastCastLayers ViewModel="{Binding}"/>
+        </Grid>
     </DataTemplate>
     <DataTemplate x:Key="DockItemFloatingPastCastLayers">
         <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,4,0">
             <tl:TemporalPanePastCastLayers ViewModel="{Binding}"/>
+        </Grid>
+    </DataTemplate>
+
+    <!-- ACTIVITY: what Anvil is working on for each mode. One line, or the whole table when it is tall enough. -->
+    <DataTemplate x:Key="DockItemNowCastActivity">
+        <Grid Padding="16,0,16,10">
+            <tp:TemporalPaneActivity Activity="{Binding NowCastActivity}"/>
+        </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="DockItemFloatingNowCastActivity">
+        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,12,12">
+            <tp:TemporalPaneActivity Activity="{Binding NowCastActivity}"/>
+        </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="DockItemForeCastActivity">
+        <Grid Padding="16,0,16,10">
+            <tp:TemporalPaneActivity Activity="{Binding ForeCastActivity}"/>
+        </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="DockItemFloatingForeCastActivity">
+        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,12,12">
+            <tp:TemporalPaneActivity Activity="{Binding ForeCastActivity}"/>
+        </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="DockItemPastCastActivity">
+        <Grid Padding="16,0,16,10">
+            <tp:TemporalPaneActivity Activity="{Binding PastCastActivity}"/>
+        </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="DockItemFloatingPastCastActivity">
+        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,12,12">
+            <tp:TemporalPaneActivity Activity="{Binding PastCastActivity}"/>
         </Grid>
     </DataTemplate>
 </ResourceDictionary>

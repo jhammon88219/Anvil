@@ -12,7 +12,7 @@ namespace DragDock.Tests
 		private static DockLayout NewLayout(DockNodeState arrangement)
 		{
 			var layout = new DockLayout();
-			foreach (var id in new[] { "a", "b", "c" }) layout.Add(id, id, "home", null);
+			foreach (var id in new[] { "a", "b", "c" }) layout.Add(id, id, null);
 			layout.Tree.SetDefault(arrangement);
 			return layout;
 		}
@@ -138,6 +138,19 @@ namespace DragDock.Tests
 			Drag(layout, false, 0).MoveTo(-100);
 			layout.Find("b")!.Show();
 			Assert.Equal(200, Heights(layout)[1], 3);
+		}
+
+		[Fact]
+		public void A_side_can_be_dragged_over_the_room_of_one_that_is_hidden()
+		{
+			var layout = NewLayout(Row(Tabs(2, "a"), Background(4), Tabs(4, "b")));
+			layout.Find("b")!.Hide();
+			var drag = Drag(layout, true, 0);
+			drag.MoveTo(650);
+			Assert.Equal(150, Arrange(layout).Background!.Value.Width, 3);
+			drag.MoveTo(0);
+			layout.Find("b")!.Show();
+			Assert.Equal(400, Arrange(layout).Background!.Value.Width, 3);
 		}
 
 		[Fact]

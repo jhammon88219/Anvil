@@ -10,7 +10,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Anvil.ViewModels
 {
 	/// <summary>
-	/// Settings -> Live Data (<c>Composites/LiveDataSettingsTab</c>) AND the NowCast activity expander's SOURCE LINE - both
+	/// Settings -> Live Data (<c>Composites/LiveDataSettingsTab</c>) AND the NowCast Activity section's SOURCE LINE - both
 	/// read the one <see cref="LiveFeedHub"/>. Source pick, the NOAA Weather Wire account, each feed's polling interval,
 	/// and how the connection stands.
 	/// </summary>
@@ -18,7 +18,7 @@ namespace Anvil.ViewModels
 	/// Important: The password never lands on this VM's properties or in settings: the tab hands it over
 	/// (<see cref="SetPendingPassword"/>) and Save puts it straight into Windows Credential Manager.
 	/// Important: The hub reports on any thread; every refresh here is posted to the UI thread.
-	/// Important: CLOCK TIMES ONLY, like the rest of the activity expander - nothing here ticks.
+	/// Important: CLOCK TIMES ONLY, like the rest of the Activity section - nothing here ticks.
 	/// </remarks>
 	public sealed class LiveDataViewModel : ObservableObject
 	{
@@ -315,7 +315,7 @@ namespace Anvil.ViewModels
 
 		public LiveLinkState LinkState { get => _linkState; private set => SetProperty(ref _linkState, value); }
 
-		/// <summary>The activity expander's last line: "Live via IEM", "IEM lost at 12:08:31 PM,
+		/// <summary>The Activity section's last line: "Live via IEM", "IEM lost at 12:08:31 PM,
 		/// polling until it's back", "Polling only, Settings -> Live Data" ...</summary>
 		public string SourceLine { get => _sourceLine; private set => SetProperty(ref _sourceLine, value); }
 

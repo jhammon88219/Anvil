@@ -54,12 +54,12 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d">
 
-    <!-- The four ShadowFade* gradients moved to Controls/Styles.xaml (2026-10-17): the temporal pane's activity
+    <!-- The four ShadowFade* gradients moved to Controls/Styles.xaml (2026-10-17): the old activity band's
          expander casts the same shadow, so they are shared now. The EdgeStates below pick between them by edge. -->
 
     <!-- Transparent root: only the tab, the shadows and the bar draw, so the map shows through beside
          them. This control is ONLY the chrome. Nothing floats above it in-window: every app-wide panel
-         (the three temporal panes, App Settings, Radar Atlas) is a real
+         (the docked sections, App Settings, Radar Atlas) is a real
          top-level OS window owned by WindowManager. -->
     <Grid>
         <VisualStateManager.VisualStateGroups>
@@ -263,7 +263,7 @@
              the EdgeStates'; these defaults are the Bottom edge's.
              Important: TWO DEPTHS (2026-10-19, the user's call): the BOTTOM edge (the bottom chrome's tiers) casts the DENSE
              shade - DenseShadowFadeUp, 36 deep, solid black at the plate, starting 10 px above the rail's tabs; it
-             matches TemporalPaneActivityExpander's. The TOP edge (the pane notches) keeps the light 14 px
+             matches TemporalPaneActivity's. The TOP edge (the pane notches) keeps the light 14 px
              ShadowFadeDown, as do the island side bands. -->
         <Border x:Name="CastShadow"
                 Grid.Row="1"

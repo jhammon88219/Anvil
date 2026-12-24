@@ -25,6 +25,8 @@ namespace DragDock
 		private readonly int _before;
 		private readonly double[] _shares;
 		private readonly bool[] _shut;
+		// The parts whose room the background has for now, with their shares.
+		private readonly List<(DockNode Part, double Share)> _absent;
 
 		internal DockLineDrag(DockTree tree, DockLine line)
 		{
@@ -32,6 +34,7 @@ namespace DragDock
 			_strip = line.Strip;
 			_before = line.Before;
 			_shares = _strip.Parts.Select(p => p.Share).ToArray();
+			_absent = tree.AbsentIn(_strip.Split).Select(p => (p, p.Share)).ToList();
 			_shut = _strip.Parts.Select(p => DockStrip.IsShut(_strip.Split, p)).ToArray();
 		}
 
@@ -69,9 +72,9 @@ namespace DragDock
 			var openAfter = Enumerable.Range(_before + 1, lengths.Length - _before - 1).Where(i => !_shut[i]).ToList();
 			var wanted = lengths[_before] + distance;
 
-			// Tabs follow DockSplit's rule, for the height without the title row: shut under half the least. The background, or a
-			// part that is itself split, has no title row to shut to.
-			bool shuts = _strip.Parts[_before] is DockTabs && DockSplit.Stop(wanted - title, least - title, double.MaxValue) <= 0;
+			// Tabs shut once what shows under the title row would be less than half of its least. The background, or a part that is
+			// itself split, has no title row to shut to.
+			bool shuts = _strip.Parts[_before] is DockTabs && wanted - title < (least - title) / 2;
 			SetShut(_before, shuts);
 			if (shuts)
 			{
@@ -112,8 +115,20 @@ namespace DragDock
 			var open = Enumerable.Range(0, lengths.Length).Where(i => !DockStrip.IsShut(_strip.Split, _strip.Parts[i])).ToList();
 			var length = open.Sum(i => lengths[i]);
 			if (length <= 0) return;
-			var shares = open.Sum(i => _shares[i]);
-			foreach (var i in open) _strip.Parts[i].Share = Math.Max(lengths[i] / length, 1e-6) * shares;
+			var shares = open.Sum(i => _tree.ShareNow(_strip.Split, _strip.Parts[i]));
+			foreach (var i in open)
+			{
+				var part = _strip.Parts[i];
+				var lent = _tree.ShareNow(_strip.Split, part) - part.Share;
+				var share = Math.Max(lengths[i] / length, 1e-6) * shares;
+				if (lent > share / 2)
+				{
+					// Dragged down to less than the absent ones had: they come back smaller.
+					foreach (var (absent, was) in _absent) absent.Share = was * share / 2 / lent;
+					lent = share / 2;
+				}
+				part.Share = share - lent;
+			}
 		}
 
 		private void SetShut(int part, bool isShut)
@@ -123,6 +138,7 @@ namespace DragDock
 
 		private void Restore()
 		{
+			foreach (var (part, share) in _absent) part.Share = share;
 			for (int i = 0; i < _shares.Length; i++)
 			{
 				_strip.Parts[i].Share = _shares[i];

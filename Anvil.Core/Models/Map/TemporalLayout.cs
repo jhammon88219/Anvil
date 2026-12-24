@@ -4,28 +4,15 @@ using Anvil.ViewModels;
 namespace Anvil.Models
 {
 	/// <summary>
-	/// How the user left the sections and panes of one mode combo (NowCast, ForeCast, the two together, or PastCast). Plain data,
+	/// How the user left the sections of one mode combo (NowCast, ForeCast, the two together, or PastCast). Plain data,
 	/// saved in AppSettings.TemporalLayouts; MapViewModel takes and applies them (MapViewModel.TemporalLayouts.cs).
 	/// </summary>
-	/// <remarks>Only what the combo itself shows is in it. A new one, as made here, holds the normal heights.</remarks>
+	/// <remarks>Only what the combo itself shows is in it. An older file's pane and height keys are ignored.</remarks>
 	public sealed record TemporalLayout
 	{
-		/// <summary>Where each of the combo's sections is: docked, floating (and where) or hidden.</summary>
+		/// <summary>Where each of the combo's sections is: docked (and in which place, how big), floating (and where) or hidden.</summary>
 		public DragDock.DockLayoutState? Sections { get; init; }
-
-		/// <summary>The combo's panes, by mode name. One that is missing shows at full width.</summary>
-		public Dictionary<string, TemporalPaneState>? Panes { get; init; }
-
-		public double WarningCardsHeight { get; init; }
-		public bool WarningCardsCollapsed { get; init; }
-		public double SelectedDetailsHeight { get; init; } = Services.AppSettings.SelectedDetailsDefaultHeight;
-		public bool SelectedDetailsCollapsed { get; init; }
 	}
-
-	/// <summary>One pane in a <see cref="TemporalLayout"/>.</summary>
-	/// <param name="Hidden">The user hid it from the View menu.</param>
-	/// <param name="Minimized">It is shrunk to its key column.</param>
-	public sealed record TemporalPaneState(bool Hidden, bool Minimized);
 
 	/// <summary>The names the layouts are saved under, one per mode combo. Never rename them.</summary>
 	public static class TemporalLayoutKeys
@@ -47,6 +34,14 @@ namespace Anvil.Models
 			Fore => [TemporalMode.Fore],
 			NowFore => [TemporalMode.Now, TemporalMode.Fore],
 			_ => [],
+		};
+
+		/// <summary>A mode's name on screen.</summary>
+		public static string Name(TemporalMode mode) => mode switch
+		{
+			TemporalMode.Past => "PastCast",
+			TemporalMode.Now => "NowCast",
+			_ => "ForeCast",
 		};
 
 		/// <summary>The combo's name on screen.</summary>

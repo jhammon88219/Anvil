@@ -59,7 +59,7 @@ namespace Anvil.ViewModels
 			WatchesStatus.OnRetry(RetryFetch);
 		}
 
-		/// <summary>The warnings' row in PastCast's activity expander (what the loaded event downloaded).</summary>
+		/// <summary>The warnings' row in PastCast's Activity section (what the loaded event downloaded).</summary>
 		public PastLayerStatus WarningsStatus { get; } = new(LayerOrder.Warnings, "Warnings", "IEM");
 
 		/// <summary>The watches' row - the same IEM archive fetch as <see cref="WarningsStatus"/>.</summary>

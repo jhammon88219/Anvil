@@ -43,10 +43,10 @@ namespace Anvil.ViewModels
 		private bool _fetchInFlight;
 		private (DateOnly First, DateOnly Last)? _inFlightDays;
 
-		/// <summary>This feed's refresh timing for the NowCast activity expander (FeedStatus).</summary>
+		/// <summary>This feed's refresh timing for the NowCast Activity section (FeedStatus).</summary>
 		public FeedStatus Status { get; }
 
-		/// <summary>This layer's row in PastCast's activity expander (what the loaded event downloaded).</summary>
+		/// <summary>This layer's row in PastCast's Activity section (what the loaded event downloaded).</summary>
 		public PastLayerStatus PastStatus { get; } = new(Models.LayerOrder.Reports, "Storm reports", "SPC + IEM");
 
 		/// <param name="live">This feed's schedule from the live-feed hub (null = poll at the default interval).</param>
@@ -313,7 +313,7 @@ namespace Anvil.ViewModels
 			// they have to be right before any type is switched on. Cost: one report fetch at launch that
 			// used to happen only when a box was ticked.
 			// Important: NOT AWAITED: it is a network fetch (3 SPC CSVs + the IEM narratives, 30 s timeout each), and
-			// MapViewModel.OnMapsReadyAsync awaits every subsystem IN ORDER before it restores the temporal panes
+			// MapViewModel.OnMapsReadyAsync awaits every subsystem IN ORDER before it restores the docked sections
 			// and loads the home radar - a slow SPC/IEM held the whole launch (2026-10-10: 22.8 s from radar setup to
 			// the home site, 1.0-1.5 s on every launch before). It runs detached everywhere else already; it owns its
 			// card ("Loading...") and catches its own fetch failures.

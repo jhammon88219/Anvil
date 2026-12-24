@@ -7,8 +7,7 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// The temporal pane's ACTIVITY EXPANDER: the one tab's two states (Hidden <-> Full), the per-window persistence, the
-	/// FEED table's wording (clock times, never countdowns), the collapsed summary line, and the rows' layer order.
+	/// A mode's ACTIVITY section: the FEED table's wording (clock times, never countdowns), the one summary line, and the rows' layer order.
 	/// </summary>
 	public class TemporalActivityTests
 	{
@@ -22,44 +21,12 @@ namespace Anvil.Tests
 		private static FeedStatus Feed(string id, string name) => new(id, name, Inline);
 
 		[Fact]
-		public void Tab_toggles_between_two_states()
-		{
-			Assert.Equal(ActivityExpanderStates.Full, ActivityExpanderStates.Next(ActivityExpanderStates.Hidden));
-			Assert.Equal(ActivityExpanderStates.Hidden, ActivityExpanderStates.Next(ActivityExpanderStates.Full));
-		}
-
-		[Theory]
-		[InlineData("min-up", "full")]   // the retired Minimal tokens read as Full
-		[InlineData("min-down", "full")]
-		[InlineData("bogus", "hidden")]
-		[InlineData(null, "hidden")]
-		public void Tokens_normalize(string? token, string expected) =>
-			Assert.Equal(expected, ActivityExpanderStates.Normalize(token));
-
-		[Fact]
-		public void Advance_persists_and_relabels_the_tab()
-		{
-			var saved = "hidden";
-			var vm = new TemporalActivityViewModel(null, new[] { Feed(LayerOrder.Warnings, "Warnings") }, () => saved, t => saved = t);
-			Assert.True(vm.IsHidden);
-			Assert.Equal("More", vm.TabLabel);
-
-			vm.Advance();
-			Assert.Equal("full", saved);
-			Assert.True(vm.IsFull);
-			Assert.Equal("Less", vm.TabLabel);
-
-			vm.Advance();
-			Assert.Equal("hidden", saved);
-		}
-
-		[Fact]
 		public void Feeds_follow_the_layer_order()
 		{
 			var w = Feed(LayerOrder.Warnings, "Warnings");
 			var r = Feed(LayerOrder.Reports, "Storm reports");
 			var c = Feed(LayerOrder.Cells, "Storm cells");
-			var vm = new TemporalActivityViewModel(null, new[] { w, r, c }, () => "hidden", _ => { });
+			var vm = new TemporalActivityViewModel(null, new[] { w, r, c });
 
 			vm.ApplyLayerOrder(new[] { LayerOrder.Cells, LayerOrder.Radar, LayerOrder.Warnings, LayerOrder.Reports });
 
@@ -69,7 +36,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void A_mode_without_activity_has_no_content()
 		{
-			var vm = new TemporalActivityViewModel(null, Array.Empty<FeedStatus>(), () => "hidden", _ => { });
+			var vm = new TemporalActivityViewModel(null, Array.Empty<FeedStatus>());
 			Assert.False(vm.HasContent);
 		}
 
@@ -100,7 +67,7 @@ namespace Anvil.Tests
 		{
 			var w = Feed(LayerOrder.Warnings, "Warnings");
 			var t = Feed(LayerOrder.Tropical, "Tropical");
-			var vm = new TemporalActivityViewModel(null, new[] { w, t }, () => "hidden", _ => { });
+			var vm = new TemporalActivityViewModel(null, new[] { w, t });
 			Assert.Equal("Feeds starting", vm.Summary);
 
 			w.Succeeded();
@@ -123,7 +90,7 @@ namespace Anvil.Tests
 		{
 			var w = Feed(LayerOrder.Warnings, "Warnings");
 			var c = Feed(LayerOrder.Cells, "Storm cells");
-			var vm = new TemporalActivityViewModel(new BarActivityViewModel(), new[] { w, c }, () => "hidden", _ => { });
+			var vm = new TemporalActivityViewModel(new BarActivityViewModel(), new[] { w, c });
 			Assert.True(vm.HasPicker);
 			Assert.True(vm.IsRadarPicked);
 			Assert.Equal("1/3", vm.PickedPosition);
@@ -147,7 +114,7 @@ namespace Anvil.Tests
 		public void A_failed_pick_reads_red_and_follows_the_feed()
 		{
 			var c = Feed(LayerOrder.Cells, "Storm cells");
-			var vm = new TemporalActivityViewModel(new BarActivityViewModel(), new[] { c }, () => "hidden", _ => { });
+			var vm = new TemporalActivityViewModel(new BarActivityViewModel(), new[] { c });
 			vm.PickNext();
 			Assert.False(vm.PickedFailed);
 
@@ -164,7 +131,7 @@ namespace Anvil.Tests
 		[Fact]
 		public void No_radar_no_arrows()
 		{
-			var vm = new TemporalActivityViewModel(null, new[] { Feed(LayerOrder.Warnings, "Warnings") }, () => "hidden", _ => { });
+			var vm = new TemporalActivityViewModel(null, new[] { Feed(LayerOrder.Warnings, "Warnings") });
 			Assert.False(vm.HasPicker);
 		}
 

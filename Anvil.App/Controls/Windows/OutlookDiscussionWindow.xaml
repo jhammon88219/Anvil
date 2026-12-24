@@ -144,7 +144,7 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <!-- Dark surface fills the whole window (custom chrome, like the temporal panes). -->
+    <!-- Dark surface fills the whole window (custom chrome, like the docked sections). -->
     <!-- Important: ONE label column width, 128, in the band, every body row AND SectionTemplate - so every value starts
          on the same line. Change all of them together. -->
     <Grid Background="{ThemeResource DiscussionWindowPageBrush}">

@@ -82,7 +82,7 @@ namespace Anvil.Controls.Windows
 		}
 
 		// ===== TOP MENU BAR (2026-11-01) =====
-		// Its height moves the temporal panes' top, the top row of pane headers (they sit under it) and the caption band
+		// Its height moves the sections' top, the top row of pane headers (they sit under it) and the caption band
 		// (the bar IS the caption now).
 		private void OnTopChromeSizeChanged(object sender, SizeChangedEventArgs e)
 		{
@@ -93,40 +93,17 @@ namespace Anvil.Controls.Windows
 			UpdateNotchInputRegions();
 		}
 
-		// View menu -> the pane items (ToggleMenuFlyoutItem IsChecked is ONE-WAY to the VM's "open" tick; the item has
-		// already flipped itself by Click, so it is re-asserted from the VM's answer).
-		private void OnViewPastPaneClick(object sender, RoutedEventArgs e) => TogglePaneFromMenu(TemporalMode.Past, ViewPastPaneItem);
-		private void OnViewNowPaneClick(object sender, RoutedEventArgs e) => TogglePaneFromMenu(TemporalMode.Now, ViewNowPaneItem);
-		private void OnViewForePaneClick(object sender, RoutedEventArgs e) => TogglePaneFromMenu(TemporalMode.Fore, ViewForePaneItem);
-
 		private async void OnViewResetLayoutClick(object sender, RoutedEventArgs e)
 		{
 			if (await Dialogs.ConfirmResetDialog.ConfirmAsync(TopChrome, $"Reset the {ViewModel.TemporalLayoutName} layout?",
-				"Every section docks again at its normal size, and the panes show in full. Your layers and your other layouts stay as they are."))
+				"Every section docks again in its first place, at its normal size. Your layers and your other layouts stay as they are."))
 			{
 				ViewModel.ResetTemporalLayout();
 			}
 		}
 
-		private void TogglePaneFromMenu(TemporalMode mode, ToggleMenuFlyoutItem item)
-		{
-			ViewModel.TogglePane(mode);
-			item.IsChecked = mode switch
-			{
-				TemporalMode.Past => ViewModel.IsPastPaneOpen,
-				TemporalMode.Now => ViewModel.IsNowPaneOpen,
-				_ => ViewModel.IsForePaneOpen,
-			};
-		}
-
 		// Temporal Mode menu (Composites/TemporalModeMenu): every click there closes the flyout, like a menu.
 		private void OnTemporalModeMenuActed(object? sender, EventArgs e) => TemporalModeFlyout.Hide();
-
-		// View's pane items: the shortcut while enabled; while disabled, what to do first (a disabled item shows no
-		// tooltip in WinUI, so the hint sits in the shortcut column where it is always visible).
-		public string PastPaneAccel(bool canPick) => canPick ? "Ctrl+1" : "Turn on PastCast first";
-		public string NowPaneAccel(bool canPick) => canPick ? "Ctrl+2" : "Turn on NowCast first";
-		public string ForePaneAccel(bool canPick) => canPick ? "Ctrl+3" : "Turn on ForeCast first";
 
 		// The menu bar's Atlas and Settings items: each closes its window if open, else opens it (Atlas on Radar sites).
 		// -- ATLAS + SETTINGS MENUS: one item per page, Tag = the page index (MainWindow.xaml) --
@@ -155,15 +132,13 @@ namespace Anvil.Controls.Windows
 			item.IsChecked = true; // RE-ASSERT: the page already showing changes no property (see the XAML)
 		}
 
-		// A temporal pane's body drew for the first time: the LAUNCH WINDOWS show the next restored pane on it.
-		private void OnTemporalPaneShown(object? sender, EventArgs e)
+		// A section's view drew for the first time: the LAUNCH WINDOWS show the next restored mode's on it. A Low-priority hop lets
+		// the frame it is in finish first.
+		private void OnSectionShown(object? sender, DragDock.DockItem section) => DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
 		{
-			ViewModel.OnTemporalPaneShown();
-			if (sender is Controls.TemporalPanes.TemporalPane pane)
-			{
-				LaunchTiming.LogMoment(_logger, $"pane temporal.{pane.Mode} drawn");
-			}
-		}
+			ViewModel.OnSectionsDrawn();
+			LaunchTiming.LogMoment(_logger, $"section {section.Id} drawn");
+		});
 
 		// Opens the site-sweep results pop-up (Save / Close). Raised by the dev window on run completion
 		// or its Report button. async void: an escaped exception would end the app, so it is logged instead.
@@ -208,7 +183,7 @@ namespace Anvil.Controls.Windows
 		// with it after construction (below).
 		private readonly WindowManager _windows;
 
-		// DragDock's floating windows (the warning cards when floated). Not a WindowManager panel: no taskbar button,
+		// DragDock's floating windows (a section when floated). Not a WindowManager panel: no taskbar button,
 		// and its open state is the part's dock state, not a flag on the view model.
 		private readonly DragDock.WinUI.DockFloatingWindows _dockWindows = new();
 
@@ -333,7 +308,7 @@ namespace Anvil.Controls.Windows
 			LaunchTiming.Mark("main window");
 		}
 
-		// App-wide windows: every panel that isn't the radar console or a temporal pane lives in its own native OS
+		// App-wide windows: every panel that isn't the radar console or a docked section lives in its own native OS
 		// window (multi-monitor). The manager watches the coordinator VM's open flags and opens/closes a window
 		// to match; content is a fresh section instance bound to this same VM, rendered headerless (the
 		// window caption is the chrome). Each flag is INDEPENDENT - any combination may be open at once.
@@ -346,7 +321,7 @@ namespace Anvil.Controls.Windows
 				monitorMode: () => ViewModel.MonitorMode);
 			ViewModel.WindowPositionsReset += (_, _) => _windows.PlaceAllAtDefault();
 			_windows.WindowShown += (_, id) => LaunchTiming.LogMoment(_logger, $"window {id} drawn");
-			// DragDock: parts floated out of their pane (the warning cards) get owned windows with no taskbar entry; a part
+			// DragDock: floated sections get owned windows with no taskbar entry; one
 			// left floating last session opens again once this window shows.
 			// DOCK TRACE (bolt-on, 2026-12-21): each docking step on disk before the next runs, for the crash in Window.Close.
 			// dock-trace.txt beside the logs. KEPT across launches: the crash comes and goes, and a relaunch must not wipe it.
@@ -357,7 +332,7 @@ namespace Anvil.Controls.Windows
 				catch (System.IO.IOException) { } // a lost trace line is not worth a crash
 			};
 			DragDock.WinUI.DockTrace.Sink($"Anvil started, debugger attached={System.Diagnostics.Debugger.IsAttached}");
-			_dockWindows.Attach(this, ViewModel.DockLayout);
+			_dockWindows.Attach(this, ViewModel.DockLayout, DockHost);
 			// ONE settings window with a tab strip (every settings page; the dev tools have their own window, Dev menu).
 			// Important: Every panel's DEFAULT size and spot come from its anchor (WindowManager's PLACEMENT block); once
 			// the user moves it, it reopens where they left it. Nothing sizes to its content.
@@ -395,9 +370,8 @@ namespace Anvil.Controls.Windows
 				customChrome: true);
 		}
 
-		// LAUNCH TIMING: each temporal pane's first draw, and the home radar's first frame, once (later frames are
-		// ordinary use). The three temporal panes are overlays declared in MainWindow.xaml's TEMPORAL PANES block,
-		// shown by their pane flags, not windows.
+		// LAUNCH TIMING: each docked section's first draw, and the home radar's first frame, once (later frames are
+		// ordinary use).
 		private void InitLaunchTiming()
 		{
 			EventHandler? onFirstFrame = null;
@@ -407,9 +381,7 @@ namespace Anvil.Controls.Windows
 				LaunchTiming.LogMoment(_logger, "home radar first frame");
 			};
 			ViewModel.Radar.FirstFrameShown += onFirstFrame;
-			TemporalPanePastCast.Shown += OnTemporalPaneShown;
-			TemporalPaneNowCast.Shown += OnTemporalPaneShown;
-			TemporalPaneForeCast.Shown += OnTemporalPaneShown;
+			DockHost.ContentShown += OnSectionShown;
 		}
 
 		// Start the SPC outlook + watch background refresh loops (each owned by its own subsystem VM):

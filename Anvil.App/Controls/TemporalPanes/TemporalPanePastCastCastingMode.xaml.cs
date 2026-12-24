@@ -1,4 +1,3 @@
-using System;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Anvil.ViewModels;
@@ -15,29 +14,20 @@ namespace Anvil.Controls.TemporalPanes
 
 		public Visibility ShownWhen(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
 
-		/// <summary>The words were clicked. The host opens Timeframe with Show on the other mode.</summary>
-		public event EventHandler? ModeClick;
-
-		private void OnModeClick(object sender, RoutedEventArgs e) => ModeClick?.Invoke(this, EventArgs.Empty);
-
-		/// <summary>The radar subsystem; bound from the host.</summary>
-		public RadarViewModel ViewModel
+		// Timeframe opens with Show on the OTHER mode; nothing changes until Load there.
+		private async void OnModeClick(object sender, RoutedEventArgs e)
 		{
-			get => (RadarViewModel)GetValue(ViewModelProperty);
+			if (ViewModel is { } map) await TemporalPanePastCastCastingCard.OpenTimeframeAsync(this, map, showReportsOnly: !map.PastCast.IsReportsOnly);
+		}
+
+		/// <summary>The coordinator view model; set by the template (Controls/DockItemTemplates.xaml).</summary>
+		public MapViewModel ViewModel
+		{
+			get => (MapViewModel)GetValue(ViewModelProperty);
 			set => SetValue(ViewModelProperty, value);
 		}
 
 		public static readonly DependencyProperty ViewModelProperty =
-			DependencyProperty.Register(nameof(ViewModel), typeof(RadarViewModel), typeof(TemporalPanePastCastCastingMode), new PropertyMetadata(null));
-
-		/// <summary>What PastCast has loaded (a Reports only range shows here); bound from the host.</summary>
-		public PastCastSpan Span
-		{
-			get => (PastCastSpan)GetValue(SpanProperty);
-			set => SetValue(SpanProperty, value);
-		}
-
-		public static readonly DependencyProperty SpanProperty =
-			DependencyProperty.Register(nameof(Span), typeof(PastCastSpan), typeof(TemporalPanePastCastCastingMode), new PropertyMetadata(null));
+			DependencyProperty.Register(nameof(ViewModel), typeof(MapViewModel), typeof(TemporalPanePastCastCastingMode), new PropertyMetadata(null));
 	}
 }

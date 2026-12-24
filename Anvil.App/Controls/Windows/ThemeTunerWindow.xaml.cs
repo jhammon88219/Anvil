@@ -112,7 +112,6 @@ namespace Anvil.Controls.Windows
 
 		private void OnCopyUnnamedPickClick(object sender, RoutedEventArgs e) => Tuner.CopyUnnamedPick();
 
-		private void OnResetShadowsClick(object sender, RoutedEventArgs e) => Tuner.ResetShadows();
 
 		private void OnPickClick(object sender, RoutedEventArgs e)
 		{

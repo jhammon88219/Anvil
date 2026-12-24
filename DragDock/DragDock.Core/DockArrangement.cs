@@ -81,8 +81,7 @@ namespace DragDock
 				switch (node)
 				{
 					case DockTabs tabs:
-						cells.Add(new DockCell(tabs, at, tree.ShownIn(tabs).ToList(), tree.ActiveIn(tabs)!,
-							tabs.Parent is { } parent && tree.ShownParts(parent).Count > 1 && DockStrip.IsShut(parent, tabs)));
+						cells.Add(new DockCell(tabs, at, tree.ShownIn(tabs).ToList(), tree.ActiveIn(tabs)!, tree.IsShutNow(tabs)));
 						break;
 					case DockBackground:
 						background = at;
@@ -104,7 +103,7 @@ namespace DragDock
 				var gap = metrics.LineThickness;
 				var length = split.IsRow ? at.Width : at.Height;
 				var leasts = parts.Select(p => Least(tree, p, split.IsRow, metrics)).ToArray();
-				var lengths = Share(split, parts, leasts, Math.Max(0, length - gap * (parts.Count - 1)), metrics.TitleHeight);
+				var lengths = Share(split, parts, parts.Select(p => tree.ShareNow(split, p)).ToArray(), leasts, Math.Max(0, length - gap * (parts.Count - 1)), metrics.TitleHeight);
 				var strip = new DockStrip(split, parts, lengths, leasts, metrics.TitleHeight);
 				var from = split.IsRow ? at.X : at.Y;
 				for (int i = 0; i < parts.Count; i++)
@@ -132,7 +131,7 @@ namespace DragDock
 				+ metrics.LineThickness * (parts.Count - 1);
 		}
 
-		private static double[] Share(DockSplitNode split, List<DockNode> parts, double[] leasts, double length, double titleHeight)
+		private static double[] Share(DockSplitNode split, List<DockNode> parts, double[] shareOf, double[] leasts, double length, double titleHeight)
 		{
 			var lengths = new double[parts.Count];
 			var open = new List<int>();
@@ -153,11 +152,11 @@ namespace DragDock
 			var left = length - lengths.Sum();
 			while (open.Count > 0)
 			{
-				var shares = open.Sum(i => parts[i].Share);
-				var small = open.Where(i => left * parts[i].Share / shares < leasts[i]).ToList();
+				var shares = open.Sum(i => shareOf[i]);
+				var small = open.Where(i => left * shareOf[i] / shares < leasts[i]).ToList();
 				if (small.Count == 0)
 				{
-					foreach (var i in open) lengths[i] = left * parts[i].Share / shares;
+					foreach (var i in open) lengths[i] = left * shareOf[i] / shares;
 					break;
 				}
 				foreach (var i in small)

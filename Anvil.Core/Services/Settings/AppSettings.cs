@@ -499,16 +499,7 @@ namespace Anvil.Services
 			set => SetProperty(ref _showForeCastGhostRows, value);
 		}
 
-		// THE NOWCAST WARNING CARDS (2026-12-11): how far the user dragged the tiles open, and whether they are shut to
-		// their title row. Height 0 = nothing saved: the top row alone at full height (the default).
-		private double _nowCastWarningCardsHeight;
-		/// <summary>The NowCast warning cards' dragged height in px (0 = nothing saved: the top row at full height).</summary>
-		public double NowCastWarningCardsHeight
-		{
-			get => _nowCastWarningCardsHeight;
-			set => SetProperty(ref _nowCastWarningCardsHeight, value);
-		}
-
+		// THE NOWCAST WARNING CARDS.
 		private string _nowCastWarningCardsOrder = "";
 		/// <summary>The NowCast warning cards' order, dragged by the user: their x:Names, comma separated, first first.
 		/// Empty = the declared order.</summary>
@@ -516,38 +507,6 @@ namespace Anvil.Services
 		{
 			get => _nowCastWarningCardsOrder;
 			set => SetProperty(ref _nowCastWarningCardsOrder, value ?? "");
-		}
-
-		private bool _nowCastWarningCardsCollapsed;
-		/// <summary>Whether the NowCast warning cards are shut to their title row.</summary>
-		public bool NowCastWarningCardsCollapsed
-		{
-			get => _nowCastWarningCardsCollapsed;
-			set => SetProperty(ref _nowCastWarningCardsCollapsed, value);
-		}
-
-		// SELECTED DETAILS (2026-12-17), the text of what was clicked on the map: how tall the pane's section is (one height for NowCast
-		// and PastCast). The keys AlertDetailsPlace and SelectedDetailsCardSize in an older file (the map card, gone 2026-12-24) are ignored.
-
-		/// <summary>The pane's section before it was ever dragged: a warning's band, its facts and a few lines of its text.</summary>
-		public const double SelectedDetailsDefaultHeight = 224;
-
-		// A new key on 2026-12-22, when the section went from "how much of the text" to a plain height: the old
-		// SelectedDetailsPaneSize in a settings file is ignored.
-		private double _selectedDetailsHeight = SelectedDetailsDefaultHeight;
-		/// <summary>The height in px the pane's Selected Details section was left at, without its title row.</summary>
-		public double SelectedDetailsHeight
-		{
-			get => _selectedDetailsHeight;
-			set => SetProperty(ref _selectedDetailsHeight, value);
-		}
-
-		private bool _selectedDetailsCollapsed;
-		/// <summary>Whether the Selected Details section is shut to its title row.</summary>
-		public bool SelectedDetailsCollapsed
-		{
-			get => _selectedDetailsCollapsed;
-			set => SetProperty(ref _selectedDetailsCollapsed, value);
 		}
 
 		private bool _showNowCastGhostRows;
@@ -757,7 +716,7 @@ namespace Anvil.Services
 
 		// -- Temporal SESSION: which modes were on (MapViewModel "Temporal session") --
 		// Important: Restored at MAP-READY (a mode drives the map), before the home-site launch. Modes default OFF
-		// (the app has always launched clean), so these are plain bools. A mode's pane comes back with it, as its layout has it.
+		// (the app has always launched clean), so these are plain bools. A mode's sections come back with it, as its layout has them.
 		private bool _pastCastOn;
 		public bool PastCastOn { get => _pastCastOn; set => SetProperty(ref _pastCastOn, value); }
 		private bool _nowCastOn;
@@ -765,24 +724,8 @@ namespace Anvil.Services
 		private bool _foreCastOn;
 		public bool ForeCastOn { get => _foreCastOn; set => SetProperty(ref _foreCastOn, value); }
 
-		// -- A running mode's pane HIDDEN from the top bar's View menu (MapViewModel "The three temporal panes") --
-		// Only means something while the mode runs. This and every setting below that is part of a layout is the one ON SCREEN;
-		// TemporalLayouts holds the other mode combos' (2026-12-24).
-		private bool _pastCastPaneHidden;
-		public bool PastCastPaneHidden { get => _pastCastPaneHidden; set => SetProperty(ref _pastCastPaneHidden, value); }
-		private bool _nowCastPaneHidden;
-		public bool NowCastPaneHidden { get => _nowCastPaneHidden; set => SetProperty(ref _nowCastPaneHidden, value); }
-		private bool _foreCastPaneHidden;
-		public bool ForeCastPaneHidden { get => _foreCastPaneHidden; set => SetProperty(ref _foreCastPaneHidden, value); }
-
-		// A temporal pane MINIMIZED to its key column (the collapse tab on its edge). Independent of the mode and of
-		// hidden: a minimized pane that shows, shows as keys.
-		private bool _pastCastPaneMinimized;
-		public bool PastCastPaneMinimized { get => _pastCastPaneMinimized; set => SetProperty(ref _pastCastPaneMinimized, value); }
-		private bool _nowCastPaneMinimized;
-		public bool NowCastPaneMinimized { get => _nowCastPaneMinimized; set => SetProperty(ref _nowCastPaneMinimized, value); }
-		private bool _foreCastPaneMinimized;
-		public bool ForeCastPaneMinimized { get => _foreCastPaneMinimized; set => SetProperty(ref _foreCastPaneMinimized, value); }
+		// (The pane settings are gone, 2026-12-24: hidden, minimized, the sections' own heights. DockLayout holds what replaced them; an
+		// older file's keys are ignored on load.)
 
 		// -- The TOP BAR (MainWindow's menu bar) and the floating pane selectors (View -> Pane selectors) --
 		private bool _menuBarVisible = true;
@@ -817,8 +760,8 @@ namespace Anvil.Services
 		}
 
 		private DragDock.DockLayoutState? _dockLayout;
-		/// <summary>The DragDock layout: which parts are docked, floating (and where) or hidden (MapViewModel.DockLayout).
-		/// Null = nothing saved: every part docked.</summary>
+		/// <summary>The DragDock layout: where each section is docked, floating or hidden (MapViewModel.DockLayout).
+		/// Null = nothing saved: MapViewModel.DefaultSections.</summary>
 		/// <remarks>Important: REPLACE the value, never mutate it - see FavoriteSiteIds. DockLayout.Save makes a new one.</remarks>
 		public DragDock.DockLayoutState? DockLayout
 		{
@@ -855,31 +798,6 @@ namespace Anvil.Services
 		private double _hatchScrubberOpacity = Models.HatchScrubberLook.DefaultOpacity;
 		/// <summary>The lines' opacity, percent (the frame on screen is always full).</summary>
 		public double HatchScrubberOpacity { get => _hatchScrubberOpacity; set => SetProperty(ref _hatchScrubberOpacity, value); }
-
-		// -- Temporal panes' ACTIVITY EXPANDER state (Models.ActivityExpanderStates tokens), one per window --
-		private string _nowCastActivity = Models.ActivityExpanderStates.Hidden;
-		/// <summary>The NowCast window's activity expander: hidden / min-up / full / min-down.</summary>
-		public string NowCastActivity
-		{
-			get => _nowCastActivity;
-			set => SetProperty(ref _nowCastActivity, value);
-		}
-
-		private string _pastCastActivity = Models.ActivityExpanderStates.Hidden;
-		/// <summary>The PastCast window's activity expander (no activity yet - kept for when it has some).</summary>
-		public string PastCastActivity
-		{
-			get => _pastCastActivity;
-			set => SetProperty(ref _pastCastActivity, value);
-		}
-
-		private string _foreCastActivity = Models.ActivityExpanderStates.Hidden;
-		/// <summary>The ForeCast window's activity expander (no activity yet - kept for when it has some).</summary>
-		public string ForeCastActivity
-		{
-			get => _foreCastActivity;
-			set => SetProperty(ref _foreCastActivity, value);
-		}
 
 		// -- Live data (Settings -> Live Data; Models.LiveSources, Models.LiveFeedKinds) --
 		private string _liveSource = Models.LiveSources.Iem;

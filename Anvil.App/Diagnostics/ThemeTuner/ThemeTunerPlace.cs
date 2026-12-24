@@ -14,8 +14,6 @@ namespace Anvil.Diagnostics
 
 		public string Title => Info.Title;
 
-		public bool IsShadows => Info.Title == ThemeTunerCatalogue.ShadowsTitle;
-
 		private bool _isEdited;
 
 		public bool IsEdited

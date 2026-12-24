@@ -6,7 +6,7 @@ using Anvil.Services;
 namespace Anvil.ViewModels
 {
 	/// <summary>
-	/// Makes every choice in the three temporal panes survive a restart: layer ticks, opacities and the
+	/// Makes every choice in the docked sections survive a restart: layer ticks, opacities and the
 	/// two outlooks' pickers. <see cref="Attach"/> runs once from <see cref="MapViewModel"/>'s constructor -
 	/// it RESTORES the saved values into the subsystem view models, then TRACKS their changes back into
 	/// <see cref="AppSettings"/> (whose auto-save writes the file).

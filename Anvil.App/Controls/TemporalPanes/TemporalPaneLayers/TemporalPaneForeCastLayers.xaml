@@ -26,7 +26,7 @@
          unticked): MapViewModel's NowCast/MODEL rule.
        - The Radar ghost (default spot: under the model).
 
-     ONE REAL OUTLOOK SECTION, a TemporalPanes/DragMoveLayerExpanders/DragMoveLayerExpander (every temporal pane's
+     ONE REAL OUTLOOK SECTION, a TemporalPanes/DragMoveLayerExpanders/DragMoveLayerExpander (every mode's
      map-layer section). SPC outlook is open on a first run: it is what the window is for. Open/closed is then PERSISTED
      ("fore/..." in AppSettings.SectionExpanded; ghosts don't persist: they have no body), and so are Day, Product,
      opacity and hatching (ViewModels/Map/TemporalPanePersistence). Inside it: a summary CARD, then the pickers, then

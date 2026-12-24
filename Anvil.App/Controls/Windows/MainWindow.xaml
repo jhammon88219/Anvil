@@ -7,8 +7,7 @@
      The parts:
      - TOP MENU BAR: Atlas, View, Settings, Temporal Mode, Isolation, Radar, then the place search, the drag run and the
        caption keys.
-     - PANE HEADERS: one per map pane (pane 0 = MAIN, bottom left; 1 bottom right; 2 and 3 on top in Quad), between the
-       temporal panes, content CENTRED on the PANE's centre, tilt beside the ramp.
+     - PANE HEADERS: one per map pane (pane 0 = MAIN, bottom left; 1 bottom right; 2 and 3 on top in Quad), content CENTRED on the PANE's centre, tilt beside the ramp.
      - THE MAP-TOOLS TAB: radar networks, map layers, fit, reset north, markers, location, inspect, rings/ruler in ONE
        row, CENTRED on the window's midpoint, standing on the strip (or the window bottom while the strip is hidden).
      - TIME STRIP (40): the scan line (left end), clock and age, the scrubber (on the window midpoint), transport, frame
@@ -17,14 +16,13 @@
      - NO RULES ANYWHERE. Where chrome meets the MAP it simply stops: no shadow, no band (the map frame and its edge
        effect were removed 2026-12-10, the user's call). Where chrome meets chrome: the same face FLOWS IN (no seam);
        different faces just meet.
-     - THE PANES BETWEEN THE STRIPS (the user's call, 2026-12-11, canvas "Temporal panes between the strips"): the
-       TIME STRIP and the TOP ROW of pane headers run the WHOLE window width, and the temporal panes sit between them -
-       under the headers, on the strip's top (MainWindow.PlaceTemporalPanes) - so a pane and its edge never meet
-       chrome. A strip hidden gives its height back to the panes. The SCRUBBER is the WINDOW's midpoint (the user's
+     - THE SECTIONS BETWEEN THE STRIPS (DragDock's DockHost, 2026-12-24; temporal panes before that): the TIME STRIP and the
+       TOP ROW of pane headers run the WHOLE window width, and the sections are docked round the map between them
+       (MainWindow.LayoutSections). A strip hidden gives its height back. The SCRUBBER is the WINDOW's midpoint (the user's
        call, 2026-11-20; "play = midpoint" is gone).
      - "Radar" (Composites/RadarMenu) = the SITE PICKER (home + favorites) and every pane's product + tilt. Don't re-add a Home key.
-     - Atlas, Settings and the temporal modes are TOP MENU BAR items (2026-11-03); activity shows in each temporal
-       pane's ACTIVITY EXPANDER (TemporalPaneActivityExpander, 2026-10-16).
+     - Atlas, Settings and the temporal modes are TOP MENU BAR items (2026-11-03); activity shows in each mode's
+       ACTIVITY section (TemporalPaneActivity).
      - The LOOP HOLDING GATE: while a PastCast loop loads, the whole map (pane headers included; the top bar, the tools
        tab and the strip paint over it) is frosted behind "Loading the loop" + progress bars + Cancel load (no escape
        since 2026-10-10). See Composites/LoopHoldingGate.
@@ -37,8 +35,8 @@
 
 
      <!-- TOP OF WINDOW (2026-11-20, panes between the strips 2026-12-11): the menu bar runs full width; under it each map
-     pane's HEADER runs across its whole pane cell, its content centred on the PANE's centre; under the headers the
-     temporal panes (PastCast or NowCast on the left, ForeCast on the right). -->
+     pane's HEADER runs across its whole pane cell, its content centred on the PANE's centre; over the map and the
+     headers, the docked sections. -->
 <Window
     x:Class="Anvil.Controls.Windows.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -56,7 +54,7 @@
     mc:Ignorable="d"
     Title="Anvil">
 
-    <!-- ONE overlay cell over the whole window. The map fills it; the top bar, the TEMPORAL PANES, the MAP-TOOLS TAB, the
+    <!-- ONE overlay cell over the whole window. The map fills it; the top bar, the docked SECTIONS, the MAP-TOOLS TAB, the
          pane headers and the time strip overlay it. Every other panel that pops over the map is a real top-level OS
          window owned by WindowManager. -->
     <!-- FULL-SCREEN (bolt-on): x:Name + KeyboardAcceleratorPlacementMode + the F11 accelerator + the hint storyboard (rules
@@ -138,8 +136,8 @@
         <!-- ===== PANE HEADER TABS (the user's call, 2026-12-14, canvas "Pane picker tabs + hover legends", option C) =====
              One per pane: Composites/PaneHeader, a TAB holding the pane's product, legend and TILT (PaneNotchContent),
              plus a which-pane mark in Double / Quad. It replaced the full-width raised header bar (2026-11-20), so the
-             map and the temporal panes now run up to the top bar. Each tab is CENTRED on its PANE CELL and NEVER MOVES,
-             even where a temporal pane covers it (the panes are declared later, so they paint over it).
+             map and the sections now run up to the top bar. Each tab is CENTRED on its PANE CELL and NEVER MOVES,
+             even where a section covers it (the sections are declared later, so they paint over it).
              - SINGLE: one tab hanging from the top bar.
              - TWO ACROSS: one per column, hanging from the top bar.
              - QUAD: the top row hangs from the top bar; the bottom row hangs from the line between the rows.
@@ -164,7 +162,7 @@
              bar's place search always knows pane 0's content width (OnPaneHeaderContentWidthChanged). Visibility only
              drops a pane that isn't in the layout. ONE show/hide for all four (View, Pane headers, persisted). -->
         <!-- Important: THE SITE CHECK TOAST IS GONE from the map band: the announced site check now shows in the NowCast
-             window's ACTIVITY EXPANDER (TemporalPaneActivityExpander, fed by BarActivityViewModel.WatchSiteCheck). Don't re-add it here. -->
+             mode's ACTIVITY section (TemporalPaneActivity, fed by BarActivityViewModel.WatchSiteCheck). Don't re-add it here. -->
 
         <Grid x:Name="PaneNotchLayer">
             <Grid.Resources>
@@ -191,7 +189,7 @@
             </Grid.RowDefinitions>
 
             <!-- THE CHROME FRAME'S TOP RUN (see THE CHROME HAIRLINE FRAME in TemporalPaneLayer): the straight line along the
-                 top bar's foot, between the temporal panes' corners. Important: IT LIVES HERE, BEFORE THE TABS, ON PURPOSE:
+                 top bar's foot, between the two sides' corners. Important: IT LIVES HERE, BEFORE THE TABS, ON PURPOSE:
                  each top-row tab's face covers it, so the line steps down around the tab on the tab's own side and bottom
                  hairlines, as the bottom line steps over the tools tab. Its margins are MainWindow.PlaceChromeHairlines'. -->
             <Border x:Name="ChromeHairlineTop" Grid.RowSpan="3" Grid.ColumnSpan="3"
@@ -205,7 +203,7 @@
                              Pane="{x:Bind ViewModel.Radar.Pane0}"
                              Radar="{x:Bind ViewModel.Radar}"
                              Model="{x:Bind ViewModel.ShortRange}"
-                             Visibility="{x:Bind PaneVisibility(ViewModel.Radar.Pane0.IsVisible), Mode=OneWay}"
+                             Visibility="{x:Bind ShownWhen(ViewModel.Radar.Pane0.IsVisible), Mode=OneWay}"
                              Opacity="{x:Bind NotchOpacity(ViewModel.ArePaneSelectorsVisible, ViewModel.Radar.HasRadarLoop, ViewModel.ShortRange.IsDrawing), Mode=OneWay}"
                              IsHitTestVisible="{x:Bind IsNotchShown(ViewModel.ArePaneSelectorsVisible, ViewModel.Radar.HasRadarLoop, ViewModel.ShortRange.IsDrawing), Mode=OneWay}"
                              Grid.Row="{x:Bind PaneRow(ViewModel.Radar.PaneLayout, 0), Mode=OneWay}"
@@ -217,7 +215,7 @@
                              Pane="{x:Bind ViewModel.Radar.Pane1}"
                              Radar="{x:Bind ViewModel.Radar}"
                              Model="{x:Bind ViewModel.ShortRange}"
-                             Visibility="{x:Bind PaneVisibility(ViewModel.Radar.Pane1.IsVisible), Mode=OneWay}"
+                             Visibility="{x:Bind ShownWhen(ViewModel.Radar.Pane1.IsVisible), Mode=OneWay}"
                              Opacity="{x:Bind NotchOpacity(ViewModel.ArePaneSelectorsVisible, ViewModel.Radar.HasRadarLoop, ViewModel.ShortRange.IsDrawing), Mode=OneWay}"
                              IsHitTestVisible="{x:Bind IsNotchShown(ViewModel.ArePaneSelectorsVisible, ViewModel.Radar.HasRadarLoop, ViewModel.ShortRange.IsDrawing), Mode=OneWay}"
                              Grid.Row="{x:Bind PaneRow(ViewModel.Radar.PaneLayout, 1), Mode=OneWay}"
@@ -229,7 +227,7 @@
                              Pane="{x:Bind ViewModel.Radar.Pane2}"
                              Radar="{x:Bind ViewModel.Radar}"
                              Model="{x:Bind ViewModel.ShortRange}"
-                             Visibility="{x:Bind PaneVisibility(ViewModel.Radar.Pane2.IsVisible), Mode=OneWay}"
+                             Visibility="{x:Bind ShownWhen(ViewModel.Radar.Pane2.IsVisible), Mode=OneWay}"
                              Opacity="{x:Bind NotchOpacity(ViewModel.ArePaneSelectorsVisible, ViewModel.Radar.HasRadarLoop, ViewModel.ShortRange.IsDrawing), Mode=OneWay}"
                              IsHitTestVisible="{x:Bind IsNotchShown(ViewModel.ArePaneSelectorsVisible, ViewModel.Radar.HasRadarLoop, ViewModel.ShortRange.IsDrawing), Mode=OneWay}"
                              Grid.Row="{x:Bind PaneRow(ViewModel.Radar.PaneLayout, 2), Mode=OneWay}"
@@ -241,7 +239,7 @@
                              Pane="{x:Bind ViewModel.Radar.Pane3}"
                              Radar="{x:Bind ViewModel.Radar}"
                              Model="{x:Bind ViewModel.ShortRange}"
-                             Visibility="{x:Bind PaneVisibility(ViewModel.Radar.Pane3.IsVisible), Mode=OneWay}"
+                             Visibility="{x:Bind ShownWhen(ViewModel.Radar.Pane3.IsVisible), Mode=OneWay}"
                              Opacity="{x:Bind NotchOpacity(ViewModel.ArePaneSelectorsVisible, ViewModel.Radar.HasRadarLoop, ViewModel.ShortRange.IsDrawing), Mode=OneWay}"
                              IsHitTestVisible="{x:Bind IsNotchShown(ViewModel.ArePaneSelectorsVisible, ViewModel.Radar.HasRadarLoop, ViewModel.ShortRange.IsDrawing), Mode=OneWay}"
                              Grid.Row="{x:Bind PaneRow(ViewModel.Radar.PaneLayout, 3), Mode=OneWay}"
@@ -276,7 +274,7 @@
              (all declared AFTER it) paint over it and stay live (the tab's tools grey through AreControlsLocked).
              Transparent and click-through while hidden. Its ContentBottomInset stays 0, so the screen centres on the
              whole map.
-             Important: The TEMPORAL PANES are declared after it - harmless, because every pane steps aside while the gate's frost
+             Important: The docked SECTIONS are declared after it - harmless, because they step aside while the gate's frost
              is up (MapViewModel.OnLoadingScreenChanged), so the gate never has a pane to dim. -->
         <comp:LoopHoldingGate x:Name="LoopGate" ViewModel="{x:Bind ViewModel.Radar.LoopGate}"
                               TransparencyEffectsOn="{x:Bind ViewModel.Theme.TransparencyEffectsOn, Mode=OneWay}"/>
@@ -291,16 +289,14 @@
              - Atlas / Settings: plain items, a click opens or closes that window.
              - Temporal Mode: NowCast, ForeCast, a rule, PastCast; toggles the MODE.
              - Isolation: the isolation picker drawn as a menu title. Greys while the loop holding gate is up.
-             - View: the three temporal panes (TogglePane: a running mode's pane open or hidden; while Now OR Fore runs,
-               the other's item turns that mode on), then Ghost rows, Pane headers, Time strip, Map tools.
-               Ctrl+1/2/3 = the panes.
-             - Radar (LAST, 2026-11-20): Pane Mode, product, tilt and the site, Composites/RadarMenu. An item that can't act is
-               DISABLED (CanPick*Pane) with "Turn on X first" in its shortcut column.
+             - View: the running modes' sections (each a tick: hidden or not), then Ghost rows, Pane headers, Time strip, Map tools,
+               Reset this layout, Full screen.
+             - Radar (LAST, 2026-11-20): Pane Mode, product, tilt and the site, Composites/RadarMenu.
              - The EMPTY run is the window's CAPTION (drag, double-click maximize, snap): MainWindow.UpdateCaptionBand
                sets the bar's rect as the Caption region; the menu items (MenuBarMenus) and the caption key are
                Passthrough holes.
              - The caption key (minimize, maximize, close) sits where Windows puts it.
-             Important: DECLARED AFTER THE LOOP GATE (stays live over the frost) and BEFORE the temporal panes, which
+             Important: DECLARED AFTER THE LOOP GATE (stays live over the frost) and BEFORE the sections, which
              start at its bottom edge (OnTopChromeSizeChanged) and so cover its shadow over their own width.
              Important: every flyout here is ShouldConstrainToRootBounds="False" (windowed), like the strip's; else the
              owned panel windows paint over it.
@@ -397,48 +393,56 @@
                         <Button x:Name="ViewMenuButton" Content="View" Style="{StaticResource MenuBarTitleButtonStyle}">
                             <Button.Flyout>
                                 <MenuFlyout Placement="BottomEdgeAlignedLeft" ShouldConstrainToRootBounds="False">
-                                    <ToggleMenuFlyoutItem x:Name="ViewPastPaneItem" Text="PastCast pane"
-                                                          IsChecked="{x:Bind ViewModel.IsPastPaneOpen, Mode=OneWay}"
-                                                          IsEnabled="{x:Bind FreeAnd(ViewModel.CanPickPastPane, ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
-                                                          KeyboardAcceleratorTextOverride="{x:Bind PastPaneAccel(ViewModel.CanPickPastPane), Mode=OneWay}"
-                                                          Click="OnViewPastPaneClick">
-                                        <ToggleMenuFlyoutItem.KeyboardAccelerators>
-                                            <KeyboardAccelerator Modifiers="Control" Key="Number1"/>
-                                        </ToggleMenuFlyoutItem.KeyboardAccelerators>
-                                    </ToggleMenuFlyoutItem>
-                                    <ToggleMenuFlyoutItem x:Name="ViewNowPaneItem" Text="NowCast pane"
-                                                          IsChecked="{x:Bind ViewModel.IsNowPaneOpen, Mode=OneWay}"
-                                                          IsEnabled="{x:Bind FreeAnd(ViewModel.CanPickNowPane, ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
-                                                          KeyboardAcceleratorTextOverride="{x:Bind NowPaneAccel(ViewModel.CanPickNowPane), Mode=OneWay}"
-                                                          Click="OnViewNowPaneClick">
-                                        <ToggleMenuFlyoutItem.KeyboardAccelerators>
-                                            <KeyboardAccelerator Modifiers="Control" Key="Number2"/>
-                                        </ToggleMenuFlyoutItem.KeyboardAccelerators>
-                                    </ToggleMenuFlyoutItem>
-                                    <ToggleMenuFlyoutItem x:Name="ViewForePaneItem" Text="ForeCast pane"
-                                                          IsChecked="{x:Bind ViewModel.IsForePaneOpen, Mode=OneWay}"
-                                                          IsEnabled="{x:Bind FreeAnd(ViewModel.CanPickForePane, ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
-                                                          KeyboardAcceleratorTextOverride="{x:Bind ForePaneAccel(ViewModel.CanPickForePane), Mode=OneWay}"
-                                                          Click="OnViewForePaneClick">
-                                        <ToggleMenuFlyoutItem.KeyboardAccelerators>
-                                            <KeyboardAccelerator Modifiers="Control" Key="Number3"/>
-                                        </ToggleMenuFlyoutItem.KeyboardAccelerators>
-                                    </ToggleMenuFlyoutItem>
-                                    <!-- GHOST ROWS (the user's call, 2026-12-11: moved here from a checkbox atop each pane): one
-                                         pane's layers listed, dimmed and drag-only, among the other's, to order the shared Now +
+                                    <!-- THE SECTIONS of the modes that run (DragDock; 2026-12-24, they replaced the pane items). Off =
+                                         hidden; on = back where it was, docked or floating. Closing a floating window turns its tick
+                                         off. Hiding a layer list hides no layer on the map. -->
+                                    <ToggleMenuFlyoutItem x:Name="ViewPastCastCastingItem" Text="PastCast Casting"
+                                                          Visibility="{x:Bind ShownWhen(ViewModel.PastCastCastingDock.IsAvailable), Mode=OneWay}"
+                                                          IsChecked="{x:Bind ViewModel.PastCastCastingDock.IsVisible, Mode=TwoWay}"/>
+                                    <ToggleMenuFlyoutItem x:Name="ViewPastCastSelectedDetailsItem" Text="PastCast Selected Details"
+                                                          Visibility="{x:Bind ShownWhen(ViewModel.PastCastSelectedDetailsDock.IsAvailable), Mode=OneWay}"
+                                                          IsChecked="{x:Bind ViewModel.PastCastSelectedDetailsDock.IsVisible, Mode=TwoWay}"/>
+                                    <ToggleMenuFlyoutItem x:Name="ViewPastCastLayersItem" Text="PastCast Layers"
+                                                          Visibility="{x:Bind ShownWhen(ViewModel.PastCastLayersDock.IsAvailable), Mode=OneWay}"
+                                                          IsChecked="{x:Bind ViewModel.PastCastLayersDock.IsVisible, Mode=TwoWay}"/>
+                                    <ToggleMenuFlyoutItem x:Name="ViewPastCastActivityItem" Text="PastCast Activity"
+                                                          Visibility="{x:Bind ShownWhen(ViewModel.PastCastActivityDock.IsAvailable), Mode=OneWay}"
+                                                          IsChecked="{x:Bind ViewModel.PastCastActivityDock.IsVisible, Mode=TwoWay}"/>
+                                    <MenuFlyoutSeparator Visibility="{x:Bind ShownWhen(ViewModel.PastCastLayersDock.IsAvailable), Mode=OneWay}"/>
+                                    <ToggleMenuFlyoutItem x:Name="ViewNowCastWarningCardsItem" Text="NowCast Warning Cards"
+                                                          Visibility="{x:Bind ShownWhen(ViewModel.WarningCardsDock.IsAvailable), Mode=OneWay}"
+                                                          IsChecked="{x:Bind ViewModel.WarningCardsDock.IsVisible, Mode=TwoWay}"/>
+                                    <ToggleMenuFlyoutItem x:Name="ViewNowCastSelectedDetailsItem" Text="NowCast Selected Details"
+                                                          Visibility="{x:Bind ShownWhen(ViewModel.NowCastSelectedDetailsDock.IsAvailable), Mode=OneWay}"
+                                                          IsChecked="{x:Bind ViewModel.NowCastSelectedDetailsDock.IsVisible, Mode=TwoWay}"/>
+                                    <ToggleMenuFlyoutItem x:Name="ViewNowCastLayersItem" Text="NowCast Layers"
+                                                          Visibility="{x:Bind ShownWhen(ViewModel.NowCastLayersDock.IsAvailable), Mode=OneWay}"
+                                                          IsChecked="{x:Bind ViewModel.NowCastLayersDock.IsVisible, Mode=TwoWay}"/>
+                                    <ToggleMenuFlyoutItem x:Name="ViewNowCastActivityItem" Text="NowCast Activity"
+                                                          Visibility="{x:Bind ShownWhen(ViewModel.NowCastActivityDock.IsAvailable), Mode=OneWay}"
+                                                          IsChecked="{x:Bind ViewModel.NowCastActivityDock.IsVisible, Mode=TwoWay}"/>
+                                    <MenuFlyoutSeparator Visibility="{x:Bind ShownWhen(ViewModel.NowCastLayersDock.IsAvailable), Mode=OneWay}"/>
+                                    <ToggleMenuFlyoutItem x:Name="ViewForeCastLayersItem" Text="ForeCast Layers"
+                                                          Visibility="{x:Bind ShownWhen(ViewModel.ForeCastLayersDock.IsAvailable), Mode=OneWay}"
+                                                          IsChecked="{x:Bind ViewModel.ForeCastLayersDock.IsVisible, Mode=TwoWay}"/>
+                                    <ToggleMenuFlyoutItem x:Name="ViewForeCastActivityItem" Text="ForeCast Activity"
+                                                          Visibility="{x:Bind ShownWhen(ViewModel.ForeCastActivityDock.IsAvailable), Mode=OneWay}"
+                                                          IsChecked="{x:Bind ViewModel.ForeCastActivityDock.IsVisible, Mode=TwoWay}"/>
+                                    <MenuFlyoutSeparator Visibility="{x:Bind ShownWhen(ViewModel.ForeCastLayersDock.IsAvailable), Mode=OneWay}"/>
+                                    <!-- GHOST ROWS (the user's call, 2026-12-11: moved here from a checkbox atop each list): one
+                                         mode's layers listed, dimmed and drag-only, among the other's, to order the shared Now +
                                          Fore layer list (MapViewModel's GHOST ROWS block). Saved. The ticks grey out unless
                                          NowCast and ForeCast both run, the only time ghost rows show. -->
-                                    <MenuFlyoutSeparator/>
                                     <MenuFlyoutSubItem x:Name="ViewGhostRowsItem" Text="Ghost rows"
                                                        IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}">
                                         <ToggleMenuFlyoutItem x:Name="ViewGhostRowsForeCastInNowCastItem" Text="ForeCast rows in NowCast"
                                                               IsEnabled="{x:Bind BothCasts(ViewModel.IsNowCast, ViewModel.IsForeCast), Mode=OneWay}"
                                                               IsChecked="{x:Bind ViewModel.ShowForeCastGhostRows, Mode=TwoWay}"
-                                                              ToolTipService.ToolTip="List ForeCast's layers in the NowCast pane, dimmed, so you can drag NowCast's layers around them"/>
+                                                              ToolTipService.ToolTip="List ForeCast's layers in NowCast's list, dimmed, so you can drag NowCast's layers around them"/>
                                         <ToggleMenuFlyoutItem x:Name="ViewGhostRowsNowCastInForeCastItem" Text="NowCast rows in ForeCast"
                                                               IsEnabled="{x:Bind BothCasts(ViewModel.IsNowCast, ViewModel.IsForeCast), Mode=OneWay}"
                                                               IsChecked="{x:Bind ViewModel.ShowNowCastGhostRows, Mode=TwoWay}"
-                                                              ToolTipService.ToolTip="List NowCast's layers in the ForeCast pane, dimmed, so you can drag the outlook among them"/>
+                                                              ToolTipService.ToolTip="List NowCast's layers in ForeCast's list, dimmed, so you can drag the outlook among them"/>
                                     </MenuFlyoutSubItem>
                                     <MenuFlyoutSeparator/>
                                     <ToggleMenuFlyoutItem x:Name="ViewPaneHeadersItem" Text="Pane headers"
@@ -451,26 +455,7 @@
                                     <ToggleMenuFlyoutItem x:Name="ViewMapToolsItem" Text="Map tools"
                                                           IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
                                                           IsChecked="{x:Bind ViewModel.IsMapControlsStripVisible, Mode=TwoWay}"/>
-                                    <!-- DragDock (2026-12-21): NowCast's warning cards. Off = hidden; on = back where they
-                                         were, docked in the pane or floating. Closing their floating window turns it off. -->
-                                    <ToggleMenuFlyoutItem x:Name="ViewWarningCardsItem" Text="Warning Cards"
-                                                          IsChecked="{x:Bind ViewModel.WarningCardsDock.IsVisible, Mode=TwoWay}"/>
-                                    <!-- The Selected Details section of the mode that runs: NowCast's or PastCast's. -->
-                                    <ToggleMenuFlyoutItem x:Name="ViewSelectedDetailsItem" Text="Selected Details"
-                                                          IsChecked="{x:Bind ViewModel.IsSelectedDetailsVisible, Mode=TwoWay}"/>
-                                    <!-- The Layers list of each pane (2026-12-22): NowCast's and ForeCast's can both be up, so one
-                                         tick each. Off hides the LIST; the layers stay on the map. -->
-                                    <MenuFlyoutSubItem x:Name="ViewLayersItem" Text="Layers">
-                                        <ToggleMenuFlyoutItem x:Name="ViewLayersPastCastItem" Text="PastCast layers"
-                                                              IsEnabled="{x:Bind ViewModel.PastCastLayersDock.IsAvailable, Mode=OneWay}"
-                                                              IsChecked="{x:Bind ViewModel.PastCastLayersDock.IsVisible, Mode=TwoWay}"/>
-                                        <ToggleMenuFlyoutItem x:Name="ViewLayersNowCastItem" Text="NowCast layers"
-                                                              IsEnabled="{x:Bind ViewModel.NowCastLayersDock.IsAvailable, Mode=OneWay}"
-                                                              IsChecked="{x:Bind ViewModel.NowCastLayersDock.IsVisible, Mode=TwoWay}"/>
-                                        <ToggleMenuFlyoutItem x:Name="ViewLayersForeCastItem" Text="ForeCast layers"
-                                                              IsEnabled="{x:Bind ViewModel.ForeCastLayersDock.IsAvailable, Mode=OneWay}"
-                                                              IsChecked="{x:Bind ViewModel.ForeCastLayersDock.IsVisible, Mode=TwoWay}"/>
-                                    </MenuFlyoutSubItem>
+                                    <MenuFlyoutSeparator/>
                                     <!-- Each mode combo remembers its own layout (2026-12-24, MapViewModel.TemporalLayouts.cs); this puts
                                          the running one's back to how it first came. Asks first. -->
                                     <MenuFlyoutItem x:Name="ViewResetLayoutItem" Text="Reset this layout"
@@ -541,7 +526,7 @@
                              - mock-up 6A). The title is just "Temporal Mode" (listing the running modes made it too wide).
                              The body is Composites/TemporalModeMenu - its header has the sketch and the rules. Not a MenuFlyout:
                              each row is TWO click targets (the mode | its pane), which a menu item can't be.
-                             Important: THIS is the only place a mode turns on/off; its Pane eyes and View's pane items share one value. -->
+                             Important: THIS is the only place a mode turns on/off; View only hides and shows its sections. -->
                         <Button x:Name="TemporalModeMenuButton" Content="Temporal Mode" Style="{StaticResource MenuBarTitleButtonStyle}"
                                 IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}">
                             <Button.Flyout>
@@ -653,66 +638,42 @@
             </ctl:OverlayBar.BarContent>
         </ctl:OverlayBar>
 
-        <!-- ===== TEMPORAL PANES ===== (TemporalPanes/TemporalPane: one class, three declarations, Mode set here ONCE)
-             PastCast or NowCast on the left, ForeCast on the right, each Styles.xaml TemporalPaneWidth wide (40
-             MINIMIZED to its keys: IsMinimized), flush to its edge, BETWEEN THE STRIPS: from the top bar's foot (2026-12-14: the pane
-             headers became tabs, which the panes cover) down to the time strip's top (the window bottom while it is hidden) -
-             each pane's Margin is MainWindow.PlaceTemporalPanes'. The map and the map-tools tab sit between them.
+        <!-- ===== THE SECTIONS ===== (DragDock, 2026-12-24; they replaced the three temporal panes)
+             Every docked section of the modes that run, where the user put it: round the map, side by side, stacked or tabbed
+             (MapViewModel.DockLayout; the views are Controls/DockItemTemplates.xaml's). The map is the BACKGROUND: it fills the whole
+             window behind them and is never resized by them.
 
-             OVERLAYS, not OS windows: they never resize or push the map. Past and Now share the LEFT edge, safe only
-             because Past excludes Now. Each shows while its mode runs AND it isn't HIDDEN from the top bar's View menu
-             (MapViewModel.Is{Past,Now,Fore}PaneShown; also held back by the launch order and the loop holding gate) and
-             builds its body on first show (see TemporalPane). The layer's TOP margin is the top bar's surface height
-             (OnTopChromeSizeChanged); its bottom is the window's. The grid has no Background: between the panes the map
-             still takes the pointer. Declared after the pane headers (a pane covers a header it overlaps) and after the
-             top bar, so an open pane covers the bar's cast shadow over its own width. The panes start below the top
-             bar, which is the window's caption. -->
+             BETWEEN THE STRIPS: from the top bar's foot down to the time strip's top (the window bottom while it is hidden):
+             DockHost's Margin is MainWindow.LayoutSections'. The layer's TOP margin is the top bar's surface height
+             (OnTopChromeSizeChanged). Where no section is, the map takes the pointer. Declared after the pane headers (a section
+             covers a header it overlaps) and after the top bar, so a section covers the bar's cast shadow over its own width.
+
+             LeastWidth 388: just wide enough for a layer header's fixed columns (DragMoveLayerExpander: grip, chevron, box, title
+             118, slider 148) plus the margins and the scroller gutter. Narrower and the header's slider is cut off. -->
         <Grid x:Name="TemporalPaneLayer">
-            <tp:TemporalPane x:Name="TemporalPanePastCast" Mode="Past"
-                             Width="{StaticResource TemporalPaneWidth}" HorizontalAlignment="Left"
-                             Visibility="{x:Bind PaneVisibility(ViewModel.IsPastPaneShown), Mode=OneWay}"
-                             IsMinimized="{x:Bind ViewModel.IsPastPaneMinimized, Mode=OneWay}"
-                             ViewModel="{x:Bind ViewModel}"/>
-            <tp:TemporalPane x:Name="TemporalPaneNowCast" Mode="Now"
-                             Width="{StaticResource TemporalPaneWidth}" HorizontalAlignment="Left"
-                             Visibility="{x:Bind PaneVisibility(ViewModel.IsNowPaneShown), Mode=OneWay}"
-                             IsMinimized="{x:Bind ViewModel.IsNowPaneMinimized, Mode=OneWay}"
-                             ViewModel="{x:Bind ViewModel}"/>
-            <tp:TemporalPane x:Name="TemporalPaneForeCast" Mode="Fore"
-                             Width="{StaticResource TemporalPaneWidth}" HorizontalAlignment="Right"
-                             Visibility="{x:Bind PaneVisibility(ViewModel.IsForePaneShown), Mode=OneWay}"
-                             IsMinimized="{x:Bind ViewModel.IsForePaneMinimized, Mode=OneWay}"
-                             ViewModel="{x:Bind ViewModel}"/>
-
-            <!-- WHERE AN EMPTY PANE WAS (DragDock, 2026-12-22): a pane goes away with its last docked section, and its own drop
-                 areas with it. These stand in for them, the pane's size and place, so a section can still be dragged back (in the
-                 same pull too). Nothing shows but the dock guide and the accent landing spot, and the map keeps the pointer.
-                 Margin: PlaceTemporalPanes', like the panes'. -->
-            <Grid x:Name="TemporalPaneNowCastEmptyDropAreas" Width="{StaticResource TemporalPaneWidth}" HorizontalAlignment="Left"
-                  Visibility="{x:Bind PaneVisibility(ViewModel.IsNowPaneEmpty), Mode=OneWay}">
-                <dd:DockDropArea x:Name="TemporalPaneNowCastEmptyWarningCardsDropArea" Item="{x:Bind ViewModel.WarningCardsDock}"/>
-                <dd:DockDropArea x:Name="TemporalPaneNowCastEmptySelectedDetailsDropArea" Item="{x:Bind ViewModel.NowCastSelectedDetailsDock}"/>
-                <dd:DockDropArea x:Name="TemporalPaneNowCastEmptyLayersDropArea" Item="{x:Bind ViewModel.NowCastLayersDock}" LandingTarget="{x:Bind TemporalPaneNowCastEmptyDropAreas}"/>
-            </Grid>
-            <Grid x:Name="TemporalPaneForeCastEmptyDropAreas" Width="{StaticResource TemporalPaneWidth}" HorizontalAlignment="Right"
-                  Visibility="{x:Bind PaneVisibility(ViewModel.IsForePaneEmpty), Mode=OneWay}">
-                <dd:DockDropArea x:Name="TemporalPaneForeCastEmptyLayersDropArea" Item="{x:Bind ViewModel.ForeCastLayersDock}" LandingTarget="{x:Bind TemporalPaneForeCastEmptyDropAreas}"/>
-            </Grid>
+            <dd:DockHost x:Name="DockHost" Layout="{x:Bind ViewModel.DockLayout}"
+                         LeastWidth="388" LineEndGap="4"
+                         AreSectionsShown="{x:Bind ViewModel.AreSectionsShown, Mode=OneWay}"
+                         SurfaceBrush="{ThemeResource TemporalPaneSurfaceBrush}"
+                         LineBrush="{ThemeResource TemporalPaneGripLineBrush}"
+                         LineHint="Drag to resize; all the way shuts a section to its title"
+                         HideHint="Hide (the View menu brings it back)"/>
 
             <!-- ===== THE CHROME HAIRLINE FRAME (the user's call, 2026-12-14, canvas "Layer footers + chrome hairline
                  frame", option A) =====
-                 Each temporal pane's OUTER edge hairline turns a 3 px corner at the pane's top and bottom and runs
+                 The outer hairline of each side beside the map turns a 3 px corner at its top and bottom and runs
                  along the chrome: along the top bar's foot, down and around each pane header tab, and along
-                 the time strip's top, up and over the tools tab (MapToolsTabHairline), to the other pane's edge or the
-                 window's edge. Nothing is drawn over the panes themselves; the map gets a quiet frame.
-                 4 tall: the corner plus the 1 px stub that meets the pane's shortened outer hairline (TemporalPane.xaml).
-                 ITS MARGINS, SIDES AND CORNERS ARE CODE'S (MainWindow.PlaceChromeHairlines, from the pane widths and the
-                 strips): a side with no pane gets no stub and no corner. The bottom line hides with the time strip.
-                 Declared after the panes (the stubs sit on each pane's last column) and BEFORE the tools tab, whose face
-                 covers the bottom line's middle. Dim always: only the pane edge lights, with its collapse tab. -->
+                 the time strip's top, up and over the tools tab (MapToolsTabHairline), to the other side's edge or the
+                 window's edge. Nothing is drawn over the sections themselves; the map gets a quiet frame.
+                 4 tall: the corner plus the 1 px stub that meets the side's shortened outer hairline (DockHost LineEndGap).
+                 ITS MARGINS, SIDES AND CORNERS ARE CODE'S (MainWindow.PlaceChromeHairlines, from the map's room and the
+                 strips): a side with no section gets no stub and no corner. The bottom line hides with the time strip, and
+                 either line while a section lies between the map and that strip.
+                 Declared after the sections (the stubs sit on each side's last column) and BEFORE the tools tab, whose face
+                 covers the bottom line's middle. Dim always: only a line between sections lights. -->
             <!-- The TOP line's two CORNERS only: its straight run is ChromeHairlineTop, declared in PaneNotchLayer under
-                 the pane header tabs so each tab covers it (2026-12-14). The corners stay here, over the panes' last
-                 columns. Each hides while its pane does (code). -->
+                 the pane header tabs so each tab covers it (2026-12-14). The corners stay here, over the sides' last
+                 columns. Each hides while its side is empty (code). -->
             <Border x:Name="ChromeHairlineTopLeftCorner" HorizontalAlignment="Left" VerticalAlignment="Top"
                     Width="4" Height="4" IsHitTestVisible="False"
                     BorderThickness="1,1,0,0" CornerRadius="3,0,0,0"
@@ -727,17 +688,17 @@
 
             <!-- ===== THE MAP-TOOLS TAB (the user's call, 2026-12-08, canvas "Map controls strip: back to horizontal",
                    option B2) =====
-                   The tools in ONE row, between the temporal panes, standing on the TIME STRIP.
+                   The tools in ONE row, at the foot of the map's room, standing on the TIME STRIP.
 
                    40 tall (RadarStripHeight), as wide as the tools plus 8 px each side, CENTRED on the window's
                    midpoint (the scrubber's line), standing ON the time strip's top, or on the window bottom while the
                    strip is hidden. RAISED face, the SAME surface as the strip, so the two read as one block (no line
                    between them); top corners rounded. View > Map tools hides it.
                    ITS MARGIN AND MAXWIDTH ARE CODE'S (MainWindow.LayoutRadarStrip): bottom = the strip's height while
-                   the strip shows; MaxWidth keeps it clear of the temporal panes on a narrow window (it stays centred,
-                   and the row is CLIPPED at both ends rather than wrapping).
+                   the strip shows; or a section docked under the map; the sides move it off the window's
+                   midpoint only when it doesn't fit there, and MaxWidth CLIPS the row at both ends rather than wrapping.
                    It has no map-side shade.
-                   IN THIS LAYER ON PURPOSE: declared after the panes, so it paints over the map with them, and it stays
+                   IN THIS LAYER ON PURPOSE: declared after the sections, so it paints over the map with them, and it stays
                    live over the loop holding gate's frost like the strip. -->
             <Grid x:Name="MapToolsTab"
                   Height="{StaticResource RadarStripHeight}"
@@ -760,14 +721,14 @@
 
             <!-- ===== THE TIME STRIP (the user's call, 2026-11-20, canvas "Pane headers + L strip", scan option 1) =====
                  The strip runs the WHOLE window width (2026-12-11, canvas "Temporal panes between the strips"); the
-                 temporal panes stop on its top. The tools TAB stands on its top, centred, same face. The scrubber sits on
+                 sections stop on its top. The tools TAB stands on its top, centred, same face. The scrubber sits on
                  the WINDOW's midpoint.
 
                  40 tall (Styles.xaml RadarStripHeight), RAISED face, no map-side shade. The CONTENT
                  (RadarControls, ModelConsole over it in MODEL MODE) is laid out over the WHOLE window width so the
                  scrubber sits on the window's midpoint and the side blocks reach the window's edges.
-                 MainWindow.LayoutRadarStrip (code: it reads the window width + which panes show) sets the tools tab's
-                 margin and MaxWidth and the panes' bottom.
+                 MainWindow.LayoutRadarStrip (code: it reads the map's room) sets the tools tab's
+                 margin and MaxWidth and the sections' bottom.
                  Important: NO SITE, NO STRIP (the user's call, 2026-11-04, kept): it shows only while a radar site is
                  selected (Radar.HasRadarLoop, Now and Past alike) or a ForeCast model plays in it
                  (ShortRange.IsModelConsoleShown); View, Time strip hides it (IsRadarConsoleVisible, persisted). Hidden,
