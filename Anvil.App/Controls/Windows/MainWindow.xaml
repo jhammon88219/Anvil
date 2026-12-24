@@ -152,7 +152,7 @@
              (the top bar's foot for the top row) is PlacePaneHeaders'.
              Important: the pane ARRANGEMENT (pane 0 = main = bottom-left) is expressed twice: here through CellOf, and in
              NativeMapHost's pane grid (BottomRowFirst). Change both together.
-             The four PaneHeader blocks are near-copies ON PURPOSE (on-purpose.md): each binds its own pane index.
+             The four PaneHeader blocks are near-copies ON PURPOSE: each binds its own pane index.
 
              Important: NO IsHitTestVisible="False" on this grid: these are real controls. The grid itself has no Background, so its EMPTY areas still hit-test straight
              through to the map; only the headers themselves catch the pointer.

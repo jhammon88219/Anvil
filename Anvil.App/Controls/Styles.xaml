@@ -295,7 +295,7 @@
          - Overline, 12 and 16, caps with tracking 80: every caps label (column heads, field labels, ABOUT, DEFAULT).
 
          Every role has a STYLE as well as a size, even where no TextBlock uses the style yet: the scale is one
-         designed set, so it stays complete (docs/housekeeping/on-purpose.md).
+         designed set, so it stays complete.
 
          Use: a plain TextBlock takes the role's STYLE (BodyTextStyle ...). Anything else - a control, a Run, a TextBlock that
          already wears another style, a Setter in another style - takes the role's SIZE (and LINE HEIGHT where it sets one):

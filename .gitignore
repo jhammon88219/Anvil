@@ -367,8 +367,6 @@ FodyWeavers.xsd
 # NOTE: this makes them the only unbacked-up artifact here. Keep a copy somewhere safe.
 /CLAUDE.md
 /docs/*
-# Exception: housekeeping pass records, ledger and slice map ARE tracked (DevJohn, 2026-12-09).
-!/docs/housekeeping/
 
 # The developer's own Atlas test events (Debug builds only; see Anvil.Core.csproj).
 /Anvil.Core/Assets/saved-events-test.json
