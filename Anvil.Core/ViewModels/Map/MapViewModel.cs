@@ -85,8 +85,9 @@ namespace Anvil.ViewModels
 			ForeCastLayersDock.IsAvailable = false; // OnTemporalModesChanged says when these two modes run
 			PastCastLayersDock = DockLayout.Add(PastCastLayersDockId, "Layers", "PastCastLayers", this, group: "PastCast");
 			PastCastLayersDock.IsAvailable = false;
+			CreateTemporalLayouts(); // one arrangement of these per mode combo
 			// A pane with nothing docked goes away. Hooked FIRST: whatever else hears of the change finds the panes right.
-			foreach (var item in DockLayout.Items) item.StateChanged += (_, _) => { if (!_applyingTemporalLayout) { RefreshPanes(); } };
+			foreach (var item in DockLayout.Items) item.StateChanged += (_, _) => { if (!_temporalLayouts.IsApplying) { RefreshPanes(); } };
 			NowCastSelectedDetailsDock.StateChanged += (_, _) => OnPropertyChanged(nameof(IsSelectedDetailsVisible));
 			PastCastSelectedDetailsDock.StateChanged += (_, _) => OnPropertyChanged(nameof(IsSelectedDetailsVisible));
 			DockLayout.Changed += (_, _) => _settingsService.Settings.DockLayout = DockLayout.Save();
@@ -817,7 +818,7 @@ namespace Anvil.ViewModels
 				case TemporalMode.Now: s.NowCastPaneHidden = hidden; break;
 				default: s.ForeCastPaneHidden = hidden; break;
 			}
-			if (!_applyingTemporalLayout) { RefreshPanes(); }
+			if (!_temporalLayouts.IsApplying) { RefreshPanes(); }
 		}
 
 		// ===== TOP BAR (MainWindow's menu bar) =====

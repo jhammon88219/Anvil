@@ -48,30 +48,47 @@ namespace Anvil.ViewModels
 		/// <summary>A layout was brought back or reset: a view that holds a height of its own reads it again.</summary>
 		public event EventHandler? TemporalLayoutApplied;
 
-		// Several sections move at once: the panes are worked out after the last one, not between.
-		private bool _applyingTemporalLayout;
+		// DragDock keeps the sections of every combo and switches between them; the panes and heights are Anvil's own and go along
+		// through its events. Its keys are the combos' (TemporalLayoutKeys).
+		private DragDock.DockLayoutSet _temporalLayouts = null!; // the constructor's CreateTemporalLayouts
+
+		private void CreateTemporalLayouts()
+		{
+			var s = _settingsService.Settings;
+			_temporalLayouts = new DragDock.DockLayoutSet(DockLayout, key => SectionsOf(key).Select(i => i.Id));
+			_temporalLayouts.Load(s.TemporalLayoutKey, s.TemporalLayouts.Where(l => l.Value is not null).Select(l => KeyValuePair.Create(
+				l.Key, l.Value.Sections ?? new DragDock.DockLayoutState(DragDock.DockLayoutState.CurrentVersion, new()))));
+			_temporalLayouts.Switched += OnTemporalLayoutSwitched;
+			_temporalLayouts.Applying += OnTemporalLayoutApplying;
+			_temporalLayouts.Applied += OnTemporalLayoutApplied;
+		}
 
 		private void SwitchTemporalLayout(string? key)
 		{
-			var s = _settingsService.Settings;
-			if (_shuttingDown || key is null || s.TemporalLayoutKey == key) { return; }
-
-			var layouts = new Dictionary<string, TemporalLayout>(s.TemporalLayouts);
-			if (s.TemporalLayoutKey.Length > 0) { layouts[s.TemporalLayoutKey] = TakeTemporalLayout(s.TemporalLayoutKey); }
-			s.TemporalLayouts = layouts;
-			s.TemporalLayoutKey = key;
-			if (layouts.TryGetValue(key, out var remembered) && remembered is not null) { ApplyTemporalLayout(key, remembered); }
+			if (_shuttingDown || key is null) { return; }
+			_temporalLayouts.Switch(key);
 		}
 
-		private TemporalLayout TakeTemporalLayout(string key)
+		// The settings still hold the old combo's panes and heights here: they are put away with its sections, and saved.
+		private void OnTemporalLayoutSwitched(object? sender, DragDock.DockLayoutSwitchedEventArgs e)
 		{
 			var s = _settingsService.Settings;
-			var ids = SectionsOf(key).Select(i => i.Id).ToHashSet();
-			var all = DockLayout.Save();
+			if (e.OldKey.Length > 0)
+			{
+				s.TemporalLayouts = new Dictionary<string, TemporalLayout>(s.TemporalLayouts)
+				{
+					[e.OldKey] = TakeTemporalLayout(e.OldKey, _temporalLayouts.Remembered[e.OldKey]),
+				};
+			}
+			s.TemporalLayoutKey = e.NewKey;
+		}
+
+		private TemporalLayout TakeTemporalLayout(string key, DragDock.DockLayoutState sections)
+		{
+			var s = _settingsService.Settings;
 			return new TemporalLayout
 			{
-				Sections = new DragDock.DockLayoutState(all.Version,
-					all.Items.Where(i => ids.Contains(i.Key)).ToDictionary(i => i.Key, i => i.Value)),
+				Sections = sections,
 				Panes = TemporalLayoutKeys.Modes(key).ToDictionary(m => m.ToString(), m => new TemporalPaneState(IsHiddenFlag(m), IsMinimizedFlag(m))),
 				WarningCardsHeight = s.NowCastWarningCardsHeight,
 				WarningCardsCollapsed = s.NowCastWarningCardsCollapsed,
@@ -80,32 +97,33 @@ namespace Anvil.ViewModels
 			};
 		}
 
-		private void ApplyTemporalLayout(string key, TemporalLayout layout)
+		// The sections are in place: now the panes and heights. A reset one's are a new TemporalLayout's.
+		private void OnTemporalLayoutApplying(object? sender, DragDock.DockLayoutAppliedEventArgs e)
 		{
 			var s = _settingsService.Settings;
-			var modes = TemporalLayoutKeys.Modes(key);
-			_applyingTemporalLayout = true;
-			try
+			var layout = (e.IsReset ? null : s.TemporalLayouts.GetValueOrDefault(e.Key)) ?? new TemporalLayout();
+			var modes = TemporalLayoutKeys.Modes(e.Key);
+			foreach (var mode in modes)
 			{
-				DockLayout.Load(layout.Sections);
-				foreach (var mode in modes)
-				{
-					var pane = layout.Panes?.GetValueOrDefault(mode.ToString());
-					SetPaneHidden(mode, pane?.Hidden ?? false);
-					SetPaneMinimized(mode, pane?.Minimized ?? false);
-				}
-				if (modes.Contains(TemporalMode.Now))
-				{
-					s.NowCastWarningCardsHeight = layout.WarningCardsHeight;
-					s.NowCastWarningCardsCollapsed = layout.WarningCardsCollapsed;
-				}
-				if (modes.Contains(TemporalMode.Now) || modes.Contains(TemporalMode.Past))
-				{
-					s.SelectedDetailsHeight = layout.SelectedDetailsHeight;
-					s.SelectedDetailsCollapsed = layout.SelectedDetailsCollapsed;
-				}
+				var pane = layout.Panes?.GetValueOrDefault(mode.ToString());
+				SetPaneHidden(mode, pane?.Hidden ?? false);
+				SetPaneMinimized(mode, pane?.Minimized ?? false);
 			}
-			finally { _applyingTemporalLayout = false; }
+			if (modes.Contains(TemporalMode.Now))
+			{
+				s.NowCastWarningCardsHeight = layout.WarningCardsHeight;
+				s.NowCastWarningCardsCollapsed = layout.WarningCardsCollapsed;
+			}
+			if (modes.Contains(TemporalMode.Now) || modes.Contains(TemporalMode.Past))
+			{
+				s.SelectedDetailsHeight = layout.SelectedDetailsHeight;
+				s.SelectedDetailsCollapsed = layout.SelectedDetailsCollapsed;
+			}
+		}
+
+		// The panes are worked out once, after the last section has moved, not between.
+		private void OnTemporalLayoutApplied(object? sender, DragDock.DockLayoutAppliedEventArgs e)
+		{
 			RefreshPanes();
 			TemporalLayoutApplied?.Invoke(this, EventArgs.Empty);
 		}
@@ -141,13 +159,7 @@ namespace Anvil.ViewModels
 		/// full width. The other combos' layouts are left alone.</summary>
 		public void ResetTemporalLayout()
 		{
-			if (CurrentLayoutKey is not { } key) { return; }
-			var docked = new DragDock.DockLayoutItemState(DragDock.DockItemState.Docked, DragDock.DockItemState.Docked, null);
-			ApplyTemporalLayout(key, new TemporalLayout
-			{
-				Sections = new DragDock.DockLayoutState(DragDock.DockLayoutState.CurrentVersion,
-					SectionsOf(key).ToDictionary(i => i.Id, _ => docked)),
-			});
+			if (CurrentLayoutKey is not null) { _temporalLayouts.Reset(); }
 		}
 	}
 }
