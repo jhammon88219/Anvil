@@ -77,7 +77,6 @@ namespace Anvil.Models
 					new MapPopupBandLine(TimeText("Issued", issued), bulletin?.IsParticularlyDangerous == true ? "PDS" : ""),
 					new MapPopupBandLine(TimeText("Until", bulletin?.Until ?? watch.Until), bulletin?.States ?? ""),
 				],
-				CanDock = true,
 				Mark = watch.Mark,
 			};
 		}

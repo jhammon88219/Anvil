@@ -4,15 +4,9 @@ using System.Collections.Generic;
 namespace Anvil.Models
 {
 	/// <summary>
-	/// What one map popup card says (Controls/Composites/MapPopupCard.xaml): the card that opens where a map feature
-	/// was clicked. One shape for every overlay that has a popup (storm reports first; storm cells, damage surveys and
-	/// tropical to follow), so they all read alike.
+	/// What a clicked map feature says, for the Selected Details section: a title with a colour chip or on a hazard band, facts, a
+	/// body of text and a source line. (The name is from the card on the map it used to show on, gone 2026-12-24.)
 	/// </summary>
-	/// <remarks>
-	/// The card, top to bottom: a chip (the feature's own DATA colour, round for a dot), the Title and a close button;
-	/// the facts (plain lines in secondary text, or label + text rows); then, both optional, the Body text and a Source
-	/// line. Its tip points at the clicked feature. The user drags how much of the text shows (<see cref="DetailsHeight"/>).
-	/// </remarks>
 	public sealed record MapPopup(string Title, string ChipColor, bool ChipIsRound, IReadOnlyList<MapPopupFact> Facts,
 		string Body = "", string Source = "")
 	{
@@ -22,21 +16,21 @@ namespace Anvil.Models
 
 		public bool HasSource => Source.Length > 0;
 
-		/// <summary>The card's one action button ("Load radar here" on a storm report in a Reports only range); empty for none.</summary>
+		/// <summary>The one action button ("Load radar here" on a storm report in a Reports only range); empty for none.</summary>
 		public string ActionText { get; init; } = "";
 
-		/// <summary>What the action button does. The card closes first.</summary>
+		/// <summary>What the action button does.</summary>
 		public Action? Action { get; init; }
 
 		public bool HasAction => ActionText.Length > 0 && Action is not null;
 
-		/// <summary>"#RRGGBB" of a band across the card's top (a warning's deep hazard colour); empty = no band, the plain header.</summary>
+		/// <summary>"#RRGGBB" of a band across the top (a warning's deep hazard colour); empty = no band, the plain header.</summary>
 		public string BandFill { get; init; } = "";
 
-		/// <summary>"#RRGGBB" the title and close button wear on the band (the hazard's bright colour).</summary>
+		/// <summary>"#RRGGBB" the title wears on the band (the hazard's bright colour).</summary>
 		public string BandInk { get; init; } = "";
 
-		/// <summary>The lines under the title, on the band with it (a warning's two times). None on a card without a band.</summary>
+		/// <summary>The lines under the title, on the band with it (a warning's two times). None without a band.</summary>
 		public IReadOnlyList<MapPopupBandLine> BandLines { get; init; } = [];
 
 		public bool HasBand => BandFill.Length > 0 && BandInk.Length > 0;
@@ -44,14 +38,8 @@ namespace Anvil.Models
 		public bool NoBand => !HasBand;
 
 		/// <summary>
-		/// True for a card whose text can show in the pane's Selected Details section instead (a warning, a storm report): the
-		/// card then carries the icon that sends the text to the pane, and the click's answer goes where Settings (AlertDetailsPlace) says.
-		/// </summary>
-		public bool CanDock { get; init; }
-
-		/// <summary>
-		/// What this card is about, in its overlay's own terms (a <see cref="WarningMark"/>, a <see cref="ReportMark"/>): while
-		/// the text is on screen, the overlay draws that one as selected. Null for a card whose feature has no selected look.
+		/// What this is about, in its overlay's own terms (a <see cref="WarningMark"/>, a <see cref="ReportMark"/>): while
+		/// the text is on screen, the overlay draws that one as selected. Null for a feature with no selected look.
 		/// </summary>
 		public object? Mark { get; init; }
 	}

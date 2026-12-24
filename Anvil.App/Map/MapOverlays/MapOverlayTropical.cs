@@ -1,7 +1,7 @@
 // ===== TROPICAL WATCHES AND WARNINGS (moved out of MainWindow 2026-12-09) =====
 //
 // NativeMaps draws the tropical-cyclone zones from the same cached file MapLibre fetches (TropicalService), with
-// tropical.js's look, and a click opens the map popup card listing every product at that spot:
+// tropical.js's look, and a click lists every product at that spot in Selected Details:
 //
 //     per product   fill: the NWS colour at 0.35 x opacity      outline: the same colour, 1.5 px
 //     drawn         product ticked AND a mode running AND (live, or in effect at the moment: t0 <= Moment < t1)
@@ -128,7 +128,7 @@ namespace Anvil.Map.MapOverlays
 			}
 		}
 
-		// Every drawn zone under the click, as one card.
+		// Every drawn zone under the click, together.
 		public override MapOverlayClick? Click(IReadOnlyList<FeatureHit> hits) =>
 			TropicalPopup.For(hits.Where(h => h.Source == SourceName && h.Layer is FillStyleLayer).Select(h => h.Properties))
 				is { } popup ? new MapOverlayClick(popup) : null;

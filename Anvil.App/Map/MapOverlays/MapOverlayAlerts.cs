@@ -22,8 +22,7 @@
 //   camera glides to frame the warnings' box, and their outlines FLASH - a dashed ink line on a casing, the ruler's
 //   theme pair, held 2 s then faded over 0.6 s (warnings.js flash() and map.js focusWarning, ported 2026-12-14). The
 //   flash has its OWN source, filled from the request's geometry, so it shows even while that type is unticked.
-// - CLICK: a click on a warning opens its text, on the map or in the pane's Selected Details section (MapOverlayStack
-//   routes it by MapViewModel.AlertDetailsPlace). NowCast's text is in its file (CAP); PastCast's is the archived bulletin
+// - CLICK: a click on a warning opens its text in the Selected Details section (MapOverlayStack). NowCast's text is in its file (CAP); PastCast's is the archived bulletin
 //   of the polygon version clicked, fetched at the click (PastAlertService.FetchBulletinAsync).
 //   A TORNADO or SEVERE THUNDERSTORM WATCH opens SPC's text and probabilities (2026-12-22), fetched at the click in both modes
 //   (FetchWatchTextAsync, WatchPopup). Watches cover whole states, so they come after what lies in them: a warning, and a
@@ -33,7 +32,6 @@
 //   the radar inside stays clear. The selected one is followed through its updates (its VTEC key), so PastCast's line moves
 //   with the polygon as the frames play. With Inspect on nothing lights up: the radar is being read there.
 //   Their layers are always present, matching nothing when there is none, so a hover only re-filters in place.
-//   The selected one's outline is also where a dragged card's line ends (SelectedOutline), so that follows the updates too.
 //   A watch is lit the same way, but whole, though its file has it county by county: the hover's fill is fainter (it covers
 //   the storms), and the selected line runs round all its counties together. That edge is worked out (WatchOutline) into a
 //   source of its own, again whenever the counties may have changed: a new frame, new data, a tick (UpdateWatchOutline).
@@ -232,19 +230,8 @@ namespace Anvil.Map.MapOverlays
 				_ => viewModel.ShowMarine,
 			};
 
-			/// <summary>The warning's rings as they are drawn now; empty while it is not drawn (hidden, unticked, not in effect at
-			/// this frame, or another overlay's). The same test as the selected line's filter, MakeMarkFilters.</summary>
-			public IReadOnlyList<IReadOnlyList<GeoPoint>> Outline(WarningMark mark)
-			{
-				if (mark.Source != sourceName || !viewModel.IsVisible || Filters() is null
-					|| !look.Kinds.Any(k => k.Phenoms.Contains(mark.Phenom) && IsTicked(k.Tick))) return [];
-				var time = _filters?.Time;
-				return Source.GetOutlines(properties =>
-					WarningMark.From(sourceName, properties)?.IsSameWarning(mark, DrawsEveryVersion(time)) == true
-					&& IsInEffect(properties, time));
-			}
-
-			/// <summary>The rings of the watch's counties as they are drawn now; empty while it is not drawn, as for a warning.</summary>
+			/// <summary>The rings of the watch's counties as they are drawn now; empty while it is not drawn (hidden, unticked, not in
+			/// effect at this frame, or another overlay's).</summary>
 			public IReadOnlyList<IReadOnlyList<GeoPoint>> CountyRings(WatchMark mark)
 			{
 				if (mark.Source != sourceName || !viewModel.IsVisible || Filters() is null
@@ -535,9 +522,7 @@ namespace Anvil.Map.MapOverlays
 				var bytes = await File.ReadAllBytesAsync(path);
 				await Task.Run(() => overlay.Source.SetData(bytes));
 				_logger.LogInformation("NativeMaps {What}: {Count} shapes", overlay.What, overlay.Source.ShapeCount);
-				// The new data redraws itself; a dragged card's line has to be told its alert may have a new shape.
 				if (!overlay.IsWarnings) UpdateWatchOutline();
-				_host.RefreshPopupOutline();
 			}
 			catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
 			{
@@ -587,7 +572,7 @@ namespace Anvil.Map.MapOverlays
 				orderby hit.LayerIndex descending
 				select WatchClick.From(hit.Source, hit.Properties)).FirstOrDefault(watch => watch is not null);
 
-		// The service answers null for a bulletin it could not get; that, and one with nothing to read, says so on the card.
+		// The service answers null for a bulletin it could not get; that, and one with nothing to read, says so in the text.
 		private async Task<MapPopup> WithBulletinAsync(PastWarningClick past, MapPopup waiting)
 		{
 			var raw = await _pastAlertService.FetchBulletinAsync(past.ProductId);
@@ -629,12 +614,6 @@ namespace Anvil.Map.MapOverlays
 			return IsHovering;
 		}
 
-		public override IReadOnlyList<IReadOnlyList<GeoPoint>>? SelectedOutline => _selectedWatch is not null
-			? _watchOutline
-			: _selectedMark is { } mark
-				? _alerts.FirstOrDefault(o => o.IsWarnings && o.SourceName == mark.Source)?.Outline(mark)
-				: null;
-
 		public override void Select(object? mark)
 		{
 			if (mark as WarningMark == _selectedMark && mark as WatchMark == _selectedWatch) return;
@@ -653,9 +632,8 @@ namespace Anvil.Map.MapOverlays
 
 		private readonly GeoJsonSource _watchOutlineShape = new();
 
-		// The counties the edge was made from, and the edge.
+		// The counties the edge was made from.
 		private IReadOnlyList<IReadOnlyList<GeoPoint>> _watchCounties = [];
-		private IReadOnlyList<IReadOnlyList<GeoPoint>> _watchOutline = [];
 
 		// Runs on every frame of a PastCast loop, so without a selected watch, or with the same counties, it does nothing.
 		private void UpdateWatchOutline()
@@ -665,11 +643,11 @@ namespace Anvil.Map.MapOverlays
 				: [];
 			if (counties.Count == _watchCounties.Count && counties.Zip(_watchCounties).All(pair => pair.First.SequenceEqual(pair.Second))) return;
 			_watchCounties = counties;
-			_watchOutline = WatchOutline.Outer(counties);
-			if (_watchOutline.Count == 0)
+			var outline = WatchOutline.Outer(counties);
+			if (outline.Count == 0)
 				_watchOutlineShape.Clear();
 			else
-				_watchOutlineShape.SetData(LinesJson(_watchOutline));
+				_watchOutlineShape.SetData(LinesJson(outline));
 		}
 
 		// Closed lines, not polygons: a hole in the watch is an edge like any other.

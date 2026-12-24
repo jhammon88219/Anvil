@@ -25,8 +25,7 @@
     </DataTemplate>
 
     <!-- SELECTED DETAILS (items "NowCastSelectedDetails" and "PastCastSelectedDetails", one for each pane that has the section).
-         Written out for each: a key names one item. Floating, the window's title row has the icon that sends the text to the
-         map, as the pane's title row does; the window is its sizer. -->
+         Written out for each: a key names one item. Floating, the window is its sizer. -->
     <DataTemplate x:Key="DockItemNowCastSelectedDetails">
         <tp:TemporalPaneSelectedDetailsContent ViewModel="{Binding}"/>
     </DataTemplate>
@@ -34,9 +33,6 @@
         <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,12,12">
             <tp:TemporalPaneSelectedDetailsContent ViewModel="{Binding}"/>
         </Grid>
-    </DataTemplate>
-    <DataTemplate x:Key="DockItemTitleButtonsNowCastSelectedDetails">
-        <tp:TemporalPaneSelectedDetailsPlaceButton Width="46" Height="32" ViewModel="{Binding}"/>
     </DataTemplate>
 
     <DataTemplate x:Key="DockItemPastCastSelectedDetails">
@@ -46,9 +42,6 @@
         <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,12,12">
             <tp:TemporalPaneSelectedDetailsContent ViewModel="{Binding}"/>
         </Grid>
-    </DataTemplate>
-    <DataTemplate x:Key="DockItemTitleButtonsPastCastSelectedDetails">
-        <tp:TemporalPaneSelectedDetailsPlaceButton Width="46" Height="32" ViewModel="{Binding}"/>
     </DataTemplate>
 
     <!-- THE LAYERS (items "NowCastLayers", "ForeCastLayers" and "PastCastLayers"): each pane's whole layer list. Floating, no bottom

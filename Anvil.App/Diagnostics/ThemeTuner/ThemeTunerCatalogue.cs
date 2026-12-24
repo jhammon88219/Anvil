@@ -116,8 +116,6 @@ namespace Anvil.Diagnostics
 				new("Inspect swatch edge", MapHost, "MapInspectSwatchEdgeBrush", "Round Inspect's colour swatch"),
 				new("Outlook note", MapHost, "MapOutlookNoteBrush", "The no risk areas sentence"),
 				new("Outlook note halo", MapHost, "MapOutlookNoteHaloBrush", "Behind that sentence"),
-				new("Card line", MapHost, "MapPopupLineBrush", "MapPopupCard: the line to a moved card"),
-				new("Card line casing", MapHost, "MapPopupLineCasingBrush", "Round that line"),
 				new("Groove edge", MapHost, "MapGrooveEdgeBrush", "Between map panes")),
 
 			new("Loop dots", "DotMatrixScrubber.",

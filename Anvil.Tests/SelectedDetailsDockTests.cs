@@ -6,11 +6,13 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// The Selected Details section as a DragDock item (docked, floating, hidden): where a clicked warning's text can show
-	/// (<see cref="MapViewModel.CanPaneShowDetails"/>; false = the map's card has to), and what brings it back.
+	/// The Selected Details section as a DragDock item (docked, floating, hidden): whether it is on screen
+	/// (<see cref="MapViewModel.IsSelectedDetailsOnScreen"/>), and how a click on the map brings it back.
 	/// </summary>
 	public class SelectedDetailsDockTests
 	{
+		private static MapPopup Clicked(string title = "TOR") => new(title, "#FF0000", false, []);
+
 		private static MapViewModel NowCastRunning(AppSettings? settings = null)
 		{
 			var vm = TemporalSessionTests.New(settings ?? new AppSettings());
@@ -23,9 +25,9 @@ namespace Anvil.Tests
 		public void Docked_it_shows_the_text_only_while_its_pane_is_open()
 		{
 			var vm = NowCastRunning();
-			Assert.True(vm.CanPaneShowDetails);
+			Assert.True(vm.IsSelectedDetailsOnScreen);
 			vm.SetPaneMinimized(TemporalMode.Now, true);
-			Assert.False(vm.CanPaneShowDetails);
+			Assert.False(vm.IsSelectedDetailsOnScreen);
 		}
 
 		[Fact]
@@ -34,30 +36,65 @@ namespace Anvil.Tests
 			var vm = NowCastRunning();
 			vm.NowCastSelectedDetailsDock.Float();
 			vm.SetPaneMinimized(TemporalMode.Now, true);
-			Assert.True(vm.CanPaneShowDetails);
+			Assert.True(vm.IsSelectedDetailsOnScreen);
 		}
 
 		[Fact]
-		public void Hidden_it_shows_nothing_until_the_text_is_sent_to_it()
+		public void A_click_brings_a_hidden_section_back_where_it_was()
 		{
 			var vm = NowCastRunning();
 			vm.NowCastSelectedDetailsDock.Hide();
-			Assert.False(vm.CanPaneShowDetails);
-			Assert.False(vm.IsSelectedDetailsVisible);
-
-			vm.OpenDetailsPane();
-			Assert.True(vm.CanPaneShowDetails);
+			Assert.False(vm.IsSelectedDetailsOnScreen);
+			vm.ShowDetails(Clicked());
+			Assert.True(vm.IsSelectedDetailsOnScreen);
 			Assert.True(vm.NowCastSelectedDetailsDock.IsDocked);
+
+			vm.NowCastSelectedDetailsDock.Float();
+			vm.NowCastSelectedDetailsDock.Hide();
+			vm.ShowDetails(Clicked());
+			Assert.True(vm.NowCastSelectedDetailsDock.IsFloating);
 		}
 
 		[Fact]
-		public void Sending_the_text_to_a_floating_section_leaves_a_minimized_pane_alone()
+		public void A_click_opens_the_minimized_or_hidden_pane_the_section_is_docked_in()
+		{
+			var vm = NowCastRunning();
+			vm.SetPaneMinimized(TemporalMode.Now, true);
+			vm.ShowDetails(Clicked());
+			Assert.False(vm.IsNowPaneMinimized);
+
+			vm.TogglePane(TemporalMode.Now);
+			Assert.False(vm.IsNowPaneShown);
+			vm.ShowDetails(Clicked());
+			Assert.True(vm.IsNowPaneShown);
+			Assert.True(vm.IsSelectedDetailsOnScreen);
+		}
+
+		[Fact]
+		public void A_click_leaves_the_pane_alone_while_the_section_floats()
 		{
 			var vm = NowCastRunning();
 			vm.NowCastSelectedDetailsDock.Float();
 			vm.SetPaneMinimized(TemporalMode.Now, true);
-			vm.OpenDetailsPane();
+			vm.ShowDetails(Clicked());
 			Assert.True(vm.IsNowPaneMinimized);
+		}
+
+		[Fact]
+		public void Text_that_arrives_later_brings_nothing_back()
+		{
+			var vm = NowCastRunning();
+			var waiting = Clicked("Getting the text");
+			vm.ShowDetails(waiting);
+			vm.NowCastSelectedDetailsDock.Hide(); // put away while the text was on its way
+			vm.CompleteDetails(waiting, Clicked("The text"));
+			Assert.Equal("The text", vm.ClickedDetails!.Title);
+			Assert.False(vm.IsSelectedDetailsOnScreen);
+
+			// Another click came in between: the late text is not shown over it.
+			vm.ShowDetails(Clicked("Another"));
+			vm.CompleteDetails(waiting, Clicked("Late"));
+			Assert.Equal("Another", vm.ClickedDetails!.Title);
 		}
 
 		[Fact]
@@ -80,40 +117,21 @@ namespace Anvil.Tests
 			vm.ToggleTemporalMode(TemporalMode.Now);
 			Assert.False(vm.IsNowCast);
 			Assert.False(vm.NowCastSelectedDetailsDock.IsAvailable);
-			Assert.False(vm.CanPaneShowDetails);
+			Assert.False(vm.IsSelectedDetailsOnScreen);
 			Assert.True(vm.NowCastSelectedDetailsDock.IsFloating);
 		}
 
 		[Fact]
-		public void The_text_leaves_the_section_when_it_goes_to_the_map_or_is_cleared()
+		public void The_text_leaves_the_section_when_it_is_cleared()
 		{
-			// 2026-12-22 (S50): the section kept showing it. It shows by HasPaneDetails, so that must say so, and be raised.
+			// 2026-12-22 (S50): the section kept showing it. It shows by HasClickedDetails, so that must say so, and be raised.
 			var vm = NowCastRunning();
 			var seen = new System.Collections.Generic.List<bool>();
-			vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(vm.HasPaneDetails)) seen.Add(vm.HasPaneDetails); };
-
-			vm.ShowDetails(new ClickedDetails(new MapPopup("TOR", "#FF0000", false, []), -97, 35, 0));
-			vm.AlertDetailsPlace = DetailsPlace.Map;
-			Assert.True(vm.HasClickedDetails);
-			vm.AlertDetailsPlace = DetailsPlace.Pane;
+			vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(vm.HasClickedDetails)) seen.Add(vm.HasClickedDetails); };
+			vm.ShowDetails(Clicked());
 			vm.ClearDetails();
-			Assert.False(vm.HasClickedDetails);
-			Assert.Equal(new[] { true, false, true, false }, seen);
-		}
-
-		[Fact]
-		public void Sending_the_text_to_the_map_shuts_the_section_and_sending_it_back_opens_it_at_its_height()
-		{
-			var vm = NowCastRunning();
-			vm.SelectedDetailsHeight = 300;
-			// What a section reads when it hears of the change.
-			var seen = new System.Collections.Generic.List<bool>();
-			vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(vm.AlertDetailsPlace)) seen.Add(vm.SelectedDetailsCollapsed); };
-
-			vm.AlertDetailsPlace = DetailsPlace.Map;
-			vm.AlertDetailsPlace = DetailsPlace.Pane;
+			vm.ClearDetails(); // nothing left to clear: nothing raised
 			Assert.Equal(new[] { true, false }, seen);
-			Assert.Equal(300, vm.SelectedDetailsHeight);
 		}
 
 		[Fact]

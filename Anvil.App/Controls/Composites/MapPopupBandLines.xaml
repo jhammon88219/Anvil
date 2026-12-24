@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- MapPopupBandLines - the small lines under a warning's title, on the same hazard band: "Issued 10:29 PM" and "Until 11:00 PM",
-     each with a second text at its right end (a raised damage threat, the warning's id). Shared by the map's card (MapPopupCard)
-     and the pane's Selected Details section (TemporalPaneSelectedDetails); the band and the side margins are theirs.
+     each with a second text at its right end (a raised damage threat, the warning's id). Shown by the Selected Details
+     section (TemporalPaneSelectedDetailsContent); the band and the side margins are its own.
 
      White in both themes, not a theme brush: the band under it is the hazard's own dark colour in both. -->
 <UserControl x:Class="Anvil.Controls.Composites.MapPopupBandLines"

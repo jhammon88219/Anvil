@@ -117,7 +117,6 @@ namespace Anvil.Tests
 			Assert.Equal("KS, OK, TX", card.BandLines[1].EndText);
 			Assert.Equal(["Tornado", "Wind", "Hail"], card.Facts.Select(f => f.Label));
 			Assert.Equal(">95% for 2 or more, 90% for a strong one (EF2+)", card.Facts[0].Text);
-			Assert.True(card.CanDock);
 			Assert.Equal(click.Mark, card.Mark);
 		}
 

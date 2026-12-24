@@ -1,7 +1,7 @@
 // ===== STORM REPORTS (moved out of MainWindow 2026-12-09) =====
 //
 // NativeMaps draws the SPC storm reports from the same cached file MapLibre fetches (StormReportService), with
-// storm-reports.js's look, and a click on a dot opens the map popup card (MapPopupCard, the user's option B):
+// storm-reports.js's look, and a click on a dot shows the report in Selected Details:
 //
 //     per type   a dot in the type's colour (StormReportPopup.Kinds), radius 4 px at zoom 3, 6 at 7, 8 at 10,
 //                a 1.5 px white ring, both at the section's opacity
@@ -11,12 +11,12 @@
 // - WHEN: the file is read on view load and whenever DataUrl is raised (a new day, or a live refresh rewriting it). The
 //   ticks, the mode and the opacity re-style live. All three layers are always present; an unticked type gets a filter
 //   that matches nothing, so a tick only re-filters in place (no blink), as MapOverlayDiscussions does.
-// - CLICK (MapOverlayStack, where every other overlay yields to a dot): the topmost dot under the click opens its card.
-//   The list's row click flies there and opens the same card (storm-reports.js focus).
+// - CLICK (MapOverlayStack, where every other overlay yields to a dot): the topmost dot under the click shows its report.
+//   The list's row click flies there and shows the same (storm-reports.js focus).
 // - HOVER and SELECTED (the user's pick, 2026-12-17): a light ring round the dot; thicker, and staying, while the report's
 //   text is on screen. Two circle layers UNDER the dots, so only the part outside a dot shows, on a thin dark edge that
 //   keeps the ring apart from the dot's own white one. Always present, matching nothing when there is none.
-// - The card closes when the day changes, since its report may be gone.
+// - Selected Details lets go of a report when the day changes, since its dot is gone.
 
 using System;
 using System.Collections.Generic;
@@ -42,7 +42,7 @@ using NativeMapView = NativeMaps.WinUI.MapView;
 
 namespace Anvil.Map.MapOverlays
 {
-	/// <summary>The SPC storm report dots and their cards. See the file header.</summary>
+	/// <summary>The SPC storm report dots and their details. See the file header.</summary>
 	public sealed class MapOverlayStormReports : MapOverlay
 	{
 		private const string SourceName = "anvil-reports";
@@ -73,7 +73,7 @@ namespace Anvil.Map.MapOverlays
 		// The file last read (its name has the day in it), to tell a refresh of the same day from another day.
 		private string? _readUrl;
 
-		// The file's reports as read, for the list's row click: its card needs the remark, which the row does not carry.
+		// The file's reports as read, for the list's row click: its details need the remark, which the row does not carry.
 		private IReadOnlyList<(GeoPoint At, Dictionary<string, object> Properties)> _features = [];
 
 		// One filter per type, and one that matches nothing for a type that is not drawn. Kept, so restyling keeps the tiles.
@@ -95,8 +95,8 @@ namespace Anvil.Map.MapOverlays
 				{
 					case nameof(StormReportsViewModel.DataUrl):
 						// Raised on every live refresh (many a minute in active weather), mostly for the same file: only a
-						// report's card goes, and only when its day does. A warning's card is never this overlay's to close.
-						if (reports.DataUrl != _readUrl && _host.OpenPopup?.Mark is ReportMark) _host.ClosePopup();
+						// report's details go, and only when its day does. A warning's are never this overlay's to clear (bugs.md S52).
+						if (reports.DataUrl != _readUrl && viewModel.ClickedDetails?.Mark is ReportMark) viewModel.ClearDetails();
 						_ = ReadAsync();
 						break;
 					case nameof(StormReportsViewModel.ShowTornado) or nameof(StormReportsViewModel.ShowWind)
@@ -107,7 +107,7 @@ namespace Anvil.Map.MapOverlays
 				}
 			};
 			reports.FocusRequested += OnFocusRequested;
-			// Same dots, fuller remarks: read the file again, and leave an open card where it is.
+			// Same dots, fuller remarks: read the file again, and leave the details on show alone.
 			reports.RemarksUpdated += (_, _) => { if (_host.View is not null) _ = ReadAsync(); };
 		}
 
@@ -183,13 +183,12 @@ namespace Anvil.Map.MapOverlays
 			return features;
 		}
 
-		// The topmost report dot under the click, as its card on the dot's own point (the tip sits on the dot, not where
-		// the click landed). FeatureHit carries properties only, so the point comes from the file's features (same kind,
-		// time, place and remark).
+		// The topmost report dot under the click, with the dot's own place (Load radar here needs it). FeatureHit
+		// carries properties only, so the place comes from the file's features (same kind, time, place and remark).
 		public override MapOverlayClick? Click(IReadOnlyList<FeatureHit> hits)
 		{
 			if (DotIn(hits) is not { } hit || Find(hit.Properties) is not { } report) return null;
-			return new MapOverlayClick(Popup(report.At, report.Properties), report.At);
+			return new MapOverlayClick(Popup(report.At, report.Properties));
 		}
 
 		// The topmost dot. Not the rings: a ring reaches past its dot, and would hold the pointer off the dot beside it.
@@ -221,13 +220,11 @@ namespace Anvil.Map.MapOverlays
 			RaiseChanged();
 		}
 
-		// A report's card. In a Reports only range it carries "Load radar here" (step 2 of Reports only, 2026-12-07).
+		// What a report says. In a Reports only range it carries "Load radar here" (step 2 of Reports only, 2026-12-07).
 		private MapPopup Popup(GeoPoint at, IReadOnlyDictionary<string, object> properties)
 		{
-			// CanDock: a report's text can show in the pane's Selected Details section as well (the card's Map | Pane switch).
 			var popup = StormReportPopup.For(properties, _viewModel.StormReports.LoadedDay) with
 			{
-				CanDock = true,
 				Mark = ReportMark.From(properties),
 			};
 			if (!_viewModel.CanLoadRadarAtReport
@@ -279,7 +276,7 @@ namespace Anvil.Map.MapOverlays
 					&& feature.Properties.TryGetValue("kind", out var kind) && (string)kind == report.Kind
 					&& feature.Properties.TryGetValue("time", out var time) && (string)time == report.Time)
 				{
-					RequestDetails(new ClickedDetails(Popup(feature.At, feature.Properties), feature.At.Longitude, feature.At.Latitude, 0));
+					RequestDetails(Popup(feature.At, feature.Properties));
 					return;
 				}
 			}

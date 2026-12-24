@@ -141,7 +141,7 @@ namespace Anvil.Map.MapOverlays
 		/// this overlay (MapOverlayAlerts).</summary>
 		public static bool IsIn(IReadOnlyList<FeatureHit> hits) => PickedIn(hits) is not null;
 
-		// Opens the discussion under the click in the reader; the click is taken and any card closes. Null when the click is
+		// Opens the discussion under the click in the reader; the click is taken. Null when the click is
 		// not on one.
 		public override MapOverlayClick? Click(IReadOnlyList<FeatureHit> hits)
 		{

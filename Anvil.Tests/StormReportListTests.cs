@@ -29,7 +29,7 @@ namespace Anvil.Tests
 			Assert.Equal(string.Empty, R("torn", "1600").MagText);   // UNK says nothing
 		}
 
-		// The native map's card for a dot: the same wording as storm-reports.js popupContent.
+		// What a clicked dot says: the same wording as storm-reports.js popupContent.
 		[Fact]
 		public void Popup_WordsAReportLikeTheMapLibrePopup()
 		{

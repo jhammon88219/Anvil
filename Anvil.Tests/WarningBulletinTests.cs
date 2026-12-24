@@ -139,7 +139,6 @@ namespace Anvil.Tests
 			var waiting = AlertPopup.ForPast(click, null, AlertPopup.GettingText);
 			Assert.Equal("TOR", waiting.Title);
 			Assert.Equal(AlertPopup.GettingText, waiting.Body);
-			Assert.True(waiting.CanDock);
 
 			var complete = AlertPopup.ForPast(click, WarningBulletin.Parse(NewWarning, "OUN.TO.W.97"), AlertPopup.NoText);
 			Assert.Equal("TOR - Blaine, OK +1 more", complete.Title);

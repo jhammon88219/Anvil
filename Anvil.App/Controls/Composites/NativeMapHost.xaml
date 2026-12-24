@@ -16,14 +16,6 @@
      (Map/MapOverlays/MapOverlaySiteKeys.cs), not here; only the ring round a LOADING one (MapSiteKeyLoadingRing) and
      the beam on the loaded one while a new frame is due (MapSiteKeyFrameSweep) are.
 
-     THE POPUP LAYER: a Canvas over the view holding the one MapPopupCard (ShowPopup / ClosePopup). The Canvas has no
-     background, so the map under it still gets every click; only the card itself takes them. The card sits on its feature
-     and follows the map until the user drags it by its header. From then on it stays where it was dropped, and the two
-     PopupLine lines (light on a dark casing, the selected outline's pair; the user's pick, 2026-12-17, canvas board G, look 1)
-     join it to its feature as the map moves. A double-click on the header puts it back. Dragging its bottom edge (more or less
-     of the text) takes it off the same way. A card that would be cut off above its feature opens beside it, with the line
-     (board H; MapPopupPlace, Anvil.Core). Its size is remembered (PopupSize), its place never.
-
      DOUBLE / QUAD PANES: ONE view split by NativeMaps' Panes (PaneLayout, pane 0 bottom left as in map.js), every pane the
      same camera; the markers above live in pane 0 only (the view's overlay), as on the page. The grooves between panes are
      XAML over the view's gaps. -->
@@ -65,9 +57,6 @@
                 <SolidColorBrush x:Key="MapInspectSwatchEdgeBrush" Color="#59FFFFFF"/>
                 <!-- map.css .gutter, dark: the hairline down each side of a groove between panes (the page's anvil-groove-edge). -->
                 <SolidColorBrush x:Key="MapGrooveEdgeBrush" Color="#24FFFFFF"/>
-                <!-- A moved card's line: the selected outline's ink and casing (MapOverlayPaint.MarkInk; change both together). -->
-                <SolidColorBrush x:Key="MapPopupLineBrush" Color="#FFE8EDF2"/>
-                <SolidColorBrush x:Key="MapPopupLineCasingBrush" Color="#FF000000"/>
             </ResourceDictionary>
             <ResourceDictionary x:Key="Light">
                 <SolidColorBrush x:Key="MapMarkerInkBrush" Color="#FF1668C9"/>
@@ -85,8 +74,6 @@
                 <SolidColorBrush x:Key="MapInspectTagBrush" Color="#FF5A626C"/>
                 <SolidColorBrush x:Key="MapInspectSwatchEdgeBrush" Color="#40000000"/>
                 <SolidColorBrush x:Key="MapGrooveEdgeBrush" Color="#24000000"/>
-                <SolidColorBrush x:Key="MapPopupLineBrush" Color="#FF12161A"/>
-                <SolidColorBrush x:Key="MapPopupLineCasingBrush" Color="#FFFFFFFF"/>
             </ResourceDictionary>
         </ResourceDictionary.ThemeDictionaries>
       </ResourceDictionary>
@@ -332,20 +319,5 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
-
-        <Canvas x:Name="PopupLayer" SizeChanged="OnPopupLayerSizeChanged">
-            <!-- Under the card, so its start is tucked behind the card's edge. Its ends are computed (PlacePopupLine). -->
-            <Line x:Name="PopupLineCasing" Visibility="Collapsed" IsHitTestVisible="False"
-                  Stroke="{ThemeResource MapPopupLineCasingBrush}" StrokeThickness="5"
-                  StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-            <Line x:Name="PopupLine" Visibility="Collapsed" IsHitTestVisible="False"
-                  Stroke="{ThemeResource MapPopupLineBrush}" StrokeThickness="2"
-                  StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-            <local:MapPopupCard x:Name="PopupCard" Visibility="Collapsed"
-                                CloseRequested="OnPopupCloseRequested" PlaceRequested="OnPopupPlaceRequested"
-                                DragStarted="OnPopupDragStarted" Dragged="OnPopupDragged" PutBackRequested="OnPopupPutBackRequested"
-                                ResizeStarted="OnPopupResizeStarted" Resized="OnPopupResized"
-                                SizeChanged="OnPopupCardSizeChanged"/>
-        </Canvas>
     </Grid>
 </UserControl>

@@ -80,13 +80,13 @@ namespace Anvil.Tests
 		[Fact]
 		public void Selected_details_docking_into_an_empty_pane_finds_the_pane_already_up()
 		{
-			// The map's card asks CanPaneShowDetails as it hears of the change, so the pane must be back by then.
+			// The map's outline asks IsSelectedDetailsOnScreen as it hears of the change, so the pane must be back by then.
 			var vm = Running(TemporalMode.Now);
 			vm.NowCastLayersDock.Hide();
 			vm.WarningCardsDock.Hide();
 			vm.NowCastSelectedDetailsDock.Hide();
 			var seen = new List<bool>();
-			vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(vm.IsSelectedDetailsVisible)) seen.Add(vm.CanPaneShowDetails); };
+			vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(vm.IsSelectedDetailsVisible)) seen.Add(vm.IsSelectedDetailsOnScreen); };
 			vm.IsSelectedDetailsVisible = true;
 			Assert.Equal(new[] { true }, seen);
 		}

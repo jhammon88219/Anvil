@@ -1157,43 +1157,14 @@ namespace Anvil.ViewModels
 			set => _settingsService.Settings.NowCastWarningCardsCollapsed = value;
 		}
 
-		// -- SELECTED DETAILS: a clicked warning's or storm report's text, on the map or in the pane --
-
-		/// <summary>Where a clicked alert's text shows: a <see cref="DetailsPlace"/> token. Persisted. A change also shuts the
-		/// Selected Details section (to the map: it has nothing to show) or opens it (to the pane).</summary>
-		public string AlertDetailsPlace
-		{
-			get => _settingsService.Settings.AlertDetailsPlace;
-			set
-			{
-				if (_settingsService.Settings.AlertDetailsPlace == DetailsPlace.Normalize(value)) { return; }
-				_settingsService.Settings.AlertDetailsPlace = value;
-				// Before the change is raised: the sections read it then.
-				SelectedDetailsCollapsed = IsDetailsOnMap;
-				OnPropertyChanged();
-				OnPropertyChanged(nameof(IsDetailsOnMap));
-				OnPropertyChanged(nameof(IsDetailsInPane));
-				OnPropertyChanged(nameof(PaneDetails));
-				OnPropertyChanged(nameof(HasPaneDetails));
-			}
-		}
-
-		public bool IsDetailsOnMap => AlertDetailsPlace == DetailsPlace.Map;
-
-		public bool IsDetailsInPane => AlertDetailsPlace == DetailsPlace.Pane;
+		// -- SELECTED DETAILS: the text of whatever was last clicked on the map. One place for it (2026-12-24, the user's call; there
+		// was a card on the map too): docked it is in the pane, floating it is over the map. --
 
 		/// <summary>The height the Selected Details section was left at, without its title row. Persisted; written on a drag's release.</summary>
 		public double SelectedDetailsHeight
 		{
 			get => _settingsService.Settings.SelectedDetailsHeight;
 			set => _settingsService.Settings.SelectedDetailsHeight = value;
-		}
-
-		/// <summary>The size the map's card was left at (<see cref="DetailsHeight"/>).</summary>
-		public double SelectedDetailsCardSize
-		{
-			get => _settingsService.Settings.SelectedDetailsCardSize;
-			set => _settingsService.Settings.SelectedDetailsCardSize = value;
 		}
 
 		/// <summary>Whether the Selected Details section is shut to its title row. Persisted.</summary>
@@ -1205,52 +1176,52 @@ namespace Anvil.ViewModels
 
 		/// <summary>Whether a Selected Details section is on screen: in its own window, or docked in a pane that shows at full
 		/// width (NowCast's or PastCast's).</summary>
-		public bool CanPaneShowDetails =>
+		public bool IsSelectedDetailsOnScreen =>
 			IsSectionOnScreen(NowCastSelectedDetailsDock, IsNowPaneShown && !IsNowPaneMinimized)
 			|| IsSectionOnScreen(PastCastSelectedDetailsDock, IsPastPaneShown && !IsPastPaneMinimized);
 
 		private static bool IsSectionOnScreen(DragDock.DockItem section, bool isPaneOpen) =>
 			section.IsAvailable && (section.IsFloating || (section.IsDocked && isPaneOpen));
 
-		/// <summary>The text was sent to the section: a hidden one shows again, and the minimized pane it is docked in opens.</summary>
-		public void OpenDetailsPane()
+		// A click never goes nowhere (2026-12-24, the user's call): a hidden section comes back where it last was, and the pane it is
+		// docked in comes up at full width.
+		private void BringSelectedDetailsOnScreen()
 		{
-			SelectedDetailsDock.Show();
-			if (SelectedDetailsDock.IsFloating) { return; }
-			if (IsNowPaneShown) { SetPaneMinimized(TemporalMode.Now, false); }
-			if (IsPastPaneShown) { SetPaneMinimized(TemporalMode.Past, false); }
+			var section = SelectedDetailsDock;
+			if (!section.IsAvailable) { return; }
+			section.Show();
+			if (section.IsFloating) { return; }
+			var mode = IsPastCast ? TemporalMode.Past : TemporalMode.Now;
+			SetPaneHidden(mode, false);
+			SetPaneMinimized(mode, false);
 		}
 
-		private ClickedDetails? _clickedDetails;
+		private MapPopup? _clickedDetails;
 
-		/// <summary>The last clicked alert or report with text (null before the first). Not persisted.</summary>
-		public ClickedDetails? ClickedDetails => _clickedDetails;
+		/// <summary>What the last clicked map feature says, for the Selected Details section (null = nothing selected). Not persisted.</summary>
+		public MapPopup? ClickedDetails => _clickedDetails;
 
-		// Important: the two Has... flags are for XAML. x:Bind does not call a function again when an object it is given becomes
-		// null, so nothing on screen can be hidden by "PaneDetails is null" (docs/bugs.md S50). A bool always gets through.
-
-		/// <summary>Whether something is selected.</summary>
+		/// <summary>Whether something is selected. Important: for XAML. x:Bind does not call a function again when an object it is given
+		/// becomes null, so nothing on screen can be hidden by "ClickedDetails is null" (docs/bugs.md S50). A bool always gets through.</summary>
 		public bool HasClickedDetails => _clickedDetails is not null;
 
-		/// <summary>Whether the Selected Details section has a text to show.</summary>
-		public bool HasPaneDetails => PaneDetails is not null;
-
-		/// <summary>What the pane's Selected Details section shows: the clicked details while they are set to the pane.</summary>
-		public MapPopup? PaneDetails => IsDetailsInPane ? _clickedDetails?.Popup : null;
-
-		/// <summary>Raised when new details arrive for the pane, so the section can open itself.</summary>
-		public event EventHandler? PaneDetailsArrived;
-
-		/// <summary>A click found details: remember them, and tell the pane if that is where they go.</summary>
-		public void ShowDetails(ClickedDetails details)
+		private void SetClickedDetails(MapPopup? details)
 		{
 			_clickedDetails = details;
-			_detailsTimeframe = (PastCast.StartUtc, PastCast.EndUtc);
 			OnPropertyChanged(nameof(ClickedDetails));
 			OnPropertyChanged(nameof(HasClickedDetails));
-			OnPropertyChanged(nameof(PaneDetails));
-			OnPropertyChanged(nameof(HasPaneDetails));
-			if (IsDetailsInPane) { PaneDetailsArrived?.Invoke(this, EventArgs.Empty); }
+		}
+
+		/// <summary>Raised when a click brought new details, so a section shut to its title row can open itself.</summary>
+		public event EventHandler? ClickedDetailsArrived;
+
+		/// <summary>A click found details: show them, and bring the section on screen if it is not.</summary>
+		public void ShowDetails(MapPopup details)
+		{
+			_detailsTimeframe = (PastCast.StartUtc, PastCast.EndUtc);
+			SetClickedDetails(details);
+			BringSelectedDetailsOnScreen();
+			ClickedDetailsArrived?.Invoke(this, EventArgs.Empty);
 		}
 
 		// What PastCast had loaded when the details were clicked (nothing in NowCast).
@@ -1264,28 +1235,18 @@ namespace Anvil.ViewModels
 			if (_detailsTimeframe != (PastCast.StartUtc, PastCast.EndUtc)) { ClearDetails(); }
 		}
 
-		/// <summary>Nothing is selected any more (a click on empty map, the card closed, PastCast's Clear, another timeframe, a
-		/// mode change): the pane's section says so, and an open card about a warning or report closes.</summary>
+		/// <summary>Nothing is selected any more (a click on empty map, PastCast's Clear, another timeframe, a mode change, the
+		/// clicked thing is gone): the section says so.</summary>
 		public void ClearDetails()
 		{
-			if (_clickedDetails is null) { return; }
-			_clickedDetails = null;
-			OnPropertyChanged(nameof(ClickedDetails));
-			OnPropertyChanged(nameof(HasClickedDetails));
-			OnPropertyChanged(nameof(PaneDetails));
-			OnPropertyChanged(nameof(HasPaneDetails));
+			if (_clickedDetails is not null) { SetClickedDetails(null); }
 		}
 
-		/// <summary>The rest of a click's text came in: it takes the place of the card shown meanwhile, quietly (a section shut
-		/// since stays so). Nothing when another feature was clicked in between.</summary>
+		/// <summary>The rest of a click's text came in: it takes the place of what was shown meanwhile, quietly (a section shut
+		/// or hidden since stays so). Nothing when another feature was clicked in between.</summary>
 		public void CompleteDetails(MapPopup shown, MapPopup complete)
 		{
-			if (_clickedDetails is not { } details || !ReferenceEquals(details.Popup, shown)) { return; }
-			_clickedDetails = details with { Popup = complete };
-			OnPropertyChanged(nameof(ClickedDetails));
-			OnPropertyChanged(nameof(HasClickedDetails));
-			OnPropertyChanged(nameof(PaneDetails));
-			OnPropertyChanged(nameof(HasPaneDetails));
+			if (ReferenceEquals(_clickedDetails, shown)) { SetClickedDetails(complete); }
 		}
 
 		/// <summary>Whether NowCast's ForeCast ghost rows show: its box is on AND ForeCast runs.</summary>

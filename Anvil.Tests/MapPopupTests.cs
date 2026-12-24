@@ -6,7 +6,7 @@ using Xunit;
 namespace Anvil.Tests
 {
 	/// <summary>
-	/// The native map's popup cards for damage surveys and tropical zones: the same wording as damage-surveys.js and
+	/// What a clicked damage survey or tropical zone says: the same wording as damage-surveys.js and
 	/// tropical.js popupContent, in the card's rows (labelled rows for surveys, chip rows for further tropical products).
 	/// </summary>
 	public class MapPopupTests

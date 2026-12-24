@@ -526,19 +526,8 @@ namespace Anvil.Services
 			set => SetProperty(ref _nowCastWarningCardsCollapsed, value);
 		}
 
-		private string _alertDetailsPlace = Models.DetailsPlace.Pane;
-		/// <summary>
-		/// Where a clicked warning's or storm report's text shows: a <see cref="Models.DetailsPlace"/> token, <c>"map"</c> (a
-		/// card at the click) or <c>"pane"</c> (the NowCast / PastCast pane's Selected Details section; the default).
-		/// </summary>
-		public string AlertDetailsPlace
-		{
-			get => _alertDetailsPlace;
-			set => SetProperty(ref _alertDetailsPlace, Models.DetailsPlace.Normalize(value));
-		}
-
-		// SELECTED DETAILS (2026-12-17), a clicked warning's or report's text: how tall the pane's section is (one height for NowCast
-		// and PastCast), and how much of the text the map's card shows.
+		// SELECTED DETAILS (2026-12-17), the text of what was clicked on the map: how tall the pane's section is (one height for NowCast
+		// and PastCast). The keys AlertDetailsPlace and SelectedDetailsCardSize in an older file (the map card, gone 2026-12-24) are ignored.
 
 		/// <summary>The pane's section before it was ever dragged: a warning's band, its facts and a few lines of its text.</summary>
 		public const double SelectedDetailsDefaultHeight = 224;
@@ -551,15 +540,6 @@ namespace Anvil.Services
 		{
 			get => _selectedDetailsHeight;
 			set => SetProperty(ref _selectedDetailsHeight, value);
-		}
-
-		private double _selectedDetailsCardSize;
-		/// <summary>The size the map's card was left at, a <see cref="Models.DetailsHeight"/> size (0, never dragged, = all of the
-		/// text). Where it was dragged to is never saved.</summary>
-		public double SelectedDetailsCardSize
-		{
-			get => _selectedDetailsCardSize;
-			set => SetProperty(ref _selectedDetailsCardSize, value);
 		}
 
 		private bool _selectedDetailsCollapsed;

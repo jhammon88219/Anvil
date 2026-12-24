@@ -14,17 +14,16 @@
 //   radar-site key, storm report dot, storm cell, damage survey mark, warning, meso discussion area, watch, tropical zone, nothing
 //
 // (Watches are the warnings' overlay, above the discussions': it passes on a watch click that is also on a discussion.)
-// The first overlay that answers wins; a click nobody answers closes an open card, as MapLibre's closeOnClick does, and
-// selects nothing. The state isolation's click is apart (Map/MapOverlays/MapOverlayStates.cs): it only acts while armed.
+// The first overlay that answers wins, and what it says goes to the Selected Details section (MapViewModel.ShowDetails, which
+// brings the section on screen); a click nobody answers empties the section and selects nothing. The state isolation's click is apart (Map/MapOverlays/MapOverlayStates.cs): it only acts while armed.
 //
 // HOVER: one query for the whole map as the pointer moves, of the overlays' sources only (never the basemap's), asked TOP
 // FIRST like a click, so what lights up is exactly what a click would open. One query at a time: moves that arrive meanwhile
 // keep only the latest. THE HAND CURSOR is decided here: it shows while any overlay is hovered (IsHovering), including the
 // radar-site keys and an armed state, which follow the pointer themselves.
 //
-// SELECTED is never stored: it is whatever the text ON SCREEN is about (MapPopup.Mark), the open card's, else the pane's.
-// So it goes by itself when the card is closed, and it stays while the pane shows the text. A card the user dragged away has a
-// line to the selected outline (NativeMapHost draws it); it asks for that outline again whenever an overlay changes.
+// SELECTED is never stored: it is whatever the text ON SCREEN is about (MapPopup.Mark). So it goes by itself while Selected Details is
+// hidden or its pane minimized, and comes back with it.
 // A mesoscale discussion is the exception: it is read in its own window, so its selection is Discussions.Selected. A click on
 // the empty map puts that away too, unless the window is open (it would go blank).
 
@@ -36,7 +35,6 @@ using Anvil.Controls.Composites;
 using Anvil.Models;
 using Anvil.ViewModels;
 using Microsoft.Extensions.Logging;
-using NativeMaps.Core.Cameras;
 using NativeMaps.Core.Features;
 using NativeMaps.Core.Styles.StyleLayers;
 using NativeMaps.WinUI;
@@ -68,64 +66,18 @@ namespace Anvil.Map
 			_hoverSources = _overlays.SelectMany(o => o.HoverSources).ToHashSet();
 			foreach (var overlay in _overlays)
 			{
-				overlay.Changed += (_, _) =>
-				{
-					Changed?.Invoke(this, EventArgs.Empty);
-					host.RefreshPopupOutline();
-				};
+				overlay.Changed += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
 				overlay.HoverChanged += (_, _) =>
 				{
 					if (host.View is { } view) view.ShowsHandCursor = _overlays.Any(o => o.IsHovering);
 				};
-				overlay.DetailsRequested += (_, details) =>
-				{
-					viewModel.ShowDetails(details);
-					ShowDetailsWhereChosen(isFlying: true);
-				};
+				overlay.DetailsRequested += (_, details) => viewModel.ShowDetails(details);
 			}
 
-			// The card's size is remembered; the pane's section keeps its own.
-			host.PopupSize = viewModel.SelectedDetailsCardSize;
-			host.PopupResized += (_, _) => viewModel.SelectedDetailsCardSize = host.PopupSize;
-			// Closed by the user: what it was about is not selected any more. A survey's or a cell's card selects nothing.
-			host.PopupDismissed += (_, popup) =>
-			{
-				if (popup.CanDock) viewModel.ClearDetails();
-			};
-			host.PopupChanged += (_, _) => UpdateSelected();
-			// A card with no mark (a damage survey's) is about its point; what is selected then is the pane's warning, not its own.
-			host.PopupOutline = () => host.OpenPopup?.Mark is null
-				? null
-				: _overlays.Select(o => o.SelectedOutline).FirstOrDefault(o => o is not null);
-
-			// WHERE A CLICKED ALERT'S TEXT SHOWS: the card's switch and the pane's both set the view model's place; either
-			// way the text then moves, so the one place that moves it is here.
-			host.PopupPlaceRequested += (_, place) =>
-			{
-				if (place == DetailsPlace.Pane) viewModel.OpenDetailsPane();
-				viewModel.AlertDetailsPlace = place;
-				// The place may already be the pane (the card was up because the pane was minimized): no change is raised then.
-				ShowDetailsWhereChosen();
-			};
 			viewModel.PropertyChanged += (_, e) =>
 			{
-				if (e.PropertyName == nameof(MapViewModel.AlertDetailsPlace))
-				{
-					ShowDetailsWhereChosen();
-					_logger.LogInformation("Details place: {Place}, selected {Title}, section on screen {OnScreen}, card open {CardOpen}",
-						viewModel.AlertDetailsPlace, viewModel.ClickedDetails?.Popup.Title ?? "nothing",
-						viewModel.CanPaneShowDetails, host.OpenPopup is not null);
-				}
-				// Forgotten (PastCast cleared, another timeframe or mode): its card goes too.
-				if (e.PropertyName == nameof(MapViewModel.ClickedDetails) && viewModel.ClickedDetails is null
-					&& host.OpenPopup is { CanDock: true })
-					host.ClosePopup();
-				// The section was shown, hidden or floated: a card that stood in for it comes down.
-				if (e.PropertyName == nameof(MapViewModel.IsSelectedDetailsVisible) && host.OpenPopup is { CanDock: true }
-					&& viewModel is { IsDetailsInPane: true, CanPaneShowDetails: true })
-					ShowDetailsWhereChosen();
-				// Everything that can bring the pane's text on screen or take it off.
-				if (e.PropertyName is nameof(MapViewModel.PaneDetails) or nameof(MapViewModel.IsNowPaneShown)
+				// Everything that can bring the section's text on screen or take it off.
+				if (e.PropertyName is nameof(MapViewModel.ClickedDetails) or nameof(MapViewModel.IsNowPaneShown)
 					or nameof(MapViewModel.IsPastPaneShown) or nameof(MapViewModel.IsNowPaneMinimized)
 					or nameof(MapViewModel.IsPastPaneMinimized) or nameof(MapViewModel.IsSelectedDetailsVisible))
 					UpdateSelected();
@@ -251,30 +203,9 @@ namespace Anvil.Map
 
 		private void UpdateSelected()
 		{
-			var mark = _host.OpenPopup?.Mark ?? (_viewModel.CanPaneShowDetails ? _viewModel.PaneDetails?.Mark : null);
+			var mark = _viewModel.IsSelectedDetailsOnScreen ? _viewModel.ClickedDetails?.Mark : null;
 			foreach (var overlay in _overlays)
 				overlay.Select(mark);
-		}
-
-		// The last clicked alert or report, on the map as a card or in the pane (it shows itself there: the view model's
-		// PaneDetails). A card that was open comes down when the text is the pane's. With that pane or section
-		// minimized or hidden the card opens after all, so a click never goes nowhere.
-		private void ShowDetailsWhereChosen(bool isFlying = false)
-		{
-			if (_viewModel.ClickedDetails is not { } details) return;
-			if (_viewModel.IsDetailsInPane && _viewModel.CanPaneShowDetails)
-				_host.ClosePopup();
-			else
-				_host.ShowPopup(new GeoPoint(details.Longitude, details.Latitude), details.Popup, details.Pane, isFlying: isFlying);
-		}
-
-		// The fetched text came in: it replaces what was shown meanwhile, on the card only while that card is still open (one
-		// the user closed stays closed).
-		private void CompleteDetails(MapPopup shown, MapPopup complete)
-		{
-			_viewModel.CompleteDetails(shown, complete);
-			if (ReferenceEquals(_host.OpenPopup, shown))
-				_host.ShowPopup(_host.OpenPopupAt, complete, _host.OpenPopupPane, keepPlace: true);
 		}
 
 		private async void OnMapClicked(object? sender, MapPointerEventArgs e)
@@ -288,30 +219,16 @@ namespace Anvil.Map
 				if (!ReferenceEquals(_host.View, view)) return;
 
 				var answer = _topFirst.Select(o => o.Click(hits)).FirstOrDefault(a => a != null);
-				// The card opens in the pane that was clicked.
-				if (answer?.Popup is { CanDock: true } dockable)
+				if (answer?.Popup is { } details)
 				{
-					// A warning or a storm report: the text goes where the user chose, the map's card or the pane's section.
-					var at = answer.At ?? e.Location;
-					_viewModel.ShowDetails(new ClickedDetails(dockable, at.Longitude, at.Latitude, e.Pane));
-					ShowDetailsWhereChosen();
-					if (answer.Complete is { } complete) CompleteDetails(dockable, await complete);
+					_viewModel.ShowDetails(details);
+					if (answer.Complete is { } complete) _viewModel.CompleteDetails(details, await complete);
 				}
-				else if (answer?.Popup is { } popup)
+				else if (answer is null)
 				{
-					// It takes the place of a warning's card, so that warning is not selected any more. One in the pane stays.
-					if (_host.OpenPopup is { CanDock: true }) _viewModel.ClearDetails();
-					_host.ShowPopup(answer.At ?? e.Location, popup, e.Pane);
-				}
-				else
-				{
-					// Empty map: nothing is selected any more, in the pane either, or its outline could never be put away.
-					if (answer is null)
-					{
-						_viewModel.ClearDetails();
-						if (!_viewModel.IsMesoDiscussionOpen) _viewModel.Discussions.Selected = null;
-					}
-					_host.ClosePopup();
+					// Empty map: nothing is selected any more, or its outline could never be put away.
+					_viewModel.ClearDetails();
+					if (!_viewModel.IsMesoDiscussionOpen) _viewModel.Discussions.Selected = null;
 				}
 			}
 			catch (Exception ex)

@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TemporalPaneSelectedDetails - the Selected Details section of the NowCast and PastCast panes: the text of the warning,
-     watch or storm report last clicked on the map (the user's design, 2026-12-17). It is NOT a layer: not an expander, not in
+<!-- TemporalPaneSelectedDetails - the Selected Details section of the NowCast and PastCast panes: the text of whatever was
+     last clicked on the map (the user's design, 2026-12-17), and the only place it shows (2026-12-24: the map's own card is gone). It is NOT a layer: not an expander, not in
      the drag order, no map z-order.
 
      Built like every pane section (2026-12-22, the user's call; canvas "One rule for every pane section", option B):
-     - THE TITLE ROW: "NowCast | SELECTED DETAILS", then three icons (option E): send the text to the map or back
-       (TemporalPaneSelectedDetailsPlaceButton), float, hide. It never changes, whatever is under it. It is a DockDragHandle, so
+     - THE TITLE ROW: "NowCast | SELECTED DETAILS", then two icons: float, hide. It never changes, whatever is under it. It is a DockDragHandle, so
        pulling it tears the section off into its window.
      - THE CONTENT (TemporalPaneSelectedDetailsContent, in a DockSlot), always as tall as the user left it, empty or not.
      - THE HANDLE (DragDock's DockSplitter), the ONLY way to resize it: down takes room from the layers, up gives it back, and
@@ -13,20 +12,16 @@
 
      FLOATING OR HIDDEN (DragDock, 2026-12-22): the whole section leaves the pane and the layers take the room. Each pane has an
      item of its own (Item: MapViewModel.NowCastSelectedDetailsDock, PastCastSelectedDetailsDock), so each remembers where its
-     section was. Hidden, a click on the map opens its text on the map's card, or the click would seem dead. This control itself
-     stays in the pane with no height, which tells the drop area where a dragged window would land.
+     section was. A click on the map brings a hidden one back where it was, and opens its pane, or the click would
+     seem dead (MapViewModel.ShowDetails). This control itself stays in the pane with no height, which tells the drop area where a dragged window would land.
 
-     Important: the exceptions to "only the handle": sending the text to the map SHUTS the section to its title row (it has
-     nothing to show; the user's call, 2026-12-22). Sending it back, or a new click on the map while the text shows here
-     (PaneDetailsArrived), opens a shut one at the height it had.
-     Important: the icon is the SAME setting as the map card's own (MapViewModel.AlertDetailsPlace); MapOverlayStack moves the
-     text when it changes.
+     Important: the one exception to "only the handle": a new click on the map (ClickedDetailsArrived) opens a shut section at the
+     height it had.
      Important: the height is also capped by the pane (FitTo), so a few layer rows always stay in view under it; the saved one is
      kept for when there is room again. Height and shut are saved once, for both panes. -->
 <UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPaneSelectedDetails"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:tp="using:Anvil.Controls.TemporalPanes"
              xmlns:dd="using:DragDock.WinUI"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -60,14 +55,10 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <dd:DockTitle x:Name="TemporalPaneSelectedDetailsTitle"
                           Group="{x:Bind Item.Group, Mode=OneWay}" Title="{x:Bind Item.Title, Mode=OneWay}"/>
-            <tp:TemporalPaneSelectedDetailsPlaceButton x:Name="TemporalPaneSelectedDetailsPlaceButton" Grid.Column="1" Width="24" Height="24"
-                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                       ViewModel="{x:Bind ViewModel, Mode=OneWay}"/>
-            <Button x:Name="TemporalPaneSelectedDetailsFloatButton" Grid.Column="2"
+            <Button x:Name="TemporalPaneSelectedDetailsFloatButton" Grid.Column="1"
                     Width="24" Height="24" MinWidth="0" MinHeight="0" Padding="0"
                     Background="Transparent" BorderThickness="0" Click="OnFloatClick"
                     ToolTipService.ToolTip="Float Selected Details in its own window"
@@ -75,10 +66,10 @@
                 <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="13" Glyph="&#xE8A7;"
                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
             </Button>
-            <Button x:Name="TemporalPaneSelectedDetailsHideButton" Grid.Column="3"
+            <Button x:Name="TemporalPaneSelectedDetailsHideButton" Grid.Column="2"
                     Width="24" Height="24" MinWidth="0" MinHeight="0" Padding="0"
                     Background="Transparent" BorderThickness="0" Click="OnHideClick"
-                    ToolTipService.ToolTip="Hide Selected Details: a click on the map then opens its text there (View, Selected Details brings it back)"
+                    ToolTipService.ToolTip="Hide Selected Details (a click on the map, or View, Selected Details, brings it back)"
                     AutomationProperties.Name="Hide Selected Details">
                 <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="13" Glyph="&#xED1A;"
                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>

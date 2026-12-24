@@ -20,7 +20,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Anvil.Models;
-using NativeMaps.Core.Cameras;
 using NativeMaps.Core.Features;
 using NativeMaps.Core.Styles.StyleLayers;
 using NativeMaps.WinUI;
@@ -39,9 +38,9 @@ namespace Anvil.Map
 		UnderBoundaries,
 	}
 
-	/// <summary>What an overlay does with a click it answers. A null popup = the click was taken: close any open card.
-	/// A null At = the card points at the clicked spot.</summary>
-	public sealed record MapOverlayClick(MapPopup? Popup, GeoPoint? At = null)
+	/// <summary>What an overlay does with a click it answers. A null popup = the click was taken, and Selected
+	/// Details keeps what it has.</summary>
+	public sealed record MapOverlayClick(MapPopup? Popup)
 	{
 		/// <summary>The finished popup, when part of its text must be fetched first: Popup shows until it is here.</summary>
 		public Task<MapPopup>? Complete { get; init; }
@@ -74,9 +73,9 @@ namespace Anvil.Map
 
 		/// <summary>One of the overlay's marks was picked off the map (a Storm Reports list row) and the map is flying to it: its
 		/// text shows as for a click on the mark.</summary>
-		public event EventHandler<ClickedDetails>? DetailsRequested;
+		public event EventHandler<MapPopup>? DetailsRequested;
 
-		protected void RequestDetails(ClickedDetails details) => DetailsRequested?.Invoke(this, details);
+		protected void RequestDetails(MapPopup details) => DetailsRequested?.Invoke(this, details);
 
 		/// <summary>The sources <see cref="Hover"/> wants hits from. None (the default) = the overlay takes no part in the
 		/// shared hover. Read once, when the stack is made.</summary>
@@ -90,10 +89,6 @@ namespace Anvil.Map
 		/// <summary>The thing whose text is on screen (MapPopup.Mark), or null. Every overlay is told; one whose mark it is not
 		/// shows nothing selected.</summary>
 		public virtual void Select(object? mark) { }
-
-		/// <summary>The outline of the selected thing as it is drawn now, for the line from a card that was dragged away: null when
-		/// nothing of this overlay's is selected or it is a point, empty while it is not on the map.</summary>
-		public virtual IReadOnlyList<IReadOnlyList<GeoPoint>>? SelectedOutline => null;
 
 		/// <summary>Whether the pointer is over something of this overlay's that a click would act on.</summary>
 		public bool IsHovering { get; private set; }

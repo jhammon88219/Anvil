@@ -11,8 +11,8 @@ using Windows.Foundation;
 namespace Anvil.Controls.TemporalPanes
 {
 	/// <summary>
-	/// The Selected Details section of the NowCast and PastCast panes (see the XAML header): the clicked warning's or storm
-	/// report's text in a dock slot, the title row's icons, and the handle that sizes and shuts it. The map side is
+	/// The Selected Details section of the NowCast and PastCast panes (see the XAML header): the text of what was
+	/// clicked on the map in a dock slot, the title row's icons, and the handle that sizes and shuts it. The map side is
 	/// MapOverlayStack's.
 	/// </summary>
 	public sealed partial class TemporalPaneSelectedDetails : UserControl
@@ -69,12 +69,12 @@ namespace Anvil.Controls.TemporalPanes
 			var control = (TemporalPaneSelectedDetails)d;
 			if (e.OldValue is MapViewModel old)
 			{
-				old.PaneDetailsArrived -= control.OnPaneDetailsArrived;
+				old.ClickedDetailsArrived -= control.OnClickedDetailsArrived;
 				old.PropertyChanged -= control.OnViewModelPropertyChanged;
 			}
 			if (e.NewValue is MapViewModel vm)
 			{
-				vm.PaneDetailsArrived += control.OnPaneDetailsArrived;
+				vm.ClickedDetailsArrived += control.OnClickedDetailsArrived;
 				vm.PropertyChanged += control.OnViewModelPropertyChanged;
 				control.Restore();
 			}
@@ -99,17 +99,10 @@ namespace Anvil.Controls.TemporalPanes
 			if (ViewModel is { } vm) vm.SelectedDetailsCollapsed = false;
 		}
 
-		private void OnPaneDetailsArrived(object? sender, EventArgs e) => Open();
+		private void OnClickedDetailsArrived(object? sender, EventArgs e) => Open();
 
-		// Sent to the map the section shuts, sent back it opens at the height it had (the view model decides). The place can
-		// change on the map card's icon too.
 		private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
 		{
-			if (e.PropertyName == nameof(MapViewModel.AlertDetailsPlace) && ViewModel is { } vm)
-			{
-				_shut = vm.SelectedDetailsCollapsed;
-				ApplyHeight();
-			}
 			// A pane that comes back may find the shared height changed in the other one meanwhile (panes are never unloaded).
 			if (e.PropertyName is nameof(MapViewModel.IsNowPaneShown) or nameof(MapViewModel.IsPastPaneShown)) Restore();
 		}

@@ -24,14 +24,9 @@ namespace Anvil.Controls.TemporalPanes
 				new PropertyMetadata(null));
 
 		// The action ("Load radar here" on a storm report) just runs: the section stays where it is.
-		private void OnActionClicked(object? sender, EventArgs e) => ViewModel?.PaneDetails?.Action?.Invoke();
+		private void OnActionClicked(object? sender, EventArgs e) => ViewModel?.ClickedDetails?.Action?.Invoke();
 
 		// -- x:Bind helpers. Not called when the details become null, so none of them may be what hides the text: see the XAML. --
-
-		public string HintText(bool isSelected, bool isOnMap) =>
-			isSelected ? "Showing on the map"
-			: isOnMap ? "Set to the map: a warning, watch or storm report you click opens there"
-			: "Click a warning, watch or storm report on the map to read it here";
 
 		public string TitleText(MapPopup? details) => details?.Title ?? "";
 
@@ -41,13 +36,17 @@ namespace Anvil.Controls.TemporalPanes
 
 		public Visibility ShowsPlainBand(MapPopup? details) => Shown(details is { HasBand: false });
 
+		public Brush ChipFill(MapPopup? details) => HazardBrush(details?.ChipColor);
+
+		public CornerRadius ChipCorners(MapPopup? details) => new(details is { ChipIsRound: true } ? 6 : 2);
+
 		private static Visibility Shown(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
 
 		public Brush BandFill(MapPopup? details) => HazardBrush(details?.BandFill);
 
 		public Brush BandInk(MapPopup? details) => HazardBrush(details?.BandInk);
 
-		// The band's colours are DATA (the hazard's); no band = nothing painted.
+		// The band's and the chip's colours are DATA (the hazard's, the feature's); none = nothing painted.
 		private static Brush HazardBrush(string? hex) =>
 			new SolidColorBrush(string.IsNullOrEmpty(hex) ? Microsoft.UI.Colors.Transparent : ColorUtil.FromHex(hex));
 	}

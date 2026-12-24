@@ -1,7 +1,7 @@
 ﻿// ===== STORM CELLS (moved out of MainWindow 2026-12-09) =====
 //
 // NativeMaps draws the radar's storm cells for the scan of the displayed frame, with storm-cells.js's look, and a click
-// on a cell opens the map popup card:
+// on a cell shows its numbers in Selected Details:
 //
 //                   v TVS (red, filled; an elevated TVS is the same triangle hollow), 15 px above the cell
 //        - - - - -(o)---+----+----+--->     o the cell now, id beneath     + forecast +15/30/45 min (ticks across
@@ -17,8 +17,8 @@
 //   by `brg`, so they stay on a turned map's track; the TVS triangle and hail diamond stand upright on screen.
 // - Every layer is always present; an unticked kind (or no mode running) gets a filter that matches nothing.
 // - ORDER: above the damage surveys and below the labels and the state mask, as storm-cells.js sits under the labels.
-// - CLICK (MapOverlayStack): a report dot under the click wins; then any cell mark opens the cell's card, on the cell.
-//   Stepping to another scan closes the card (its numbers were that scan's).
+// - CLICK (MapOverlayStack): a report dot under the click wins; then any cell mark shows the cell.
+//   Stepping to another scan empties Selected Details again (its numbers were that scan's).
 // - NOT YET: the lines and ticks have square ends, not round.
 
 using System;
@@ -30,7 +30,6 @@ using Anvil.Models;
 using Anvil.ViewModels;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Dispatching;
-using NativeMaps.Core.Cameras;
 using NativeMaps.Core.Features;
 using NativeMaps.Core.Sources.GeoJson;
 using NativeMaps.Core.Styles;
@@ -40,7 +39,7 @@ using NativeMapView = NativeMaps.WinUI.MapView;
 
 namespace Anvil.Map.MapOverlays
 {
-	/// <summary>The radar's storm cells for the displayed scan: drawn, and clicked for a card. See the file header.</summary>
+	/// <summary>The radar's storm cells for the displayed scan: drawn, and clicked for its numbers. See the file header.</summary>
 	public sealed class MapOverlayStormCells : MapOverlay
 	{
 		private const string CellsSource = "anvil-cells";
@@ -126,8 +125,8 @@ namespace Anvil.Map.MapOverlays
 				switch (e.PropertyName)
 				{
 					case nameof(StormCellsViewModel.DisplayedScanIndex):
-						if (_host.OpenPopup?.Source.EndsWith(StormCellSourceSuffix, StringComparison.Ordinal) == true)
-							_host.ClosePopup();
+						if (viewModel.ClickedDetails?.Source.EndsWith(StormCellSourceSuffix, StringComparison.Ordinal) == true)
+							viewModel.ClearDetails();
 						SetCellsData();
 						break;
 					case nameof(StormCellsViewModel.ShowTracks) or nameof(StormCellsViewModel.ShowTvs)
@@ -144,7 +143,7 @@ namespace Anvil.Map.MapOverlays
 			});
 		}
 
-		// The cell card's source line ends so: how a scan change recognises the open card as a cell's.
+		// A cell's source line ends so: how a scan change knows that the selected details are a cell's.
 		private const string StormCellSourceSuffix = "NWS storm algorithms via IEM";
 
 		public override System.Threading.Tasks.Task StartAsync(NativeMapView view)
@@ -173,7 +172,7 @@ namespace Anvil.Map.MapOverlays
 			}
 		}
 
-		// The card for the cell under the click, pointing at the cell. Null when no cell mark was hit. Every cell mark is on
+		// What the cell under the click says. Null when no cell mark was hit. Every cell mark is on
 		// the cell's own feature, so its id finds the cell in the scan on show.
 		public override MapOverlayClick? Click(IReadOnlyList<FeatureHit> hits)
 		{
@@ -185,7 +184,7 @@ namespace Anvil.Map.MapOverlays
 				.FirstOrDefault(v => !string.IsNullOrEmpty(v));
 			var scan = vm.Scans[vm.DisplayedScanIndex];
 			if (id is null || scan.Cells.FirstOrDefault(c => c.Id == id) is not { } cell) return null;
-			return new MapOverlayClick(StormCellMap.Popup(cell, scan.Valid, vm.LoadedSite), new GeoPoint(cell.Lon, cell.Lat));
+			return new MapOverlayClick(StormCellMap.Popup(cell, scan.Valid, vm.LoadedSite));
 		}
 
 		// The hand cursor only (no hover look of its own): a click here is the cell's, not the warning's under it.

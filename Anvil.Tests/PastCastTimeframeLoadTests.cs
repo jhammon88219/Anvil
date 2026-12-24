@@ -76,7 +76,7 @@ namespace Anvil.Tests
 			Assert.True(draft.Matches(map.Radar));
 		}
 
-		private static ClickedDetails Clicked() => new(new MapPopup("TOR", "#FF0000", false, []), -98, 47, 0);
+		private static MapPopup Clicked() => new("TOR", "#FF0000", false, []);
 
 		[Fact]
 		public void Clear_ForgetsTheClickedWarning()
@@ -88,7 +88,7 @@ namespace Anvil.Tests
 			map.ClearPastCastTimeframe();
 
 			Assert.Null(map.ClickedDetails);
-			Assert.Null(map.PaneDetails);
+			Assert.False(map.HasClickedDetails);
 		}
 
 		[Fact]

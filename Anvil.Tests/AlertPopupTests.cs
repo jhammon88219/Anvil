@@ -22,7 +22,7 @@ namespace Anvil.Tests
 		}
 
 		[Fact]
-		public void TheTitle_IsWhatAndWhere_OnItsHazardBand_AndCanGoToThePane()
+		public void TheTitle_IsWhatAndWhere_OnItsHazardBand()
 		{
 			var popup = AlertPopup.For(Warning("TO", "Tornado Warning", "a"))!;
 
@@ -30,7 +30,6 @@ namespace Anvil.Tests
 			Assert.Equal("#610000", popup.BandFill);
 			Assert.Equal("#FF0000", popup.BandInk);
 			Assert.True(popup.HasBand);
-			Assert.True(popup.CanDock);
 			Assert.False(popup.HasFacts);
 		}
 
@@ -85,15 +84,6 @@ namespace Anvil.Tests
 		public void ARaisedThreat_EndsTheIssuedLine(string threat, string shown)
 		{
 			Assert.Equal(shown, AlertPopup.For(Warning("TO", "Tornado Warning", "a", threat: threat))!.BandLines[0].EndText);
-		}
-
-		[Fact]
-		public void DetailsPlace_FallsBackToThePane_ForAnUnknownToken()
-		{
-			Assert.Equal(DetailsPlace.Map, DetailsPlace.Normalize("map"));
-			Assert.Equal(DetailsPlace.Pane, DetailsPlace.Normalize("pane"));
-			Assert.Equal(DetailsPlace.Pane, DetailsPlace.Normalize("sideways"));
-			Assert.Equal(DetailsPlace.Pane, DetailsPlace.Normalize(null));
 		}
 	}
 }

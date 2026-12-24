@@ -1,7 +1,7 @@
 ﻿// ===== DAMAGE SURVEYS (moved out of MainWindow 2026-12-09) =====
 //
 // NativeMaps draws the tornado damage surveys of the loaded PastCast window from the same cached file MapLibre fetches
-// (DamageSurveyService), with damage-surveys.js's look, and a click opens the map popup card:
+// (DamageSurveyService), with damage-surveys.js's look, and a click shows the mark in Selected Details:
 //
 //     areas    EF-coloured fills at the section's opacity, lowest rating first, under a 1 px grey outline
 //     tracks   EF-coloured lines on a dark casing; a track with only a start point is a ringed dot
@@ -38,7 +38,7 @@ using NativeMapView = NativeMaps.WinUI.MapView;
 
 namespace Anvil.Map.MapOverlays
 {
-	/// <summary>The PastCast window's tornado damage surveys: drawn, and clicked for a card. See the file header.</summary>
+	/// <summary>The PastCast window's tornado damage surveys: drawn, and clicked for its details. See the file header.</summary>
 	public sealed class MapOverlayDamageSurveys : MapOverlay
 	{
 		private readonly MapViewModel _viewModel;
@@ -64,8 +64,8 @@ namespace Anvil.Map.MapOverlays
 				switch (e.PropertyName)
 				{
 					case nameof(DamageSurveysViewModel.DataUrl):
-						// Only a survey's own card: a warning's or a report's is not about these marks.
-						if (_card is not null && ReferenceEquals(_host.OpenPopup, _card)) _host.ClosePopup();
+						// Only a survey's own details: a warning's or a report's are not about these marks.
+						if (_clicked is not null && ReferenceEquals(viewModel.ClickedDetails, _clicked)) viewModel.ClearDetails();
 						_ = ReadFileAsync();
 						break;
 					case nameof(DamageSurveysViewModel.ShowAreas) or nameof(DamageSurveysViewModel.ShowTracks)
@@ -156,28 +156,28 @@ namespace Anvil.Map.MapOverlays
 			}
 		}
 
-		// The card for the smallest survey mark under the click, the highest rating of several, pointing at the click.
+		// What the smallest survey mark under the click says, the highest rating of several.
 		// Null when no mark was hit. Outlines and casings are not clickable marks.
 		public override MapOverlayClick? Click(IReadOnlyList<FeatureHit> hits)
 		{
-			if (Card(hits) is not { } card) return null;
-			_card = card;
-			return new MapOverlayClick(card);
+			if (Details(hits) is not { } details) return null;
+			_clicked = details;
+			return new MapOverlayClick(details);
 		}
 
-		// The last card a click here opened. A survey has no mark to know its card by.
-		private MapPopup? _card;
+		// What the last click here showed. A survey has no mark to know its details by.
+		private MapPopup? _clicked;
 
 		// The hand cursor only (no hover look of its own): a click here is this mark's, not the warning's under it.
 		public override IEnumerable<string> HoverSources => (string[])[SurveysSource];
 
 		public override bool Hover(IReadOnlyList<FeatureHit> hits)
 		{
-			SetHovering(Card(hits) is not null);
+			SetHovering(Details(hits) is not null);
 			return IsHovering;
 		}
 
-		private MapPopup? Card(IReadOnlyList<FeatureHit> hits)
+		private MapPopup? Details(IReadOnlyList<FeatureHit> hits)
 		{
 			static int Rank(FeatureHit h) => Array.IndexOf(SurveyClickOrder, h.Layer.Id.Split('-')[2]);
 			static double Rating(FeatureHit h) => h.Properties.TryGetValue("efn", out var v) && v is IConvertible c ? c.ToDouble(null) : -9;

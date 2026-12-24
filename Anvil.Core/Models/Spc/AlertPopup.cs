@@ -79,7 +79,6 @@ namespace Anvil.Models
 					new MapPopupBandLine(TimeText("Issued", Text("sent")), raised),
 					new MapPopupBandLine(TimeText("Until", Text("expiration")), Text("vtec_key")),
 				],
-				CanDock = true,
 			};
 		}
 

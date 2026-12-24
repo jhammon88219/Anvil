@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- TemporalPaneSelectedDetailsContent - what the Selected Details section shows, and nothing that names or resizes it: the text of
-     the warning, watch or storm report last clicked on the map. The DragDock view of the items "NowCastSelectedDetails" and
+     whatever was last clicked on the map: a warning, watch, storm report, storm cell, damage survey or tropical alert. The DragDock view of the items "NowCastSelectedDetails" and
      "PastCastSelectedDetails": the pane's slot (TemporalPaneSelectedDetails) and a floating window each build their own copy from
      Controls/DockItemTemplates.xaml. It fills the height it is given.
 
      A warning = its hazard's band with three lines, "TOR - Stutsman, ND" in the hazard's bright colour, then its issued and until
-     times in white (board F, look 2). A storm report has no hazard band: one line on a plain grey one. Under the band,
-     MapPopupDetails (a report's facts fixed, the text scrolls).
-     NO TEXT TO SHOW (nothing selected, or it is set to show on the map) = one quiet line that says which, and where a click's
-     text will show, so the title row's icon always has a visible effect. -->
+     times in white (board F, look 2). Everything else has one line on a plain grey one, led by a chip in the
+     feature's own colour (a survey's EF rating, a report's type; round for a dot). Under the band, MapPopupDetails (the facts
+     fixed, the text scrolls).
+     NOTHING SELECTED = one quiet line that says how to fill it. -->
 <UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPaneSelectedDetailsContent"
          xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
          xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -22,12 +22,12 @@
         <TextBlock x:Name="TemporalPaneSelectedDetailsHint" Margin="10,0" VerticalAlignment="Center" HorizontalAlignment="Center"
                    TextWrapping="Wrap" TextAlignment="Center" FontSize="{StaticResource BodyFontSize}"
                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                   Text="{x:Bind HintText(ViewModel.HasClickedDetails, ViewModel.IsDetailsOnMap), Mode=OneWay}"
-                   Visibility="{x:Bind ShowsHint(ViewModel.HasPaneDetails), Mode=OneWay}"/>
+                   Text="Click a warning, storm report or other mark on the map to read it here"
+                   Visibility="{x:Bind ShowsHint(ViewModel.HasClickedDetails), Mode=OneWay}"/>
 
-        <!-- THE TEXT: gone as a whole with nothing to show. Important: by HasPaneDetails, never by a function given PaneDetails,
+        <!-- THE TEXT: gone as a whole with nothing to show. Important: by HasClickedDetails, never by a function given ClickedDetails,
              which x:Bind does not call when it becomes null (docs/bugs.md S50); what is inside keeps its last look. -->
-        <Grid x:Name="TemporalPaneSelectedDetailsText" Visibility="{x:Bind ViewModel.HasPaneDetails, Mode=OneWay}">
+        <Grid x:Name="TemporalPaneSelectedDetailsText" Visibility="{x:Bind ViewModel.HasClickedDetails, Mode=OneWay}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/> <!-- the band -->
                 <RowDefinition Height="*"/>    <!-- the text -->
@@ -37,28 +37,39 @@
                  because a theme brush can't be picked in code: the plain grey one, or the hazard's (both colours DATA, like the
                  tiles'). -->
             <Border x:Name="TemporalPaneSelectedDetailsPlainBand" Height="30" Background="{ThemeResource OverlayBarSurfaceElevatedBrush}"
-                    Visibility="{x:Bind ShowsPlainBand(ViewModel.PaneDetails), Mode=OneWay}">
-                <TextBlock Margin="10,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                           FontSize="{StaticResource BodyFontSize}" FontWeight="SemiBold"
-                           Foreground="{ThemeResource TextFillColorPrimaryBrush}"
-                           Text="{x:Bind TitleText(ViewModel.PaneDetails), Mode=OneWay}"/>
+                    Visibility="{x:Bind ShowsPlainBand(ViewModel.ClickedDetails), Mode=OneWay}">
+                <Grid Padding="10,0" ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <!-- The dark edge is the map mark's own, in both themes. -->
+                    <Border x:Name="TemporalPaneSelectedDetailsChip" Width="12" Height="12" VerticalAlignment="Center"
+                            Background="{x:Bind ChipFill(ViewModel.ClickedDetails), Mode=OneWay}"
+                            CornerRadius="{x:Bind ChipCorners(ViewModel.ClickedDetails), Mode=OneWay}"
+                            BorderBrush="#D9141414" BorderThickness="1"/>
+                    <TextBlock Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               FontSize="{StaticResource BodyFontSize}" FontWeight="SemiBold"
+                               Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                               Text="{x:Bind TitleText(ViewModel.ClickedDetails), Mode=OneWay}"/>
+                </Grid>
             </Border>
-            <Border x:Name="TemporalPaneSelectedDetailsHazardBand" Background="{x:Bind BandFill(ViewModel.PaneDetails), Mode=OneWay}"
-                    Visibility="{x:Bind ShowsHazardBand(ViewModel.PaneDetails), Mode=OneWay}">
+            <Border x:Name="TemporalPaneSelectedDetailsHazardBand" Background="{x:Bind BandFill(ViewModel.ClickedDetails), Mode=OneWay}"
+                    Visibility="{x:Bind ShowsHazardBand(ViewModel.ClickedDetails), Mode=OneWay}">
                 <StackPanel>
                     <Grid Height="30">
                         <TextBlock Margin="10,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                    FontSize="{StaticResource BodyFontSize}" FontWeight="SemiBold"
-                                   Foreground="{x:Bind BandInk(ViewModel.PaneDetails), Mode=OneWay}"
-                                   Text="{x:Bind TitleText(ViewModel.PaneDetails), Mode=OneWay}"/>
+                                   Foreground="{x:Bind BandInk(ViewModel.ClickedDetails), Mode=OneWay}"
+                                   Text="{x:Bind TitleText(ViewModel.ClickedDetails), Mode=OneWay}"/>
                     </Grid>
-                    <comp:MapPopupBandLines Margin="10,0,10,6" Lines="{x:Bind ViewModel.PaneDetails.BandLines, Mode=OneWay}"/>
+                    <comp:MapPopupBandLines Margin="10,0,10,6" Lines="{x:Bind ViewModel.ClickedDetails.BandLines, Mode=OneWay}"/>
                 </StackPanel>
             </Border>
 
             <!-- Top: with room to spare the source line stays right under the text. -->
             <comp:MapPopupDetails x:Name="MapPopupDetails" Grid.Row="1" Margin="0,4,0,0" VerticalAlignment="Top"
-                                  Popup="{x:Bind ViewModel.PaneDetails, Mode=OneWay}"
+                                  Popup="{x:Bind ViewModel.ClickedDetails, Mode=OneWay}"
                                   ActionClicked="OnActionClicked"/>
         </Grid>
     </Grid>

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- MapPopupDetails - what a MapPopup SAYS, without its header: the facts, the body, the source line and the one action.
-     Shared by the map's card (MapPopupCard) and the pane's Selected Details section (TemporalPaneSelectedDetails), so a
-     warning reads the same in both places.
+     Shown by the Selected Details section (TemporalPaneSelectedDetailsContent), docked or floating.
 
      Parts, top to bottom:
      - Facts (a warning has none: its header says it all): plain lines in secondary text, or Label + text rows (a 64 px label column), or text rows led by a colour chip.
@@ -9,8 +8,7 @@
        never over it); then the source line. New text starts at its top.
      - Action: only when the popup has one (e.g. "Load radar here").
 
-     THE HEIGHT is the host's: it limits it to the size the user dragged (DetailsHeight, Anvil.Core), from all of it
-     (FullHeight) to the facts alone (FactsHeight). At the facts alone the rest is simply cut off below them. -->
+     THE HEIGHT is the host's: with less than everything needs, the text scrolls. -->
 <UserControl x:Class="Anvil.Controls.Composites.MapPopupDetails"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -36,8 +34,7 @@
         </Grid.RowDefinitions>
 
         <!-- Facts. -->
-        <ItemsControl x:Name="MapPopupDetailsFacts" Margin="{x:Bind FactsMargin(Popup.HasFacts), Mode=OneWay}" ItemsSource="{x:Bind Popup.Facts, Mode=OneWay}"
-                      SizeChanged="OnPartSizeChanged">
+        <ItemsControl x:Name="MapPopupDetailsFacts" Margin="{x:Bind FactsMargin(Popup.HasFacts), Mode=OneWay}" ItemsSource="{x:Bind Popup.Facts, Mode=OneWay}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="models:MapPopupFact">
                     <!-- Columns: chip, label, text. A plain line spans them all in secondary text. -->
@@ -77,10 +74,10 @@
                 <prim:PanelScroller x:Name="MapPopupDetailsBodyScroller" Margin="0,0,-10,0"
                                     Visibility="{x:Bind Popup.HasBody, Mode=OneWay}">
                     <TextBlock x:Name="MapPopupDetailsBodyText" TextWrapping="Wrap" IsTextSelectionEnabled="True" Style="{StaticResource CaptionTextStyle}"
-                               Text="{x:Bind Popup.Body, Mode=OneWay}" SizeChanged="OnPartSizeChanged"/>
+                               Text="{x:Bind Popup.Body, Mode=OneWay}"/>
                 </prim:PanelScroller>
                 <TextBlock x:Name="MapPopupDetailsSource" Grid.Row="1" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap"
-                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" SizeChanged="OnPartSizeChanged"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                            Text="{x:Bind Popup.Source, Mode=OneWay}"
                            Visibility="{x:Bind Popup.HasSource, Mode=OneWay}"/>
             </Grid>
@@ -89,7 +86,7 @@
         <!-- The one action, when the popup has one ("Load radar here" on a storm report in a Reports only range). -->
         <Border x:Name="MapPopupDetailsAction" Grid.Row="2"
                 BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0"
-                Padding="14,8,14,10" SizeChanged="OnPartSizeChanged"
+                Padding="14,8,14,10"
                 Visibility="{x:Bind ShowsAction(Popup), Mode=OneWay}">
             <Button x:Name="MapPopupDetailsActionButton" Style="{StaticResource AccentButtonStyle}"
                     Content="{x:Bind Popup.ActionText, Mode=OneWay}"
