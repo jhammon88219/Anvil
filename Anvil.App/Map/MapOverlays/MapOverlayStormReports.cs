@@ -70,6 +70,9 @@ namespace Anvil.Map.MapOverlays
 		// only range they waited behind a week of warning, discussion and tropical polygons being parsed (2026-12-07).
 		private readonly SemaphoreSlim _read = new(1, 1);
 
+		// The file last read (its name has the day in it), to tell a refresh of the same day from another day.
+		private string? _readUrl;
+
 		// The file's reports as read, for the list's row click: its card needs the remark, which the row does not carry.
 		private IReadOnlyList<(GeoPoint At, Dictionary<string, object> Properties)> _features = [];
 
@@ -91,7 +94,9 @@ namespace Anvil.Map.MapOverlays
 				switch (e.PropertyName)
 				{
 					case nameof(StormReportsViewModel.DataUrl):
-						_host.ClosePopup();
+						// Raised on every live refresh (many a minute in active weather), mostly for the same file: only a
+						// report's card goes, and only when its day does. A warning's card is never this overlay's to close.
+						if (reports.DataUrl != _readUrl && _host.OpenPopup?.Mark is ReportMark) _host.ClosePopup();
 						_ = ReadAsync();
 						break;
 					case nameof(StormReportsViewModel.ShowTornado) or nameof(StormReportsViewModel.ShowWind)
@@ -118,6 +123,7 @@ namespace Anvil.Map.MapOverlays
 		private async Task ReadAsync()
 		{
 			var url = _viewModel.StormReports.DataUrl;
+			_readUrl = url;
 			var path = Uri.TryCreate(url, UriKind.Absolute, out var uri)
 				? Path.Combine(_service.CacheDirectory, Path.GetFileName(uri.AbsolutePath))
 				: null;

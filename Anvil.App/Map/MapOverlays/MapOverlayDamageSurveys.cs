@@ -64,7 +64,8 @@ namespace Anvil.Map.MapOverlays
 				switch (e.PropertyName)
 				{
 					case nameof(DamageSurveysViewModel.DataUrl):
-						_host.ClosePopup();
+						// Only a survey's own card: a warning's or a report's is not about these marks.
+						if (_card is not null && ReferenceEquals(_host.OpenPopup, _card)) _host.ClosePopup();
 						_ = ReadFileAsync();
 						break;
 					case nameof(DamageSurveysViewModel.ShowAreas) or nameof(DamageSurveysViewModel.ShowTracks)
@@ -157,8 +158,15 @@ namespace Anvil.Map.MapOverlays
 
 		// The card for the smallest survey mark under the click, the highest rating of several, pointing at the click.
 		// Null when no mark was hit. Outlines and casings are not clickable marks.
-		public override MapOverlayClick? Click(IReadOnlyList<FeatureHit> hits) =>
-			Card(hits) is { } card ? new MapOverlayClick(card) : null;
+		public override MapOverlayClick? Click(IReadOnlyList<FeatureHit> hits)
+		{
+			if (Card(hits) is not { } card) return null;
+			_card = card;
+			return new MapOverlayClick(card);
+		}
+
+		// The last card a click here opened. A survey has no mark to know its card by.
+		private MapPopup? _card;
 
 		// The hand cursor only (no hover look of its own): a click here is this mark's, not the warning's under it.
 		public override IEnumerable<string> HoverSources => (string[])[SurveysSource];
