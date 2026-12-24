@@ -19,7 +19,11 @@ namespace Anvil.Controls.TemporalPanes
 			Loaded += (_, _) => ApplySavedState();
 			Unloaded += (_, _) =>
 			{
-				if (_followed is not null) { _followed.NowCastWarningCardsOrderChanged -= OnOrderChanged; }
+				if (_followed is not null)
+				{
+					_followed.NowCastWarningCardsOrderChanged -= OnOrderChanged;
+					_followed.TemporalLayoutApplied -= OnTemporalLayoutApplied;
+				}
 				_followed = null;
 				_savedStateApplied = false;
 			};
@@ -64,7 +68,16 @@ namespace Anvil.Controls.TemporalPanes
 			_savedStateApplied = true;
 			_followed = ViewModel;
 			_followed.NowCastWarningCardsOrderChanged += OnOrderChanged;
+			_followed.TemporalLayoutApplied += OnTemporalLayoutApplied;
 			TemporalPaneNowCastWarningTilePanel.ApplyOrder(ViewModel.NowCastWarningCardsOrder);
+			ApplySavedHeight();
+		}
+
+		// Another mode combo's layout, or a reset one.
+		private void OnTemporalLayoutApplied(object? sender, EventArgs e) => ApplySavedHeight();
+
+		private void ApplySavedHeight()
+		{
 			// Floating: the window sizes the tiles (OnSizeChanged); the saved height and shut are the docked cards'.
 			if (IsFloating) { return; }
 			// Nothing saved (0) = the top row alone at its max, the cards as they first came.

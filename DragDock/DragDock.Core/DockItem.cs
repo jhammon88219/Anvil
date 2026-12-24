@@ -27,6 +27,7 @@ namespace DragDock
 		private DockItemState _shownState = DockItemState.Docked;
 		private DockItemBounds? _floatingBounds;
 		private bool _isAvailable = true;
+		private bool _isEnabled = true;
 
 		internal DockItem(string id, string title, string homeSlotId, object? viewModel, string group = "")
 		{
@@ -143,6 +144,21 @@ namespace DragDock
 		/// <summary>Raised when <see cref="IsAvailable"/> changes. Not a layout change: nothing to save.</summary>
 		public event EventHandler? AvailabilityChanged;
 
+		/// <summary>
+		/// False while the app has paused the item's feature but wants the item to keep its place: its content dims and takes
+		/// no input, in the slot and in a floating window alike, while its title row still works. True by default; never saved.
+		/// </summary>
+		public bool IsEnabled
+		{
+			get => _isEnabled;
+			set
+			{
+				if (_isEnabled == value) return;
+				_isEnabled = value;
+				OnPropertyChanged();
+			}
+		}
+
 		/// <summary>Raised when <see cref="State"/> changes.</summary>
 		public event EventHandler? StateChanged;
 
@@ -170,9 +186,13 @@ namespace DragDock
 		/// <summary>Restores a saved state. Used by <see cref="DockLayout"/> only; raises the same events as a user change.</summary>
 		internal void Restore(DockLayoutItemState saved)
 		{
+			var state = saved.State == DockItemState.Hidden ? DockItemState.Hidden : saved.ShownState;
 			ShownState = saved.ShownState;
+			// The frame goes in while the item is NOT floating where it can: a window about to close must not jump first, and one
+			// about to open must open there.
+			if (state != DockItemState.Floating) State = state;
 			FloatingBounds = saved.FloatingBounds;
-			State = saved.State == DockItemState.Hidden ? DockItemState.Hidden : saved.ShownState;
+			State = state;
 		}
 
 		/// <summary>The item's state in the form an app saves.</summary>

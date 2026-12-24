@@ -60,6 +60,11 @@ namespace Anvil.Controls.TemporalPanes
 		/// <summary>This pane's activity expander (radar + feeds for NowCast; the outlook for Fore; the loads for Past).</summary>
 		public TemporalActivityViewModel PaneActivity => ViewModel.ActivityFor(Mode);
 
+		/// <summary>This pane's layer list, whose keys the minimized pane shows: dimmed with it while NowCast is paused.</summary>
+		public DragDock.DockItem? LayersDock => ViewModel?.LayersDockFor(Mode);
+
+		public double KeysOpacity(bool enabled) => enabled ? 1 : 0.5;
+
 		private void RealizeIfShown()
 		{
 			if (IsRealized || Visibility != Visibility.Visible || !IsLoaded || ViewModel is null) { return; }

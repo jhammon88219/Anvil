@@ -148,6 +148,45 @@ namespace DragDock.Tests
 		}
 
 		[Fact]
+		public void Disabling_an_item_leaves_its_place_alone_and_is_not_a_layout_change()
+		{
+			var layout = new DockLayout();
+			var item = layout.Add("cards", "Warning Cards", "nowcast", viewModel: null);
+			item.Float();
+			var layoutChanges = 0;
+			var names = new List<string?>();
+			layout.Changed += (_, _) => layoutChanges++;
+			item.PropertyChanged += (_, e) => names.Add(e.PropertyName);
+
+			Assert.True(item.IsEnabled);
+			item.IsEnabled = false;
+			item.IsEnabled = false;
+
+			Assert.True(item.IsFloating);
+			Assert.Equal(new[] { nameof(DockItem.IsEnabled) }, names);
+			Assert.Equal(0, layoutChanges);
+		}
+
+		[Fact]
+		public void Loading_another_layout_never_gives_a_new_frame_to_a_window_about_to_close()
+		{
+			var layout = new DockLayout();
+			var item = layout.Add("cards", "Warning Cards", "nowcast", viewModel: null);
+			item.FloatingBounds = new DockItemBounds(9, 9, 90, 90);
+			var docked = layout.Save();
+			item.FloatingBounds = new DockItemBounds(1, 1, 10, 10);
+			item.Float();
+			var floating = layout.Save();
+
+			var statesAtFrameChange = new List<DockItemState>();
+			item.FloatingBoundsChanged += (_, _) => statesAtFrameChange.Add(item.State);
+			layout.Load(docked);
+			layout.Load(floating);
+			Assert.Equal(new[] { DockItemState.Docked, DockItemState.Docked }, statesAtFrameChange);
+			Assert.True(item.IsFloating);
+		}
+
+		[Fact]
 		public void Availability_is_not_saved()
 		{
 			var layout = new DockLayout();

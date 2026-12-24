@@ -27,6 +27,9 @@ namespace DragDock.WinUI
 		// scale. Written as an item leaves its slot; read by DockFloatingWindows to place the new window.
 		private static readonly Dictionary<string, (Rect Bounds, double Scale)> s_lastBounds = new(StringComparer.Ordinal);
 
+		/// <summary>How strongly a disabled item's content still shows (<see cref="DockItem.IsEnabled"/>).</summary>
+		internal const double DisabledOpacity = 0.5;
+
 		/// <summary>Makes an empty slot.</summary>
 		public DockSlot()
 		{
@@ -54,11 +57,19 @@ namespace DragDock.WinUI
 			if (e.NewValue is DockItem newItem) newItem.PropertyChanged += slot.OnItemPropertyChanged;
 			slot.Content = null;
 			slot.Refresh();
+			slot.ShowEnabled();
 		}
 
 		private void OnItemPropertyChanged(object? sender, PropertyChangedEventArgs e)
 		{
 			if (e.PropertyName == nameof(DockItem.IsDocked)) Refresh();
+			if (e.PropertyName == nameof(DockItem.IsEnabled)) ShowEnabled();
+		}
+
+		private void ShowEnabled()
+		{
+			IsEnabled = Item?.IsEnabled ?? true;
+			Opacity = IsEnabled ? 1 : DisabledOpacity;
 		}
 
 		private void Refresh()

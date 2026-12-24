@@ -99,6 +99,15 @@ namespace Anvil.Controls.Windows
 		private void OnViewNowPaneClick(object sender, RoutedEventArgs e) => TogglePaneFromMenu(TemporalMode.Now, ViewNowPaneItem);
 		private void OnViewForePaneClick(object sender, RoutedEventArgs e) => TogglePaneFromMenu(TemporalMode.Fore, ViewForePaneItem);
 
+		private async void OnViewResetLayoutClick(object sender, RoutedEventArgs e)
+		{
+			if (await Dialogs.ConfirmResetDialog.ConfirmAsync(TopChrome, $"Reset the {ViewModel.TemporalLayoutName} layout?",
+				"Every section docks again at its normal size, and the panes show in full. Your layers and your other layouts stay as they are."))
+			{
+				ViewModel.ResetTemporalLayout();
+			}
+		}
+
 		private void TogglePaneFromMenu(TemporalMode mode, ToggleMenuFlyoutItem item)
 		{
 			ViewModel.TogglePane(mode);

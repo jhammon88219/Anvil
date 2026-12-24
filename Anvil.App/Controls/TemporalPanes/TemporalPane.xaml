@@ -37,8 +37,9 @@
      host's unscrolled top), then it collapses. A pane that STARTS minimized lays its body out once, invisible, to
      measure. The pane's own Width (the full width or 40) is what MainWindow's layout reads.
 
-     Important: THIS PANE CANNOT OUTLIVE ITS MODE: MapViewModel.OnTemporalModesChanged hides it when the mode stops, so
-     nothing in these Contents needs to check whether its mode runs.
+     Important: THIS PANE GOES WITH ITS MODE (MapViewModel.OnTemporalModesChanged), so nothing in these Contents needs to check
+     whether its mode runs. The one exception is NowCast PAUSED by a forecast model (IsNowCastPaused, 2026-12-24): the pane stays
+     and DragDock dims and disables each section's content (DockItem.IsEnabled); the title rows and handles still work.
      Important: A CONTENT NEVER STARTS ITS MODE; that is the bar key's job. -->
 <UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPane"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -153,7 +154,9 @@
         </Grid>
 
         <!-- MINIMIZED: the layer keys (filled and placed by the code-behind's PlaceKeys). -->
-        <tp:TemporalPaneKeyColumn x:Name="TemporalPaneKeyColumn" Visibility="Collapsed"/>
+        <tp:TemporalPaneKeyColumn x:Name="TemporalPaneKeyColumn" Visibility="Collapsed"
+                                  IsEnabled="{x:Bind LayersDock.IsEnabled, Mode=OneWay}"
+                                  Opacity="{x:Bind KeysOpacity(LayersDock.IsEnabled), Mode=OneWay}"/>
 
         <!-- THE EDGE: the hairlines and the COLLAPSE TAB (its look: TemporalPaneEdgeTabStyle, above). One click minimizes the
              pane, one restores it; the tab keeps its height on the screen, so the pointer only moves sideways. 21 px wide

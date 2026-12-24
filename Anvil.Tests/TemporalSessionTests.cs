@@ -173,8 +173,9 @@ namespace Anvil.Tests
 			Assert.False(vm.CanPickNowPane || vm.CanPickForePane); // Past runs alone: View can't start Now/Fore
 		}
 
+		// 2026-12-24, the user's call: the remembered layout wins. (Turning a mode on used to open its pane.)
 		[Fact]
-		public void Turning_a_mode_off_and_on_opens_its_hidden_pane()
+		public void A_hidden_pane_stays_hidden_when_its_mode_goes_off_and_on()
 		{
 			var vm = New(new AppSettings());
 			vm.RestoreTemporalSession();
@@ -182,9 +183,12 @@ namespace Anvil.Tests
 			vm.TogglePane(TemporalMode.Now);
 			Assert.False(vm.IsNowPaneShown);
 
-			vm.ToggleTemporalMode(TemporalMode.Now);         // off: closed, no dot
+			vm.ToggleTemporalMode(TemporalMode.Now);         // off: no dot
 			Assert.False(vm.IsNowPaneShown || vm.IsNowPaneHidden);
-			vm.ToggleTemporalMode(TemporalMode.Now);         // on: open again
+			vm.ToggleTemporalMode(TemporalMode.Now);         // on: still hidden, and the key says so
+			Assert.True(vm.IsNowPaneHidden);
+			Assert.False(vm.IsNowPaneShown);
+			vm.TogglePane(TemporalMode.Now);                 // View brings it back
 			Assert.True(vm.IsNowPaneShown);
 		}
 

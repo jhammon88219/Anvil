@@ -71,11 +71,13 @@ namespace Anvil.Controls.TemporalPanes
 			{
 				old.ClickedDetailsArrived -= control.OnClickedDetailsArrived;
 				old.PropertyChanged -= control.OnViewModelPropertyChanged;
+				old.TemporalLayoutApplied -= control.OnTemporalLayoutApplied;
 			}
 			if (e.NewValue is MapViewModel vm)
 			{
 				vm.ClickedDetailsArrived += control.OnClickedDetailsArrived;
 				vm.PropertyChanged += control.OnViewModelPropertyChanged;
+				vm.TemporalLayoutApplied += control.OnTemporalLayoutApplied;
 				control.Restore();
 			}
 		}
@@ -100,6 +102,9 @@ namespace Anvil.Controls.TemporalPanes
 		}
 
 		private void OnClickedDetailsArrived(object? sender, EventArgs e) => Open();
+
+		// Another mode combo's layout, or a reset one: its height and shut.
+		private void OnTemporalLayoutApplied(object? sender, EventArgs e) => Restore();
 
 		private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
 		{

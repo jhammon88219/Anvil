@@ -23,6 +23,15 @@ namespace DragDock.WinUI
 			}
 			DockFloatingFrameContent.ContentTemplate = DockTemplates.ForFloating(item);
 			DockFloatingFrameContent.Content = item.ViewModel;
+			ShowEnabled();
+			item.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(DockItem.IsEnabled)) ShowEnabled(); };
+		}
+
+		// The content only: a disabled item's window still moves, docks and closes.
+		private void ShowEnabled()
+		{
+			DockFloatingFrameContent.IsEnabled = _item.IsEnabled;
+			DockFloatingFrameContent.Opacity = _item.IsEnabled ? 1 : DockSlot.DisabledOpacity;
 		}
 
 		/// <summary>The part of the title row that drags the window (handed to Window.SetTitleBar).</summary>

@@ -757,7 +757,7 @@ namespace Anvil.Services
 
 		// -- Temporal SESSION: which modes were on (MapViewModel "Temporal session") --
 		// Important: Restored at MAP-READY (a mode drives the map), before the home-site launch. Modes default OFF
-		// (the app has always launched clean), so these are plain bools. A mode's pane always comes back with it.
+		// (the app has always launched clean), so these are plain bools. A mode's pane comes back with it, as its layout has it.
 		private bool _pastCastOn;
 		public bool PastCastOn { get => _pastCastOn; set => SetProperty(ref _pastCastOn, value); }
 		private bool _nowCastOn;
@@ -766,7 +766,8 @@ namespace Anvil.Services
 		public bool ForeCastOn { get => _foreCastOn; set => SetProperty(ref _foreCastOn, value); }
 
 		// -- A running mode's pane HIDDEN from the top bar's View menu (MapViewModel "The three temporal panes") --
-		// Only means something while the mode runs: turning a mode ON opens its pane again (clears this).
+		// Only means something while the mode runs. This and every setting below that is part of a layout is the one ON SCREEN;
+		// TemporalLayouts holds the other mode combos' (2026-12-24).
 		private bool _pastCastPaneHidden;
 		public bool PastCastPaneHidden { get => _pastCastPaneHidden; set => SetProperty(ref _pastCastPaneHidden, value); }
 		private bool _nowCastPaneHidden;
@@ -823,6 +824,21 @@ namespace Anvil.Services
 		{
 			get => _dockLayout;
 			set => SetProperty(ref _dockLayout, value);
+		}
+
+		private string _temporalLayoutKey = "";
+		/// <summary>Whose layout is on screen: a mode combo (TemporalLayoutKeys). Empty = saved before there was one per combo; the
+		/// first combo that runs takes it.</summary>
+		public string TemporalLayoutKey { get => _temporalLayoutKey; set => SetProperty(ref _temporalLayoutKey, value ?? ""); }
+
+		private Dictionary<string, Models.TemporalLayout> _temporalLayouts = new();
+		/// <summary>The remembered layout of each mode combo the user has been in (MapViewModel.TemporalLayouts.cs). The one on screen
+		/// may be stale here: its live values are the settings themselves.</summary>
+		/// <remarks>Important: REPLACE the dictionary, never mutate it - see FavoriteSiteIds.</remarks>
+		public Dictionary<string, Models.TemporalLayout> TemporalLayouts
+		{
+			get => _temporalLayouts;
+			set => SetProperty(ref _temporalLayouts, value ?? new());
 		}
 
 		// -- HATCH SCRUBBER look (Settings -> Radar Console) - its OWN values, not the edge's. Models/Radar/HatchScrubberLook --

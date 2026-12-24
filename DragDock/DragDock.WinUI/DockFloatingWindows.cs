@@ -119,6 +119,7 @@ namespace DragDock.WinUI
 			{
 				item.StateChanged += OnItemStateChanged;
 				item.AvailabilityChanged += OnItemStateChanged;
+				item.FloatingBoundsChanged += OnItemFloatingBoundsChanged;
 				s_byItem[item] = this;
 			}
 			owner.Closed += (_, _) =>
@@ -159,6 +160,17 @@ namespace DragDock.WinUI
 			if (sender is not DockItem item) return;
 			Sync(item);
 			if (s_prepareAsked.Contains(item)) PrepareSoon(item); // its feature may have just been switched on
+		}
+
+		// The item whose frame is being written from its own window (the user moved it), or null.
+		private DockItem? _reportingBounds;
+
+		// Another layout was loaded while the item floats in both: its window goes where the new one has it.
+		private void OnItemFloatingBoundsChanged(object? sender, EventArgs e)
+		{
+			if (sender is not DockItem item || ReferenceEquals(item, _reportingBounds)) return;
+			if (!_shown.Contains(item) || !_windows.TryGetValue(item, out var window)) return;
+			if (OnScreen(item.FloatingBounds) is { } to) window.AppWindow.MoveAndResize(new RectInt32(to.X, to.Y, to.Width, to.Height));
 		}
 
 		private void Sync(DockItem item)
@@ -325,7 +337,9 @@ namespace DragDock.WinUI
 			appWindow.Changed += (sender, e) =>
 			{
 				if (!(e.DidPositionChange || e.DidSizeChange) || !_shown.Contains(item)) return;
+				_reportingBounds = item;
 				item.FloatingBounds = new DockItemBounds(sender.Position.X, sender.Position.Y, sender.Size.Width, sender.Size.Height);
+				_reportingBounds = null;
 			};
 			DockTrace.Write($"make {item.Id}: made, hwnd={hwnd:X}");
 			return window;

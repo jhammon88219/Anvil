@@ -471,6 +471,11 @@
                                                               IsEnabled="{x:Bind ViewModel.ForeCastLayersDock.IsAvailable, Mode=OneWay}"
                                                               IsChecked="{x:Bind ViewModel.ForeCastLayersDock.IsVisible, Mode=TwoWay}"/>
                                     </MenuFlyoutSubItem>
+                                    <!-- Each mode combo remembers its own layout (2026-12-24, MapViewModel.TemporalLayouts.cs); this puts
+                                         the running one's back to how it first came. Asks first. -->
+                                    <MenuFlyoutItem x:Name="ViewResetLayoutItem" Text="Reset this layout"
+                                                    IsEnabled="{x:Bind FreeAnd(ViewModel.CanResetTemporalLayout, ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
+                                                    Click="OnViewResetLayoutClick"/>
                                     <!-- FULL-SCREEN (bolt-on): never remembered. IsChecked is set from code (the window's state). -->
                                     <MenuFlyoutSeparator/>
                                     <ToggleMenuFlyoutItem x:Name="ViewFullScreenItem" Text="Full screen"
