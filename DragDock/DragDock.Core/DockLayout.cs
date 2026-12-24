@@ -33,10 +33,23 @@ namespace DragDock
 		public DockLayout()
 		{
 			Items = new ReadOnlyCollection<DockItem>(_items);
+			Tree = new DockTree(id => Find(id) is { IsDocked: true, IsAvailable: true });
 		}
 
 		/// <summary>Every item, in the order it was added.</summary>
 		public IReadOnlyList<DockItem> Items { get; }
+
+		/// <summary>Where the docked items sit in the window. Empty unless the app uses it. Its own Changed event says when to save.</summary>
+		public DockTree Tree { get; }
+
+		/// <summary>Docks an item at this place in the <see cref="Tree"/>, from wherever it is.</summary>
+		/// <returns>False if it cannot dock there (<see cref="DockTree.CanDock"/>), and nothing changed.</returns>
+		public bool Dock(DockItem item, DockTarget target)
+		{
+			if (!Tree.Dock(item.Id, target)) return false;
+			item.Dock();
+			return true;
+		}
 
 		/// <summary>
 		/// Raised when any item's state or floating frame changes, including changes made by <see cref="Load"/>. The app
@@ -87,7 +100,7 @@ namespace DragDock
 		{
 			var items = new Dictionary<string, DockLayoutItemState>(_waitingStates, StringComparer.Ordinal);
 			foreach (var item in _items) items[item.Id] = item.ToSaved();
-			return new DockLayoutState(DockLayoutState.CurrentVersion, items);
+			return new DockLayoutState(DockLayoutState.CurrentVersion, items) { Tree = Tree.Save() };
 		}
 
 		/// <summary>
@@ -99,6 +112,7 @@ namespace DragDock
 		{
 			if (state?.Items is null || state.Version != DockLayoutState.CurrentVersion) return;
 
+			Tree.Load(state.Tree); // first, so an item that shows below shows at its place
 			foreach (var (id, saved) in state.Items)
 			{
 				if (string.IsNullOrWhiteSpace(id) || Clean(saved) is not { } clean) continue;

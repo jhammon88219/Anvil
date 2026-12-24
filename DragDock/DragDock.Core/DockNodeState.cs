@@ -1,0 +1,78 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace DragDock
+{
+	/// <summary>What a <see cref="DockNodeState"/> is. The numbers are saved: never change them.</summary>
+	public enum DockNodeKind
+	{
+		Background = 0,
+		Tabs = 1,
+		Row = 2,
+		Column = 3,
+	}
+
+	/// <summary>
+	/// A <see cref="DockTree"/> or a part of one as plain data: what an app saves, and how it writes down the arrangement it starts with.
+	/// </summary>
+	/// <example>
+	/// Two items stacked on the left of the background, a fifth of the window wide:
+	/// <code>DockNodeState.Row(DockNodeState.Column(1, DockNodeState.Tabs(1, "a"), DockNodeState.Tabs(1, "b")), DockNodeState.Background(4))</code>
+	/// </example>
+	/// <remarks>One type for every kind, not one each: a saved type name the app does not know would fail its whole settings file.</remarks>
+	public sealed record DockNodeState
+	{
+		/// <summary>What it is. The properties below that do not belong to the kind are ignored.</summary>
+		public DockNodeKind Kind { get; init; }
+
+		/// <summary><see cref="DockNode.Share"/>.</summary>
+		public double Share { get; init; } = 1;
+
+		/// <summary>A row's or column's parts.</summary>
+		public List<DockNodeState>? Children { get; init; }
+
+		/// <summary>The ids of a set of tabs.</summary>
+		public List<string>? ItemIds { get; init; }
+
+		/// <summary><see cref="DockTabs.ActiveId"/>.</summary>
+		public string? ActiveId { get; init; }
+
+		/// <summary><see cref="DockTabs.IsShut"/>.</summary>
+		public bool IsShut { get; init; }
+
+		/// <summary>The background, with this share.</summary>
+		public static DockNodeState Background(double share = 1) => new() { Kind = DockNodeKind.Background, Share = share };
+
+		/// <summary>One item, or several as tabs with the first in front.</summary>
+		public static DockNodeState Tabs(double share, params string[] itemIds) =>
+			new() { Kind = DockNodeKind.Tabs, Share = share, ItemIds = itemIds.ToList(), ActiveId = itemIds.FirstOrDefault() };
+
+		/// <summary>Parts side by side, left to right.</summary>
+		public static DockNodeState Row(params DockNodeState[] children) => Row(1, children);
+
+		/// <summary>Parts side by side, left to right, with this share.</summary>
+		public static DockNodeState Row(double share, params DockNodeState[] children) =>
+			new() { Kind = DockNodeKind.Row, Share = share, Children = children.ToList() };
+
+		/// <summary>Parts one above the other, top to bottom, with this share.</summary>
+		public static DockNodeState Column(double share, params DockNodeState[] children) =>
+			new() { Kind = DockNodeKind.Column, Share = share, Children = children.ToList() };
+
+		/// <summary>The same arrangement with only these items in it, or null if nothing is left.</summary>
+		internal DockNodeState? Only(Func<string, bool> keep)
+		{
+			switch (Kind)
+			{
+				case DockNodeKind.Background:
+					return this;
+				case DockNodeKind.Tabs:
+					var ids = (ItemIds ?? new()).Where(keep).ToList();
+					return ids.Count == 0 ? null : this with { ItemIds = ids };
+				default:
+					var children = (Children ?? new()).Select(c => c?.Only(keep)).OfType<DockNodeState>().ToList();
+					return children.Count == 0 ? null : this with { Children = children };
+			}
+		}
+	}
+}

@@ -1,0 +1,430 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace DragDock
+{
+	/// <summary>
+	/// Where the docked items sit in the window: rows, columns and tabs, around the app's background if it has one. The same rules as
+	/// Visual Studio's tool windows.
+	/// </summary>
+	/// <remarks>
+	/// <para>
+	/// AN ITEM KEEPS ITS PLACE while it floats, is hidden or is unavailable. It takes no room then, and what is left spreads over
+	/// it; docking or showing it brings it back to that place. Only <see cref="Dock"/> moves it.
+	/// </para>
+	/// <para>
+	/// IDS, NOT ITEMS: the tree may hold an id the layout does not have (yet). It takes no room and is kept, so a saved
+	/// arrangement can be loaded before the items are added, and a feature that is off for now finds its place again.
+	/// </para>
+	/// <para>
+	/// EMPTY UNTIL ASKED: an app that never calls <see cref="SetDefault"/>, <see cref="Load"/> or <see cref="Dock"/> has no tree,
+	/// and its items dock in their home slots alone.
+	/// </para>
+	/// <para>
+	/// SIZES are shares, never pixels, so a side takes the same part of any window. <see cref="Arrange"/> turns them into places
+	/// and applies the smallest sizes.
+	/// </para>
+	/// </remarks>
+	public sealed class DockTree
+	{
+		/// <summary>How much of the window an item gets when it docks at its edge or beside the background, as a part of 1.</summary>
+		public const double EdgePart = 0.2;
+
+		private readonly Func<string, bool> _shows;
+		private DockNodeState? _default;
+
+		/// <param name="shows">Whether the item with this id is docked and available now, so that it takes room.</param>
+		internal DockTree(Func<string, bool> shows) => _shows = shows;
+
+		/// <summary>The outermost part, or null while the tree is empty.</summary>
+		public DockNode? Root { get; private set; }
+
+		/// <summary>The arrangement changed: something was docked, resized, shut, brought to the front or loaded. The app saves
+		/// here. An item that starts or stops showing does not raise it; <see cref="DockLayout.Changed"/> says that.</summary>
+		public event EventHandler? Changed;
+
+		/// <summary>True if the item has a place here, showing or not.</summary>
+		public bool Contains(string itemId) => TabsOf(itemId) is not null;
+
+		/// <summary>The set of tabs the item is in, or null.</summary>
+		public DockTabs? TabsOf(string itemId) => Leaves(Root).OfType<DockTabs>().FirstOrDefault(t => t.Ids.Contains(itemId));
+
+		/// <summary>The ids in a set of tabs that show now, in tab order.</summary>
+		public IEnumerable<string> ShownIn(DockTabs tabs) => tabs.Ids.Where(_shows);
+
+		/// <summary>The item in front in a set of tabs, or null if none of them shows.</summary>
+		public string? ActiveIn(DockTabs tabs) =>
+			tabs.Ids.Contains(tabs.ActiveId) && _shows(tabs.ActiveId) ? tabs.ActiveId : ShownIn(tabs).FirstOrDefault();
+
+		// -- MOVING ITEMS --
+
+		/// <summary>True if docking the item there would do something. False for a target that is not in the tree, the center of the
+		/// background or window, and an item against itself.</summary>
+		public bool CanDock(string itemId, DockTarget target)
+		{
+			if (string.IsNullOrWhiteSpace(itemId)) return false;
+			switch (target.Kind)
+			{
+				case DockTargetKind.Item:
+					if (TabsOf(target.ItemId) is not { } tabs) return false;
+					// Its own tabs: a side takes it out of them, which needs another item to stay behind.
+					return !tabs.Ids.Contains(itemId) || (target.Side != DockSide.Center && tabs.Ids.Count > 1);
+				case DockTargetKind.Background:
+					return target.Side != DockSide.Center && Background is not null;
+				default:
+					return target.Side != DockSide.Center && Leaves(Root).Any(l => l is not DockTabs t || t.Ids.Any(id => id != itemId));
+			}
+		}
+
+		/// <summary>Gives the item this place, taking it from the one it had. Against an item it takes half of that item's room; at
+		/// the window's edge or beside the background, <see cref="EdgePart"/> of the window. Moves its place only:
+		/// <see cref="DockLayout.Dock"/> also docks the item itself.</summary>
+		/// <returns>False if <see cref="CanDock"/> is false, and nothing changed.</returns>
+		public bool Dock(string itemId, DockTarget target)
+		{
+			if (!CanDock(itemId, target)) return false;
+
+			// The leaf docked against outlives the tidying: that only takes out empty tabs and needless splits.
+			DockNode? against = target.Kind switch
+			{
+				DockTargetKind.Item => TabsOf(target.ItemId),
+				DockTargetKind.Background => Background,
+				_ => null,
+			};
+			TakeOut(itemId);
+			Tidy();
+			against ??= Root!;
+
+			if (target.Side == DockSide.Center)
+			{
+				var tabs = (DockTabs)against;
+				tabs.Ids.Add(itemId);
+				tabs.ActiveId = itemId;
+				tabs.IsShut = false;
+			}
+			else
+			{
+				bool isRow = target.Side is DockSide.Left or DockSide.Right;
+				double part = target.Kind switch
+				{
+					DockTargetKind.Item => 0.5,
+					DockTargetKind.Background => Math.Min(0.5, EdgePart / PartOfWindow(against, isRow)),
+					_ => EdgePart,
+				};
+				var added = new DockTabs { ActiveId = itemId };
+				added.Ids.Add(itemId);
+				if (target.Kind == DockTargetKind.Window && against is DockSplitNode split && split.IsRow == isRow)
+				{
+					// The window is already cut this way: one more part at its end, the others keeping their proportions.
+					added.Share = SharesOf(ShownOrAll(split)) * part / (1 - part);
+					split.Insert(target.Side is DockSide.Left or DockSide.Top ? 0 : split.ChildList.Count, added);
+				}
+				else
+				{
+					PutBeside(against, added, target.Side, part, 1 - part);
+				}
+			}
+			Tidy();
+			Changed?.Invoke(this, EventArgs.Empty);
+			return true;
+		}
+
+		/// <summary>Brings an item to the front of its tabs.</summary>
+		public void Activate(string itemId)
+		{
+			if (TabsOf(itemId) is not { } tabs || tabs.ActiveId == itemId) return;
+			tabs.ActiveId = itemId;
+			Changed?.Invoke(this, EventArgs.Empty);
+		}
+
+		/// <summary>Shuts an item, and what is tabbed with it, to its title row, or opens it at the size it had.</summary>
+		public void SetShut(string itemId, bool isShut)
+		{
+			if (TabsOf(itemId) is not { } tabs || tabs.IsShut == isShut) return;
+			tabs.IsShut = isShut;
+			Changed?.Invoke(this, EventArgs.Empty);
+		}
+
+		// -- PLACES --
+
+		/// <summary>Works out where everything goes in a window of this size. Nothing is changed.</summary>
+		public DockArrangement Arrange(double width, double height, DockMetrics metrics) =>
+			DockArranger.Arrange(this, new DockRect(0, 0, width, height), metrics);
+
+		/// <summary>Where the item would land if it were docked there, for a guide to show before the user lets go. Null if it
+		/// cannot dock there. Nothing is changed.</summary>
+		public DockRect? Preview(string itemId, DockTarget target, double width, double height, DockMetrics metrics)
+		{
+			var tryOut = new DockTree(id => id == itemId || _shows(id)) { Root = Build(Save(), new(), new()) };
+			if (!tryOut.Dock(itemId, target)) return null;
+			return tryOut.Arrange(width, height, metrics).Cells.First(c => c.Tabs.Ids.Contains(itemId)).Rect;
+		}
+
+		/// <summary>Starts dragging a line of the arrangement on screen now. Make a new one for every press.</summary>
+		public DockLineDrag BeginDrag(DockLine line) => new(this, line);
+
+		internal void RaiseChanged() => Changed?.Invoke(this, EventArgs.Empty);
+
+		// -- SAVING --
+
+		/// <summary>The arrangement as data to store, or null while the tree is empty.</summary>
+		public DockNodeState? Save() => Root is null ? null : ToState(Root);
+
+		/// <summary>
+		/// Replaces the arrangement with a saved one. Items that have a place now but none in the saved one stay as near as they
+		/// can to what is beside them now. Damaged parts are dropped rather than thrown, and nothing usable changes nothing.
+		/// </summary>
+		public void Load(DockNodeState? state)
+		{
+			if (Replace(state, Save())) Changed?.Invoke(this, EventArgs.Empty);
+		}
+
+		/// <summary>
+		/// The arrangement the app starts with and <see cref="DockLayoutSet.Reset"/> goes back to. An empty tree takes it now. Otherwise only the
+		/// items missing from the tree are added, where this has them, so it works before and after <see cref="Load"/>, and an item new
+		/// in this version of the app finds its place in an old saved arrangement. Raises nothing: it is not the user's change.
+		/// </summary>
+		public void SetDefault(DockNodeState state)
+		{
+			_default = state ?? throw new ArgumentNullException(nameof(state));
+			Replace(Save() ?? state, state);
+		}
+
+		/// <summary><see cref="SetDefault"/>'s arrangement with only these items in it, or null if there is none.</summary>
+		internal DockNodeState? DefaultOnly(Func<string, bool> which) => _default?.Only(which);
+
+		private bool Replace(DockNodeState? state, DockNodeState? missingFrom)
+		{
+			if (state is null || Build(state, new(), new()) is not { } root) return false;
+			Root = root;
+			Tidy();
+			if (missingFrom is not null && Build(missingFrom, new(), new()) is { } from) AddMissing(from);
+			return true;
+		}
+
+		private static DockNodeState ToState(DockNode node) => node switch
+		{
+			DockSplitNode split => new DockNodeState
+			{
+				Kind = split.IsRow ? DockNodeKind.Row : DockNodeKind.Column,
+				Share = split.Share,
+				Children = split.ChildList.Select(ToState).ToList(),
+			},
+			DockTabs tabs => new DockNodeState
+			{
+				Kind = DockNodeKind.Tabs,
+				Share = tabs.Share,
+				ItemIds = tabs.Ids.ToList(),
+				ActiveId = tabs.ActiveId,
+				IsShut = tabs.IsShut,
+			},
+			_ => DockNodeState.Background(node.Share),
+		};
+
+		// Data to nodes, dropping what makes no sense: a settings file can be edited by hand or written by another version. Each id,
+		// and the background, is taken once. ids and backgrounds hold what has been seen.
+		private static DockNode? Build(DockNodeState? state, HashSet<string> ids, HashSet<bool> backgrounds)
+		{
+			if (state is null) return null;
+			DockNode node;
+			switch (state.Kind)
+			{
+				case DockNodeKind.Background when backgrounds.Add(true):
+					node = new DockBackground();
+					break;
+				case DockNodeKind.Tabs:
+					var tabs = new DockTabs { ActiveId = state.ActiveId ?? "", IsShut = state.IsShut };
+					tabs.Ids.AddRange((state.ItemIds ?? new()).Where(id => !string.IsNullOrWhiteSpace(id) && ids.Add(id)));
+					if (tabs.Ids.Count == 0) return null;
+					if (!tabs.Ids.Contains(tabs.ActiveId)) tabs.ActiveId = tabs.Ids[0];
+					node = tabs;
+					break;
+				case DockNodeKind.Row or DockNodeKind.Column:
+					var split = new DockSplitNode(state.Kind == DockNodeKind.Row);
+					foreach (var child in state.Children ?? new())
+					{
+						if (Build(child, ids, backgrounds) is { } built) split.Insert(split.ChildList.Count, built);
+					}
+					if (split.ChildList.Count == 0) return null;
+					node = split;
+					break;
+				default:
+					return null;
+			}
+			node.Share = double.IsFinite(state.Share) && state.Share > 0 ? state.Share : 1;
+			return node;
+		}
+
+		// -- THE INSIDE --
+
+		internal DockBackground? Background => Leaves(Root).OfType<DockBackground>().FirstOrDefault();
+
+		// The tabs and the background, in order.
+		private static IEnumerable<DockNode> Leaves(DockNode? node) => node switch
+		{
+			null => Enumerable.Empty<DockNode>(),
+			DockSplitNode split => split.ChildList.SelectMany(Leaves),
+			_ => new[] { node },
+		};
+
+		/// <summary>True if any of it takes room now.</summary>
+		internal bool Shows(DockNode node) => Leaves(node).Any(l => l is not DockTabs tabs || tabs.Ids.Any(_shows));
+
+		/// <summary>The parts of a split that take room now.</summary>
+		internal List<DockNode> ShownParts(DockSplitNode split) => split.ChildList.Where(Shows).ToList();
+
+		private List<DockNode> ShownOrAll(DockSplitNode split) => ShownParts(split) is { Count: > 0 } shown ? shown : split.ChildList;
+
+		private static double SharesOf(IEnumerable<DockNode> nodes) => nodes.Sum(n => n.Share);
+
+		// How much of the window's width (or height) a part takes, going by the shares alone.
+		private double PartOfWindow(DockNode node, bool isRow)
+		{
+			double part = 1;
+			for (var n = node; n.Parent is { } split; n = split)
+			{
+				if (split.IsRow == isRow) part *= n.Share / SharesOf(ShownOrAll(split).Append(n).Distinct());
+			}
+			return part;
+		}
+
+		private void TakeOut(string itemId)
+		{
+			if (TabsOf(itemId) is not { } tabs) return;
+			var at = tabs.Ids.IndexOf(itemId);
+			tabs.Ids.RemoveAt(at);
+			if (tabs.ActiveId == itemId && tabs.Ids.Count > 0) tabs.ActiveId = tabs.Ids[Math.Min(at, tabs.Ids.Count - 1)];
+		}
+
+		// Puts a new part beside another, cutting up the room that one had by the two shares given.
+		private void PutBeside(DockNode against, DockNode added, DockSide side, double addedPart, double againstPart)
+		{
+			bool isRow = side is DockSide.Left or DockSide.Right;
+			bool first = side is DockSide.Left or DockSide.Top;
+			var room = against.Share;
+			if (against.Parent is { } parent && parent.IsRow == isRow)
+			{
+				added.Share = room * addedPart;
+				against.Share = room * againstPart;
+				parent.Insert(parent.ChildList.IndexOf(against) + (first ? 0 : 1), added);
+				return;
+			}
+			var split = new DockSplitNode(isRow);
+			Swap(against, split);
+			split.Share = room;
+			added.Share = addedPart;
+			against.Share = againstPart;
+			split.Insert(0, against);
+			split.Insert(first ? 0 : 1, added);
+		}
+
+		private void Swap(DockNode old, DockNode with)
+		{
+			with.Parent = old.Parent;
+			if (old.Parent is { } parent) parent.ChildList[parent.ChildList.IndexOf(old)] = with;
+			else Root = with;
+			old.Parent = null;
+		}
+
+		// Takes out empty tabs, splits of one, and a split inside another that cuts the same way.
+		private void Tidy()
+		{
+			Root = Root is null ? null : Tidied(Root);
+			if (Root is not null) Root.Parent = null;
+		}
+
+		private DockNode? Tidied(DockNode node)
+		{
+			if (node is DockTabs tabs) return tabs.Ids.Count == 0 ? null : tabs;
+			if (node is not DockSplitNode split) return node;
+
+			var parts = split.ChildList.Select(Tidied).OfType<DockNode>().ToList();
+			split.ChildList.Clear();
+			foreach (var part in parts)
+			{
+				if (part is DockSplitNode inner && inner.IsRow == split.IsRow)
+				{
+					// Its parts join this split, sharing out the room it had.
+					var each = inner.Share / SharesOf(ShownOrAll(inner));
+					foreach (var child in inner.ChildList.ToList())
+					{
+						child.Share *= each;
+						split.Insert(split.ChildList.Count, child);
+					}
+				}
+				else
+				{
+					split.Insert(split.ChildList.Count, part);
+				}
+			}
+			if (split.ChildList.Count > 1) return split;
+			if (split.ChildList.Count == 0) return null;
+			split.ChildList[0].Share = split.Share;
+			return split.ChildList[0];
+		}
+
+		// Gives every item (and the background) that another arrangement has and this one lacks a place like the one it has there.
+		private void AddMissing(DockNode from)
+		{
+			foreach (var leaf in Leaves(from).ToList())
+			{
+				if (leaf is DockBackground)
+				{
+					if (Background is null) AddLike(leaf, new DockBackground());
+					continue;
+				}
+				var tabs = (DockTabs)leaf;
+				foreach (var id in tabs.Ids)
+				{
+					if (Contains(id)) continue;
+					if (tabs.Ids.Select(TabsOf).FirstOrDefault(t => t is not null) is { } together)
+					{
+						together.Ids.Add(id);
+						continue;
+					}
+					var added = new DockTabs { ActiveId = id, IsShut = tabs.IsShut };
+					added.Ids.Add(id);
+					AddLike(leaf, added);
+				}
+			}
+			Tidy();
+		}
+
+		// Finds the nearest thing beside "like" in its own arrangement that is here too, and goes on the same side of it with
+		// the same proportion. From the inside out, so a stack is kept together if any of it is here.
+		private void AddLike(DockNode like, DockNode added)
+		{
+			for (var n = like; n.Parent is { } split; n = split)
+			{
+				var at = split.ChildList.IndexOf(n);
+				foreach (var beside in split.ChildList.Where(c => c != n).OrderBy(c => Math.Abs(split.ChildList.IndexOf(c) - at)))
+				{
+					if (AllHere(Leaves(beside).Select(Here).OfType<DockNode>().ToList()) is not { } here) continue;
+					bool first = at < split.ChildList.IndexOf(beside);
+					PutBeside(here, added, (split.IsRow, first) switch
+					{
+						(true, true) => DockSide.Left,
+						(true, false) => DockSide.Right,
+						(false, true) => DockSide.Top,
+						_ => DockSide.Bottom,
+					}, n.Share / beside.Share, 1);
+					return;
+				}
+			}
+			PutBeside(Root!, added, DockSide.Right, EdgePart, 1 - EdgePart); // nothing in common: at the edge
+		}
+
+		// The smallest part that holds all of these, so what sat along a whole group goes along all of it again. Null for none.
+		private static DockNode? AllHere(List<DockNode> leaves)
+		{
+			var part = leaves.FirstOrDefault();
+			while (part is not null && !leaves.All(Leaves(part).Contains)) part = part.Parent;
+			return part;
+		}
+
+		private DockNode? Here(DockNode leaf) => leaf is DockTabs tabs
+			? tabs.Ids.Select(TabsOf).FirstOrDefault(t => t is not null)
+			: Background;
+	}
+}

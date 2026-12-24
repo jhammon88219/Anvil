@@ -1,0 +1,56 @@
+using System.Collections.Generic;
+
+namespace DragDock
+{
+	/// <summary>One part of a <see cref="DockTree"/>: a split, a set of tabs, or the background. Only the tree changes them.</summary>
+	public abstract class DockNode
+	{
+		/// <summary>The split it is in, or null for the tree's root.</summary>
+		public DockSplitNode? Parent { get; internal set; }
+
+		/// <summary>How much of its split it takes, against the shares of the others that show. Only the proportions matter: 1 and 3
+		/// are a quarter and three quarters.</summary>
+		public double Share { get; internal set; } = 1;
+	}
+
+	/// <summary>A place cut into parts, side by side or one above the other.</summary>
+	public sealed class DockSplitNode : DockNode
+	{
+		internal DockSplitNode(bool isRow) => IsRow = isRow;
+
+		/// <summary>True = side by side, left to right. False = one above the other.</summary>
+		public bool IsRow { get; }
+
+		/// <summary>The parts, in order.</summary>
+		public IReadOnlyList<DockNode> Children => ChildList;
+
+		internal List<DockNode> ChildList { get; } = new();
+
+		internal void Insert(int index, DockNode child)
+		{
+			child.Parent = this;
+			ChildList.Insert(index, child);
+		}
+	}
+
+	/// <summary>One or more items in the same place, one showing at a time. A single item is a set of one, with no tabs to show.</summary>
+	public sealed class DockTabs : DockNode
+	{
+		/// <summary>The items' ids, in tab order. Items that are floating, hidden or unavailable keep their place here.</summary>
+		public IReadOnlyList<string> ItemIds => Ids;
+
+		internal List<string> Ids { get; } = new();
+
+		/// <summary>The tab the user picked. If that item does not show, the first one that does stands in for it.</summary>
+		public string ActiveId { get; internal set; } = "";
+
+		/// <summary>Shut to its title row. Only counts in a stack (a split that is not a row).</summary>
+		public bool IsShut { get; internal set; }
+	}
+
+	/// <summary>The part of the window no item covers, where the app's own background shows (a map, a document). Items dock
+	/// around it, never in it.</summary>
+	public sealed class DockBackground : DockNode
+	{
+	}
+}

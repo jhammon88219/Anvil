@@ -13,6 +13,10 @@ namespace DragDock
 	{
 		/// <summary>The version this build of DragDock writes.</summary>
 		public const int CurrentVersion = 1;
+
+		/// <summary>Where the docked items sit (<see cref="DockTree"/>). Null = the app does not use the tree, or saved this before
+		/// there was one; loading it then leaves the tree alone.</summary>
+		public DockNodeState? Tree { get; init; }
 	}
 
 	/// <summary>One item's saved state.</summary>

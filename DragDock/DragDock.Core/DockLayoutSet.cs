@@ -89,21 +89,25 @@ namespace DragDock
 			if (_remembered.TryGetValue(key, out var state)) Apply(key, state, isReset: false);
 		}
 
-		/// <summary>Docks every item the current key covers in its home slot. The other keys' layouts are left alone. Does nothing
+		/// <summary>Docks every item the current key covers in its home slot, and where <see cref="DockTree.SetDefault"/> had it. The other keys' layouts are left alone. Does nothing
 		/// while no key is current.</summary>
 		public void Reset()
 		{
 			if (CurrentKey.Length == 0) return;
+			var ids = _itemIdsOf(CurrentKey).ToHashSet(StringComparer.Ordinal);
 			var docked = new DockLayoutItemState(DockItemState.Docked, DockItemState.Docked, null);
 			Apply(CurrentKey, new DockLayoutState(DockLayoutState.CurrentVersion,
-				_itemIdsOf(CurrentKey).ToDictionary(id => id, _ => docked)), isReset: true);
+				ids.ToDictionary(id => id, _ => docked)) { Tree = _layout.Tree.DefaultOnly(ids.Contains) }, isReset: true);
 		}
 
 		private DockLayoutState Take(string key)
 		{
 			var ids = _itemIdsOf(key).ToHashSet(StringComparer.Ordinal);
 			var all = _layout.Save();
-			return new DockLayoutState(all.Version, all.Items.Where(i => ids.Contains(i.Key)).ToDictionary(i => i.Key, i => i.Value));
+			return new DockLayoutState(all.Version, all.Items.Where(i => ids.Contains(i.Key)).ToDictionary(i => i.Key, i => i.Value))
+			{
+				Tree = all.Tree?.Only(ids.Contains),
+			};
 		}
 
 		private void Apply(string key, DockLayoutState state, bool isReset)
