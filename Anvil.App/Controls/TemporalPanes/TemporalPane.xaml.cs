@@ -69,6 +69,11 @@ namespace Anvil.Controls.TemporalPanes
 			Anvil.Services.RadarDiagnostics.Log("ui", "pane.build", ("pane", Mode.ToString()), ("pass", "build"),
 				("ms", (long)System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds), ("minimized", IsMinimized));
 			_bodyMeasured = false;
+			// The layers left or came back: a minimized pane's keys go and come with them, once the slot has caught up.
+			ViewModel.LayersDockFor(Mode).StateChanged += (_, _) => DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+			{
+				if (IsMinimized) { ApplyMinimized(); }
+			});
 		}
 
 		// Startup freeze hunt, 2026-12-03: the worst launch freeze ends as the ForeCast pane first draws. Building the body
@@ -164,6 +169,7 @@ namespace Anvil.Controls.TemporalPanes
 			}
 
 			// Invisible but still LAID OUT (full width) until the keys are placed from it; then out of the way entirely.
+			TemporalPaneBody.Visibility = Visibility.Visible;
 			TemporalPaneBody.Opacity = 0;
 			TemporalPaneBody.IsHitTestVisible = false;
 			TemporalPaneKeyColumn.Visibility = Visibility.Visible;
@@ -189,6 +195,12 @@ namespace Anvil.Controls.TemporalPanes
 		/// no layout to read yet.</summary>
 		private bool PlaceKeys()
 		{
+			// Floating or hidden, the layers are not this pane's: it has no keys until they dock again.
+			if (!ViewModel.LayersDockFor(Mode).IsDocked)
+			{
+				SetKeys(Array.Empty<TemporalPaneKeyColumnItem>());
+				return true;
+			}
 			if (ActiveHost is not { } host || host.UnscrolledTop(this) is not double keysTop) { return false; }
 			TemporalPaneKeyColumn.KeysTop = keysTop;
 			SetKeys(host.KeyLayers.Select(layer => new TemporalPaneKeyColumnItem(layer)).ToList());

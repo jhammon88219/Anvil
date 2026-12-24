@@ -134,13 +134,14 @@ namespace Anvil.Controls.TemporalPanes
 
 		/// <summary>
 		/// The pane's host says how much there is (its own height) and how much its fixed block takes (this section in it), on
-		/// every size change of either: the content may take all but <see cref="LayerRoom"/>, which is the layer list's.
+		/// every size change of either: the content may take all but <paramref name="layersLeast"/>, which is the layer list's
+		/// (<see cref="LayerRoom"/>, or nothing while the list floats or is hidden).
 		/// </summary>
-		internal void FitTo(double paneHeight, double fixedBlockHeight)
+		internal void FitTo(double paneHeight, double fixedBlockHeight, double layersLeast)
 		{
 			if (paneHeight <= 0) return;
 			var content = _shut || !IsHere ? 0 : TemporalPaneSelectedDetailsRoom.ActualHeight;
-			_room = Math.Max(0, paneHeight - (fixedBlockHeight - content) - LayerRoom);
+			_room = Math.Max(0, paneHeight - (fixedBlockHeight - content) - layersLeast);
 			ApplyHeight();
 		}
 

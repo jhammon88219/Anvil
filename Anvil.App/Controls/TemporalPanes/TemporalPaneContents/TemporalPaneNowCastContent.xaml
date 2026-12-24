@@ -34,33 +34,7 @@
      - A LIT line (accent wash + text) = the state of that warning, or a CLICKED line, which frames + flashes ALL its
        warnings ("All 3 in Oklahoma"); not on the back stack, doesn't narrow the arrows.
 
-     Important: THE ORDER OF THIS LIST IS THE MAP'S Z-ORDER, and the user owns it: drag a section by its grip (or
-     Alt+Up/Down) and OnLayersReordered hands the new order to MapViewModel.SetLayerOrder, which saves it
-     (AppSettings.NowCastLayerOrder, separate from PastCast's) and restacks the map. The order below is the
-     DEFAULT, matching layers.js DEFAULT_ORDER; a saved order is applied over it once, on first load.
-     Important: each LayerId is a Models/Map/LayerOrder id, mirrored in layers.js GROUPS: change all three.
-
-     Important: THE HEADER CHECKBOX IS A SELECT-ALL for its section (VM ToggleAll / AllShown): all ticked clears
-     them, otherwise ticks them all (a partial goes to all on). IsChecked is ONE-WAY and the click calls
-     the VM. Radar has no type rows, so its box is the layer show/hide (RadarViewModel.ShowRadarLayer).
-     Important: EVERY BOX STARTS TICKED, and the map still launches clean: a tick means "draw while the mode runs"
-     (IsModeActive, set in MapViewModel.OnTemporalModesChanged). Turning NowCast on brings them all up.
-
-     Important: OPACITY LIVES IN THE HEADER (DragMoveLayerExpander ShowOpacity), live while the section is closed, and
-     disabled while the layer draws nothing (AnyShown / ShowRadarLayer).
-     Important: THE RADAR VALUE IS GLOBAL: one radar layer, shared by live and replay. PastCast shows the same
-     slider; that is survivable only because Past and Now are mutually exclusive (their windows can't both
-     be open).
-
-     Warnings is the only section open on a FIRST run. Every section's open/closed state is then PERSISTED
-     (DragMoveLayerExpanderHost.PersistExpansion to AppSettings.SectionExpanded, keys "now/<LayerId>"), and so is every
-     tick and opacity here (ViewModels/Map/TemporalPanePersistence).
-     Important: the window opens at a FIXED full height (WindowManager's Left anchor), not sized to this body, so the
-     SECTIONS scroll inside Primitives/PanelScroller (the header stays put), PastCast's arrangement.
-
-     Both alert sections are the SAME control (TemporalPanes/DragMoveLayerExpanders/DragMoveLayerExpanderAlertsBody) bound
-     to a different view model, exactly as watches.js and warnings.js are the same JS factory with a different config.
-     Storm reports stay their own control: the PastCast window shows that same block, so it is content of TWO hosts.
+     - LAYERS (TemporalPaneLayers/TemporalPaneNowCastLayers): one row per map layer, top of the list = top of the map.
 
      Important: this tab does NOT arm or clear NowCast; that is the NowCast key in the bottom bar's centre cluster.
      A tab body configures a mode, the key runs it.
@@ -81,19 +55,19 @@
              xmlns:prim="using:Anvil.Controls.Primitives"
              xmlns:layout="using:Anvil.Layout"
              xmlns:dd="using:DragDock.WinUI"
+             xmlns:tl="using:Anvil.Controls.TemporalPanes.TemporalPaneLayers"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d">
 
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/> <!-- the fixed block: warning cards, Selected Details, the Layers title -->
-            <RowDefinition Height="*"/>    <!-- the layers, in the scroller -->
+            <RowDefinition Height="Auto"/> <!-- the fixed block: warning cards, Selected Details -->
+            <RowDefinition Height="*"/>    <!-- the Layers: title row and list -->
         </Grid.RowDefinitions>
 
         <!-- ===================== THE FIXED BLOCK ===================== -->
-        <!-- Bottom 4 = the gap from the Layers title to the first layer, as under every section title.
-             Important: LEFT 0 / RIGHT 4 = the section STACK's own edges (the user's call, 2026-10-02 - it was inset 12 to the
+        <!-- Important: LEFT 0 / RIGHT 4 = the section STACK's own edges (the user's call, 2026-10-02 - it was inset 12 to the
              section bodies): PanelScroller.GutterWidth (16) - the scroller's 12 px bleed = 4 short of the right.
              PastCast's Timeframe rule exactly. Change them together.
              EVERY SECTION is a title row, its content, then a DockSplitter handle (2026-12-22, the user's call; canvas "One rule
@@ -102,11 +76,10 @@
              of the handle. The layers fill what is left, so they have none.
              Important: NO MinHeight (2026-12-11, the user's call): the handles alone set this block's height.
              Important: NO top padding (2026-12-22): the space above the first title is TemporalPane's 10 px Content margin. -->
-        <Grid x:Name="TemporalPaneNowCastFixedBlock" Grid.Row="0" Padding="0,0,4,4" SizeChanged="OnFixedBlockSizeChanged">
+        <Grid x:Name="TemporalPaneNowCastFixedBlock" Grid.Row="0" Padding="0,0,4,0" SizeChanged="OnFixedBlockSizeChanged">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/> <!-- the warning cards: title row, cards, handle -->
                 <RowDefinition Height="Auto"/> <!-- Selected Details: the clicked warning's or report's text -->
-                <RowDefinition Height="Auto"/> <!-- the Layers title (its rows scroll, it doesn't) -->
             </Grid.RowDefinitions>
 
             <!-- THE WARNING CARDS: a DragDock item (id "WarningCards", MapViewModel.WarningCardsDock), so they can float in
@@ -176,125 +149,22 @@
             <tp:TemporalPaneSelectedDetails x:Name="TemporalPaneSelectedDetails" Grid.Row="1"
                                             Item="{x:Bind ViewModel.NowCastSelectedDetailsDock}" ViewModel="{x:Bind ViewModel}"/>
 
-            <!-- THE LAYERS TITLE: names the list below. No float or hide buttons: the list can't leave the pane yet. -->
-            <Grid x:Name="TemporalPaneNowCastLayersHeading" Grid.Row="2" Height="24">
-                <dd:DockTitle x:Name="TemporalPaneNowCastLayersTitle" Group="NowCast" Title="Layers"/>
-            </Grid>
         </Grid>
 
-    <!-- THE LAYERS SCROLL; the fixed block above them doesn't. Primitives/PanelScroller - present whether or not
-         the sections overflow yet (the user's call, 2026-09-30): its gutter is always claimed, the thumb only
-         draws on overflow. Important: Margin right -12 BLEEDS the gutter into the window's 16 px body margin (see the
-         PanelScroller header): the gutter ends 4 px from the window edge, as in PastCast. -->
-    <prim:PanelScroller Grid.Row="1" Margin="0,0,-12,0">
-    <!-- Important: TemporalPanes/DragMoveLayerExpanders/DragMoveLayerExpanderHost: its CHILD ORDER is the display order AND the map's z-order; it
-         owns the drag, the saved order and the open/closed state. It holds ONLY DragMoveLayerExpanders. -->
-    <dragMoveLayerExpanders:DragMoveLayerExpanderHost x:Name="DragMoveLayerExpanderHost" VerticalAlignment="Top" Spacing="8" Margin="{StaticResource TemporalListEndClearance}" Reordered="OnLayersReordered">
-
-        <dragMoveLayerExpanders:DragMoveLayerExpander Header="Storm Cells" LayerId="cells"
-                           ShowCheckBox="True"
-                           IsChecked="{x:Bind ViewModel.StormCells.AllShown, Mode=OneWay}"
-                           CheckBoxClick="OnStormCellsHeaderClick"
-                           CheckBoxToolTip="Show or hide every storm-cell mark"
-                           ShowOpacity="True"
-                           OpacityValue="{x:Bind ViewModel.StormCells.Opacity, Mode=TwoWay}"
-                           IsOpacityEnabled="{x:Bind ViewModel.StormCells.AnyShown, Mode=OneWay}"
-                           OpacityToolTip="Opacity of the storm-cell marks and tracks">
-            <dragMoveLayerExpanders:DragMoveLayerExpanderStormCellsBody x:Name="DragMoveLayerExpanderStormCellsBody" ViewModel="{x:Bind ViewModel.StormCells, Mode=OneWay}"/>
-        </dragMoveLayerExpanders:DragMoveLayerExpander>
-
-        <dragMoveLayerExpanders:DragMoveLayerExpander Header="Storm Reports" LayerId="reports"
-                           ShowCheckBox="True"
-                           IsChecked="{x:Bind ViewModel.StormReports.AllShown, Mode=OneWay}"
-                           CheckBoxClick="OnStormReportsHeaderClick"
-                           CheckBoxToolTip="Show or hide every report type"
-                           ShowOpacity="True"
-                           OpacityValue="{x:Bind ViewModel.StormReports.Opacity, Mode=TwoWay}"
-                           IsOpacityEnabled="{x:Bind ViewModel.StormReports.AnyShown, Mode=OneWay}"
-                           OpacityToolTip="Opacity of the storm-report dots">
-            <dragMoveLayerExpanders:DragMoveLayerExpanderStormReportsBody x:Name="DragMoveLayerExpanderStormReportsBody" ViewModel="{x:Bind ViewModel.StormReports, Mode=OneWay}"/>
-        </dragMoveLayerExpanders:DragMoveLayerExpander>
-
-        <dragMoveLayerExpanders:DragMoveLayerExpander Header="Warnings" LayerId="warnings"
-                           IsExpanded="True"
-                           ShowCheckBox="True"
-                           IsChecked="{x:Bind ViewModel.Warnings.AllShown, Mode=OneWay}"
-                           CheckBoxClick="OnWarningsHeaderClick"
-                           CheckBoxToolTip="Show or hide every warning type"
-                           ShowOpacity="True"
-                           OpacityValue="{x:Bind ViewModel.Warnings.Opacity, Mode=TwoWay}"
-                           IsOpacityEnabled="{x:Bind ViewModel.Warnings.AnyShown, Mode=OneWay}"
-                           OpacityToolTip="Opacity of the warning polygons (fill and outline together)">
-            <dragMoveLayerExpanders:DragMoveLayerExpanderAlertsBody x:Name="DragMoveLayerExpanderAlertsBodyWarnings" AlertNoun="warnings"
-                                     ViewModel="{x:Bind ViewModel.Warnings, Mode=OneWay}"/>
-        </dragMoveLayerExpanders:DragMoveLayerExpander>
-
-        <dragMoveLayerExpanders:DragMoveLayerExpander Header="Watches" LayerId="watches"
-                           ShowCheckBox="True"
-                           IsChecked="{x:Bind ViewModel.Watches.AllShown, Mode=OneWay}"
-                           CheckBoxClick="OnWatchesHeaderClick"
-                           CheckBoxToolTip="Show or hide every watch type"
-                           ShowOpacity="True"
-                           OpacityValue="{x:Bind ViewModel.Watches.Opacity, Mode=TwoWay}"
-                           IsOpacityEnabled="{x:Bind ViewModel.Watches.AnyShown, Mode=OneWay}"
-                           OpacityToolTip="Opacity of the watch boxes (fill and outline together)">
-            <dragMoveLayerExpanders:DragMoveLayerExpanderAlertsBody x:Name="DragMoveLayerExpanderAlertsBodyWatches" AlertNoun="watches"
-                                     ViewModel="{x:Bind ViewModel.Watches, Mode=OneWay}"/>
-        </dragMoveLayerExpanders:DragMoveLayerExpander>
-
-        <!-- Tropical: hurricane / tropical storm / storm surge / extreme wind watches + warnings as ZONES in the NWS
-             colours, live. Shared control with the Past window (TropicalViewModel). -->
-        <dragMoveLayerExpanders:DragMoveLayerExpander x:Name="TropicalSection" Header="Tropical" LayerId="tropical"
-                           ShowCheckBox="True"
-                           IsChecked="{x:Bind ViewModel.Tropical.AllShown, Mode=OneWay}"
-                           CheckBoxClick="OnTropicalHeaderClick"
-                           CheckBoxToolTip="Show or hide every tropical watch and warning"
-                           ShowOpacity="True"
-                           OpacityValue="{x:Bind ViewModel.Tropical.Opacity, Mode=TwoWay}"
-                           IsOpacityEnabled="{x:Bind ViewModel.Tropical.AnyShown, Mode=OneWay}"
-                           OpacityToolTip="Opacity of the tropical zones">
-            <dragMoveLayerExpanders:DragMoveLayerExpanderTropicalBody x:Name="DragMoveLayerExpanderTropicalBody" ViewModel="{x:Bind ViewModel.Tropical, Mode=OneWay}"/>
-        </dragMoveLayerExpanders:DragMoveLayerExpander>
-
-        <!-- Mesoscale discussions: SPC MDs + WPC MPDs, drawn as in effect now, the last 24 h listed to read.
-             Shared control with the Past window. A click on an MD's area opens THIS section (code-behind). -->
-        <dragMoveLayerExpanders:DragMoveLayerExpander x:Name="DiscussionsSection" Header="Meso Disc" LayerId="mds"
-                           ShowCheckBox="True"
-                           IsChecked="{x:Bind ViewModel.Discussions.AllShown, Mode=OneWay}"
-                           CheckBoxClick="OnDiscussionsHeaderClick"
-                           CheckBoxToolTip="Show or hide every discussion kind"
-                           ShowOpacity="True"
-                           OpacityValue="{x:Bind ViewModel.Discussions.Opacity, Mode=TwoWay}"
-                           IsOpacityEnabled="{x:Bind ViewModel.Discussions.AnyShown, Mode=OneWay}"
-                           OpacityToolTip="Opacity of the discussion areas and labels">
-            <dragMoveLayerExpanders:DragMoveLayerExpanderMesoDiscussionsBody x:Name="DragMoveLayerExpanderMesoDiscussionsBody" ViewModel="{x:Bind ViewModel.Discussions, Mode=OneWay}"/>
-        </dragMoveLayerExpanders:DragMoveLayerExpander>
-
-        <!-- GHOST: ForeCast's outlook, placed in this shared stack. Drag-only (IsGhost); its box mirrors the real
-             show/hide, inert. Collapsed = still in the run, so the saved order keeps its place. Default spot =
-             the map's (above radar). -->
-        <dragMoveLayerExpanders:DragMoveLayerExpander Header="SPC Outlook · ForeCast" LayerId="outlook"
-                           IsGhost="True" ShowCheckBox="True"
-                           IsChecked="{x:Bind ViewModel.Outlook.IsShown, Mode=OneWay}"
-                           Visibility="{x:Bind GhostVisibility(ViewModel.AreForeCastGhostsShown), Mode=OneWay}"
-                           ToolTipService.ToolTip="ForeCast's layer — drag to set where it draws among NowCast's"/>
-
-        <!-- Header only: the layer's show/hide and its opacity are all it has. -->
-        <dragMoveLayerExpanders:DragMoveLayerExpander Header="Radar" LayerId="radar"
-                           ShowCheckBox="True"
-                           IsChecked="{x:Bind ViewModel.Radar.ShowRadarLayer, Mode=OneWay}"
-                           CheckBoxClick="OnRadarHeaderClick"
-                           CheckBoxToolTip="Show the radar layer"
-                           ShowOpacity="True"
-                           OpacityValue="{x:Bind ViewModel.Radar.RadarOpacity, Mode=TwoWay}"
-                           IsOpacityEnabled="{x:Bind ViewModel.Radar.ShowRadarLayer, Mode=OneWay}"
-                           OpacityToolTip="Opacity of the radar layer — turn it down to read what is under it"/>
-    </dragMoveLayerExpanders:DragMoveLayerExpanderHost>
-    </prim:PanelScroller>
-
-    <!-- THE LAYER HINT in the empty space under the list (TemporalPanes/TemporalPaneLayerHint has the rules). -->
-    <tp:TemporalPaneLayerHint x:Name="TemporalPaneLayerHint" Grid.Row="1"
-                              Host="{x:Bind DragMoveLayerExpanderHost}" ViewModel="{x:Bind ViewModel, Mode=OneWay}"/>
+        <!-- THE LAYERS: a DragDock item (id "NowCastLayers"), so the list can float in its own window or hide (2026-12-22). Docked, it
+             fills what the sections above leave, under its title row. Floating or hidden, the row stays, empty: it tells the drop
+             area where the list would land. The slot's right -12 lets the scroller's gutter run into the pane's 16 px margin
+             (the PanelScroller header); the title's right 4 = where the rows end. -->
+        <Grid x:Name="TemporalPaneNowCastLayersRoom" Grid.Row="1">
+            <Grid x:Name="TemporalPaneNowCastLayersBand" Visibility="{x:Bind ViewModel.NowCastLayersDock.IsDocked, Mode=OneWay}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/> <!-- the title row -->
+                    <RowDefinition Height="*"/>    <!-- the list; it scrolls itself -->
+                </Grid.RowDefinitions>
+                <tl:TemporalPaneLayersHeading x:Name="TemporalPaneLayersHeading" Margin="0,0,4,4" Item="{x:Bind ViewModel.NowCastLayersDock}"/>
+                <dd:DockSlot x:Name="TemporalPaneNowCastLayersSlot" Grid.Row="1" Margin="0,0,-12,0" Item="{x:Bind ViewModel.NowCastLayersDock}"/>
+            </Grid>
+        </Grid>
 
     <!-- THE DOCK DROP AREAS (DragDock, 2026-12-21, the user's design D), one for each part that can float: each the whole pane.
          Dragging the floating part over it shows its dock guide; with the pointer on the guide, the spot where the part will
@@ -305,5 +175,8 @@
     <dd:DockDropArea x:Name="TemporalPaneNowCastSelectedDetailsDropArea" Grid.RowSpan="2"
                      Item="{x:Bind ViewModel.NowCastSelectedDetailsDock}"
                      LandingTarget="{x:Bind TemporalPaneSelectedDetails}"/>
+    <dd:DockDropArea x:Name="TemporalPaneNowCastLayersDropArea" Grid.RowSpan="2"
+                     Item="{x:Bind ViewModel.NowCastLayersDock}"
+                     LandingTarget="{x:Bind TemporalPaneNowCastLayersRoom}"/>
     </Grid>
 </UserControl>

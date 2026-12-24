@@ -52,6 +52,7 @@
     xmlns:comp="using:Anvil.Controls.Composites"
     xmlns:backdrops="using:Anvil.Controls.Backdrops"
     xmlns:tp="using:Anvil.Controls.TemporalPanes"
+    xmlns:dd="using:DragDock.WinUI"
     mc:Ignorable="d"
     Title="Anvil">
 
@@ -457,6 +458,19 @@
                                     <!-- The Selected Details section of the mode that runs: NowCast's or PastCast's. -->
                                     <ToggleMenuFlyoutItem x:Name="ViewSelectedDetailsItem" Text="Selected Details"
                                                           IsChecked="{x:Bind ViewModel.IsSelectedDetailsVisible, Mode=TwoWay}"/>
+                                    <!-- The Layers list of each pane (2026-12-22): NowCast's and ForeCast's can both be up, so one
+                                         tick each. Off hides the LIST; the layers stay on the map. -->
+                                    <MenuFlyoutSubItem x:Name="ViewLayersItem" Text="Layers">
+                                        <ToggleMenuFlyoutItem x:Name="ViewLayersPastCastItem" Text="PastCast layers"
+                                                              IsEnabled="{x:Bind ViewModel.PastCastLayersDock.IsAvailable, Mode=OneWay}"
+                                                              IsChecked="{x:Bind ViewModel.PastCastLayersDock.IsVisible, Mode=TwoWay}"/>
+                                        <ToggleMenuFlyoutItem x:Name="ViewLayersNowCastItem" Text="NowCast layers"
+                                                              IsEnabled="{x:Bind ViewModel.NowCastLayersDock.IsAvailable, Mode=OneWay}"
+                                                              IsChecked="{x:Bind ViewModel.NowCastLayersDock.IsVisible, Mode=TwoWay}"/>
+                                        <ToggleMenuFlyoutItem x:Name="ViewLayersForeCastItem" Text="ForeCast layers"
+                                                              IsEnabled="{x:Bind ViewModel.ForeCastLayersDock.IsAvailable, Mode=OneWay}"
+                                                              IsChecked="{x:Bind ViewModel.ForeCastLayersDock.IsVisible, Mode=TwoWay}"/>
+                                    </MenuFlyoutSubItem>
                                     <!-- FULL-SCREEN (bolt-on): never remembered. IsChecked is set from code (the window's state). -->
                                     <MenuFlyoutSeparator/>
                                     <ToggleMenuFlyoutItem x:Name="ViewFullScreenItem" Text="Full screen"
@@ -664,6 +678,21 @@
                              Visibility="{x:Bind PaneVisibility(ViewModel.IsForePaneShown), Mode=OneWay}"
                              IsMinimized="{x:Bind ViewModel.IsForePaneMinimized, Mode=OneWay}"
                              ViewModel="{x:Bind ViewModel}"/>
+
+            <!-- WHERE AN EMPTY PANE WAS (DragDock, 2026-12-22): a pane goes away with its last docked section, and its own drop
+                 areas with it. These stand in for them, the pane's size and place, so a section can still be dragged back (in the
+                 same pull too). Nothing shows but the dock guide and the accent landing spot, and the map keeps the pointer.
+                 Margin: PlaceTemporalPanes', like the panes'. -->
+            <Grid x:Name="TemporalPaneNowCastEmptyDropAreas" Width="{StaticResource TemporalPaneWidth}" HorizontalAlignment="Left"
+                  Visibility="{x:Bind PaneVisibility(ViewModel.IsNowPaneEmpty), Mode=OneWay}">
+                <dd:DockDropArea x:Name="TemporalPaneNowCastEmptyWarningCardsDropArea" Item="{x:Bind ViewModel.WarningCardsDock}"/>
+                <dd:DockDropArea x:Name="TemporalPaneNowCastEmptySelectedDetailsDropArea" Item="{x:Bind ViewModel.NowCastSelectedDetailsDock}"/>
+                <dd:DockDropArea x:Name="TemporalPaneNowCastEmptyLayersDropArea" Item="{x:Bind ViewModel.NowCastLayersDock}" LandingTarget="{x:Bind TemporalPaneNowCastEmptyDropAreas}"/>
+            </Grid>
+            <Grid x:Name="TemporalPaneForeCastEmptyDropAreas" Width="{StaticResource TemporalPaneWidth}" HorizontalAlignment="Right"
+                  Visibility="{x:Bind PaneVisibility(ViewModel.IsForePaneEmpty), Mode=OneWay}">
+                <dd:DockDropArea x:Name="TemporalPaneForeCastEmptyLayersDropArea" Item="{x:Bind ViewModel.ForeCastLayersDock}" LandingTarget="{x:Bind TemporalPaneForeCastEmptyDropAreas}"/>
+            </Grid>
 
             <!-- ===== THE CHROME HAIRLINE FRAME (the user's call, 2026-12-14, canvas "Layer footers + chrome hairline
                  frame", option A) =====

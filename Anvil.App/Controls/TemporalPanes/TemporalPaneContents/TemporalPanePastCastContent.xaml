@@ -19,42 +19,11 @@
        "Loading...", "Select a site"); an error still wins. Atlas, Window and Clear share ONE right edge (14 in = the
        card's border + padding). Set = the old Load (same rules); Clear = forget it; a custom window KEEPS its
        date/start, an event's go to NOW. Then a 24 px gap.
-     - The LAYER RUN in a PanelScroller (a 16 px gutter that never collapses, bled 12 px into the window margin). Top of
-       the list = top of the map; drag by the grip to restack. Default order: Storm cells, Storm reports, Damage surveys
-       (tornado surveys from NWS DAT + NCEI Storm Events for the LOADED window: Damage polygons, Tracks, Survey points,
-       and DAT's own EF colours EFU to EF5), Warnings and Watches (as in effect at the FRAME on screen, IEM VTEC archive),
-       Tropical (hurricane / TS / surge zones at the frame, IEM), Mesoscale discussions (MDs + MPDs: areas + what's in
-       effect; reader = MD window), SPC outlook (box = show/hide, any product), Radar (header only).
+     - LAYERS (TemporalPaneLayers/TemporalPanePastCastLayers): one row per map layer, top of the list = top of the map.
      (The Open Atlas button that sat 100 px below the sections moved INTO the card, 2026-10-01.)
 
      Laid out ENTIRELY with grids (rows/columns, no StackPanels) so rows are easy to add/rearrange: a fixed
      [label | control] outer grid, one row per field.
-
-     EVERY SECTION IS A TemporalPanes/DragMoveLayerExpanders/DragMoveLayerExpander: header = grip + chevron + a
-     select-all box + the title + the OPACITY slider; body = its controls, SettingsFieldLabelStyle rows in one aligned
-     label column.
-     Timeframe is NOT a section: it is what every section acts on, so it sits fixed above them. Sections start
-     closed; open/closed is PERSISTED per section (DragMoveLayerExpanderHost.PersistExpansion to
-     AppSettings.SectionExpanded, "past/..."), as is every tick, opacity and outlook pick here
-     (ViewModels/Map/TemporalPanePersistence).
-     Important: THE LAYER RUN'S ORDER IS THE MAP'S Z-ORDER, and the user owns it: drag a layer section by its grip
-     (or Alt+Up/Down) and OnLayersReordered hands the order to MapViewModel.SetLayerOrder, which saves it
-     (AppSettings.PastCastLayerOrder, separate from NowCast's) and restacks the map. The XAML order is the
-     DEFAULT, matching layers.js DEFAULT_ORDER; a saved order is applied over it once, on first load.
-     Important: each LayerId is a Models/Map/LayerOrder id, mirrored in layers.js GROUPS: change all three.
-     Important: the window opens at a FIXED full height (WindowManager's Left anchor), not sized to this body, so the
-     SECTIONS scroll inside Primitives/PanelScroller (the app's hand-rolled scroller, built here first; the
-     other panel windows get it next). Timeframe stays put above it. The scroller's 16 px gutter is ALWAYS
-     claimed (no thumb when everything fits, but no sideways re-flow either) and it BLEEDS 12 px into the
-     window's right margin; Timeframe's right padding is worked out from both so the two line up.
-
-     Important: THE HEADER CHECKBOX IS A SELECT-ALL, exactly as in TemporalPaneNowCastContent: IsChecked is ONE-WAY and
-     the Click hands the decision to the view model, whose answer overwrites the box's own toggle. Every section carries
-     one. The SPC outlook's is SHOW/HIDE (PastOutlookViewModel.IsShown, ToggleShown), separate from its
-     Product pick, and live whatever the product (None included).
-     Clicking a box does not expand/collapse.
-
-     Important: THE HEIGHT IS NOT THIS WINDOW'S TO SET: Styles.xaml SectionHeaderHeight, app-wide.
 
      Important: THE CARD IS A PREVIEW, NOT A RECEIPT. Its two readouts come from the pickers below (PastEventDateText
      / PastEventRangeText), so they describe what Load WILL do; only the footer describes what already
@@ -63,23 +32,6 @@
      - Timeframe (root row 0, ViewModel.Radar): a DateButtonPicker on the PastEventDate facade, a
        TimeButtonPicker bound straight to PastEventTime, and a SegmentedPicker on PastEventDurationIndex. No element
        names are load-bearing here any more; there is no widget-sync code left to reach them.
-     The layer sections run in the map's Z-ORDER (top of the list on top) and each layer's opacity lives in
-     its own section HEADER.
-     - Historical outlook (ViewModel.PastOutlook): a card over TWO compact rows, ForeCast's grid exactly: column 0 (212)
-       = Day over the Cycle stepper, aligned, no labels; column 1 = Product over "Discussion."; then ForeCast's stepper
-       line, exactly. Then the LEGEND (shared Primitives/OutlookLegend, a minimal fold,
-       last in the section, gone when collapsed or nothing is drawn); opacity in the header. Day is a ComboBox, the
-       same control as ForeCast's.
-       Selecting a product fetches the archived issuance for the entered replay date and overlays it on
-       the past radar; there is no Load, so the card is a RESULT rather than a preview.
-       Important: Cycle is DISABLED while Product is None; the header Opacity also while the box hides it.
-       "Discussion." (Cycle's row) opens the Outlook Discussion WINDOW (shared with ForeCast's; it reads the drawn
-       issuance's discussion from SPC's archive).
-       Important: Days 1-3 is a PRODUCT BOUNDARY (SPC has no categorical past day 3), not an arbitrary cap; see
-       the note on that row before widening it.
-     Storm reports stay a separate control: the NowCast tab shows the same block, so it is content of TWO
-     hosts.
-
      Important: this tab does NOT enter or leave replay; that is the PastCast key in the bottom bar's centre cluster
      (Load fills the armed replay with frames). A tab body configures a mode, the key runs it.
 
@@ -91,6 +43,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:tp="using:Anvil.Controls.TemporalPanes"
              xmlns:dd="using:DragDock.WinUI"
+             xmlns:tl="using:Anvil.Controls.TemporalPanes.TemporalPaneLayers"
              xmlns:temporalPaneContents="using:Anvil.Controls.TemporalPanes.TemporalPaneContents"
              xmlns:dragMoveLayerExpanders="using:Anvil.Controls.TemporalPanes.DragMoveLayerExpanders"
              xmlns:comp="using:Anvil.Controls.Composites"
@@ -102,10 +55,6 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d">
 
-    <UserControl.Resources>
-        <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
-    </UserControl.Resources>
-
     <!-- Two rows: the FIXED Timeframe block, then the sections. (The card's visual states live in
          TemporalPanePastCastCastingCard.) -->
     <!-- Important: STRETCH, and the sections row is STAR: the scroller needs a BOUNDED height to scroll within -
@@ -113,24 +62,23 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/> <!-- Timeframe: always there, no header, can't be collapsed -->
-            <RowDefinition Height="*"/>    <!-- the sections, in the scroller -->
+            <RowDefinition Height="*"/>    <!-- the Layers: title row and list -->
         </Grid.RowDefinitions>
 
         <!-- ===================== TIMEFRAME: the card, then the pickers ===================== -->
         <!-- Important: NOT A SECTION ANY MORE (2026-09-27): it is what the whole window acts on, so it can't be
-             collapsed or scrolled away. The bottom 4 is the gap from the Layers title to the first layer, as in NowCast.
+             collapsed or scrolled away.
              Important: NO top padding and NO MinHeight (2026-12-22, the user's call: all the height goes to the layers).
              The space above the first title is TemporalPane's 10 px Content margin alone.
              Important: LEFT 0 / RIGHT 4 = the section STACK's own edges (the user's call, 2026-10-02 - it was inset 12 to the
              section bodies): the sections start flush left and end PanelScroller.GutterWidth (16) - the scroller's
              12 px bleed = 4 short of the right. TemporalPaneNowCastContent's header follows the same rule. Change them together. -->
-            <Grid x:Name="TemporalPanePastCastFixedBlock" Grid.Row="0" Padding="0,0,4,4"
+            <Grid x:Name="TemporalPanePastCastFixedBlock" Grid.Row="0" Padding="0,0,4,0"
                   SizeChanged="OnFixedBlockSizeChanged">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/> <!-- the Casting title, the radar / reports mode at the right -->
                     <RowDefinition Height="Auto"/> <!-- the casting card: what is casting, then [Your own timeframe] or [An Atlas event] -->
                     <RowDefinition Height="Auto"/> <!-- Selected Details: the clicked storm report's text -->
-                    <RowDefinition Height="Auto"/> <!-- the Layers title (its rows scroll, it doesn't) -->
                 </Grid.RowDefinitions>
 
                 <!-- THE CASTING TITLE. With nothing loaded the mode is empty and the title stands alone. -->
@@ -157,364 +105,29 @@
                 <tp:TemporalPaneSelectedDetails x:Name="TemporalPaneSelectedDetails" Grid.Row="2" Margin="0,8,0,0"
                                                 Item="{x:Bind ViewModel.PastCastSelectedDetailsDock}" ViewModel="{x:Bind ViewModel}"/>
 
-                <!-- THE LAYERS TITLE: names the list below, as in NowCast. -->
-                <Grid x:Name="TemporalPanePastCastLayersHeading" Grid.Row="3" Height="24">
-                    <dd:DockTitle x:Name="TemporalPanePastCastLayersTitle" Group="PastCast" Title="Layers"/>
-                </Grid>
             </Grid>
 
-    <!-- THE SECTIONS SCROLL; Timeframe above them doesn't. Primitives/PanelScroller: its gutter is always
-         claimed, so opening a section never shifts the layout sideways.
-         Important: TemporalPanes/DragMoveLayerExpanders/DragMoveLayerExpanderHost: its CHILD ORDER is the display order AND the map's z-order; it
-         owns the drag, the saved order and the open/closed state. -->
-    <!-- Important: Margin right -12 BLEEDS the scroller's gutter into the window's 16 px body margin (see the
-         PanelScroller header): the gutter ends 4 px from the window edge. -->
-    <prim:PanelScroller Grid.Row="1" Margin="0,0,-12,0">
-    <!-- Important: The host holds ONLY DragMoveLayerExpanders (anything else throws) - every child is a layer. -->
-    <dragMoveLayerExpanders:DragMoveLayerExpanderHost x:Name="DragMoveLayerExpanderHost" VerticalAlignment="Top" Spacing="8" Margin="{StaticResource TemporalListEndClearance}" Reordered="OnLayersReordered">
-
-        <!-- ===================== STORM CELLS ===================== -->
-        <!-- The radar's storm-cell attributes for the LOADED window and site, following the scrubber. Shared
-             control (TemporalPanes/DragMoveLayerExpanders/DragMoveLayerExpanderStormCellsBody) with the Now window, like the storm reports below. -->
-        <dragMoveLayerExpanders:DragMoveLayerExpander Header="Storm Cells" LayerId="cells"
-                           Hint="{x:Bind ViewModel.PastCast.StormCellsHint, Mode=OneWay}"
-                           ShowCheckBox="True"
-                           IsChecked="{x:Bind ViewModel.StormCells.AllShown, Mode=OneWay}"
-                           CheckBoxClick="OnStormCellsHeaderClick"
-                           CheckBoxToolTip="Show or hide every storm-cell mark"
-                           ShowOpacity="True"
-                           OpacityValue="{x:Bind ViewModel.StormCells.Opacity, Mode=TwoWay}"
-                           IsOpacityEnabled="{x:Bind ViewModel.StormCells.AnyShown, Mode=OneWay}"
-                           OpacityToolTip="Opacity of the storm-cell marks and tracks">
-            <dragMoveLayerExpanders:DragMoveLayerExpanderStormCellsBody x:Name="DragMoveLayerExpanderStormCellsBody" ViewModel="{x:Bind ViewModel.StormCells, Mode=OneWay}"/>
-        </dragMoveLayerExpanders:DragMoveLayerExpander>
-
-        <!-- ===================== STORM REPORTS ===================== -->
-        <!-- Important: The heading is HERE, not inside DragMoveLayerExpanderStormReportsBody: that control is shared by BOTH
-             temporal panes, and a window owns its own section structure while the control is just
-             content. Putting it inside would give this section a heading in a window whose other
-             sections might not have one. -->
-        <dragMoveLayerExpanders:DragMoveLayerExpander Header="Storm Reports" LayerId="reports"
-                           ShowCheckBox="True"
-                           IsChecked="{x:Bind ViewModel.StormReports.AllShown, Mode=OneWay}"
-                           CheckBoxClick="OnStormReportsHeaderClick"
-                           CheckBoxToolTip="Show or hide every report type"
-                           ShowOpacity="True"
-                           OpacityValue="{x:Bind ViewModel.StormReports.Opacity, Mode=TwoWay}"
-                           IsOpacityEnabled="{x:Bind ViewModel.StormReports.AnyShown, Mode=OneWay}"
-                           OpacityToolTip="Opacity of the storm-report dots">
-            <dragMoveLayerExpanders:DragMoveLayerExpanderStormReportsBody x:Name="DragMoveLayerExpanderStormReportsBody" ViewModel="{x:Bind ViewModel.StormReports, Mode=OneWay}"/>
-        </dragMoveLayerExpanders:DragMoveLayerExpander>
-
-        <!-- ===================== NWS DAMAGE SURVEYS ===================== -->
-        <!-- Tornado damage surveys for the LOADED window (ViewModel.DamageSurveys): NWS Damage Assessment
-             Toolkit polygons/tracks/points, plus NCEI Storm Events tracks for anything the DAT lacks (all of
-             pre-2012, most of it). A tornado shows when its time on the ground overlaps the window. Authored inline (PastCast is its only host), card-over-rows like the reports.
-             Important: Polygons AND tracks are ticked by default (the user's call): the section exists to put the path
-             under the radar loop, and only some offices draw polygons.
-             Important: The EF chips are the DAT's own polygon colours, literals mirrored from damage-surveys.js
-             EF_COLORS - change both. Data colours, never themed. -->
-        <dragMoveLayerExpanders:DragMoveLayerExpander Header="Damage Surveys" LayerId="damage"
-                           ShowCheckBox="True"
-                           IsCheckBoxEnabled="{x:Bind ViewModel.DamageSurveys.IsReady, Mode=OneWay}"
-                           IsChecked="{x:Bind ViewModel.DamageSurveys.AllShown, Mode=OneWay}"
-                           CheckBoxClick="OnDamageSurveysHeaderClick"
-                           CheckBoxToolTip="Show or hide every damage-survey layer"
-                           ShowOpacity="True"
-                           OpacityValue="{x:Bind ViewModel.DamageSurveys.Opacity, Mode=TwoWay}"
-                           IsOpacityEnabled="{x:Bind ViewModel.DamageSurveys.AnyShown, Mode=OneWay}"
-                           OpacityToolTip="Polygon fill and point opacity (tracks and outlines stay stronger)">
-            <Grid VerticalAlignment="Top">
+        <!-- THE LAYERS: a DragDock item (id "PastCastLayers"), so the list can float in its own window or hide (2026-12-22). Docked, it
+             fills what the sections above leave, under its title row. Floating or hidden, the row stays, empty: it tells the drop
+             area where the list would land. The slot's right -12 lets the scroller's gutter run into the pane's 16 px margin
+             (the PanelScroller header); the title's right 4 = where the rows end. -->
+        <Grid x:Name="TemporalPanePastCastLayersRoom" Grid.Row="1">
+            <Grid x:Name="TemporalPanePastCastLayersBand" Visibility="{x:Bind ViewModel.PastCastLayersDock.IsDocked, Mode=OneWay}">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/> <!-- the card (its bottom edge is the rule) -->
-                    <RowDefinition Height="Auto"/> <!-- three layer rows + EF key -->
+                    <RowDefinition Height="Auto"/> <!-- the title row -->
+                    <RowDefinition Height="*"/>    <!-- the list; it scrolls itself -->
                 </Grid.RowDefinitions>
-
-                <!-- THE CARD, flush under the section header (DragMoveLayerExpanderHeaderCard). -->
-                <dragMoveLayerExpanders:DragMoveLayerExpanderHeaderCard Grid.Row="0"
-                        Headline="{x:Bind ViewModel.DamageSurveys.CardHeadline, Mode=OneWay}"
-                        Context="{x:Bind ViewModel.DamageSurveys.CardContext, Mode=OneWay}"
-                        Footer="{x:Bind ViewModel.DamageSurveys.CardFooter, Mode=OneWay}"/>
-
-                <StackPanel Grid.Row="1" Spacing="4">
-                    <!-- One DragMoveLayerExpanderCountRow per layer (every expander's row: count at the far right, hover
-                         lift); the mark in front says what it draws (a filled square, a line, a dot), in a neutral EF2
-                         so it reads as "a rating colour", not as one rating. Disabled until ready - the row dims itself. -->
-                    <dragMoveLayerExpanders:DragMoveLayerExpanderCountRow Label="Damage polygons"
-                            IsEnabled="{x:Bind ViewModel.DamageSurveys.IsReady, Mode=OneWay}"
-                            IsChecked="{x:Bind ViewModel.DamageSurveys.ShowAreas, Mode=TwoWay}"
-                            Count="{x:Bind Count(ViewModel.DamageSurveys.AreaCount), Mode=OneWay}"
-                            ToolTipService.ToolTip="EF-rated damage polygons (drawn by some NWS offices)">
-                        <Border Width="11" Height="11" CornerRadius="2"
-                                Background="#FFFF00" BorderBrush="#6E6E6E" BorderThickness="1"/>
-                    </dragMoveLayerExpanders:DragMoveLayerExpanderCountRow>
-                    <dragMoveLayerExpanders:DragMoveLayerExpanderCountRow Label="Tracks"
-                            IsEnabled="{x:Bind ViewModel.DamageSurveys.IsReady, Mode=OneWay}"
-                            IsChecked="{x:Bind ViewModel.DamageSurveys.ShowTracks, Mode=TwoWay}"
-                            Count="{x:Bind Count(ViewModel.DamageSurveys.TrackCount), Mode=OneWay}"
-                            ToolTipService.ToolTip="Tornado paths — surveyed tracks (NWS DAT), else NCEI Storm Events (straight within each county)">
-                        <Border Width="11" Height="4" CornerRadius="2"
-                                Background="#FFFF00" BorderBrush="#141414" BorderThickness="1"/>
-                    </dragMoveLayerExpanders:DragMoveLayerExpanderCountRow>
-                    <dragMoveLayerExpanders:DragMoveLayerExpanderCountRow Label="Survey points"
-                            IsEnabled="{x:Bind ViewModel.DamageSurveys.IsReady, Mode=OneWay}"
-                            IsChecked="{x:Bind ViewModel.DamageSurveys.ShowPoints, Mode=TwoWay}"
-                            Count="{x:Bind Count(ViewModel.DamageSurveys.PointCount), Mode=OneWay}"
-                            ToolTipService.ToolTip="Individual survey damage points">
-                        <Border Width="11" Height="11" CornerRadius="6"
-                                Background="#FFFF00" BorderBrush="#141414" BorderThickness="1"/>
-                    </dragMoveLayerExpanders:DragMoveLayerExpanderCountRow>
-
-                    <!-- The EF key: the DAT palette every layer is coloured by. Full width, under the rows. -->
-                    <Grid ColumnSpacing="3" Margin="0,4,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <Border Grid.Column="0" Height="18" CornerRadius="3" Background="#9C9C9C">
-                            <TextBlock Text="EFU" IsTextScaleFactorEnabled="False" FontSize="{StaticResource OverlineFontSize}" Foreground="#141414" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <Border Grid.Column="1" Height="18" CornerRadius="3" Background="#00FFC5">
-                            <TextBlock Text="EF0" IsTextScaleFactorEnabled="False" FontSize="{StaticResource OverlineFontSize}" Foreground="#141414" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <Border Grid.Column="2" Height="18" CornerRadius="3" Background="#55FF00">
-                            <TextBlock Text="EF1" IsTextScaleFactorEnabled="False" FontSize="{StaticResource OverlineFontSize}" Foreground="#141414" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <Border Grid.Column="3" Height="18" CornerRadius="3" Background="#FFFF00">
-                            <TextBlock Text="EF2" IsTextScaleFactorEnabled="False" FontSize="{StaticResource OverlineFontSize}" Foreground="#141414" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <Border Grid.Column="4" Height="18" CornerRadius="3" Background="#E69800">
-                            <TextBlock Text="EF3" IsTextScaleFactorEnabled="False" FontSize="{StaticResource OverlineFontSize}" Foreground="#141414" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <Border Grid.Column="5" Height="18" CornerRadius="3" Background="#E60000">
-                            <TextBlock Text="EF4" IsTextScaleFactorEnabled="False" FontSize="{StaticResource OverlineFontSize}" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <Border Grid.Column="6" Height="18" CornerRadius="3" Background="#A80084">
-                            <TextBlock Text="EF5" IsTextScaleFactorEnabled="False" FontSize="{StaticResource OverlineFontSize}" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                    </Grid>
-                </StackPanel>
+                <tl:TemporalPaneLayersHeading x:Name="TemporalPaneLayersHeading" Margin="0,0,4,4" Item="{x:Bind ViewModel.PastCastLayersDock}"/>
+                <dd:DockSlot x:Name="TemporalPanePastCastLayersSlot" Grid.Row="1" Margin="0,0,-12,0" Item="{x:Bind ViewModel.PastCastLayersDock}"/>
             </Grid>
-        </dragMoveLayerExpanders:DragMoveLayerExpander>
-
-        <!-- ===================== WARNINGS + WATCHES (as in effect at the displayed frame) ===================== -->
-        <!-- ViewModel.PastAlerts: IEM's VTEC archive for the LOADED window, drawn with the NowCast looks on
-             layers of their own and filtered to the frame on screen - a warning reshapes at each follow-up and
-             watch counties drop out as they were cancelled. The SAME control as NowCast's two sections, bound to
-             PastCast's own view models (their ticks + opacity are saved separately from NowCast's). -->
-        <dragMoveLayerExpanders:DragMoveLayerExpander Header="Warnings" LayerId="warnings"
-                           ShowCheckBox="True"
-                           IsChecked="{x:Bind ViewModel.PastAlerts.Warnings.AllShown, Mode=OneWay}"
-                           CheckBoxClick="OnPastWarningsHeaderClick"
-                           CheckBoxToolTip="Show or hide every warning type"
-                           ShowOpacity="True"
-                           OpacityValue="{x:Bind ViewModel.PastAlerts.Warnings.Opacity, Mode=TwoWay}"
-                           IsOpacityEnabled="{x:Bind ViewModel.PastAlerts.Warnings.AnyShown, Mode=OneWay}"
-                           OpacityToolTip="Opacity of the warning polygons (fill and outline together)">
-            <dragMoveLayerExpanders:DragMoveLayerExpanderAlertsBody x:Name="DragMoveLayerExpanderAlertsBodyWarnings" AlertNoun="warnings"
-                                     ViewModel="{x:Bind ViewModel.PastAlerts.Warnings, Mode=OneWay}"/>
-        </dragMoveLayerExpanders:DragMoveLayerExpander>
-
-        <dragMoveLayerExpanders:DragMoveLayerExpander Header="Watches" LayerId="watches"
-                           ShowCheckBox="True"
-                           IsChecked="{x:Bind ViewModel.PastAlerts.Watches.AllShown, Mode=OneWay}"
-                           CheckBoxClick="OnPastWatchesHeaderClick"
-                           CheckBoxToolTip="Show or hide every watch type"
-                           ShowOpacity="True"
-                           OpacityValue="{x:Bind ViewModel.PastAlerts.Watches.Opacity, Mode=TwoWay}"
-                           IsOpacityEnabled="{x:Bind ViewModel.PastAlerts.Watches.AnyShown, Mode=OneWay}"
-                           OpacityToolTip="Opacity of the watch counties (fill and outline together)">
-            <dragMoveLayerExpanders:DragMoveLayerExpanderAlertsBody x:Name="DragMoveLayerExpanderAlertsBodyWatches" AlertNoun="watches"
-                                     ViewModel="{x:Bind ViewModel.PastAlerts.Watches, Mode=OneWay}"/>
-        </dragMoveLayerExpanders:DragMoveLayerExpander>
-
-        <!-- ===================== TROPICAL ===================== -->
-        <!-- Hurricane / tropical storm / storm surge / extreme wind zones for the LOADED window (IEM's archive), drawn
-             as in effect at the displayed frame. Shared control with the Now window (TropicalViewModel). -->
-        <dragMoveLayerExpanders:DragMoveLayerExpander x:Name="TropicalSection" Header="Tropical" LayerId="tropical"
-                           ShowCheckBox="True"
-                           IsChecked="{x:Bind ViewModel.Tropical.AllShown, Mode=OneWay}"
-                           CheckBoxClick="OnTropicalHeaderClick"
-                           CheckBoxToolTip="Show or hide every tropical watch and warning"
-                           ShowOpacity="True"
-                           OpacityValue="{x:Bind ViewModel.Tropical.Opacity, Mode=TwoWay}"
-                           IsOpacityEnabled="{x:Bind ViewModel.Tropical.AnyShown, Mode=OneWay}"
-                           OpacityToolTip="Opacity of the tropical zones">
-            <dragMoveLayerExpanders:DragMoveLayerExpanderTropicalBody x:Name="DragMoveLayerExpanderTropicalBody" ViewModel="{x:Bind ViewModel.Tropical, Mode=OneWay}"/>
-        </dragMoveLayerExpanders:DragMoveLayerExpander>
-
-        <!-- ===================== MESOSCALE DISCUSSIONS ===================== -->
-        <!-- SPC MDs + WPC MPDs for the LOADED window: drawn as in effect at the displayed frame, all of them
-             listed to read. Shared control with the Now window. A click on an MD's area opens THIS section. -->
-        <dragMoveLayerExpanders:DragMoveLayerExpander x:Name="DiscussionsSection" Header="Meso Disc" LayerId="mds"
-                           ShowCheckBox="True"
-                           IsChecked="{x:Bind ViewModel.Discussions.AllShown, Mode=OneWay}"
-                           CheckBoxClick="OnDiscussionsHeaderClick"
-                           CheckBoxToolTip="Show or hide every discussion kind"
-                           ShowOpacity="True"
-                           OpacityValue="{x:Bind ViewModel.Discussions.Opacity, Mode=TwoWay}"
-                           IsOpacityEnabled="{x:Bind ViewModel.Discussions.AnyShown, Mode=OneWay}"
-                           OpacityToolTip="Opacity of the discussion areas and labels">
-            <dragMoveLayerExpanders:DragMoveLayerExpanderMesoDiscussionsBody x:Name="DragMoveLayerExpanderMesoDiscussionsBody" ViewModel="{x:Bind ViewModel.Discussions, Mode=OneWay}"/>
-        </dragMoveLayerExpanders:DragMoveLayerExpander>
-
-        <!-- ===================== SPC OUTLOOK: the card, then the pickers ===================== -->
-        <!-- The header box is SHOW/HIDE (PastOutlook.IsShown, persisted), separate from the product pick:
-             hiding keeps Day / Product / Cycle, so ticking it back redraws the same outlook from cache.
-             Important: The box works whatever the product, None included - it never greys. The opacity greys while
-             hidden or None (nothing drawn to fade). -->
-        <dragMoveLayerExpanders:DragMoveLayerExpander Header="SPC Outlook" LayerId="outlook"
-                           Hint="{x:Bind ViewModel.PastCast.OutlookHint, Mode=OneWay}"
-                           ShowCheckBox="True"
-                           IsChecked="{x:Bind ViewModel.PastOutlook.IsShown, Mode=OneWay}"
-                           CheckBoxClick="OnOutlookHeaderClick"
-                           CheckBoxToolTip="Show or hide the outlook (keeps the day, product and cycle you picked)"
-                           ShowOpacity="True"
-                           OpacityValue="{x:Bind ViewModel.PastOutlook.Opacity, Mode=TwoWay}"
-                           IsOpacityEnabled="{x:Bind OutlookOpacityEnabled(ViewModel.Radar.HasLoadedReplayWindow, ViewModel.PastOutlook.ShownOnMap), Mode=OneWay}"
-                           OpacityToolTip="Outlook fill opacity (outlines stay solid)">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/> <!-- the card (its bottom edge is the rule) -->
-                    <RowDefinition Height="Auto"/> <!-- the pickers -->
-                    <RowDefinition Height="Auto"/> <!-- the legend: last, so a collapsed section takes it along -->
-                </Grid.RowDefinitions>
-
-                <!-- THE CARD, deliberately the same shape as the Timeframe card above it - headline, context,
-                     footer - so the window reads as one system rather than two forms stacked.
-                     Important: IT IS A RESULT, NOT A PREVIEW, which is the one way it differs from Timeframe's: there is
-                     no Load here, the outlook applies the moment you pick it, so the card describes what is on
-                     the map right now. That is also why it carries no button.
-                     Important: The FOOTER is the error channel as well as the times slot - see the Important: on SetCard in
-                     PastOutlookViewModel for why a two-tier card needs that to survive a failed fetch. -->
-                <dragMoveLayerExpanders:DragMoveLayerExpanderHeaderCard Grid.Row="0"
-                        Headline="{x:Bind ViewModel.PastOutlook.CardHeadline, Mode=OneWay}"
-                        Context="{x:Bind ViewModel.PastOutlook.CardContext, Mode=OneWay}"
-                        Footer="{x:Bind ViewModel.PastOutlook.CardFooter, Mode=OneWay}"/>
-
-                <!-- THE PICKERS, COMPACT - ForeCast's grid EXACTLY (the user's call, 2026-10-28: "match exactly"): no
-                     row labels; column 0 (160; was 212 before the panes narrowed, 2026-12-08) = Day menu < Cycle >, same
-                     width, aligned; column 1 = Product menu Discussion.
-                     (flush right); then the step line. < > step the day's issuances (never
-                     Auto - from Auto they step from the cycle Auto drew). -->
-                <Grid Grid.Row="1" RowSpacing="8" ColumnSpacing="8">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="160"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/> <!-- Day | Product -->
-                        <RowDefinition Height="Auto"/> <!-- < Cycle > | Discussion. -->
-                        <RowDefinition Height="Auto"/> <!-- Cycle position -->
-                    </Grid.RowDefinitions>
-
-                    <!-- Important: A ComboBox, the same control as ForeCast's Day row (the user's call, 2026-09-28: one
-                         shape for both windows). It was a 3-segment SegmentedPicker.
-                         Important: DAYS 1-3 IS A PRODUCT BOUNDARY, not an arbitrary cap - SPC has no categorical outlook
-                         beyond day 3; days 4-8 are one combined probabilistic on a single daily issuance.
-                         The product list CASCADES with the day (day 1 breaks out tornado/wind/hail; days 2-3
-                         carry a single combined probabilistic), so it stays a dropdown - its length changes. -->
-                    <ComboBox x:Name="PastOutlookDayComboBox" Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch"
-                              IsEnabled="{x:Bind ViewModel.Radar.HasLoadedReplayWindow, Mode=OneWay}"
-                              ItemsSource="{x:Bind ViewModel.PastOutlook.Days}"
-                              DisplayMemberPath="Label"
-                              SelectedItem="{x:Bind ViewModel.PastOutlook.SelectedDayOption, Mode=TwoWay}"
-                              ToolTipService.ToolTip="Outlook day (1-3) for the replay date"/>
-                    <ComboBox x:Name="PastOutlookProductComboBox" Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch"
-                              IsEnabled="{x:Bind ViewModel.Radar.HasLoadedReplayWindow, Mode=OneWay}"
-                              ItemsSource="{x:Bind ViewModel.PastOutlook.ProductOptions, Mode=OneWay}"
-                              DisplayMemberPath="Label"
-                              SelectedItem="{x:Bind ViewModel.PastOutlook.SelectedProductOption, Mode=TwoWay}"
-                              ToolTipService.ToolTip="Historical outlook product — None clears the overlay"/>
-
-                    <!-- Important: Cycle and Opacity are DISABLED while the product is None. None is this section's off
-                         switch, so neither has anything to act on; they used to stay fully live over an empty
-                         readout, which reads as a bug rather than as a state.
-                         "Discussion." opens the Outlook Discussion window; it reads the DRAWN issuance's discussion
-                         from SPC's archive (PastOutlookViewModel.NarrativeText). -->
-                    <Grid Grid.Row="1" Grid.Column="0" ColumnSpacing="4">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <Button x:Name="PastOutlookCycleBackButton" Padding="8,5" VerticalAlignment="Stretch"
-                                IsEnabled="{x:Bind ViewModel.PastOutlook.CanStepCycleBack, Mode=OneWay}"
-                                Click="{x:Bind ViewModel.PastOutlook.StepCycleBack}"
-                                AutomationProperties.Name="Previous issuance"
-                                ToolTipService.ToolTip="Previous issuance">
-                            <FontIcon Glyph="&#xE76B;" FontSize="12"/>
-                        </Button>
-                        <ComboBox x:Name="PastOutlookCycleComboBox" Grid.Column="1" HorizontalAlignment="Stretch"
-                                  IsEnabled="{x:Bind OutlookDetailEnabled(ViewModel.Radar.HasLoadedReplayWindow, ViewModel.PastOutlook.HasOutlook), Mode=OneWay}"
-                                  ItemsSource="{x:Bind ViewModel.PastOutlook.CycleOptions, Mode=OneWay}"
-                                  DisplayMemberPath="Label"
-                                  SelectedItem="{x:Bind ViewModel.PastOutlook.SelectedCycleOption, Mode=TwoWay}"
-                                  ToolTipService.ToolTip="SPC issuance cycle (UTC); Auto picks the one in effect at the replay time"/>
-                        <Button x:Name="PastOutlookCycleForwardButton" Grid.Column="2" Padding="8,5" VerticalAlignment="Stretch"
-                                IsEnabled="{x:Bind ViewModel.PastOutlook.CanStepCycleForward, Mode=OneWay}"
-                                Click="{x:Bind ViewModel.PastOutlook.StepCycleForward}"
-                                AutomationProperties.Name="Next issuance"
-                                ToolTipService.ToolTip="Next issuance">
-                            <FontIcon Glyph="&#xE76C;" FontSize="12"/>
-                        </Button>
-                    </Grid>
-                    <Button x:Name="PastOutlookDiscussionButton" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Right"
-                            Content="Discussion."
-                            IsEnabled="{x:Bind OutlookDetailEnabled(ViewModel.Radar.HasLoadedReplayWindow, ViewModel.PastOutlook.HasOutlook), Mode=OneWay}"
-                            Click="OnDiscussionClick"
-                            ToolTipService.ToolTip="Read SPC's forecast discussion for this outlook in its own window"/>
-
-                    <!-- Where the step is ("2 of 5, 06Z, 13Z, 1630Z, 20Z, 01Z"). -->
-                    <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{x:Bind ViewModel.PastOutlook.CyclePositionText, Mode=OneWay}"
-                               Visibility="{x:Bind ViewModel.PastOutlook.HasCycleSteps, Converter={StaticResource BoolToVis}, Mode=OneWay}"
-                               FontSize="{StaticResource CaptionFontSize}" TextTrimming="CharacterEllipsis"
-                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                </Grid>
-
-                <!-- THE LEGEND (shared Primitives/OutlookLegend), last in the body like ForeCast's. Hides on
-                     HasLegend - nothing drawn (None, hidden, no archive) means nothing to key. -->
-                <prim:OutlookLegend Grid.Row="2"
-                                    Visibility="{x:Bind ViewModel.PastOutlook.HasLegend, Converter={StaticResource BoolToVis}, Mode=OneWay}"
-                                    Entries="{x:Bind ViewModel.PastOutlook.LegendEntries, Mode=OneWay}"
-                                    HatchRows="{x:Bind ViewModel.PastOutlook.HatchLegendRows, Mode=OneWay}"
-                                    ShowHatching="{x:Bind ViewModel.PastOutlook.ShowHatching, Mode=TwoWay}"
-                                    HatchOpacity="{x:Bind ViewModel.PastOutlook.HatchOpacity, Mode=TwoWay}"
-                                    Loaded="OnOutlookLegendLoaded"
-                                    ExpandedChanged="OnOutlookLegendExpandedChanged"/>
-            </Grid>
-        </dragMoveLayerExpanders:DragMoveLayerExpander>
-
-        <!-- ===================== RADAR: header only - the layer's show/hide and its opacity ============ -->
-        <!-- Important: The opacity is GLOBAL (one radar layer, live and replay); NowCast shows the same slider, which
-             is safe only because Past and Now can't both run. -->
-        <dragMoveLayerExpanders:DragMoveLayerExpander Header="Radar" LayerId="radar"
-                           Hint="{x:Bind ViewModel.PastCast.RadarHint, Mode=OneWay}"
-                           ShowCheckBox="True"
-                           IsChecked="{x:Bind ViewModel.Radar.ShowRadarLayer, Mode=OneWay}"
-                           CheckBoxClick="OnRadarHeaderClick"
-                           CheckBoxToolTip="Show the radar layer"
-                           ShowOpacity="True"
-                           OpacityValue="{x:Bind ViewModel.Radar.RadarOpacity, Mode=TwoWay}"
-                           IsOpacityEnabled="{x:Bind ViewModel.Radar.ShowRadarLayer, Mode=OneWay}"
-                           OpacityToolTip="Opacity of the radar layer — turn it down to read what is under it"/>
-
-        <!-- (The Open Atlas button that sat 100 px below here moved INTO the Timeframe card, 2026-10-01.) -->
-    </dragMoveLayerExpanders:DragMoveLayerExpanderHost>
-    </prim:PanelScroller>
-
-    <!-- THE LAYER HINT in the empty space under the list (TemporalPanes/TemporalPaneLayerHint has the rules). -->
-    <tp:TemporalPaneLayerHint x:Name="TemporalPaneLayerHint" Grid.Row="1"
-                              Host="{x:Bind DragMoveLayerExpanderHost}" ViewModel="{x:Bind ViewModel, Mode=OneWay}"/>
+        </Grid>
 
     <!-- Where a floating Selected Details can be dragged back in, as in NowCast. Last, so it draws over everything. -->
     <dd:DockDropArea x:Name="TemporalPanePastCastSelectedDetailsDropArea" Grid.RowSpan="2"
                      Item="{x:Bind ViewModel.PastCastSelectedDetailsDock}"
                      LandingTarget="{x:Bind TemporalPaneSelectedDetails}"/>
+    <dd:DockDropArea x:Name="TemporalPanePastCastLayersDropArea" Grid.RowSpan="2"
+                     Item="{x:Bind ViewModel.PastCastLayersDock}"
+                     LandingTarget="{x:Bind TemporalPanePastCastLayersRoom}"/>
     </Grid>
 </UserControl>

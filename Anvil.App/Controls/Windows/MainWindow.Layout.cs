@@ -95,6 +95,8 @@ namespace Anvil.Controls.Windows
 			TemporalPanePastCast.Margin = margin;
 			TemporalPaneNowCast.Margin = margin;
 			TemporalPaneForeCast.Margin = margin;
+			TemporalPaneNowCastEmptyDropAreas.Margin = margin;
+			TemporalPaneForeCastEmptyDropAreas.Margin = margin;
 			// A map card dragged off its warning stays on the part of the map none of these cover.
 			NativeMapHost.PopupInsets = new Thickness(ShownLeftPaneWidth, IsTopBarOverlaid ? 0 : TopChrome.SurfaceHeight,
 				ShownRightPaneWidth, bottom);

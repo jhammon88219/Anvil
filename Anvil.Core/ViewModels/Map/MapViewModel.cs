@@ -79,6 +79,14 @@ namespace Anvil.ViewModels
 			NowCastSelectedDetailsDock.IsAvailable = _isNowCast;
 			PastCastSelectedDetailsDock = DockLayout.Add(PastCastSelectedDetailsDockId, "Selected Details", "PastCastSelectedDetails", this, group: "PastCast");
 			PastCastSelectedDetailsDock.IsAvailable = false; // OnTemporalModesChanged says when PastCast runs
+			NowCastLayersDock = DockLayout.Add(NowCastLayersDockId, "Layers", "NowCastLayers", this, group: "NowCast");
+			NowCastLayersDock.IsAvailable = _isNowCast;
+			ForeCastLayersDock = DockLayout.Add(ForeCastLayersDockId, "Layers", "ForeCastLayers", this, group: "ForeCast");
+			ForeCastLayersDock.IsAvailable = false; // OnTemporalModesChanged says when these two modes run
+			PastCastLayersDock = DockLayout.Add(PastCastLayersDockId, "Layers", "PastCastLayers", this, group: "PastCast");
+			PastCastLayersDock.IsAvailable = false;
+			// A pane with nothing docked goes away. Hooked FIRST: whatever else hears of the change finds the panes right.
+			foreach (var item in DockLayout.Items) item.StateChanged += (_, _) => RefreshPanes();
 			NowCastSelectedDetailsDock.StateChanged += (_, _) => OnPropertyChanged(nameof(IsSelectedDetailsVisible));
 			PastCastSelectedDetailsDock.StateChanged += (_, _) => OnPropertyChanged(nameof(IsSelectedDetailsVisible));
 			DockLayout.Changed += (_, _) => _settingsService.Settings.DockLayout = DockLayout.Save();
@@ -707,7 +715,9 @@ namespace Anvil.ViewModels
 		//   - the LAUNCH order: restored modes' panes come up one at a time (LAUNCH WINDOWS below - the first pane build
 		//     froze the UI ~1-2 s at launch);
 		//   - the LOOP HOLDING GATE: every pane steps aside while a PastCast loop loads (Loading screen below).
-		// So IsXPaneShown = mode on AND not hidden AND not held - READ-ONLY, recomputed by RefreshPanes.
+		// And an EMPTY pane goes away (2026-12-22, the user's call, as in VS): with every section floating or hidden (DragDock)
+		// there is nothing to show. Docking or showing one brings it back, and so does its View item (with the Layers).
+		// So IsXPaneShown = mode on AND not hidden AND not empty AND not held - READ-ONLY, recomputed by RefreshPanes.
 
 		private bool _isPastPaneShown;
 		private bool _isNowPaneShown;
@@ -721,7 +731,7 @@ namespace Anvil.ViewModels
 		private bool _isPastPaneOpen, _isNowPaneOpen, _isForePaneOpen;
 		private bool _isPastPaneHidden, _isNowPaneHidden, _isForePaneHidden;
 
-		/// <summary>View menu tick: PastCast runs and its pane is NOT hidden (launch/loading holds don't untick it).</summary>
+		/// <summary>View menu tick: PastCast runs and its pane is NOT hidden or empty (launch/loading holds don't untick it).</summary>
 		public bool IsPastPaneOpen { get => _isPastPaneOpen; private set => SetProperty(ref _isPastPaneOpen, value); }
 		public bool IsNowPaneOpen { get => _isNowPaneOpen; private set => SetProperty(ref _isNowPaneOpen, value); }
 		public bool IsForePaneOpen { get => _isForePaneOpen; private set => SetProperty(ref _isForePaneOpen, value); }
@@ -730,6 +740,14 @@ namespace Anvil.ViewModels
 		public bool IsPastPaneHidden { get => _isPastPaneHidden; private set => SetProperty(ref _isPastPaneHidden, value); }
 		public bool IsNowPaneHidden { get => _isNowPaneHidden; private set => SetProperty(ref _isNowPaneHidden, value); }
 		public bool IsForePaneHidden { get => _isForePaneHidden; private set => SetProperty(ref _isForePaneHidden, value); }
+
+		private bool _isNowPaneEmpty, _isForePaneEmpty;
+
+		/// <summary>NowCast's pane would be up, but every section of it floats or is hidden. MainWindow puts the sections' drop
+		/// areas where the pane was, so one can still be dragged back.</summary>
+		public bool IsNowPaneEmpty { get => _isNowPaneEmpty; private set => SetProperty(ref _isNowPaneEmpty, value); }
+		/// <summary>The same for ForeCast's pane, whose only section is its Layers.</summary>
+		public bool IsForePaneEmpty { get => _isForePaneEmpty; private set => SetProperty(ref _isForePaneEmpty, value); }
 
 		private bool _canPickPastPane, _canPickNowPane, _canPickForePane;
 
@@ -747,7 +765,10 @@ namespace Anvil.ViewModels
 		{
 			if (IsModeOn(which))
 			{
-				SetPaneHidden(which, !IsHiddenFlag(which));
+				bool open = !IsHiddenFlag(which) && HasDockedSection(which);
+				SetPaneHidden(which, open);
+				// Asked for, but every section floats or is hidden: the pane comes back with its Layers.
+				if (!open && !HasDockedSection(which)) { LayersDockFor(which).Dock(); }
 			}
 			else if (which != TemporalMode.Past && (IsNowCast || IsForeCast))
 			{
@@ -767,6 +788,14 @@ namespace Anvil.ViewModels
 			TemporalMode.Past => IsPastCast,
 			TemporalMode.Now => IsNowCast,
 			_ => IsForeCast,
+		};
+
+		// Whether the mode's pane has anything in it. PastCast's always has: its Casting card can't leave.
+		private bool HasDockedSection(TemporalMode which) => which switch
+		{
+			TemporalMode.Past => true,
+			TemporalMode.Now => WarningCardsDock.IsDocked || NowCastSelectedDetailsDock.IsDocked || NowCastLayersDock.IsDocked,
+			_ => ForeCastLayersDock.IsDocked,
 		};
 
 		private bool IsHiddenFlag(TemporalMode which) => which switch
@@ -891,8 +920,8 @@ namespace Anvil.ViewModels
 		private void RefreshPanes()
 		{
 			IsPastPaneOpen = IsPastCast && !_paneHidden.Past;
-			IsNowPaneOpen = IsNowCast && !_paneHidden.Now;
-			IsForePaneOpen = IsForeCast && !_paneHidden.Fore;
+			IsNowPaneOpen = IsNowCast && !_paneHidden.Now && HasDockedSection(TemporalMode.Now);
+			IsForePaneOpen = IsForeCast && !_paneHidden.Fore && HasDockedSection(TemporalMode.Fore);
 			IsPastPaneHidden = IsPastCast && _paneHidden.Past;
 			IsNowPaneHidden = IsNowCast && _paneHidden.Now;
 			IsForePaneHidden = IsForeCast && _paneHidden.Fore;
@@ -901,6 +930,8 @@ namespace Anvil.ViewModels
 			IsPastPaneShown = IsPastPaneOpen && !_panesHeldForLoad && !_launchHeld.Past;
 			IsNowPaneShown = IsNowPaneOpen && !_panesHeldForLoad && !_launchHeld.Now;
 			IsForePaneShown = IsForePaneOpen && !_panesHeldForLoad && !_launchHeld.Fore;
+			IsNowPaneEmpty = IsNowCast && !_paneHidden.Now && !_panesHeldForLoad && !HasDockedSection(TemporalMode.Now);
+			IsForePaneEmpty = IsForeCast && !_paneHidden.Fore && !_panesHeldForLoad && !HasDockedSection(TemporalMode.Fore);
 		}
 
 		// A mode that just turned ON opens its pane (clears HIDDEN) - except while the session restores, which brings the
@@ -928,6 +959,9 @@ namespace Anvil.ViewModels
 			WarningCardsDock.IsAvailable = IsNowCast;
 			NowCastSelectedDetailsDock.IsAvailable = IsNowCast;
 			PastCastSelectedDetailsDock.IsAvailable = IsPastCast;
+			NowCastLayersDock.IsAvailable = IsNowCast;
+			ForeCastLayersDock.IsAvailable = IsForeCast;
+			PastCastLayersDock.IsAvailable = IsPastCast;
 			OnPropertyChanged(nameof(IsSelectedDetailsVisible)); // the other mode's section may be hidden where this one's is not
 			OpenPanesOfModesTurnedOn();
 			RefreshPanes();
@@ -1058,6 +1092,31 @@ namespace Anvil.ViewModels
 
 		/// <summary>PastCast's Selected Details section.</summary>
 		public DragDock.DockItem PastCastSelectedDetailsDock { get; }
+
+		/// <summary>The Layers sections' dock ids, as <see cref="WarningCardsDockId"/>: never rename them.</summary>
+		public const string NowCastLayersDockId = "NowCastLayers";
+
+		public const string ForeCastLayersDockId = "ForeCastLayers";
+
+		public const string PastCastLayersDockId = "PastCastLayers";
+
+		/// <summary>NowCast's layer list: docked, floating or hidden, with every layer in it (2026-12-22). One item per pane.
+		/// Hiding the list hides no layer on the map.</summary>
+		public DragDock.DockItem NowCastLayersDock { get; }
+
+		/// <summary>ForeCast's layer list, its pane's only section.</summary>
+		public DragDock.DockItem ForeCastLayersDock { get; }
+
+		/// <summary>PastCast's layer list.</summary>
+		public DragDock.DockItem PastCastLayersDock { get; }
+
+		/// <summary>The layer list of <paramref name="which"/> mode's pane.</summary>
+		public DragDock.DockItem LayersDockFor(TemporalMode which) => which switch
+		{
+			TemporalMode.Past => PastCastLayersDock,
+			TemporalMode.Now => NowCastLayersDock,
+			_ => ForeCastLayersDock,
+		};
 
 		private DragDock.DockItem SelectedDetailsDock => IsPastCast ? PastCastSelectedDetailsDock : NowCastSelectedDetailsDock;
 
@@ -1240,6 +1299,10 @@ namespace Anvil.ViewModels
 		public bool? IsSectionExpanded(string key) =>
 			_settingsService.Settings.SectionExpanded.TryGetValue(key, out var open) ? open : null;
 
+		/// <summary>A section was opened or closed (its key). The docked and the floating copy of a layer list both exist at once
+		/// (DragDock makes the floating one ahead), so each follows the other through this.</summary>
+		public event EventHandler<string>? SectionExpandedChanged;
+
 		/// <summary>Saves a section's open/closed state (the window calls this as the user toggles it).</summary>
 		public void SetSectionExpanded(string key, bool expanded)
 		{
@@ -1247,6 +1310,7 @@ namespace Anvil.ViewModels
 			if (current.TryGetValue(key, out var was) && was == expanded) { return; }
 			// A NEW dictionary - auto-save only sees a replaced value (see AppSettings.SectionExpanded).
 			_settingsService.Settings.SectionExpanded = new Dictionary<string, bool>(current) { [key] = expanded };
+			SectionExpandedChanged?.Invoke(this, key);
 		}
 
 		private void PushOverlayOrder()

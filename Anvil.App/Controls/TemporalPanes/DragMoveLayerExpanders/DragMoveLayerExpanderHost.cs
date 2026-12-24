@@ -285,6 +285,14 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 			}
 		}
 
+		/// <summary>Opens or closes the row saved under <paramref name="key"/>, if it is one of this list's (another copy of the
+		/// list changed it).</summary>
+		public void ApplyExpansion(string window, string key, bool open)
+		{
+			var expander = Expanders.FirstOrDefault(x => !x.IsGhost && window + "/" + x.LayerId == key);
+			if (expander is not null) { expander.IsExpanded = open; }
+		}
+
 		private static int IndexOf(IReadOnlyList<string> list, string id)
 		{
 			for (int i = 0; i < list.Count; i++)
