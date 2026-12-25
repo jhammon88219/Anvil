@@ -92,6 +92,30 @@ namespace DragDock.WinUI
 		/// <summary>Raises the window above the other windows of its owner, without activating it.</summary>
 		internal static void BringToTopNoActivate(IntPtr hWnd) => SetWindowPos(hWnd, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
 
+		private const int GWL_STYLE = -16;
+		private const long WS_POPUP = 0x80000000;
+		private const long WS_CAPTION = 0x00C00000; // the border and the dialog frame
+		private const long WS_SYSMENU = 0x00080000;
+		private const long WS_THICKFRAME = 0x00040000;
+		private const uint SWP_NOZORDER = 0x0004;
+		private const uint SWP_FRAMECHANGED = 0x0020;
+
+		[DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
+		private static extern IntPtr GetWindowLongPtr(IntPtr hWnd, int nIndex);
+
+		/// <summary>
+		/// Takes away all that is left of a window's frame, so it can be as small as asked. WinUI's SetBorderAndTitleBar(false, false)
+		/// hides the frame but leaves the frame styles on, and Windows then keeps the window at least as wide as a title bar needs
+		/// (136 px), whatever size it is given.
+		/// </summary>
+		internal static void RemoveFrame(IntPtr hWnd)
+		{
+			var style = (long)GetWindowLongPtr(hWnd, GWL_STYLE);
+			style = (style & ~(WS_CAPTION | WS_SYSMENU | WS_THICKFRAME)) | WS_POPUP;
+			SetWindowLongPtr(hWnd, GWL_STYLE, unchecked((IntPtr)style));
+			SetWindowPos(hWnd, IntPtr.Zero, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+		}
+
 		/// <summary>Asks for round corners on a window with no frame (Windows 11; ignored on Windows 10).</summary>
 		internal static void RoundCorners(IntPtr hWnd)
 		{

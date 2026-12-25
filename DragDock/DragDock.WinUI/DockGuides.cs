@@ -19,6 +19,7 @@ namespace DragDock.WinUI
 		private readonly Window _owner;
 		private readonly DockHost _host;
 		private readonly DockGuideWindow?[] _windows = new DockGuideWindow?[Count];
+		private List<DockGuidePlace> _guides = new();
 		private bool _preparing;
 		private bool _closed;
 
@@ -72,13 +73,16 @@ namespace DragDock.WinUI
 			var scale = root.RasterizationScale;
 			var corner = _host.TransformToVisual(null).TransformPoint(default);
 			var at = new Point((pointer.X - origin.X) / scale - corner.X, (pointer.Y - origin.Y) / scale - corner.Y);
-			var guides = _host.GuidesAt(item, at);
+			// The five stay put while the pointer is among them. They reach past a short section, so without this the way to one of
+			// them would lead over the next section, and all five would jump there.
+			if (!IsAmongTheFive(at)) _guides = _host.GuidesAt(item, at);
+			var guides = _guides;
 
 			DockTarget? target = null;
 			var shown = new bool[Count];
 			foreach (var guide in guides)
 			{
-				const double half = DockGuide.Size / 2;
+				const double half = DockHost.GuidePitch / 2; // up to the next one: no dead gap between two
 				bool lit = target is null && Math.Abs(at.X - guide.Middle.X) <= half && Math.Abs(at.Y - guide.Middle.Y) <= half;
 				if (lit) target = guide.Target;
 				shown[guide.Index] = true;
@@ -96,9 +100,19 @@ namespace DragDock.WinUI
 			_host.ShowPreview(item, target);
 		}
 
+		private bool IsAmongTheFive(Point at)
+		{
+			var five = _guides.Where(g => g.Index < FirstEdge).ToList();
+			const double half = DockHost.GuidePitch / 2;
+			return five.Count > 0
+				&& at.X >= five.Min(g => g.Middle.X) - half && at.X <= five.Max(g => g.Middle.X) + half
+				&& at.Y >= five.Min(g => g.Middle.Y) - half && at.Y <= five.Max(g => g.Middle.Y) + half;
+		}
+
 		/// <summary>The drag is over, or has left the window.</summary>
 		internal void Hide()
 		{
+			_guides = new();
 			foreach (var window in _windows) window?.Hide();
 			if (Target is null) return;
 			Target = null;

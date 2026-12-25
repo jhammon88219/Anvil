@@ -30,7 +30,10 @@ namespace DragDock.WinUI
 
 		// How far in from the window's edge a guide's middle sits, and the pitch of the five.
 		private const double EdgeGuideInset = 42;
-		private const double GuidePitch = DockGuide.Size + 4;
+		internal const double GuidePitch = DockGuide.Size + 4;
+
+		/// <summary>How far the five guides reach from their middle, with a little room round them.</summary>
+		internal const double GuidesReach = 1.5 * GuidePitch;
 
 		private readonly Dictionary<string, Rect> _lastBounds = new(StringComparer.Ordinal);
 		private Rect? _backgroundRect;
@@ -371,7 +374,9 @@ namespace DragDock.WinUI
 			}
 			if (over is { } at)
 			{
-				var middle = new Point(at.X + at.Width / 2, at.Y + at.Height / 2);
+				// The middle of it, moved in where a short or narrow one at the window's edge would push some of the five outside.
+				var middle = new Point(
+					KeptIn(at.X + at.Width / 2, GuidesReach, ActualWidth), KeptIn(at.Y + at.Height / 2, GuidesReach, ActualHeight));
 				foreach (var side in Enum.GetValues<DockSide>())
 				{
 					Add((int)side, target(side), new Point(middle.X + AcrossOf(side) * GuidePitch, middle.Y + DownOf(side) * GuidePitch));
@@ -395,6 +400,9 @@ namespace DragDock.WinUI
 				if (layout.Tree.CanDock(item.Id, to)) guides.Add(new DockGuidePlace(index, to, middle));
 			}
 		}
+
+		private static double KeptIn(double middle, double reach, double room) =>
+			room < 2 * reach ? room / 2 : Math.Clamp(middle, reach, room - reach);
 
 		private static int AcrossOf(DockSide side) => side switch { DockSide.Left => -1, DockSide.Right => 1, _ => 0 };
 

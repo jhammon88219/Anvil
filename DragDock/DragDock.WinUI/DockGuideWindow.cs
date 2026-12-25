@@ -55,6 +55,7 @@ namespace DragDock.WinUI
 				presenter.SetBorderAndTitleBar(false, false);
 			}
 			NativeMethods.SetOwner(_hwnd, WinRT.Interop.WindowNative.GetWindowHandle(owner));
+			NativeMethods.RemoveFrame(_hwnd); // or Windows makes it wider than the guide, and its picture sits beside its spot
 			NativeMethods.RoundCorners(_hwnd);
 
 			appWindow.MoveAndResize(new RectInt32(OffScreen, OffScreen, 44, 44));
