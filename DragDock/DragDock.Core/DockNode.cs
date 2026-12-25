@@ -46,6 +46,10 @@ namespace DragDock
 
 		/// <summary>Shut to its title row. Only counts in a stack (a split that is not a row).</summary>
 		public bool IsShut { get; internal set; }
+
+		/// <summary>The user dragged it under the least height, so that no longer holds for it: it may be as low as its title row. Only
+		/// counts in a stack.</summary>
+		public bool IsSmall { get; internal set; }
 	}
 
 	/// <summary>The part of the window no item covers, where the app's own background shows (a map, a document). Items dock

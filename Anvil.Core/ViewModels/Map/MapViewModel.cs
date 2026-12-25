@@ -71,7 +71,7 @@ namespace Anvil.ViewModels
 			// DragDock: every section, and where it is. Loaded BEFORE the items are added, so each starts where it was left without
 			// counting as a change; every change after that is saved at once (a crash loses nothing). Unavailable until its mode runs
 			// (SetSectionsAvailable).
-			DockLayout = new DragDock.DockLayout();
+			DockLayout = new DragDock.DockLayout { Snaps = SectionSnaps };
 			DockLayout.Load(settingsService.Settings.DockLayout);
 			WarningCardsDock = AddSection(WarningCardsDockId, "Warning Cards", TemporalMode.Now);
 			NowCastSelectedDetailsDock = AddSection(NowCastSelectedDetailsDockId, "Selected Details", TemporalMode.Now);
@@ -943,6 +943,14 @@ namespace Anvil.ViewModels
 					Section(0.92, ForeCastLayersDockId),
 					Section(0.08, ForeCastActivityDockId)));
 		}
+
+		// The sizes a section takes hold at while it is resized (Ctrl held = none). Widths and heights are parts of the window;
+		// 0.2 is the width a side starts at.
+		private static DragDock.DockSnaps SectionSnaps { get; } = new()
+		{
+			Widths = [DragDock.DockSize.Part(0.2), DragDock.DockSize.Part(0.25), DragDock.DockSize.Part(1.0 / 3), DragDock.DockSize.Part(0.5)],
+			Heights = [DragDock.DockSize.Part(0.25), DragDock.DockSize.Part(1.0 / 3), DragDock.DockSize.Part(0.5), DragDock.DockSize.Part(2.0 / 3)],
+		};
 
 		private void OnDockLayoutChanged()
 		{

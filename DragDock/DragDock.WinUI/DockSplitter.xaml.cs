@@ -23,8 +23,7 @@ namespace DragDock.WinUI
 		// A press that never really moves is no drag, so a plain click changes and saves nothing.
 		private const double DragSlop = 2;
 
-		// One press of an arrow key. Over half of the tallest least height a section is likely to have, so one press is enough
-		// to open a shut one.
+		// One press of an arrow key. Enough to show something of a shut section.
 		private const double KeyStep = 48;
 
 		private bool _held;
@@ -164,6 +163,7 @@ namespace DragDock.WinUI
 			_held = true;
 			// In the WINDOW's own coordinates: the handle moves with every resize, so it can't be its own ruler.
 			_pressAt = Along(e);
+			DockLineTrace.Step("press", IsUpright, _pressAt, 0); // line trace (temporary)
 			// A tooltip opening resets the cursor to the arrow, so one already up closes and none opens during the drag.
 			DockSplitterToolTip.IsOpen = false;
 			ToolTipService.SetToolTip(DockSplitterGrip, null);
@@ -183,6 +183,7 @@ namespace DragDock.WinUI
 				_dragging = true;
 				DragStarted?.Invoke(this, EventArgs.Empty);
 			}
+			DockLineTrace.Step("move", IsUpright, Along(e), moved); // line trace (temporary)
 			DragDelta?.Invoke(this, moved);
 			e.Handled = true;
 		}
@@ -191,6 +192,7 @@ namespace DragDock.WinUI
 		protected override void OnPointerReleased(PointerRoutedEventArgs e)
 		{
 			base.OnPointerReleased(e);
+			DockLineTrace.Step("release", IsUpright, Along(e), Along(e) - _pressAt); // line trace (temporary)
 			if (!_held) return;
 			EndDrag();
 			ReleasePointerCapture(e.Pointer);
@@ -201,6 +203,7 @@ namespace DragDock.WinUI
 		protected override void OnPointerCaptureLost(PointerRoutedEventArgs e)
 		{
 			base.OnPointerCaptureLost(e);
+			DockLineTrace.Step($"capture lost, held={_held}", IsUpright, Along(e), Along(e) - _pressAt); // line trace (temporary)
 			// Taken away mid-drag (Alt+Tab): the sizes reached are kept. After a normal release there is nothing left to end.
 			EndDrag();
 			ShowActive(false);
@@ -212,6 +215,7 @@ namespace DragDock.WinUI
 			base.OnKeyDown(e);
 			var (back, on) = IsUpright ? (VirtualKey.Left, VirtualKey.Right) : (VirtualKey.Up, VirtualKey.Down);
 			if (_held || (e.Key != back && e.Key != on)) return;
+			DockLineTrace.Step($"key {e.Key}", IsUpright, 0, 0); // line trace (temporary)
 			DragStarted?.Invoke(this, EventArgs.Empty);
 			DragDelta?.Invoke(this, e.Key == on ? KeyStep : -KeyStep);
 			DragEnded?.Invoke(this, EventArgs.Empty);

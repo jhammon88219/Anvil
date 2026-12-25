@@ -41,6 +41,9 @@ namespace DragDock
 		/// <summary><see cref="DockTabs.IsShut"/>.</summary>
 		public bool IsShut { get; init; }
 
+		/// <summary><see cref="DockTabs.IsSmall"/>.</summary>
+		public bool IsSmall { get; init; }
+
 		/// <summary>The background, with this share.</summary>
 		public static DockNodeState Background(double share = 1) => new() { Kind = DockNodeKind.Background, Share = share };
 

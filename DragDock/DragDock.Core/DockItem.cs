@@ -52,6 +52,10 @@ namespace DragDock
 		/// <summary>What the app's DataTemplate is applied to, docked and in a floating window alike.</summary>
 		public object? ViewModel { get; }
 
+		/// <summary>The sizes this item snaps to while a line beside it is dragged, instead of <see cref="DockLayout.Snaps"/>. Null = the
+		/// layout's. Never saved.</summary>
+		public DockSnaps? Snaps { get; set; }
+
 		/// <summary>Where the item is right now.</summary>
 		public DockItemState State
 		{

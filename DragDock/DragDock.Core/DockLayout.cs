@@ -33,7 +33,7 @@ namespace DragDock
 		public DockLayout()
 		{
 			Items = new ReadOnlyCollection<DockItem>(_items);
-			Tree = new DockTree(id => Find(id) is { IsDocked: true, IsAvailable: true });
+			Tree = new DockTree(id => Find(id) is { IsDocked: true, IsAvailable: true }, id => Find(id)?.Snaps ?? Snaps);
 		}
 
 		/// <summary>Every item, in the order it was added.</summary>
@@ -41,6 +41,10 @@ namespace DragDock
 
 		/// <summary>Where the docked items sit in the window. Its own Changed event says when to save.</summary>
 		public DockTree Tree { get; }
+
+		/// <summary>The sizes every item snaps to while a line is dragged. <see cref="DockItem.Snaps"/> takes its place for one item.
+		/// Never saved.</summary>
+		public DockSnaps Snaps { get; set; } = DockSnaps.None;
 
 		/// <summary>Docks an item at this place in the <see cref="Tree"/>, from wherever it is.</summary>
 		/// <returns>False if it cannot dock there (<see cref="DockTree.CanDock"/>), and nothing changed.</returns>

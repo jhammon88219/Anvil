@@ -11,8 +11,12 @@ namespace DragDock
 	/// <para>
 	/// THE RULES: the part before the line grows by what the ones after it give up, the nearest first, each down to its least
 	/// size. Dragged the other way it shrinks, and the first open part after it takes the room; in a row the ones before it give
-	/// next. In a stack the part before the line SHUTS to its title row once it is dragged under half its least height, and opens
-	/// again the same way. Only its own line shuts a part.
+	/// next. In a stack the part before the line can be dragged to any height, and SHUTS only once it is dragged all the way down to
+	/// its title row. It opens again the same way.
+	/// </para>
+	/// <para>
+	/// THE LAST PART OF A STACK has no line under it, so the one above it does the same for it, once everything else has given.
+	/// A line shuts no other part.
 	/// </para>
 	/// <para>
 	/// EVERY MOVE COUNTS FROM THE START of the drag, so going back undoes it exactly, whatever was squeezed on the way.
@@ -25,6 +29,7 @@ namespace DragDock
 		private readonly int _before;
 		private readonly double[] _shares;
 		private readonly bool[] _shut;
+		private readonly bool[] _small;
 		// The parts whose room the background has for now, with their shares.
 		private readonly List<(DockNode Part, double Share)> _absent;
 
@@ -36,13 +41,16 @@ namespace DragDock
 			_shares = _strip.Parts.Select(p => p.Share).ToArray();
 			_absent = tree.AbsentIn(_strip.Split).Select(p => (p, p.Share)).ToList();
 			_shut = _strip.Parts.Select(p => DockStrip.IsShut(_strip.Split, p)).ToArray();
+			_small = _strip.Parts.Select(p => p is DockTabs { IsSmall: true }).ToArray();
 		}
 
 		/// <summary>Moves the line. Arrange the tree again to see the result.</summary>
 		/// <param name="distance">How far the pointer is from where the drag began: right or down is positive.</param>
-		public void MoveTo(double distance)
+		/// <param name="snaps">Whether the line is held at the sizes in <see cref="DockSnaps"/> when it comes near one.</param>
+		public void MoveTo(double distance, bool snaps = true)
 		{
 			Restore();
+			if (snaps && distance != 0) distance = Snapped(distance);
 			if (distance != 0)
 			{
 				if (_strip.Split.IsRow) MoveInRow(distance);
@@ -53,6 +61,34 @@ namespace DragDock
 
 		/// <summary>Puts everything back as it was when the drag began, as Esc does.</summary>
 		public void Cancel() => MoveTo(0);
+
+		// The distance that gives the part on either side of the line the nearest of its own sizes, if one is near enough.
+		private double Snapped(double distance)
+		{
+			var (nearest, off) = (distance, double.PositiveInfinity);
+			Try(_before, 1);
+			if (!_shut[_before + 1]) Try(_before + 1, -1);
+			return nearest;
+
+			// way: 1 = the part grows as the line moves on, -1 = it shrinks.
+			void Try(int part, int way)
+			{
+				var length = _strip.Lengths[part];
+				// Down to its title row it shuts, whatever size is near.
+				if (!_strip.Split.IsRow && length + way * distance <= _strip.TitleHeight) return;
+				foreach (var snaps in _tree.SnapsIn(_strip.Parts[part]))
+				{
+					foreach (var size in _strip.Split.IsRow ? snaps.Widths : snaps.Heights)
+					{
+						var to = size.In(_strip.Window);
+						if (!double.IsFinite(to) || to <= (_strip.Split.IsRow ? 0 : _strip.TitleHeight)) continue;
+						var at = way * (to - length);
+						if (Math.Abs(at - distance) > snaps.Distance || Math.Abs(at - distance) >= off) continue;
+						(nearest, off) = (at, Math.Abs(at - distance));
+					}
+				}
+			}
+		}
 
 		private void MoveInRow(double distance)
 		{
@@ -68,30 +104,66 @@ namespace DragDock
 		{
 			var lengths = (double[])_strip.Lengths.Clone();
 			var title = _strip.TitleHeight;
-			var least = _strip.Leasts[_before];
 			var openAfter = Enumerable.Range(_before + 1, lengths.Length - _before - 1).Where(i => !_shut[i]).ToList();
+			// The last part, if this is the line above it. It has none of its own.
+			int? last = _before + 1 == lengths.Length - 1 && _strip.Parts[_before + 1] is DockTabs ? _before + 1 : null;
 			var wanted = lengths[_before] + distance;
 
-			// Tabs shut once what shows under the title row would be less than half of its least. The background, or a part that is
-			// itself split, has no title row to shut to.
-			bool shuts = _strip.Parts[_before] is DockTabs && wanted - title < (least - title) / 2;
+			// Only tabs have a title row to go down to. The background, or a part that is itself split, stops at its least.
+			bool isTabs = _strip.Parts[_before] is DockTabs;
+			bool shuts = isTabs && wanted <= title;
 			SetShut(_before, shuts);
 			if (shuts)
 			{
-				if (openAfter.Count > 0) lengths[openAfter[0]] += lengths[_before] - title;
+				Give(lengths, openAfter, last, lengths[_before] - title);
 				lengths[_before] = title;
 			}
 			else
 			{
-				var change = Math.Max(wanted, least) - lengths[_before];
-				if (change > 0) lengths[_before] += Take(lengths, openAfter, change);
-				else if (openAfter.Count > 0)
+				var floor = isTabs ? title : Math.Min(_strip.Leasts[_before], lengths[_before]);
+				var change = Math.Max(wanted, floor) - lengths[_before];
+				if (change > 0)
 				{
-					lengths[openAfter[0]] -= change;
+					var taken = Take(lengths, openAfter, change);
+					if (last is { } l && !_shut[l]) taken += TakeFromLast(lengths, l, change - taken);
+					lengths[_before] += taken;
+				}
+				else if (Give(lengths, openAfter, last, -change))
+				{
 					lengths[_before] += change;
 				}
 			}
+			SetSmall(_before, lengths);
+			if (last is { } under) SetSmall(under, lengths);
 			Keep(lengths);
+		}
+
+		// The first open part after the line gets this much more. With only the last one there, and it shut, that opens. False = none
+		// can take it.
+		private bool Give(double[] lengths, List<int> openAfter, int? last, double room)
+		{
+			if (room <= 0) return false;
+			int to;
+			if (openAfter.Count > 0) to = openAfter[0];
+			else if (last is { } l) SetShut(to = l, false);
+			else return false;
+			lengths[to] += room;
+			return true;
+		}
+
+		// The last part goes under its least too, and shuts once only its title row is left. Returns how much there was.
+		private double TakeFromLast(double[] lengths, int last, double wanted)
+		{
+			var give = Math.Clamp(wanted, 0, Math.Max(0, lengths[last] - _strip.TitleHeight));
+			lengths[last] -= give;
+			if (give > 0 && lengths[last] <= _strip.TitleHeight) SetShut(last, true);
+			return give;
+		}
+
+		// Under the least height because the user put it there. A shut one opens at its least again, so that it can be seen.
+		private void SetSmall(int part, double[] lengths)
+		{
+			if (_strip.Parts[part] is DockTabs tabs) tabs.IsSmall = !tabs.IsShut && lengths[part] < _strip.Leasts[part] - 1e-6;
 		}
 
 		// Takes up to this much from these parts, in order, none under its least. Returns how much there was.
@@ -142,7 +214,8 @@ namespace DragDock
 			for (int i = 0; i < _shares.Length; i++)
 			{
 				_strip.Parts[i].Share = _shares[i];
-				if (!_strip.Split.IsRow) SetShut(i, _shut[i]);
+				if (_strip.Split.IsRow || _strip.Parts[i] is not DockTabs tabs) continue;
+				(tabs.IsShut, tabs.IsSmall) = (_shut[i], _small[i]);
 			}
 		}
 	}

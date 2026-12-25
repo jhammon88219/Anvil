@@ -77,22 +77,97 @@ namespace DragDock.Tests
 		}
 
 		[Fact]
-		public void Shrinking_stops_at_the_least_then_shuts_under_half_of_it_and_opens_again()
+		public void A_part_can_be_dragged_to_any_height_and_shuts_only_at_its_title_row()
 		{
 			var layout = Stack();
 			var drag = Drag(layout, false, 0);
-			drag.MoveTo(-330);                                        // 70 asked for: over half, so the least
-			Assert.Equal(new[] { 100d, 500, 200 }, Heights(layout));
-			drag.MoveTo(-390);
+			foreach (var height in new[] { 399d, 250, 101, 100, 99, 60, 40, 25, 21 })
+			{
+				drag.MoveTo(height - 400);
+				Assert.Equal(new[] { height, 600 - height, 200 }, Heights(layout));
+				Assert.False(layout.Tree.TabsOf("a")!.IsShut);
+			}
+			drag.MoveTo(-380);
 			Assert.Equal(new[] { 20d, 580, 200 }, Heights(layout));
 			Assert.True(layout.Tree.TabsOf("a")!.IsShut);
 
-			var again = Drag(layout, false, 0);                       // a new drag of the shut one
+			var again = Drag(layout, false, 0);                       // a new drag of the shut one follows the pointer too
 			again.MoveTo(10);
-			Assert.True(layout.Tree.TabsOf("a")!.IsShut);
-			again.MoveTo(200);
 			Assert.False(layout.Tree.TabsOf("a")!.IsShut);
+			Assert.Equal(new[] { 30d, 570, 200 }, Heights(layout));
+			again.MoveTo(200);
 			Assert.Equal(new[] { 220d, 380, 200 }, Heights(layout));
+			again.Cancel();
+			Assert.Equal(new[] { 20d, 580, 200 }, Heights(layout));
+		}
+
+		[Fact]
+		public void A_small_part_keeps_its_height_when_saved_and_when_dragged_again()
+		{
+			var layout = Stack();
+			Drag(layout, false, 0).MoveTo(-350);
+			Assert.Equal(new[] { 50d, 550, 200 }, Heights(layout));
+
+			var json = System.Text.Json.JsonSerializer.Serialize(layout.Save());
+			var next = NewLayout(Row(Tabs(1, "a", "b", "c"), Background(1)));
+			next.Load(System.Text.Json.JsonSerializer.Deserialize<DockLayoutState>(json));
+			Assert.Equal(new[] { 50d, 550, 200 }, Heights(next));
+
+			var drag = Drag(next, false, 0);
+			drag.MoveTo(-5);
+			Assert.Equal(new[] { 45d, 555, 200 }, Heights(next));
+			drag.MoveTo(100);
+			Assert.Equal(new[] { 150d, 450, 200 }, Heights(next));
+			Assert.False(next.Tree.TabsOf("a")!.IsSmall);
+		}
+
+		[Fact]
+		public void A_small_part_that_was_shut_opens_at_the_least_height()
+		{
+			var layout = Stack();
+			Drag(layout, false, 0).MoveTo(-350);
+			Drag(layout, false, 0).MoveTo(-350);
+			Assert.True(layout.Tree.TabsOf("a")!.IsShut);
+			layout.Tree.SetShut("a", false);
+			Assert.Equal(100, Heights(layout)[0]);
+		}
+
+		[Fact]
+		public void The_line_above_the_last_part_makes_it_any_height_shuts_it_and_opens_it()
+		{
+			var layout = Stack();
+			var drag = Drag(layout, false, 1);
+			drag.MoveTo(150);
+			Assert.Equal(new[] { 400d, 350, 50 }, Heights(layout));
+			Assert.False(layout.Tree.TabsOf("c")!.IsShut);
+			drag.MoveTo(900);
+			Assert.Equal(new[] { 400d, 380, 20 }, Heights(layout));
+			Assert.True(layout.Tree.TabsOf("c")!.IsShut);
+
+			Drag(layout, false, 1).MoveTo(-30);
+			Assert.Equal(new[] { 400d, 350, 50 }, Heights(layout));
+			Assert.False(layout.Tree.TabsOf("c")!.IsShut);
+		}
+
+		[Fact]
+		public void Random_drags_of_one_line_always_follow_the_pointer_down_to_the_title_row()
+		{
+			var random = new System.Random(1225);
+			var layout = Stack();
+			for (int i = 0; i < 3000; i++)
+			{
+				var line = random.Next(2);
+				var before = Heights(layout);
+				var drag = Drag(layout, false, line);
+				var up = random.Next(0, 400);
+				drag.MoveTo(-up);
+				var after = Heights(layout);
+				// Both others shut leaves no part to take the room.
+				if (before[line] > 20 && layout.Tree.TabsOf(line == 0 ? "b" : "c")!.IsShut == false && before[line + 1] > 20)
+					Assert.Equal(System.Math.Max(20, before[line] - up), after[line], 2);
+				Assert.All(after, h => Assert.InRange(h, 19.99, 800.01));
+				if (random.Next(2) == 0) drag.MoveTo(random.Next(-400, 400));
+			}
 		}
 
 		[Fact]
@@ -120,14 +195,15 @@ namespace DragDock.Tests
 		}
 
 		[Fact]
-		public void The_background_over_a_part_shrinks_to_its_least_and_never_shuts()
+		public void The_background_over_a_part_stops_at_its_least_and_can_shut_the_part()
 		{
 			var layout = NewLayout(Column(1, Background(3), Tabs(1, "a")));
 			var drag = layout.Tree.BeginDrag(Arrange(layout).Lines.Single());
 			drag.MoveTo(-5000);
 			Assert.Equal(50, Arrange(layout).Background!.Value.Height, 3);
 			drag.MoveTo(5000);
-			Assert.Equal(700, Arrange(layout).Background!.Value.Height, 3);
+			Assert.Equal(780, Arrange(layout).Background!.Value.Height, 3);
+			Assert.True(layout.Tree.TabsOf("a")!.IsShut);
 		}
 
 		[Fact]

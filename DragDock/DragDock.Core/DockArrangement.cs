@@ -9,7 +9,7 @@ namespace DragDock
 
 	/// <summary>The sizes an app picks for its docked items, in the units it gives <see cref="DockTree.Arrange"/>.</summary>
 	/// <param name="LeastWidth">The narrowest an item may be.</param>
-	/// <param name="LeastHeight">The lowest an open item may be, with its title row.</param>
+	/// <param name="LeastHeight">The lowest an open item gets by itself, with its title row. The user can drag it lower.</param>
 	/// <param name="TitleHeight">The title row: all that shows of a shut item.</param>
 	/// <param name="LineThickness">The gap between two parts, where the line to drag is.</param>
 	/// <param name="BackgroundLeastWidth">The narrowest the background may be.</param>
@@ -53,8 +53,9 @@ namespace DragDock
 	/// <param name="Background">What is left for the background, or null if the tree has none.</param>
 	public sealed record DockArrangement(IReadOnlyList<DockCell> Cells, IReadOnlyList<DockLine> Lines, DockRect? Background);
 
-	/// <summary>The parts of one split that show, with their lengths along it: widths in a row, heights in a stack.</summary>
-	internal sealed record DockStrip(DockSplitNode Split, List<DockNode> Parts, double[] Lengths, double[] Leasts, double TitleHeight)
+	/// <summary>The parts of one split that show, with their lengths along it: widths in a row, heights in a stack. The leasts are the
+	/// app's, also for a part the user dragged lower. Window is the whole window's length the same way.</summary>
+	internal sealed record DockStrip(DockSplitNode Split, List<DockNode> Parts, double[] Lengths, double[] Leasts, double TitleHeight, double Window)
 	{
 		/// <summary>True if the part is shut to its title row.</summary>
 		public static bool IsShut(DockSplitNode split, DockNode part) => !split.IsRow && part is DockTabs { IsShut: true };
@@ -63,7 +64,7 @@ namespace DragDock
 	/// <summary>Turns shares into places.</summary>
 	/// <remarks>
 	/// A shut part takes its title row and the open ones share the rest. One that would come out under its least size gets that, and
-	/// the others share what remains. If the least sizes do not fit together, every part gives way in proportion, so nothing is ever
+	/// the others share what remains. One the user dragged lower only keeps its title row. If the least sizes do not fit together, every part gives way in proportion, so nothing is ever
 	/// pushed out of the window. With every part of a stack shut, the room under them stays empty.
 	/// </remarks>
 	internal static class DockArranger
@@ -103,8 +104,9 @@ namespace DragDock
 				var gap = metrics.LineThickness;
 				var length = split.IsRow ? at.Width : at.Height;
 				var leasts = parts.Select(p => Least(tree, p, split.IsRow, metrics)).ToArray();
-				var lengths = Share(split, parts, parts.Select(p => tree.ShareNow(split, p)).ToArray(), leasts, Math.Max(0, length - gap * (parts.Count - 1)), metrics.TitleHeight);
-				var strip = new DockStrip(split, parts, lengths, leasts, metrics.TitleHeight);
+				var floors = parts.Select((p, i) => IsSmall(split, p) ? metrics.TitleHeight : leasts[i]).ToArray();
+				var lengths = Share(split, parts, parts.Select(p => tree.ShareNow(split, p)).ToArray(), floors, Math.Max(0, length - gap * (parts.Count - 1)), metrics.TitleHeight);
+				var strip = new DockStrip(split, parts, lengths, leasts, metrics.TitleHeight, split.IsRow ? room.Width : room.Height);
 				var from = split.IsRow ? at.X : at.Y;
 				for (int i = 0; i < parts.Count; i++)
 				{
@@ -120,6 +122,8 @@ namespace DragDock
 			}
 		}
 
+		private static bool IsSmall(DockSplitNode split, DockNode part) => !split.IsRow && part is DockTabs { IsSmall: true };
+
 		// The smallest a part may be, across (isWidth) or down: its own parts' together along a split, the largest of them across it.
 		private static double Least(DockTree tree, DockNode node, bool isWidth, DockMetrics metrics)
 		{
@@ -127,7 +131,7 @@ namespace DragDock
 			if (node is not DockSplitNode split) return isWidth ? metrics.LeastWidth : metrics.LeastHeight;
 			var parts = tree.ShownParts(split);
 			if (split.IsRow != isWidth) return parts.Max(p => Least(tree, p, isWidth, metrics));
-			return parts.Sum(p => parts.Count > 1 && DockStrip.IsShut(split, p) ? metrics.TitleHeight : Least(tree, p, isWidth, metrics))
+			return parts.Sum(p => parts.Count > 1 && (DockStrip.IsShut(split, p) || IsSmall(split, p)) ? metrics.TitleHeight : Least(tree, p, isWidth, metrics))
 				+ metrics.LineThickness * (parts.Count - 1);
 		}
 

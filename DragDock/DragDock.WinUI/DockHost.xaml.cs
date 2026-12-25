@@ -85,7 +85,7 @@ namespace DragDock.WinUI
 		/// <summary>Identifies <see cref="LeastWidth"/>.</summary>
 		public static readonly DependencyProperty LeastWidthProperty = Refreshing(nameof(LeastWidth), typeof(double), 200d);
 
-		/// <summary>The lowest an open section may be, with its title row.</summary>
+		/// <summary>The lowest an open section gets by itself, with its title row. The user can drag it lower.</summary>
 		public double LeastHeight
 		{
 			get => (double)GetValue(LeastHeightProperty);
@@ -233,6 +233,7 @@ namespace DragDock.WinUI
 
 			var all = new Rect(0, 0, ActualWidth, ActualHeight);
 			var arranged = AreSectionsShown ? layout.Tree.Arrange(ActualWidth, TreeHeight, Metrics) : new DockArrangement([], [], null);
+			DockLineTrace.Arranged(arranged); // line trace (temporary)
 			_backgroundRect = arranged.Background is { } b ? ToHost(b) : arranged.Cells.Count == 0 ? all : null;
 
 			SetCount(Cells, arranged.Cells.Count, () => new DockCellPlace(this));
@@ -253,9 +254,10 @@ namespace DragDock.WinUI
 		{
 			var rect = ToHost(cell.Rect);
 			var item = layout.Find(cell.ActiveId)!;
-			var hasTabs = cell.ItemIds.Count > 1 && !cell.IsShut;
 			place.Rect = rect;
 			place.TitleTop = rect.Y <= 0 ? TopInset : 0;
+			// A section dragged too low for both keeps its title row.
+			var hasTabs = cell.ItemIds.Count > 1 && !cell.IsShut && rect.Height >= place.TitleTop + TitleHeight + TabsHeight;
 			place.HasTabs = hasTabs;
 			place.Item = item;
 			SetCount(place.Tabs, hasTabs ? cell.ItemIds.Count : 0, () => new DockTabPlace());
@@ -336,8 +338,9 @@ namespace DragDock.WinUI
 		private void OnLineDragStarted(object? sender, EventArgs e) =>
 			_lineDrag = (sender as FrameworkElement)?.DataContext is DockLinePlace { Line: { } line } ? Layout?.Tree.BeginDrag(line) : null;
 
-		// The tree raises Changed, which places everything again.
-		private void OnLineDragDelta(object? sender, double distance) => _lineDrag?.MoveTo(distance);
+		// The tree raises Changed, which places everything again. Ctrl held = no snapping, as it means no guides in the other drags.
+		private void OnLineDragDelta(object? sender, double distance) =>
+			_lineDrag?.MoveTo(distance, snaps: !NativeMethods.IsDown(NativeMethods.VK_CONTROL));
 
 		private void OnLineDragEnded(object? sender, EventArgs e) => _lineDrag = null;
 

@@ -33,10 +33,16 @@ namespace DragDock
 		public const double EdgePart = 0.2;
 
 		private readonly Func<string, bool> _shows;
+		private readonly Func<string, DockSnaps> _snapsOf;
 		private DockNodeState? _default;
 
 		/// <param name="shows">Whether the item with this id is docked and available now, so that it takes room.</param>
-		internal DockTree(Func<string, bool> shows) => _shows = shows;
+		/// <param name="snapsOf">The sizes the item with this id snaps to. Null = none do.</param>
+		internal DockTree(Func<string, bool> shows, Func<string, DockSnaps>? snapsOf = null)
+		{
+			_shows = shows;
+			_snapsOf = snapsOf ?? (_ => DockSnaps.None);
+		}
 
 		/// <summary>The outermost part, or null while the tree is empty.</summary>
 		public DockNode? Root { get; private set; }
@@ -117,7 +123,7 @@ namespace DragDock
 				var tabs = (DockTabs)against;
 				tabs.Ids.Add(itemId);
 				tabs.ActiveId = itemId;
-				tabs.IsShut = false;
+				tabs.IsShut = tabs.IsSmall = false;
 			}
 			else
 			{
@@ -182,6 +188,9 @@ namespace DragDock
 		/// <summary>Starts dragging a line of the arrangement on screen now. Make a new one for every press.</summary>
 		public DockLineDrag BeginDrag(DockLine line) => new(this, line);
 
+		/// <summary>The snap sizes of every item that shows in this part.</summary>
+		internal IEnumerable<DockSnaps> SnapsIn(DockNode node) => Leaves(node).OfType<DockTabs>().SelectMany(ShownIn).Select(_snapsOf).Distinct();
+
 		internal void RaiseChanged() => Changed?.Invoke(this, EventArgs.Empty);
 
 		// -- SAVING --
@@ -236,6 +245,7 @@ namespace DragDock
 				ItemIds = tabs.Ids.ToList(),
 				ActiveId = tabs.ActiveId,
 				IsShut = tabs.IsShut,
+				IsSmall = tabs.IsSmall,
 			},
 			_ => DockNodeState.Background(node.Share),
 		};
@@ -252,7 +262,7 @@ namespace DragDock
 					node = new DockBackground();
 					break;
 				case DockNodeKind.Tabs:
-					var tabs = new DockTabs { ActiveId = state.ActiveId ?? "", IsShut = state.IsShut };
+					var tabs = new DockTabs { ActiveId = state.ActiveId ?? "", IsShut = state.IsShut, IsSmall = state.IsSmall };
 					tabs.Ids.AddRange((state.ItemIds ?? new()).Where(id => !string.IsNullOrWhiteSpace(id) && ids.Add(id)));
 					if (tabs.Ids.Count == 0) return null;
 					if (!tabs.Ids.Contains(tabs.ActiveId)) tabs.ActiveId = tabs.Ids[0];
@@ -422,7 +432,7 @@ namespace DragDock
 						together.Ids.Add(id);
 						continue;
 					}
-					var added = new DockTabs { ActiveId = id, IsShut = tabs.IsShut };
+					var added = new DockTabs { ActiveId = id, IsShut = tabs.IsShut, IsSmall = tabs.IsSmall };
 					added.Ids.Add(id);
 					AddLike(leaf, added);
 				}

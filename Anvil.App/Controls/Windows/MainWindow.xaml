@@ -656,7 +656,7 @@
                          AreSectionsShown="{x:Bind ViewModel.AreSectionsShown, Mode=OneWay}"
                          SurfaceBrush="{ThemeResource TemporalPaneSurfaceBrush}"
                          LineBrush="{ThemeResource TemporalPaneGripLineBrush}"
-                         LineHint="Drag to resize; all the way shuts a section to its title"
+                         LineHint="Drag to resize; all the way shuts a section to its title. Hold Ctrl for no snapping"
                          HideHint="Hide (the View menu brings it back)"/>
 
             <!-- ===== THE CHROME HAIRLINE FRAME (the user's call, 2026-12-14, canvas "Layer footers + chrome hairline
