@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DockGuidesLayer - all nine dock guides, in the order DockGuides numbers them: the five round the middle of a section (left,
+     top, right, bottom, center), then the four at the window's edges. It fills the one borderless window they share
+     (DockGuidesWindow), which lies over the whole docking area and is cut to the shape of the guides that show. The code moves
+     and shows them. The background is the guides' own, so a guide that has just moved never shows another colour for a frame. -->
+<UserControl x:Class="DragDock.WinUI.DockGuidesLayer"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:DragDock.WinUI"
+             IsTabStop="False">
+
+    <Canvas x:Name="DockGuidesLayerCanvas" Background="{ThemeResource SolidBackgroundFillColorTertiaryBrush}">
+        <local:DockGuide x:Name="DockGuideLeft" Side="Left"/>
+        <local:DockGuide x:Name="DockGuideTop" Side="Top"/>
+        <local:DockGuide x:Name="DockGuideRight" Side="Right"/>
+        <local:DockGuide x:Name="DockGuideBottom" Side="Bottom"/>
+        <local:DockGuide x:Name="DockGuideCenter" Side="Center"/>
+        <local:DockGuide x:Name="DockGuideEdgeLeft" Side="Left"/>
+        <local:DockGuide x:Name="DockGuideEdgeTop" Side="Top"/>
+        <local:DockGuide x:Name="DockGuideEdgeRight" Side="Right"/>
+        <local:DockGuide x:Name="DockGuideEdgeBottom" Side="Bottom"/>
+    </Canvas>
+</UserControl>

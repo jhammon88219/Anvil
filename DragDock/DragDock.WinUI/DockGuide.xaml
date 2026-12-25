@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- DockGuide - one dock guide, as Visual Studio shows them: up, left, down, right and center round the middle of a section, and
-     one at each edge of the window. It fills its own small borderless window (DockGuideWindow), which sits above the floating
-     window being dragged, so the window never hides it. Letting go with the pointer on it docks the item there.
+     one at each edge of the window. DockGuidesLayer holds all nine. Letting go with the pointer on it docks the item there.
 
      The picture is an outline with the part the item would take filled in the accent; Center (a tab with what is there) is
      filled but for two small tabs along its foot. Lit (the pointer on it): the outline and the ring go accent. Colours are the
@@ -12,7 +11,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
-             IsTabStop="False">
+             Width="44" Height="44" IsTabStop="False">
 
     <Border x:Name="DockGuideRing" CornerRadius="8" BorderThickness="1"
             Background="{ThemeResource SolidBackgroundFillColorTertiaryBrush}"

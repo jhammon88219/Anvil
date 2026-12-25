@@ -196,7 +196,7 @@ namespace DragDock.WinUI
 			if (s_byItem.TryGetValue(item, out var manager)) manager.PrepareSoon(item);
 		}
 
-		// In later turns of the dispatcher, so input and drawing get in between the guides' windows and the item's.
+		// In later turns of the dispatcher, so input and drawing get in between the guides' window and the item's.
 		private void PrepareSoon(DockItem item)
 		{
 			// Not for a feature that is off: its window may never be wanted, and costs half a second to build.
@@ -251,7 +251,7 @@ namespace DragDock.WinUI
 				PlaceBesideDocked(item, appWindow);
 			}
 
-			_guides!.EnsureAll(); // now, not mid-drag: see DockGuideWindow
+			_guides!.Prepare(); // now, not mid-drag: see DockGuidesWindow
 			_shown.Add(item); // only now: the placing above is ours, not the user's, and is not saved
 			var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(window);
 			NativeMethods.SetCloaked(hwnd, true); // until drawn: a window just shown is blank for a few frames

@@ -73,14 +73,12 @@ namespace DragDock.WinUI
 		[DllImport("comctl32.dll")]
 		internal static extern IntPtr DefSubclassProc(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
 
-		// -- THE GUIDE'S WINDOW: on top of its siblings without taking focus, with Windows 11's round corners --
+		// -- THE GUIDE'S WINDOW: on top of its siblings without taking focus, cut to the guides' shape --
 
 		private static readonly IntPtr HWND_TOP = IntPtr.Zero;
 		private const uint SWP_NOSIZE = 0x0001;
 		private const uint SWP_NOMOVE = 0x0002;
 		private const uint SWP_NOACTIVATE = 0x0010;
-		private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
-		private const int DWMWCP_ROUND = 2;
 
 		[DllImport("user32.dll")]
 		[return: MarshalAs(UnmanagedType.Bool)]
@@ -116,11 +114,37 @@ namespace DragDock.WinUI
 			SetWindowPos(hWnd, IntPtr.Zero, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
 		}
 
-		/// <summary>Asks for round corners on a window with no frame (Windows 11; ignored on Windows 10).</summary>
-		internal static void RoundCorners(IntPtr hWnd)
+		[DllImport("gdi32.dll")]
+		private static extern IntPtr CreateRectRgn(int left, int top, int right, int bottom);
+
+		[DllImport("gdi32.dll")]
+		private static extern IntPtr CreateRoundRectRgn(int left, int top, int right, int bottom, int cornerWidth, int cornerHeight);
+
+		[DllImport("gdi32.dll")]
+		private static extern int CombineRgn(IntPtr to, IntPtr first, IntPtr second, int mode);
+
+		[DllImport("gdi32.dll")]
+		[return: MarshalAs(UnmanagedType.Bool)]
+		private static extern bool DeleteObject(IntPtr handle);
+
+		[DllImport("user32.dll")]
+		private static extern int SetWindowRgn(IntPtr hWnd, IntPtr region, [MarshalAs(UnmanagedType.Bool)] bool redraw);
+
+		private const int RGN_OR = 2;
+
+		/// <summary>Cuts a window down to these round-cornered squares (physical px from its top-left). The rest of it is neither drawn
+		/// nor clickable.</summary>
+		internal static void CutToSquares(IntPtr hWnd, IEnumerable<Windows.Graphics.RectInt32> squares, int radius)
 		{
-			int round = DWMWCP_ROUND;
-			DwmSetWindowAttribute(hWnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref round, sizeof(int));
+			var all = CreateRectRgn(0, 0, 0, 0);
+			foreach (var square in squares)
+			{
+				// One px more at the right and bottom: a round region leaves out its last row and column.
+				var one = CreateRoundRectRgn(square.X, square.Y, square.X + square.Width + 1, square.Y + square.Height + 1, 2 * radius, 2 * radius);
+				CombineRgn(all, all, one, RGN_OR);
+				DeleteObject(one);
+			}
+			if (SetWindowRgn(hWnd, all, true) == 0) DeleteObject(all); // taken over by Windows when it works
 		}
 
 		private const int DWMWA_CLOAK = 13;
