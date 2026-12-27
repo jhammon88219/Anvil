@@ -72,8 +72,9 @@ disagree with one, [open an issue](https://github.com/jhammon88219/Anvil/issues)
 **How it checks out**
 
 - **Velocity:** on 20 sweeps (4.35 million gates), 99.6% of gates match [Py-ART](https://github.com/ARM-DOE/pyart)'s
-  region-based dealiasing. For the 2013 Moore tornado (KTLX, 20:12 UTC), both put the peak
-  inbound velocity at 135 mph, in the same gate.
+  region-based dealiasing. For the 2013 Moore tornado (one KTLX sweep, 20:12 UTC), both recover
+  the same peak inbound radar velocity, 135 mph, in the same gate. This is what the radar beam measured toward the
+  radar, not the tornado's maximum wind speed.
 - **Storm motion:** Anvil's estimate was compared with how rotating storms really moved in 31 radar loops of past
   events. The typical miss was 11 kt using the radar's tracked cells and 20 kt using Bunkers, so tracked cells come first.
 - **CC, ZDR and spectrum width:** gate counts, ranges and averages match Py-ART on the two volumes compared.
