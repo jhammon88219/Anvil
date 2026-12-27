@@ -1,19 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- DockFloatingFrame - the whole content of one floating window (DockFloatingWindows): a slim title row, then the view of the
-     item in front, then the tabs when it holds more than one item.
+<!-- DockFloatingFrame - the whole content of one floating window (DockFloatingWindows): a slim title row, then its sections in a
+     DockHost of their own, so they look and work as they do docked: tabs, sections beside each other, the gaps between them to drag.
 
      The title row is drawn here because the window extends its content into the title bar: the DockTitle on the left (the
      only part that drags the window, DockFloatingFrameDragArea), the item's own buttons if the app gave it any
      (DockItemTitleButtons<id>), the Dock button, then a gap kept clear for the system
      Close button (its width is set by DockFloatingWindows from the window's real caption inset). There is no minimize or
-     maximize: the window has no taskbar button to come back from, and it already rides along with its owner. Like a docked title it
-     stands for all the tabs: dragging and docking take them all; Close hides the one in front.
+     maximize button: the window has no taskbar button to come back from, and a double-click on the title fills the monitor.
+     The row stands for all the window holds: dragging and docking take it all.
+     WITH ONE SECTION (or one set of tabs) it is that section's title row, and Close hides the one in front. WITH SEVERAL PLACES each
+     has a title row of its own below, this one only names the group they share, if they do, and Close hides them all.
 
-     The body is each item's DockItemFloating<id> (or DockItem<id>) template from the app's resources (DockTemplates),
-     applied fresh for this window the first time the item is in front, and kept while it is in the window; it paints its own background.
-     When it scrolls, its thumb is just inside the window's right
-     edge (SectionEdgeScroller): Windows draws the edge itself, so there is no frame here for it to be part of. For the same reason
-     the line around the front tab is only the tabs' own: along the top of the strip and down around it. -->
+     A view is the item's DockItemFloating<id> (or DockItem<id>) template from the app's resources (DockTemplates),
+     applied fresh for this window the first time the item is in front, and kept while it is in the window. -->
 <UserControl x:Class="DragDock.WinUI.DockFloatingFrame"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -22,44 +21,13 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d">
 
-    <UserControl.Resources>
-        <ItemsPanelTemplate x:Key="DockFloatingFramePanel">
-            <Grid/>
-        </ItemsPanelTemplate>
-
-        <DataTemplate x:Key="DockFloatingFrameContentTemplate" x:DataType="local:DockFloatingContent">
-            <Grid Visibility="{x:Bind ShownWhen(IsShown), Mode=OneWay}">
-                <!-- The content only: a disabled item's window still moves, docks and closes. -->
-                <ContentControl IsTabStop="False" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
-                                ContentTemplate="{x:Bind Template}" Content="{x:Bind Item.ViewModel}"
-                                IsEnabled="{x:Bind Item.IsEnabled, Mode=OneWay}" Opacity="{x:Bind EnabledOpacity(Item.IsEnabled), Mode=OneWay}"/>
-                <local:SectionEdgeScroller Margin="0,0,1,0" IsOn="{x:Bind Host.UsesEdgeScrollers, Mode=OneWay}"/>
-            </Grid>
-        </DataTemplate>
-    </UserControl.Resources>
-
     <!-- Tag: the live accent brush of this window's own theme, for the window's edge while its section is in use. Windows draws that
          edge outside anything declared here, so DockFloatingWindows hands it the color. -->
     <Grid x:Name="DockFloatingFrameRoot" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
           Tag="{ThemeResource AccentFillColorDefaultBrush}">
-        <VisualStateManager.VisualStateGroups>
-            <VisualStateGroup x:Name="DockFloatingFrameStates">
-                <VisualState x:Name="DockFloatingFrameAtRest"/>
-                <VisualState x:Name="DockFloatingFrameInUse">
-                    <VisualState.StateTriggers>
-                        <StateTrigger IsActive="{x:Bind IsInUse, Mode=OneWay}"/>
-                    </VisualState.StateTriggers>
-                    <VisualState.Setters>
-                        <Setter Target="DockFloatingFrameTabLine.Stroke" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
-                    </VisualState.Setters>
-                </VisualState>
-            </VisualStateGroup>
-        </VisualStateManager.VisualStateGroups>
-
         <Grid.RowDefinitions>
             <RowDefinition Height="32"/>   <!-- the title row; DockFloatingWindows.TitleHeight must match -->
-            <RowDefinition Height="*"/>    <!-- the items' views -->
-            <RowDefinition Height="Auto"/> <!-- the tabs -->
+            <RowDefinition Height="*"/>    <!-- the sections -->
         </Grid.RowDefinitions>
 
         <Grid x:Name="DockFloatingFrameTitleBar" Grid.Row="0">
@@ -90,15 +58,10 @@
             </Button>
         </Grid>
 
-        <ItemsControl x:Name="DockFloatingFrameContents" Grid.Row="1" IsTabStop="False" ItemsSource="{x:Bind Contents}"
-                      ItemsPanel="{StaticResource DockFloatingFramePanel}" ItemTemplate="{StaticResource DockFloatingFrameContentTemplate}"/>
-
-        <!-- 8 at the sides and 4 below: clear of the window's round corners. -->
-        <Grid x:Name="DockFloatingFrameTabs" Grid.Row="2" Background="{x:Bind Host.SurfaceBrush, Mode=OneWay}"
-              Visibility="{x:Bind ShownWhen(Tabs.HasTabs), Mode=OneWay}" SizeChanged="OnTabsSizeChanged">
-            <local:DockTabStrip x:Name="DockFloatingFrameTabStrip" Tabs="{x:Bind Tabs}" Margin="8,0,8,4"/>
-            <Path x:Name="DockFloatingFrameTabLine" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False"
-                  Stroke="{x:Bind Host.FrameBrush, Mode=OneWay}"/>
-        </Grid>
+        <!-- As the app set the one in the main window. The least width is lower: the user picks how wide this window is. -->
+        <local:DockHost x:Name="DockFloatingFrameHost" Grid.Row="1" LeastWidth="120"
+                        SurfaceBrush="{x:Bind Host.SurfaceBrush, Mode=OneWay}" FrameBrush="{x:Bind Host.FrameBrush, Mode=OneWay}"
+                        UsesEdgeScrollers="{x:Bind Host.UsesEdgeScrollers, Mode=OneWay}"
+                        LineHint="{x:Bind Host.LineHint, Mode=OneWay}" HideHint="{x:Bind Host.HideHint, Mode=OneWay}"/>
     </Grid>
 </UserControl>

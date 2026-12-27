@@ -34,12 +34,15 @@ namespace DragDock
 
 		private readonly Func<string, bool> _shows;
 		private readonly Func<string, DockSnaps> _snapsOf;
+		private readonly bool _hasBackground;
 		private DockNodeState? _default;
 
 		/// <param name="shows">Whether the item with this id is docked and available now, so that it takes room.</param>
 		/// <param name="snapsOf">The sizes the item with this id snaps to. Null = none do.</param>
-		internal DockTree(Func<string, bool> shows, Func<string, DockSnaps>? snapsOf = null)
+		/// <param name="hasBackground">False = a background is dropped from whatever it is given (a floating window has none).</param>
+		internal DockTree(Func<string, bool> shows, Func<string, DockSnaps>? snapsOf = null, bool hasBackground = true)
 		{
+			_hasBackground = hasBackground;
 			_shows = shows;
 			_snapsOf = snapsOf ?? (_ => DockSnaps.None);
 		}
@@ -53,6 +56,20 @@ namespace DragDock
 
 		/// <summary>True if the item has a place here, showing or not.</summary>
 		public bool Contains(string itemId) => TabsOf(itemId) is not null;
+
+		/// <summary>A tree with one item in it, which always shows: for a view that is made before its item has a place.</summary>
+		public static DockTree OfOne(string itemId)
+		{
+			var tree = new DockTree(_ => true, hasBackground: false);
+			tree.Put(DockNodeState.Tabs(1, itemId));
+			return tree;
+		}
+
+		/// <summary>The ids of every item with a place here, showing or not.</summary>
+		public IReadOnlyList<string> ItemIds => Leaves(Root).OfType<DockTabs>().SelectMany(t => t.Ids).ToList();
+
+		/// <summary>Every set of tabs with an item that shows now.</summary>
+		public IReadOnlyList<DockTabs> Shown => Leaves(Root).OfType<DockTabs>().Where(t => t.Ids.Any(_shows)).ToList();
 
 		/// <summary>The set of tabs the item is in, or null.</summary>
 		public DockTabs? TabsOf(string itemId) => Leaves(Root).OfType<DockTabs>().FirstOrDefault(t => t.Ids.Contains(itemId));
@@ -78,9 +95,11 @@ namespace DragDock
 		/// background or window, and an item against itself. An item that floats or is hidden can go back to the tabs it left.</summary>
 		public bool CanDock(string itemId, DockTarget target) => CanDock([itemId], target);
 
-		/// <summary>The same for several items that go there together, as one set of tabs.</summary>
-		public bool CanDock(IReadOnlyList<string> itemIds, DockTarget target)
+		/// <summary>The same for several items that go there together, as one set of tabs or in an arrangement of their own
+		/// (<see cref="DockGroup.Arrangement"/>), which cannot go among tabs.</summary>
+		public bool CanDock(IReadOnlyList<string> itemIds, DockTarget target, DockNodeState? arrangement = null)
 		{
+			if (arrangement is not null && target.Side == DockSide.Center) return false;
 			if (itemIds.Count == 0 || itemIds.Any(string.IsNullOrWhiteSpace)) return false;
 			switch (target.Kind)
 			{
@@ -103,19 +122,20 @@ namespace DragDock
 		/// <returns>False if <see cref="CanDock"/> is false, and nothing changed.</returns>
 		public bool Dock(string itemId, DockTarget target) => Dock([itemId], itemId, target);
 
-		/// <summary>The same for several items, as one set of tabs in this order.</summary>
+		/// <summary>The same for several items, as one set of tabs in this order, or in an arrangement of their own.</summary>
 		/// <param name="itemIds">The items.</param>
 		/// <param name="activeId">The one of them in front.</param>
 		/// <param name="target">Where.</param>
-		public bool Dock(IReadOnlyList<string> itemIds, string activeId, DockTarget target)
+		/// <param name="arrangement">How they sit beside each other. Null = one set of tabs.</param>
+		public bool Dock(IReadOnlyList<string> itemIds, string activeId, DockTarget target, DockNodeState? arrangement = null)
 		{
-			if (!CanDock(itemIds, target)) return false;
-			Move(itemIds, activeId, target);
+			if (!CanDock(itemIds, target, arrangement)) return false;
+			Move(itemIds, activeId, target, arrangement);
 			Changed?.Invoke(this, EventArgs.Empty);
 			return true;
 		}
 
-		private void Move(IReadOnlyList<string> itemIds, string activeId, DockTarget target)
+		private void Move(IReadOnlyList<string> itemIds, string activeId, DockTarget target, DockNodeState? arrangement)
 		{
 			// The leaf docked against outlives the tidying: that only takes out empty tabs and needless splits.
 			DockNode? against = target.Kind switch
@@ -144,8 +164,13 @@ namespace DragDock
 					DockTargetKind.Background => Math.Min(0.9, Math.Min(0.5, EdgePart / PartOfWindow(against, isRow)) * Lent(against, isRow)),
 					_ => EdgePart,
 				};
-				var added = new DockTabs { ActiveId = activeId };
-				added.Ids.AddRange(itemIds);
+				var added = Build(arrangement?.Only(itemIds.Contains), new(), [true]);
+				if (added is null)
+				{
+					var tabs = new DockTabs { ActiveId = activeId };
+					tabs.Ids.AddRange(itemIds);
+					added = tabs;
+				}
 				if (target.Kind == DockTargetKind.Window && against is DockSplitNode split && split.IsRow == isRow)
 				{
 					// The window is already cut this way: one more part at its end. The background makes the room if it has it, or else
@@ -196,13 +221,15 @@ namespace DragDock
 		public DockRect? Preview(string itemId, DockTarget target, double width, double height, DockMetrics metrics) =>
 			Preview([itemId], target, width, height, metrics);
 
-		/// <summary>The same for several items that go there together.</summary>
-		public DockRect? Preview(IReadOnlyList<string> itemIds, DockTarget target, double width, double height, DockMetrics metrics)
+		/// <summary>The same for several items that go there together: the room of all of them.</summary>
+		public DockRect? Preview(IReadOnlyList<string> itemIds, DockTarget target, double width, double height, DockMetrics metrics, DockNodeState? arrangement = null)
 		{
-			if (!CanDock(itemIds, target)) return null;
+			if (!CanDock(itemIds, target, arrangement)) return null;
 			var tryOut = new DockTree(id => itemIds.Contains(id) || _shows(id)) { Root = Build(Save(), new(), new()) };
-			tryOut.Move(itemIds, itemIds[0], target);
-			return tryOut.Arrange(width, height, metrics).Cells.First(c => c.Tabs.Ids.Contains(itemIds[0])).Rect;
+			tryOut.Move(itemIds, itemIds[0], target, arrangement);
+			var rects = tryOut.Arrange(width, height, metrics).Cells.Where(c => c.Tabs.Ids.Any(itemIds.Contains)).Select(c => c.Rect).ToList();
+			double left = rects.Min(r => r.X), top = rects.Min(r => r.Y);
+			return new DockRect(left, top, rects.Max(r => r.X + r.Width) - left, rects.Max(r => r.Y + r.Height) - top);
 		}
 
 		/// <summary>Starts dragging a line of the arrangement on screen now. Make a new one for every press.</summary>
@@ -243,11 +270,21 @@ namespace DragDock
 
 		private bool Replace(DockNodeState? state, DockNodeState? missingFrom)
 		{
-			if (state is null || Build(state, new(), new()) is not { } root) return false;
+			if (state is null || Build(state, new(), _hasBackground ? [] : [true]) is not { } root) return false;
 			Root = root;
 			Tidy();
 			if (missingFrom is not null && Build(missingFrom, new(), new()) is { } from) AddMissing(from);
 			return true;
+		}
+
+		/// <summary>Replaces the whole arrangement. Raises nothing.</summary>
+		internal void Put(DockNodeState state) => Replace(state, null);
+
+		/// <summary>Takes an item's place away. Raises nothing.</summary>
+		internal void Remove(string itemId)
+		{
+			TakeOut(itemId);
+			Tidy();
 		}
 
 		private static DockNodeState ToState(DockNode node) => node switch

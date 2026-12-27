@@ -5,8 +5,8 @@ namespace DragDock.WinUI
 {
 	/// <summary>
 	/// The shape of a section's frame: a round-cornered box, running down around its front tab when it has tabs. Worked out in
-	/// code because it follows the tab's place and width; the line that draws it is declared in DockHostCell.xaml,
-	/// and in DockFloatingFrame.xaml for a floating window, which has only the tabs' part.
+	/// code because it follows the tab's place and width; the line that draws it is declared in DockHostCell.xaml. A section that is all
+	/// of a floating window has only the tabs' part.
 	/// </summary>
 	internal static class DockFrame
 	{
@@ -65,7 +65,7 @@ namespace DragDock.WinUI
 		{
 			double Snap(double at) => Math.Round(at * scale) / scale;
 			var near = ThicknessAt(scale) / 2;
-			double left = Snap(tab.Left) + near, right = Snap(tab.Right) - near, top = near, bottom = Snap(tab.Bottom) - near;
+			double left = Snap(tab.Left) + near, right = Snap(tab.Right) - near, top = Snap(tab.Top) + near, bottom = Snap(tab.Bottom) - near;
 			var figure = new PathFigure { StartPoint = new Point(0, top), IsFilled = false };
 			Line(left, top);
 			Line(left, bottom - Radius);

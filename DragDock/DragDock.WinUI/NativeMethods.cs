@@ -27,6 +27,58 @@ namespace DragDock.WinUI
 		[DllImport("user32.dll")]
 		internal static extern IntPtr GetForegroundWindow();
 
+		[DllImport("user32.dll")]
+		private static extern IntPtr GetTopWindow(IntPtr parent);
+
+		[DllImport("user32.dll")]
+		private static extern IntPtr GetWindow(IntPtr hWnd, uint which);
+
+		private const uint GW_HWNDNEXT = 2;
+
+		/// <summary>The one of these windows that lies above the others.</summary>
+		internal static IntPtr TopmostOf(IReadOnlyCollection<IntPtr> windows)
+		{
+			for (var w = GetTopWindow(IntPtr.Zero); w != IntPtr.Zero; w = GetWindow(w, GW_HWNDNEXT))
+			{
+				if (windows.Contains(w)) return w;
+			}
+			return IntPtr.Zero;
+		}
+
+		[StructLayout(LayoutKind.Sequential)]
+		internal struct RECT
+		{
+			public int Left;
+			public int Top;
+			public int Right;
+			public int Bottom;
+		}
+
+		[DllImport("user32.dll")]
+		[return: MarshalAs(UnmanagedType.Bool)]
+		private static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
+
+		[DllImport("dwmapi.dll")]
+		private static extern int DwmGetWindowAttribute(IntPtr hWnd, int attribute, out RECT value, int size);
+
+		private const int DWMWA_EXTENDED_FRAME_BOUNDS = 9;
+
+		/// <summary>The part of a window's frame that is not drawn (where it is grabbed to resize it): how wide it is on each side, physical px.</summary>
+		internal static RECT UnseenFrame(IntPtr hWnd)
+		{
+			if (!GetWindowRect(hWnd, out var all) || DwmGetWindowAttribute(hWnd, DWMWA_EXTENDED_FRAME_BOUNDS, out var seen, Marshal.SizeOf<RECT>()) != 0) return default;
+			return new RECT { Left = seen.Left - all.Left, Top = seen.Top - all.Top, Right = all.Right - seen.Right, Bottom = all.Bottom - seen.Bottom };
+		}
+
+		private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+
+		/// <summary>Square corners, or Windows' own round ones again. Windows 11; Windows 10 has only square ones.</summary>
+		internal static void SetSquareCorners(IntPtr hWnd, bool square)
+		{
+			int value = square ? 1 : 0; // DWMWCP_DONOTROUND, DWMWCP_DEFAULT
+			DwmSetWindowAttribute(hWnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref value, sizeof(int));
+		}
+
 		// -- DRAGGING: the cursor, the keys, and the end of Windows' own title-bar move --
 
 		internal const int VK_LBUTTON = 0x01;

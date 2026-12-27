@@ -44,6 +44,16 @@ namespace DragDock.WinUI
 		/// <summary>The room around the frame, at the window's edges.</summary>
 		public Thickness FrameMargin { get => _frameMargin; set => Set(ref _frameMargin, value); }
 
+		/// <summary>It has a title row of its own. Not when it is all of a floating window, whose title bar is its title.</summary>
+		public bool HasTitle { get => _hasTitle; set => Set(ref _hasTitle, value); }
+
+		private bool _hasTitle = true;
+
+		/// <summary>The room at both ends of its tabs: clear of a window's round corners.</summary>
+		public Thickness TabsMargin { get => _tabsMargin; set => Set(ref _tabsMargin, value); }
+
+		private Thickness _tabsMargin;
+
 		/// <summary>The frame's line (<see cref="DockFrame"/>).</summary>
 		public Geometry? Frame { get => _frame; set => Set(ref _frame, value); }
 
@@ -97,7 +107,8 @@ namespace DragDock.WinUI
 		public string FullName(DockItem? item) => item is null ? "" : string.IsNullOrEmpty(item.Group) ? item.Title : $"{item.Group}: {item.Title}";
 	}
 
-	/// <summary>One item's own view. Kept for as long as the host lives, so moving a section around never builds it again.</summary>
+	/// <summary>One item's own view. Kept for as long as the host lives (in a floating window: while
+	/// its item is there), so moving a section around never builds it again.</summary>
 	internal sealed partial class DockContentPlace : DockPlace
 	{
 		private bool _isShown;
@@ -113,6 +124,19 @@ namespace DragDock.WinUI
 		public DockItem Item { get; }
 
 		public bool IsShown { get => _isShown; set => Set(ref _isShown, value); }
+
+		/// <summary>It is all of a floating window: it has no frame of ours around it.</summary>
+		public bool IsAlone { get => _isAlone; set => Set(ref _isAlone, value); }
+
+		private bool _isAlone;
+
+		// -- x:Bind helpers --
+
+		// On the frame itself, which is 1 px outside the view's room. Alone in a window, Windows draws the edge: just inside that.
+		public Thickness ScrollerMargin(bool isAlone) => new(0, 0, isAlone ? 1 : -1, 0);
+
+		// What hides the frame under the thumb, where there is one.
+		public Brush? ScrollerSurface(bool isAlone, Brush? surface) => isAlone ? null : surface;
 
 		public Visibility ShownWhen(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
 	}

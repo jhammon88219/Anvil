@@ -85,12 +85,13 @@ namespace DragDock.Tests
 			var layout = Make();
 			FloatAll(layout, "a");
 			var window = layout.Floats.Of("b")!;
+			var before = window.Tree.Save()!;
 			layout.Float(DockGroup.Only(layout.Find("b")!));
 			Assert.Equal("b:b", Group(layout, "b"));
 			Assert.Equal("ac:c", Group(layout, "a"));
 			Assert.Same(window, layout.Floats.Of("a")); // the others keep their window
 
-			layout.FloatWith(layout.Find("b")!, window, 1);
+			layout.FloatAgain(window, before, layout.Find("b")!);
 			Assert.Equal("abc:b", Group(layout, "a"));
 			Assert.Single(layout.Floats.All);
 		}

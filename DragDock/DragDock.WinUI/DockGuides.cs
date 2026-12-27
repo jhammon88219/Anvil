@@ -4,10 +4,19 @@ using Windows.Graphics;
 
 namespace DragDock.WinUI
 {
+	/// <summary>The window a drag is over: the main one, or a floating one that can be docked in.</summary>
+	/// <param name="Hwnd">Its handle.</param>
+	/// <param name="Host">What shows its sections.</param>
+	/// <param name="Window">The floating window's items. Null = the main window.</param>
+	internal readonly record struct DockOver(IntPtr Hwnd, DockHost Host, DockFloat? Window);
+
+	/// <summary>Where a drag would land: a place in the main window (null) or in a floating one.</summary>
+	internal readonly record struct DockLanding(DockFloat? Window, DockTarget Target);
+
 	/// <summary>
 	/// The dock guides of a drag: the five round the middle of what the pointer is over and the four at the window's edges.
-	/// <see cref="DockHost"/> says which can be used and where they go; this shows them, finds the one under the pointer and has the
-	/// host preview the landing.
+	/// The <see cref="DockHost"/> of the window the pointer is over says which can be used and where they go; this shows them, finds the
+	/// one under the pointer and has the host preview the landing.
 	/// </summary>
 	internal sealed class DockGuides
 	{
@@ -16,19 +25,16 @@ namespace DragDock.WinUI
 		internal const int Count = 9;
 
 		private readonly Window _owner;
-		private readonly DockHost _host;
+		// The window whose guides show, or null.
+		private DockOver? _over;
 		private DockGuidesWindow? _window;
 		private List<DockGuidePlace> _guides = new();
 		private bool _closed;
 
-		internal DockGuides(Window owner, DockHost host)
-		{
-			_owner = owner;
-			_host = host;
-		}
+		internal DockGuides(Window owner) => _owner = owner;
 
 		/// <summary>The place under the pointer now: where letting go docks the item. Null = nowhere.</summary>
-		internal DockTarget? Target { get; private set; }
+		internal DockLanding? Target { get; private set; }
 
 		/// <summary>Makes the guides' window if it is missing. Before a drag, never in it: a new window takes the focus once
 		/// (DockGuidesWindow).</summary>
@@ -41,22 +47,30 @@ namespace DragDock.WinUI
 		}
 
 		/// <summary>The pointer moved (physical px) while dragging this. Ctrl held = no guides, Visual Studio's rule.</summary>
-		internal void Update(DockGroup group, NativeMethods.POINT pointer)
+		/// <param name="group">What is dragged.</param>
+		/// <param name="pointer">Where the pointer is.</param>
+		/// <param name="over">The window under it, not counting the one being dragged.</param>
+		internal void Update(DockGroup group, NativeMethods.POINT pointer, DockOver over)
 		{
-			var origin = new NativeMethods.POINT();
-			if (NativeMethods.IsDown(NativeMethods.VK_CONTROL) || _host.XamlRoot is not { } root
-				|| !NativeMethods.ClientToScreen(WinRT.Interop.WindowNative.GetWindowHandle(_owner), ref origin))
+			if (NativeMethods.IsDown(NativeMethods.VK_CONTROL))
 			{
 				Hide();
 				return;
 			}
 
-			var scale = root.RasterizationScale;
-			var corner = _host.TransformToVisual(null).TransformPoint(default);
-			var at = new Point((pointer.X - origin.X) / scale - corner.X, (pointer.Y - origin.Y) / scale - corner.Y);
 			// The five stay put while the pointer is among them. They reach past a short section, so without this the way to one of
-			// them would lead over the next section, and all five would jump there.
-			if (!IsAmongTheFive(at)) _guides = _host.GuidesAt(group, at);
+			// them would lead over the next section, or another window, and all five would jump there.
+			if (_over is { } last && PlaceOf(last, pointer) is { } still && IsAmongTheFive(still.At)) over = last;
+			else _guides = PlaceOf(over, pointer) is { } now ? over.Host.GuidesAt(group, now.InHost) : new();
+			if (PlaceOf(over, pointer) is not { } place)
+			{
+				Hide();
+				return;
+			}
+			if (_over is { } before && before != over) before.Host.HidePreview();
+			var isOther = _over != over;
+			_over = over;
+			var (at, _, origin, corner, scale) = place;
 			var guides = _guides;
 
 			DockTarget? target = null;
@@ -77,13 +91,27 @@ namespace DragDock.WinUI
 			{
 				var area = new RectInt32(
 					origin.X + (int)Math.Round(corner.X * scale), origin.Y + (int)Math.Round(corner.Y * scale),
-					(int)Math.Round(_host.ActualWidth * scale), (int)Math.Round(_host.ActualHeight * scale));
+					(int)Math.Round(over.Host.ActualWidth * scale), (int)Math.Round(over.Host.ActualHeight * scale));
 				_window?.Show(area, scale, guides, litIndex);
 			}
 
-			if (target == Target) return;
-			Target = target;
-			_host.ShowPreview(group, target);
+			var landing = target is { } to ? new DockLanding(over.Window, to) : (DockLanding?)null;
+			if (landing == Target && !isOther) return;
+			Target = landing;
+			over.Host.ShowPreview(group, target);
+		}
+
+		// The pointer in a window's host (At), and the same moved in from a floating window's title bar, which counts as the section
+		// under it (InHost); with the window's client corner on the screen, the host's corner in it, and the scale.
+		private static (Point At, Point InHost, NativeMethods.POINT Origin, Point Corner, double Scale)? PlaceOf(DockOver over, NativeMethods.POINT pointer)
+		{
+			var origin = new NativeMethods.POINT();
+			if (over.Host.XamlRoot is not { } root || !NativeMethods.ClientToScreen(over.Hwnd, ref origin)) return null;
+			var scale = root.RasterizationScale;
+			var corner = over.Host.TransformToVisual(null).TransformPoint(default);
+			var at = new Point((pointer.X - origin.X) / scale - corner.X, (pointer.Y - origin.Y) / scale - corner.Y);
+			var inHost = over.Window is null ? at : new Point(Math.Clamp(at.X, 0, over.Host.ActualWidth), Math.Clamp(at.Y, 0, over.Host.ActualHeight));
+			return (at, inHost, origin, corner, scale);
 		}
 
 		private bool IsAmongTheFive(Point at)
@@ -100,9 +128,9 @@ namespace DragDock.WinUI
 		{
 			_guides = new();
 			_window?.Hide();
-			if (Target is null) return;
 			Target = null;
-			_host.HidePreview();
+			_over?.Host.HidePreview();
+			_over = null;
 		}
 
 		internal void ApplyTheme(ElementTheme theme)

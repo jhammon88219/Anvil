@@ -62,6 +62,10 @@ namespace DragDock
 		public static DockNodeState Column(double share, params DockNodeState[] children) =>
 			new() { Kind = DockNodeKind.Column, Share = share, Children = children.ToList() };
 
+		/// <summary>The ids of every item in it, in order.</summary>
+		internal IEnumerable<string> AllIds =>
+			Kind == DockNodeKind.Tabs ? ItemIds ?? [] : (Children ?? new()).Where(c => c is not null).SelectMany(c => c.AllIds);
+
 		/// <summary>The same arrangement with only these items in it, or null if nothing is left.</summary>
 		internal DockNodeState? Only(Func<string, bool> keep)
 		{

@@ -6,7 +6,8 @@ namespace DragDock.WinUI
 {
 	/// <summary>
 	/// Shows a dock item's own view (its <c>DockItem&lt;id&gt;</c> template, see <see cref="DockTemplates"/>) while the item is
-	/// docked, and nothing while it floats or is hidden. <see cref="DockHost"/> puts one where the item's section is.
+	/// docked, and nothing while it floats or is hidden. <see cref="DockHost"/> puts one where the item's section is. In a floating window's
+	/// host (<see cref="IsFloating"/>) it always shows the floating view: the host drops the whole slot when the item leaves.
 	/// </summary>
 	/// <remarks>
 	/// FRESH VIEWS: the view is dropped when the item leaves and built again when it comes back, so the docked place and the
@@ -38,6 +39,20 @@ namespace DragDock.WinUI
 		public static readonly DependencyProperty ItemProperty =
 			DependencyProperty.Register(nameof(Item), typeof(DockItem), typeof(DockSlot), new PropertyMetadata(null, OnItemChanged));
 
+		/// <summary>It is in a floating window, where the view is there before the item is (the window is made ahead).</summary>
+		internal bool IsFloating
+		{
+			get => (bool)GetValue(IsFloatingProperty);
+			set => SetValue(IsFloatingProperty, value);
+		}
+
+		internal static readonly DependencyProperty IsFloatingProperty =
+			DependencyProperty.Register(nameof(IsFloating), typeof(bool), typeof(DockSlot), new PropertyMetadata(false, (d, _) =>
+			{
+				((DockSlot)d).Content = null;
+				((DockSlot)d).Refresh();
+			}));
+
 		private static void OnItemChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
 		{
 			var slot = (DockSlot)d;
@@ -63,11 +78,11 @@ namespace DragDock.WinUI
 		private void Refresh()
 		{
 			DockTrace.Write($"slot: refresh, docked={Item?.IsDocked}, loaded={IsLoaded}, has view={Content is not null}");
-			if (Item is { IsDocked: true } item)
+			if (Item is { } item && (IsFloating || item.IsDocked))
 			{
 				if (Content is null)
 				{
-					ContentTemplate = DockTemplates.ForSlot(item);
+					ContentTemplate = IsFloating ? DockTemplates.ForFloating(item) : DockTemplates.ForSlot(item);
 					Content = item.ViewModel;
 				}
 				Visibility = Visibility.Visible;

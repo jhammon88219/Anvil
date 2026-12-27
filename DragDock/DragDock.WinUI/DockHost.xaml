@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- DockHost - shows a DockLayout's docked items in the app's window: every section where the dock tree has it, the gaps
+<!-- DockHost - shows a DockLayout's docked items in the app's window (and, made by DragDock itself, the items of one floating window): every section where the dock tree has it, the gaps
      between them to drag, and what is left for the app's own background (a document, a map). The app lays it over that
      background, the size of the room to share out. It has no fill of its own, so wherever no section is, the background
      shows and takes the pointer. Knows nothing about what the items are.
@@ -33,10 +33,9 @@
 
         <DataTemplate x:Key="DockHostContentTemplate" x:DataType="local:DockContentPlace">
             <Grid Visibility="{x:Bind ShownWhen(IsShown), Mode=OneWay}">
-                <local:DockSlot Item="{x:Bind Item}" Loaded="OnContentLoaded"/>
-                <!-- Right -1: the view's room ends 1 px inside the frame, and the thumb lies on the frame itself. -->
-                <local:SectionEdgeScroller Margin="0,0,-1,0" IsOn="{x:Bind Host.UsesEdgeScrollers, Mode=OneWay}"
-                                           SurfaceBrush="{x:Bind Host.SurfaceBrush, Mode=OneWay}"/>
+                <local:DockSlot IsFloating="{x:Bind Host.IsInWindow}" Item="{x:Bind Item}" Loaded="OnContentLoaded"/>
+                <local:SectionEdgeScroller Margin="{x:Bind ScrollerMargin(IsAlone), Mode=OneWay}" IsOn="{x:Bind Host.UsesEdgeScrollers, Mode=OneWay}"
+                                           SurfaceBrush="{x:Bind ScrollerSurface(IsAlone, Host.SurfaceBrush), Mode=OneWay}"/>
             </Grid>
         </DataTemplate>
 

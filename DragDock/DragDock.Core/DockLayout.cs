@@ -34,7 +34,7 @@ namespace DragDock
 		{
 			Items = new ReadOnlyCollection<DockItem>(_items);
 			Tree = new DockTree(id => Find(id) is { IsDocked: true, IsAvailable: true }, id => Find(id)?.Snaps ?? Snaps);
-			Floats = new DockFloats(id => Find(id) is { IsFloating: true, IsAvailable: true });
+			Floats = new DockFloats(id => Find(id) is { IsFloating: true, IsAvailable: true }, id => Find(id)?.Snaps ?? Snaps);
 		}
 
 		/// <summary>Every item, in the order it was added.</summary>
@@ -54,70 +54,113 @@ namespace DragDock
 		/// <returns>False if it cannot dock there (<see cref="DockTree.CanDock"/>), and nothing changed.</returns>
 		public bool Dock(DockItem item, DockTarget target) => Dock(DockGroup.Only(item), target);
 
-		/// <summary>Docks a group at this place as one set of tabs, from wherever it is.</summary>
+		/// <summary>Docks a group at this place, from wherever it is: as one set of tabs, or in the arrangement it has.</summary>
 		/// <returns>False if it cannot dock there, and nothing changed.</returns>
 		public bool Dock(DockGroup group, DockTarget target)
 		{
 			using var _ = Arranging();
-			if (!Tree.Dock(IdsOf(group), group.Front.Id, target)) return false;
+			if (!Tree.Dock(IdsOf(group), group.Front.Id, target, group.Arrangement)) return false;
 			foreach (var item in group.Items) item.Dock();
 			return true;
 		}
 
-		/// <summary>Puts each of a group back in the place it last had, with the one in front still in front there.</summary>
+		/// <summary>Docks a group inside a floating window, from wherever it is. It takes on that window's frame, so it opens there next time.</summary>
+		/// <returns>False if it cannot dock there, and nothing changed.</returns>
+		public bool DockIn(DockFloat window, DockGroup group, DockTarget target)
+		{
+			using var _ = Arranging();
+			var frame = Floats.ActiveIn(window) is { } id ? Find(id)?.FloatingBounds : null;
+			if (!Floats.Dock(IdsOf(group), group.Front.Id, window, target, group.Arrangement)) return false;
+			foreach (var item in group.Items)
+			{
+				item.Float();
+				item.FloatingBounds = frame;
+			}
+			return true;
+		}
+
+		/// <summary>Puts each of a group back in the place it last had, with the ones in front still in front there.</summary>
 		public void DockBack(DockGroup group)
 		{
 			using var _ = Arranging();
+			var fronts = group.Items.Where(i => TreeOf(i) is { } tree && tree.TabsOf(i.Id) is { } tabs && tree.ActiveIn(tabs) == i.Id).ToList();
 			foreach (var item in group.Items) item.Dock();
-			Tree.Activate(group.Front.Id);
+			foreach (var item in fronts.Append(group.Front)) Tree.Activate(item.Id);
 		}
 
 		/// <summary>Puts a group in one floating window, as tabs if there are several, without anything else that was with them.</summary>
 		public void Float(DockGroup group)
 		{
 			using var _ = Arranging();
-			Floats.Put(IdsOf(group), group.Front.Id);
+			var ids = IdsOf(group);
+			Floats.Put(group.Arrangement ?? DockNodeState.Tabs(1, [.. ids]) with { ActiveId = group.Front.Id }, ids, group.Front.Id);
 			foreach (var item in group.Items) item.Float();
 		}
 
-		/// <summary>Puts an item into the tabs of a floating window at this place, in front of them.</summary>
-		public void FloatWith(DockItem item, DockFloat window, int at)
+		/// <summary>Makes a floating window as it was before something was taken out of it.</summary>
+		/// <param name="window">The window.</param>
+		/// <param name="arrangement">Its <see cref="DockTree.Save"/> from before.</param>
+		/// <param name="front">The one to go to in it.</param>
+		public void FloatAgain(DockFloat window, DockNodeState arrangement, DockItem front)
 		{
 			using var _ = Arranging();
-			Floats.Join(item.Id, window, at);
-			item.Float();
+			Floats.Restore(window, arrangement, front.Id);
+			front.Float();
 		}
+
+		/// <summary>Hides a group: of tabs only the one in front, of a window with several places all it shows.</summary>
+		public void Hide(DockGroup group)
+		{
+			using var _ = Arranging();
+			foreach (var item in group.Arrangement is null ? [group.Front] : group.Items) item.Hide();
+		}
+
+		/// <summary>Where the item sits now: the main window's tree, or its floating window's. Null while it is hidden.</summary>
+		public DockTree? TreeOf(DockItem item) => item.IsDocked ? Tree : item.IsFloating ? Floats.Of(item.Id)?.Tree : null;
 
 		/// <summary>The item and what shows as tabs with it now, docked or floating. Alone when nothing does.</summary>
 		public DockGroup GroupOf(DockItem item)
 		{
-			var ids = item.IsDocked && Tree.TabsOf(item.Id) is { } tabs ? Tree.ShownIn(tabs)
-				: item.IsFloating && Floats.Of(item.Id) is { } window ? Floats.ShownIn(window)
-				: [];
-			var items = ids.Select(Find).OfType<DockItem>().ToList();
-			if (!items.Contains(item)) return DockGroup.Only(item);
-			var front = item.IsDocked ? Tree.ActiveIn(Tree.TabsOf(item.Id)!) : Floats.ActiveIn(Floats.Of(item.Id)!);
-			return new DockGroup(items, Find(front!)!);
+			if (TreeOf(item) is not { } tree || tree.TabsOf(item.Id) is not { } tabs) return DockGroup.Only(item);
+			var items = tree.ShownIn(tabs).Select(Find).OfType<DockItem>().ToList();
+			return items.Contains(item) ? new DockGroup(items, Find(tree.ActiveIn(tabs)!)!) : DockGroup.Only(item);
+		}
+
+		/// <summary>All a floating window shows now, as its title bar moves it. Null if nothing shows.</summary>
+		public DockGroup? AllIn(DockFloat window)
+		{
+			if (Floats.ActiveIn(window) is not { } id || Find(id) is not { } front) return null;
+			var shown = window.Tree.Shown;
+			if (shown.Count == 1) return GroupOf(front);
+			var ids = shown.SelectMany(window.Tree.ShownIn).ToList();
+			return new DockGroup(ids.Select(i => Find(i)!).ToList(), front) { Arrangement = window.Tree.Save()!.Only(ids.Contains) };
 		}
 
 		/// <summary>Brings an item to the front of the tabs it is in, docked or floating.</summary>
 		public void BringToFront(DockItem item)
 		{
-			if (item.IsDocked) Tree.Activate(item.Id);
-			else if (item.IsFloating) Floats.Activate(item.Id);
+			WentTo(item);
+			TreeOf(item)?.Activate(item.Id);
+		}
+
+		/// <summary>Makes sure the item's own view can be seen where it is: in front of its tabs, and not shut to its title row.</summary>
+		public void Open(DockItem item)
+		{
+			BringToFront(item);
+			TreeOf(item)?.SetShut(item.Id, false);
+		}
+
+		// The window it floats in remembers it. Nothing to save by itself.
+		private void WentTo(DockItem item)
+		{
+			if (item.IsFloating && Floats.Of(item.Id) is { } window) window.ActiveId = item.Id;
 		}
 
 		/// <summary>Moves a tab to where another one of the same tabs is, docked or floating.</summary>
-		public void MoveTab(DockItem item, DockItem toPlaceOf)
-		{
-			if (item.IsDocked) Tree.MoveTab(item.Id, toPlaceOf.Id);
-			else if (item.IsFloating) Floats.MoveTab(item.Id, toPlaceOf.Id);
-		}
+		public void MoveTab(DockItem item, DockItem toPlaceOf) => TreeOf(item)?.MoveTab(item.Id, toPlaceOf.Id);
 
 		/// <summary>True if the item's own view is on screen: in front of its tabs, and not shut to its title row.</summary>
-		public bool IsOpen(DockItem item) => item.IsFloating
-			? item.IsAvailable && Floats.Of(item.Id) is { } window && Floats.ActiveIn(window) == item.Id
-			: Tree.IsOpen(item.Id);
+		public bool IsOpen(DockItem item) => TreeOf(item)?.IsOpen(item.Id) == true;
 
 		private static List<string> IdsOf(DockGroup group) => group.Items.Select(i => i.Id).ToList();
 
@@ -158,6 +201,7 @@ namespace DragDock
 		{
 			if (ReferenceEquals(InUse, item) || (item is not null && !CanBeInUse(item))) return;
 			InUse = item;
+			if (item is not null) WentTo(item);
 			InUseChanged?.Invoke(this, EventArgs.Empty);
 		}
 

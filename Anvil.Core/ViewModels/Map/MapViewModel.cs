@@ -1000,8 +1000,7 @@ namespace Anvil.ViewModels
 			var section = SelectedDetailsDock;
 			if (!section.IsAvailable) { return; }
 			section.Show();
-			DockLayout.BringToFront(section);
-			if (section.IsDocked) { DockLayout.Tree.SetShut(section.Id, false); }
+			DockLayout.Open(section);
 		}
 
 		private MapPopup? _clickedDetails;

@@ -9,7 +9,9 @@
      THE FRAME: one thin line with round corners around the section and its front tab, in the host's FrameBrush, or the live accent
      while the section is in use. Code works out its shape (DockFrame); it is 1 px inside everything, so nothing moves when its
      color changes. FrameMargin is the room to the window's edge, in the section's own surface.
-     THE TABS (DockTabStrip) hang from the frame's foot, which runs down around the one in front. -->
+     THE TABS (DockTabStrip) hang from the frame's foot, which runs down around the one in front.
+     IN A FLOATING WINDOW it is the same, with a Dock button in place of Float. The only section of a window has no title row and no
+     frame, just its tabs: the window has both. -->
 <UserControl x:Class="DragDock.WinUI.DockHostCell"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -57,7 +59,7 @@
 
             <!-- 32 with its margins: DockHost's TitleRowHeight. Margin 10 and padding 6 = the name on the section's 16 px edge, with the hover fill reaching a little past it. -->
             <local:DockDragHandle x:Name="DockHostCellTitle" Height="24" Padding="6,0,0,0" CornerRadius="4"
-                                  Margin="10,4,16,4"
+                                  Margin="10,4,16,4" Visibility="{x:Bind ShownWhen(Cell.HasTitle), Mode=OneWay}"
                                   Item="{x:Bind Cell.Item, Mode=OneWay}"
                                   HoverBackground="{ThemeResource SubtleFillColorSecondaryBrush}">
                 <local:DockDragHandle.ContextFlyout>
@@ -74,8 +76,15 @@
                                 ContentTemplate="{x:Bind ButtonsTemplate(Cell.Item), Mode=OneWay}"
                                 Content="{x:Bind ButtonsContent(Cell.Item), Mode=OneWay}"/>
                 <Button x:Name="DockHostCellFloatButton" Grid.Column="2" Style="{StaticResource DockHostCellButtonStyle}" Click="OnFloatClick"
+                        Visibility="{x:Bind HiddenWhen(Cell.Host.IsInWindow), Mode=OneWay}"
                         ToolTipService.ToolTip="Float in its own window" AutomationProperties.Name="Float in its own window">
                     <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="13" Glyph="&#xE8A7;"
+                              Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                </Button>
+                <Button x:Name="DockHostCellDockButton" Grid.Column="2" Style="{StaticResource DockHostCellButtonStyle}" Click="OnDockClick"
+                        Visibility="{x:Bind ShownWhen(Cell.Host.IsInWindow), Mode=OneWay}"
+                        ToolTipService.ToolTip="Dock back in place" AutomationProperties.Name="Dock back in place">
+                    <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="13" Glyph="&#xE90C;"
                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                 </Button>
                 <Button x:Name="DockHostCellHideButton" Grid.Column="3" Style="{StaticResource DockHostCellButtonStyle}" Click="OnHideClick"
@@ -85,7 +94,7 @@
                 </Button>
             </local:DockDragHandle>
 
-            <local:DockTabStrip x:Name="DockHostCellTabs" Grid.Row="2" Tabs="{x:Bind Cell.Tabs, Mode=OneWay}"
+            <local:DockTabStrip x:Name="DockHostCellTabs" Grid.Row="2" Tabs="{x:Bind Cell.Tabs, Mode=OneWay}" Margin="{x:Bind Cell.TabsMargin, Mode=OneWay}"
                                 Visibility="{x:Bind ShownWhen(Cell.Tabs.HasTabs), Mode=OneWay}"/>
 
             <Path x:Name="DockHostCellFrame" Grid.RowSpan="3" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False"

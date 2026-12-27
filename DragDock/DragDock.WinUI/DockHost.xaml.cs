@@ -22,6 +22,11 @@ namespace DragDock.WinUI
 	/// another tab, or moved elsewhere. Floating or hiding it drops the docked view (<see cref="DockSlot"/>).
 	/// </para>
 	/// <para>
+	/// IN A FLOATING WINDOW (<see cref="IsInWindow"/>) DragDock makes one itself, over that window's own tree. It is told when to look again
+	/// (<see cref="ShowTree"/>) and keeps a view only while its item is in the window. One section alone fills the window: the title bar
+	/// is its title.
+	/// </para>
+	/// <para>
 	/// THE SECTION IN USE (<see cref="DockLayout.InUse"/>) is the last one pressed anywhere, or reached with the keyboard. A press on
 	/// the app's background leaves none in use. A press elsewhere (a menu, a line) changes nothing. Presses are heard on the window's
 	/// whole content, also those a control has already handled, and none is taken from it.
@@ -34,6 +39,13 @@ namespace DragDock.WinUI
 		private const double TitleRowHeight = 32;
 		private const double TabsHeight = 26;
 		private const double EdgeGap = 4;
+
+		// Round the tabs of a section that is all of a floating window: clear of the window's round corners.
+		private const double AloneTabsSide = 8;
+		private const double AloneTabsFoot = 4;
+
+		/// <summary>What such a section's tabs take.</summary>
+		internal const double AloneTabsHeight = TabsHeight + AloneTabsFoot;
 
 		// How far in from the window's edge a guide's middle sits, and the pitch of the five.
 		private const double EdgeGuideInset = 42;
@@ -75,6 +87,26 @@ namespace DragDock.WinUI
 		/// <summary>The room no section covers, in this control's own coordinates. All of it when no section is docked, none when the
 		/// tree has no background.</summary>
 		public Rect BackgroundBounds { get; private set; }
+
+		// -- IN A FLOATING WINDOW --
+
+		private DockTree? _windowTree;
+
+		/// <summary>It shows a floating window's items, not the docked ones.</summary>
+		internal bool IsInWindow => _windowTree is not null;
+
+		// The only section of a floating window.
+		private bool IsAlone => _windowTree?.Shown.Count <= 1;
+
+		private DockTree? Tree => _windowTree ?? Layout?.Tree;
+
+		/// <summary>Shows a floating window's tree as it is now. Called again after every change of it.</summary>
+		internal void ShowTree(DockLayout layout, DockTree tree)
+		{
+			_windowTree = tree;
+			if (!ReferenceEquals(Layout, layout)) Layout = layout; // refreshes
+			else Refresh();
+		}
 
 		// -- WHAT THE APP SETS --
 
@@ -205,10 +237,10 @@ namespace DragDock.WinUI
 				Contents.Clear();
 				Lines.Clear();
 			}
-			if (e.NewValue is DockLayout layout)
+			if (e.NewValue is DockLayout shown) shown.InUseChanged += OnInUseChanged;
+			if (e.NewValue is DockLayout layout && !IsInWindow)
 			{
 				layout.Tree.Changed += OnChanged;
-				layout.InUseChanged += OnInUseChanged;
 				layout.Arranged += OnChanged;
 				foreach (var item in layout.Items)
 				{
@@ -225,17 +257,20 @@ namespace DragDock.WinUI
 
 		private DockMetrics Metrics => new(LeastWidth, LeastHeight, TitleRowHeight, DockSplitter.Thickness, BackgroundLeast, BackgroundLeast);
 
-		// The room the tree shares out: all but EdgeGap on every side.
-		private double TreeWidth => Math.Max(0, ActualWidth - 2 * EdgeGap);
+		// One alone goes right to the window's edges.
+		private double Gap => IsAlone ? 0 : EdgeGap;
 
-		private double TreeHeight => Math.Max(0, ActualHeight - 2 * EdgeGap);
+		// The room the tree shares out: all but Gap on every side.
+		private double TreeWidth => Math.Max(0, ActualWidth - 2 * Gap);
+
+		private double TreeHeight => Math.Max(0, ActualHeight - 2 * Gap);
 
 		// A place of the tree's in this control, on whole px so that every gap is as wide as the next.
-		private static Rect ToHost(DockRect r)
+		private Rect ToHost(DockRect r)
 		{
 			double left = Math.Round(r.X), right = Math.Round(r.X + r.Width);
 			double top = Math.Round(r.Y), bottom = Math.Round(r.Y + r.Height);
-			return new Rect(left + EdgeGap, top + EdgeGap, Math.Max(0, right - left), Math.Max(0, bottom - top));
+			return new Rect(left + Gap, top + Gap, Math.Max(0, right - left), Math.Max(0, bottom - top));
 		}
 
 		// The same, out to the window's edge wherever it is the last thing before it: no strip of the background shows there.
@@ -253,7 +288,7 @@ namespace DragDock.WinUI
 			if (Layout is not { IsArranging: false } layout || ActualWidth <= 0 || ActualHeight <= 0) return;
 
 			var all = new Rect(0, 0, ActualWidth, ActualHeight);
-			var arranged = AreSectionsShown ? layout.Tree.Arrange(TreeWidth, TreeHeight, Metrics) : new DockArrangement([], [], null);
+			var arranged = AreSectionsShown ? Tree!.Arrange(TreeWidth, TreeHeight, Metrics) : new DockArrangement([], [], null);
 			DockLineTrace.Arranged(arranged); // line trace (temporary)
 			_backgroundRect = arranged.Background is { } b ? ToHostEdge(b) : arranged.Cells.Count == 0 ? all : null;
 
@@ -261,6 +296,7 @@ namespace DragDock.WinUI
 			var shown = new HashSet<string>(StringComparer.Ordinal);
 			for (int i = 0; i < Cells.Count; i++) PlaceCell(layout, arranged.Cells[i], Cells[i], shown);
 			foreach (var content in Contents) content.IsShown = shown.Contains(content.Item.Id);
+			if (IsInWindow) DropGone(arranged);
 
 			SetCount(Lines, arranged.Lines.Count, () => new DockLinePlace(this));
 			for (int i = 0; i < Lines.Count; i++) PlaceLine(arranged.Lines[i], Lines[i]);
@@ -271,22 +307,34 @@ namespace DragDock.WinUI
 			Arranged?.Invoke(this, EventArgs.Empty);
 		}
 
+		// A view goes with its item: the same item may show in another window next.
+		private void DropGone(DockArrangement arranged)
+		{
+			var here = arranged.Cells.SelectMany(c => c.ItemIds).ToHashSet(StringComparer.Ordinal);
+			foreach (var gone in Contents.Where(c => !here.Contains(c.Item.Id)).ToList()) Contents.Remove(gone);
+		}
+
 		private void PlaceCell(DockLayout layout, DockCell cell, DockCellPlace place, HashSet<string> shown)
 		{
 			var frame = ToHost(cell.Rect);
 			var item = layout.Find(cell.ActiveId)!;
 			var rect = place.Rect = ToHostEdge(cell.Rect);
-			place.FrameMargin = new Thickness(frame.X - rect.X, frame.Y - rect.Y, rect.Right - frame.Right, rect.Bottom - frame.Bottom);
+			var titleHeight = IsAlone ? 0 : TitleRowHeight;
 			// A section dragged too low for both keeps its title row.
-			var hasTabs = cell.ItemIds.Count > 1 && !cell.IsShut && frame.Height >= TitleRowHeight + TabsHeight;
+			var hasTabs = cell.ItemIds.Count > 1 && !cell.IsShut && frame.Height >= titleHeight + AloneTabsHeight;
+			if (IsAlone && hasTabs) frame.Height -= AloneTabsFoot;
+			place.HasTitle = !IsAlone;
+			place.TabsMargin = IsAlone ? new Thickness(AloneTabsSide, 0, AloneTabsSide, 0) : default;
+			place.FrameMargin = new Thickness(frame.X - rect.X, frame.Y - rect.Y, rect.Right - frame.Right, rect.Bottom - frame.Bottom);
 			place.Item = item;
 			place.Tabs.Show(hasTabs ? cell.ItemIds.Select(id => layout.Find(id)!).ToList() : [], item);
 
 			ShowFrame(place);
 
 			// Inside the frame's own line, which the view would cover.
-			var top = frame.Y + TitleRowHeight;
-			var middle = new Rect(frame.X + 1, top, Math.Max(0, frame.Width - 2), Math.Max(0, frame.Bottom - (hasTabs ? TabsHeight : 0) - 1 - top));
+			var line = IsAlone ? 0 : 1;
+			var top = frame.Y + titleHeight;
+			var middle = new Rect(frame.X + line, top, Math.Max(0, frame.Width - 2 * line), Math.Max(0, frame.Bottom - (hasTabs ? TabsHeight : 0) - line - top));
 			// Where a floating window would open beside it (DockFloatingWindows).
 			_lastBounds[item.Id] = cell.IsShut ? frame : middle;
 			if (cell.IsShut) return;
@@ -294,6 +342,7 @@ namespace DragDock.WinUI
 			var content = Contents.FirstOrDefault(c => ReferenceEquals(c.Item, item));
 			if (content is null) Contents.Add(content = new DockContentPlace(this, item));
 			content.Rect = middle;
+			content.IsAlone = IsAlone;
 			shown.Add(item.Id);
 		}
 
@@ -335,7 +384,7 @@ namespace DragDock.WinUI
 		{
 			if (Layout is not { } layout) return;
 			if (SectionAt(source, out var isInside) is { } item) layout.Use(item);
-			else if (!isInside && BackgroundBounds.Contains(position)) layout.Use(null);
+			else if (!IsInWindow && !isInside && BackgroundBounds.Contains(position)) layout.Use(null);
 		}
 
 		// Only the keyboard: focus also moves by itself, at start-up and when the window comes back to the front.
@@ -384,6 +433,11 @@ namespace DragDock.WinUI
 			double width = Snap(cell.Rect.Right - cell.FrameMargin.Right) - Snap(left), height = Snap(cell.Rect.Bottom - cell.FrameMargin.Bottom) - Snap(top);
 			if (width <= thickness || height <= thickness) return;
 			var near = thickness / 2;
+			if (!cell.HasTitle)
+			{
+				ShowLineRoundTab(cell, width, height, thickness, scale);
+				return;
+			}
 			var foot = cell.Tabs.HasTabs ? Snap(height - TabsHeight) : height;
 			Rect body = new(new Point(near, near), new Point(width - near, foot - near));
 			Rect? around = null;
@@ -398,10 +452,28 @@ namespace DragDock.WinUI
 			cell.Frame = DockFrame.Around(body, around);
 		}
 
+		// All there is of a frame for a section that is all of a floating window: a line above its tabs, down around the front one.
+		private static void ShowLineRoundTab(DockCellPlace cell, double width, double height, double thickness, double scale)
+		{
+			if (cell.Tabs is not { HasTabs: true, Front: { Rect.Width: > 0 } tab })
+			{
+				cell.FrameOf = null;
+				cell.Frame = null;
+				return;
+			}
+			var foot = height - TabsHeight;
+			var at = new Rect(tab.Rect.X + cell.TabsMargin.Left, foot, tab.Rect.Width, TabsHeight);
+			var body = new Rect(0, foot, width, 0);
+			if (cell.FrameOf == (body, at)) return;
+			cell.FrameOf = (body, at);
+			cell.FrameThickness = thickness;
+			cell.Frame = DockFrame.Under(width, at, scale);
+		}
+
 		// -- DRAGGING A LINE --
 
 		private void OnLineDragStarted(object? sender, EventArgs e) =>
-			_lineDrag = (sender as FrameworkElement)?.DataContext is DockLinePlace { Line: { } line } ? Layout?.Tree.BeginDrag(line) : null;
+			_lineDrag = (sender as FrameworkElement)?.DataContext is DockLinePlace { Line: { } line } ? Tree?.BeginDrag(line) : null;
 
 		// The tree raises Changed, which places everything again. Ctrl held = no snapping, as it means no guides in the other drags.
 		private void OnLineDragDelta(object? sender, double distance) =>
@@ -411,7 +483,7 @@ namespace DragDock.WinUI
 
 		// -- FOR THE FLOATING WINDOWS --
 
-		/// <summary>Where the item's view was when it was last docked here, in the window's client area.</summary>
+		/// <summary>Where the item's view was when it last showed here, in the window's client area.</summary>
 		internal bool TryGetLastBounds(string itemId, out Rect bounds, out double scale)
 		{
 			bounds = default;
@@ -422,12 +494,13 @@ namespace DragDock.WinUI
 		}
 
 		/// <summary>Every place the group could be dropped with the pointer here (this control's coordinates), each with the middle of its
-		/// guide: the window's four edges, and up to five round the middle of what the pointer is over.</summary>
+		/// guide: the window's four edges, and up to five round the middle of what the pointer is over. A section that is all of a floating
+		/// window has only the five: the edges would say the same.</summary>
 		internal List<DockGuidePlace> GuidesAt(DockGroup group, Point pointer)
 		{
 			var guides = new List<DockGuidePlace>();
 			var ids = group.Items.Select(i => i.Id).ToList();
-			if (Layout is not { } layout || !AreSectionsShown || !new Rect(0, 0, ActualWidth, ActualHeight).Contains(pointer)) return guides;
+			if (Tree is not { } tree || !AreSectionsShown || !new Rect(0, 0, ActualWidth, ActualHeight).Contains(pointer)) return guides;
 
 			// The first five guides: the ones round the middle.
 			Rect? over = null;
@@ -452,6 +525,8 @@ namespace DragDock.WinUI
 				}
 			}
 
+			if (IsAlone) return guides;
+
 			// The window's edges. One that would sit on one of the five gives way to it.
 			var five = guides.Count;
 			foreach (var side in new[] { DockSide.Left, DockSide.Top, DockSide.Right, DockSide.Bottom })
@@ -466,7 +541,7 @@ namespace DragDock.WinUI
 
 			void Add(int index, DockTarget to, Point middle)
 			{
-				if (layout.Tree.CanDock(ids, to)) guides.Add(new DockGuidePlace(index, to, middle));
+				if (tree.CanDock(ids, to, group.Arrangement)) guides.Add(new DockGuidePlace(index, to, middle));
 			}
 		}
 
@@ -480,7 +555,7 @@ namespace DragDock.WinUI
 		/// <summary>Shows where the group would land, or nothing for null.</summary>
 		internal void ShowPreview(DockGroup group, DockTarget? target)
 		{
-			if (target is not { } to || Layout?.Tree.Preview(group.Items.Select(i => i.Id).ToList(), to, TreeWidth, TreeHeight, Metrics) is not { } landing)
+			if (target is not { } to || Tree?.Preview(group.Items.Select(i => i.Id).ToList(), to, TreeWidth, TreeHeight, Metrics, group.Arrangement) is not { } landing)
 			{
 				HidePreview();
 				return;

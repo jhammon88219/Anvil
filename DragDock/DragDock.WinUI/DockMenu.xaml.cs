@@ -17,8 +17,9 @@ namespace DragDock.WinUI
 		private void OnOpening(object? sender, object e)
 		{
 			if (Target is DockDragHandle handle) Group = handle.Group;
-			// A tab of a floating window can still float by itself.
-			DockMenuFloat.IsEnabled = Group is { } group && (!group.Front.IsFloating || group.Items.Count < group.Front.Layout.GroupOf(group.Front).Items.Count);
+			// What is not all of a floating window can still float by itself.
+			DockMenuFloat.IsEnabled = Group is { Front: { } front } group && (!front.IsFloating
+				|| front.Layout.Floats.Of(front.Id) is { } window && group.Items.Count < front.Layout.AllIn(window)?.Items.Count);
 			DockMenuDock.IsEnabled = Group is { Front.IsFloating: true };
 			DockMenuHide.IsEnabled = Group is not null;
 		}
@@ -33,6 +34,6 @@ namespace DragDock.WinUI
 			if (Group is { } group) group.Front.Layout.DockBack(group);
 		}
 
-		private void OnHideClick(object sender, RoutedEventArgs e) => Group?.Front.Hide();
+		private void OnHideClick(object sender, RoutedEventArgs e) => Group?.Front.Layout.Hide(Group);
 	}
 }

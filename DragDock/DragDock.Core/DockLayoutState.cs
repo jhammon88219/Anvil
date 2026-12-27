@@ -18,14 +18,17 @@ namespace DragDock
 		/// there was one; loading it then leaves the tree alone.</summary>
 		public DockNodeState? Tree { get; init; }
 
-		/// <summary>The floating windows that hold several items as tabs (<see cref="DockFloats"/>). Null = none do.</summary>
+		/// <summary>The floating windows that hold several items (<see cref="DockFloats"/>). Null = none do.</summary>
 		public List<DockFloatState>? Floats { get; init; }
 	}
 
-	/// <summary>One floating window's tabs, saved.</summary>
+	/// <summary>What one floating window holds, saved.</summary>
 	public sealed record DockFloatState
 	{
-		/// <summary>The items' ids, in tab order.</summary>
+		/// <summary><see cref="DockFloat.Tree"/>.</summary>
+		public DockNodeState? Tree { get; init; }
+
+		/// <summary>Read only: what was saved before there was a <see cref="Tree"/>, the ids of one set of tabs.</summary>
 		public List<string>? ItemIds { get; init; }
 
 		/// <summary><see cref="DockFloat.ActiveId"/>.</summary>
