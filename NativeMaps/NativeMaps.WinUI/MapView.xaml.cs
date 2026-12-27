@@ -692,6 +692,9 @@ namespace NativeMaps.WinUI
 				var inPane = InPane(point.Position, _dragPane);
 				_dragFrom = inPane;
 				_dragRotates = rotate;
+				_pressPosition = point.Position;
+				_pressCursor = Cursor(e);
+				MapTrace.Sink?.Invoke($"press\tat {point.Position.X:0},{point.Position.Y:0}\tcursor {_pressCursor?.X},{_pressCursor?.Y}\tfrom {e.OriginalSource?.GetType().Name}"); // drag trace (temporary, docs/bugs.md U23)
 				// A plain press may turn out to be a click; a rotate press never is.
 				_clickFrom = rotate ? null : inPane;
 				e.Handled = true;
@@ -700,6 +703,29 @@ namespace NativeMaps.WinUI
 
 		// The pane the drag under way started in.
 		private int _dragPane;
+
+		// Where the press was on the view, and where the mouse was on the screen then (null for a finger or a pen).
+		private Windows.Foundation.Point _pressPosition;
+		private NativeMethods.POINT? _pressCursor;
+
+		// Where the pointer is on the view during a drag.
+		// Important: a mouse is read from the REAL CURSOR, counted from the press, never from the event. While something is laid out
+		// again under a held button, WinUI now and then sends a move with a false position far away. Panning to one threw the map to
+		// another part of the world (docs/bugs.md U23).
+		private Windows.Foundation.Point DragPosition(PointerRoutedEventArgs e)
+		{
+			var told = e.GetCurrentPoint(MapSurfaceGrid).Position;
+			if (_pressCursor is not { } from || Cursor(e) is not { } now)
+				return told;
+			var scale = XamlRoot?.RasterizationScale ?? 1;
+			var real = new Windows.Foundation.Point(_pressPosition.X + (now.X - from.X) / scale, _pressPosition.Y + (now.Y - from.Y) / scale);
+			if (MapTrace.Sink is { } sink && Math.Abs(told.X - real.X) + Math.Abs(told.Y - real.Y) > 100) // drag trace
+				sink($"FALSE\ttold {told.X:0},{told.Y:0}\treal {real.X:0},{real.Y:0}\tgenerated {e.IsGenerated}\tfrom {e.OriginalSource?.GetType().Name}");
+			return real;
+		}
+
+		private static NativeMethods.POINT? Cursor(PointerRoutedEventArgs e) =>
+			e.Pointer.PointerDeviceType is PointerDeviceType.Mouse or PointerDeviceType.Touchpad && NativeMethods.GetCursorPos(out var cursor) ? cursor : null;
 
 		private void OnPointerMoved(object sender, PointerRoutedEventArgs e)
 		{
@@ -721,7 +747,7 @@ namespace NativeMaps.WinUI
 				}
 				return;
 			}
-			var to = InPane(e.GetCurrentPoint(MapSurfaceGrid).Position, _dragPane);
+			var to = InPane(DragPosition(e), _dragPane);
 			if (_clickFrom is { } start && Math.Abs(to.X - start.X) + Math.Abs(to.Y - start.Y) > ClickSlop)
 				_clickFrom = null;
 			if (_dragRotates)
@@ -750,7 +776,7 @@ namespace NativeMaps.WinUI
 			if (_clickFrom is not null)
 			{
 				_clickFrom = null;
-				var position = e.GetCurrentPoint(MapSurfaceGrid).Position;
+				var position = DragPosition(e);
 				var inPane = InPane(position, _dragPane);
 				// A click on the backdrop beside the world is not a click on the map.
 				if (Camera.TryScreenToWorld(inPane.X, inPane.Y, out var world) && MapCamera.IsOnWorld(world))

@@ -29,6 +29,7 @@ namespace DragDock.WinUI
 		private bool _held;
 		private bool _dragging;
 		private double _pressAt;
+		private NativeMethods.POINT? _pressCursor;
 
 		/// <summary>Makes a handle at rest.</summary>
 		public DockSplitter()
@@ -163,7 +164,8 @@ namespace DragDock.WinUI
 			_held = true;
 			// In the WINDOW's own coordinates: the handle moves with every resize, so it can't be its own ruler.
 			_pressAt = Along(e);
-			DockLineTrace.Step("press", IsUpright, _pressAt, 0); // line trace (temporary)
+			_pressCursor = Cursor(e);
+			DockLineTrace.Step("press", IsUpright, _pressAt, 0, e); // line trace (temporary)
 			// A tooltip opening resets the cursor to the arrow, so one already up closes and none opens during the drag.
 			DockSplitterToolTip.IsOpen = false;
 			ToolTipService.SetToolTip(DockSplitterGrip, null);
@@ -176,14 +178,14 @@ namespace DragDock.WinUI
 		{
 			base.OnPointerMoved(e);
 			if (!_held) return;
-			var moved = Along(e) - _pressAt;
+			var moved = Moved(e);
 			if (!_dragging)
 			{
 				if (Math.Abs(moved) < DragSlop) return;
 				_dragging = true;
 				DragStarted?.Invoke(this, EventArgs.Empty);
 			}
-			DockLineTrace.Step("move", IsUpright, Along(e), moved); // line trace (temporary)
+			DockLineTrace.Step("move", IsUpright, Along(e), moved, e); // line trace (temporary)
 			DragDelta?.Invoke(this, moved);
 			e.Handled = true;
 		}
@@ -192,7 +194,7 @@ namespace DragDock.WinUI
 		protected override void OnPointerReleased(PointerRoutedEventArgs e)
 		{
 			base.OnPointerReleased(e);
-			DockLineTrace.Step("release", IsUpright, Along(e), Along(e) - _pressAt); // line trace (temporary)
+			DockLineTrace.Step("release", IsUpright, Along(e), Moved(e), e); // line trace (temporary)
 			if (!_held) return;
 			EndDrag();
 			ReleasePointerCapture(e.Pointer);
@@ -203,7 +205,7 @@ namespace DragDock.WinUI
 		protected override void OnPointerCaptureLost(PointerRoutedEventArgs e)
 		{
 			base.OnPointerCaptureLost(e);
-			DockLineTrace.Step($"capture lost, held={_held}", IsUpright, Along(e), Along(e) - _pressAt); // line trace (temporary)
+			DockLineTrace.Step($"capture lost, held={_held}", IsUpright, Along(e), Moved(e), e); // line trace (temporary)
 			// Taken away mid-drag (Alt+Tab): the sizes reached are kept. After a normal release there is nothing left to end.
 			EndDrag();
 			ShowActive(false);
@@ -231,6 +233,20 @@ namespace DragDock.WinUI
 			ToolTipService.SetToolTip(DockSplitterGrip, DockSplitterToolTip);
 			if (dragged) DragEnded?.Invoke(this, EventArgs.Empty);
 		}
+
+		// How far the pointer has gone since the press, along the way the line moves.
+		// Important: a mouse is read from the REAL CURSOR, never from the event. While sections are laid out again under the pointer,
+		// WinUI now and then sends a move with a false position (10 or 13, with the cursor hundreds of px away). Obeying one shut the
+		// section, and it stayed shut if that was the last move before the release (docs/bugs.md U22).
+		private double Moved(PointerRoutedEventArgs e)
+		{
+			if (_pressCursor is not { } from || Cursor(e) is not { } now) return Along(e) - _pressAt;
+			return (IsUpright ? now.X - from.X : now.Y - from.Y) / (XamlRoot?.RasterizationScale ?? 1);
+		}
+
+		// Null for a finger or a pen: the cursor does not follow those.
+		private static NativeMethods.POINT? Cursor(PointerRoutedEventArgs e) =>
+			e.Pointer.PointerDeviceType is PointerDeviceType.Mouse or PointerDeviceType.Touchpad && NativeMethods.GetCursorPos(out var cursor) ? cursor : null;
 
 		// The pointer's place along the way the line moves, in the window's own coordinates.
 		private double Along(PointerRoutedEventArgs e) =>
