@@ -7,7 +7,7 @@ namespace DragDock.WinUI
 	/// <summary>
 	/// A section's tabs side by side, each as wide as its name (<see cref="DockTabWidths"/> shares the room out when they do not
 	/// fit). Code because no XAML panel can do that sharing. It writes each tab's place into its <see cref="DockTabPlace"/>, for the
-	/// outline that goes around the one in front.
+	/// frame that goes around the one in front.
 	/// </summary>
 	internal sealed partial class DockTabsPanel : Panel
 	{
@@ -64,7 +64,7 @@ namespace DragDock.WinUI
 			if (cell is not null)
 			{
 				cell.HasMoreTabs = hasMore;
-				if (moved) cell.Host.ShowOutline();
+				if (moved) cell.Host.ShowFrame(cell);
 			}
 			return finalSize;
 		}

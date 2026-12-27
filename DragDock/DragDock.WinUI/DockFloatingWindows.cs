@@ -20,15 +20,17 @@ namespace DragDock.WinUI
 	/// </para>
 	/// <para>
 	/// THE STATE DECIDES: the item's state is the only truth (with <see cref="DockItem.IsAvailable"/>: an unavailable
-	/// item's window stays hidden, its state untouched). Float shows the window, Dock or Hide hides it, and the
+	/// item has no window showing, its state untouched). Float shows the window, Dock or Hide takes it away, and the
 	/// user's Close on the window HIDES the item (the app's menu shows it again). The window's frame is written to the
 	/// item (<see cref="DockItem.FloatingBounds"/>) as the user moves or sizes it, so the layout's save point covers it.
 	/// </para>
 	/// <para>
-	/// MADE AHEAD, THEN KEPT (2026-12-22): a window and its content take half a second or more to build, and building them
+	/// MADE AHEAD, USED ONCE (2026-12-26): a window and its content take half a second or more to build, and building them
 	/// once the pull had begun left the user dragging an empty frame. So a docked item with a drag handle gets its window
 	/// made in the background (<see cref="Prepare"/>), content loaded, and hidden; pulling the item out only places and
-	/// shows it. Docking hides it again, and it lives until the owner closes. Important: the floating view therefore EXISTS WHILE
+	/// shows it. Docking or hiding CLOSES it, and a fresh one is made ahead for the next time. Important: never keep a window that has
+	/// been used, hidden: WinUI goes on replaying the last pointer position it heard there, and all of an app's windows share one
+	/// mouse, so hover came and went all over the main window and a drag there jumped (Anvil's docs/bugs.md, U22 to U24). The floating view therefore EXISTS WHILE
 	/// THE ITEM IS DOCKED, beside the docked view. An app's view must follow its view model at all times, not read it
 	/// once on loading.
 	/// </para>
@@ -80,6 +82,8 @@ namespace DragDock.WinUI
 		private readonly Dictionary<DockItem, Window> _windows = new();
 		// The items whose window is showing. A window in _windows but not here is made and waiting, hidden.
 		private readonly HashSet<DockItem> _shown = new();
+		// Used and hidden, about to close (HideWindow).
+		private readonly HashSet<Window> _leaving = new();
 		private Window? _owner;
 		private DockHost? _host;
 		private DockLayout? _layout;
@@ -140,7 +144,7 @@ namespace DragDock.WinUI
 				_uiSettings.ColorValuesChanged -= OnSystemColorsChanged;
 				EndDragOut();
 				_guides.Hide();
-				foreach (var window in new List<Window>(_windows.Values)) window.Close();
+				foreach (var window in _windows.Values.Concat(_leaving).ToList()) window.Close();
 				// Closed while the owner still exists: an owned window torn down with its owner can take the process down.
 				_guides.Close();
 			};
@@ -249,7 +253,7 @@ namespace DragDock.WinUI
 				// Unless a drag or Float took the window in the meantime.
 				_owner?.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
 				{
-					if (!_ownerClosed && !_shown.Contains(item)) window.AppWindow.Hide();
+					if (!_ownerClosed && IsWindowOf(item, window) && !_shown.Contains(item)) window.AppWindow.Hide();
 				});
 			};
 			window.AppWindow.Show(false);
@@ -315,7 +319,7 @@ namespace DragDock.WinUI
 			}
 		}
 
-		// Makes the item's window, not yet shown or placed. It lives until the owner closes.
+		// Makes the item's window, not yet shown or placed. It lives until it has been shown and put away, or the owner closes.
 		private Window MakeWindow(DockItem item)
 		{
 			DockTrace.Write($"make {item.Id}: begins");
@@ -344,19 +348,25 @@ namespace DragDock.WinUI
 			_byHwnd[hwnd] = item;
 			NativeMethods.SetWindowSubclass(hwnd, _subclassProc, UIntPtr.Zero, UIntPtr.Zero);
 
-			// The user's Close HIDES the item (the app's menu brings it back) and keeps the window for next time.
+			// The user's Close HIDES the item (the app's menu brings it back), which closes the window in turn (HideWindow).
 			appWindow.Closing += (_, e) =>
 			{
 				if (_ownerClosed) return;
 				e.Cancel = true;
 				item.Hide();
 			};
-			window.Closed += (_, _) => { _windows.Remove(item); _shown.Remove(item); };
+			window.Closed += (_, _) =>
+			{
+				_leaving.Remove(window);
+				if (!IsWindowOf(item, window)) return; // the item has a newer one
+				_windows.Remove(item);
+				_shown.Remove(item);
+			};
 			_windows[item] = window;
 			window.Activated += (_, e) =>
 			{
 				// Not while it loads unseen, nor on its way out.
-				if (e.WindowActivationState != WindowActivationState.Deactivated && _shown.Contains(item) && !_ownerClosed) _layout!.Use(item);
+				if (e.WindowActivationState != WindowActivationState.Deactivated && IsWindowOf(item, window) && _shown.Contains(item) && !_ownerClosed) _layout!.Use(item);
 			};
 			frame.ActualThemeChanged += (_, _) => ShowInUse();
 
@@ -369,7 +379,7 @@ namespace DragDock.WinUI
 			// The user's moves and sizes are saved; ours, while the window is hidden or being placed, are not.
 			appWindow.Changed += (sender, e) =>
 			{
-				if (!(e.DidPositionChange || e.DidSizeChange) || !_shown.Contains(item)) return;
+				if (!(e.DidPositionChange || e.DidSizeChange) || !IsWindowOf(item, window) || !_shown.Contains(item)) return;
 				_reportingBounds = item;
 				item.FloatingBounds = new DockItemBounds(sender.Position.X, sender.Position.Y, sender.Size.Width, sender.Size.Height);
 				_reportingBounds = null;
@@ -377,6 +387,8 @@ namespace DragDock.WinUI
 			DockTrace.Write($"make {item.Id}: made, hwnd={hwnd:X}");
 			return window;
 		}
+
+		private bool IsWindowOf(DockItem item, Window window) => _windows.TryGetValue(item, out var current) && ReferenceEquals(current, window);
 
 		// A saved frame whose title band still touches a connected screen, or null.
 		private static DockItemBounds? OnScreen(DockItemBounds? bounds)
@@ -546,6 +558,7 @@ namespace DragDock.WinUI
 
 		private const uint WM_NCDESTROY = 0x0082;
 
+		// Hidden at once, then closed for good: see MADE AHEAD, USED ONCE in the remarks.
 		private void HideWindow(DockItem item)
 		{
 			if (!_shown.Remove(item) || !_windows.TryGetValue(item, out var window)) return;
@@ -557,7 +570,14 @@ namespace DragDock.WinUI
 				_owner.Activate();
 			}
 			window.AppWindow.Hide();
-			DockTrace.Write($"hide {item.Id}: hidden");
+			_windows.Remove(item);
+			_leaving.Add(window);
+			// In a later turn: this can be running inside the window's own click or Close.
+			window.DispatcherQueue.TryEnqueue(() =>
+			{
+				if (_leaving.Remove(window)) window.Close();
+			});
+			DockTrace.Write($"hide {item.Id}: hidden, closing");
 		}
 	}
 }

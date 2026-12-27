@@ -79,8 +79,8 @@ namespace Anvil.Controls.Windows
 			PlaceChromeHairlines(DockHost.Margin.Bottom);
 		}
 
-		// What the docked sections leave the map, in the layer's own coordinates (DockHost starts at its corner). Up to each side's
-		// outer hairline, which is drawn just outside it. Everything, before the first arrange.
+		// What the docked sections leave the map, in the layer's own coordinates (DockHost starts at its corner), without the
+		// gaps beside them. Everything, before the first arrange.
 		private global::Windows.Foundation.Rect MapRoom => DockHost.BackgroundBounds is { Width: > 0 } room
 			? room
 			: new global::Windows.Foundation.Rect(0, 0, TemporalPaneLayer.ActualWidth, DockHost.ActualHeight);
@@ -91,46 +91,32 @@ namespace Anvil.Controls.Windows
 		private void LayoutSections() =>
 			DockHost.Margin = new Thickness(0, 0, 0, RadarStrip.Visibility == Visibility.Visible ? RadarStrip.Height : 0);
 
-		// ===== THE CHROME HAIRLINE FRAME (the user's call, 2026-12-14; declared in MainWindow.xaml) =====
-		// The top line sits on the top bar's foot, the bottom line on the time strip's top. Each runs from the OUTER hairline of the
-		// side on the left to the one on the right, or to the window edge where no section is docked, which drops that side's stub
-		// and corner. The TOP line is three pieces: a corner per side (over the sections) and the straight run between them, which
-		// sits under the pane header tabs so each tab's face covers it (MainWindow.xaml, PaneNotchLayer). The bottom line and the
-		// tools tab's outline hide while the time strip does: there is then no chrome to line. With a section docked between the
-		// map and a strip, that line goes too: DragDock's own line is there.
-		private const double ChromeHairlineCorner = 3;
-
-		// The corner pieces' size: the 3 px curve plus the 1 px stub that meets the side's shortened outer hairline.
-		private const double ChromeHairlineCornerBox = 4;
-
+		// ===== THE CHROME HAIRLINES (canvas option 7A, 2026-12-26; declared in MainWindow.xaml) =====
+		// The top line sits on the top bar's foot, the bottom line on the time strip's top, both straight across the window. The TOP
+		// line is three pieces: the run over the map sits under the pane header tabs so each tab's face covers it (PaneNotchLayer),
+		// the other two over the sections. With a section docked above the map, the left piece takes the whole width. The bottom line
+		// hides with the time strip, and the tools tab's outline with it unless the tab stands on a section docked under the map.
 		private void PlaceChromeHairlines(double bottom)
 		{
 			var room = MapRoom;
-			var hasLeft = room.X > 0;
-			var hasRight = room.Right < TemporalPaneLayer.ActualWidth - 0.5;
-			var leftInset = Math.Max(0, room.X - 1);
-			var rightInset = Math.Max(0, TemporalPaneLayer.ActualWidth - room.Right - 1);
+			var width = TemporalPaneLayer.ActualWidth;
 			var reachesTop = room.Y <= 0;
-			var reachesBottom = room.Bottom >= DockHost.ActualHeight - 1;
+			var left = reachesTop ? room.X : width;
+			var right = reachesTop ? Math.Max(0, width - room.Right) : 0;
 
-			// The top run starts where each corner piece ends (or at the window edge), on the top bar's foot - the same
-			// top the top-row tabs hang from (PlacePaneHeaders), the screen top while full screen overlays the bar.
+			// The top bar's foot - the same top the top-row tabs hang from (PlacePaneHeaders), the screen top while full screen
+			// overlays the bar.
 			var top = IsTopBarOverlaid ? 0 : TopChrome.SurfaceHeight; // FULL-SCREEN (bolt-on): bar overlaid
 			ChromeHairlineTop.Visibility = ShownWhen(reachesTop);
-			ChromeHairlineTop.Margin = new Thickness(
-				hasLeft ? leftInset + ChromeHairlineCornerBox : 0, top,
-				hasRight ? rightInset + ChromeHairlineCornerBox : 0, 0);
-			ChromeHairlineTopLeftCorner.Visibility = ShownWhen(hasLeft && reachesTop);
-			ChromeHairlineTopLeftCorner.Margin = new Thickness(leftInset, 0, 0, 0);
-			ChromeHairlineTopRightCorner.Visibility = ShownWhen(hasRight && reachesTop);
-			ChromeHairlineTopRightCorner.Margin = new Thickness(0, 0, rightInset, 0);
+			ChromeHairlineTop.Margin = new Thickness(left, top, right, 0);
+			ChromeHairlineTopLeft.Width = left;
+			ChromeHairlineTopRight.Width = right;
 
 			var stripShown = bottom > 0;
-			ChromeHairlineBottom.Visibility = ShownWhen(stripShown && reachesBottom);
+			var reachesBottom = room.Bottom >= DockHost.ActualHeight - 1;
+			ChromeHairlineBottom.Visibility = ShownWhen(stripShown);
+			ChromeHairlineBottom.Margin = new Thickness(0, 0, 0, bottom);
 			MapToolsTabHairline.Visibility = ShownWhen(stripShown || !reachesBottom);
-			ChromeHairlineBottom.Margin = new Thickness(leftInset, 0, rightInset, bottom);
-			ChromeHairlineBottom.BorderThickness = new Thickness(hasLeft ? 1 : 0, 0, hasRight ? 1 : 0, 1);
-			ChromeHairlineBottom.CornerRadius = new CornerRadius(0, 0, hasRight ? ChromeHairlineCorner : 0, hasLeft ? ChromeHairlineCorner : 0);
 		}
 
 		// The sections' layer (the map-tools tab and the time strip are in it too) runs from the TOP BAR's foot to the window

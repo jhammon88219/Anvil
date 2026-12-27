@@ -4,12 +4,12 @@ using Windows.Foundation;
 namespace DragDock.WinUI
 {
 	/// <summary>
-	/// The shape around the section in use: a round-cornered box, running down around its front tab when it has tabs. Worked out
-	/// in code because it follows the tab's place and width; the line that draws it is declared in DockHost.xaml.
+	/// The shape of a section's frame: a round-cornered box, running down around its front tab when it has tabs. Worked out in
+	/// code because it follows the tab's place and width; the line that draws it is declared in DockHostCell.xaml.
 	/// </summary>
-	internal static class DockOutline
+	internal static class DockFrame
 	{
-		private const double Radius = 4;
+		private const double Radius = 6;
 
 		/// <summary>The shape, one closed line.</summary>
 		/// <param name="body">The section without its tab row.</param>

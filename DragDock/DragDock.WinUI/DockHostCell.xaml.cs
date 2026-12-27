@@ -23,8 +23,6 @@ namespace DragDock.WinUI
 
 		// -- x:Bind helpers --
 
-		public Thickness TitleMargin(double top) => new(10, top, 16, 0);
-
 		public Visibility ShownWhen(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
 
 		public DataTemplate? ButtonsTemplate(DockItem? item) => item is null ? null : DockTemplates.ForDockedButtons(item);

@@ -9,16 +9,16 @@ using Windows.System;
 namespace DragDock.WinUI
 {
 	/// <summary>
-	/// The line between two docked sections (see the XAML header). It reports how far it has been dragged and changes
+	/// The gap between two docked sections (see the XAML header). It reports how far it has been dragged and changes
 	/// nothing itself: <see cref="DockHost"/> passes it on to the dock tree (<see cref="DockLineDrag"/>).
 	/// </summary>
 	public sealed partial class DockSplitter : UserControl
 	{
-		/// <summary>The room it takes between two sections, logical px.</summary>
-		public const double Thickness = 14;
+		/// <summary>The gap between two sections' frames, logical px.</summary>
+		public const double Thickness = 6;
 
-		/// <summary>The part of that up to and with the far hairline.</summary>
-		internal const double GroundThickness = 8;
+		/// <summary>How far it reaches over the frame on either side, to be easier to grab.</summary>
+		internal const double Reach = 2;
 
 		// A press that never really moves is no drag, so a plain click changes and saves nothing.
 		private const double DragSlop = 2;
@@ -53,50 +53,6 @@ namespace DragDock.WinUI
 		public static readonly DependencyProperty IsUprightProperty =
 			DependencyProperty.Register(nameof(IsUpright), typeof(bool), typeof(DockSplitter), new PropertyMetadata(false, (d, _) => ((DockSplitter)d).ShowCursor()));
 
-		/// <summary>Its tab points up, or left, instead of down or right.</summary>
-		public bool IsMirrored
-		{
-			get => (bool)GetValue(IsMirroredProperty);
-			set => SetValue(IsMirroredProperty, value);
-		}
-
-		/// <summary>Identifies <see cref="IsMirrored"/>.</summary>
-		public static readonly DependencyProperty IsMirroredProperty =
-			DependencyProperty.Register(nameof(IsMirrored), typeof(bool), typeof(DockSplitter), new PropertyMetadata(false));
-
-		/// <summary>The app's background is past the far hairline and shows through the room there.</summary>
-		public bool IsOpenBeyond
-		{
-			get => (bool)GetValue(IsOpenBeyondProperty);
-			set => SetValue(IsOpenBeyondProperty, value);
-		}
-
-		/// <summary>Identifies <see cref="IsOpenBeyond"/>.</summary>
-		public static readonly DependencyProperty IsOpenBeyondProperty =
-			DependencyProperty.Register(nameof(IsOpenBeyond), typeof(bool), typeof(DockSplitter), new PropertyMetadata(false));
-
-		/// <summary>How far short of its top an upright line's far hairline stops.</summary>
-		public double StartGap
-		{
-			get => (double)GetValue(StartGapProperty);
-			set => SetValue(StartGapProperty, value);
-		}
-
-		/// <summary>Identifies <see cref="StartGap"/>.</summary>
-		public static readonly DependencyProperty StartGapProperty =
-			DependencyProperty.Register(nameof(StartGap), typeof(double), typeof(DockSplitter), new PropertyMetadata(0d));
-
-		/// <summary>How far short of its bottom an upright line's far hairline stops.</summary>
-		public double EndGap
-		{
-			get => (double)GetValue(EndGapProperty);
-			set => SetValue(EndGapProperty, value);
-		}
-
-		/// <summary>Identifies <see cref="EndGap"/>.</summary>
-		public static readonly DependencyProperty EndGapProperty =
-			DependencyProperty.Register(nameof(EndGap), typeof(double), typeof(DockSplitter), new PropertyMetadata(0d));
-
 		/// <summary>The line began to move.</summary>
 		public event EventHandler? DragStarted;
 
@@ -107,18 +63,7 @@ namespace DragDock.WinUI
 		/// <summary>The drag is over, let go or taken away: keep the sizes reached.</summary>
 		public event EventHandler? DragEnded;
 
-		/// <summary>The hairlines at rest.</summary>
-		public Brush? LineBrush
-		{
-			get => (Brush?)GetValue(LineBrushProperty);
-			set => SetValue(LineBrushProperty, value);
-		}
-
-		/// <summary>Identifies <see cref="LineBrush"/>.</summary>
-		public static readonly DependencyProperty LineBrushProperty =
-			DependencyProperty.Register(nameof(LineBrush), typeof(Brush), typeof(DockSplitter), new PropertyMetadata(null));
-
-		/// <summary>The ground the handle sits on.</summary>
+		/// <summary>What fills the gap: the sections' own surface.</summary>
 		public Brush? SurfaceBrush
 		{
 			get => (Brush?)GetValue(SurfaceBrushProperty);
@@ -142,20 +87,6 @@ namespace DragDock.WinUI
 				new PropertyMetadata("", (d, e) => AutomationProperties.SetName(d, (string)e.NewValue)));
 
 		/// <inheritdoc/>
-		protected override void OnPointerEntered(PointerRoutedEventArgs e)
-		{
-			base.OnPointerEntered(e);
-			ShowActive(true);
-		}
-
-		/// <inheritdoc/>
-		protected override void OnPointerExited(PointerRoutedEventArgs e)
-		{
-			base.OnPointerExited(e);
-			if (!_held) ShowActive(false);
-		}
-
-		/// <inheritdoc/>
 		protected override void OnPointerPressed(PointerRoutedEventArgs e)
 		{
 			base.OnPointerPressed(e);
@@ -169,7 +100,6 @@ namespace DragDock.WinUI
 			// A tooltip opening resets the cursor to the arrow, so one already up closes and none opens during the drag.
 			DockSplitterToolTip.IsOpen = false;
 			ToolTipService.SetToolTip(DockSplitterGrip, null);
-			ShowActive(true);
 			e.Handled = true;
 		}
 
@@ -208,7 +138,6 @@ namespace DragDock.WinUI
 			DockLineTrace.Step($"capture lost, held={_held}", IsUpright, Along(e), Moved(e), e); // line trace (temporary)
 			// Taken away mid-drag (Alt+Tab): the sizes reached are kept. After a normal release there is nothing left to end.
 			EndDrag();
-			ShowActive(false);
 		}
 
 		/// <inheritdoc/>
@@ -254,17 +183,6 @@ namespace DragDock.WinUI
 
 		// -- x:Bind helpers --
 
-		private Visibility LyingShown(bool upright) => upright ? Visibility.Collapsed : Visibility.Visible;
-
-		private Visibility UprightShown(bool upright) => upright ? Visibility.Visible : Visibility.Collapsed;
-
-		private double Turn(bool mirrored) => mirrored ? -1 : 1;
-
-		private double Ground(bool openBeyond) => openBeyond ? GroundThickness : Thickness;
-
-		private Microsoft.UI.Xaml.Thickness FarLineMargin(double start, double end) => new(7, start, 0, end);
-
-		private void ShowActive(bool active) =>
-			VisualStateManager.GoToState(this, active ? "DockSplitterActive" : "DockSplitterIdle", false);
+		private Microsoft.UI.Xaml.Thickness GapMargin(bool upright) => upright ? new(Reach, 0, Reach, 0) : new(0, Reach, 0, Reach);
 	}
 }

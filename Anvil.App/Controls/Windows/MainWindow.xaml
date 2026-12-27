@@ -189,7 +189,7 @@
             </Grid.RowDefinitions>
 
             <!-- THE CHROME FRAME'S TOP RUN (see THE CHROME HAIRLINE FRAME in TemporalPaneLayer): the straight line along the
-                 top bar's foot, between the two sides' corners. Important: IT LIVES HERE, BEFORE THE TABS, ON PURPOSE:
+                 top bar's foot, over the map. Important: IT LIVES HERE, BEFORE THE TABS, ON PURPOSE:
                  each top-row tab's face covers it, so the line steps down around the tab on the tab's own side and bottom
                  hairlines, as the bottom line steps over the tools tab. Its margins are MainWindow.PlaceChromeHairlines'. -->
             <Border x:Name="ChromeHairlineTop" Grid.RowSpan="3" Grid.ColumnSpan="3"
@@ -648,43 +648,31 @@
              (OnTopChromeSizeChanged). Where no section is, the map takes the pointer. Declared after the pane headers (a section
              covers a header it overlaps) and after the top bar, so a section covers the bar's cast shadow over its own width.
 
-             LeastWidth 388: just wide enough for a layer header's fixed columns (DragMoveLayerExpander: grip, chevron, box, title
+             LeastWidth 390 = the frame's own line on both sides, and 388: just wide enough for a layer header's fixed columns (DragMoveLayerExpander: grip, chevron, box, title
              118, slider 148) plus the margins and the scroller gutter. Narrower and the header's slider is cut off. -->
         <Grid x:Name="TemporalPaneLayer">
             <dd:DockHost x:Name="DockHost" Layout="{x:Bind ViewModel.DockLayout}"
-                         LeastWidth="388" LineEndGap="4"
+                         LeastWidth="390"
                          AreSectionsShown="{x:Bind ViewModel.AreSectionsShown, Mode=OneWay}"
                          SurfaceBrush="{ThemeResource TemporalPaneSurfaceBrush}"
-                         LineBrush="{ThemeResource TemporalPaneGripLineBrush}"
+                         FrameBrush="{ThemeResource SectionFrameBrush}"
                          LineHint="Drag to resize; all the way shuts a section to its title. Hold Ctrl for no snapping"
                          HideHint="Hide (the View menu brings it back)"/>
 
-            <!-- ===== THE CHROME HAIRLINE FRAME (the user's call, 2026-12-14, canvas "Layer footers + chrome hairline
-                 frame", option A) =====
-                 The outer hairline of each side beside the map turns a 3 px corner at its top and bottom and runs
-                 along the chrome: along the top bar's foot, down and around each pane header tab, and along
-                 the time strip's top, up and over the tools tab (MapToolsTabHairline), to the other side's edge or the
-                 window's edge. Nothing is drawn over the sections themselves; the map gets a quiet frame.
-                 4 tall: the corner plus the 1 px stub that meets the side's shortened outer hairline (DockHost LineEndGap).
-                 ITS MARGINS, SIDES AND CORNERS ARE CODE'S (MainWindow.PlaceChromeHairlines, from the map's room and the
-                 strips): a side with no section gets no stub and no corner. The bottom line hides with the time strip, and
-                 either line while a section lies between the map and that strip.
-                 Declared after the sections (the stubs sit on each side's last column) and BEFORE the tools tab, whose face
-                 covers the bottom line's middle. Dim always: only a line between sections lights. -->
-            <!-- The TOP line's two CORNERS only: its straight run is ChromeHairlineTop, declared in PaneNotchLayer under
-                 the pane header tabs so each tab covers it (2026-12-14). The corners stay here, over the sides' last
-                 columns. Each hides while its side is empty (code). -->
-            <Border x:Name="ChromeHairlineTopLeftCorner" HorizontalAlignment="Left" VerticalAlignment="Top"
-                    Width="4" Height="4" IsHitTestVisible="False"
-                    BorderThickness="1,1,0,0" CornerRadius="3,0,0,0"
-                    BorderBrush="{ThemeResource TemporalPaneGripLineBrush}"/>
-            <Border x:Name="ChromeHairlineTopRightCorner" HorizontalAlignment="Right" VerticalAlignment="Top"
-                    Width="4" Height="4" IsHitTestVisible="False"
-                    BorderThickness="0,1,1,0" CornerRadius="0,3,0,0"
-                    BorderBrush="{ThemeResource TemporalPaneGripLineBrush}"/>
-            <Border x:Name="ChromeHairlineBottom" VerticalAlignment="Bottom" Height="4" IsHitTestVisible="False"
-                    BorderThickness="1,0,1,1" CornerRadius="0,0,3,3"
-                    BorderBrush="{ThemeResource TemporalPaneGripLineBrush}"/>
+            <!-- ===== THE CHROME HAIRLINES (canvas option 7A, the user's pick, 2026-12-26; a frame around the map with corners before
+                 that) =====
+                 One straight line across the whole window along the top bar's foot, and one along the time strip's top. Each docked
+                 section has its own frame (DragDock), so these no longer turn into the sides' edges.
+                 The TOP line is in three pieces: over the map it is ChromeHairlineTop, declared in PaneNotchLayer under the pane
+                 header tabs so each tab covers it and the line steps down around the tab; the two here run over the sections on
+                 either side. Their widths are code's (MainWindow.PlaceChromeHairlines, from the map's room). The bottom line hides
+                 with the time strip. It is declared BEFORE the tools tab, whose face covers its middle. -->
+            <Border x:Name="ChromeHairlineTopLeft" HorizontalAlignment="Left" VerticalAlignment="Top" Height="1" IsHitTestVisible="False"
+                    BorderThickness="0,1,0,0" BorderBrush="{ThemeResource TemporalPaneGripLineBrush}"/>
+            <Border x:Name="ChromeHairlineTopRight" HorizontalAlignment="Right" VerticalAlignment="Top" Height="1" IsHitTestVisible="False"
+                    BorderThickness="0,1,0,0" BorderBrush="{ThemeResource TemporalPaneGripLineBrush}"/>
+            <Border x:Name="ChromeHairlineBottom" VerticalAlignment="Bottom" Height="1" IsHitTestVisible="False"
+                    BorderThickness="0,0,0,1" BorderBrush="{ThemeResource TemporalPaneGripLineBrush}"/>
 
             <!-- ===== THE MAP-TOOLS TAB (the user's call, 2026-12-08, canvas "Map controls strip: back to horizontal",
                    option B2) =====

@@ -5,10 +5,12 @@
 
      THE TITLE ROW: "group | TITLE", then the item's own docked buttons if the app gave it any (DockItemDockedButtons<id>),
      then Float and Hide. All of the row drags the item out; the buttons keep their clicks.
+     THE FRAME: one thin line with round corners around the section and its front tab, in the host's FrameBrush, or the live accent
+     while the section is in use. Code works out its shape (DockFrame); it is 1 px inside everything, so nothing moves when its
+     color changes. FrameMargin is the room to the window's edge, in the section's own surface.
      THE TABS, as in Visual Studio: each as wide as its name (DockTabsPanel cuts them when they do not fit), hanging from the
-     section's foot. The one in front is filled; while the section is in use the accent outline runs around it instead
-     (DockHostOutline in DockHost.xaml). A click brings one to the front; a drag pulls it out. Tabs with no room are listed by
-     the button at the end of the strip. -->
+     frame's foot, which runs down around the one in front. A click brings one to the front; a drag pulls it out. Tabs with no room
+     are listed by the button at the end of the strip. -->
 <UserControl x:Class="DragDock.WinUI.DockHostCell"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -37,16 +39,12 @@
 
         <DataTemplate x:Key="DockHostCellTabTemplate" x:DataType="local:DockTabPlace">
             <local:DockDragHandle Item="{x:Bind Item, Mode=OneWay}" HasMoveCursor="False" Height="26" Padding="10,0"
-                                  CornerRadius="0,0,4,4" HoverBackground="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}"
+                                  CornerRadius="0,0,6,6" HoverBackground="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}"
                                   IsTabStop="{x:Bind HasPlace, Mode=OneWay}" UseSystemFocusVisuals="True" AllowFocusOnInteraction="False"
                                   IsHitTestVisible="{x:Bind HasPlace, Mode=OneWay}" Opacity="{x:Bind PlaceOpacity(HasPlace), Mode=OneWay}"
                                   ToolTipService.ToolTip="{x:Bind FullName(Item), Mode=OneWay}"
                                   AutomationProperties.Name="{x:Bind FullName(Item), Mode=OneWay}"
                                   Click="OnTabClick">
-                <!-- The edge is for the light theme, where the fill alone hardly differs from the section. -->
-                <Border Margin="-10,0" CornerRadius="0,0,4,4" Background="{ThemeResource SolidBackgroundFillColorTertiaryBrush}"
-                        BorderThickness="1,0,1,1" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
-                        Visibility="{x:Bind FillShown(IsActive, IsInUse), Mode=OneWay}"/>
                 <local:DockTabLabel Tab="{x:Bind}" Opacity="{x:Bind TextOpacity(IsActive), Mode=OneWay}">
                     <TextBlock Text="{x:Bind Item.Group, Mode=OneWay}" Style="{ThemeResource CaptionTextBlockStyle}" TextWrapping="NoWrap"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
@@ -66,65 +64,84 @@
     </UserControl.Resources>
 
     <Grid Background="{x:Bind Cell.Host.SurfaceBrush, Mode=OneWay}">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/> <!-- the title row -->
-            <RowDefinition Height="*"/>    <!-- the section's view goes over this (DockHost) -->
-            <RowDefinition Height="Auto"/> <!-- the tabs -->
-        </Grid.RowDefinitions>
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="DockHostCellStates">
+                <VisualState x:Name="DockHostCellAtRest"/>
+                <VisualState x:Name="DockHostCellInUse">
+                    <VisualState.StateTriggers>
+                        <StateTrigger IsActive="{x:Bind Cell.IsInUse, Mode=OneWay}"/>
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="DockHostCellFrame.Stroke" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
 
-        <!-- Margin 10 and padding 6 = the name on the section's 16 px edge, with the hover fill reaching a little past it. -->
-        <local:DockDragHandle x:Name="DockHostCellTitle" Height="24" Padding="6,0,0,0" CornerRadius="4"
-                              Margin="{x:Bind TitleMargin(Cell.TitleTop), Mode=OneWay}"
-                              Item="{x:Bind Cell.Item, Mode=OneWay}"
-                              HoverBackground="{ThemeResource SubtleFillColorSecondaryBrush}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <local:DockTitle Group="{x:Bind Cell.Item.Group, Mode=OneWay}" Title="{x:Bind Cell.Item.Title, Mode=OneWay}"/>
-            <ContentControl x:Name="DockHostCellButtons" Grid.Column="1" IsTabStop="False" VerticalAlignment="Center"
-                            ContentTemplate="{x:Bind ButtonsTemplate(Cell.Item), Mode=OneWay}"
-                            Content="{x:Bind ButtonsContent(Cell.Item), Mode=OneWay}"/>
-            <Button x:Name="DockHostCellFloatButton" Grid.Column="2" Style="{StaticResource DockHostCellButtonStyle}" Click="OnFloatClick"
-                    ToolTipService.ToolTip="Float in its own window" AutomationProperties.Name="Float in its own window">
-                <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="13" Glyph="&#xE8A7;"
+        <Grid Margin="{x:Bind Cell.FrameMargin, Mode=OneWay}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/> <!-- the title row -->
+                <RowDefinition Height="*"/>    <!-- the section's view goes over this (DockHost) -->
+                <RowDefinition Height="Auto"/> <!-- the tabs -->
+            </Grid.RowDefinitions>
+
+            <!-- 32 with its margins: DockHost's TitleRowHeight. Margin 10 and padding 6 = the name on the section's 16 px edge, with the hover fill reaching a little past it. -->
+            <local:DockDragHandle x:Name="DockHostCellTitle" Height="24" Padding="6,0,0,0" CornerRadius="4"
+                                  Margin="10,4,16,4"
+                                  Item="{x:Bind Cell.Item, Mode=OneWay}"
+                                  HoverBackground="{ThemeResource SubtleFillColorSecondaryBrush}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <local:DockTitle Group="{x:Bind Cell.Item.Group, Mode=OneWay}" Title="{x:Bind Cell.Item.Title, Mode=OneWay}"/>
+                <ContentControl x:Name="DockHostCellButtons" Grid.Column="1" IsTabStop="False" VerticalAlignment="Center"
+                                ContentTemplate="{x:Bind ButtonsTemplate(Cell.Item), Mode=OneWay}"
+                                Content="{x:Bind ButtonsContent(Cell.Item), Mode=OneWay}"/>
+                <Button x:Name="DockHostCellFloatButton" Grid.Column="2" Style="{StaticResource DockHostCellButtonStyle}" Click="OnFloatClick"
+                        ToolTipService.ToolTip="Float in its own window" AutomationProperties.Name="Float in its own window">
+                    <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="13" Glyph="&#xE8A7;"
+                              Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                </Button>
+                <Button x:Name="DockHostCellHideButton" Grid.Column="3" Style="{StaticResource DockHostCellButtonStyle}" Click="OnHideClick"
+                        ToolTipService.ToolTip="{x:Bind Cell.Host.HideHint, Mode=OneWay}" AutomationProperties.Name="Hide">
+                    <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="13" Glyph="&#xED1A;"
+                              Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                </Button>
+            </local:DockDragHandle>
+
+            <ItemsControl x:Name="DockHostCellTabs" Grid.Row="2" IsTabStop="False"
+                          Visibility="{x:Bind ShownWhen(Cell.HasTabs), Mode=OneWay}"
+                          ItemsSource="{x:Bind Cell.Tabs, Mode=OneWay}"
+                          ItemsPanel="{StaticResource DockHostCellTabsPanel}"
+                          ItemTemplate="{StaticResource DockHostCellTabTemplate}"/>
+
+            <!-- 28 wide: DockTabsPanel keeps that much free for it. -->
+            <Button x:Name="DockHostCellMoreTabsButton" Grid.Row="2" HorizontalAlignment="Right"
+                    Style="{StaticResource DockHostCellButtonStyle}" Width="28" Height="26"
+                    Visibility="{x:Bind ShownWhen(Cell.HasMoreTabs), Mode=OneWay}"
+                    ToolTipService.ToolTip="More tabs" AutomationProperties.Name="More tabs">
+                <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="10" Glyph="&#xE70D;"
                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                <Button.Flyout>
+                    <Flyout x:Name="DockHostCellMoreTabsFlyout" Placement="BottomEdgeAlignedRight" Opening="OnMoreTabsOpening">
+                        <Flyout.FlyoutPresenterStyle>
+                            <Style TargetType="FlyoutPresenter" BasedOn="{StaticResource DefaultFlyoutPresenterStyle}">
+                                <Setter Property="Padding" Value="0,4"/>
+                                <Setter Property="MinWidth" Value="0"/>
+                            </Style>
+                        </Flyout.FlyoutPresenterStyle>
+                        <ListView x:Name="DockHostCellMoreTabs" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnMoreTabClick"
+                                  ItemTemplate="{StaticResource DockHostCellMoreTabTemplate}"/>
+                    </Flyout>
+                </Button.Flyout>
             </Button>
-            <Button x:Name="DockHostCellHideButton" Grid.Column="3" Style="{StaticResource DockHostCellButtonStyle}" Click="OnHideClick"
-                    ToolTipService.ToolTip="{x:Bind Cell.Host.HideHint, Mode=OneWay}" AutomationProperties.Name="Hide">
-                <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="13" Glyph="&#xED1A;"
-                          Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-            </Button>
-        </local:DockDragHandle>
 
-        <!-- The margins are DockHost's OutlineLeft and OutlineRight: the first tab starts where the outline does. -->
-        <ItemsControl x:Name="DockHostCellTabs" Grid.Row="2" Margin="4,0,1,0" IsTabStop="False"
-                      Visibility="{x:Bind ShownWhen(Cell.HasTabs), Mode=OneWay}"
-                      ItemsSource="{x:Bind Cell.Tabs, Mode=OneWay}"
-                      ItemsPanel="{StaticResource DockHostCellTabsPanel}"
-                      ItemTemplate="{StaticResource DockHostCellTabTemplate}"/>
-
-        <!-- 28 wide: DockTabsPanel keeps that much free for it. -->
-        <Button x:Name="DockHostCellMoreTabsButton" Grid.Row="2" HorizontalAlignment="Right" Margin="0,0,1,0"
-                Style="{StaticResource DockHostCellButtonStyle}" Width="28" Height="26"
-                Visibility="{x:Bind ShownWhen(Cell.HasMoreTabs), Mode=OneWay}"
-                ToolTipService.ToolTip="More tabs" AutomationProperties.Name="More tabs">
-            <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="10" Glyph="&#xE70D;"
-                      Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-            <Button.Flyout>
-                <Flyout x:Name="DockHostCellMoreTabsFlyout" Placement="BottomEdgeAlignedRight" Opening="OnMoreTabsOpening">
-                    <Flyout.FlyoutPresenterStyle>
-                        <Style TargetType="FlyoutPresenter" BasedOn="{StaticResource DefaultFlyoutPresenterStyle}">
-                            <Setter Property="Padding" Value="0,4"/>
-                            <Setter Property="MinWidth" Value="0"/>
-                        </Style>
-                    </Flyout.FlyoutPresenterStyle>
-                    <ListView x:Name="DockHostCellMoreTabs" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnMoreTabClick"
-                              ItemTemplate="{StaticResource DockHostCellMoreTabTemplate}"/>
-                </Flyout>
-            </Button.Flyout>
-        </Button>
+            <Path x:Name="DockHostCellFrame" Grid.RowSpan="3" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False"
+                  Data="{x:Bind Cell.Frame, Mode=OneWay}" StrokeThickness="{x:Bind Cell.FrameThickness, Mode=OneWay}"
+                  Stroke="{x:Bind Cell.Host.FrameBrush, Mode=OneWay}"/>
+        </Grid>
     </Grid>
 </UserControl>

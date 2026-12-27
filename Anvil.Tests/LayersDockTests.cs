@@ -26,12 +26,12 @@ namespace Anvil.Tests
 		public void Out_of_the_box_the_map_has_the_middle_and_each_mode_its_side()
 		{
 			var vm = Running(TemporalMode.Now, TemporalMode.Fore);
-			var room = vm.DockLayout.Tree.Arrange(2000, 1000, new DockMetrics(388, 88, 24, 14, 100, 100)).Background!.Value;
+			var room = vm.DockLayout.Tree.Arrange(2000, 1000, new DockMetrics(390, 96, 32, 6, 100, 100)).Background!.Value;
 			Assert.Equal(400, room.X, 20.0);                  // a fifth of the window each
 			Assert.Equal(1600, room.X + room.Width, 20.0);
 
 			vm.ToggleTemporalMode(TemporalMode.Fore);         // its side is the map's again, and NowCast's stays as wide
-			room = vm.DockLayout.Tree.Arrange(2000, 1000, new DockMetrics(388, 88, 24, 14, 100, 100)).Background!.Value;
+			room = vm.DockLayout.Tree.Arrange(2000, 1000, new DockMetrics(390, 96, 32, 6, 100, 100)).Background!.Value;
 			Assert.Equal(400, room.X, 20.0);
 			Assert.Equal(2000, room.X + room.Width, 1.0);
 		}

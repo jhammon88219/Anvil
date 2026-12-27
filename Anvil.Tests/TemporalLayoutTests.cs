@@ -23,7 +23,7 @@ namespace Anvil.Tests
 
 		// The map's room in a window of a fixed size: it says where the docked sections are, and how big.
 		private static DockRect RoomLeft(MapViewModel vm) =>
-			vm.DockLayout.Tree.Arrange(2400, 1000, new DockMetrics(388, 88, 24, 14, 100, 100)).Background!.Value;
+			vm.DockLayout.Tree.Arrange(2400, 1000, new DockMetrics(390, 96, 32, 6, 100, 100)).Background!.Value;
 
 		[Fact]
 		public void Each_combo_comes_back_as_it_was_left()

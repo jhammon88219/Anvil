@@ -29,10 +29,11 @@ namespace DragDock.WinUI
 	/// </remarks>
 	public sealed partial class DockHost : UserControl
 	{
-		// A cell's parts, logical px (DockHostCell.xaml). The line's is DockSplitter's.
-		private const double TitleHeight = 24;
-		private const double TitleGap = 4;
+		// A section's frame, logical px (DockHostCell.xaml): the title row with the room around it, which is all of a shut one; and the
+		// tabs, which hang under the frame's foot. The gap between two frames is DockSplitter's, and at the window's edge EdgeGap.
+		private const double TitleRowHeight = 32;
 		private const double TabsHeight = 26;
+		private const double EdgeGap = 4;
 
 		// How far in from the window's edge a guide's middle sits, and the pitch of the five.
 		private const double EdgeGuideInset = 42;
@@ -45,16 +46,8 @@ namespace DragDock.WinUI
 		private Rect? _backgroundRect;
 		private DockLineDrag? _lineDrag;
 
-		// How far in from a section's edges its outline runs, clear of the lines between sections and of a scroll bar at the right.
-		// Above the title row it goes into the empty foot of the line there. DockHostCell.xaml's tabs start at the same left.
-		private const double OutlineLeft = 4;
-		private const double OutlineRight = 1;
-		private const double OutlineAbove = 2;
-		private const double OutlineBelow = 1;
-
 		private readonly PointerEventHandler _onPressed;
 		private UIElement? _pressedOn;
-		private (Rect Body, Rect? Tab, double Scale)? _outline;
 
 		/// <summary>Makes an empty host.</summary>
 		public DockHost()
@@ -114,7 +107,7 @@ namespace DragDock.WinUI
 		}
 
 		/// <summary>Identifies <see cref="LeastHeight"/>.</summary>
-		public static readonly DependencyProperty LeastHeightProperty = Refreshing(nameof(LeastHeight), typeof(double), 88d);
+		public static readonly DependencyProperty LeastHeightProperty = Refreshing(nameof(LeastHeight), typeof(double), 96d);
 
 		/// <summary>The smallest the background's room may be, each way.</summary>
 		public double BackgroundLeast
@@ -125,27 +118,6 @@ namespace DragDock.WinUI
 
 		/// <summary>Identifies <see cref="BackgroundLeast"/>.</summary>
 		public static readonly DependencyProperty BackgroundLeastProperty = Refreshing(nameof(BackgroundLeast), typeof(double), 100d);
-
-		/// <summary>Extra room above the title rows along the top edge.</summary>
-		public double TopInset
-		{
-			get => (double)GetValue(TopInsetProperty);
-			set => SetValue(TopInsetProperty, value);
-		}
-
-		/// <summary>Identifies <see cref="TopInset"/>.</summary>
-		public static readonly DependencyProperty TopInsetProperty = Refreshing(nameof(TopInset), typeof(double), 10d);
-
-		/// <summary>How far short of the top and bottom edge an upright line beside the background stops, for an app that draws its
-		/// own rounded corner there. 0 = it runs to the edge.</summary>
-		public double LineEndGap
-		{
-			get => (double)GetValue(LineEndGapProperty);
-			set => SetValue(LineEndGapProperty, value);
-		}
-
-		/// <summary>Identifies <see cref="LineEndGap"/>.</summary>
-		public static readonly DependencyProperty LineEndGapProperty = Refreshing(nameof(LineEndGap), typeof(double), 0d);
 
 		/// <summary>False = every docked section steps aside for now, and the background has it all. Floating windows stay. Nothing
 		/// about the layout changes.</summary>
@@ -169,18 +141,18 @@ namespace DragDock.WinUI
 		public static readonly DependencyProperty SurfaceBrushProperty =
 			DependencyProperty.Register(nameof(SurfaceBrush), typeof(Brush), typeof(DockHost), new PropertyMetadata(null));
 
-		/// <summary>The lines between sections, at rest.</summary>
-		public Brush? LineBrush
+		/// <summary>The frame around each section that is not in use. The one in use has the live accent.</summary>
+		public Brush? FrameBrush
 		{
-			get => (Brush?)GetValue(LineBrushProperty);
-			set => SetValue(LineBrushProperty, value);
+			get => (Brush?)GetValue(FrameBrushProperty);
+			set => SetValue(FrameBrushProperty, value);
 		}
 
-		/// <summary>Identifies <see cref="LineBrush"/>.</summary>
-		public static readonly DependencyProperty LineBrushProperty =
-			DependencyProperty.Register(nameof(LineBrush), typeof(Brush), typeof(DockHost), new PropertyMetadata(null));
+		/// <summary>Identifies <see cref="FrameBrush"/>.</summary>
+		public static readonly DependencyProperty FrameBrushProperty =
+			DependencyProperty.Register(nameof(FrameBrush), typeof(Brush), typeof(DockHost), new PropertyMetadata(null));
 
-		/// <summary>The lines' tooltip.</summary>
+		/// <summary>The tooltip of the gaps between sections, which are dragged to resize them.</summary>
 		public string LineHint
 		{
 			get => (string)GetValue(LineHintProperty);
@@ -237,16 +209,27 @@ namespace DragDock.WinUI
 
 		// -- PLACING --
 
-		private DockMetrics Metrics => new(LeastWidth, LeastHeight, TitleHeight, DockSplitter.Thickness, BackgroundLeast, BackgroundLeast);
+		private DockMetrics Metrics => new(LeastWidth, LeastHeight, TitleRowHeight, DockSplitter.Thickness, BackgroundLeast, BackgroundLeast);
 
-		// The room the tree shares out: all but TopInset, which every part along the top edge gets on top of its own.
-		private double TreeHeight => Math.Max(0, ActualHeight - TopInset);
+		// The room the tree shares out: all but EdgeGap on every side.
+		private double TreeWidth => Math.Max(0, ActualWidth - 2 * EdgeGap);
 
-		// A place of the tree's in this control, on whole px so that neighbors meet without a seam.
-		private Rect ToHost(DockRect r)
+		private double TreeHeight => Math.Max(0, ActualHeight - 2 * EdgeGap);
+
+		// A place of the tree's in this control, on whole px so that every gap is as wide as the next.
+		private static Rect ToHost(DockRect r)
 		{
 			double left = Math.Round(r.X), right = Math.Round(r.X + r.Width);
-			double top = r.Y <= 0 ? 0 : Math.Round(r.Y + TopInset), bottom = Math.Round(r.Y + r.Height + TopInset);
+			double top = Math.Round(r.Y), bottom = Math.Round(r.Y + r.Height);
+			return new Rect(left + EdgeGap, top + EdgeGap, Math.Max(0, right - left), Math.Max(0, bottom - top));
+		}
+
+		// The same, out to the window's edge wherever it is the last thing before it: no strip of the background shows there.
+		private Rect ToHostEdge(DockRect r)
+		{
+			var at = ToHost(r);
+			double left = r.X <= 0 ? 0 : at.X, right = r.X + r.Width >= TreeWidth - 0.01 ? ActualWidth : at.Right;
+			double top = r.Y <= 0 ? 0 : at.Y, bottom = r.Y + r.Height >= TreeHeight - 0.01 ? ActualHeight : at.Bottom;
 			return new Rect(left, top, Math.Max(0, right - left), Math.Max(0, bottom - top));
 		}
 
@@ -255,9 +238,9 @@ namespace DragDock.WinUI
 			if (Layout is not { } layout || ActualWidth <= 0 || ActualHeight <= 0) return;
 
 			var all = new Rect(0, 0, ActualWidth, ActualHeight);
-			var arranged = AreSectionsShown ? layout.Tree.Arrange(ActualWidth, TreeHeight, Metrics) : new DockArrangement([], [], null);
+			var arranged = AreSectionsShown ? layout.Tree.Arrange(TreeWidth, TreeHeight, Metrics) : new DockArrangement([], [], null);
 			DockLineTrace.Arranged(arranged); // line trace (temporary)
-			_backgroundRect = arranged.Background is { } b ? ToHost(b) : arranged.Cells.Count == 0 ? all : null;
+			_backgroundRect = arranged.Background is { } b ? ToHostEdge(b) : arranged.Cells.Count == 0 ? all : null;
 
 			SetCount(Cells, arranged.Cells.Count, () => new DockCellPlace(this));
 			var shown = new HashSet<string>(StringComparer.Ordinal);
@@ -265,9 +248,8 @@ namespace DragDock.WinUI
 			foreach (var content in Contents) content.IsShown = shown.Contains(content.Item.Id);
 
 			SetCount(Lines, arranged.Lines.Count, () => new DockLinePlace(this));
-			var background = _backgroundRect;
-			for (int i = 0; i < Lines.Count; i++) PlaceLine(arranged.Lines[i], Lines[i], ref background);
-			BackgroundBounds = background ?? default;
+			for (int i = 0; i < Lines.Count; i++) PlaceLine(arranged.Lines[i], Lines[i]);
+			BackgroundBounds = _backgroundRect ?? default;
 			ShowInUse();
 
 			foreach (var list in new[] { DockHostCells, DockHostContents, DockHostLines }) list.ItemsPanelRoot?.InvalidateMeasure();
@@ -276,12 +258,12 @@ namespace DragDock.WinUI
 
 		private void PlaceCell(DockLayout layout, DockCell cell, DockCellPlace place, HashSet<string> shown)
 		{
-			var rect = ToHost(cell.Rect);
+			var frame = ToHost(cell.Rect);
 			var item = layout.Find(cell.ActiveId)!;
-			place.Rect = rect;
-			place.TitleTop = rect.Y <= 0 ? TopInset : 0;
+			var rect = place.Rect = ToHostEdge(cell.Rect);
+			place.FrameMargin = new Thickness(frame.X - rect.X, frame.Y - rect.Y, rect.Right - frame.Right, rect.Bottom - frame.Bottom);
 			// A section dragged too low for both keeps its title row.
-			var hasTabs = cell.ItemIds.Count > 1 && !cell.IsShut && rect.Height >= place.TitleTop + TitleHeight + TabsHeight;
+			var hasTabs = cell.ItemIds.Count > 1 && !cell.IsShut && frame.Height >= TitleRowHeight + TabsHeight;
 			place.HasTabs = hasTabs;
 			place.Item = item;
 			SetCount(place.Tabs, hasTabs ? cell.ItemIds.Count : 0, () => new DockTabPlace(place));
@@ -294,10 +276,13 @@ namespace DragDock.WinUI
 			if (!hasTabs) place.HasMoreTabs = false; // no strip is laid out to say so
 			place.TabsPanel?.InvalidateMeasure(); // which is in front can change who has a place, and no size changes with it
 
-			var top = rect.Y + place.TitleTop + TitleHeight + TitleGap;
-			var middle = new Rect(rect.X, top, rect.Width, Math.Max(0, rect.Bottom - (hasTabs ? TabsHeight : 0) - top));
+			ShowFrame(place);
+
+			// Inside the frame's own line, which the view would cover.
+			var top = frame.Y + TitleRowHeight;
+			var middle = new Rect(frame.X + 1, top, Math.Max(0, frame.Width - 2), Math.Max(0, frame.Bottom - (hasTabs ? TabsHeight : 0) - 1 - top));
 			// Where a floating window would open beside it (DockFloatingWindows).
-			_lastBounds[item.Id] = cell.IsShut ? rect : middle;
+			_lastBounds[item.Id] = cell.IsShut ? frame : middle;
 			if (cell.IsShut) return;
 
 			var content = Contents.FirstOrDefault(c => ReferenceEquals(c.Item, item));
@@ -306,46 +291,15 @@ namespace DragDock.WinUI
 			shown.Add(item.Id);
 		}
 
-		// A line, and what it leaves of the background: past its far hairline the background shows through.
-		private void PlaceLine(DockLine line, DockLinePlace place, ref Rect? background)
+		private void PlaceLine(DockLine line, DockLinePlace place)
 		{
-			var rect = ToHost(line.Rect);
-			place.Rect = rect;
+			var rect = ToHostEdge(line.Rect);
+			const double reach = DockSplitter.Reach;
+			place.Rect = line.IsUpright
+				? new Rect(rect.X - reach, rect.Y, rect.Width + 2 * reach, rect.Height)
+				: new Rect(rect.X, rect.Y - reach, rect.Width, rect.Height + 2 * reach);
 			place.Line = line;
 			place.IsUpright = line.IsUpright;
-
-			bool after = false, before = false, startsAtEdge = false, endsAtEdge = false;
-			if (_backgroundRect is { } room)
-			{
-				if (line.IsUpright)
-				{
-					bool along = room.Y <= rect.Y && room.Bottom >= rect.Bottom;
-					after = along && room.X == rect.Right;
-					before = along && room.Right == rect.X;
-					startsAtEdge = room.Y <= 0;
-					endsAtEdge = room.Bottom >= Math.Round(ActualHeight);
-				}
-				else
-				{
-					bool along = room.X <= rect.X && room.Right >= rect.Right;
-					after = along && room.Y == rect.Bottom;
-					before = along && room.Bottom == rect.Y;
-				}
-			}
-			place.IsMirrored = before;
-			place.IsOpenBeyond = after || before;
-			place.StartGap = (after || before) && startsAtEdge ? LineEndGap : 0;
-			place.EndGap = (after || before) && endsAtEdge ? LineEndGap : 0;
-
-			if (!place.IsOpenBeyond || background is not { } left) return;
-			const double beyond = DockSplitter.Thickness - DockSplitter.GroundThickness;
-			background = (line.IsUpright, after) switch
-			{
-				(true, true) => new Rect(left.X - beyond, left.Y, left.Width + beyond, left.Height),
-				(true, false) => new Rect(left.X, left.Y, left.Width + beyond, left.Height),
-				(false, true) => new Rect(left.X, left.Y - beyond, left.Width, left.Height + beyond),
-				_ => new Rect(left.X, left.Y, left.Width, left.Height + beyond),
-			};
 		}
 
 		// Entries are reused in order, so a line being dragged keeps its element, and the pointer with it.
@@ -408,44 +362,33 @@ namespace DragDock.WinUI
 		private void ShowInUse()
 		{
 			foreach (var cell in Cells) cell.IsInUse = cell.Item is { } item && ReferenceEquals(item, Layout?.InUse);
-			ShowOutline();
 		}
 
-		/// <summary>Draws the outline around the section in use, or none. <see cref="DockTabsPanel"/> calls it when tabs have moved.</summary>
-		internal void ShowOutline()
+		/// <summary>Works out the section's frame, which runs down around its front tab. <see cref="DockTabsPanel"/> calls it when tabs
+		/// have moved.</summary>
+		internal void ShowFrame(DockCellPlace cell)
 		{
-			if (Cells.FirstOrDefault(c => c.IsInUse) is not { } cell)
-			{
-				DockHostOutline.Visibility = Visibility.Collapsed;
-				return;
-			}
-
-			// The middle of a line of whole physical px, so it is sharp at every scale.
+			// The middle of a line of whole physical px, so it is sharp at every scale. Counted from the frame's own corner.
 			var scale = XamlRoot?.RasterizationScale ?? 1;
 			var thickness = Math.Max(1, Math.Round(scale)) / scale;
-			double Snap(double at) => Math.Round(at * scale) / scale + thickness / 2;
+			double Snap(double at) => Math.Round(at * scale) / scale;
 
-			var at = cell.Rect;
-			double left = Snap(at.X + OutlineLeft), right = Snap(at.Right - OutlineRight - thickness);
-			double top = Snap(at.Y + cell.TitleTop - OutlineAbove), bottom = Snap(at.Bottom - OutlineBelow - thickness);
-			Rect body = new(new Point(left, top), new Point(right, bottom));
+			double left = cell.Rect.X + cell.FrameMargin.Left, top = cell.Rect.Y + cell.FrameMargin.Top;
+			double width = Snap(cell.Rect.Right - cell.FrameMargin.Right) - Snap(left), height = Snap(cell.Rect.Bottom - cell.FrameMargin.Bottom) - Snap(top);
+			if (width <= thickness || height <= thickness) return;
+			var near = thickness / 2;
+			var foot = cell.HasTabs ? Snap(height - TabsHeight) : height;
+			Rect body = new(new Point(near, near), new Point(width - near, foot - near));
 			Rect? around = null;
-			if (cell.HasTabs)
+			if (cell.HasTabs && cell.Tabs.FirstOrDefault(t => t.IsActive) is { Rect.Width: > 0 } tab)
 			{
-				var foot = Snap(at.Bottom - TabsHeight);
-				body = new Rect(new Point(left, top), new Point(right, foot));
-				if (cell.Tabs.FirstOrDefault(t => t.IsActive) is { Rect.Width: > 0 } tab)
-				{
-					var start = at.X + OutlineLeft;
-					around = new Rect(new Point(Snap(start + tab.Rect.X), foot), new Point(Snap(start + tab.Rect.Right - thickness), bottom));
-				}
+				around = new Rect(new Point(Snap(tab.Rect.X) + near, foot - near), new Point(Math.Min(Snap(tab.Rect.Right), width) - near, height - near));
 			}
 
-			DockHostOutline.Visibility = Visibility.Visible;
-			if (_outline == (body, around, scale)) return;
-			_outline = (body, around, scale);
-			DockHostOutline.StrokeThickness = thickness;
-			DockHostOutline.Data = DockOutline.Around(body, around);
+			if (cell.FrameOf == (body, around)) return;
+			cell.FrameOf = (body, around);
+			cell.FrameThickness = thickness;
+			cell.Frame = DockFrame.Around(body, around);
 		}
 
 		// -- DRAGGING A LINE --
@@ -529,7 +472,7 @@ namespace DragDock.WinUI
 		/// <summary>Shows where the item would land, or nothing for null.</summary>
 		internal void ShowPreview(DockItem item, DockTarget? target)
 		{
-			if (target is not { } to || Layout?.Tree.Preview(item.Id, to, ActualWidth, TreeHeight, Metrics) is not { } landing)
+			if (target is not { } to || Layout?.Tree.Preview(item.Id, to, TreeWidth, TreeHeight, Metrics) is not { } landing)
 			{
 				HidePreview();
 				return;

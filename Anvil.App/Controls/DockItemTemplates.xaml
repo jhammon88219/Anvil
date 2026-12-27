@@ -7,8 +7,8 @@
      Each use builds a fresh view bound to the item's view model (the MapViewModel), so the docked place and a floating window
      never share an element. {Binding}, not x:Bind: a template in a plain resource dictionary has no code-behind to bind with.
 
-     DOCKED, a view is as wide as its section, edge to edge: 16 px sides here = the title row's own. The title row's 4 px gap is
-     DragDock's. FLOATING, the window is the sizer, on the section surface. A view that scrolls has 4 on the right: the
+     DOCKED, a view is as wide as its section, edge to edge: 16 px sides here = the title row's own. The title row's 4 px gap and
+     the frame around it are DragDock's. FLOATING, the window is the sizer, on the section surface. A view that scrolls has 4 on the right: the
      scroller's 16 px gutter makes up the rest. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media;
 using Windows.Foundation;
 
 namespace DragDock.WinUI
@@ -26,7 +27,9 @@ namespace DragDock.WinUI
 	internal sealed partial class DockCellPlace : DockPlace
 	{
 		private DockItem? _item;
-		private double _titleTop;
+		private Thickness _frameMargin;
+		private Geometry? _frame;
+		private double _frameThickness = 1;
 		private bool _hasTabs;
 
 		public DockCellPlace(DockHost host) => Host = host;
@@ -36,8 +39,17 @@ namespace DragDock.WinUI
 		/// <summary>The item in front, which the title row names and drags.</summary>
 		public DockItem? Item { get => _item; set => Set(ref _item, value); }
 
-		/// <summary>The room above the title row.</summary>
-		public double TitleTop { get => _titleTop; set => Set(ref _titleTop, value); }
+		/// <summary>The room around the frame, at the window's edges.</summary>
+		public Thickness FrameMargin { get => _frameMargin; set => Set(ref _frameMargin, value); }
+
+		/// <summary>The frame's line (<see cref="DockFrame"/>).</summary>
+		public Geometry? Frame { get => _frame; set => Set(ref _frame, value); }
+
+		/// <summary>One px or more, whole on the screen.</summary>
+		public double FrameThickness { get => _frameThickness; set => Set(ref _frameThickness, value); }
+
+		/// <summary>What <see cref="Frame"/> was made from, so the same one is not made again.</summary>
+		public (Rect Body, Rect? Tab)? FrameOf { get; set; }
 
 		/// <summary>The tab strip shows.</summary>
 		public bool HasTabs { get => _hasTabs; set => Set(ref _hasTabs, value); }
@@ -45,16 +57,8 @@ namespace DragDock.WinUI
 		/// <summary>Some tabs have no place in the strip: the button that lists them shows.</summary>
 		public bool HasMoreTabs { get => _hasMoreTabs; set => Set(ref _hasMoreTabs, value); }
 
-		/// <summary>The section in front is the one in use (<see cref="DockLayout.InUse"/>), and the outline is around it.</summary>
-		public bool IsInUse
-		{
-			get => _isInUse;
-			set
-			{
-				Set(ref _isInUse, value);
-				foreach (var tab in Tabs) tab.IsInUse = value;
-			}
-		}
+		/// <summary>The section in front is the one in use (<see cref="DockLayout.InUse"/>), so its frame has the accent.</summary>
+		public bool IsInUse { get => _isInUse; set => Set(ref _isInUse, value); }
 
 		public ObservableCollection<DockTabPlace> Tabs { get; } = new();
 
@@ -70,7 +74,6 @@ namespace DragDock.WinUI
 	{
 		private DockItem? _item;
 		private bool _isActive;
-		private bool _isInUse;
 		private bool _hasPlace = true;
 
 		public DockTabPlace(DockCellPlace cell) => Cell = cell;
@@ -82,9 +85,6 @@ namespace DragDock.WinUI
 		/// <summary>It is the one in front.</summary>
 		public bool IsActive { get => _isActive; set => Set(ref _isActive, value); }
 
-		/// <summary>Its section has the outline.</summary>
-		public bool IsInUse { get => _isInUse; set => Set(ref _isInUse, value); }
-
 		/// <summary>There is room for it. False = it is only in the menu at the end of the strip.</summary>
 		public bool HasPlace { get => _hasPlace; set => Set(ref _hasPlace, value); }
 
@@ -95,9 +95,6 @@ namespace DragDock.WinUI
 		public double GroupWidth { get; set; }
 
 		// -- x:Bind helpers --
-
-		// In front but not in use: filled. In use, the outline shows which is in front.
-		public Visibility FillShown(bool isActive, bool isInUse) => isActive && !isInUse ? Visibility.Visible : Visibility.Collapsed;
 
 		public double TextOpacity(bool isActive) => isActive ? 1 : 0.75;
 
@@ -120,14 +117,10 @@ namespace DragDock.WinUI
 		public Visibility ShownWhen(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
 	}
 
-	/// <summary>One line between two parts.</summary>
+	/// <summary>The gap between two parts.</summary>
 	internal sealed partial class DockLinePlace : DockPlace
 	{
 		private bool _isUpright;
-		private bool _isMirrored;
-		private bool _isOpenBeyond;
-		private double _startGap;
-		private double _endGap;
 
 		public DockLinePlace(DockHost host) => Host = host;
 
@@ -137,15 +130,5 @@ namespace DragDock.WinUI
 		public DockLine? Line { get; set; }
 
 		public bool IsUpright { get => _isUpright; set => Set(ref _isUpright, value); }
-
-		/// <summary>Its tab points left or up, because the background is on that side.</summary>
-		public bool IsMirrored { get => _isMirrored; set => Set(ref _isMirrored, value); }
-
-		/// <summary>The background runs along the whole of its far side, and shows through the room past the lines.</summary>
-		public bool IsOpenBeyond { get => _isOpenBeyond; set => Set(ref _isOpenBeyond, value); }
-
-		public double StartGap { get => _startGap; set => Set(ref _startGap, value); }
-
-		public double EndGap { get => _endGap; set => Set(ref _endGap, value); }
 	}
 }

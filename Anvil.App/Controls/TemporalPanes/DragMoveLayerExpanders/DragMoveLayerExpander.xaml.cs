@@ -188,7 +188,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 		// SliderColumn: FIXED 148 px (2026-12-08), never grows. The TITLE column takes all the spare width instead (at
 		// least 118 px), so as the user widens the pane the gap between the layer name and its slider grows and every
 		// slider stays the same length, pinned to the header's right end (the user's call, 2026-12-11).
-		// Important: a section is never narrower than MainWindow's DockHost LeastWidth (388), which is sized from these columns at
+		// Important: a section is never narrower than MainWindow's DockHost LeastWidth (390, 388 inside its frame), which is sized from these columns at
 		// their minimums; widen one and that must widen too.
 		private const double BoxColumn = 28, TitleColumn = 118, SliderColumn = 148;
 

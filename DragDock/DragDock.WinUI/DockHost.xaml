@@ -1,18 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- DockHost - shows a DockLayout's docked items in the app's window: every section where the dock tree has it, the lines
+<!-- DockHost - shows a DockLayout's docked items in the app's window: every section where the dock tree has it, the gaps
      between them to drag, and what is left for the app's own background (a document, a map). The app lays it over that
      background, the size of the room to share out. It has no fill of its own, so wherever no section is, the background
      shows and takes the pointer. Knows nothing about what the items are.
 
-     FIVE LAYERS, bottom to top, each a list whose entries sit where the tree puts them (DockPlacePanel):
-     1. DockHostCells: the frames, with the title rows and tabs (DockHostCell).
+     FOUR LAYERS, bottom to top, each a list whose entries sit where the tree puts them (DockPlacePanel):
+     1. DockHostCells: the frames, with the title rows and tabs (DockHostCell). A frame is the only line a section has: it turns
+        to the live accent while the section is in use (DockLayout.InUse), so nothing moves and no line lies beside another.
      2. DockHostContents: each item's own view (DockSlot, from the app's DockItem<id> template), over its frame's middle.
         Apart from the frames so that moving, tabbing or hiding a section never builds its view again.
-     3. DockHostLines: the lines (DockSplitter).
-     4. DockHostOutline: one thin line in the live accent around the section in use and its front tab, as in Visual Studio
-        (DockLayout.InUse; code works out the shape, DockOutline). Over the sections, so nothing in them has to make room
-        for it and nothing moves when it comes or goes.
-     5. DockHostPreview: where an item being dragged would land, in the live accent. -->
+     3. DockHostLines: the gaps between the frames, which are dragged to resize them (DockSplitter).
+     4. DockHostPreview: where an item being dragged would land, in the live accent. -->
 <UserControl x:Class="DragDock.WinUI.DockHost"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -39,11 +37,6 @@
 
         <DataTemplate x:Key="DockHostLineTemplate" x:DataType="local:DockLinePlace">
             <local:DockSplitter IsUpright="{x:Bind IsUpright, Mode=OneWay}"
-                                IsMirrored="{x:Bind IsMirrored, Mode=OneWay}"
-                                IsOpenBeyond="{x:Bind IsOpenBeyond, Mode=OneWay}"
-                                StartGap="{x:Bind StartGap, Mode=OneWay}"
-                                EndGap="{x:Bind EndGap, Mode=OneWay}"
-                                LineBrush="{x:Bind Host.LineBrush, Mode=OneWay}"
                                 SurfaceBrush="{x:Bind Host.SurfaceBrush, Mode=OneWay}"
                                 Hint="{x:Bind Host.LineHint, Mode=OneWay}"
                                 DragStarted="OnLineDragStarted" DragDelta="OnLineDragDelta" DragEnded="OnLineDragEnded"/>
@@ -58,14 +51,10 @@
         <ItemsControl x:Name="DockHostLines" IsTabStop="False" ItemsSource="{x:Bind Lines}"
                       ItemsPanel="{StaticResource DockHostPlacePanel}" ItemTemplate="{StaticResource DockHostLineTemplate}"/>
 
-        <Path x:Name="DockHostOutline" Visibility="Collapsed" IsHitTestVisible="False"
-              HorizontalAlignment="Left" VerticalAlignment="Top"
-              Stroke="{ThemeResource AccentFillColorDefaultBrush}"/>
-
         <Grid x:Name="DockHostPreview" Visibility="Collapsed" IsHitTestVisible="False"
               HorizontalAlignment="Left" VerticalAlignment="Top">
-            <Rectangle Fill="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0.22" RadiusX="4" RadiusY="4"/>
-            <Rectangle Stroke="{ThemeResource AccentFillColorDefaultBrush}" StrokeThickness="2" RadiusX="4" RadiusY="4"/>
+            <Rectangle Fill="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0.22" RadiusX="6" RadiusY="6"/>
+            <Rectangle Stroke="{ThemeResource AccentFillColorDefaultBrush}" StrokeThickness="2" RadiusX="6" RadiusY="6"/>
         </Grid>
     </Grid>
 </UserControl>
