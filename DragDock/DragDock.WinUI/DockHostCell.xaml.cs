@@ -38,7 +38,23 @@ namespace DragDock.WinUI
 
 		private void OnTabClick(object? sender, EventArgs e)
 		{
-			if (sender is DockDragHandle { Item: { } item }) Cell?.Host.Layout?.Tree.Activate(item.Id);
+			if (sender is DockDragHandle { Item: { } item }) BringToFront(item);
+		}
+
+		private void OnMoreTabsOpening(object? sender, object e) =>
+			DockHostCellMoreTabs.ItemsSource = Cell?.Tabs.Where(t => !t.HasPlace).ToList();
+
+		private void OnMoreTabClick(object sender, ItemClickEventArgs e)
+		{
+			DockHostCellMoreTabsFlyout.Hide();
+			if (e.ClickedItem is DockTabPlace { Item: { } item }) BringToFront(item);
+		}
+
+		private void BringToFront(DockItem item)
+		{
+			if (Cell?.Host.Layout is not { } layout) return;
+			layout.Tree.Activate(item.Id);
+			layout.Use(item);
 		}
 	}
 }

@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 
 namespace DragDock.WinUI
 {
@@ -36,6 +37,9 @@ namespace DragDock.WinUI
 
 		/// <summary>The part of the title row that drags the window (handed to Window.SetTitleBar).</summary>
 		internal UIElement DragArea => DockFloatingFrameDragArea;
+
+		/// <summary>The accent color as this window shows it now.</summary>
+		internal Windows.UI.Color? AccentColor => (DockFloatingFrameRoot.Tag as SolidColorBrush)?.Color;
 
 		/// <summary>Keeps the title row's right end clear of the system caption buttons.</summary>
 		internal void SetCaptionInset(double logicalWidth) =>

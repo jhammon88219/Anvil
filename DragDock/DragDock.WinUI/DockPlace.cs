@@ -42,21 +42,68 @@ namespace DragDock.WinUI
 		/// <summary>The tab strip shows.</summary>
 		public bool HasTabs { get => _hasTabs; set => Set(ref _hasTabs, value); }
 
+		/// <summary>Some tabs have no place in the strip: the button that lists them shows.</summary>
+		public bool HasMoreTabs { get => _hasMoreTabs; set => Set(ref _hasMoreTabs, value); }
+
+		/// <summary>The section in front is the one in use (<see cref="DockLayout.InUse"/>), and the outline is around it.</summary>
+		public bool IsInUse
+		{
+			get => _isInUse;
+			set
+			{
+				Set(ref _isInUse, value);
+				foreach (var tab in Tabs) tab.IsInUse = value;
+			}
+		}
+
 		public ObservableCollection<DockTabPlace> Tabs { get; } = new();
+
+		/// <summary>The panel its tabs are in, once they have been laid out. The host asks it to share the room out again.</summary>
+		public DockTabsPanel? TabsPanel { get; set; }
+
+		private bool _hasMoreTabs;
+		private bool _isInUse;
 	}
 
-	/// <summary>One tab of a cell.</summary>
+	/// <summary>One tab of a cell. Its Rect is in the tab strip, and the strip's panel writes it.</summary>
 	internal sealed partial class DockTabPlace : DockPlace
 	{
 		private DockItem? _item;
 		private bool _isActive;
+		private bool _isInUse;
+		private bool _hasPlace = true;
+
+		public DockTabPlace(DockCellPlace cell) => Cell = cell;
+
+		public DockCellPlace Cell { get; }
 
 		public DockItem? Item { get => _item; set => Set(ref _item, value); }
 
 		/// <summary>It is the one in front.</summary>
 		public bool IsActive { get => _isActive; set => Set(ref _isActive, value); }
 
-		public Visibility ShownWhen(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
+		/// <summary>Its section has the outline.</summary>
+		public bool IsInUse { get => _isInUse; set => Set(ref _isInUse, value); }
+
+		/// <summary>There is room for it. False = it is only in the menu at the end of the strip.</summary>
+		public bool HasPlace { get => _hasPlace; set => Set(ref _hasPlace, value); }
+
+		/// <summary>Another tab beside it has the same title, so only its group tells them apart.</summary>
+		public bool KeepsGroup { get; set; }
+
+		/// <summary>What its group takes, gap included. <see cref="DockTabLabel"/> measures it.</summary>
+		public double GroupWidth { get; set; }
+
+		// -- x:Bind helpers --
+
+		// In front but not in use: filled. In use, the outline shows which is in front.
+		public Visibility FillShown(bool isActive, bool isInUse) => isActive && !isInUse ? Visibility.Visible : Visibility.Collapsed;
+
+		public double TextOpacity(bool isActive) => isActive ? 1 : 0.75;
+
+		public double PlaceOpacity(bool hasPlace) => hasPlace ? 1 : 0;
+
+		public string FullName(DockItem? item) => item is null ? "" : string.IsNullOrEmpty(item.Group) ? item.Title : $"{item.Group}: {item.Title}";
 	}
 
 	/// <summary>One item's own view. Kept for as long as the host lives, so moving a section around never builds it again.</summary>

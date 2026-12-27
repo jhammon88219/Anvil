@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.Foundation;
 
@@ -19,6 +20,11 @@ namespace DragDock.WinUI
 	/// <para>
 	/// A VIEW IS BUILT THE FIRST TIME ITS ITEM SHOWS and kept while it is docked, also while the item is unavailable, behind
 	/// another tab, or moved elsewhere. Floating or hiding it drops the docked view (<see cref="DockSlot"/>).
+	/// </para>
+	/// <para>
+	/// THE SECTION IN USE (<see cref="DockLayout.InUse"/>) is the last one pressed anywhere, or reached with the keyboard. A press on
+	/// the app's background leaves none in use. A press elsewhere (a menu, a line) changes nothing. Presses are heard on the window's
+	/// whole content, also those a control has already handled, and none is taken from it.
 	/// </para>
 	/// </remarks>
 	public sealed partial class DockHost : UserControl
@@ -39,11 +45,26 @@ namespace DragDock.WinUI
 		private Rect? _backgroundRect;
 		private DockLineDrag? _lineDrag;
 
+		// How far in from a section's edges its outline runs, clear of the lines between sections and of a scroll bar at the right.
+		// Above the title row it goes into the empty foot of the line there. DockHostCell.xaml's tabs start at the same left.
+		private const double OutlineLeft = 4;
+		private const double OutlineRight = 1;
+		private const double OutlineAbove = 2;
+		private const double OutlineBelow = 1;
+
+		private readonly PointerEventHandler _onPressed;
+		private UIElement? _pressedOn;
+		private (Rect Body, Rect? Tab, double Scale)? _outline;
+
 		/// <summary>Makes an empty host.</summary>
 		public DockHost()
 		{
 			InitializeComponent();
 			SizeChanged += (_, _) => Refresh();
+			_onPressed = (_, e) => OnPressed(e.OriginalSource as DependencyObject, e.GetCurrentPoint(this).Position);
+			Loaded += (_, _) => HearPresses(XamlRoot?.Content);
+			Unloaded += (_, _) => HearPresses(null);
+			GotFocus += OnGotFocus;
 		}
 
 		internal ObservableCollection<DockCellPlace> Cells { get; } = new();
@@ -189,6 +210,7 @@ namespace DragDock.WinUI
 			if (e.OldValue is DockLayout old)
 			{
 				old.Tree.Changed -= OnChanged;
+				old.InUseChanged -= OnInUseChanged;
 				foreach (var item in old.Items)
 				{
 					item.StateChanged -= OnChanged;
@@ -201,6 +223,7 @@ namespace DragDock.WinUI
 			if (e.NewValue is DockLayout layout)
 			{
 				layout.Tree.Changed += OnChanged;
+				layout.InUseChanged += OnInUseChanged;
 				foreach (var item in layout.Items)
 				{
 					item.StateChanged += OnChanged;
@@ -245,6 +268,7 @@ namespace DragDock.WinUI
 			var background = _backgroundRect;
 			for (int i = 0; i < Lines.Count; i++) PlaceLine(arranged.Lines[i], Lines[i], ref background);
 			BackgroundBounds = background ?? default;
+			ShowInUse();
 
 			foreach (var list in new[] { DockHostCells, DockHostContents, DockHostLines }) list.ItemsPanelRoot?.InvalidateMeasure();
 			Arranged?.Invoke(this, EventArgs.Empty);
@@ -260,12 +284,15 @@ namespace DragDock.WinUI
 			var hasTabs = cell.ItemIds.Count > 1 && !cell.IsShut && rect.Height >= place.TitleTop + TitleHeight + TabsHeight;
 			place.HasTabs = hasTabs;
 			place.Item = item;
-			SetCount(place.Tabs, hasTabs ? cell.ItemIds.Count : 0, () => new DockTabPlace());
+			SetCount(place.Tabs, hasTabs ? cell.ItemIds.Count : 0, () => new DockTabPlace(place));
 			for (int i = 0; i < place.Tabs.Count; i++)
 			{
 				place.Tabs[i].Item = layout.Find(cell.ItemIds[i]);
 				place.Tabs[i].IsActive = cell.ItemIds[i] == cell.ActiveId;
 			}
+			foreach (var tab in place.Tabs) tab.KeepsGroup = place.Tabs.Count(t => t.Item?.Title == tab.Item?.Title) > 1;
+			if (!hasTabs) place.HasMoreTabs = false; // no strip is laid out to say so
+			place.TabsPanel?.InvalidateMeasure(); // which is in front can change who has a place, and no size changes with it
 
 			var top = rect.Y + place.TitleTop + TitleHeight + TitleGap;
 			var middle = new Rect(rect.X, top, rect.Width, Math.Max(0, rect.Bottom - (hasTabs ? TabsHeight : 0) - top));
@@ -331,6 +358,94 @@ namespace DragDock.WinUI
 		private void OnContentLoaded(object sender, RoutedEventArgs e)
 		{
 			if (sender is DockSlot { Item: { } item }) ContentShown?.Invoke(this, item);
+		}
+
+		// -- THE SECTION IN USE: see the remarks --
+
+		private void HearPresses(UIElement? on)
+		{
+			if (ReferenceEquals(on, _pressedOn)) return;
+			_pressedOn?.RemoveHandler(PointerPressedEvent, _onPressed);
+			_pressedOn = on;
+			_pressedOn?.AddHandler(PointerPressedEvent, _onPressed, handledEventsToo: true);
+		}
+
+		// The position is in this control.
+		private void OnPressed(DependencyObject? source, Point position)
+		{
+			if (Layout is not { } layout) return;
+			if (SectionAt(source, out var isInside) is { } item) layout.Use(item);
+			else if (!isInside && BackgroundBounds.Contains(position)) layout.Use(null);
+		}
+
+		// Only the keyboard: focus also moves by itself, at start-up and when the window comes back to the front.
+		private void OnGotFocus(object sender, RoutedEventArgs e)
+		{
+			if (e.OriginalSource is UIElement { FocusState: FocusState.Keyboard } source && SectionAt(source, out _) is { } item) Layout?.Use(item);
+		}
+
+		// Which section an element of the window belongs to, or null; and whether it is part of this control at all. A tab that is not in
+		// front has none: its press may become a click (which picks it) or a drag (whose window becomes the one in use).
+		private DockItem? SectionAt(DependencyObject? element, out bool isInside)
+		{
+			isInside = true;
+			for (var d = element; d is not null; d = VisualTreeHelper.GetParent(d))
+			{
+				switch (d)
+				{
+					case DockDragHandle { DataContext: DockTabPlace { IsActive: false } }: return null;
+					case DockSlot slot: return slot.Item;
+					case DockHostCell cell: return cell.Cell?.Item;
+					case DockHost host when ReferenceEquals(host, this): return null;
+				}
+			}
+			isInside = false;
+			return null;
+		}
+
+		private void OnInUseChanged(object? sender, EventArgs e) => ShowInUse();
+
+		private void ShowInUse()
+		{
+			foreach (var cell in Cells) cell.IsInUse = cell.Item is { } item && ReferenceEquals(item, Layout?.InUse);
+			ShowOutline();
+		}
+
+		/// <summary>Draws the outline around the section in use, or none. <see cref="DockTabsPanel"/> calls it when tabs have moved.</summary>
+		internal void ShowOutline()
+		{
+			if (Cells.FirstOrDefault(c => c.IsInUse) is not { } cell)
+			{
+				DockHostOutline.Visibility = Visibility.Collapsed;
+				return;
+			}
+
+			// The middle of a line of whole physical px, so it is sharp at every scale.
+			var scale = XamlRoot?.RasterizationScale ?? 1;
+			var thickness = Math.Max(1, Math.Round(scale)) / scale;
+			double Snap(double at) => Math.Round(at * scale) / scale + thickness / 2;
+
+			var at = cell.Rect;
+			double left = Snap(at.X + OutlineLeft), right = Snap(at.Right - OutlineRight - thickness);
+			double top = Snap(at.Y + cell.TitleTop - OutlineAbove), bottom = Snap(at.Bottom - OutlineBelow - thickness);
+			Rect body = new(new Point(left, top), new Point(right, bottom));
+			Rect? around = null;
+			if (cell.HasTabs)
+			{
+				var foot = Snap(at.Bottom - TabsHeight);
+				body = new Rect(new Point(left, top), new Point(right, foot));
+				if (cell.Tabs.FirstOrDefault(t => t.IsActive) is { Rect.Width: > 0 } tab)
+				{
+					var start = at.X + OutlineLeft;
+					around = new Rect(new Point(Snap(start + tab.Rect.X), foot), new Point(Snap(start + tab.Rect.Right - thickness), bottom));
+				}
+			}
+
+			DockHostOutline.Visibility = Visibility.Visible;
+			if (_outline == (body, around, scale)) return;
+			_outline = (body, around, scale);
+			DockHostOutline.StrokeThickness = thickness;
+			DockHostOutline.Data = DockOutline.Around(body, around);
 		}
 
 		// -- DRAGGING A LINE --

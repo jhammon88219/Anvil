@@ -53,6 +53,10 @@ namespace DragDock.WinUI
 	/// lights and the host shows the landing spot. Letting go ON a guide docks the item there; anywhere else the window just moved.
 	/// Ctrl held = no guides. They work during a drag out too, so one sweep moves a section to another place.
 	/// </para>
+	/// <para>
+	/// IN USE (<see cref="DockLayout.InUse"/>): a floating window that comes to the front makes its item the one in use, and its edge
+	/// turns the accent color, as the outline does around a docked section (<see cref="DockHost"/>).
+	/// </para>
 	/// </remarks>
 	public sealed class DockFloatingWindows
 	{
@@ -87,6 +91,9 @@ namespace DragDock.WinUI
 		private readonly NativeMethods.SubclassProc _subclassProc;
 
 		private DockGuides? _guides;
+
+		// Tells when the user picks another accent color in Windows.
+		private readonly Windows.UI.ViewManagement.UISettings _uiSettings = new();
 
 		// A drag out in progress: its item, where the title bar is held (physical px from the window's top-left), and the
 		// frame the item had before, which Esc (or docking again in the same sweep) puts back.
@@ -125,9 +132,12 @@ namespace DragDock.WinUI
 				item.FloatingBoundsChanged += OnItemFloatingBoundsChanged;
 				s_byItem[item] = this;
 			}
+			layout.InUseChanged += (_, _) => ShowInUse();
+			_uiSettings.ColorValuesChanged += OnSystemColorsChanged;
 			owner.Closed += (_, _) =>
 			{
 				_ownerClosed = true;
+				_uiSettings.ColorValuesChanged -= OnSystemColorsChanged;
 				EndDragOut();
 				_guides.Hide();
 				foreach (var window in new List<Window>(_windows.Values)) window.Close();
@@ -155,6 +165,21 @@ namespace DragDock.WinUI
 				if (window.Content is FrameworkElement content) content.RequestedTheme = ownerRoot.ActualTheme;
 			}
 			_guides?.ApplyTheme(ownerRoot.ActualTheme);
+		}
+
+		// Raised on a thread of Windows' own. Low priority: after XAML has given its accent brushes the new color.
+		private void OnSystemColorsChanged(Windows.UI.ViewManagement.UISettings sender, object args) =>
+			_owner?.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, ShowInUse);
+
+		// The accent edge on the window of the item in use, Windows' own on the rest.
+		private void ShowInUse()
+		{
+			if (_ownerClosed) return;
+			foreach (var (item, window) in _windows)
+			{
+				var inUse = ReferenceEquals(item, _layout?.InUse);
+				NativeMethods.SetEdgeColor(WinRT.Interop.WindowNative.GetWindowHandle(window), inUse ? (window.Content as DockFloatingFrame)?.AccentColor : null);
+			}
 		}
 
 		private void OnItemStateChanged(object? sender, EventArgs e)
@@ -257,6 +282,7 @@ namespace DragDock.WinUI
 			NativeMethods.SetCloaked(hwnd, true); // until drawn: a window just shown is blank for a few frames
 			appWindow.Show(true);
 			window.Activate();
+			ShowInUse(); // it may have been in use already, docked
 			SetCaptionInset(window);
 			RevealWhenDrawn(item, window, hwnd);
 			DockTrace.Write($"show {item.Id}: shown");
@@ -327,6 +353,12 @@ namespace DragDock.WinUI
 			};
 			window.Closed += (_, _) => { _windows.Remove(item); _shown.Remove(item); };
 			_windows[item] = window;
+			window.Activated += (_, e) =>
+			{
+				// Not while it loads unseen, nor on its way out.
+				if (e.WindowActivationState != WindowActivationState.Deactivated && _shown.Contains(item) && !_ownerClosed) _layout!.Use(item);
+			};
+			frame.ActualThemeChanged += (_, _) => ShowInUse();
 
 			frame.Unloaded += (_, _) => DockTrace.Write($"frame {item.Id}: unloaded");
 			frame.Loaded += (_, _) =>

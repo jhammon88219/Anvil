@@ -55,6 +55,29 @@ namespace DragDock
 			return true;
 		}
 
+		/// <summary>The item the user is working in, docked or floating, or null. The WinUI side outlines it, and sets it from clicks,
+		/// the keyboard and window activation. One for the whole layout, so only one outline ever shows. Never saved.</summary>
+		public DockItem? InUse { get; private set; }
+
+		/// <summary>Raised when <see cref="InUse"/> changes. Not a layout change: nothing to save.</summary>
+		public event EventHandler? InUseChanged;
+
+		/// <summary>Makes this item the one in use; null = none. An item that is hidden or unavailable cannot be, and is ignored.</summary>
+		public void Use(DockItem? item)
+		{
+			if (ReferenceEquals(InUse, item) || (item is not null && !CanBeInUse(item))) return;
+			InUse = item;
+			InUseChanged?.Invoke(this, EventArgs.Empty);
+		}
+
+		private static bool CanBeInUse(DockItem item) => item is { IsVisible: true, IsAvailable: true };
+
+		// It went away: nothing is in use until the user picks another. Floating or docking it is not going away.
+		private void OnMayHaveGone(object? sender, EventArgs e)
+		{
+			if (InUse is { } item && ReferenceEquals(item, sender) && !CanBeInUse(item)) Use(null);
+		}
+
 		/// <summary>
 		/// Raised when any item's state or floating frame changes, including changes made by <see cref="Load"/>. The app
 		/// saves here.
@@ -83,6 +106,8 @@ namespace DragDock
 			// Hooked AFTER the restore: adding an item is not a change worth saving.
 			item.StateChanged += OnItemChanged;
 			item.FloatingBoundsChanged += OnItemChanged;
+			item.StateChanged += OnMayHaveGone;
+			item.AvailabilityChanged += OnMayHaveGone;
 			_items.Add(item);
 			return item;
 		}

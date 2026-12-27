@@ -156,6 +156,17 @@ namespace DragDock.WinUI
 			DwmSetWindowAttribute(hWnd, DWMWA_CLOAK, ref value, sizeof(int));
 		}
 
+		private const int DWMWA_BORDER_COLOR = 34;
+		private const int DWMWA_COLOR_DEFAULT = unchecked((int)0xFFFFFFFF);
+
+		/// <summary>Gives the thin edge Windows draws around a window this color, or its usual one for null. Windows 11; Windows 10
+		/// refuses it and nothing changes.</summary>
+		internal static void SetEdgeColor(IntPtr hWnd, Windows.UI.Color? color)
+		{
+			int value = color is { } c ? c.R | (c.G << 8) | (c.B << 16) : DWMWA_COLOR_DEFAULT; // a COLORREF: blue highest, no alpha
+			DwmSetWindowAttribute(hWnd, DWMWA_BORDER_COLOR, ref value, sizeof(int));
+		}
+
 		/// <summary>
 		/// Makes <paramref name="ownerHwnd"/> the owner of <paramref name="hWnd"/>: the owned window always stacks above
 		/// its owner, minimizes and restores with it, and gets no taskbar button of its own. GWLP_HWNDPARENT sets the

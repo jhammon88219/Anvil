@@ -27,31 +27,4 @@ namespace DragDock.WinUI
 		// An ItemsControl wraps each item in a ContentPresenter.
 		private static Rect RectOf(UIElement child) => child is ContentPresenter { Content: DockPlace place } ? place.Rect : default;
 	}
-
-	/// <summary>Gives every child the same part of the width: a section's tabs.</summary>
-	internal sealed partial class DockTabsPanel : Panel
-	{
-		protected override Size MeasureOverride(Size availableSize)
-		{
-			double height = 0;
-			foreach (var child in Children)
-			{
-				child.Measure(new Size(availableSize.Width / Children.Count, availableSize.Height));
-				height = Math.Max(height, child.DesiredSize.Height);
-			}
-			return new Size(0, height);
-		}
-
-		protected override Size ArrangeOverride(Size finalSize)
-		{
-			for (int i = 0; i < Children.Count; i++)
-			{
-				// Each edge rounded, so neighbors meet with no gap.
-				var left = Math.Round(finalSize.Width * i / Children.Count);
-				var right = Math.Round(finalSize.Width * (i + 1) / Children.Count);
-				Children[i].Arrange(new Rect(left, 0, right - left, finalSize.Height));
-			}
-			return finalSize;
-		}
-	}
 }

@@ -18,7 +18,10 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d">
 
-    <Grid x:Name="DockFloatingFrameRoot" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}">
+    <!-- Tag: the live accent brush of this window's own theme, for the window's edge while its section is in use. Windows draws that
+         edge outside anything declared here, so DockFloatingWindows hands it the color. -->
+    <Grid x:Name="DockFloatingFrameRoot" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
+          Tag="{ThemeResource AccentFillColorDefaultBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="32"/> <!-- the title row; DockFloatingWindows.TitleHeight must match -->
             <RowDefinition Height="*"/>  <!-- the item's view -->
