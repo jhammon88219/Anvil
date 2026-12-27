@@ -79,6 +79,17 @@ namespace Anvil.Tests
 		}
 
 		[Fact]
+		public void A_click_brings_a_section_behind_a_tab_of_a_floating_window_to_the_front()
+		{
+			var vm = NowCastRunning();
+			vm.DockLayout.Float(new DockGroup([vm.WarningCardsDock, vm.NowCastSelectedDetailsDock], vm.WarningCardsDock));
+			Assert.False(vm.IsSelectedDetailsOnScreen);
+			vm.ShowDetails(Clicked());
+			Assert.True(vm.IsSelectedDetailsOnScreen);
+			Assert.Equal(2, vm.DockLayout.GroupOf(vm.WarningCardsDock).Items.Count); // still together
+		}
+
+		[Fact]
 		public void Text_that_arrives_later_brings_nothing_back()
 		{
 			var vm = NowCastRunning();

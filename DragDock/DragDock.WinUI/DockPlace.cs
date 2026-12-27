@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using Microsoft.UI.Xaml;
@@ -30,9 +29,12 @@ namespace DragDock.WinUI
 		private Thickness _frameMargin;
 		private Geometry? _frame;
 		private double _frameThickness = 1;
-		private bool _hasTabs;
 
-		public DockCellPlace(DockHost host) => Host = host;
+		public DockCellPlace(DockHost host)
+		{
+			Host = host;
+			Tabs = new DockTabsPlace(() => host.ShowFrame(this));
+		}
 
 		public DockHost Host { get; }
 
@@ -51,34 +53,26 @@ namespace DragDock.WinUI
 		/// <summary>What <see cref="Frame"/> was made from, so the same one is not made again.</summary>
 		public (Rect Body, Rect? Tab)? FrameOf { get; set; }
 
-		/// <summary>The tab strip shows.</summary>
-		public bool HasTabs { get => _hasTabs; set => Set(ref _hasTabs, value); }
-
-		/// <summary>Some tabs have no place in the strip: the button that lists them shows.</summary>
-		public bool HasMoreTabs { get => _hasMoreTabs; set => Set(ref _hasMoreTabs, value); }
+		/// <summary>Its tabs, when it has more than one item.</summary>
+		public DockTabsPlace Tabs { get; }
 
 		/// <summary>The section in front is the one in use (<see cref="DockLayout.InUse"/>), so its frame has the accent.</summary>
 		public bool IsInUse { get => _isInUse; set => Set(ref _isInUse, value); }
 
-		public ObservableCollection<DockTabPlace> Tabs { get; } = new();
-
-		/// <summary>The panel its tabs are in, once they have been laid out. The host asks it to share the room out again.</summary>
-		public DockTabsPanel? TabsPanel { get; set; }
-
-		private bool _hasMoreTabs;
 		private bool _isInUse;
 	}
 
-	/// <summary>One tab of a cell. Its Rect is in the tab strip, and the strip's panel writes it.</summary>
+	/// <summary>One tab. Its Rect is in the tab strip, and the strip's panel writes it.</summary>
 	internal sealed partial class DockTabPlace : DockPlace
 	{
 		private DockItem? _item;
 		private bool _isActive;
 		private bool _hasPlace = true;
 
-		public DockTabPlace(DockCellPlace cell) => Cell = cell;
+		public DockTabPlace(DockTabsPlace tabs) => Tabs = tabs;
 
-		public DockCellPlace Cell { get; }
+		/// <summary>The tabs it is one of.</summary>
+		public DockTabsPlace Tabs { get; }
 
 		public DockItem? Item { get => _item; set => Set(ref _item, value); }
 

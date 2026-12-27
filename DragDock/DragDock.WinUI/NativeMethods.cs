@@ -37,6 +37,10 @@ namespace DragDock.WinUI
 		private const int SM_CYDRAG = 69;
 		private const int SM_SWAPBUTTON = 23;
 
+		internal const uint WM_CONTEXTMENU = 0x007B;
+		internal const uint WM_NCLBUTTONDBLCLK = 0x00A3;
+		internal const uint WM_NCRBUTTONUP = 0x00A5;
+		internal const int HTCAPTION = 2;
 		internal const uint WM_MOVING = 0x0216;
 		internal const uint WM_ENTERSIZEMOVE = 0x0231;
 		internal const uint WM_EXITSIZEMOVE = 0x0232;
@@ -59,6 +63,21 @@ namespace DragDock.WinUI
 
 		/// <summary>How far the pointer must move, in physical px, before a press becomes a drag (the system setting).</summary>
 		internal static (int X, int Y) DragThreshold() => (Math.Max(1, GetSystemMetrics(SM_CXDRAG)), Math.Max(1, GetSystemMetrics(SM_CYDRAG)));
+
+		private const int SM_CXDOUBLECLK = 36;
+		private const int SM_CYDOUBLECLK = 37;
+
+		[DllImport("user32.dll")]
+		private static extern uint GetDoubleClickTime();
+
+		/// <summary>True if a press here makes a double-click with the one before it (the system's settings).</summary>
+		internal static bool IsDoubleClick(POINT before, long beforeMs, POINT now, long nowMs) =>
+			nowMs - beforeMs <= GetDoubleClickTime()
+			&& Math.Abs(now.X - before.X) <= GetSystemMetrics(SM_CXDOUBLECLK) / 2 && Math.Abs(now.Y - before.Y) <= GetSystemMetrics(SM_CYDOUBLECLK) / 2;
+
+		[DllImport("user32.dll")]
+		[return: MarshalAs(UnmanagedType.Bool)]
+		internal static extern bool ScreenToClient(IntPtr hWnd, ref POINT point);
 
 		internal delegate IntPtr SubclassProc(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam, UIntPtr idSubclass, UIntPtr refData);
 

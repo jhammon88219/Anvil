@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DockMenu - the right-click menu of a section's title or tab, docked and floating, after Visual Studio's. From a title, Float and
+     Dock take everything tabbed together; from a tab, only that one. Hide is always one section: the tab's, or the one in front. -->
+<MenuFlyout x:Class="DragDock.WinUI.DockMenu"
+            xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            Opening="OnOpening">
+    <MenuFlyoutItem x:Name="DockMenuFloat" Text="Float" KeyboardAcceleratorTextOverride="Ctrl+double-click" Click="OnFloatClick"/>
+    <MenuFlyoutItem x:Name="DockMenuDock" Text="Dock" KeyboardAcceleratorTextOverride="Ctrl+double-click" Click="OnDockClick"/>
+    <MenuFlyoutSeparator/>
+    <MenuFlyoutItem x:Name="DockMenuHide" Text="Hide" Click="OnHideClick"/>
+</MenuFlyout>

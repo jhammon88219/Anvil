@@ -29,13 +29,17 @@ namespace DragDock
 		private bool _isAvailable = true;
 		private bool _isEnabled = true;
 
-		internal DockItem(string id, string title, object? viewModel, string group = "")
+		internal DockItem(DockLayout layout, string id, string title, object? viewModel, string group = "")
 		{
+			Layout = layout;
 			Id = id;
 			Title = title;
 			Group = group;
 			ViewModel = viewModel;
 		}
+
+		/// <summary>The layout it is part of.</summary>
+		public DockLayout Layout { get; }
 
 		/// <summary>The stable id this item is saved under. Never change it once users have saved layouts.</summary>
 		public string Id { get; }
@@ -90,7 +94,7 @@ namespace DragDock
 		/// <summary>True while the item sits in its place in the <see cref="DockLayout.Tree"/>.</summary>
 		public bool IsDocked => _state == DockItemState.Docked;
 
-		/// <summary>True while the item is in its own floating window.</summary>
+		/// <summary>True while the item is in a floating window, alone or as a tab (<see cref="DockLayout.Floats"/>).</summary>
 		public bool IsFloating => _state == DockItemState.Floating;
 
 		/// <summary>
@@ -168,7 +172,8 @@ namespace DragDock
 		/// <inheritdoc/>
 		public event PropertyChangedEventHandler? PropertyChanged;
 
-		/// <summary>Puts the item in its own floating window, from docked or hidden.</summary>
+		/// <summary>Puts the item in its own floating window, from docked or hidden. For several together, or out of the tabs of a
+		/// floating window, see <see cref="DockLayout.Float"/>.</summary>
 		public void Float() => MoveTo(DockItemState.Floating);
 
 		/// <summary>Puts the item back in the place it last had, from floating or hidden.</summary>

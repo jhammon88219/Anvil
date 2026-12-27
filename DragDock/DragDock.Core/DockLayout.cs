@@ -34,6 +34,7 @@ namespace DragDock
 		{
 			Items = new ReadOnlyCollection<DockItem>(_items);
 			Tree = new DockTree(id => Find(id) is { IsDocked: true, IsAvailable: true }, id => Find(id)?.Snaps ?? Snaps);
+			Floats = new DockFloats(id => Find(id) is { IsFloating: true, IsAvailable: true });
 		}
 
 		/// <summary>Every item, in the order it was added.</summary>
@@ -42,17 +43,107 @@ namespace DragDock
 		/// <summary>Where the docked items sit in the window. Its own Changed event says when to save.</summary>
 		public DockTree Tree { get; }
 
+		/// <summary>Which floating items share a window. Its own Changed event says when to save, too.</summary>
+		public DockFloats Floats { get; }
+
 		/// <summary>The sizes every item snaps to while a line is dragged. <see cref="DockItem.Snaps"/> takes its place for one item.
 		/// Never saved.</summary>
 		public DockSnaps Snaps { get; set; } = DockSnaps.None;
 
 		/// <summary>Docks an item at this place in the <see cref="Tree"/>, from wherever it is.</summary>
 		/// <returns>False if it cannot dock there (<see cref="DockTree.CanDock"/>), and nothing changed.</returns>
-		public bool Dock(DockItem item, DockTarget target)
+		public bool Dock(DockItem item, DockTarget target) => Dock(DockGroup.Only(item), target);
+
+		/// <summary>Docks a group at this place as one set of tabs, from wherever it is.</summary>
+		/// <returns>False if it cannot dock there, and nothing changed.</returns>
+		public bool Dock(DockGroup group, DockTarget target)
 		{
-			if (!Tree.Dock(item.Id, target)) return false;
-			item.Dock();
+			using var _ = Arranging();
+			if (!Tree.Dock(IdsOf(group), group.Front.Id, target)) return false;
+			foreach (var item in group.Items) item.Dock();
 			return true;
+		}
+
+		/// <summary>Puts each of a group back in the place it last had, with the one in front still in front there.</summary>
+		public void DockBack(DockGroup group)
+		{
+			using var _ = Arranging();
+			foreach (var item in group.Items) item.Dock();
+			Tree.Activate(group.Front.Id);
+		}
+
+		/// <summary>Puts a group in one floating window, as tabs if there are several, without anything else that was with them.</summary>
+		public void Float(DockGroup group)
+		{
+			using var _ = Arranging();
+			Floats.Put(IdsOf(group), group.Front.Id);
+			foreach (var item in group.Items) item.Float();
+		}
+
+		/// <summary>Puts an item into the tabs of a floating window at this place, in front of them.</summary>
+		public void FloatWith(DockItem item, DockFloat window, int at)
+		{
+			using var _ = Arranging();
+			Floats.Join(item.Id, window, at);
+			item.Float();
+		}
+
+		/// <summary>The item and what shows as tabs with it now, docked or floating. Alone when nothing does.</summary>
+		public DockGroup GroupOf(DockItem item)
+		{
+			var ids = item.IsDocked && Tree.TabsOf(item.Id) is { } tabs ? Tree.ShownIn(tabs)
+				: item.IsFloating && Floats.Of(item.Id) is { } window ? Floats.ShownIn(window)
+				: [];
+			var items = ids.Select(Find).OfType<DockItem>().ToList();
+			if (!items.Contains(item)) return DockGroup.Only(item);
+			var front = item.IsDocked ? Tree.ActiveIn(Tree.TabsOf(item.Id)!) : Floats.ActiveIn(Floats.Of(item.Id)!);
+			return new DockGroup(items, Find(front!)!);
+		}
+
+		/// <summary>Brings an item to the front of the tabs it is in, docked or floating.</summary>
+		public void BringToFront(DockItem item)
+		{
+			if (item.IsDocked) Tree.Activate(item.Id);
+			else if (item.IsFloating) Floats.Activate(item.Id);
+		}
+
+		/// <summary>Moves a tab to where another one of the same tabs is, docked or floating.</summary>
+		public void MoveTab(DockItem item, DockItem toPlaceOf)
+		{
+			if (item.IsDocked) Tree.MoveTab(item.Id, toPlaceOf.Id);
+			else if (item.IsFloating) Floats.MoveTab(item.Id, toPlaceOf.Id);
+		}
+
+		/// <summary>True if the item's own view is on screen: in front of its tabs, and not shut to its title row.</summary>
+		public bool IsOpen(DockItem item) => item.IsFloating
+			? item.IsAvailable && Floats.Of(item.Id) is { } window && Floats.ActiveIn(window) == item.Id
+			: Tree.IsOpen(item.Id);
+
+		private static List<string> IdsOf(DockGroup group) => group.Items.Select(i => i.Id).ToList();
+
+		// -- SEVERAL CHANGES AT ONCE --
+
+		private int _arranging;
+
+		/// <summary>True while several items are being moved in one go. What is on screen waits for <see cref="Arranged"/>, so that nothing
+		/// is built for a step in between.</summary>
+		public bool IsArranging => _arranging > 0;
+
+		/// <summary>A move of several items is complete. Not raised for a change of one item, which has its own events.</summary>
+		public event EventHandler? Arranged;
+
+		private ArrangingScope Arranging()
+		{
+			_arranging++;
+			return new ArrangingScope(this);
+		}
+
+		private readonly struct ArrangingScope(DockLayout layout) : IDisposable
+		{
+			public void Dispose()
+			{
+				if (--layout._arranging == 0) layout.Arranged?.Invoke(layout, EventArgs.Empty);
+			}
 		}
 
 		/// <summary>The item the user is working in, docked or floating, or null. The WinUI side outlines it, and sets it from clicks,
@@ -96,12 +187,13 @@ namespace DragDock
 			if (string.IsNullOrWhiteSpace(title)) throw new ArgumentException("A dock item needs a title.", nameof(title));
 			if (Find(id) is not null) throw new ArgumentException($"A dock item with id '{id}' is already in this layout.", nameof(id));
 
-			var item = new DockItem(id, title, viewModel, group);
+			var item = new DockItem(this, id, title, viewModel, group);
 			if (_waitingStates.TryGetValue(id, out var saved))
 			{
 				_waitingStates.Remove(id);
 				item.Restore(saved);
 			}
+			Settle(item);
 
 			// Hooked AFTER the restore: adding an item is not a change worth saving.
 			item.StateChanged += OnItemChanged;
@@ -123,7 +215,7 @@ namespace DragDock
 		{
 			var items = new Dictionary<string, DockLayoutItemState>(_waitingStates, StringComparer.Ordinal);
 			foreach (var item in _items) items[item.Id] = item.ToSaved();
-			return new DockLayoutState(DockLayoutState.CurrentVersion, items) { Tree = Tree.Save() };
+			return new DockLayoutState(DockLayoutState.CurrentVersion, items) { Tree = Tree.Save(), Floats = Floats.Save(_ => true) };
 		}
 
 		/// <summary>
@@ -135,13 +227,16 @@ namespace DragDock
 		{
 			if (state?.Items is null || state.Version != DockLayoutState.CurrentVersion) return;
 
+			using var _ = Arranging();
 			Tree.Load(state.Tree); // first, so an item that shows below shows at its place
+			Floats.Load(state.Floats, state.Items.Keys); // and one that floats, in its window
 			foreach (var (id, saved) in state.Items)
 			{
 				if (string.IsNullOrWhiteSpace(id) || Clean(saved) is not { } clean) continue;
 				if (Find(id) is { } item) item.Restore(clean);
 				else _waitingStates[id] = clean;
 			}
+			foreach (var item in _items) Settle(item);
 		}
 
 		/// <summary>
@@ -163,7 +258,11 @@ namespace DragDock
 
 		private void OnItemChanged(object? sender, EventArgs e)
 		{
-			if (sender is DockItem item) Changed?.Invoke(this, item);
+			if (sender is not DockItem item) return;
+			Settle(item);
+			Changed?.Invoke(this, item);
 		}
+
+		private void Settle(DockItem item) => Floats.Settle(item.Id, item.ShownState == DockItemState.Floating);
 	}
 }

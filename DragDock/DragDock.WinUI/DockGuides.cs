@@ -40,8 +40,8 @@ namespace DragDock.WinUI
 			DockTrace.Write("guides: made");
 		}
 
-		/// <summary>The pointer moved (physical px) while dragging this item. Ctrl held = no guides, Visual Studio's rule.</summary>
-		internal void Update(DockItem item, NativeMethods.POINT pointer)
+		/// <summary>The pointer moved (physical px) while dragging this. Ctrl held = no guides, Visual Studio's rule.</summary>
+		internal void Update(DockGroup group, NativeMethods.POINT pointer)
 		{
 			var origin = new NativeMethods.POINT();
 			if (NativeMethods.IsDown(NativeMethods.VK_CONTROL) || _host.XamlRoot is not { } root
@@ -56,7 +56,7 @@ namespace DragDock.WinUI
 			var at = new Point((pointer.X - origin.X) / scale - corner.X, (pointer.Y - origin.Y) / scale - corner.Y);
 			// The five stay put while the pointer is among them. They reach past a short section, so without this the way to one of
 			// them would lead over the next section, and all five would jump there.
-			if (!IsAmongTheFive(at)) _guides = _host.GuidesAt(item, at);
+			if (!IsAmongTheFive(at)) _guides = _host.GuidesAt(group, at);
 			var guides = _guides;
 
 			DockTarget? target = null;
@@ -83,7 +83,7 @@ namespace DragDock.WinUI
 
 			if (target == Target) return;
 			Target = target;
-			_host.ShowPreview(item, target);
+			_host.ShowPreview(group, target);
 		}
 
 		private bool IsAmongTheFive(Point at)

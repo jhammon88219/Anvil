@@ -87,6 +87,8 @@ namespace Anvil.ViewModels
 			CreateTemporalLayouts(); // one arrangement of these per mode combo
 			DockLayout.Changed += (_, _) => OnDockLayoutChanged();
 			DockLayout.Tree.Changed += (_, _) => OnDockLayoutChanged();
+			DockLayout.Floats.Changed += (_, _) => OnDockLayoutChanged();
+			DockLayout.Arranged += (_, _) => OnDockLayoutChanged();
 
 			// Built before IsSettingsWindowOpen can fire (its setter refreshes the cache readout on open).
 			// Settings -> Storage. Only the DI app sweeps weather data + logs at launch - a test passes no storage
@@ -954,6 +956,7 @@ namespace Anvil.ViewModels
 
 		private void OnDockLayoutChanged()
 		{
+			if (DockLayout.IsArranging) { return; } // several sections on the move: once, when they are all there (Arranged)
 			_settingsService.Settings.DockLayout = DockLayout.Save();
 			RefreshSelectedDetailsOnScreen();
 		}
@@ -980,7 +983,7 @@ namespace Anvil.ViewModels
 
 		private bool _isSelectedDetailsOnScreen;
 
-		/// <summary>Whether a Selected Details section's text is on screen: in its own window, or docked, in front of its tabs and not
+		/// <summary>Whether a Selected Details section's text is on screen, docked or floating: in front of its tabs and not
 		/// shut to its title row.</summary>
 		public bool IsSelectedDetailsOnScreen { get => _isSelectedDetailsOnScreen; private set => SetProperty(ref _isSelectedDetailsOnScreen, value); }
 
@@ -988,7 +991,7 @@ namespace Anvil.ViewModels
 			IsSelectedDetailsOnScreen = IsSectionOnScreen(NowCastSelectedDetailsDock) || IsSectionOnScreen(PastCastSelectedDetailsDock);
 
 		private bool IsSectionOnScreen(DragDock.DockItem section) =>
-			section.IsAvailable && (section.IsFloating || (AreSectionsShown && DockLayout.Tree.IsOpen(section.Id)));
+			DockLayout.IsOpen(section) && (section.IsFloating || AreSectionsShown);
 
 		// A click never goes nowhere (2026-12-24, the user's call): a hidden section comes back where it last was, a shut one opens, and
 		// one behind another tab comes to the front.
@@ -997,9 +1000,8 @@ namespace Anvil.ViewModels
 			var section = SelectedDetailsDock;
 			if (!section.IsAvailable) { return; }
 			section.Show();
-			if (section.IsFloating) { return; }
-			DockLayout.Tree.SetShut(section.Id, false);
-			DockLayout.Tree.Activate(section.Id);
+			DockLayout.BringToFront(section);
+			if (section.IsDocked) { DockLayout.Tree.SetShut(section.Id, false); }
 		}
 
 		private MapPopup? _clickedDetails;

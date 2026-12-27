@@ -8,29 +8,41 @@ using Microsoft.UI.Xaml.Media;
 namespace DragDock.WinUI
 {
 	/// <summary>
-	/// A Grid that pulls its dock item out of its place when dragged: a docked section's title row, or its tab. Press on it (not on
-	/// a button inside it) and move past the system's drag distance, and the item tears off into its floating window, held by the
-	/// title bar under the pointer (<see cref="DockFloatingWindows"/> runs the rest of the drag). Let go before that, it is a
+	/// A Grid that moves what it stands for when dragged: a docked section's title row, which takes everything tabbed there, or one
+	/// tab. Press on it (not on a button inside it) and move past the system's drag distance, and it tears off into a floating window,
+	/// held by the title bar under the pointer (<see cref="DockFloatingWindows"/> runs the rest of the drag). Let go before that, it is a
 	/// <see cref="Click"/>.
 	/// </summary>
 	/// <remarks>
 	/// <para>
-	/// A Grid, not a wrapper, so the row's children are laid out as in any other. It adds three things: the move
+	/// A Grid, not a wrapper, so the row's children are laid out as in any other. It adds the move
 	/// cursor (an arrow over the row's buttons, which keep their clicks), the <see cref="HoverBackground"/> while the
-	/// pointer is on it, and the drag.
+	/// pointer is on it, the drag, and Ctrl+double-click, which floats it or puts it back.
 	/// </para>
 	/// <para>
-	/// Only a DOCKED item tears off; a floating one is dragged by its window's own title bar.
+	/// A TAB (<see cref="Tab"/>) moves along its strip while the pointer is on the strip, and tears off once it leaves.
+	/// </para>
+	/// <para>
+	/// The title of a floating window is not one of these: Windows drags that window by its own title bar.
 	/// </para>
 	/// </remarks>
-	public sealed partial class DockDragHandle : Grid
+	internal sealed partial class DockDragHandle : Grid
 	{
 		private static readonly InputSystemCursor s_moveCursor = InputSystemCursor.Create(InputSystemCursorShape.SizeAll);
 		private static readonly InputSystemCursor s_arrowCursor = InputSystemCursor.Create(InputSystemCursorShape.Arrow);
 
+		// How far off the strip a tab may be dragged before it tears off, up or down.
+		private const double StripSlack = 10;
+
 		private bool _pressed;
+		// What was pressed. Item can change under the pointer: a strip gives its elements other items when tabs move.
+		private DockItem? _held;
+		private bool _isAlongStrip;
+		private bool _isDoubleClick;
+		private (NativeMethods.POINT At, long Ms, DockItem Item)? _lastPress;
 		private NativeMethods.POINT _pressScreen;
 		private Windows.Foundation.Point _pressInHandle;
+		private Windows.Foundation.Point _pressInStrip;
 		private Brush? _restingBackground;
 
 		/// <summary>Makes a handle with a see-through background, so all of it takes the pointer.</summary>
@@ -77,7 +89,15 @@ namespace DragDock.WinUI
 			e.Handled = true;
 		}
 
-		/// <summary>The item this handle pulls out.</summary>
+		/// <summary>The tab it is, or null for a title row.</summary>
+		public DockTabPlace? Tab { get; set; }
+
+		/// <summary>What it moves now.</summary>
+		public DockGroup? Group => Item is { } item ? GroupOf(item) : null;
+
+		private DockGroup GroupOf(DockItem item) => Tab is null ? item.Layout.GroupOf(item) : DockGroup.Only(item);
+
+		/// <summary>The item this handle stands for: the one in front, for a title row.</summary>
 		public DockItem? Item
 		{
 			get => (DockItem?)GetValue(ItemProperty);
@@ -115,10 +135,17 @@ namespace DragDock.WinUI
 		// A button inside the row handles its own press (so none reaches here) and shows the arrow.
 		private void OnPointerPressed(object sender, PointerRoutedEventArgs e)
 		{
-			if (Item is not { IsDocked: true } || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+			if (Item is not { IsVisible: true } item || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
 			if (!NativeMethods.GetCursorPos(out _pressScreen) || !CapturePointer(e.Pointer)) return;
 			_pressed = true;
+			_held = item;
+			_isAlongStrip = false;
+			var now = Environment.TickCount64;
+			_isDoubleClick = NativeMethods.IsDown(NativeMethods.VK_CONTROL) && _lastPress is { } last && ReferenceEquals(last.Item, item)
+				&& NativeMethods.IsDoubleClick(last.At, last.Ms, _pressScreen, now);
+			_lastPress = _isDoubleClick ? null : (_pressScreen, now, item);
 			_pressInHandle = e.GetCurrentPoint(this).Position;
+			if (Tab?.Tabs.Panel is { } strip) _pressInStrip = e.GetCurrentPoint(strip).Position;
 			e.Handled = true;
 		}
 
@@ -131,7 +158,24 @@ namespace DragDock.WinUI
 			}
 			if (!NativeMethods.GetCursorPos(out var now)) return;
 			var (dx, dy) = NativeMethods.DragThreshold();
-			if (Math.Abs(now.X - _pressScreen.X) < dx && Math.Abs(now.Y - _pressScreen.Y) < dy) return;
+			if (!_isAlongStrip && Math.Abs(now.X - _pressScreen.X) < dx && Math.Abs(now.Y - _pressScreen.Y) < dy) return;
+
+			_lastPress = null;
+			_isDoubleClick = false;
+			if (_held is not { } item) return;
+			if (Tab?.Tabs is { Panel: { } strip } tabs)
+			{
+				// From the real cursor, not the event: WinUI can report a position that is not the pointer's (DockSplitter.Moved).
+				var px = XamlRoot?.RasterizationScale ?? 1.0;
+				var at = new Windows.Foundation.Point(_pressInStrip.X + (now.X - _pressScreen.X) / px, _pressInStrip.Y + (now.Y - _pressScreen.Y) / px);
+				if (at.X >= -StripSlack && at.X <= strip.ActualWidth + StripSlack && at.Y >= -StripSlack && at.Y <= strip.ActualHeight + StripSlack)
+				{
+					_isAlongStrip = true;
+					tabs.DragTo(item, at.X);
+					e.Handled = true;
+					return;
+				}
+			}
 
 			_pressed = false;
 			ReleasePointerCapture(e.Pointer);
@@ -139,7 +183,7 @@ namespace DragDock.WinUI
 			var scale = XamlRoot?.RasterizationScale ?? 1.0;
 			// Where in the row the pointer took hold, in physical px: the window's title bar is held at the same spot.
 			var grabX = (int)Math.Round(_pressInHandle.X * scale);
-			if (Item is { } item) DockFloatingWindows.TryBeginDragOut(item, grabX);
+			DockFloatingWindows.TryBeginDragOut(GroupOf(item), grabX);
 		}
 
 		private void OnPointerReleased(object sender, PointerRoutedEventArgs e)
@@ -147,7 +191,17 @@ namespace DragDock.WinUI
 			if (!_pressed) return;
 			_pressed = false;
 			ReleasePointerCapture(e.Pointer);
-			Click?.Invoke(this, EventArgs.Empty);
+			if (_isAlongStrip) return;
+			// On the release: a window that opened on the press would come up under a button still held.
+			if (_isDoubleClick && _held is { } item) Toggle(GroupOf(item));
+			else Click?.Invoke(this, EventArgs.Empty);
+		}
+
+		/// <summary>Floats a docked group, puts a floating one back.</summary>
+		internal static void Toggle(DockGroup group)
+		{
+			if (group.Front.IsFloating) group.Front.Layout.DockBack(group);
+			else group.Front.Layout.Float(group);
 		}
 
 		private bool IsInButton(DependencyObject? element)

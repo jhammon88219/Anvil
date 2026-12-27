@@ -11,7 +11,7 @@ namespace DragDock.WinUI
 	/// </summary>
 	internal sealed partial class DockTabsPanel : Panel
 	{
-		// The menu's button (DockHostCell.xaml), and the least of a title worth showing with the tab's own 20 of padding.
+		// The menu's button (DockTabStrip.xaml), and the least of a title worth showing with the tab's own 20 of padding.
 		private const double MoreWidth = 28;
 		private const double LeastTab = 64;
 
@@ -24,7 +24,7 @@ namespace DragDock.WinUI
 			for (int i = 0; i < needs.Length; i++)
 			{
 				if (TabOf(Children[i]) is not { } tab) continue;
-				tab.Cell.TabsPanel = this;
+				tab.Tabs.Panel = this;
 				if (tab.IsActive) active = i;
 				Children[i].Measure(new Size(double.PositiveInfinity, availableSize.Height)); // the label notes its group's width on the way
 				var full = Children[i].DesiredSize.Width;
@@ -47,7 +47,7 @@ namespace DragDock.WinUI
 			double at = 0;
 			var hasMore = false;
 			var moved = false;
-			DockCellPlace? cell = null;
+			DockTabsPlace? tabs = null;
 			for (int i = 0; i < Children.Count && i < _widths.Length; i++)
 			{
 				// Each edge rounded, so neighbors meet with no gap.
@@ -55,16 +55,16 @@ namespace DragDock.WinUI
 				var rect = new Rect(left, 0, right - left, finalSize.Height);
 				Children[i].Arrange(rect);
 				if (TabOf(Children[i]) is not { } tab) continue;
-				cell = tab.Cell;
+				tabs = tab.Tabs;
 				tab.HasPlace = _widths[i] > 0;
 				hasMore |= !tab.HasPlace;
 				moved |= tab.Rect != rect;
 				tab.Rect = rect;
 			}
-			if (cell is not null)
+			if (tabs is not null)
 			{
-				cell.HasMoreTabs = hasMore;
-				if (moved) cell.Host.ShowFrame(cell);
+				tabs.HasMoreTabs = hasMore;
+				if (moved) tabs.TellMoved();
 			}
 			return finalSize;
 		}

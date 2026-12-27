@@ -76,20 +76,24 @@ namespace DragDock
 
 		/// <summary>True if docking the item there would do something. False for a target that is not in the tree, the center of the
 		/// background or window, and an item against itself. An item that floats or is hidden can go back to the tabs it left.</summary>
-		public bool CanDock(string itemId, DockTarget target)
+		public bool CanDock(string itemId, DockTarget target) => CanDock([itemId], target);
+
+		/// <summary>The same for several items that go there together, as one set of tabs.</summary>
+		public bool CanDock(IReadOnlyList<string> itemIds, DockTarget target)
 		{
-			if (string.IsNullOrWhiteSpace(itemId)) return false;
+			if (itemIds.Count == 0 || itemIds.Any(string.IsNullOrWhiteSpace)) return false;
 			switch (target.Kind)
 			{
 				case DockTargetKind.Item:
 					if (TabsOf(target.ItemId) is not { } tabs) return false;
-					// Its own tabs: a side takes it out of them, which needs another item to stay behind.
-					return !tabs.Ids.Contains(itemId)
-						|| (tabs.Ids.Count > 1 && (target.Side != DockSide.Center || (!_shows(itemId) && target.ItemId != itemId)));
+					// With tabs, one that is not among them already has to join. Beside them, one has to stay behind.
+					return target.Side == DockSide.Center
+						? !itemIds.Contains(target.ItemId) && itemIds.Any(id => !tabs.Ids.Contains(id) || !_shows(id))
+						: tabs.Ids.Any(id => !itemIds.Contains(id));
 				case DockTargetKind.Background:
 					return target.Side != DockSide.Center && Background is not null;
 				default:
-					return target.Side != DockSide.Center && Leaves(Root).Any(l => l is not DockTabs t || t.Ids.Any(id => id != itemId));
+					return target.Side != DockSide.Center && Leaves(Root).Any(l => l is not DockTabs t || t.Ids.Any(id => !itemIds.Contains(id)));
 			}
 		}
 
@@ -97,15 +101,21 @@ namespace DragDock
 		/// the window's edge or beside the background, <see cref="EdgePart"/> of the window. Moves its place only:
 		/// <see cref="DockLayout.Dock"/> also docks the item itself.</summary>
 		/// <returns>False if <see cref="CanDock"/> is false, and nothing changed.</returns>
-		public bool Dock(string itemId, DockTarget target)
+		public bool Dock(string itemId, DockTarget target) => Dock([itemId], itemId, target);
+
+		/// <summary>The same for several items, as one set of tabs in this order.</summary>
+		/// <param name="itemIds">The items.</param>
+		/// <param name="activeId">The one of them in front.</param>
+		/// <param name="target">Where.</param>
+		public bool Dock(IReadOnlyList<string> itemIds, string activeId, DockTarget target)
 		{
-			if (!CanDock(itemId, target)) return false;
-			Move(itemId, target);
+			if (!CanDock(itemIds, target)) return false;
+			Move(itemIds, activeId, target);
 			Changed?.Invoke(this, EventArgs.Empty);
 			return true;
 		}
 
-		private void Move(string itemId, DockTarget target)
+		private void Move(IReadOnlyList<string> itemIds, string activeId, DockTarget target)
 		{
 			// The leaf docked against outlives the tidying: that only takes out empty tabs and needless splits.
 			DockNode? against = target.Kind switch
@@ -114,15 +124,15 @@ namespace DragDock
 				DockTargetKind.Background => Background,
 				_ => null,
 			};
-			TakeOut(itemId);
+			foreach (var id in itemIds) TakeOut(id);
 			Tidy();
 			against ??= Root!;
 
 			if (target.Side == DockSide.Center)
 			{
 				var tabs = (DockTabs)against;
-				tabs.Ids.Add(itemId);
-				tabs.ActiveId = itemId;
+				tabs.Ids.AddRange(itemIds);
+				tabs.ActiveId = activeId;
 				tabs.IsShut = tabs.IsSmall = false;
 			}
 			else
@@ -134,8 +144,8 @@ namespace DragDock
 					DockTargetKind.Background => Math.Min(0.9, Math.Min(0.5, EdgePart / PartOfWindow(against, isRow)) * Lent(against, isRow)),
 					_ => EdgePart,
 				};
-				var added = new DockTabs { ActiveId = itemId };
-				added.Ids.Add(itemId);
+				var added = new DockTabs { ActiveId = activeId };
+				added.Ids.AddRange(itemIds);
 				if (target.Kind == DockTargetKind.Window && against is DockSplitNode split && split.IsRow == isRow)
 				{
 					// The window is already cut this way: one more part at its end. The background makes the room if it has it, or else
@@ -161,6 +171,12 @@ namespace DragDock
 			Changed?.Invoke(this, EventArgs.Empty);
 		}
 
+		/// <summary>Moves a tab to where another one of the same tabs is.</summary>
+		public void MoveTab(string itemId, string toPlaceOf)
+		{
+			if (TabsOf(itemId) is { } tabs && DockTabOrder.Move(tabs.Ids, itemId, toPlaceOf)) Changed?.Invoke(this, EventArgs.Empty);
+		}
+
 		/// <summary>Shuts an item, and what is tabbed with it, to its title row, or opens it at the size it had.</summary>
 		public void SetShut(string itemId, bool isShut)
 		{
@@ -177,12 +193,16 @@ namespace DragDock
 
 		/// <summary>Where the item would land if it were docked there, for a guide to show before the user lets go. Null if it
 		/// cannot dock there. Nothing is changed.</summary>
-		public DockRect? Preview(string itemId, DockTarget target, double width, double height, DockMetrics metrics)
+		public DockRect? Preview(string itemId, DockTarget target, double width, double height, DockMetrics metrics) =>
+			Preview([itemId], target, width, height, metrics);
+
+		/// <summary>The same for several items that go there together.</summary>
+		public DockRect? Preview(IReadOnlyList<string> itemIds, DockTarget target, double width, double height, DockMetrics metrics)
 		{
-			if (!CanDock(itemId, target)) return null;
-			var tryOut = new DockTree(id => id == itemId || _shows(id)) { Root = Build(Save(), new(), new()) };
-			tryOut.Move(itemId, target);
-			return tryOut.Arrange(width, height, metrics).Cells.First(c => c.Tabs.Ids.Contains(itemId)).Rect;
+			if (!CanDock(itemIds, target)) return null;
+			var tryOut = new DockTree(id => itemIds.Contains(id) || _shows(id)) { Root = Build(Save(), new(), new()) };
+			tryOut.Move(itemIds, itemIds[0], target);
+			return tryOut.Arrange(width, height, metrics).Cells.First(c => c.Tabs.Ids.Contains(itemIds[0])).Rect;
 		}
 
 		/// <summary>Starts dragging a line of the arrangement on screen now. Make a new one for every press.</summary>

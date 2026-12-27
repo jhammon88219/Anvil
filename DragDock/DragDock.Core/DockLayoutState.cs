@@ -17,6 +17,19 @@ namespace DragDock
 		/// <summary>Where the docked items sit (<see cref="DockTree"/>). Null = the app does not use the tree, or saved this before
 		/// there was one; loading it then leaves the tree alone.</summary>
 		public DockNodeState? Tree { get; init; }
+
+		/// <summary>The floating windows that hold several items as tabs (<see cref="DockFloats"/>). Null = none do.</summary>
+		public List<DockFloatState>? Floats { get; init; }
+	}
+
+	/// <summary>One floating window's tabs, saved.</summary>
+	public sealed record DockFloatState
+	{
+		/// <summary>The items' ids, in tab order.</summary>
+		public List<string>? ItemIds { get; init; }
+
+		/// <summary><see cref="DockFloat.ActiveId"/>.</summary>
+		public string? ActiveId { get; init; }
 	}
 
 	/// <summary>One item's saved state.</summary>

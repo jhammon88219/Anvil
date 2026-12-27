@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DockTabStrip - the tabs of one section, along its foot: the same in a docked section (DockHostCell) and in a floating window
+     (DockFloatingFrame). As in Visual Studio: each tab is as wide as its name (DockTabsPanel cuts them when they do not fit). A
+     click brings one to the front; a drag along the strip puts it in another place; a drag off the strip pulls it out;
+     Ctrl+double-click floats it or puts it back; a right click has its menu (DockMenu). Tabs with no room are listed by the button at the
+     end. The line around the front tab belongs to whatever the strip is in. -->
+<UserControl x:Class="DragDock.WinUI.DockTabStrip"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:DragDock.WinUI"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             IsTabStop="False">
+
+    <UserControl.Resources>
+        <ItemsPanelTemplate x:Key="DockTabStripPanel">
+            <local:DockTabsPanel/>
+        </ItemsPanelTemplate>
+
+        <DataTemplate x:Key="DockTabStripTabTemplate" x:DataType="local:DockTabPlace">
+            <local:DockDragHandle Item="{x:Bind Item, Mode=OneWay}" Tab="{x:Bind}" HasMoveCursor="False" Height="26" Padding="10,0"
+                                  CornerRadius="0,0,6,6" HoverBackground="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}"
+                                  IsTabStop="{x:Bind HasPlace, Mode=OneWay}" UseSystemFocusVisuals="True" AllowFocusOnInteraction="False"
+                                  IsHitTestVisible="{x:Bind HasPlace, Mode=OneWay}" Opacity="{x:Bind PlaceOpacity(HasPlace), Mode=OneWay}"
+                                  ToolTipService.ToolTip="{x:Bind FullName(Item), Mode=OneWay}"
+                                  AutomationProperties.Name="{x:Bind FullName(Item), Mode=OneWay}"
+                                  Click="OnTabClick">
+                <local:DockDragHandle.ContextFlyout>
+                    <local:DockMenu/>
+                </local:DockDragHandle.ContextFlyout>
+                <local:DockTabLabel Tab="{x:Bind}" Opacity="{x:Bind TextOpacity(IsActive), Mode=OneWay}">
+                    <TextBlock Text="{x:Bind Item.Group, Mode=OneWay}" Style="{ThemeResource CaptionTextBlockStyle}" TextWrapping="NoWrap"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    <TextBlock Text="{x:Bind Item.Title, Mode=OneWay}" Style="{ThemeResource CaptionTextBlockStyle}" TextWrapping="NoWrap"
+                               TextTrimming="CharacterEllipsis" Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+                </local:DockTabLabel>
+            </local:DockDragHandle>
+        </DataTemplate>
+
+        <!-- One tab in the menu of those with no room. -->
+        <DataTemplate x:Key="DockTabStripMoreTabTemplate" x:DataType="local:DockTabPlace">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Text="{x:Bind Item.Group}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                <TextBlock Text="{x:Bind Item.Title}"/>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <ItemsControl x:Name="DockTabStripTabs" IsTabStop="False"
+                      ItemsSource="{x:Bind Tabs.Tabs, Mode=OneWay}"
+                      ItemsPanel="{StaticResource DockTabStripPanel}"
+                      ItemTemplate="{StaticResource DockTabStripTabTemplate}"/>
+
+        <!-- 28 wide: DockTabsPanel keeps that much free for it. -->
+        <Button x:Name="DockTabStripMoreButton" HorizontalAlignment="Right"
+                Width="28" Height="26" MinWidth="0" MinHeight="0" Padding="0" Background="Transparent" BorderThickness="0"
+                AllowFocusOnInteraction="False"
+                Visibility="{x:Bind ShownWhen(Tabs.HasMoreTabs), Mode=OneWay}"
+                ToolTipService.ToolTip="More tabs" AutomationProperties.Name="More tabs">
+            <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="10" Glyph="&#xE70D;"
+                      Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+            <Button.Flyout>
+                <Flyout x:Name="DockTabStripMoreFlyout" Placement="BottomEdgeAlignedRight" Opening="OnMoreTabsOpening">
+                    <Flyout.FlyoutPresenterStyle>
+                        <Style TargetType="FlyoutPresenter" BasedOn="{StaticResource DefaultFlyoutPresenterStyle}">
+                            <Setter Property="Padding" Value="0,4"/>
+                            <Setter Property="MinWidth" Value="0"/>
+                        </Style>
+                    </Flyout.FlyoutPresenterStyle>
+                    <ListView x:Name="DockTabStripMoreTabs" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnMoreTabClick"
+                              ItemTemplate="{StaticResource DockTabStripMoreTabTemplate}"/>
+                </Flyout>
+            </Button.Flyout>
+        </Button>
+    </Grid>
+</UserControl>

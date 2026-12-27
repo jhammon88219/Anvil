@@ -195,6 +195,7 @@ namespace DragDock.WinUI
 			{
 				old.Tree.Changed -= OnChanged;
 				old.InUseChanged -= OnInUseChanged;
+				old.Arranged -= OnChanged;
 				foreach (var item in old.Items)
 				{
 					item.StateChanged -= OnChanged;
@@ -208,6 +209,7 @@ namespace DragDock.WinUI
 			{
 				layout.Tree.Changed += OnChanged;
 				layout.InUseChanged += OnInUseChanged;
+				layout.Arranged += OnChanged;
 				foreach (var item in layout.Items)
 				{
 					item.StateChanged += OnChanged;
@@ -247,7 +249,8 @@ namespace DragDock.WinUI
 
 		private void Refresh()
 		{
-			if (Layout is not { } layout || ActualWidth <= 0 || ActualHeight <= 0) return;
+			// Several items on the move: once, when they are all there (DockLayout.Arranged).
+			if (Layout is not { IsArranging: false } layout || ActualWidth <= 0 || ActualHeight <= 0) return;
 
 			var all = new Rect(0, 0, ActualWidth, ActualHeight);
 			var arranged = AreSectionsShown ? layout.Tree.Arrange(TreeWidth, TreeHeight, Metrics) : new DockArrangement([], [], null);
@@ -276,17 +279,8 @@ namespace DragDock.WinUI
 			place.FrameMargin = new Thickness(frame.X - rect.X, frame.Y - rect.Y, rect.Right - frame.Right, rect.Bottom - frame.Bottom);
 			// A section dragged too low for both keeps its title row.
 			var hasTabs = cell.ItemIds.Count > 1 && !cell.IsShut && frame.Height >= TitleRowHeight + TabsHeight;
-			place.HasTabs = hasTabs;
 			place.Item = item;
-			SetCount(place.Tabs, hasTabs ? cell.ItemIds.Count : 0, () => new DockTabPlace(place));
-			for (int i = 0; i < place.Tabs.Count; i++)
-			{
-				place.Tabs[i].Item = layout.Find(cell.ItemIds[i]);
-				place.Tabs[i].IsActive = cell.ItemIds[i] == cell.ActiveId;
-			}
-			foreach (var tab in place.Tabs) tab.KeepsGroup = place.Tabs.Count(t => t.Item?.Title == tab.Item?.Title) > 1;
-			if (!hasTabs) place.HasMoreTabs = false; // no strip is laid out to say so
-			place.TabsPanel?.InvalidateMeasure(); // which is in front can change who has a place, and no size changes with it
+			place.Tabs.Show(hasTabs ? cell.ItemIds.Select(id => layout.Find(id)!).ToList() : [], item);
 
 			ShowFrame(place);
 
@@ -377,8 +371,8 @@ namespace DragDock.WinUI
 			foreach (var cell in Cells) cell.IsInUse = cell.Item is { } item && ReferenceEquals(item, Layout?.InUse);
 		}
 
-		/// <summary>Works out the section's frame, which runs down around its front tab. <see cref="DockTabsPanel"/> calls it when tabs
-		/// have moved.</summary>
+		/// <summary>Works out the section's frame, which runs down around its front tab. Called again when its tabs
+		/// have been laid out in other places.</summary>
 		internal void ShowFrame(DockCellPlace cell)
 		{
 			// The middle of a line of whole physical px, so it is sharp at every scale. Counted from the frame's own corner.
@@ -390,10 +384,10 @@ namespace DragDock.WinUI
 			double width = Snap(cell.Rect.Right - cell.FrameMargin.Right) - Snap(left), height = Snap(cell.Rect.Bottom - cell.FrameMargin.Bottom) - Snap(top);
 			if (width <= thickness || height <= thickness) return;
 			var near = thickness / 2;
-			var foot = cell.HasTabs ? Snap(height - TabsHeight) : height;
+			var foot = cell.Tabs.HasTabs ? Snap(height - TabsHeight) : height;
 			Rect body = new(new Point(near, near), new Point(width - near, foot - near));
 			Rect? around = null;
-			if (cell.HasTabs && cell.Tabs.FirstOrDefault(t => t.IsActive) is { Rect.Width: > 0 } tab)
+			if (cell.Tabs is { HasTabs: true, Front: { Rect.Width: > 0 } tab })
 			{
 				around = new Rect(new Point(Snap(tab.Rect.X) + near, foot - near), new Point(Math.Min(Snap(tab.Rect.Right), width) - near, height - near));
 			}
@@ -427,11 +421,12 @@ namespace DragDock.WinUI
 			return true;
 		}
 
-		/// <summary>Every place the item could be dropped with the pointer here (this control's coordinates), each with the middle of its
+		/// <summary>Every place the group could be dropped with the pointer here (this control's coordinates), each with the middle of its
 		/// guide: the window's four edges, and up to five round the middle of what the pointer is over.</summary>
-		internal List<DockGuidePlace> GuidesAt(DockItem item, Point pointer)
+		internal List<DockGuidePlace> GuidesAt(DockGroup group, Point pointer)
 		{
 			var guides = new List<DockGuidePlace>();
+			var ids = group.Items.Select(i => i.Id).ToList();
 			if (Layout is not { } layout || !AreSectionsShown || !new Rect(0, 0, ActualWidth, ActualHeight).Contains(pointer)) return guides;
 
 			// The first five guides: the ones round the middle.
@@ -471,7 +466,7 @@ namespace DragDock.WinUI
 
 			void Add(int index, DockTarget to, Point middle)
 			{
-				if (layout.Tree.CanDock(item.Id, to)) guides.Add(new DockGuidePlace(index, to, middle));
+				if (layout.Tree.CanDock(ids, to)) guides.Add(new DockGuidePlace(index, to, middle));
 			}
 		}
 
@@ -482,10 +477,10 @@ namespace DragDock.WinUI
 
 		private static int DownOf(DockSide side) => side switch { DockSide.Top => -1, DockSide.Bottom => 1, _ => 0 };
 
-		/// <summary>Shows where the item would land, or nothing for null.</summary>
-		internal void ShowPreview(DockItem item, DockTarget? target)
+		/// <summary>Shows where the group would land, or nothing for null.</summary>
+		internal void ShowPreview(DockGroup group, DockTarget? target)
 		{
-			if (target is not { } to || Layout?.Tree.Preview(item.Id, to, TreeWidth, TreeHeight, Metrics) is not { } landing)
+			if (target is not { } to || Layout?.Tree.Preview(group.Items.Select(i => i.Id).ToList(), to, TreeWidth, TreeHeight, Metrics) is not { } landing)
 			{
 				HidePreview();
 				return;

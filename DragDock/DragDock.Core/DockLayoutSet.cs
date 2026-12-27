@@ -107,6 +107,7 @@ namespace DragDock
 			return new DockLayoutState(all.Version, all.Items.Where(i => ids.Contains(i.Key)).ToDictionary(i => i.Key, i => i.Value))
 			{
 				Tree = all.Tree?.Only(ids.Contains),
+				Floats = _layout.Floats.Save(ids.Contains),
 			};
 		}
 
