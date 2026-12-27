@@ -15,7 +15,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 	/// press / move / release here), Alt+Up/Down steps, <see cref="Reordered"/>, reading (<see cref="LayerOrder"/>)
 	/// and applying (<see cref="ApplyLayerOrder"/>) the saved order, and the open/closed persistence.
 	///
-	/// It sits inside a PanelScroller (Spacing 8); a drag stays between the first and last VISIBLE expander.
+	/// It sits inside a ScrollViewer (Spacing 8); a drag stays between the first and last VISIBLE expander.
 	///
 	/// Important: HOLDS ONLY DragMoveLayerExpanders; anything else throws at measure. A note, a box or a heading goes
 	/// OUTSIDE the host (above the scroller), never in it: every child is a layer.
@@ -74,19 +74,6 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 		public IReadOnlyList<string> LayerOrder => Expanders.Select(x => x.LayerId).ToList();
 
 		private IEnumerable<DragMoveLayerExpander> Expanders => Children.Cast<DragMoveLayerExpander>();
-
-		/// <summary>The PanelScroller this list scrolls in (its size moves the list's top when the block above grows).</summary>
-		internal FrameworkElement? Scroller
-		{
-			get
-			{
-				for (var d = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(this); d is not null; d = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(d))
-				{
-					if (d is Anvil.Controls.Primitives.PanelScroller scroller) { return scroller; }
-				}
-				return null;
-			}
-		}
 
 		private List<DragMoveLayerExpander> VisibleExpanders() =>
 			Expanders.Where(x => x.Visibility == Visibility.Visible).ToList();

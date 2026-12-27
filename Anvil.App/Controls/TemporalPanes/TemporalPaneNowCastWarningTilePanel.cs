@@ -19,20 +19,13 @@ namespace Anvil.Controls.TemporalPanes
 	/// Important: THE RULES (the user's design, 2026-12-11, mock-up canvas "NowCast warning band: more rows", round 3):
 	/// - COLUMNS: as many as fit at <see cref="TileMinWidth"/> each with <see cref="Spacing"/> between, so a wider pane
 	///   gives every row one more tile and the tiles flow up from the rows below, in their order.
-	/// - FIXED HEIGHTS: a row is always one of <see cref="TemporalPaneNowCastWarningTile.HeightFor"/>'s whole-line steps,
-	///   whatever is in effect: the min (band and count), then one, two, three whole state lines (the max).
-	/// - <see cref="OpenHeight"/> (the drag of the handle under the cards) fills the rows ONE AT A TIME, top first (2026-12-14, the user's call):
-	///   a row steps from the min through every whole-line step to the max before the next row shows, and that row then
-	///   opens at the min (once the handle has gone half its room) and steps up the same way. All rows at the max is the
-	///   section's max height (<see cref="MostHeight"/>). Every step is taken when the handle is halfway to it. Dragging
-	///   smaller runs the same steps backwards: the last row shrinks to the min and goes before the row above it shrinks.
-	/// - <see cref="SnappedHeight"/> is what that came to: the handle sits under it, so a drag starts from there.
+	/// - ONE HEIGHT: every row is <see cref="RowHeight"/>, whatever is in effect: the band, the count and the most state lines a
+	///   card holds. All the rows are always laid out, and the section scrolls them (2026-12-26; its height used to open them one at a time).
 	///
 	/// Important: THE CARD DRAG (the layer list's way, DragMoveLayerExpanderHost): a tile's grip reports press / move /
 	/// release here. NOTHING MOVES IN THE VISUAL TREE DURING A DRAG: removing an element cancels its pointer capture, and a
 	/// layout pass mid-drag can flip the cursor to the arrow (docs/bugs.md U15). So the dragged tile and the tiles it
-	/// passes only TRANSLATE (a tall tile passing into a short row is CLIPPED to it, also render-only); the real
-	/// Children.Move happens once, on release, then <see cref="Reordered"/>. Only the places showing are drop places.
+	/// passes only TRANSLATE; the real Children.Move happens once, on release, then <see cref="Reordered"/>.
 	/// Escape or a lost capture puts everything back.
 	/// </remarks>
 	public sealed partial class TemporalPaneNowCastWarningTilePanel : Panel
@@ -43,7 +36,6 @@ namespace Anvil.Controls.TemporalPanes
 		private static readonly TimeSpan SlideTime = TimeSpan.FromMilliseconds(140);
 
 		private int _columns = 1;
-		private double[] _rowHeights = Array.Empty<double>(); // the rows showing, top first
 		private Rect[] _slots = Array.Empty<Rect>();
 
 		public TemporalPaneNowCastWarningTilePanel()
@@ -51,33 +43,11 @@ namespace Anvil.Controls.TemporalPanes
 			_escapeHandler = OnEscape;
 		}
 
-		/// <summary>The height the handle asks for (px). Up to the max = the top row alone at that (snapped) height.</summary>
-		public double OpenHeight
-		{
-			get => (double)GetValue(OpenHeightProperty);
-			set => SetValue(OpenHeightProperty, value);
-		}
-		public static readonly DependencyProperty OpenHeightProperty =
-			DependencyProperty.Register(nameof(OpenHeight), typeof(double), typeof(TemporalPaneNowCastWarningTilePanel),
-				new PropertyMetadata(0.0, (d, _) => ((TemporalPaneNowCastWarningTilePanel)d).InvalidateMeasure()));
-
 		/// <summary>A card was dragged to a new place. Read the new <see cref="Order"/>.</summary>
 		public event EventHandler? Reordered;
 
-		/// <summary>The top row's height: a card's max.</summary>
-		public static double FullRowHeight => TemporalPaneNowCastWarningTile.HeightFor(TemporalPaneNowCastWarningTile.MaxLines);
-
-		/// <summary>A row's least height: a card's band and count.</summary>
-		public static double MinRowHeight => TemporalPaneNowCastWarningTile.HeightFor(0);
-
-		// Both are worked out from a width and not read off the last layout, so they are right while the panel is hidden too
-		// (the cards shut, before it was ever laid out).
-
-		/// <summary>Every row at the max: the most the cards can open to at a width.</summary>
-		public double MostHeight(double width) => RowCountFor(ColumnsFor(width)) * (FullRowHeight + Spacing) - Spacing;
-
-		/// <summary>What <see cref="OpenHeight"/> snaps to at a width: the height the cards take.</summary>
-		public double SnappedHeight(double width) => Total(RowsFor(OpenHeight, ColumnsFor(width)));
+		/// <summary>Every row's height.</summary>
+		public static double RowHeight => TemporalPaneNowCastWarningTile.HeightFor(TemporalPaneNowCastWarningTile.MaxLines);
 
 		/// <summary>The cards' names (x:Name), first first: the saved order.</summary>
 		public IReadOnlyList<string> Order => Children.OfType<FrameworkElement>().Select(x => x.Name).ToList();
@@ -106,66 +76,24 @@ namespace Anvil.Controls.TemporalPanes
 			var width = double.IsInfinity(availableSize.Width) ? n * (TileMinWidth + Spacing) - Spacing : availableSize.Width;
 			_columns = ColumnsFor(width);
 			var columnWidth = Math.Max(0, (width - Spacing * (_columns - 1)) / _columns);
-			_rowHeights = RowsFor(OpenHeight, _columns);
 
-			for (var i = 0; i < n; i++)
-			{
-				var row = i / _columns;
-				var h = row < _rowHeights.Length ? _rowHeights[row] : 0;
-				Children[i].Measure(new Size(h > 0 ? columnWidth : 0, h));
-			}
-			return new Size(width, Total(_rowHeights));
+			foreach (var child in Children) { child.Measure(new Size(columnWidth, RowHeight)); }
+			var rows = (n + _columns - 1) / _columns;
+			return new Size(width, rows * (RowHeight + Spacing) - Spacing);
 		}
 
 		private int ColumnsFor(double width) =>
 			Math.Clamp((int)Math.Floor((width + Spacing) / (TileMinWidth + Spacing)), 1, Math.Max(1, Children.Count));
-
-		private int RowCountFor(int columns) => (Children.Count + columns - 1) / columns;
-
-		// One row at a time, each filled min to max before the next opens. The top row always shows; a further row opens (at
-		// the min) once the handle has gone half of the min row's room past the row above at its max.
-		private double[] RowsFor(double openHeight, int columns)
-		{
-			var full = FullRowHeight;
-			var rows = new List<double> { Snap(openHeight) };
-			var room = openHeight - full;
-			while (rows[^1] >= full && rows.Count < RowCountFor(columns) && room >= (MinRowHeight + Spacing) / 2)
-			{
-				rows.Add(Snap(room - Spacing));
-				room -= full + Spacing;
-			}
-			return rows.ToArray();
-		}
-
-		private static double Total(double[] rows) => rows.Sum() + (rows.Length - 1) * Spacing;
-
-		// The tallest whole-line step that the height has passed the halfway mark to.
-		private static double Snap(double height)
-		{
-			var step = MinRowHeight;
-			for (var lines = 1; lines <= TemporalPaneNowCastWarningTile.MaxLines; lines++)
-			{
-				var next = TemporalPaneNowCastWarningTile.HeightFor(lines);
-				if (height >= (step + next) / 2) { step = next; }
-			}
-			return step;
-		}
 
 		protected override Size ArrangeOverride(Size finalSize)
 		{
 			var n = Children.Count;
 			if (n == 0) { return finalSize; }
 			var columnWidth = Math.Max(0, (finalSize.Width - Spacing * (_columns - 1)) / _columns);
-			var rowTops = new double[_rowHeights.Length];
-			for (var r = 1; r < rowTops.Length; r++) { rowTops[r] = rowTops[r - 1] + _rowHeights[r - 1] + Spacing; }
 			_slots = new Rect[n];
 			for (var i = 0; i < n; i++)
 			{
-				var row = i / _columns;
-				var column = i % _columns;
-				_slots[i] = row >= _rowHeights.Length
-					? new Rect(0, 0, 0, 0) // a hidden row: no size, no hit-testing
-					: new Rect(column * (columnWidth + Spacing), rowTops[row], columnWidth, _rowHeights[row]);
+				_slots[i] = new Rect(i % _columns * (columnWidth + Spacing), i / _columns * (RowHeight + Spacing), columnWidth, RowHeight);
 				Children[i].Arrange(_slots[i]);
 			}
 			return finalSize;
@@ -180,8 +108,6 @@ namespace Anvil.Controls.TemporalPanes
 		private Point _pressPoint;
 		private UIElement? _escapeRoot;
 		private readonly KeyEventHandler _escapeHandler; // one instance, so RemoveHandler finds what AddHandler added
-
-		private int ShownSlots => _slots.Count(r => r.Height > 0);
 
 		internal void CardPressed(TemporalPaneNowCastWarningTile tile, UIElement grip, PointerRoutedEventArgs e)
 		{
@@ -208,10 +134,10 @@ namespace Anvil.Controls.TemporalPanes
 			}
 			tile.Translation = new Vector3((float)dx, (float)dy, 0);
 
-			// The drop place = the showing slot whose centre is nearest the pointer.
+			// The drop place = the slot whose centre is nearest the pointer.
 			var best = _to;
 			var bestDistance = double.MaxValue;
-			for (var i = 0; i < ShownSlots; i++)
+			for (var i = 0; i < _slots.Length; i++)
 			{
 				var r = _slots[i];
 				var cx = r.X + r.Width / 2 - p.X;
@@ -274,9 +200,6 @@ namespace Anvil.Controls.TemporalPanes
 				var here = _slots[i];
 				var there = _slots[to];
 				child.Translation = new Vector3((float)(there.X - here.X), (float)(there.Y - here.Y), 0);
-				child.Clip = there.Height < here.Height
-					? new RectangleGeometry { Rect = new Rect(0, 0, here.Width, there.Height) }
-					: null;
 			}
 		}
 
@@ -297,7 +220,6 @@ namespace Anvil.Controls.TemporalPanes
 			{
 				child.TranslationTransition = null;
 				child.Translation = Vector3.Zero;
-				child.Clip = null;
 			}
 			Canvas.SetZIndex(tile, 0);
 			if (lifted) { tile.SetLifted(false); }

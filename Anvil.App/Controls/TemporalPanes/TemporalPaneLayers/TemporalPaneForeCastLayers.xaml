@@ -6,11 +6,11 @@
      Important: TWO OF THESE EXIST AT ONCE (the pane's, and the floating one DragDock makes ahead), so nothing here may keep a
      state of its own: ticks, sliders and picks are the view model's, and TemporalPaneLayersLink keeps the order and the
      open / closed rows of both the same.
-     Important: NO outer margin here. The pane's slot and the floating template each let the scroller's 16 px gutter run into their
-     own right margin.
+     Important: NO outer margin here: the section's templates have it. The scrollbar takes no room (DragDock's SectionEdgeScroller: a lit
+     part of the section's frame).
 
      - (The "Show NowCast ghost rows" box that sat here moved to the top bar's View menu, Ghost rows, 2026-12-11.)
-     - The layer run in a PanelScroller (a 16 px gutter always claimed, thumb only on overflow):
+     - The layer run, which scrolls:
        - GHOSTS (DragMoveLayerExpander IsGhost): NowCast's layers, 25%, drag-only; only while View's tick is on AND NowCast
          runs. ONE shared Now + Fore order: a drag here moves NowCast's window too, and vice versa.
        - SPC outlook: the card (which outlook is drawn, when SPC issued it, the refresh countdown); then COMPACT
@@ -31,8 +31,7 @@
      ("fore/..." in AppSettings.SectionExpanded; ghosts don't persist: they have no body), and so are Day, Product,
      opacity and hatching (ViewModels/Map/TemporalPanePersistence). Inside it: a summary CARD, then the pickers, then
      the legend.
-     Important: the window opens at a FIXED full height, so the layer run SCROLLS inside Primitives/PanelScroller
-     (2026-09-30, the same scroller as Past/Now). WinUI's bar is not wanted; see the PanelScroller header.
+     The section is as tall as the user made it, so the layers scroll. WinUI's own bar is not wanted: it lies over the content.
      Important: THE DISCUSSION IS A WINDOW NOW (Windows/OutlookDiscussionWindow, the Product row's "Discussion."). It
      was an inline collapsed section pinned at the bottom of this body until 2026-10-01 (the user's call).
 
@@ -69,6 +68,7 @@
              xmlns:comp="using:Anvil.Controls.Composites"
              xmlns:conv="using:Anvil.Converters"
              xmlns:prim="using:Anvil.Controls.Primitives"
+             xmlns:dd="using:DragDock.WinUI"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -80,12 +80,12 @@
 
     <Grid>
         <!-- ===================== THE LAYER RUN: one contiguous block of layer sections ===================== -->
-        <!-- Important: In Primitives/PanelScroller, like Past/Now's sections - present whether or not the outlook overflows
-             yet (the user's call, 2026-09-30): the gutter is always claimed, the thumb only draws on overflow.
+        <!-- It scrolls, with its thumb on the section's own frame, like Past/Now's.
              Important: A TemporalPanes/DragMoveLayerExpanders/DragMoveLayerExpanderHost of its own (like Past/Now's): the outlook + NowCast's ghost
              rows. With the ghosts hidden the outlook is alone, so its grip shows but a drag never starts
              (the host needs 2 visible). TemporalPaneLayersLink saves the order as NowCast's: the shared Now + Fore one. -->
-        <prim:PanelScroller>
+        <ScrollViewer dd:SectionEdgeScroller.IsFollowed="True" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
         <dragMoveLayerExpanders:DragMoveLayerExpanderHost x:Name="DragMoveLayerExpanderHost" VerticalAlignment="Top" Spacing="8" Margin="{StaticResource TemporalListEndClearance}">
 
         <!-- ===================== GHOSTS: NowCast's layers, in the map's default spots ===================== -->
@@ -259,10 +259,10 @@
                            IsChecked="{x:Bind ViewModel.Radar.ShowRadarLayer, Mode=OneWay}"
                            Visibility="{x:Bind GhostVisibility(ViewModel.AreNowCastGhostsShown), Mode=OneWay}"/>
         </dragMoveLayerExpanders:DragMoveLayerExpanderHost>
-        </prim:PanelScroller>
+        </ScrollViewer>
 
         <!-- THE LAYER HINT in the empty space under the list (TemporalPanes/TemporalPaneLayerHint has the rules). -->
-        <tp:TemporalPaneLayerHint x:Name="TemporalPaneLayerHint" Margin="0,0,12,0"
+        <tp:TemporalPaneLayerHint x:Name="TemporalPaneLayerHint"
                                   Host="{x:Bind DragMoveLayerExpanderHost}" ViewModel="{x:Bind ViewModel, Mode=OneWay}"/>
     </Grid>
 </UserControl>

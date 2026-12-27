@@ -152,6 +152,18 @@ namespace DragDock.WinUI
 		public static readonly DependencyProperty FrameBrushProperty =
 			DependencyProperty.Register(nameof(FrameBrush), typeof(Brush), typeof(DockHost), new PropertyMetadata(null));
 
+		/// <summary>False = no section's edge shows its scrolling, docked or floating, and the views that asked for it
+		/// (<see cref="SectionEdgeScroller.IsFollowedProperty"/>) have their own scrollbars.</summary>
+		public bool UsesEdgeScrollers
+		{
+			get => (bool)GetValue(UsesEdgeScrollersProperty);
+			set => SetValue(UsesEdgeScrollersProperty, value);
+		}
+
+		/// <summary>Identifies <see cref="UsesEdgeScrollers"/>.</summary>
+		public static readonly DependencyProperty UsesEdgeScrollersProperty =
+			DependencyProperty.Register(nameof(UsesEdgeScrollers), typeof(bool), typeof(DockHost), new PropertyMetadata(true));
+
 		/// <summary>The tooltip of the gaps between sections, which are dragged to resize them.</summary>
 		public string LineHint
 		{
@@ -286,7 +298,7 @@ namespace DragDock.WinUI
 			if (cell.IsShut) return;
 
 			var content = Contents.FirstOrDefault(c => ReferenceEquals(c.Item, item));
-			if (content is null) Contents.Add(content = new DockContentPlace(item));
+			if (content is null) Contents.Add(content = new DockContentPlace(this, item));
 			content.Rect = middle;
 			shown.Add(item.Id);
 		}
@@ -349,6 +361,7 @@ namespace DragDock.WinUI
 				{
 					case DockDragHandle { DataContext: DockTabPlace { IsActive: false } }: return null;
 					case DockSlot slot: return slot.Item;
+					case SectionEdgeScroller { DataContext: DockContentPlace place }: return place.Item;
 					case DockHostCell cell: return cell.Cell?.Item;
 					case DockHost host when ReferenceEquals(host, this): return null;
 				}
@@ -370,7 +383,7 @@ namespace DragDock.WinUI
 		{
 			// The middle of a line of whole physical px, so it is sharp at every scale. Counted from the frame's own corner.
 			var scale = XamlRoot?.RasterizationScale ?? 1;
-			var thickness = Math.Max(1, Math.Round(scale)) / scale;
+			var thickness = DockFrame.ThicknessAt(scale);
 			double Snap(double at) => Math.Round(at * scale) / scale;
 
 			double left = cell.Rect.X + cell.FrameMargin.Left, top = cell.Rect.Y + cell.FrameMargin.Top;

@@ -8,12 +8,13 @@
      never share an element. {Binding}, not x:Bind: a template in a plain resource dictionary has no code-behind to bind with.
 
      DOCKED, a view is as wide as its section, edge to edge: 16 px sides here = the title row's own. The title row's 4 px gap and
-     the frame around it are DragDock's. FLOATING, the window is the sizer, on the section surface. A view that scrolls has 4 on the right: the
-     scroller's 16 px gutter makes up the rest. -->
+     the frame around it are DragDock's. FLOATING, the window is the sizer, on the section surface. A view that scrolls has the same sides
+     as any other: its scrollbar is a lit part of the section's own frame (DragDock's SectionEdgeScroller, asked for with IsFollowed on the
+     ScrollViewer) and takes no room. One IsFollowed a section. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:tp="using:Anvil.Controls.TemporalPanes"
-                    xmlns:prim="using:Anvil.Controls.Primitives"
+                    xmlns:dd="using:DragDock.WinUI"
                     xmlns:tl="using:Anvil.Controls.TemporalPanes.TemporalPaneLayers">
 
     <!-- NOWCAST'S WARNING CARDS. The room sets how many rows, and how many tiles a row, show. -->
@@ -30,17 +31,19 @@
 
     <!-- PASTCAST'S CASTING: what plays, and the two ways to pick it. Its title row also holds the radar / reports mode. -->
     <DataTemplate x:Key="DockItemPastCastCasting">
-        <Grid Padding="16,0,4,6">
-            <prim:PanelScroller>
-                <tp:TemporalPanePastCastCastingCard ViewModel="{Binding}"/>
-            </prim:PanelScroller>
+        <Grid Padding="16,0,16,6">
+            <ScrollViewer dd:SectionEdgeScroller.IsFollowed="True" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
+                <tp:TemporalPanePastCastCastingCard ViewModel="{Binding}" VerticalAlignment="Top"/>
+            </ScrollViewer>
         </Grid>
     </DataTemplate>
     <DataTemplate x:Key="DockItemFloatingPastCastCasting">
-        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,4,12">
-            <prim:PanelScroller>
-                <tp:TemporalPanePastCastCastingCard ViewModel="{Binding}"/>
-            </prim:PanelScroller>
+        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,12,12">
+            <ScrollViewer dd:SectionEdgeScroller.IsFollowed="True" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
+                <tp:TemporalPanePastCastCastingCard ViewModel="{Binding}" VerticalAlignment="Top"/>
+            </ScrollViewer>
         </Grid>
     </DataTemplate>
     <DataTemplate x:Key="DockItemDockedButtonsPastCastCasting">
@@ -74,32 +77,32 @@
 
     <!-- THE LAYERS: each mode's whole layer list. No bottom room: the list scrolls to the edge. -->
     <DataTemplate x:Key="DockItemNowCastLayers">
-        <Grid Padding="16,0,4,0">
+        <Grid Padding="16,0,16,0">
             <tl:TemporalPaneNowCastLayers ViewModel="{Binding}"/>
         </Grid>
     </DataTemplate>
     <DataTemplate x:Key="DockItemFloatingNowCastLayers">
-        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,4,0">
+        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,12,0">
             <tl:TemporalPaneNowCastLayers ViewModel="{Binding}"/>
         </Grid>
     </DataTemplate>
     <DataTemplate x:Key="DockItemForeCastLayers">
-        <Grid Padding="16,0,4,0">
+        <Grid Padding="16,0,16,0">
             <tl:TemporalPaneForeCastLayers ViewModel="{Binding}"/>
         </Grid>
     </DataTemplate>
     <DataTemplate x:Key="DockItemFloatingForeCastLayers">
-        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,4,0">
+        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,12,0">
             <tl:TemporalPaneForeCastLayers ViewModel="{Binding}"/>
         </Grid>
     </DataTemplate>
     <DataTemplate x:Key="DockItemPastCastLayers">
-        <Grid Padding="16,0,4,0">
+        <Grid Padding="16,0,16,0">
             <tl:TemporalPanePastCastLayers ViewModel="{Binding}"/>
         </Grid>
     </DataTemplate>
     <DataTemplate x:Key="DockItemFloatingPastCastLayers">
-        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,4,0">
+        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,12,0">
             <tl:TemporalPanePastCastLayers ViewModel="{Binding}"/>
         </Grid>
     </DataTemplate>

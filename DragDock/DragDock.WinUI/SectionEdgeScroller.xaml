@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SectionEdgeScroller - a scrollbar that takes no room: a lit part of the section's own frame, on its right side, that moves as
+     the section scrolls (the user's design; mock-up canvas row 8, look 8C, 2026-12-26). DragDock lays one over every section, docked
+     (DockHost) and floating (DockFloatingFrame). It draws nothing until a ScrollViewer in that section asks for it:
+     SectionEdgeScroller.IsFollowed="True" on the ScrollViewer. DockHost.UsesEdgeScrollers="False" turns them all off, and the
+     ScrollViewers get their own bars back.
+
+     THE PARTS:
+     - TRACK: how far the thumb can travel, clear of the frame's round corners. Draws nothing and never takes the pointer.
+     - THUMB REACH: what takes the pointer. As long as the thumb and no longer, so the rest of the edge stays what it was. It is wider
+       than the thumb, inward, over the section's empty margin, because a line this thin cannot be hit.
+     - THUMB BREAK: covers the frame under the thumb and a little past both its ends, in the section's surface. It is what makes the
+       thumb stand out on the frame of the section in use, which is already the accent color.
+     - THUMB: at rest as thick as the frame; under the pointer, and while held, it grows inward.
+
+     Code sets sizes and places only, which follow the scrolling. The held thumb is full text color. -->
+<UserControl x:Class="DragDock.WinUI.SectionEdgeScroller"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             IsTabStop="False"
+             AutomationProperties.AccessibilityView="Raw">
+
+    <!-- Tag: the thumb's own brush, for when the app gives none (ThumbBrush). -->
+    <Grid x:Name="SectionEdgeScrollerRoot" Tag="{ThemeResource TextFillColorSecondaryBrush}">
+        <Grid.Resources>
+            <!-- Code sets To. The width of one small shape: the layout it asks for goes no further than the reach. -->
+            <Storyboard x:Name="SectionEdgeScrollerGrow">
+                <DoubleAnimation x:Name="SectionEdgeScrollerGrowWidth" Storyboard.TargetName="SectionEdgeScrollerThumb"
+                                 Storyboard.TargetProperty="Width" Duration="0:0:0.12" EnableDependentAnimation="True"/>
+            </Storyboard>
+        </Grid.Resources>
+
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="SectionEdgeScrollerStates">
+                <!-- The first two differ in thickness alone, which is a setting, so code gives it. -->
+                <VisualState x:Name="SectionEdgeScrollerAtRest"/>
+                <VisualState x:Name="SectionEdgeScrollerHovered"/>
+                <VisualState x:Name="SectionEdgeScrollerHeld">
+                    <VisualState.Setters>
+                        <Setter Target="SectionEdgeScrollerThumb.Fill" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <Grid x:Name="SectionEdgeScrollerTrack" Width="10" Margin="0,4,0,6" HorizontalAlignment="Right" SizeChanged="OnTrackSizeChanged">
+            <Grid x:Name="SectionEdgeScrollerThumbReach" VerticalAlignment="Top" Background="Transparent" Visibility="Collapsed"
+                  PointerEntered="OnReachEntered" PointerExited="OnReachExited"
+                  PointerPressed="OnReachPressed" PointerMoved="OnReachMoved"
+                  PointerReleased="OnReachReleased" PointerCaptureLost="OnReachCaptureLost"
+                  PointerWheelChanged="OnReachWheelChanged">
+                <Grid.RenderTransform>
+                    <TranslateTransform x:Name="SectionEdgeScrollerThumbPlace"/>
+                </Grid.RenderTransform>
+
+                <Rectangle x:Name="SectionEdgeScrollerThumbBreak" Width="1" Margin="0,-4" HorizontalAlignment="Right" IsHitTestVisible="False"
+                           Fill="{x:Bind SurfaceBrush, Mode=OneWay}"/>
+                <Rectangle x:Name="SectionEdgeScrollerThumb" Width="1" HorizontalAlignment="Right" IsHitTestVisible="False"
+                           Fill="{x:Bind BrushOr(ThumbBrush, SectionEdgeScrollerRoot.Tag), Mode=OneWay}"/>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>

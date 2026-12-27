@@ -7,9 +7,11 @@
      FOUR LAYERS, bottom to top, each a list whose entries sit where the tree puts them (DockPlacePanel):
      1. DockHostCells: the frames, with the title rows and tabs (DockHostCell). A frame is the only line a section has: it turns
         to the live accent while the section is in use (DockLayout.InUse), so nothing moves and no line lies beside another.
-     2. DockHostContents: each item's own view (DockSlot, from the app's DockItem<id> template), over its frame's middle.
-        Apart from the frames so that moving, tabbing or hiding a section never builds its view again.
-     3. DockHostLines: the gaps between the frames, which are dragged to resize them (DockSplitter).
+     2. DockHostLines: the gaps between the frames, which are dragged to resize them (DockSplitter).
+     3. DockHostContents: each item's own view (DockSlot, from the app's DockItem<id> template), over its frame's middle, and the
+        thumb on its frame's right side when the view scrolls (SectionEdgeScroller). Apart from the frames so that moving, tabbing or
+        hiding a section never builds its view again. Over the lines, which reach a little over the frames: on the thumb, the
+        thumb has the pointer.
      4. DockHostPreview: where an item being dragged would land, in the live accent. -->
 <UserControl x:Class="DragDock.WinUI.DockHost"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -32,6 +34,9 @@
         <DataTemplate x:Key="DockHostContentTemplate" x:DataType="local:DockContentPlace">
             <Grid Visibility="{x:Bind ShownWhen(IsShown), Mode=OneWay}">
                 <local:DockSlot Item="{x:Bind Item}" Loaded="OnContentLoaded"/>
+                <!-- Right -1: the view's room ends 1 px inside the frame, and the thumb lies on the frame itself. -->
+                <local:SectionEdgeScroller Margin="0,0,-1,0" IsOn="{x:Bind Host.UsesEdgeScrollers, Mode=OneWay}"
+                                           SurfaceBrush="{x:Bind Host.SurfaceBrush, Mode=OneWay}"/>
             </Grid>
         </DataTemplate>
 
@@ -46,10 +51,10 @@
     <Grid>
         <ItemsControl x:Name="DockHostCells" IsTabStop="False" ItemsSource="{x:Bind Cells}"
                       ItemsPanel="{StaticResource DockHostPlacePanel}" ItemTemplate="{StaticResource DockHostCellTemplate}"/>
-        <ItemsControl x:Name="DockHostContents" IsTabStop="False" ItemsSource="{x:Bind Contents}"
-                      ItemsPanel="{StaticResource DockHostPlacePanel}" ItemTemplate="{StaticResource DockHostContentTemplate}"/>
         <ItemsControl x:Name="DockHostLines" IsTabStop="False" ItemsSource="{x:Bind Lines}"
                       ItemsPanel="{StaticResource DockHostPlacePanel}" ItemTemplate="{StaticResource DockHostLineTemplate}"/>
+        <ItemsControl x:Name="DockHostContents" IsTabStop="False" ItemsSource="{x:Bind Contents}"
+                      ItemsPanel="{StaticResource DockHostPlacePanel}" ItemTemplate="{StaticResource DockHostContentTemplate}"/>
 
         <Grid x:Name="DockHostPreview" Visibility="Collapsed" IsHitTestVisible="False"
               HorizontalAlignment="Left" VerticalAlignment="Top">

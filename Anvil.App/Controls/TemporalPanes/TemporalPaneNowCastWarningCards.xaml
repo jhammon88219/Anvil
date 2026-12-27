@@ -3,12 +3,12 @@
      view of the item "WarningCards": docked and floating each build their own copy from Controls/DockItemTemplates.xaml, bound
      to the same MapViewModel, so a copy is never moved between windows. The order is saved (NowCastWarningCardsOrder).
 
-     THEY FILL THE ROOM THEY ARE GIVEN: the height is the tiles' room, the rows opening one at a time as it grows, and the width
-     sets how many tiles a row holds.
+     THEY SCROLL (2026-12-26, the user's call): all nine are always there at their full height, and the width sets how many a row holds.
+     The thumb is on the section's own frame (DragDock's SectionEdgeScroller). Before that the height opened the rows one at a time.
 
      THE TILES (2026-12-11; the band of 2026-10-07 grew from three tiles to nine): Tornado, Severe, Flash Flood always on
-     the top row; Extreme Wind, Hurricane, Tropical Storm, Snow Squall, Dust Storm, Special Marine under them, opened by more
-     height, and flowing up as the space widens. Each tile: a DEEP shade of the warning colour, the name in
+     the top row; Extreme Wind, Hurricane, Tropical Storm, Snow Squall, Dust Storm, Special Marine under them, flowing up
+     as the space widens. Each tile: a DEEP shade of the warning colour, the name in
      the BRIGHT colour (risk-card style), the count with the stacked back/forward stepper arrows beside it, a rule, then the
      STATE LINES.
      - Every warning IN EFFECT counts (never only the ticked rows: the user's call); a zero tile DIMS.
@@ -23,6 +23,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:tp="using:Anvil.Controls.TemporalPanes"
+             xmlns:dd="using:DragDock.WinUI"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d">
@@ -30,8 +31,7 @@
     <Grid>
         <!-- THE NINE TILES: TemporalPanes/TemporalPaneNowCastWarningTile, one control used nine times (x:Name = type
              name + hazard), laid out by TemporalPanes/TemporalPaneNowCastWarningTilePanel: as many a row as fit at
-             112 px, every row a FIXED whole-line height; more room steps the top row from half height to full,
-             then opens the rest.
+             112 px, every row the same FIXED height.
              THE ORDER HERE IS THE DEFAULT ORDER they flow in as the space widens; the user can drag a card by its
              name to a new place, and that order is saved (MapViewModel.NowCastWarningCardsOrder, by x:Name: renaming
              a tile drops it to the end of a saved order).
@@ -43,7 +43,9 @@
              Important: the three TROPICAL tiles count ZONES in effect (TropicalViewModel; one landfall can be 25+),
              not warnings, and have no arrows or state lines (TropicalViewModel.NoSteps). Squall and Dust are fetched
              for these tiles only: the map and the Warnings list don't show them yet. -->
-        <tp:TemporalPaneNowCastWarningTilePanel x:Name="TemporalPaneNowCastWarningTilePanel" Reordered="OnWarningCardsReordered">
+        <ScrollViewer dd:SectionEdgeScroller.IsFollowed="True" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
+        <tp:TemporalPaneNowCastWarningTilePanel VerticalAlignment="Top" x:Name="TemporalPaneNowCastWarningTilePanel" Reordered="OnWarningCardsReordered">
             <tp:TemporalPaneNowCastWarningTile x:Name="TemporalPaneNowCastWarningTileTornado"
                                                    Label="Tornado" Hazard="tornado"
                                                    BandFill="#610000" Ink="#FF0000"
@@ -96,5 +98,6 @@
                                                    ViewModel="{x:Bind ViewModel.Warnings.MarineStepper, Mode=OneWay}"
                                                    Count="{x:Bind ViewModel.Warnings.MarineCount, Mode=OneWay}"/>
         </tp:TemporalPaneNowCastWarningTilePanel>
+        </ScrollViewer>
     </Grid>
 </UserControl>

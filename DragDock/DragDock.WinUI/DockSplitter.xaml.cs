@@ -174,7 +174,7 @@ namespace DragDock.WinUI
 		}
 
 		// Null for a finger or a pen: the cursor does not follow those.
-		private static NativeMethods.POINT? Cursor(PointerRoutedEventArgs e) =>
+		internal static NativeMethods.POINT? Cursor(PointerRoutedEventArgs e) =>
 			e.Pointer.PointerDeviceType is PointerDeviceType.Mouse or PointerDeviceType.Touchpad && NativeMethods.GetCursorPos(out var cursor) ? cursor : null;
 
 		// The pointer's place along the way the line moves, in the window's own coordinates.

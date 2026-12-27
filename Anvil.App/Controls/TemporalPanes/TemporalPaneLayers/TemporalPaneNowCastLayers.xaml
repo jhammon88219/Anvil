@@ -6,8 +6,8 @@
      Important: TWO OF THESE EXIST AT ONCE (the pane's, and the floating one DragDock makes ahead), so nothing here may keep a
      state of its own: ticks, sliders and picks are the view model's, and TemporalPaneLayersLink keeps the order and the
      open / closed rows of both the same.
-     Important: NO outer margin here. The pane's slot and the floating template each let the scroller's 16 px gutter run into their
-     own right margin.
+     Important: NO outer margin here: the section's templates have it. The scrollbar takes no room (DragDock's SectionEdgeScroller: a lit
+     part of the section's frame).
 
      Important: THE ORDER OF THIS LIST IS THE MAP'S Z-ORDER, and the user owns it: drag a section by its grip (or
      Alt+Up/Down) and TemporalPaneLayersLink hands the new order to MapViewModel.SetLayerOrder, which saves it
@@ -30,8 +30,7 @@
      Warnings is the only section open on a FIRST run. Every section's open/closed state is then PERSISTED
      (DragMoveLayerExpanderHost.PersistExpansion to AppSettings.SectionExpanded, keys "now/<LayerId>"), and so is every
      tick and opacity here (ViewModels/Map/TemporalPanePersistence).
-     Important: the window opens at a FIXED full height (WindowManager's Left anchor), not sized to this body, so the
-     SECTIONS scroll inside Primitives/PanelScroller (the header stays put), PastCast's arrangement.
+     The section is as tall as the user made it, so the layers scroll.
 
      Both alert sections are the SAME control (TemporalPanes/DragMoveLayerExpanders/DragMoveLayerExpanderAlertsBody) bound
      to a different view model, exactly as watches.js and warnings.js are the same JS factory with a different config.
@@ -44,16 +43,16 @@
              xmlns:comp="using:Anvil.Controls.Composites"
              xmlns:conv="using:Anvil.Converters"
              xmlns:prim="using:Anvil.Controls.Primitives"
+             xmlns:dd="using:DragDock.WinUI"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
              IsTabStop="False">
 
     <Grid>
-    <!-- THE LAYERS SCROLL. Primitives/PanelScroller - present whether or not
-         the sections overflow yet (the user's call, 2026-09-30): its gutter is always claimed, the thumb only
-         draws on overflow. -->
-    <prim:PanelScroller>
+    <!-- THE LAYERS SCROLL, with their thumb on the section's own frame, so opening a layer never shifts anything sideways. -->
+    <ScrollViewer dd:SectionEdgeScroller.IsFollowed="True" VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
     <!-- Important: TemporalPanes/DragMoveLayerExpanders/DragMoveLayerExpanderHost: its CHILD ORDER is the display order AND the map's z-order; it
          owns the drag, the saved order and the open/closed state. It holds ONLY DragMoveLayerExpanders. -->
     <dragMoveLayerExpanders:DragMoveLayerExpanderHost x:Name="DragMoveLayerExpanderHost" VerticalAlignment="Top" Spacing="8" Margin="{StaticResource TemporalListEndClearance}">
@@ -157,10 +156,10 @@
                            IsOpacityEnabled="{x:Bind ViewModel.Radar.ShowRadarLayer, Mode=OneWay}"
                            OpacityToolTip="Opacity of the radar layer — turn it down to read what is under it"/>
     </dragMoveLayerExpanders:DragMoveLayerExpanderHost>
-    </prim:PanelScroller>
+    </ScrollViewer>
 
     <!-- THE LAYER HINT in the empty space under the list (TemporalPanes/TemporalPaneLayerHint has the rules). -->
-    <tp:TemporalPaneLayerHint x:Name="TemporalPaneLayerHint" Margin="0,0,12,0"
+    <tp:TemporalPaneLayerHint x:Name="TemporalPaneLayerHint"
                               Host="{x:Bind DragMoveLayerExpanderHost}" ViewModel="{x:Bind ViewModel, Mode=OneWay}"/>
     </Grid>
 </UserControl>

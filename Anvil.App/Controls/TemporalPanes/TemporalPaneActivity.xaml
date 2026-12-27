@@ -41,6 +41,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:tp="using:Anvil.Controls.TemporalPanes"
              xmlns:vm="using:Anvil.ViewModels"
+             xmlns:dd="using:DragDock.WinUI"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -112,8 +113,9 @@
                 <Border Background="{x:Bind ToneBrush(Activity.Radar.Tone), Mode=OneWay}"/>
             </Grid>
 
-            <!-- The bar is WinUI's own, over the table's right edge: it only shows while the table is taller than the section. -->
-            <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
+            <!-- Its thumb is on the section's own frame (DragDock's SectionEdgeScroller), and only while the table is taller than the section. -->
+            <ScrollViewer x:Name="Scroller" dd:SectionEdgeScroller.IsFollowed="True" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
             <!-- 4 px sides + each row's own 6 = the text 10 px in from the card's edge, as in Selected Details. -->
             <StackPanel Margin="4,11,4,11">
 

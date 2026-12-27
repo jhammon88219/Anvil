@@ -325,7 +325,7 @@ namespace DragDock.WinUI
 			DockTrace.Write($"make {item.Id}: begins");
 			// The window shell has to be made in code (a Window cannot be declared inside another window's XAML); what it
 			// shows is declared in DockFloatingFrame.xaml and the app's templates.
-			var frame = new DockFloatingFrame(item);
+			var frame = new DockFloatingFrame(item, _host!);
 			if (_owner!.Content is FrameworkElement ownerRoot) frame.RequestedTheme = ownerRoot.ActualTheme;
 
 			var window = new Window { Title = $"{item.Group} {item.Title}".Trim(), Content = frame };

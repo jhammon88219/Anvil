@@ -649,7 +649,7 @@
              covers a header it overlaps) and after the top bar, so a section covers the bar's cast shadow over its own width.
 
              LeastWidth 390 = the frame's own line on both sides, and 388: just wide enough for a layer header's fixed columns (DragMoveLayerExpander: grip, chevron, box, title
-             118, slider 148) plus the margins and the scroller gutter. Narrower and the header's slider is cut off. -->
+             118, slider 148) plus the margins, with a few px to spare. Narrower and the header's slider is cut off. -->
         <Grid x:Name="TemporalPaneLayer">
             <dd:DockHost x:Name="DockHost" Layout="{x:Bind ViewModel.DockLayout}"
                          LeastWidth="390"

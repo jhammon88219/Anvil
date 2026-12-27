@@ -108,7 +108,7 @@
 
         <!-- THE REPORT LIST: every report of the day, newest first (Reports); an unticked type's rows dim (IsDrawn).
              Click a row -> the map flies there and opens that dot's popup (ViewModel.FlyTo). Collapses when empty.
-             Important: A ListView with a MaxHeight: bounded, so it virtualizes even inside the window's PanelScroller (an
+             Important: A ListView with a MaxHeight: bounded, so it virtualizes even inside the section's ScrollViewer (an
              UNBOUNDED list nested in a ScrollViewer un-virtualizes - a 400-report day would build 400 rows).
              Important: Its scroll is a PanelScroller LIST LANE: bar on the LEFT in its own gutter, 8 rows then it scrolls
              (MaxRows re-derives the MaxHeight from the real row height; 208 = 8 x 26 is only the first frame's).

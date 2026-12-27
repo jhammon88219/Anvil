@@ -108,7 +108,13 @@ namespace DragDock.WinUI
 	{
 		private bool _isShown;
 
-		public DockContentPlace(DockItem item) => Item = item;
+		public DockContentPlace(DockHost host, DockItem item)
+		{
+			Host = host;
+			Item = item;
+		}
+
+		public DockHost Host { get; }
 
 		public DockItem Item { get; }
 

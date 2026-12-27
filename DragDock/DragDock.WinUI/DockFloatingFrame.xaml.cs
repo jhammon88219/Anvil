@@ -11,9 +11,10 @@ namespace DragDock.WinUI
 	{
 		private readonly DockItem _item;
 
-		internal DockFloatingFrame(DockItem item)
+		internal DockFloatingFrame(DockItem item, DockHost host)
 		{
 			_item = item;
+			Host = host;
 			InitializeComponent();
 			DockFloatingFrameTitle.Group = item.Group;
 			DockFloatingFrameTitle.Title = item.Title;
@@ -27,6 +28,9 @@ namespace DragDock.WinUI
 			ShowEnabled();
 			item.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(DockItem.IsEnabled)) ShowEnabled(); };
 		}
+
+		/// <summary>The place in the main window its item docks in, for what the app set there.</summary>
+		internal DockHost Host { get; }
 
 		// The content only: a disabled item's window still moves, docks and closes.
 		private void ShowEnabled()

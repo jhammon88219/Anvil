@@ -6,10 +6,10 @@
      Important: TWO OF THESE EXIST AT ONCE (the pane's, and the floating one DragDock makes ahead), so nothing here may keep a
      state of its own: ticks, sliders and picks are the view model's, and TemporalPaneLayersLink keeps the order and the
      open / closed rows of both the same.
-     Important: NO outer margin here. The pane's slot and the floating template each let the scroller's 16 px gutter run into their
-     own right margin.
+     Important: NO outer margin here: the section's templates have it. The scrollbar takes no room (DragDock's SectionEdgeScroller: a lit
+     part of the section's frame).
 
-     - The LAYER RUN in a PanelScroller (a 16 px gutter that never collapses, bled 12 px into the window margin). Top of
+     - The LAYER RUN, which scrolls. Top of
        the list = top of the map; drag by the grip to restack. Default order: Storm cells, Storm reports, Damage surveys
        (tornado surveys from NWS DAT + NCEI Storm Events for the LOADED window: Damage polygons, Tracks, Survey points,
        and DAT's own EF colours EFU to EF5), Warnings and Watches (as in effect at the FRAME on screen, IEM VTEC archive),
@@ -28,11 +28,7 @@
      (AppSettings.PastCastLayerOrder, separate from NowCast's) and restacks the map. The XAML order is the
      DEFAULT, matching layers.js DEFAULT_ORDER; a saved order is applied over it once, on first load.
      Important: each LayerId is a Models/Map/LayerOrder id, mirrored in layers.js GROUPS: change all three.
-     Important: the window opens at a FIXED full height (WindowManager's Left anchor), not sized to this body, so the
-     SECTIONS scroll inside Primitives/PanelScroller (the app's hand-rolled scroller, built here first; the
-     other panel windows get it next). Timeframe stays put above it. The scroller's 16 px gutter is ALWAYS
-     claimed (no thumb when everything fits, but no sideways re-flow either) and it BLEEDS 12 px into the
-     window's right margin; Timeframe's right padding is worked out from both so the two line up.
+     The section is as tall as the user made it, so the layers scroll.
 
      Important: THE HEADER CHECKBOX IS A SELECT-ALL, exactly as in TemporalPaneNowCastContent: IsChecked is ONE-WAY and
      the Click hands the decision to the view model, whose answer overwrites the box's own toggle. Every section carries
@@ -66,6 +62,7 @@
              xmlns:comp="using:Anvil.Controls.Composites"
              xmlns:conv="using:Anvil.Converters"
              xmlns:prim="using:Anvil.Controls.Primitives"
+             xmlns:dd="using:DragDock.WinUI"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -76,11 +73,11 @@
     </UserControl.Resources>
 
     <Grid>
-    <!-- THE LAYERS SCROLL. Primitives/PanelScroller: its gutter is always
-         claimed, so opening a section never shifts the layout sideways.
+    <!-- THE LAYERS SCROLL, with their thumb on the section's own frame, so opening a layer never shifts anything sideways.
          Important: TemporalPanes/DragMoveLayerExpanders/DragMoveLayerExpanderHost: its CHILD ORDER is the display order AND the map's z-order; it
          owns the drag, the saved order and the open/closed state. -->
-    <prim:PanelScroller>
+    <ScrollViewer dd:SectionEdgeScroller.IsFollowed="True" VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
     <!-- Important: The host holds ONLY DragMoveLayerExpanders (anything else throws) - every child is a layer. -->
     <dragMoveLayerExpanders:DragMoveLayerExpanderHost x:Name="DragMoveLayerExpanderHost" VerticalAlignment="Top" Spacing="8" Margin="{StaticResource TemporalListEndClearance}">
 
@@ -417,10 +414,10 @@
 
         <!-- (The Open Atlas button that sat 100 px below here moved INTO the Timeframe card, 2026-10-01.) -->
     </dragMoveLayerExpanders:DragMoveLayerExpanderHost>
-    </prim:PanelScroller>
+    </ScrollViewer>
 
     <!-- THE LAYER HINT in the empty space under the list (TemporalPanes/TemporalPaneLayerHint has the rules). -->
-    <tp:TemporalPaneLayerHint x:Name="TemporalPaneLayerHint" Margin="0,0,12,0"
+    <tp:TemporalPaneLayerHint x:Name="TemporalPaneLayerHint"
                               Host="{x:Bind DragMoveLayerExpanderHost}" ViewModel="{x:Bind ViewModel, Mode=OneWay}"/>
     </Grid>
 </UserControl>

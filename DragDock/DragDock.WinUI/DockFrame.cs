@@ -11,6 +11,9 @@ namespace DragDock.WinUI
 	{
 		private const double Radius = 6;
 
+		/// <summary>How thick the line is at a display scale: a whole number of the screen's own px, so it is sharp at every scale.</summary>
+		public static double ThicknessAt(double scale) => Math.Max(1, Math.Round(scale)) / scale;
+
 		/// <summary>The shape, one closed line.</summary>
 		/// <param name="body">The section without its tab row.</param>
 		/// <param name="tab">Its front tab, whose top is the body's bottom; null = no tabs show.</param>

@@ -9,7 +9,8 @@
      maximize: the window has no taskbar button to come back from, and it already rides along with its owner.
 
      The body is the item's DockItemFloating<id> (or DockItem<id>) template from the app's resources (DockTemplates),
-     applied fresh for this window; it paints its own background. -->
+     applied fresh for this window; it paints its own background. When it scrolls, its thumb is just inside the window's right
+     edge (SectionEdgeScroller): Windows draws the edge itself, so there is no frame here for it to be part of. -->
 <UserControl x:Class="DragDock.WinUI.DockFloatingFrame"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -53,5 +54,7 @@
 
         <ContentControl x:Name="DockFloatingFrameContent" Grid.Row="1" IsTabStop="False"
                         HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+        <local:SectionEdgeScroller x:Name="DockFloatingFrameEdgeScroller" Grid.Row="1" Margin="0,0,1,0"
+                                   IsOn="{x:Bind Host.UsesEdgeScrollers, Mode=OneWay}"/>
     </Grid>
 </UserControl>

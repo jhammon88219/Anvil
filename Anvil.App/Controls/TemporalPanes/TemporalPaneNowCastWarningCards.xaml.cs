@@ -23,7 +23,6 @@ namespace Anvil.Controls.TemporalPanes
 				_followed = null;
 				_savedStateApplied = false;
 			};
-			SizeChanged += OnSizeChanged;
 		}
 
 		// The view model whose order this copy follows while loaded.
@@ -32,11 +31,6 @@ namespace Anvil.Controls.TemporalPanes
 		// The other copy's cards were reordered (or this one's own: already in that order, so nothing moves).
 		private void OnOrderChanged(object? sender, EventArgs e) =>
 			TemporalPaneNowCastWarningTilePanel.ApplyOrder(ViewModel.NowCastWarningCardsOrder);
-
-		// The control is stretched to its place, so its height is the room the rows open into (the panel snaps it to whole rows and
-		// steps). Setting it re-measures the panel only, never this control, so it cannot loop.
-		private void OnSizeChanged(object sender, SizeChangedEventArgs e) =>
-			TemporalPaneNowCastWarningTilePanel.OpenHeight = e.NewSize.Height;
 
 		// Once per load; while the copy lives, every change is saved as it happens and the order follows the other copy's.
 		private void ApplySavedState()
