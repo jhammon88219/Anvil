@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UnsavedLayoutDialog - asked when another layout is picked while this one has changes that are not saved, which only happens with
+     auto-save off (canvas 11-CloseUps, 2026-12-28). Title: Save and the layout's name. Buttons: Save (Enter), Don't save, Cancel. -->
+<ContentDialog x:Class="Anvil.Dialogs.UnsavedLayoutDialog"
+               xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+               PrimaryButtonText="Save"
+               SecondaryButtonText="Don't save"
+               CloseButtonText="Cancel"
+               DefaultButton="Primary">
+    <TextBlock MaxWidth="420" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+               Text="You moved sections since you last saved it."/>
+</ContentDialog>

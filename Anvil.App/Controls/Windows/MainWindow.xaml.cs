@@ -26,7 +26,6 @@ namespace Anvil.Controls.Windows
 		// ===== TOP MENU BAR: what is greyed =====
 		// Greyed while the PastCast loading screen is up (Radar.AreControlsLocked).
 		public bool Free(bool locked) => !locked;
-		public bool FreeAnd(bool can, bool locked) => can && !locked;
 		// View, Ghost rows: the ticks only matter while NowCast and ForeCast both run (ghost rows show only then).
 		public bool BothCasts(bool now, bool fore) => now && fore;
 
@@ -91,15 +90,6 @@ namespace Anvil.Controls.Windows
 			PlacePaneHeaders();
 			UpdateCaptionBand();
 			UpdateNotchInputRegions();
-		}
-
-		private async void OnViewResetLayoutClick(object sender, RoutedEventArgs e)
-		{
-			if (await Dialogs.ConfirmResetDialog.ConfirmAsync(TopChrome, $"Reset the {ViewModel.TemporalLayoutName} layout?",
-				"Every section docks again in its first place, at its normal size. Your layers and your other layouts stay as they are."))
-			{
-				ViewModel.ResetTemporalLayout();
-			}
 		}
 
 		// Temporal Mode menu (Composites/TemporalModeMenu): every click there closes the flyout, like a menu.
@@ -285,6 +275,7 @@ namespace Anvil.Controls.Windows
 			InitPaneKeys();
 			// Space and Left / Right: the loop's play / stop and frame steps (MainWindow.LoopKeys.cs).
 			InitLoopKeys();
+			InitLayouts();
 
 			// The native map's start-up: its style, data layers and events (MainWindow.NativeMap.cs).
 			InitNativeMap();

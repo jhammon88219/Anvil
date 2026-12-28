@@ -356,7 +356,7 @@
                         <ColumnDefinition Width="Auto"/> <!-- - square x -->
                     </Grid.ColumnDefinitions>
 
-                    <!-- ORDER: Atlas, View, Settings (the user's call, 2026-11-03). Atlas and Settings are plain items that
+                    <!-- ORDER: Atlas, View, Layouts, Settings (the user's call, 2026-11-03; Layouts 2026-12-24). Atlas and Settings are plain items that
                          OPEN or CLOSE their window on click (they were the bottom bar's window latches); View is the one menu. -->
                     <StackPanel x:Name="MenuBarMenus" Orientation="Horizontal">
                         <!-- ===== ATLAS + SETTINGS MENUS (the user's call, 2026-11-11) =====
@@ -367,7 +367,7 @@
              Important: IsChecked is ONE-WAY and RE-ASSERTED in the click handlers: picking the page already
              showing changes no property, so the clicked item would stay flipped. -->
                         <!-- LOADING LOCK (the user's call, 2026-12-07): while the PastCast loading screen is up
-                             (Radar.AreControlsLocked) these are greyed: Atlas, Settings, Temporal Mode, Isolation, Radar,
+                             (Radar.AreControlsLocked) these are greyed: Atlas, Settings, Layouts, Temporal Mode, Isolation, Radar,
                              and View's console / ghost rows / headers / map tools items. Only View, Full screen stays live. -->
                         <Button x:Name="AtlasMenuButton" Content="Atlas" Style="{StaticResource MenuBarTitleButtonStyle}"
                                 IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}">
@@ -454,18 +454,28 @@
                                                           IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
                                                           IsChecked="{x:Bind ViewModel.IsMapControlsStripVisible, Mode=TwoWay}"/>
                                     <MenuFlyoutSeparator/>
-                                    <!-- Each mode combo remembers its own layout (2026-12-24, MapViewModel.TemporalLayouts.cs); this puts
-                                         the running one's back to how it first came. Asks first. -->
-                                    <MenuFlyoutItem x:Name="ViewResetLayoutItem" Text="Reset this layout"
-                                                    IsEnabled="{x:Bind FreeAnd(ViewModel.CanResetTemporalLayout, ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
-                                                    Click="OnViewResetLayoutClick"/>
                                     <!-- FULL-SCREEN (bolt-on): never remembered. IsChecked is set from code (the window's state). -->
-                                    <MenuFlyoutSeparator/>
                                     <ToggleMenuFlyoutItem x:Name="ViewFullScreenItem" Text="Full screen"
                                                           KeyboardAcceleratorTextOverride="F11"
                                                           Click="OnViewFullScreenClick"/>
                                     <!-- /FULL-SCREEN (bolt-on) -->
                                 </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                        <!-- ===== LAYOUTS (canvas row 11; 11A, the user's pick, 2026-12-28) =====
+                             The user's named layouts, saving, and "Reset this layout" (in View until then). One name covers every
+                             mode combo. The body is Composites/LayoutsMenu; what it asks first is MainWindow.Layouts.cs. -->
+                        <Button x:Name="LayoutsMenuButton" Content="Layouts" Style="{StaticResource MenuBarTitleButtonStyle}"
+                                IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}">
+                            <Button.Flyout>
+                                <Flyout x:Name="LayoutsFlyout" Placement="BottomEdgeAlignedLeft" ShouldConstrainToRootBounds="False"
+                                        SystemBackdrop="{StaticResource MenuBackdrop}" FlyoutPresenterStyle="{StaticResource MenuSurfaceStyle}">
+                                    <comp:LayoutsMenu ViewModel="{x:Bind ViewModel.NamedLayouts}"
+                                                      CanReset="{x:Bind ViewModel.CanResetTemporalLayout, Mode=OneWay}"
+                                                      Acted="OnLayoutsMenuActed" PickRequested="OnLayoutPickRequested"
+                                                      SaveAsRequested="OnLayoutSaveAsRequested" ManageRequested="OnLayoutsManageRequested"
+                                                      ResetRequested="OnLayoutResetRequested"/>
+                                </Flyout>
                             </Button.Flyout>
                         </Button>
                         <Button x:Name="SettingsMenuButton" Content="Settings" Style="{StaticResource MenuBarTitleButtonStyle}"
@@ -701,6 +711,10 @@
                                        ViewModel="{x:Bind ViewModel}"/>
             </Grid>
         </Grid>
+
+        <!-- Half-square marks in the window's corners while the layout has changes that are not saved: only with auto-save off
+             (Layouts menu). Over everything, and clicks go through. -->
+        <dd:DockCorners x:Name="DockCorners" IsShown="{x:Bind ViewModel.NamedLayouts.HasChanges, Mode=OneWay}"/>
 
         <!-- FULL-SCREEN (bolt-on): the HINT, ~3 s on entering full screen (FullScreenHintFlash), click-through. A rounded pill
              near the top, centred (the bar is hidden then): "Full screen, move the pointer to the top for the menu,

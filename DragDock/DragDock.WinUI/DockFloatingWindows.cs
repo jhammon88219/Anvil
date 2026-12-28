@@ -181,6 +181,17 @@ namespace DragDock.WinUI
 			});
 		}
 
+		/// <summary>Ctrl+Alt and a number, 1 to 9, was pressed in the main window or a floating one: Visual Studio's keys for the named
+		/// layouts. The app picks that one of its <see cref="DockNamedLayouts"/>, asking first if changes would be lost.</summary>
+		public event EventHandler<int>? LayoutKeyPressed;
+
+		/// <returns>False if the app has no use for it, so the key goes on.</returns>
+		internal bool PressLayoutKey(int number)
+		{
+			LayoutKeyPressed?.Invoke(this, number);
+			return LayoutKeyPressed is not null;
+		}
+
 		/// <summary>Gives every open floating window the owner's current light or dark theme. Call when the app's theme
 		/// changes: each window is its own XAML tree and does not follow the owner by itself.</summary>
 		public void ApplyOwnerTheme()

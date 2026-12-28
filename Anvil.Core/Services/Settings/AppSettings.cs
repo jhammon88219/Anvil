@@ -782,6 +782,17 @@ namespace Anvil.Services
 			set => SetProperty(ref _temporalLayouts, value ?? new());
 		}
 
+		private DragDock.DockNamedLayoutsState? _namedLayouts;
+		/// <summary>The user's named layouts, which one is on screen, and auto-save (MapViewModel.TemporalLayouts.cs). Null = none
+		/// named yet: all there is belongs to Default. The one on screen may be stale here while auto-save is on: its live values are
+		/// <see cref="DockLayout"/> and <see cref="TemporalLayouts"/>.</summary>
+		/// <remarks>Important: REPLACE the value, never mutate it - see FavoriteSiteIds. DockNamedLayouts.ToState makes a new one.</remarks>
+		public DragDock.DockNamedLayoutsState? NamedLayouts
+		{
+			get => _namedLayouts;
+			set => SetProperty(ref _namedLayouts, value);
+		}
+
 		// -- HATCH SCRUBBER look (Settings -> Radar Console) - its OWN values, not the edge's. Models/Radar/HatchScrubberLook --
 		private string _hatchScrubberColor = Models.HatchScrubberLook.Accent;
 		/// <summary>A <c>#RRGGBB</c>, or empty = the accent.</summary>

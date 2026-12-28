@@ -283,5 +283,87 @@ namespace Anvil.Tests
 			ItemIds = node.ItemIds?.Where(i => i != id).ToList(),
 			Children = node.Children?.Select(c => Without(c, id)).Where(c => c.Kind != DockNodeKind.Tabs || c.ItemIds!.Count > 0).ToList(),
 		};
+
+		// -- NAMED LAYOUTS (one name covers every combo) --
+
+		private static string Names(MapViewModel vm) => string.Join(" ", vm.NamedLayouts.Rows.Select(r => r.IsCurrent ? $"[{r.Name}]" : r.Name));
+
+		private static AppSettings ThroughTheFile(AppSettings s) => JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(s))!;
+
+		[Fact]
+		public void One_name_covers_every_combo()
+		{
+			var vm = Running(new AppSettings(), TemporalMode.Now);
+			vm.NamedLayouts.SaveAs("Chase day");
+			vm.WarningCardsDock.Float();
+			vm.ToggleTemporalMode(TemporalMode.Fore);
+			vm.ForeCastLayersDock.Hide();
+			Assert.Equal("Default [Chase day]", Names(vm));
+
+			vm.NamedLayouts.Pick(vm.NamedLayouts.Rows[0]);            // Default never saw the two together: as it is
+			vm.ToggleTemporalMode(TemporalMode.Fore);
+			Assert.True(vm.WarningCardsDock.IsDocked);
+			vm.NamedLayouts.Pick(vm.NamedLayouts.Rows[1]);
+			Assert.True(vm.WarningCardsDock.IsFloating);
+			vm.ToggleTemporalMode(TemporalMode.Fore);
+			Assert.False(vm.ForeCastLayersDock.IsVisible);
+		}
+
+		[Fact]
+		public void Layouts_from_before_the_names_become_Default()
+		{
+			var s = new AppSettings();
+			var vm = Running(s, TemporalMode.Now);
+			vm.WarningCardsDock.Float();
+			vm.ToggleTemporalMode(TemporalMode.Fore);
+			vm.WarningCardsDock.Hide();
+			s.NamedLayouts = null;
+
+			var again = Running(ThroughTheFile(s));
+			Assert.Equal("[Default]", Names(again));
+			Assert.True(again.NamedLayouts.IsAutoSaved && !again.NamedLayouts.HasChanges);
+			Assert.False(again.WarningCardsDock.IsVisible);
+			again.ToggleTemporalMode(TemporalMode.Fore);
+			Assert.True(again.WarningCardsDock.IsFloating);
+		}
+
+		[Fact]
+		public void Every_named_layout_comes_back_from_the_settings_file()
+		{
+			var s = new AppSettings();
+			var vm = Running(s, TemporalMode.Now);
+			vm.NamedLayouts.SaveAs("Chase day");
+			vm.WarningCardsDock.Hide();
+			vm.NamedLayouts.Pick(vm.NamedLayouts.Rows[0]);
+			vm.NowCastLayersDock.Hide();
+
+			var again = Running(ThroughTheFile(s));
+			Assert.Equal("[Default] Chase day", Names(again));
+			Assert.True(again.WarningCardsDock.IsVisible && !again.NowCastLayersDock.IsVisible);
+			again.NamedLayouts.Pick(again.NamedLayouts.Numbered(2)!);
+			Assert.True(!again.WarningCardsDock.IsVisible && again.NowCastLayersDock.IsVisible);
+			Assert.Null(again.NamedLayouts.Numbered(3));
+		}
+
+		[Fact]
+		public void Unsaved_changes_are_still_there_and_still_unsaved_after_a_restart()
+		{
+			var s = new AppSettings();
+			var vm = Running(s, TemporalMode.Now, TemporalMode.Fore);
+			vm.ToggleTemporalMode(TemporalMode.Fore);
+			vm.NamedLayouts.IsAutoSaved = false;
+			vm.ToggleTemporalMode(TemporalMode.Fore);                 // changing mode is no change
+			Assert.False(vm.NamedLayouts.HasChanges);
+			Assert.False(Running(ThroughTheFile(s)).NamedLayouts.HasChanges);
+			vm.WarningCardsDock.Hide();
+			Assert.True(vm.NamedLayouts.HasChanges);
+			Assert.True(vm.NamedLayouts.Rows[0].IsChanged);
+
+			var again = Running(ThroughTheFile(s));
+			Assert.True(again.NamedLayouts.HasChanges && !again.NamedLayouts.IsAutoSaved);
+			Assert.False(again.WarningCardsDock.IsVisible);
+			again.NamedLayouts.GoBack();
+			Assert.True(again.WarningCardsDock.IsVisible && !again.NamedLayouts.HasChanges);
+		}
 	}
 }

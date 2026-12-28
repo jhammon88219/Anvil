@@ -15,7 +15,8 @@ namespace DragDock.WinUI
 	/// <para>
 	/// THE KEYS: Alt+F6 / Shift+Alt+F6 go to the next / previous section. Ctrl+PgDn / Ctrl+PgUp (or with Alt too) go to the next / previous
 	/// tab. Alt+Minus opens the menu of the title. Shift+Esc hides the section. Esc goes back to the app's background.
-	/// All but the first act on the section in use (<see cref="DockLayout.InUse"/>).
+	/// Ctrl+Alt+1 to 9 are the app's, for its named layouts (<see cref="DockFloatingWindows.LayoutKeyPressed"/>).
+	/// The others but the first act on the section in use (<see cref="DockLayout.InUse"/>).
 	/// </para>
 	/// <para>
 	/// THE LIST (<see cref="DockList"/>): Ctrl+Tab, or Alt+F7, opens it and picks the one used before this one. With Ctrl (or Alt) still
@@ -72,6 +73,8 @@ namespace DragDock.WinUI
 				VirtualKey.PageDown when ctrl && !shift => GoTo(_layout.NextTab()),
 				VirtualKey.PageUp when ctrl && !shift => GoTo(_layout.NextTab(back: true)),
 				VirtualKey.Escape when shift && !ctrl && !alt => isFirst && Hide(),
+				>= VirtualKey.Number1 and <= VirtualKey.Number9 when ctrl && alt && !shift && !IsDown(VirtualKey.RightMenu) =>
+					isFirst && _windows.PressLayoutKey(e.Key - VirtualKey.Number0), // the right Alt is AltGr, which types with them
 				MinusKey or VirtualKey.Subtract when alt && !ctrl && !shift => isFirst && ShowMenu(),
 				_ => false,
 			};

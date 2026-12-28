@@ -291,7 +291,7 @@ namespace Anvil.Controls.Windows
 		private bool IsTopBarBusy()
 		{
 			if (AtlasMenuButton.Flyout?.IsOpen == true || SettingsMenuButton.Flyout?.IsOpen == true
-				|| ViewMenuButton.Flyout?.IsOpen == true || TemporalModeMenuButton.Flyout?.IsOpen == true
+				|| ViewMenuButton.Flyout?.IsOpen == true || LayoutsMenuButton.Flyout?.IsOpen == true || TemporalModeMenuButton.Flyout?.IsOpen == true
 				|| RadarMenuButton.Flyout?.IsOpen == true || IsolationMenuPicker.IsDropDownOpen)
 			{
 				return true;

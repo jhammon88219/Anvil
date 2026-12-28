@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DockCorners - half-square marks in the four corners of whatever it covers: the user moved something, and it is not saved
+     (DockNamedLayouts.HasChanges). In the live Windows accent. The app lays it over its window, sets IsShown, and clicks go through it.
+     Hidden with Opacity, not Visibility: it shows and goes WHILE a line is dragged, when nothing may be laid out again (the drag
+     cursor would flip, WinUI issue 11543). -->
+<UserControl x:Class="DragDock.WinUI.DockCorners"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             IsTabStop="False" IsHitTestVisible="False" Opacity="0"
+             AutomationProperties.AccessibilityView="Raw">
+    <UserControl.Resources>
+        <Style x:Key="DockCornerStyle" TargetType="Border">
+            <Setter Property="Width" Value="40"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+        </Style>
+    </UserControl.Resources>
+    <Grid Margin="3">
+        <Border Style="{StaticResource DockCornerStyle}" HorizontalAlignment="Left" VerticalAlignment="Top" BorderThickness="4,4,0,0" CornerRadius="6,0,0,0"/>
+        <Border Style="{StaticResource DockCornerStyle}" HorizontalAlignment="Right" VerticalAlignment="Top" BorderThickness="0,4,4,0" CornerRadius="0,6,0,0"/>
+        <Border Style="{StaticResource DockCornerStyle}" HorizontalAlignment="Left" VerticalAlignment="Bottom" BorderThickness="4,0,0,4" CornerRadius="0,0,0,6"/>
+        <Border Style="{StaticResource DockCornerStyle}" HorizontalAlignment="Right" VerticalAlignment="Bottom" BorderThickness="0,0,4,4" CornerRadius="0,0,6,0"/>
+    </Grid>
+</UserControl>

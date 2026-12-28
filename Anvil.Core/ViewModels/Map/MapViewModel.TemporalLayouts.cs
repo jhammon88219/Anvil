@@ -21,6 +21,10 @@ namespace Anvil.ViewModels
 	/// sections and the radar console, which every combo has, so the others keep what they had last.
 	/// </para>
 	/// <para>
+	/// NAMED LAYOUTS (canvas option 11A, the user's pick, 2026-12-28): one name covers every combo, so changing mode stays in it. All
+	/// of the above is the CURRENT name's. Picking another replaces every combo's layout at once (DragDock's DockNamedLayouts).
+	/// </para>
+	/// <para>
 	/// SHARED BY ALL, on purpose: layer ticks, opacity, order, open rows, and the order of the warning cards.
 	/// </para>
 	/// <para>
@@ -55,6 +59,23 @@ namespace Anvil.ViewModels
 			_temporalLayouts.Load(s.TemporalLayoutKey, s.TemporalLayouts.Where(l => l.Value is not null).Select(l => KeyValuePair.Create(
 				l.Key, l.Value.Sections ?? new DragDock.DockLayoutState(DragDock.DockLayoutState.CurrentVersion, new()))));
 			_temporalLayouts.Switched += OnTemporalLayoutSwitched;
+
+			var named = new DragDock.DockNamedLayouts(DockLayout, _temporalLayouts, "Default");
+			named.Load(s.NamedLayouts);
+			named.Changed += (_, _) => OnNamedLayoutsChanged(named);
+			NamedLayouts = new NamedLayoutsViewModel(named);
+		}
+
+		/// <summary>The user's named layouts: the Layouts menu.</summary>
+		public NamedLayoutsViewModel NamedLayouts { get; private set; } = null!; // CreateTemporalLayouts
+
+		// Another name on screen, or a copy saved: what each combo remembers may be another layout's now. What is on screen was saved
+		// as it moved (OnDockLayoutChanged).
+		private void OnNamedLayoutsChanged(DragDock.DockNamedLayouts named)
+		{
+			var s = _settingsService.Settings;
+			s.TemporalLayouts = _temporalLayouts.Remembered.ToDictionary(r => r.Key, r => new TemporalLayout { Sections = r.Value });
+			s.NamedLayouts = named.ToState();
 		}
 
 		private void SwitchTemporalLayout(string? key)
@@ -105,13 +126,13 @@ namespace Anvil.ViewModels
 			_ => _launchHeld.Fore,
 		};
 
-		/// <summary>View's "Reset this layout" is enabled: a mode runs, so there is a layout.</summary>
+		/// <summary>The Layouts menu's "Reset this layout" is enabled: a mode runs, so there is a layout.</summary>
 		public bool CanResetTemporalLayout => CurrentLayoutKey is not null;
 
 		/// <summary>The running combo's name, for the question before the reset.</summary>
 		public string TemporalLayoutName => TemporalLayoutKeys.Name(CurrentLayoutKey ?? "");
 
-		/// <summary>Puts the running combo's layout back to how it first came: every section docked at its normal size. The other combos' layouts are left alone.</summary>
+		/// <summary>Puts the running combo back to how it first came, in the layout on screen: every section docked at its normal size. The other combos and the other named layouts are left alone.</summary>
 		public void ResetTemporalLayout()
 		{
 			if (CurrentLayoutKey is not null) { _temporalLayouts.Reset(); }

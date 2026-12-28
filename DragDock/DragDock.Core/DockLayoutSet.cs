@@ -100,6 +100,24 @@ namespace DragDock
 				ids.ToDictionary(id => id, _ => docked)) { Tree = _layout.Tree.DefaultOnly(ids.Contains) }, isReset: true);
 		}
 
+		/// <summary>Every key's arrangement as it is now: the remembered ones, and what is on screen for the current one.</summary>
+		public Dictionary<string, DockLayoutState> TakeAll()
+		{
+			var all = new Dictionary<string, DockLayoutState>(_remembered, StringComparer.Ordinal);
+			if (CurrentKey.Length > 0) all[CurrentKey] = Take(CurrentKey);
+			return all;
+		}
+
+		/// <summary>Puts other arrangements in the place of all the remembered ones, and the current key's on screen. If there is none for
+		/// it, what is on screen stays, as on a first <see cref="Switch"/>.</summary>
+		public void Replace(IEnumerable<KeyValuePair<string, DockLayoutState>> arrangements)
+		{
+			var all = arrangements.ToList();
+			_remembered.Clear();
+			foreach (var (key, state) in all) _remembered[key] = state;
+			if (_remembered.TryGetValue(CurrentKey, out var current)) Apply(CurrentKey, current, isReset: false);
+		}
+
 		private DockLayoutState Take(string key)
 		{
 			var ids = _itemIdsOf(key).ToHashSet(StringComparer.Ordinal);
