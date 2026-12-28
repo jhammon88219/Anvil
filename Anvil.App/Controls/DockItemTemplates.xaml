@@ -140,15 +140,13 @@
         </Grid>
     </DataTemplate>
 
-    <!-- THE RADAR CONSOLE: the clock, the scrubber and the transport, for every mode. Its raised surface has room of its own inside, so
-         less is left beside it. -->
+    <!-- THE RADAR CONSOLE: the clock, the scrubber and the transport, for every mode. The room around them is the view's own, as it changes
+         with the section's shape. -->
     <DataTemplate x:Key="DockItemRadarConsole">
-        <Grid Padding="10,0,10,8">
-            <comp:RadarConsole ViewModel="{Binding}"/>
-        </Grid>
+        <comp:RadarConsole ViewModel="{Binding}"/>
     </DataTemplate>
     <DataTemplate x:Key="DockItemFloatingRadarConsole">
-        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="10,4,10,10">
+        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="0,4,0,6">
             <comp:RadarConsole ViewModel="{Binding}"/>
         </Grid>
     </DataTemplate>

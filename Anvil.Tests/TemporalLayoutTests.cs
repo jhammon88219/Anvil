@@ -227,7 +227,7 @@ namespace Anvil.Tests
 			Assert.True(vm.RadarConsoleDock.IsAvailable);
 			Assert.Equal("NowCast", vm.RadarConsoleDock.Group);
 			Assert.Equal(1000 - 40 - 6, full.Height, 3);              // the map tools alone under the map are a strip
-			Assert.Equal(1000 - 96 - 6, RoomLeft(vm).Height, 3);      // and as high as the console with it beside them
+			Assert.Equal(1000 - 40 - 6, RoomLeft(vm).Height, 3);      // and stay one with the console, a strip too, beside them
 
 			vm.ShortRange.IsShown = true;
 			Assert.Equal((true, "ForeCast"), (vm.RadarConsoleDock.IsAvailable, vm.RadarConsoleDock.Group));
@@ -272,9 +272,9 @@ namespace Anvil.Tests
 			};
 			var again = Running(s);
 			again.Radar.SelectedRadarOption = Ktlx;
-			Assert.Equal(1000 - 96 - 6, RoomLeft(again).Height, 3);
+			Assert.Equal(1000 - 40 - 6, RoomLeft(again).Height, 3);
 			again.MapToolsDock.Hide();                                // so it is the console that holds that place
-			Assert.Equal(1000 - 96 - 6, RoomLeft(again).Height, 3);
+			Assert.Equal(1000 - 40 - 6, RoomLeft(again).Height, 3);
 			again.RadarConsoleDock.Hide();
 			Assert.Equal(1000, RoomLeft(again).Height, 3);
 		}
@@ -375,6 +375,21 @@ namespace Anvil.Tests
 			var beside = Drop(DockTarget.Background(DockSide.Right));
 			Assert.Equal((40, DockShape.Column), (Math.Round(beside.Rect.Width, 3), beside.Shape));
 			Assert.Equal(DockShape.Section, Drop(DockTarget.Item(vm.NowCastLayersDock.Id, DockSide.Bottom) with { Part = 0.3 }).Shape);
+		}
+
+		[Fact]
+		public void The_radar_console_starts_as_a_strip_and_is_never_a_column()
+		{
+			var vm = Running(new AppSettings(), TemporalMode.Now);
+			vm.Radar.SelectedRadarOption = Ktlx;
+			DockCell Cell(double height = 1000) => vm.DockLayout.Tree.Arrange(2400, height, new DockMetrics(390, 96, 32, 6, 100, 100)).Cells
+				.Single(c => c.ItemIds.Contains(vm.RadarConsoleDock.Id));
+
+			foreach (var height in new[] { 1000, 2000 })
+				Assert.Equal((40, DockShape.Strip), (Math.Round(Cell(height).Rect.Height, 3), Cell(height).Shape));
+			Assert.True(vm.DockLayout.Dock(vm.RadarConsoleDock, DockTarget.Background(DockSide.Right)));
+			Assert.True(Cell().Rect.Width >= 390);
+			Assert.Equal(DockShape.Section, Cell().Shape);
 		}
 
 		private static DockNodeState Without(DockNodeState node, string id) => node with

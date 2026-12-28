@@ -161,5 +161,54 @@ namespace DragDock.Tests
 			var cell = window.Tree.Arrange(600, 500, Metrics).Cells.Single(c => c.ActiveId == "t");
 			Assert.Equal((40, DockShape.Strip), (cell.Rect.Height, cell.Shape));
 		}
+
+		// -- NEVER A COLUMN (TitleFromWidth 0) --
+
+		private static DockLayout UnderWithoutColumn()
+		{
+			var layout = Under();
+			layout.Find("t")!.Compact = Thin with { TitleFromWidth = 0 };
+			return layout;
+		}
+
+		[Theory]
+		[InlineData(120, 800, DockShape.Section)]
+		[InlineData(60, 100, DockShape.Section)]
+		[InlineData(120, 60, DockShape.Strip)]
+		public void Without_a_column_only_the_height_picks_the_shape(double width, double height, DockShape shape) =>
+			Assert.Equal(shape, (Thin with { TitleFromWidth = 0 }).ShapeAt(width, height));
+
+		[Theory]
+		[InlineData(DockSide.Left)]
+		[InlineData(DockSide.Right)]
+		public void Without_a_column_it_starts_beside_the_background_like_any_other(DockSide side)
+		{
+			foreach (var target in new[] { DockTarget.Background(side), DockTarget.Window(side) })
+			{
+				var (thin, other) = (UnderWithoutColumn(), Under());
+				other.Find("t")!.Compact = null;
+				foreach (var layout in new[] { thin, other }) Assert.True(layout.Tree.Dock("t", target));
+				Assert.Equal(CellOf(other, width: 2000).Rect.Width, CellOf(thin, width: 2000).Rect.Width, 3);
+				Assert.Equal(DockShape.Section, CellOf(thin).Shape);
+			}
+		}
+
+		[Fact]
+		public void Without_a_column_a_line_stops_at_the_least_width_of_the_others_and_it_still_grows_with_the_window()
+		{
+			var layout = UnderWithoutColumn();
+			layout.Tree.Dock("t", DockTarget.Window(DockSide.Right));
+			DragLineBefore(layout, 700, upright: true);
+			Assert.Equal(200, CellOf(layout).Rect.Width, 3);
+			Assert.True(CellOf(layout, width: 2500).Rect.Width > 400);
+		}
+
+		[Fact]
+		public void Without_a_column_it_is_still_a_strip_above_or_below_the_background()
+		{
+			var layout = UnderWithoutColumn();
+			layout.Tree.Dock("t", DockTarget.Background(DockSide.Top));
+			Assert.Equal((40, DockShape.Strip), (CellOf(layout).Rect.Height, CellOf(layout).Shape));
+		}
 	}
 }

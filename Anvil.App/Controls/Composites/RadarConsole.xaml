@@ -6,8 +6,8 @@
      NO SITE, NO CONSOLE (the user's call, 2026-11-04, kept): with no radar site and no model playing the whole section steps
      aside (MapViewModel.RefreshRadarConsole).
      While the model is compared with radar, radar's console runs and the model follows it.
-     The surface is raised, like the Map Tools section's. Both consoles share one layout (RadarConsoleLayout), which changes shape with
-     the section's width. -->
+     It has no surface of its own: it stands on its section's, like Map Tools. Both consoles share one layout (RadarConsoleLayout),
+     which changes shape with the section's size. -->
 <UserControl x:Class="Anvil.Controls.Composites.RadarConsole"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -18,7 +18,7 @@
              IsTabStop="False"
              KeyDown="OnKeyDown">
 
-    <Grid x:Name="RadarConsoleSurface" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}" CornerRadius="6">
+    <Grid>
         <comp:RadarControls x:Name="RadarConsoleRadar"
                             Visibility="{x:Bind HiddenWhen(ViewModel.ShortRange.IsModelConsoleShown), Mode=OneWay}"
                             ViewModel="{x:Bind ViewModel.Radar, Mode=OneWay}"/>

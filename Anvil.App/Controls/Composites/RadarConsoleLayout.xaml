@@ -1,19 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- RadarConsoleLayout - where each part of the Radar Console goes, for any size of its section (2026-12-27, canvas row 10).
+<!-- RadarConsoleLayout - where each part of the Radar Console goes, for any size of its section (canvas row 20, 2026-12-28, the user's
+     design; row 10 before that).
      The ONE layout of both consoles: RadarControls (radar) and ModelConsole (a forecast model) fill its slots, so the two
      always match and nothing moves when one takes the other's place.
 
-     The slots: Facts (scan line, or model and run), Age, Time, Scrubber, Buttons, Count, Check.
+     The slots: Facts (scan line, or model and run), Age, Time, Scrubber, Previous, Play, Next, Count, Check, FirstTime, LastTime.
 
-     THE SHAPES, by this control's own width (RadarConsoleLayout.xaml.cs picks one; the numbers are there):
-     - ONE LINE: facts at the left end, age and time against the scrubber, the scrubber in the MIDDLE, then buttons, count, check.
-       Getting narrower, the scrubber goes from 420 to 280, then the facts go (pointing at the time still says them), then the
-       scrubber gives way.
-     - STACKED, when it is too narrow for a line (docked in a side, or a small floating window): time and age, the scrubber, the
-       buttons, the facts. In a low section the foot is cut off, so the facts go first.
+     THE SHAPES: Core RadarConsoleShapes picks one by the room there is and by whether the section has a title row. Each is a
+     visual state here with the same name (RadarConsoleShape says what each shows).
+     - A STRIP (no title row, a grip at the left end) is always ONE LINE. Narrower, it drops the facts, then age, count and
+       check, then the previous and next buttons.
+     - A SECTION gets a row more as it gets higher: one line, two rows, the buttons under the scrubber with the facts beside them,
+       then the times of the loop's first and last frame. A wide one goes from one line straight to three rows.
+     - There is NO COLUMN (the user: "that looks awful"): DockCompact.TitleFromWidth is 0.
 
-     Important: FIXED WIDTHS on the line (the clock block's 220, and the count's, which its owner sets), so nothing moves as the
-     words change.
+     Important: the row heights here are the ones RadarConsoleShapes adds up. Change both, and MapViewModel's RadarConsoleSnaps.
+     Important: FIXED WIDTHS on a line (the clock's, and the count's, which its owner sets), so nothing moves as the words change.
      Important: the scrubber's width comes from HERE, never from its content: the cells' panel measures 0 without one. -->
 <UserControl x:Class="Anvil.Controls.Composites.RadarConsoleLayout"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -23,81 +25,310 @@
              mc:Ignorable="d"
              IsTabStop="False">
 
-    <Grid x:Name="RadarConsoleLayoutRoot" Padding="14,0" VerticalAlignment="Center">
+    <Grid x:Name="RadarConsoleLayoutRoot" Padding="15,0" VerticalAlignment="Center">
         <VisualStateManager.VisualStateGroups>
-            <VisualStateGroup x:Name="RadarConsoleLayoutShapes">
-                <VisualState x:Name="RadarConsoleLayoutWide"/>
-                <VisualState x:Name="RadarConsoleLayoutWidest">
+            <VisualStateGroup x:Name="RadarConsoleLayoutPlaces">
+                <VisualState x:Name="UnderATitle"/>
+                <VisualState x:Name="BesideAGrip">
                     <VisualState.Setters>
+                        <Setter Target="RadarConsoleLayoutRoot.Margin" Value="-9,0,-7,0"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+            <VisualStateGroup x:Name="RadarConsoleLayoutShapes">
+                <!-- As it is declared below. -->
+                <VisualState x:Name="Line"/>
+                <!-- The scrubber in the middle of the line, the facts at its left end. -->
+                <VisualState x:Name="LineWide">
+                    <VisualState.Setters>
+                        <Setter Target="RadarConsoleLayoutLeft.Width" Value="*"/>
+                        <Setter Target="RadarConsoleLayoutMiddle.Width" Value="Auto"/>
+                        <Setter Target="RadarConsoleLayoutRight.Width" Value="*"/>
+                        <Setter Target="RadarConsoleLayoutFacts.Visibility" Value="Visible"/>
+                        <Setter Target="RadarConsoleLayoutScrubber.Width" Value="280"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <!-- The same with a wider scrubber. -->
+                <VisualState x:Name="LineWidest">
+                    <VisualState.Setters>
+                        <Setter Target="RadarConsoleLayoutLeft.Width" Value="*"/>
+                        <Setter Target="RadarConsoleLayoutMiddle.Width" Value="Auto"/>
+                        <Setter Target="RadarConsoleLayoutRight.Width" Value="*"/>
+                        <Setter Target="RadarConsoleLayoutFacts.Visibility" Value="Visible"/>
                         <Setter Target="RadarConsoleLayoutScrubber.Width" Value="420"/>
                     </VisualState.Setters>
                 </VisualState>
-                <VisualState x:Name="RadarConsoleLayoutMedium">
+                <!-- Time, scrubber, buttons. -->
+                <VisualState x:Name="LineShort">
                     <VisualState.Setters>
-                        <Setter Target="RadarConsoleLayoutFacts.Visibility" Value="Collapsed"/>
+                        <Setter Target="RadarConsoleLayoutClock.Width" Value="78"/>
+                        <Setter Target="RadarConsoleLayoutClock.Margin" Value="0,0,8,0"/>
+                        <Setter Target="RadarConsoleLayoutClockFirst.Width" Value="Auto"/>
+                        <Setter Target="RadarConsoleLayoutClockSecond.Width" Value="*"/>
+                        <Setter Target="RadarConsoleLayoutTime.(Grid.Column)" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutAge.Visibility" Value="Collapsed"/>
+                        <Setter Target="RadarConsoleLayoutButtons.Margin" Value="8,0,0,0"/>
+                        <Setter Target="RadarConsoleLayoutCountAndCheck.Visibility" Value="Collapsed"/>
                     </VisualState.Setters>
                 </VisualState>
-                <VisualState x:Name="RadarConsoleLayoutNarrow">
+                <!-- Time, scrubber, play. -->
+                <VisualState x:Name="LineLeast">
                     <VisualState.Setters>
-                        <Setter Target="RadarConsoleLayoutFacts.Visibility" Value="Collapsed"/>
-                        <Setter Target="RadarConsoleLayoutLeft.Width" Value="240"/>
-                        <Setter Target="RadarConsoleLayoutMiddle.Width" Value="*"/>
-                        <Setter Target="RadarConsoleLayoutRight.Width" Value="240"/>
-                        <Setter Target="RadarConsoleLayoutScrubber.Width" Value="NaN"/>
+                        <Setter Target="RadarConsoleLayoutClock.Width" Value="78"/>
+                        <Setter Target="RadarConsoleLayoutClock.Margin" Value="0,0,8,0"/>
+                        <Setter Target="RadarConsoleLayoutClockFirst.Width" Value="Auto"/>
+                        <Setter Target="RadarConsoleLayoutClockSecond.Width" Value="*"/>
+                        <Setter Target="RadarConsoleLayoutTime.(Grid.Column)" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutAge.Visibility" Value="Collapsed"/>
+                        <Setter Target="RadarConsoleLayoutButtons.Margin" Value="8,0,0,0"/>
+                        <Setter Target="RadarConsoleLayoutCountAndCheck.Visibility" Value="Collapsed"/>
+                        <Setter Target="RadarConsoleLayoutPrevious.Visibility" Value="Collapsed"/>
+                        <Setter Target="RadarConsoleLayoutNext.Visibility" Value="Collapsed"/>
                     </VisualState.Setters>
                 </VisualState>
-                <VisualState x:Name="RadarConsoleLayoutStacked">
+                <!-- Time, age, buttons / scrubber, count, check. -->
+                <VisualState x:Name="TwoRows">
                     <VisualState.Setters>
                         <Setter Target="RadarConsoleLayoutRoot.VerticalAlignment" Value="Top"/>
-                        <Setter Target="RadarConsoleLayoutRoot.Padding" Value="12,8"/>
-                        <Setter Target="RadarConsoleLayoutRoot.RowSpacing" Value="6"/>
-                        <!-- Time at the left end, age at the right. -->
-                        <Setter Target="RadarConsoleLayoutClock.(Grid.ColumnSpan)" Value="3"/>
+                        <Setter Target="RadarConsoleLayoutLeft.Width" Value="*"/>
+                        <Setter Target="RadarConsoleLayoutMiddle.Width" Value="Auto"/>
+                        <Setter Target="RadarConsoleLayoutClockRow.Height" Value="32"/>
+                        <Setter Target="RadarConsoleLayoutScrubberRow.Height" Value="22"/>
                         <Setter Target="RadarConsoleLayoutClock.Width" Value="NaN"/>
                         <Setter Target="RadarConsoleLayoutClock.HorizontalAlignment" Value="Stretch"/>
                         <Setter Target="RadarConsoleLayoutClock.Margin" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutClock.(Grid.ColumnSpan)" Value="2"/>
                         <Setter Target="RadarConsoleLayoutClockFirst.Width" Value="Auto"/>
                         <Setter Target="RadarConsoleLayoutClockSecond.Width" Value="*"/>
                         <Setter Target="RadarConsoleLayoutTime.(Grid.Column)" Value="0"/>
                         <Setter Target="RadarConsoleLayoutAge.(Grid.Column)" Value="1"/>
                         <Setter Target="RadarConsoleLayoutAge.Margin" Value="8,0,0,0"/>
+                        <Setter Target="RadarConsoleLayoutAge.HorizontalAlignment" Value="Left"/>
                         <Setter Target="RadarConsoleLayoutScrubber.(Grid.Row)" Value="1"/>
                         <Setter Target="RadarConsoleLayoutScrubber.(Grid.Column)" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutButtons.Margin" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutCountAndCheck.HorizontalAlignment" Value="Right"/>
+                        <Setter Target="RadarConsoleLayoutScrubber.(Grid.ColumnSpan)" Value="2"/>
+                        <Setter Target="RadarConsoleLayoutButtons.HorizontalAlignment" Value="Right"/>
+                        <Setter Target="RadarConsoleLayoutCountAndCheck.(Grid.Row)" Value="1"/>
+                        <Setter Target="RadarConsoleLayoutCountAndCheck.Margin" Value="8,0,0,0"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <!-- Time, age, count, check / scrubber / buttons, facts. -->
+                <VisualState x:Name="ThreeRows">
+                    <VisualState.Setters>
+                        <Setter Target="RadarConsoleLayoutRoot.VerticalAlignment" Value="Top"/>
+                        <Setter Target="RadarConsoleLayoutLeft.Width" Value="*"/>
+                        <Setter Target="RadarConsoleLayoutMiddle.Width" Value="Auto"/>
+                        <Setter Target="RadarConsoleLayoutClockRow.Height" Value="32"/>
+                        <Setter Target="RadarConsoleLayoutScrubberRow.Height" Value="22"/>
+                        <Setter Target="RadarConsoleLayoutClock.Width" Value="NaN"/>
+                        <Setter Target="RadarConsoleLayoutClock.HorizontalAlignment" Value="Stretch"/>
+                        <Setter Target="RadarConsoleLayoutClock.Margin" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutClock.(Grid.ColumnSpan)" Value="2"/>
+                        <Setter Target="RadarConsoleLayoutClockFirst.Width" Value="Auto"/>
+                        <Setter Target="RadarConsoleLayoutClockSecond.Width" Value="*"/>
+                        <Setter Target="RadarConsoleLayoutTime.(Grid.Column)" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutAge.(Grid.Column)" Value="1"/>
+                        <Setter Target="RadarConsoleLayoutAge.Margin" Value="8,0,0,0"/>
+                        <Setter Target="RadarConsoleLayoutAge.HorizontalAlignment" Value="Left"/>
+                        <Setter Target="RadarConsoleLayoutScrubber.(Grid.Row)" Value="1"/>
+                        <Setter Target="RadarConsoleLayoutScrubber.(Grid.Column)" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutButtons.Margin" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutCountAndCheck.HorizontalAlignment" Value="Right"/>
                         <Setter Target="RadarConsoleLayoutScrubber.(Grid.ColumnSpan)" Value="3"/>
-                        <Setter Target="RadarConsoleLayoutScrubber.Width" Value="NaN"/>
-                        <!-- The buttons at the left end, count and check at the right. -->
-                        <Setter Target="RadarConsoleLayoutTransport.(Grid.Row)" Value="2"/>
-                        <Setter Target="RadarConsoleLayoutTransport.(Grid.Column)" Value="0"/>
-                        <Setter Target="RadarConsoleLayoutTransport.(Grid.ColumnSpan)" Value="3"/>
-                        <Setter Target="RadarConsoleLayoutTransport.HorizontalAlignment" Value="Stretch"/>
-                        <Setter Target="RadarConsoleLayoutTransport.Margin" Value="0"/>
-                        <Setter Target="RadarConsoleLayoutTransportGap.Width" Value="*"/>
+                        <Setter Target="RadarConsoleLayoutButtonsRow.Height" Value="32"/>
+                        <Setter Target="RadarConsoleLayoutButtons.(Grid.Row)" Value="3"/>
+                        <Setter Target="RadarConsoleLayoutButtons.(Grid.Column)" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutButtons.(Grid.ColumnSpan)" Value="3"/>
+                        <Setter Target="RadarConsoleLayoutButtons.Margin" Value="-7,0,0,0"/>
+                        <Setter Target="RadarConsoleLayoutCountAndCheck.Margin" Value="8,0,-6,0"/>
+                        <Setter Target="RadarConsoleLayoutFacts.Visibility" Value="Visible"/>
                         <Setter Target="RadarConsoleLayoutFacts.(Grid.Row)" Value="3"/>
                         <Setter Target="RadarConsoleLayoutFacts.(Grid.ColumnSpan)" Value="3"/>
+                        <Setter Target="RadarConsoleLayoutFacts.HorizontalAlignment" Value="Right"/>
+                        <Setter Target="RadarConsoleLayoutFacts.Margin" Value="104,0,0,0"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <!-- The same, with the loop's ends under the scrubber. -->
+                <VisualState x:Name="FourRows">
+                    <VisualState.Setters>
+                        <Setter Target="RadarConsoleLayoutRoot.VerticalAlignment" Value="Top"/>
+                        <Setter Target="RadarConsoleLayoutLeft.Width" Value="*"/>
+                        <Setter Target="RadarConsoleLayoutMiddle.Width" Value="Auto"/>
+                        <Setter Target="RadarConsoleLayoutClockRow.Height" Value="32"/>
+                        <Setter Target="RadarConsoleLayoutScrubberRow.Height" Value="22"/>
+                        <Setter Target="RadarConsoleLayoutClock.Width" Value="NaN"/>
+                        <Setter Target="RadarConsoleLayoutClock.HorizontalAlignment" Value="Stretch"/>
+                        <Setter Target="RadarConsoleLayoutClock.Margin" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutClock.(Grid.ColumnSpan)" Value="2"/>
+                        <Setter Target="RadarConsoleLayoutClockFirst.Width" Value="Auto"/>
+                        <Setter Target="RadarConsoleLayoutClockSecond.Width" Value="*"/>
+                        <Setter Target="RadarConsoleLayoutTime.(Grid.Column)" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutAge.(Grid.Column)" Value="1"/>
+                        <Setter Target="RadarConsoleLayoutAge.Margin" Value="8,0,0,0"/>
+                        <Setter Target="RadarConsoleLayoutAge.HorizontalAlignment" Value="Left"/>
+                        <Setter Target="RadarConsoleLayoutScrubber.(Grid.Row)" Value="1"/>
+                        <Setter Target="RadarConsoleLayoutScrubber.(Grid.Column)" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutButtons.Margin" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutCountAndCheck.HorizontalAlignment" Value="Right"/>
+                        <Setter Target="RadarConsoleLayoutScrubber.(Grid.ColumnSpan)" Value="3"/>
+                        <Setter Target="RadarConsoleLayoutButtonsRow.Height" Value="32"/>
+                        <Setter Target="RadarConsoleLayoutButtons.(Grid.Row)" Value="3"/>
+                        <Setter Target="RadarConsoleLayoutButtons.(Grid.Column)" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutButtons.(Grid.ColumnSpan)" Value="3"/>
+                        <Setter Target="RadarConsoleLayoutButtons.Margin" Value="-7,0,0,0"/>
+                        <Setter Target="RadarConsoleLayoutCountAndCheck.Margin" Value="8,0,-6,0"/>
+                        <Setter Target="RadarConsoleLayoutFacts.Visibility" Value="Visible"/>
+                        <Setter Target="RadarConsoleLayoutFacts.(Grid.Row)" Value="3"/>
+                        <Setter Target="RadarConsoleLayoutFacts.(Grid.ColumnSpan)" Value="3"/>
+                        <Setter Target="RadarConsoleLayoutFacts.HorizontalAlignment" Value="Right"/>
+                        <Setter Target="RadarConsoleLayoutFacts.Margin" Value="104,0,0,0"/>
+                        <Setter Target="RadarConsoleLayoutEndsRow.Height" Value="18"/>
+                        <Setter Target="RadarConsoleLayoutFirst.Visibility" Value="Visible"/>
+                        <Setter Target="RadarConsoleLayoutLast.Visibility" Value="Visible"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <!-- Time, age / scrubber / buttons, count, check. -->
+                <VisualState x:Name="NarrowThreeRows">
+                    <VisualState.Setters>
+                        <Setter Target="RadarConsoleLayoutRoot.VerticalAlignment" Value="Top"/>
+                        <Setter Target="RadarConsoleLayoutLeft.Width" Value="*"/>
+                        <Setter Target="RadarConsoleLayoutMiddle.Width" Value="Auto"/>
+                        <Setter Target="RadarConsoleLayoutClockRow.Height" Value="32"/>
+                        <Setter Target="RadarConsoleLayoutScrubberRow.Height" Value="22"/>
+                        <Setter Target="RadarConsoleLayoutClock.Width" Value="NaN"/>
+                        <Setter Target="RadarConsoleLayoutClock.HorizontalAlignment" Value="Stretch"/>
+                        <Setter Target="RadarConsoleLayoutClock.Margin" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutClock.(Grid.ColumnSpan)" Value="2"/>
+                        <Setter Target="RadarConsoleLayoutClockFirst.Width" Value="Auto"/>
+                        <Setter Target="RadarConsoleLayoutClockSecond.Width" Value="*"/>
+                        <Setter Target="RadarConsoleLayoutTime.(Grid.Column)" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutAge.(Grid.Column)" Value="1"/>
+                        <Setter Target="RadarConsoleLayoutAge.Margin" Value="8,0,0,0"/>
+                        <Setter Target="RadarConsoleLayoutAge.HorizontalAlignment" Value="Left"/>
+                        <Setter Target="RadarConsoleLayoutScrubber.(Grid.Row)" Value="1"/>
+                        <Setter Target="RadarConsoleLayoutScrubber.(Grid.Column)" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutButtons.Margin" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutCountAndCheck.HorizontalAlignment" Value="Right"/>
+                        <Setter Target="RadarConsoleLayoutScrubber.(Grid.ColumnSpan)" Value="3"/>
+                        <Setter Target="RadarConsoleLayoutButtonsRow.Height" Value="32"/>
+                        <Setter Target="RadarConsoleLayoutButtons.(Grid.Row)" Value="3"/>
+                        <Setter Target="RadarConsoleLayoutButtons.(Grid.Column)" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutButtons.(Grid.ColumnSpan)" Value="3"/>
+                        <Setter Target="RadarConsoleLayoutButtons.Margin" Value="-7,0,0,0"/>
+                        <Setter Target="RadarConsoleLayoutRoot.Padding" Value="8,0"/>
+                        <Setter Target="RadarConsoleLayoutCountAndCheck.(Grid.Row)" Value="3"/>
+                        <Setter Target="RadarConsoleLayoutCountAndCheck.(Grid.Column)" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutCountAndCheck.(Grid.ColumnSpan)" Value="3"/>
+                        <Setter Target="RadarConsoleLayoutCountAndCheck.Margin" Value="96,0,-6,0"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <!-- The same, and the facts. -->
+                <VisualState x:Name="NarrowFourRows">
+                    <VisualState.Setters>
+                        <Setter Target="RadarConsoleLayoutRoot.VerticalAlignment" Value="Top"/>
+                        <Setter Target="RadarConsoleLayoutLeft.Width" Value="*"/>
+                        <Setter Target="RadarConsoleLayoutMiddle.Width" Value="Auto"/>
+                        <Setter Target="RadarConsoleLayoutClockRow.Height" Value="32"/>
+                        <Setter Target="RadarConsoleLayoutScrubberRow.Height" Value="22"/>
+                        <Setter Target="RadarConsoleLayoutClock.Width" Value="NaN"/>
+                        <Setter Target="RadarConsoleLayoutClock.HorizontalAlignment" Value="Stretch"/>
+                        <Setter Target="RadarConsoleLayoutClock.Margin" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutClock.(Grid.ColumnSpan)" Value="2"/>
+                        <Setter Target="RadarConsoleLayoutClockFirst.Width" Value="Auto"/>
+                        <Setter Target="RadarConsoleLayoutClockSecond.Width" Value="*"/>
+                        <Setter Target="RadarConsoleLayoutTime.(Grid.Column)" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutAge.(Grid.Column)" Value="1"/>
+                        <Setter Target="RadarConsoleLayoutAge.Margin" Value="8,0,0,0"/>
+                        <Setter Target="RadarConsoleLayoutAge.HorizontalAlignment" Value="Left"/>
+                        <Setter Target="RadarConsoleLayoutScrubber.(Grid.Row)" Value="1"/>
+                        <Setter Target="RadarConsoleLayoutScrubber.(Grid.Column)" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutButtons.Margin" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutCountAndCheck.HorizontalAlignment" Value="Right"/>
+                        <Setter Target="RadarConsoleLayoutScrubber.(Grid.ColumnSpan)" Value="3"/>
+                        <Setter Target="RadarConsoleLayoutButtonsRow.Height" Value="32"/>
+                        <Setter Target="RadarConsoleLayoutButtons.(Grid.Row)" Value="3"/>
+                        <Setter Target="RadarConsoleLayoutButtons.(Grid.Column)" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutButtons.(Grid.ColumnSpan)" Value="3"/>
+                        <Setter Target="RadarConsoleLayoutButtons.Margin" Value="-7,0,0,0"/>
+                        <Setter Target="RadarConsoleLayoutRoot.Padding" Value="8,0"/>
+                        <Setter Target="RadarConsoleLayoutCountAndCheck.(Grid.Row)" Value="3"/>
+                        <Setter Target="RadarConsoleLayoutCountAndCheck.(Grid.Column)" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutCountAndCheck.(Grid.ColumnSpan)" Value="3"/>
+                        <Setter Target="RadarConsoleLayoutCountAndCheck.Margin" Value="96,0,-6,0"/>
+                        <Setter Target="RadarConsoleLayoutFactsRow.Height" Value="24"/>
+                        <Setter Target="RadarConsoleLayoutFacts.Visibility" Value="Visible"/>
+                        <Setter Target="RadarConsoleLayoutFacts.(Grid.Row)" Value="4"/>
+                        <Setter Target="RadarConsoleLayoutFacts.(Grid.ColumnSpan)" Value="3"/>
                         <Setter Target="RadarConsoleLayoutFacts.Margin" Value="0"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <!-- The same, with the loop's ends under the scrubber. -->
+                <VisualState x:Name="NarrowFiveRows">
+                    <VisualState.Setters>
+                        <Setter Target="RadarConsoleLayoutRoot.VerticalAlignment" Value="Top"/>
+                        <Setter Target="RadarConsoleLayoutLeft.Width" Value="*"/>
+                        <Setter Target="RadarConsoleLayoutMiddle.Width" Value="Auto"/>
+                        <Setter Target="RadarConsoleLayoutClockRow.Height" Value="32"/>
+                        <Setter Target="RadarConsoleLayoutScrubberRow.Height" Value="22"/>
+                        <Setter Target="RadarConsoleLayoutClock.Width" Value="NaN"/>
+                        <Setter Target="RadarConsoleLayoutClock.HorizontalAlignment" Value="Stretch"/>
+                        <Setter Target="RadarConsoleLayoutClock.Margin" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutClock.(Grid.ColumnSpan)" Value="2"/>
+                        <Setter Target="RadarConsoleLayoutClockFirst.Width" Value="Auto"/>
+                        <Setter Target="RadarConsoleLayoutClockSecond.Width" Value="*"/>
+                        <Setter Target="RadarConsoleLayoutTime.(Grid.Column)" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutAge.(Grid.Column)" Value="1"/>
+                        <Setter Target="RadarConsoleLayoutAge.Margin" Value="8,0,0,0"/>
+                        <Setter Target="RadarConsoleLayoutAge.HorizontalAlignment" Value="Left"/>
+                        <Setter Target="RadarConsoleLayoutScrubber.(Grid.Row)" Value="1"/>
+                        <Setter Target="RadarConsoleLayoutScrubber.(Grid.Column)" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutButtons.Margin" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutCountAndCheck.HorizontalAlignment" Value="Right"/>
+                        <Setter Target="RadarConsoleLayoutScrubber.(Grid.ColumnSpan)" Value="3"/>
+                        <Setter Target="RadarConsoleLayoutButtonsRow.Height" Value="32"/>
+                        <Setter Target="RadarConsoleLayoutButtons.(Grid.Row)" Value="3"/>
+                        <Setter Target="RadarConsoleLayoutButtons.(Grid.Column)" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutButtons.(Grid.ColumnSpan)" Value="3"/>
+                        <Setter Target="RadarConsoleLayoutButtons.Margin" Value="-7,0,0,0"/>
+                        <Setter Target="RadarConsoleLayoutRoot.Padding" Value="8,0"/>
+                        <Setter Target="RadarConsoleLayoutCountAndCheck.(Grid.Row)" Value="3"/>
+                        <Setter Target="RadarConsoleLayoutCountAndCheck.(Grid.Column)" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutCountAndCheck.(Grid.ColumnSpan)" Value="3"/>
+                        <Setter Target="RadarConsoleLayoutCountAndCheck.Margin" Value="96,0,-6,0"/>
+                        <Setter Target="RadarConsoleLayoutFactsRow.Height" Value="24"/>
+                        <Setter Target="RadarConsoleLayoutFacts.Visibility" Value="Visible"/>
+                        <Setter Target="RadarConsoleLayoutFacts.(Grid.Row)" Value="4"/>
+                        <Setter Target="RadarConsoleLayoutFacts.(Grid.ColumnSpan)" Value="3"/>
+                        <Setter Target="RadarConsoleLayoutFacts.Margin" Value="0"/>
+                        <Setter Target="RadarConsoleLayoutEndsRow.Height" Value="18"/>
+                        <Setter Target="RadarConsoleLayoutFirst.Visibility" Value="Visible"/>
+                        <Setter Target="RadarConsoleLayoutLast.Visibility" Value="Visible"/>
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
 
         <Grid.ColumnDefinitions>
-            <ColumnDefinition x:Name="RadarConsoleLayoutLeft" Width="*"/>
-            <ColumnDefinition x:Name="RadarConsoleLayoutMiddle" Width="Auto"/>
-            <ColumnDefinition x:Name="RadarConsoleLayoutRight" Width="*"/>
+            <ColumnDefinition x:Name="RadarConsoleLayoutLeft" Width="Auto"/>
+            <ColumnDefinition x:Name="RadarConsoleLayoutMiddle" Width="*"/>
+            <ColumnDefinition x:Name="RadarConsoleLayoutRight" Width="Auto"/>
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/> <!-- the line; stacked: time and age -->
-            <RowDefinition Height="Auto"/> <!-- stacked: the scrubber -->
-            <RowDefinition Height="Auto"/> <!-- stacked: the buttons -->
-            <RowDefinition Height="Auto"/> <!-- stacked: the facts -->
+            <RowDefinition x:Name="RadarConsoleLayoutClockRow" Height="Auto"/> <!-- a line is all in this one -->
+            <RowDefinition x:Name="RadarConsoleLayoutScrubberRow" Height="Auto"/>
+            <RowDefinition x:Name="RadarConsoleLayoutEndsRow" Height="Auto"/>
+            <RowDefinition x:Name="RadarConsoleLayoutButtonsRow" Height="Auto"/>
+            <RowDefinition x:Name="RadarConsoleLayoutFactsRow" Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- Its right margin on the line is the clock block's room, so it trims instead of running under it. -->
-        <ContentPresenter x:Name="RadarConsoleLayoutFacts" Margin="0,0,240,0" HorizontalAlignment="Left" VerticalAlignment="Center"
+        <!-- Its right margin on a line is the clock's room, so it trims instead of running under it. -->
+        <ContentPresenter x:Name="RadarConsoleLayoutFacts" Margin="0,0,214,0" HorizontalAlignment="Left" VerticalAlignment="Center" Visibility="Collapsed"
                           Content="{x:Bind Facts, Mode=OneWay}"/>
 
         <!-- Transparent: the tooltip shows between the words too. -->
-        <Grid x:Name="RadarConsoleLayoutClock" Width="220" Margin="0,0,16,0" HorizontalAlignment="Right" VerticalAlignment="Center"
+        <Grid x:Name="RadarConsoleLayoutClock" Width="190" Margin="0,0,16,0" HorizontalAlignment="Right" VerticalAlignment="Center"
               Background="Transparent" ToolTipService.ToolTip="{x:Bind ClockTip, Mode=OneWay}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="RadarConsoleLayoutClockFirst" Width="*"/>
@@ -105,23 +336,35 @@
             </Grid.ColumnDefinitions>
             <ContentPresenter x:Name="RadarConsoleLayoutAge" Grid.Column="0" Margin="0,0,8,0" HorizontalAlignment="Right" VerticalAlignment="Center"
                               Content="{x:Bind Age, Mode=OneWay}"/>
-            <ContentPresenter x:Name="RadarConsoleLayoutTime" Grid.Column="1" VerticalAlignment="Center" Content="{x:Bind Time, Mode=OneWay}"/>
+            <ContentPresenter x:Name="RadarConsoleLayoutTime" Grid.Column="1" HorizontalAlignment="Left" VerticalAlignment="Center" Content="{x:Bind Time, Mode=OneWay}"/>
         </Grid>
 
-        <ContentPresenter x:Name="RadarConsoleLayoutScrubber" Grid.Column="1" Width="280" Height="20" VerticalAlignment="Center"
+        <ContentPresenter x:Name="RadarConsoleLayoutScrubber" Grid.Column="1" Height="20" VerticalAlignment="Center"
                           HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                           Content="{x:Bind Scrubber, Mode=OneWay}"/>
 
-        <Grid x:Name="RadarConsoleLayoutTransport" Grid.Column="2" Margin="16,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition x:Name="RadarConsoleLayoutTransportGap" Width="8"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <ContentPresenter x:Name="RadarConsoleLayoutButtons" Content="{x:Bind Buttons, Mode=OneWay}"/>
-            <ContentPresenter x:Name="RadarConsoleLayoutCount" Grid.Column="2" Margin="0,0,4,0" VerticalAlignment="Center" Content="{x:Bind Count, Mode=OneWay}"/>
-            <ContentPresenter x:Name="RadarConsoleLayoutCheck" Grid.Column="3" VerticalAlignment="Center" Content="{x:Bind Check, Mode=OneWay}"/>
-        </Grid>
+        <TextBlock x:Name="RadarConsoleLayoutFirst" Grid.Row="2" Grid.ColumnSpan="3" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed"
+                   IsTextScaleFactorEnabled="False" Style="{StaticResource CaptionTextStyle}" Typography.NumeralAlignment="Tabular"
+                   Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                   Text="{x:Bind FirstTime, Mode=OneWay}"/>
+        <TextBlock x:Name="RadarConsoleLayoutLast" Grid.Row="2" Grid.ColumnSpan="3" HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="Collapsed"
+                   IsTextScaleFactorEnabled="False" Style="{StaticResource CaptionTextStyle}" Typography.NumeralAlignment="Tabular"
+                   Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                   Text="{x:Bind LastTime, Mode=OneWay}"/>
+
+        <!-- 96 wide with all three. Under the scrubber it starts 7 further left, so the first glyph stands under the scrubber's end. -->
+        <StackPanel x:Name="RadarConsoleLayoutButtons" Grid.Column="2" Margin="16,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
+                    Orientation="Horizontal" Spacing="4">
+            <ContentPresenter x:Name="RadarConsoleLayoutPrevious" Content="{x:Bind Previous, Mode=OneWay}"/>
+            <ContentPresenter x:Name="RadarConsoleLayoutPlay" Content="{x:Bind Play, Mode=OneWay}"/>
+            <ContentPresenter x:Name="RadarConsoleLayoutNext" Content="{x:Bind Next, Mode=OneWay}"/>
+        </StackPanel>
+
+        <!-- On a line it stands in the buttons' column, past them: 16, their 96, and 8. -->
+        <StackPanel x:Name="RadarConsoleLayoutCountAndCheck" Grid.Column="2" Margin="120,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
+                    Orientation="Horizontal" Spacing="4">
+            <ContentPresenter VerticalAlignment="Center" Content="{x:Bind Count, Mode=OneWay}"/>
+            <ContentPresenter VerticalAlignment="Center" Content="{x:Bind Check, Mode=OneWay}"/>
+        </StackPanel>
     </Grid>
 </UserControl>

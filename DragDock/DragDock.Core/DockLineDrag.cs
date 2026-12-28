@@ -195,7 +195,7 @@ namespace DragDock
 			// A compact part that is as thin as it gets stays so in a window of any size: it takes its least, and no share of the rest.
 			foreach (var i in open)
 			{
-				if (_tree.CompactOf(_strip.Parts[i]) is not null && lengths[i] <= _strip.Leasts[i] + 0.01) lengths[i] = 0;
+				if (_tree.CompactOf(_strip.Parts[i])?.GetsThin(_strip.Split.IsRow) == true && lengths[i] <= _strip.Leasts[i] + 0.01) lengths[i] = 0;
 			}
 			var length = open.Sum(i => lengths[i]);
 			if (length <= 0) return;

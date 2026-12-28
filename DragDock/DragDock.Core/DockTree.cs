@@ -176,7 +176,7 @@ namespace DragDock
 			else
 			{
 				bool isRow = target.Side is DockSide.Left or DockSide.Right;
-				bool isThin = arrangement is null && itemIds.Count == 1 && _compactOf(itemIds[0]) is not null;
+				bool isThin = arrangement is null && itemIds.Count == 1 && _compactOf(itemIds[0])?.GetsThin(isRow) == true;
 				double part = target.Kind switch
 				{
 					DockTargetKind.Item => Math.Clamp(target.Part ?? 0.5, 0.01, 0.99),

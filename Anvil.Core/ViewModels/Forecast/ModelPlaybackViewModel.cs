@@ -359,6 +359,16 @@ namespace Anvil.ViewModels
 			? $"{ShortRangeViewModel.LeadText(l, Hourly)} / {ShortRangeViewModel.LeadText(Leads[^1], Hourly)}"
 			: string.Empty;
 
+		/// <summary>When the first frame is valid, with its day ("11:00 AM Thu"): a run can go over two midnights.</summary>
+		public string FirstTimeText => EndText(0);
+
+		/// <summary>When the last frame listed is.</summary>
+		public string LastTimeText => EndText(Leads.Count - 1);
+
+		private string EndText(int index) => Run is { } r && index >= 0 && index < Leads.Count && r.RunUtc.AddMinutes(Leads[index]) is var valid
+			? $"{UnitFormat.Clock(valid)} {UnitFormat.Date(valid, "ddd")}"
+			: string.Empty;
+
 		private bool Hourly => Field?.IsHourlyMax == true;
 
 		public string ModelText => "HRRR";
@@ -376,6 +386,8 @@ namespace Anvil.ViewModels
 			OnPropertyChanged(nameof(ClockText));
 			OnPropertyChanged(nameof(WhenText));
 			OnPropertyChanged(nameof(FrameCountText));
+			OnPropertyChanged(nameof(FirstTimeText));
+			OnPropertyChanged(nameof(LastTimeText));
 		}
 	}
 }

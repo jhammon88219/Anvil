@@ -34,13 +34,17 @@ namespace DragDock
 	/// </remarks>
 	/// <param name="Thickness">The lowest a strip gets, and the narrowest a column.</param>
 	/// <param name="TitleFromHeight">From this height on there is a title row. Also what it starts at when it is dropped into a stack.</param>
-	/// <param name="TitleFromWidth">From this width on there is one.</param>
+	/// <param name="TitleFromWidth">From this width on there is one. 0 = it is never a column: it gets low, but no narrower than any other
+	/// section, and left or right of the background it starts as wide as they do.</param>
 	/// <param name="ViewWidth">How wide its view would like to be, for a floating window made from a strip or a column.</param>
 	/// <param name="ViewHeight">How high.</param>
 	public sealed record DockCompact(double Thickness, double TitleFromHeight, double TitleFromWidth, double ViewWidth, double ViewHeight)
 	{
 		// Sizes come from shares, so one meant to be exactly at the limit can be a hair under it.
 		private const double Slack = 0.5;
+
+		/// <summary>True if it gets thinner than other sections across (a column) or down (a strip, always).</summary>
+		internal bool GetsThin(bool isAcross) => !isAcross || TitleFromWidth > 0;
 
 		/// <summary>The shape at this size.</summary>
 		/// <param name="width">Its width.</param>

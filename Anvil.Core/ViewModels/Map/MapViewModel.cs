@@ -85,6 +85,7 @@ namespace Anvil.ViewModels
 			ForeCastActivityDock = AddSection(ForeCastActivityDockId, "Activity", TemporalMode.Fore);
 			RadarConsoleDock = DockLayout.Add(RadarConsoleDockId, "Radar Console", this);
 			RadarConsoleDock.IsAvailable = false;
+			RadarConsoleDock.Compact = RadarConsoleCompact;
 			RadarConsoleDock.Snaps = RadarConsoleSnaps;
 			ProductsAndTiltsDock = DockLayout.Add(ProductsAndTiltsDockId, "Products and Tilts", this);
 			ProductsAndTiltsDock.IsAvailable = false;
@@ -961,7 +962,7 @@ namespace Anvil.ViewModels
 		// Where everything goes until the user moves it, and what "Reset this layout" goes back to: NowCast's and PastCast's sections
 		// share the left side (they never run together), ForeCast's are on the right, each side a fifth of the window. Products and
 		// Tilts is on top of the left side. The map is the background, with the map tools and the radar console side by side under it
-		// (canvas options 10A and 13A), as low as a section starts: their share is less than that.
+		// (canvas options 10A, 13A and 20A), as low as they get, two strips: their share is less than that in any window.
 		// Each number is a part's share of what it sits in.
 		private static DragDock.DockNodeState DefaultSections()
 		{
@@ -978,8 +979,8 @@ namespace Anvil.ViewModels
 					Section(0.48, PastCastLayersDockId),
 					Section(0.08, PastCastActivityDockId)),
 				DragDock.DockNodeState.Column(0.6,
-					DragDock.DockNodeState.Background(0.96),
-					DragDock.DockNodeState.Row(0.04,
+					DragDock.DockNodeState.Background(0.99),
+					DragDock.DockNodeState.Row(0.01,
 						Section(0.4, MapToolsDockId),
 						Section(0.6, RadarConsoleDockId))),
 				DragDock.DockNodeState.Column(0.2,
@@ -995,11 +996,15 @@ namespace Anvil.ViewModels
 			Heights = [DragDock.DockSize.Part(0.25), DragDock.DockSize.Part(1.0 / 3), DragDock.DockSize.Part(0.5), DragDock.DockSize.Part(2.0 / 3)],
 		};
 
-		// The radar console's own: its heights for one line and for stacked come first (RadarConsoleLayout), title row included.
+		// The radar console gets as low as Map Tools (RadarConsoleLayout), a strip under 70 high, but is never a column (0): the user's
+		// call, 2026-12-28. 640 by 46 = all of it but the scan line on one line in a window of its own.
+		private static DragDock.DockCompact RadarConsoleCompact { get; } = new(Thickness: 40, TitleFromHeight: 70, TitleFromWidth: 0, ViewWidth: 640, ViewHeight: 46);
+
+		// Its own sizes: as low as it gets, then just high enough for the title and one row, two, three and four (RadarConsoleShapes).
 		private static DragDock.DockSnaps RadarConsoleSnaps { get; } = new()
 		{
 			Widths = SectionSnaps.Widths,
-			Heights = [DragDock.DockSize.Px(96), DragDock.DockSize.Px(180), .. SectionSnaps.Heights],
+			Heights = [DragDock.DockSize.Px(RadarConsoleCompact.Thickness), DragDock.DockSize.Px(RadarConsoleCompact.TitleFromHeight), DragDock.DockSize.Px(96), DragDock.DockSize.Px(120), DragDock.DockSize.Px(138), .. SectionSnaps.Heights],
 		};
 
 		// Products and Tilts' own: just high enough for the rows of one pane, two, and four.

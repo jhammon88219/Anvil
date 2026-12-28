@@ -220,6 +220,12 @@ namespace Anvil.Controls.Composites
 		public string ClockTooltip(string mode) =>
 			"When the frame on screen was scanned, and how long ago. Green = fresh, red = stale.\n" + RadarVcpText(mode);
 
+		// The times under the scrubber's ends. The last one is the live frame's while there is one; the span's text stops at the archive's.
+		public string LoopFirstTime(string span) => RadarConsoleShapes.FirstTime(span);
+
+		// The span is only here so that this runs again when Settings changes how times read.
+		public string LoopLastTime(DateTimeOffset? newest, string span) => newest is { } t ? UnitFormat.Clock(t) : string.Empty;
+
 		// Dim the scrubber while the transport isn't enabled yet (Grid has no IsEnabled; interaction is
 		// blocked via IsHitTestVisible + the pointer-handler guard, this is the visual cue).
 		public double ScrubberOpacity(bool enabled) => enabled ? 1.0 : 0.4;

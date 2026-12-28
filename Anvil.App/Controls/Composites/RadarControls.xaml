@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- RadarControls - the GLOBAL time module, and only that: radar's side of the Radar Console section (RadarConsole). WHERE each
-     part goes, for any width, is RadarConsoleLayout's; this only fills its slots.
+     part goes, for any size, is RadarConsoleLayout's; this only fills its slots.
 
      Important: ONE SCAN LINE (was three labelled lines): "VCP 212, precip, MESO-SAILS x2", each part cut by ScanValue from
      the ONE rule's string (RadarViewModel.ScanStrategyText, shared with the Atlas). WORDS, not codes (2026-11-20): no
@@ -32,7 +32,9 @@
         </Style>
     </UserControl.Resources>
 
-    <comp:RadarConsoleLayout ClockTip="{x:Bind ClockTooltip(ViewModel.RadarModeText), Mode=OneWay}">
+    <comp:RadarConsoleLayout ClockTip="{x:Bind ClockTooltip(ViewModel.RadarModeText), Mode=OneWay}"
+                             FirstTime="{x:Bind LoopFirstTime(ViewModel.RadarLoopSpanText), Mode=OneWay}"
+                             LastTime="{x:Bind LoopLastTime(ViewModel.NewestLoadedFrameTime, ViewModel.RadarLoopSpanText), Mode=OneWay}">
         <!-- ===== THE SCAN LINE: VCP, mode, rescans, ONE line ===== -->
         <comp:RadarConsoleLayout.Facts>
             <Grid x:Name="ScanLine" Background="Transparent" ToolTipService.ToolTip="{x:Bind ScanTooltip(ViewModel.RadarModeText), Mode=OneWay}">
@@ -100,14 +102,15 @@
         </comp:RadarConsoleLayout.Scrubber>
 
         <!-- ===== THE TRANSPORT, the count, check now ===== -->
-        <comp:RadarConsoleLayout.Buttons>
-        <StackPanel x:Name="TransportBlock" Orientation="Horizontal" Spacing="4">
+        <comp:RadarConsoleLayout.Previous>
             <Button Style="{StaticResource GlyphTransportStyle}"
                     Click="OnPrevClick"
                     IsEnabled="{x:Bind ViewModel.IsTransportEnabled, Mode=OneWay}"
                     ToolTipService.ToolTip="Previous frame (Left arrow)">
                 <FontIcon Glyph="&#xE892;" FontSize="13"/>
             </Button>
+        </comp:RadarConsoleLayout.Previous>
+        <comp:RadarConsoleLayout.Play>
             <!-- Play is the one transport glyph at full strength: it's the one you reach for. -->
             <Button x:Name="PlayStopButton"
                     Style="{StaticResource GlyphTransportStyle}"
@@ -118,14 +121,15 @@
                     ToolTipService.ToolTip="Play / stop (Space). Stop returns to the newest frame.">
                 <FontIcon Glyph="{x:Bind PlayStopGlyph(ViewModel.IsPlaying), Mode=OneWay}" FontSize="16"/>
             </Button>
+        </comp:RadarConsoleLayout.Play>
+        <comp:RadarConsoleLayout.Next>
             <Button Style="{StaticResource GlyphTransportStyle}"
                     Click="OnNextClick"
                     IsEnabled="{x:Bind ViewModel.IsTransportEnabled, Mode=OneWay}"
                     ToolTipService.ToolTip="Next frame (Right arrow)">
                 <FontIcon Glyph="&#xE893;" FontSize="13"/>
             </Button>
-        </StackPanel>
-        </comp:RadarConsoleLayout.Buttons>
+        </comp:RadarConsoleLayout.Next>
         <comp:RadarConsoleLayout.Count>
             <!-- RESERVED width: "30 / 30" must not move what follows. -->
             <TextBlock IsTextScaleFactorEnabled="False"

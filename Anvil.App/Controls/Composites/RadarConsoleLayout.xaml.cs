@@ -1,35 +1,48 @@
+using System;
+using Anvil.Models;
+using DragDock;
+using DragDock.WinUI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
 namespace Anvil.Controls.Composites
 {
 	/// <summary>
-	/// Puts the parts of a console where they go for its width (see the XAML header). <see cref="RadarControls"/> and
+	/// Puts the parts of a console where they go for the size of its section (see the XAML header). <see cref="RadarControls"/> and
 	/// <see cref="ModelConsole"/> fill the slots.
 	/// </summary>
 	public sealed partial class RadarConsoleLayout : UserControl
 	{
-		// The narrowest each one-line shape works at, logical px. Under the last one it is stacked.
-		private const double WidestFrom = 1360;
-		private const double WideFrom = 1100;
-		private const double MediumFrom = 800;
-		private const double NarrowFrom = 640;
+		private DockSlot? _slot;
 
 		public RadarConsoleLayout()
 		{
 			InitializeComponent();
-			// In code because XAML's own width trigger looks at the whole window, and this follows its section.
-			SizeChanged += (_, e) => VisualStateManager.GoToState(this, ShapeFor(e.NewSize.Width), false);
+			// In code because XAML's own size trigger looks at the whole window, and this follows its section.
+			SizeChanged += (_, _) => ShowShape();
+			Loaded += (_, _) => Follow(DockSlot.Of(this));
+			Unloaded += (_, _) => Follow(null);
 		}
 
-		private static string ShapeFor(double width) => width switch
+		// The section it is in says whether it has a title row or a grip.
+		private void Follow(DockSlot? slot)
 		{
-			>= WidestFrom => "RadarConsoleLayoutWidest",
-			>= WideFrom => "RadarConsoleLayoutWide",
-			>= MediumFrom => "RadarConsoleLayoutMedium",
-			>= NarrowFrom => "RadarConsoleLayoutNarrow",
-			_ => "RadarConsoleLayoutStacked",
-		};
+			if (_slot is not null) _slot.ShapeChanged -= OnShapeChanged;
+			_slot = slot;
+			if (slot is null) return;
+			slot.ShapeChanged += OnShapeChanged;
+			ShowShape();
+		}
+
+		private void OnShapeChanged(object? sender, EventArgs e) => ShowShape();
+
+		private void ShowShape()
+		{
+			if (ActualWidth <= 0 || ActualHeight <= 0) return; // the other console is on screen
+			bool isStrip = _slot?.Shape == DockShape.Strip;
+			VisualStateManager.GoToState(this, isStrip ? "BesideAGrip" : "UnderATitle", false);
+			VisualStateManager.GoToState(this, RadarConsoleShapes.For(ActualWidth, ActualHeight, isStrip).ToString(), false);
+		}
 
 		/// <summary>What is playing: the scan line, or the model and its run.</summary>
 		public object? Facts { get => GetValue(FactsProperty); set => SetValue(FactsProperty, value); }
@@ -47,24 +60,42 @@ namespace Anvil.Controls.Composites
 		public object? Scrubber { get => GetValue(ScrubberProperty); set => SetValue(ScrubberProperty, value); }
 		public static readonly DependencyProperty ScrubberProperty = Slot(nameof(Scrubber));
 
-		/// <summary>Previous, play and next.</summary>
-		public object? Buttons { get => GetValue(ButtonsProperty); set => SetValue(ButtonsProperty, value); }
-		public static readonly DependencyProperty ButtonsProperty = Slot(nameof(Buttons));
+		/// <summary>One frame back, 28 wide. The least line leaves it out.</summary>
+		public object? Previous { get => GetValue(PreviousProperty); set => SetValue(PreviousProperty, value); }
+		public static readonly DependencyProperty PreviousProperty = Slot(nameof(Previous));
+
+		/// <summary>Play and stop, 32 wide. Always there.</summary>
+		public object? Play { get => GetValue(PlayProperty); set => SetValue(PlayProperty, value); }
+		public static readonly DependencyProperty PlayProperty = Slot(nameof(Play));
+
+		/// <summary>One frame on, 28 wide. The least line leaves it out.</summary>
+		public object? Next { get => GetValue(NextProperty); set => SetValue(NextProperty, value); }
+		public static readonly DependencyProperty NextProperty = Slot(nameof(Next));
 
 		/// <summary>Which frame of how many. Its own width must be fixed, up to 92.</summary>
 		public object? Count { get => GetValue(CountProperty); set => SetValue(CountProperty, value); }
 		public static readonly DependencyProperty CountProperty = Slot(nameof(Count));
 
-		/// <summary>The button that looks for something newer now.</summary>
+		/// <summary>The button that looks for something newer now, 24 wide.</summary>
 		public object? Check { get => GetValue(CheckProperty); set => SetValue(CheckProperty, value); }
 		public static readonly DependencyProperty CheckProperty = Slot(nameof(Check));
 
+		/// <summary>The time of the loop's first frame, under the scrubber's left end.</summary>
+		public string FirstTime { get => (string)GetValue(FirstTimeProperty); set => SetValue(FirstTimeProperty, value); }
+		public static readonly DependencyProperty FirstTimeProperty = Words(nameof(FirstTime));
+
+		/// <summary>The time of its last frame, under the right end.</summary>
+		public string LastTime { get => (string)GetValue(LastTimeProperty); set => SetValue(LastTimeProperty, value); }
+		public static readonly DependencyProperty LastTimeProperty = Words(nameof(LastTime));
+
 		/// <summary>The tooltip over age and time. It says the facts too, for the shapes that leave them out.</summary>
 		public string ClockTip { get => (string)GetValue(ClockTipProperty); set => SetValue(ClockTipProperty, value); }
-		public static readonly DependencyProperty ClockTipProperty =
-			DependencyProperty.Register(nameof(ClockTip), typeof(string), typeof(RadarConsoleLayout), new PropertyMetadata(""));
+		public static readonly DependencyProperty ClockTipProperty = Words(nameof(ClockTip));
 
 		private static DependencyProperty Slot(string name) =>
 			DependencyProperty.Register(name, typeof(object), typeof(RadarConsoleLayout), new PropertyMetadata(null));
+
+		private static DependencyProperty Words(string name) =>
+			DependencyProperty.Register(name, typeof(string), typeof(RadarConsoleLayout), new PropertyMetadata(""));
 	}
 }

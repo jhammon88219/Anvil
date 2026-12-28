@@ -30,7 +30,9 @@
         </Style>
     </UserControl.Resources>
 
-    <comp:RadarConsoleLayout ClockTip="{x:Bind ClockTooltip(ViewModel.ModelText, ViewModel.RunText, ViewModel.ProductText), Mode=OneWay}">
+    <comp:RadarConsoleLayout ClockTip="{x:Bind ClockTooltip(ViewModel.ModelText, ViewModel.RunText, ViewModel.ProductText), Mode=OneWay}"
+                             FirstTime="{x:Bind ViewModel.FirstTimeText, Mode=OneWay}"
+                             LastTime="{x:Bind ViewModel.LastTimeText, Mode=OneWay}">
         <!-- Model, Run, Product. -->
         <comp:RadarConsoleLayout.Facts>
             <TextBlock IsTextScaleFactorEnabled="False"
@@ -87,13 +89,14 @@
         </comp:RadarConsoleLayout.Scrubber>
 
         <!-- ===== THE TRANSPORT, the forecast hour, check now ===== -->
-        <comp:RadarConsoleLayout.Buttons>
-        <StackPanel Orientation="Horizontal" Spacing="4">
+        <comp:RadarConsoleLayout.Previous>
             <Button Style="{StaticResource GlyphTransportStyle}" Click="OnPrevClick"
                     IsEnabled="{x:Bind ViewModel.IsTransportEnabled, Mode=OneWay}"
                     ToolTipService.ToolTip="Previous frame (Left arrow)">
                 <FontIcon Glyph="&#xE892;" FontSize="13"/>
             </Button>
+        </comp:RadarConsoleLayout.Previous>
+        <comp:RadarConsoleLayout.Play>
             <Button x:Name="PlayStopButton" Style="{StaticResource GlyphTransportStyle}" Width="32"
                     Foreground="{ThemeResource TextFillColorPrimaryBrush}"
                     Click="OnPlayStopClick"
@@ -101,13 +104,14 @@
                     ToolTipService.ToolTip="Play / stop (Space). Stop returns to the frame nearest now.">
                 <FontIcon Glyph="{x:Bind PlayStopGlyph(ViewModel.IsPlaying), Mode=OneWay}" FontSize="16"/>
             </Button>
+        </comp:RadarConsoleLayout.Play>
+        <comp:RadarConsoleLayout.Next>
             <Button Style="{StaticResource GlyphTransportStyle}" Click="OnNextClick"
                     IsEnabled="{x:Bind ViewModel.IsTransportEnabled, Mode=OneWay}"
                     ToolTipService.ToolTip="Next frame (Right arrow)">
                 <FontIcon Glyph="&#xE893;" FontSize="13"/>
             </Button>
-        </StackPanel>
-        </comp:RadarConsoleLayout.Buttons>
+        </comp:RadarConsoleLayout.Next>
         <comp:RadarConsoleLayout.Count>
             <TextBlock IsTextScaleFactorEnabled="False"
                        Width="92"

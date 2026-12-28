@@ -141,7 +141,7 @@ namespace DragDock
 			if (node is not DockSplitNode split)
 			{
 				var least = isWidth ? metrics.LeastWidth : metrics.LeastHeight;
-				return tree.CompactOf(node) is { } compact ? Math.Min(least, compact.Thickness) : least;
+				return tree.CompactOf(node) is { } compact && compact.GetsThin(isWidth) ? Math.Min(least, compact.Thickness) : least;
 			}
 			var parts = tree.ShownParts(split);
 			if (split.IsRow != isWidth) return parts.Max(p => Least(tree, p, isWidth, metrics));
