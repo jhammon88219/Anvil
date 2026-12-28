@@ -15,7 +15,11 @@ namespace DragDock
 	/// <param name="BackgroundLeastWidth">The narrowest the background may be.</param>
 	/// <param name="BackgroundLeastHeight">The lowest the background may be.</param>
 	public sealed record DockMetrics(double LeastWidth, double LeastHeight, double TitleHeight, double LineThickness,
-		double BackgroundLeastWidth = 0, double BackgroundLeastHeight = 0);
+		double BackgroundLeastWidth = 0, double BackgroundLeastHeight = 0)
+	{
+		/// <summary>What the tabs of a part with several items take of its height.</summary>
+		public double TabsHeight { get; init; }
+	}
 
 	/// <summary>One set of tabs that shows, and where.</summary>
 	/// <param name="Tabs">The part of the tree it is.</param>
@@ -23,7 +27,11 @@ namespace DragDock
 	/// <param name="ItemIds">The items that show, in tab order. One = no tabs needed.</param>
 	/// <param name="ActiveId">The one in front.</param>
 	/// <param name="IsShut">Only its title row shows.</param>
-	public sealed record DockCell(DockTabs Tabs, DockRect Rect, IReadOnlyList<string> ItemIds, string ActiveId, bool IsShut);
+	public sealed record DockCell(DockTabs Tabs, DockRect Rect, IReadOnlyList<string> ItemIds, string ActiveId, bool IsShut)
+	{
+		/// <summary>The form the item in front takes at this size (<see cref="DockItem.Compact"/>).</summary>
+		public DockShape Shape { get; init; }
+	}
 
 	/// <summary>The line between two parts, which the user drags to resize them (<see cref="DockTree.BeginDrag"/>).</summary>
 	public sealed class DockLine
@@ -54,12 +62,8 @@ namespace DragDock
 	public sealed record DockArrangement(IReadOnlyList<DockCell> Cells, IReadOnlyList<DockLine> Lines, DockRect? Background);
 
 	/// <summary>The parts of one split that show, with their lengths along it: widths in a row, heights in a stack. The leasts are the
-	/// app's, also for a part the user dragged lower. Window is the whole window's length the same way.</summary>
-	internal sealed record DockStrip(DockSplitNode Split, List<DockNode> Parts, double[] Lengths, double[] Leasts, double TitleHeight, double Window)
-	{
-		/// <summary>True if the part is shut to its title row.</summary>
-		public static bool IsShut(DockSplitNode split, DockNode part) => !split.IsRow && part is DockTabs { IsShut: true };
-	}
+	/// app's, also for a part the user dragged lower. Floors are how low (or narrow) the user can drag them. Window is the whole window's length the same way.</summary>
+	internal sealed record DockStrip(DockSplitNode Split, List<DockNode> Parts, double[] Lengths, double[] Leasts, double[] Floors, double TitleHeight, double Window);
 
 	/// <summary>Turns shares into places.</summary>
 	/// <remarks>
@@ -82,7 +86,14 @@ namespace DragDock
 				switch (node)
 				{
 					case DockTabs tabs:
-						cells.Add(new DockCell(tabs, at, tree.ShownIn(tabs).ToList(), tree.ActiveIn(tabs)!, tree.IsShutNow(tabs)));
+						var ids = tree.ShownIn(tabs).ToList();
+						var active = tree.ActiveIn(tabs)!;
+						var isShut = tree.IsShutNow(tabs);
+						cells.Add(new DockCell(tabs, at, ids, active, isShut)
+						{
+							Shape = isShut ? DockShape.Section
+								: tree.CompactOf(active)?.ShapeAt(at.Width, at.Height, ids.Count > 1 ? metrics.TabsHeight : 0) ?? DockShape.Section,
+						});
 						break;
 					case DockBackground:
 						background = at;
@@ -104,9 +115,10 @@ namespace DragDock
 				var gap = metrics.LineThickness;
 				var length = split.IsRow ? at.Width : at.Height;
 				var leasts = parts.Select(p => Least(tree, p, split.IsRow, metrics)).ToArray();
-				var floors = parts.Select((p, i) => IsSmall(split, p) ? metrics.TitleHeight : leasts[i]).ToArray();
-				var lengths = Share(split, parts, parts.Select(p => tree.ShareNow(split, p)).ToArray(), floors, Math.Max(0, length - gap * (parts.Count - 1)), metrics.TitleHeight);
-				var strip = new DockStrip(split, parts, lengths, leasts, metrics.TitleHeight, split.IsRow ? room.Width : room.Height);
+				var lows = parts.Select((p, i) => tree.IsSmallIn(split, p) ? metrics.TitleHeight : leasts[i]).ToArray();
+				var lengths = Share(tree, split, parts, parts.Select(p => tree.ShareNow(split, p)).ToArray(), lows, Math.Max(0, length - gap * (parts.Count - 1)), metrics.TitleHeight);
+				var floors = parts.Select((p, i) => !split.IsRow && p is DockTabs && tree.CompactOf(p) is null ? metrics.TitleHeight : leasts[i]).ToArray();
+				var strip = new DockStrip(split, parts, lengths, leasts, floors, metrics.TitleHeight, split.IsRow ? room.Width : room.Height);
 				var from = split.IsRow ? at.X : at.Y;
 				for (int i = 0; i < parts.Count; i++)
 				{
@@ -122,26 +134,28 @@ namespace DragDock
 			}
 		}
 
-		private static bool IsSmall(DockSplitNode split, DockNode part) => !split.IsRow && part is DockTabs { IsSmall: true };
-
 		// The smallest a part may be, across (isWidth) or down: its own parts' together along a split, the largest of them across it.
 		private static double Least(DockTree tree, DockNode node, bool isWidth, DockMetrics metrics)
 		{
 			if (node is DockBackground) return isWidth ? metrics.BackgroundLeastWidth : metrics.BackgroundLeastHeight;
-			if (node is not DockSplitNode split) return isWidth ? metrics.LeastWidth : metrics.LeastHeight;
+			if (node is not DockSplitNode split)
+			{
+				var least = isWidth ? metrics.LeastWidth : metrics.LeastHeight;
+				return tree.CompactOf(node) is { } compact ? Math.Min(least, compact.Thickness) : least;
+			}
 			var parts = tree.ShownParts(split);
 			if (split.IsRow != isWidth) return parts.Max(p => Least(tree, p, isWidth, metrics));
-			return parts.Sum(p => parts.Count > 1 && (DockStrip.IsShut(split, p) || IsSmall(split, p)) ? metrics.TitleHeight : Least(tree, p, isWidth, metrics))
+			return parts.Sum(p => parts.Count > 1 && (tree.IsShutIn(split, p) || tree.IsSmallIn(split, p)) ? metrics.TitleHeight : Least(tree, p, isWidth, metrics))
 				+ metrics.LineThickness * (parts.Count - 1);
 		}
 
-		private static double[] Share(DockSplitNode split, List<DockNode> parts, double[] shareOf, double[] leasts, double length, double titleHeight)
+		private static double[] Share(DockTree tree, DockSplitNode split, List<DockNode> parts, double[] shareOf, double[] leasts, double length, double titleHeight)
 		{
 			var lengths = new double[parts.Count];
 			var open = new List<int>();
 			for (int i = 0; i < parts.Count; i++)
 			{
-				if (DockStrip.IsShut(split, parts[i])) lengths[i] = titleHeight;
+				if (tree.IsShutIn(split, parts[i])) lengths[i] = titleHeight;
 				else open.Add(i);
 			}
 
@@ -149,7 +163,7 @@ namespace DragDock
 			if (needed > length)
 			{
 				// Too small a window for the least sizes.
-				for (int i = 0; i < parts.Count; i++) lengths[i] = (DockStrip.IsShut(split, parts[i]) ? titleHeight : leasts[i]) * length / needed;
+				for (int i = 0; i < parts.Count; i++) lengths[i] = (tree.IsShutIn(split, parts[i]) ? titleHeight : leasts[i]) * length / needed;
 				return lengths;
 			}
 

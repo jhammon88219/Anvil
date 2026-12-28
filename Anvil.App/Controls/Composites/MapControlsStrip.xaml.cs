@@ -3,6 +3,8 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Anvil.Models;
 using Anvil.ViewModels;
+using DragDock;
+using DragDock.WinUI;
 
 namespace Anvil.Controls.Composites
 {
@@ -17,22 +19,48 @@ namespace Anvil.Controls.Composites
 	/// </remarks>
 	public sealed partial class MapControlsStrip : UserControl
 	{
-		// What each shape needs, logical px: the tools on one line are 412 wide (348 tight), two lines of them 68 high, plus 8 a side.
-		private const double OneLineFrom = 428;
-		private const double TightFrom = 364;
-		private const double TwoLinesHeight = 84;
+		private DockSlot? _slot;
 
 		public MapControlsStrip()
 		{
 			InitializeComponent();
-			// In code because XAML's own width trigger looks at the whole window, and this follows its section.
-			SizeChanged += (_, e) => VisualStateManager.GoToState(this, ShapeFor(e.NewSize.Width, e.NewSize.Height), false);
+			Loaded += (_, _) => Follow(DockSlot.Of(this));
+			Unloaded += (_, _) => Follow(null);
 		}
 
-		private static string ShapeFor(double width, double height) =>
-			width >= OneLineFrom ? "MapToolsOneLine"
-			: height >= TwoLinesHeight || width < TightFrom ? "MapToolsTwoLines"
-			: "MapToolsTight";
+		// The section it is in says which shape it has now.
+		private void Follow(DockSlot? slot)
+		{
+			if (_slot is not null) _slot.ShapeChanged -= OnShapeChanged;
+			_slot = slot;
+			if (slot is null) return;
+			slot.ShapeChanged += OnShapeChanged;
+			ShowShape();
+		}
+
+		private void OnShapeChanged(object? sender, EventArgs e) => ShowShape();
+
+		private void ShowShape()
+		{
+			var shape = _slot?.Shape ?? DockShape.Section;
+			IsColumn = shape == DockShape.Column;
+			VisualStateManager.GoToState(this, shape switch
+			{
+				DockShape.Strip => "MapToolsStrip",
+				DockShape.Column => "MapToolsColumn",
+				_ => "MapToolsSection",
+			}, false);
+		}
+
+		/// <summary>The tools are one under the other, so the lists open to the side.</summary>
+		public bool IsColumn
+		{
+			get => (bool)GetValue(IsColumnProperty);
+			private set => SetValue(IsColumnProperty, value);
+		}
+
+		public static readonly DependencyProperty IsColumnProperty =
+			DependencyProperty.Register(nameof(IsColumn), typeof(bool), typeof(MapControlsStrip), new PropertyMetadata(false));
 
 		/// <summary>The coordinator view model; bound from the host.</summary>
 		public MapViewModel ViewModel

@@ -41,6 +41,9 @@ namespace DragDock.WinUI
 		private const double TabsHeight = 26;
 		private const double EdgeGap = 4;
 
+		// What the grip of a strip or a column takes, from the frame's outside to the view.
+		private const double GripRoom = 24;
+
 		// Round the tabs of a section that is all of a floating window: clear of the window's round corners.
 		private const double AloneTabsSide = 8;
 		private const double AloneTabsFoot = 4;
@@ -279,7 +282,7 @@ namespace DragDock.WinUI
 
 		// -- PLACING --
 
-		private DockMetrics Metrics => new(LeastWidth, LeastHeight, TitleRowHeight, DockSplitter.Thickness, BackgroundLeast, BackgroundLeast);
+		private DockMetrics Metrics => new(LeastWidth, LeastHeight, TitleRowHeight, DockSplitter.Thickness, BackgroundLeast, BackgroundLeast) { TabsHeight = TabsHeight };
 
 		// One alone goes right to the window's edges.
 		private double Gap => IsAlone ? 0 : EdgeGap;
@@ -343,11 +346,15 @@ namespace DragDock.WinUI
 			var frame = ToHost(cell.Rect);
 			var item = layout.Find(cell.ActiveId)!;
 			var rect = place.Rect = ToHostEdge(cell.Rect);
-			var titleHeight = IsAlone ? 0 : TitleRowHeight;
+			// All of a floating window: the window's title bar is its title, whatever its size.
+			var shape = place.Shape = IsAlone ? DockShape.Section : cell.Shape;
+			place.HasTitle = !IsAlone && shape == DockShape.Section;
+			// With tabs, a tab does what the grip does.
+			place.HasGrip = shape != DockShape.Section && cell.ItemIds.Count == 1;
+			var titleHeight = place.HasTitle ? TitleRowHeight : 0;
 			// A section dragged too low for both keeps its title row.
 			var hasTabs = cell.ItemIds.Count > 1 && !cell.IsShut && frame.Height >= titleHeight + AloneTabsHeight;
 			if (IsAlone && hasTabs) frame.Height -= AloneTabsFoot;
-			place.HasTitle = !IsAlone;
 			place.TabsMargin = IsAlone ? new Thickness(AloneTabsSide, 0, AloneTabsSide, 0) : default;
 			place.FrameMargin = new Thickness(frame.X - rect.X, frame.Y - rect.Y, rect.Right - frame.Right, rect.Bottom - frame.Bottom);
 			place.Item = item;
@@ -357,16 +364,20 @@ namespace DragDock.WinUI
 
 			// Inside the frame's own line, which the view would cover.
 			var line = IsAlone ? 0 : 1;
-			var top = frame.Y + titleHeight;
-			var middle = new Rect(frame.X + line, top, Math.Max(0, frame.Width - 2 * line), Math.Max(0, frame.Bottom - (hasTabs ? TabsHeight : 0) - line - top));
-			// Where a floating window would open beside it (DockFloatingWindows).
-			_lastBounds[item.Id] = cell.IsShut ? frame : middle;
+			var left = frame.X + (place.HasGrip && shape == DockShape.Strip ? GripRoom : line);
+			var top = frame.Y + (place.HasGrip && shape == DockShape.Column ? GripRoom : place.HasTitle ? titleHeight : line);
+			var middle = new Rect(left, top, Math.Max(0, frame.Right - line - left), Math.Max(0, frame.Bottom - (hasTabs ? TabsHeight : 0) - line - top));
+			// Where a floating window would open beside it, and how big (DockFloatingWindows). A strip or a column says nothing about that.
+			_lastBounds[item.Id] = cell.IsShut ? frame
+				: shape != DockShape.Section && item.Compact is { } compact ? new Rect(middle.X, middle.Y, compact.ViewWidth, compact.ViewHeight)
+				: middle;
 			if (cell.IsShut) return;
 
 			var content = Contents.FirstOrDefault(c => ReferenceEquals(c.Item, item));
 			if (content is null) Contents.Add(content = new DockContentPlace(this, item));
 			content.Rect = middle;
 			content.IsAlone = IsAlone;
+			content.Shape = shape;
 			shown.Add(item.Id);
 		}
 
@@ -478,9 +489,11 @@ namespace DragDock.WinUI
 
 		private DockSlot? SlotOf(DockContentPlace place) => Find<DockSlot>(DockHostContents.ContainerFromItem(place));
 
-		// The title row of the section, or null when its window's title bar is its title.
-		private DockDragHandle? TitleOf(DockItem item) => Cells.FirstOrDefault(c => ReferenceEquals(c.Item, item)) is { HasTitle: true } place
-			? Find<DockHostCell>(DockHostCells.ContainerFromItem(place))?.Title : null;
+		// The title row of the section, or its grip. Null when its window's title bar is its title, or a tab all it has.
+		private DockDragHandle? TitleOf(DockItem item) => Cells.FirstOrDefault(c => ReferenceEquals(c.Item, item)) is { } place && (place.HasTitle || place.HasGrip)
+			? FrameOf(place)?.Title : null;
+
+		private DockHostCell? FrameOf(DockCellPlace place) => Find<DockHostCell>(DockHostCells.ContainerFromItem(place));
 
 		private static T? Find<T>(DependencyObject? at) where T : DependencyObject
 		{
@@ -493,9 +506,17 @@ namespace DragDock.WinUI
 		}
 
 		/// <summary>Opens the menu of the section's title row, under it.</summary>
-		/// <returns>False if it has no title row here.</returns>
+		/// <returns>False if its window's title bar is its title.</returns>
 		internal bool ShowMenuOf(DockItem item)
 		{
+			if (!IsAlone && TitleOf(item) is null && Cells.FirstOrDefault(c => ReferenceEquals(c.Item, item)) is { } tabbed
+				&& FrameOf(tabbed) is { Title.ContextFlyout: DockMenu ofTabs } frame)
+			{
+				// Too low for a title, with tabs: from the section's own corner.
+				ofTabs.Group = item.Layout.GroupOf(item);
+				ofTabs.ShowAt(frame, new Point(0, 0));
+				return true;
+			}
 			if (TitleOf(item) is not { ContextFlyout: { } menu } title) return false;
 			menu.ShowAt(title, new FlyoutShowOptions { Position = new Point(0, title.ActualHeight), Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft });
 			return true;
@@ -540,7 +561,7 @@ namespace DragDock.WinUI
 			double width = Snap(cell.Rect.Right - cell.FrameMargin.Right) - Snap(left), height = Snap(cell.Rect.Bottom - cell.FrameMargin.Bottom) - Snap(top);
 			if (width <= thickness || height <= thickness) return;
 			var near = thickness / 2;
-			if (!cell.HasTitle)
+			if (IsAlone)
 			{
 				ShowLineRoundTab(cell, width, height, thickness, scale);
 				return;
@@ -615,11 +636,17 @@ namespace DragDock.WinUI
 			if (Cells.FirstOrDefault(c => c.Rect.Contains(pointer)) is { Item: { } against } cell)
 			{
 				over = cell.Rect;
-				target = side => DockTarget.Item(against.Id, side);
+				// One that gets thin starts just high enough for its title, not at half, so that it takes no more of a stack than it needs.
+				double? part = null;
+				if (group is { Arrangement: null, Items: [{ Compact: { } compact }] } && cell.Rect.Height - DockSplitter.Thickness is > 0 and var room)
+				{
+					part = Math.Min(0.5, (compact.TitleFromHeight + 2) / room);
+				}
+				target = side => DockTarget.Item(against.Id, side) with { Part = side is DockSide.Top or DockSide.Bottom ? part : null };
 			}
-			else if (_backgroundRect is { } room && room.Contains(pointer))
+			else if (_backgroundRect is { } open && open.Contains(pointer))
 			{
-				over = room;
+				over = open;
 			}
 			if (over is { } at)
 			{

@@ -70,6 +70,10 @@ namespace DragDock
 		/// layout's. Never saved.</summary>
 		public DockSnaps? Snaps { get; set; }
 
+		/// <summary>Lets the item get as thin as a toolbar, with a grip in place of its title row (<see cref="DockCompact"/>). Null, the
+		/// default = it always has a title. Set it when the item is added. Never saved.</summary>
+		public DockCompact? Compact { get; set; }
+
 		/// <summary>Where the item is right now.</summary>
 		public DockItemState State
 		{

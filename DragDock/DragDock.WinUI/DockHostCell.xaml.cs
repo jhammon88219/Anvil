@@ -21,14 +21,29 @@ namespace DragDock.WinUI
 		public static readonly DependencyProperty CellProperty =
 			DependencyProperty.Register(nameof(Cell), typeof(DockCellPlace), typeof(DockHostCell), new PropertyMetadata(null));
 
-		/// <summary>Its title row, which has the menu.</summary>
-		public DockDragHandle Title => DockHostCellTitle;
+		/// <summary>What moves it and has the menu: its title row, or its grip.</summary>
+		public DockDragHandle Title => Cell is { HasGrip: true } ? DockHostCellGrip : DockHostCellTitle;
 
 		// -- x:Bind helpers --
 
 		public Visibility ShownWhen(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
 
 		public Visibility HiddenWhen(bool on) => ShownWhen(!on);
+
+		// The grip: as high as a strip, as wide as a column, and GripLength the other way.
+		private const double GripLength = 20;
+
+		public double GripWidth(DockShape shape) => shape == DockShape.Column ? double.NaN : GripLength;
+
+		public double GripHeight(DockShape shape) => shape == DockShape.Column ? GripLength : double.NaN;
+
+		public HorizontalAlignment GripAcross(DockShape shape) => shape == DockShape.Column ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+
+		public VerticalAlignment GripDown(DockShape shape) => shape == DockShape.Column ? VerticalAlignment.Top : VerticalAlignment.Stretch;
+
+		public double GripAngle(DockShape shape) => shape == DockShape.Column ? 90 : 0;
+
+		public string GripHint(string? title) => $"{title}: drag to move, right-click for more";
 
 		public DataTemplate? ButtonsTemplate(DockItem? item) => item is null ? null : DockTemplates.ForDockedButtons(item);
 

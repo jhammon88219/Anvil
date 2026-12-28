@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 
 namespace DragDock.WinUI
 {
@@ -38,6 +39,32 @@ namespace DragDock.WinUI
 		/// <summary>Identifies <see cref="Item"/>.</summary>
 		public static readonly DependencyProperty ItemProperty =
 			DependencyProperty.Register(nameof(Item), typeof(DockItem), typeof(DockSlot), new PropertyMetadata(null, OnItemChanged));
+
+		/// <summary>The form its section has at its size now (<see cref="DockItem.Compact"/>). Always Section for one that has a floating window to
+		/// itself. A view that lays itself out by it finds its slot with <see cref="Of"/>.</summary>
+		public DockShape Shape
+		{
+			get => (DockShape)GetValue(ShapeProperty);
+			set => SetValue(ShapeProperty, value);
+		}
+
+		/// <summary>Identifies <see cref="Shape"/>.</summary>
+		public static readonly DependencyProperty ShapeProperty =
+			DependencyProperty.Register(nameof(Shape), typeof(DockShape), typeof(DockSlot),
+				new PropertyMetadata(DockShape.Section, (d, _) => ((DockSlot)d).ShapeChanged?.Invoke(d, EventArgs.Empty)));
+
+		/// <summary>Raised when <see cref="Shape"/> changes.</summary>
+		public event EventHandler? ShapeChanged;
+
+		/// <summary>The slot that shows this view, or null outside a section. Ask when the view is Loaded.</summary>
+		public static DockSlot? Of(DependencyObject view)
+		{
+			for (var d = view; d is not null; d = VisualTreeHelper.GetParent(d))
+			{
+				if (d is DockSlot slot) return slot;
+			}
+			return null;
+		}
 
 		/// <summary>It is in a floating window, where the view is there before the item is (the window is made ahead).</summary>
 		internal bool IsFloating

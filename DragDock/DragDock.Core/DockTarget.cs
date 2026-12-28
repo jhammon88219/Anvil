@@ -29,6 +29,9 @@ namespace DragDock
 	/// <param name="Side">Which side. Center only works on an item.</param>
 	public readonly record struct DockTarget(DockTargetKind Kind, string ItemId, DockSide Side)
 	{
+		/// <summary>How much of the room of the item docked against it takes, as a part of 1. Null = half. Only for a side of an item.</summary>
+		public double? Part { get; init; }
+
 		/// <summary>A side of a docked item, or its Center for a tab.</summary>
 		public static DockTarget Item(string itemId, DockSide side) => new(DockTargetKind.Item, itemId, side);
 

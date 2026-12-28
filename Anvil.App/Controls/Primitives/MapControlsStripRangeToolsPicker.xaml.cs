@@ -12,6 +12,16 @@ namespace Anvil.Controls.Primitives
 	{
 		private bool _isFlyoutOpen;
 
+		/// <summary>Its list opens to the side, not up: Map Tools is a column.</summary>
+		public bool OpensToSide
+		{
+			get => (bool)GetValue(OpensToSideProperty);
+			set => SetValue(OpensToSideProperty, value);
+		}
+
+		public static readonly DependencyProperty OpensToSideProperty =
+			DependencyProperty.Register(nameof(OpensToSide), typeof(bool), typeof(MapControlsStripRangeToolsPicker), new PropertyMetadata(false));
+
 		public MapControlsStripRangeToolsPicker()
 		{
 			InitializeComponent();

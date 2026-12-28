@@ -3,10 +3,14 @@
      foot of the map since 2026-12-08, a vertical rail before that). It starts beside the radar console under the map, and docks,
      tabs, floats and hides like any section.
 
-     THREE SHAPES, by its own size (MapControlsStrip.xaml.cs picks one; the numbers are there), always in the same order:
-     - ONE LINE, centred.
-     - TWO LINES when it is too narrow for that (in a side): networks to north, then markers to rings.
-     - ONE TIGHT LINE, less room round the separators, when it is narrow and too low for two lines.
+     THREE SHAPES, by the section's size and never by its place (DragDock decides, DockItem.Compact; the sizes are
+     MapViewModel.MapToolsCompact; canvas boards 17A to 17C):
+     - SECTION: the usual title row, and the tools under it. Where they do not fit on one line, whole GROUPS go to the next
+       (Layout/ToolGroupsPanel); the room round the separators gives way first.
+     - STRIP, too low for the title: 40 high, the tools beside the grip DragDock puts at the left end.
+     - COLUMN, too narrow for the title: 40 wide, the tools one under the other below the grip. The lists open to the side,
+       and the map key's caret is under it.
+     It has no surface of its own: it stands on its section's.
 
      The tools, in the user's order:
      0 RADAR NETWORKS: which networks' site keys show (NEXRAD / TDWR / research; its list opens UP)
@@ -14,14 +18,14 @@
      2 FIT TO VIEW, 3 RESET NORTH
      4 MARKERS: the marker viewer, a PLACEHOLDER (no Click yet), 5 LOCATION (lit = your marker is out)
      6 INSPECT (needs a loop), 7 RINGS / RULER (its list opens UP)
-     A separator stands between groups; a small caret on a tool means it has a list, which opens upward where there is room.
+     A separator stands between groups on the same line; a small caret on a tool means it has a list, which opens upward where there is room.
 
      PANE MODE AND ISOLATION LEFT THIS STRIP (2026-11-04): both are top-menu-bar items now (MainWindow.xaml, TOP MENU
      BAR: Radar, Pane Mode; Isolation = a SectionedComboBox drawn as a menu title). The NETWORK PICKER (first) and INSPECT +
      RINGS/RULER (last) came here from the floating console's top row (2026-11-04). Place search is centred on the top
      menu bar (Composites/PlaceSearchBox).
      The separator = Primitives/MapControlsStripSeparator, a faint 3 x 3 DOT GRID between GROUPS, centred between the
-         keys (Width 10) with generous side margins. Tune dot size/gap/brush on the control, not here.
+         keys (Width 10); the room round it is the panel's Gap. Tune dot size/gap/brush on the control, not here.
 
      The SEPARATORS are not seams: they are small dot grids between tools.
 
@@ -54,12 +58,14 @@
      Location and the marker viewer included: the map is frosted and gated, so a live tool would only look broken. A new
      tool binds IsEnabled to Free(...) / FreeAnd(...) too.
 
-     Host contract: ViewModel (MapViewModel). Add a tool = one Button in MapToolsFirst or MapToolsSecond, in its
-     group, and the widths in the code-behind. -->
+     Host contract: ViewModel (MapViewModel). Add a tool = one Button in its group's StackPanel. A new
+     GROUP = a separator and a StackPanel after the last one, with a line in the MapToolsColumn state. Then MapToolsCompact's width. -->
 <UserControl x:Class="Anvil.Controls.Composites.MapControlsStrip"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:prim="using:Anvil.Controls.Primitives"
+             xmlns:layout="using:Anvil.Layout"
+             xmlns:dd="using:DragDock.WinUI"
              xmlns:vm="using:Anvil.ViewModels"
              xmlns:models="using:Anvil.Models"
              xmlns:conv="using:Anvil.Converters"
@@ -246,54 +252,52 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <!-- The raised surface, like the radar console's. -->
-    <Grid x:Name="MapToolsSurface" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}" CornerRadius="6">
+    <Grid x:Name="MapToolsRoot">
     <VisualStateManager.VisualStateGroups>
+        <!-- The three shapes (see the header): only the room around the tools, and the column. -->
         <VisualStateGroup x:Name="MapToolsShapes">
-            <VisualState x:Name="MapToolsOneLine"/>
-            <VisualState x:Name="MapToolsTwoLines">
+            <VisualState x:Name="MapToolsSection"/>
+            <VisualState x:Name="MapToolsStrip">
                 <VisualState.Setters>
-                    <Setter Target="MapToolsSeparatorWhere.Visibility" Value="Collapsed"/>
-                    <Setter Target="MapToolsSecond.(Grid.Row)" Value="1"/>
-                    <Setter Target="MapToolsSecond.(Grid.Column)" Value="0"/>
-                    <Setter Target="MapToolsSecond.HorizontalAlignment" Value="Left"/>
+                    <Setter Target="MapToolsScroller.Padding" Value="1,3,9,3"/>
+                    <Setter Target="MapToolsGroups.VerticalAlignment" Value="Center"/>
                 </VisualState.Setters>
             </VisualState>
-            <VisualState x:Name="MapToolsTight">
+            <VisualState x:Name="MapToolsColumn">
                 <VisualState.Setters>
-                    <Setter Target="MapToolsSeparatorNetworks.Margin" Value="0"/>
-                    <Setter Target="MapToolsSeparatorLayers.Margin" Value="0"/>
-                    <Setter Target="MapToolsSeparatorWhere.Margin" Value="0"/>
-                    <Setter Target="MapToolsSeparatorRadarTools.Margin" Value="0"/>
+                    <Setter Target="MapToolsScroller.Padding" Value="0,1,0,4"/>
+                    <Setter Target="MapToolsGroups.HorizontalAlignment" Value="Center"/>
+                    <Setter Target="MapToolsMap.Orientation" Value="Vertical"/>
+                    <Setter Target="MapToolsView.Orientation" Value="Vertical"/>
+                    <Setter Target="MapToolsWhere.Orientation" Value="Vertical"/>
+                    <Setter Target="MapToolsRadar.Orientation" Value="Vertical"/>
+                    <Setter Target="MapLayersButton.Width" Value="32"/>
+                    <Setter Target="MapLayersButton.Height" Value="8"/>
                 </VisualState.Setters>
             </VisualState>
         </VisualStateGroup>
     </VisualStateManager.VisualStateGroups>
-    <Grid x:Name="MapToolsLines" HorizontalAlignment="Center" VerticalAlignment="Center" ColumnSpacing="4" RowSpacing="4">
-    <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="Auto"/>
-        <ColumnDefinition Width="Auto"/>
-        <ColumnDefinition Width="Auto"/>
-    </Grid.ColumnDefinitions>
-    <Grid.RowDefinitions>
-        <RowDefinition Height="Auto"/>
-        <RowDefinition Height="Auto"/>
-    </Grid.RowDefinitions>
-    <StackPanel x:Name="MapToolsFirst" Orientation="Horizontal" Spacing="4">
+    <!-- Where the tools do not all fit (a very low or short section), the rest can still be scrolled to. -->
+    <ScrollViewer x:Name="MapToolsScroller" dd:SectionEdgeScroller.IsFollowed="True" VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" Padding="9,0,9,4">
+    <!-- Group, separator, group, and so on: the panel goes by the order. 34 = a separator with 12 on each side; 18 = with 4. -->
+    <layout:ToolGroupsPanel x:Name="MapToolsGroups" IsUpright="{x:Bind IsColumn, Mode=OneWay}" Gap="34" LeastGap="18" LineSpacing="4"
+                            HorizontalAlignment="Left" VerticalAlignment="Top">
         <!-- ===== 0, RADAR NETWORKS - which networks' site keys show on the map (Primitives/MapControlsStripNetworkPicker,
              moved here from the console's top row, 2026-11-04). TwoWay + persisted; its list opens UP. ===== -->
         <prim:MapControlsStripNetworkPicker x:Name="MapControlsStripNetworkPicker"
+                                            OpensToSide="{x:Bind IsColumn, Mode=OneWay}"
                                             IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
                                             ShowNexrad="{x:Bind ViewModel.Radar.ShowNexradSites, Mode=TwoWay}"
                                             ShowTdwr="{x:Bind ViewModel.Radar.ShowTdwrs, Mode=TwoWay}"
                                             ShowResearch="{x:Bind ViewModel.Radar.ShowResearchRadars, Mode=TwoWay}"/>
 
-        <prim:MapControlsStripSeparator x:Name="MapToolsSeparatorNetworks" Width="10" Margin="8,0"/>
+        <prim:MapControlsStripSeparator x:Name="MapToolsSeparatorNetworks" Width="10"/>
 
         <!-- ===== 1, MAP LAYERS - the basemap's key + its layer flyout (see the header) =====
              A pair: the KEY hides/shows the whole basemap, the narrow CAR opens the flyout to the right. Plain TwoWay on
-             the key (a click always flips it). -->
-        <StackPanel Orientation="Horizontal">
+             the key (a click always flips it). In a column the caret is under the key. -->
+        <StackPanel x:Name="MapToolsMap" Orientation="Horizontal">
             <ToggleButton x:Name="MapShownToggle"
                           Style="{StaticResource StripToolToggleStyle}"
                           IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
@@ -308,12 +312,16 @@
                     Style="{StaticResource StripToolButtonStyle}"
                     CornerRadius="3"
                     ToolTipService.ToolTip="Map layers">
-                <!-- An UP-pointing caret in its own 6 x 5 box (it overrides the implicit 18 x 18): the list opens upward. -->
-                <PathIcon Data="M0,4.5 L3,1 L6,4.5 Z" Width="6" Height="5"/>
+                <!-- An UP-pointing caret in its own 6 x 5 box (it overrides the implicit 18 x 18): the list opens upward. Turned in a column. -->
+                <PathIcon Data="M0,4.5 L3,1 L6,4.5 Z" Width="6" Height="5" RenderTransformOrigin="0.5,0.5">
+                    <PathIcon.RenderTransform>
+                        <RotateTransform Angle="{x:Bind prim:MapControlsStripLists.CaretAngle(IsColumn), Mode=OneWay}"/>
+                    </PathIcon.RenderTransform>
+                </PathIcon>
                 <Button.Flyout>
                     <!-- Windowed (ShouldConstrainToRootBounds=False), like every flyout over the map - else the owned
-                         panel windows paint over it. Opens ABOVE the tab, onto the map. -->
-                    <Flyout Placement="TopEdgeAlignedLeft" ShouldConstrainToRootBounds="False">
+                         panel windows paint over it. Opens ABOVE the tool, or beside a column. -->
+                    <Flyout Placement="{x:Bind prim:MapControlsStripLists.Placement(IsColumn, x:False), Mode=OneWay}" ShouldConstrainToRootBounds="False">
                         <StackPanel Width="220" Spacing="2">
                             <TextBlock Text="Map layers" FontWeight="SemiBold" Margin="0,0,0,4"/>
                             <TextBlock Text="The map is hidden. These apply when you show it."
@@ -377,8 +385,9 @@
             </Button>
         </StackPanel>
 
-        <prim:MapControlsStripSeparator x:Name="MapToolsSeparatorLayers" Width="10" Margin="8,0"/>
+        <prim:MapControlsStripSeparator x:Name="MapToolsSeparatorLayers" Width="10"/>
 
+        <StackPanel x:Name="MapToolsView" Orientation="Horizontal" Spacing="4">
         <!-- ===== 2, FIT TO VIEW - frame the effective region (isolated state, else CONUS). ===== -->
         <Button x:Name="FitToViewButton"
                 Style="{StaticResource StripToolButtonStyle}"
@@ -397,12 +406,11 @@
             <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="{StaticResource StripFontGlyphSize}" Glyph="&#xE72C;"/>
         </Button>
 
-    </StackPanel>
+        </StackPanel>
 
-    <prim:MapControlsStripSeparator x:Name="MapToolsSeparatorWhere" Grid.Column="1" Width="10" Margin="8,0"/>
+        <prim:MapControlsStripSeparator x:Name="MapToolsSeparatorWhere" Width="10"/>
 
-    <StackPanel x:Name="MapToolsSecond" Grid.Column="2" Orientation="Horizontal" Spacing="4">
-
+        <StackPanel x:Name="MapToolsWhere" Orientation="Horizontal" Spacing="4">
         <!-- ===== 4, MARKERS - the marker viewer, a PLACEHOLDER. No Click until the marker window exists (see the header).
              A teardrop with an eye, the search pin's own shape. ===== -->
         <Button x:Name="MarkerViewerButton"
@@ -422,9 +430,11 @@
             <!-- Ring (donut 3.6-5.2), SOLID core (r 2.2), four ticks standing off it. -->
             <Viewbox Style="{StaticResource StripGlyphBox}"><PathIcon Data="M3.8,9 A5.2,5.2 0 1,0 14.2,9 A5.2,5.2 0 1,0 3.8,9 Z M5.4,9 A3.6,3.6 0 1,0 12.6,9 A3.6,3.6 0 1,0 5.4,9 Z M6.8,9 A2.2,2.2 0 1,0 11.2,9 A2.2,2.2 0 1,0 6.8,9 Z M8.2,0 H9.8 V3 H8.2 Z M8.2,15 H9.8 V18 H8.2 Z M0,8.2 H3 V9.8 H0 Z M15,8.2 H18 V9.8 H15 Z"/></Viewbox>
         </ToggleButton>
+        </StackPanel>
 
-        <prim:MapControlsStripSeparator x:Name="MapToolsSeparatorRadarTools" Width="10" Margin="8,0"/>
+        <prim:MapControlsStripSeparator x:Name="MapToolsSeparatorRadarTools" Width="10"/>
 
+        <StackPanel x:Name="MapToolsRadar" Orientation="Horizontal" Spacing="4">
         <!-- ===== 6, INSPECT - read the active product under the pointer in every pane (moved here from the console's top
              row, 2026-11-04). Plain TwoWay; DISABLED until a loop is loaded (IsTransportEnabled) and disarms when it clears.
              The mark is a MAGNIFIER (E721, not verified), never a reticle - the reticle is Location's. ===== -->
@@ -439,11 +449,13 @@
         <!-- ===== 7, RINGS / RULER - the rings master + the ruler row (Primitives/MapControlsStripRangeToolsPicker; the ruler
              row needs a radar on screen). LAST in the row; its list opens UP. ===== -->
         <prim:MapControlsStripRangeToolsPicker x:Name="MapControlsStripRangeToolsPicker"
+                                               OpensToSide="{x:Bind IsColumn, Mode=OneWay}"
                                                IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
                                                AreRingsOn="{x:Bind ViewModel.Radar.RangeRings.RingsVisible, Mode=TwoWay}"
                                                IsRulerOn="{x:Bind ViewModel.Radar.IsRangeRulerOn, Mode=TwoWay}"
                                                CanUseRuler="{x:Bind ViewModel.Radar.HasRadarDisplay, Mode=OneWay}"/>
-    </StackPanel>
-    </Grid>
+        </StackPanel>
+    </layout:ToolGroupsPanel>
+    </ScrollViewer>
     </Grid>
 </UserControl>

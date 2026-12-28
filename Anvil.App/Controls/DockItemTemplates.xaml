@@ -165,14 +165,12 @@
         </Grid>
     </DataTemplate>
 
-    <!-- MAP TOOLS: the strip on its raised surface, like the console. -->
+    <!-- MAP TOOLS: the room around the tools is the view's own, as it changes with the section's shape. -->
     <DataTemplate x:Key="DockItemMapTools">
-        <Grid Padding="10,0,10,8">
-            <comp:MapControlsStrip ViewModel="{Binding}"/>
-        </Grid>
+        <comp:MapControlsStrip ViewModel="{Binding}"/>
     </DataTemplate>
     <DataTemplate x:Key="DockItemFloatingMapTools">
-        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="10,4,10,10">
+        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="3,4,3,6">
             <comp:MapControlsStrip ViewModel="{Binding}"/>
         </Grid>
     </DataTemplate>

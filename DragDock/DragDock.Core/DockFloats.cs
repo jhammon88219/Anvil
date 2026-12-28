@@ -31,14 +31,17 @@ namespace DragDock
 	{
 		private readonly Func<string, bool> _shows;
 		private readonly Func<string, DockSnaps> _snapsOf;
+		private readonly Func<string, DockCompact?> _compactOf;
 		private readonly List<DockFloat> _all = new();
 
 		/// <param name="shows">Whether the item with this id is floating and available now.</param>
 		/// <param name="snapsOf">The sizes the item with this id snaps to.</param>
-		internal DockFloats(Func<string, bool> shows, Func<string, DockSnaps> snapsOf)
+		/// <param name="compactOf">How thin the item with this id gets.</param>
+		internal DockFloats(Func<string, bool> shows, Func<string, DockSnaps> snapsOf, Func<string, DockCompact?> compactOf)
 		{
 			_shows = shows;
 			_snapsOf = snapsOf;
+			_compactOf = compactOf;
 		}
 
 		/// <summary>Every floating window's items, also those with none that shows now.</summary>
@@ -105,7 +108,7 @@ namespace DragDock
 
 		private DockFloat Make()
 		{
-			var window = new DockFloat(new DockTree(_shows, _snapsOf, hasBackground: false));
+			var window = new DockFloat(new DockTree(_shows, _snapsOf, _compactOf, hasBackground: false));
 			window.Tree.Changed += (_, _) => RaiseChanged();
 			return window;
 		}

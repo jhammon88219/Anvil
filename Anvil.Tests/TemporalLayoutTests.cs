@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Text.Json;
 using Anvil.Models;
@@ -225,8 +226,8 @@ namespace Anvil.Tests
 			vm.Radar.SelectedRadarOption = Ktlx;
 			Assert.True(vm.RadarConsoleDock.IsAvailable);
 			Assert.Equal("NowCast", vm.RadarConsoleDock.Group);
-			Assert.Equal(full, RoomLeft(vm));                         // beside the map tools, which are under the map already
-			Assert.Equal(1000 - 96 - 6, full.Height, 3);
+			Assert.Equal(1000 - 40 - 6, full.Height, 3);              // the map tools alone under the map are a strip
+			Assert.Equal(1000 - 96 - 6, RoomLeft(vm).Height, 3);      // and as high as the console with it beside them
 
 			vm.ShortRange.IsShown = true;
 			Assert.Equal((true, "ForeCast"), (vm.RadarConsoleDock.IsAvailable, vm.RadarConsoleDock.Group));
@@ -357,6 +358,23 @@ namespace Anvil.Tests
 			var products = PlaceOf(again, again.ProductsAndTiltsDock);
 			var cards = PlaceOf(again, again.WarningCardsDock);
 			Assert.True(products.X == cards.X && products.Y < cards.Y);
+		}
+
+		[Fact]
+		public void Map_tools_is_a_strip_a_column_or_a_section_by_where_it_is_dropped()
+		{
+			var vm = Running(new AppSettings(), TemporalMode.Now);
+			DockCell Drop(DockTarget target)
+			{
+				Assert.True(vm.DockLayout.Dock(vm.MapToolsDock, target));
+				return vm.DockLayout.Tree.Arrange(2400, 1000, new DockMetrics(390, 96, 32, 6, 100, 100)).Cells.Single(c => c.ItemIds.Contains(vm.MapToolsDock.Id));
+			}
+
+			var above = Drop(DockTarget.Background(DockSide.Top));
+			Assert.Equal((40, DockShape.Strip), (Math.Round(above.Rect.Height, 3), above.Shape));
+			var beside = Drop(DockTarget.Background(DockSide.Right));
+			Assert.Equal((40, DockShape.Column), (Math.Round(beside.Rect.Width, 3), beside.Shape));
+			Assert.Equal(DockShape.Section, Drop(DockTarget.Item(vm.NowCastLayersDock.Id, DockSide.Bottom) with { Part = 0.3 }).Shape);
 		}
 
 		private static DockNodeState Without(DockNodeState node, string id) => node with

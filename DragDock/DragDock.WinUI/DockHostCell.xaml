@@ -6,6 +6,9 @@
      THE TITLE ROW: "group | TITLE", then the item's own docked buttons if the app gave it any (DockItemDockedButtons<id>),
      then Float and Hide. All of the row drags the section out, with everything tabbed with it; the buttons keep their clicks.
      Ctrl+double-click floats it too, and a right click has its menu (DockMenu).
+     THE GRIP: a section that may get thinner than its title (DockItem.Compact) has it in the title row's place when it is, at the left end
+     of a strip or on top of a column. It does all the title row does; Float and Hide are in its menu. With tabs there is no grip: the
+     tab names the section and moves it.
      THE FRAME: one thin line with round corners around the section and its front tab, in the host's FrameBrush, or the live accent
      while the section is in use. Code works out its shape (DockFrame); it is 1 px inside everything, so nothing moves when its
      color changes. FrameMargin is the room to the window's edge, in the section's own surface.
@@ -92,6 +95,28 @@
                     <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="13" Glyph="&#xED1A;"
                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                 </Button>
+            </local:DockDragHandle>
+
+            <!-- 24 with its margin of 3 and the room to the view: DockHost's GripRoom. One mark, turned on its side for a column. -->
+            <local:DockDragHandle x:Name="DockHostCellGrip" Grid.RowSpan="3" CornerRadius="4" Margin="3"
+                                  Width="{x:Bind GripWidth(Cell.Shape), Mode=OneWay}" Height="{x:Bind GripHeight(Cell.Shape), Mode=OneWay}"
+                                  HorizontalAlignment="{x:Bind GripAcross(Cell.Shape), Mode=OneWay}"
+                                  VerticalAlignment="{x:Bind GripDown(Cell.Shape), Mode=OneWay}"
+                                  Visibility="{x:Bind ShownWhen(Cell.HasGrip), Mode=OneWay}"
+                                  Item="{x:Bind Cell.Item, Mode=OneWay}"
+                                  HoverBackground="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                  ToolTipService.ToolTip="{x:Bind GripHint(Cell.Item.Title), Mode=OneWay}"
+                                  AutomationProperties.Name="{x:Bind Cell.Item.Title, Mode=OneWay}">
+                <local:DockDragHandle.ContextFlyout>
+                    <local:DockMenu/>
+                </local:DockDragHandle.ContextFlyout>
+                <Path x:Name="DockHostCellGripDots" Margin="0,-2" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
+                      Fill="{ThemeResource TextFillColorTertiaryBrush}" RenderTransformOrigin="0.5,0.5"
+                      Data="M0,1 a1,1 0 1 0 2,0 a1,1 0 1 0 -2,0 Z M5,1 a1,1 0 1 0 2,0 a1,1 0 1 0 -2,0 Z M0,6 a1,1 0 1 0 2,0 a1,1 0 1 0 -2,0 Z M5,6 a1,1 0 1 0 2,0 a1,1 0 1 0 -2,0 Z M0,11 a1,1 0 1 0 2,0 a1,1 0 1 0 -2,0 Z M5,11 a1,1 0 1 0 2,0 a1,1 0 1 0 -2,0 Z M0,16 a1,1 0 1 0 2,0 a1,1 0 1 0 -2,0 Z M5,16 a1,1 0 1 0 2,0 a1,1 0 1 0 -2,0 Z M0,21 a1,1 0 1 0 2,0 a1,1 0 1 0 -2,0 Z M5,21 a1,1 0 1 0 2,0 a1,1 0 1 0 -2,0 Z">
+                    <Path.RenderTransform>
+                        <RotateTransform Angle="{x:Bind GripAngle(Cell.Shape), Mode=OneWay}"/>
+                    </Path.RenderTransform>
+                </Path>
             </local:DockDragHandle>
 
             <local:DockTabStrip x:Name="DockHostCellTabs" Grid.Row="2" Tabs="{x:Bind Cell.Tabs, Mode=OneWay}" Margin="{x:Bind Cell.TabsMargin, Mode=OneWay}"

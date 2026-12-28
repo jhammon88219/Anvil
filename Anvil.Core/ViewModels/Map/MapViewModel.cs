@@ -90,6 +90,8 @@ namespace Anvil.ViewModels
 			ProductsAndTiltsDock.IsAvailable = false;
 			ProductsAndTiltsDock.Snaps = ProductsAndTiltsSnaps;
 			MapToolsDock = DockLayout.Add(MapToolsDockId, "Map Tools", this);
+			MapToolsDock.Compact = MapToolsCompact;
+			MapToolsDock.Snaps = MapToolsSnaps;
 			DockLayout.Tree.SetDefault(DefaultSections());
 			CreateTemporalLayouts(); // one arrangement of these per mode combo
 			DockLayout.Changed += (_, _) => OnDockLayoutChanged();
@@ -1005,6 +1007,17 @@ namespace Anvil.ViewModels
 		{
 			Widths = SectionSnaps.Widths,
 			Heights = [DragDock.DockSize.Px(101), DragDock.DockSize.Px(163), DragDock.DockSize.Px(287), .. SectionSnaps.Heights],
+		};
+
+		// Map Tools gets as thin as a toolbar (MapControlsStrip): a strip under 70 high, a column under 165 wide. 440 by 46 = all its tools
+		// on one line in a window of its own.
+		private static DragDock.DockCompact MapToolsCompact { get; } = new(Thickness: 40, TitleFromHeight: 70, TitleFromWidth: 165, ViewWidth: 440, ViewHeight: 46);
+
+		// Its own sizes: as thin as it gets, and just high enough for the title and one, two or three lines of tools.
+		private static DragDock.DockSnaps MapToolsSnaps { get; } = new()
+		{
+			Widths = [DragDock.DockSize.Px(MapToolsCompact.Thickness), .. SectionSnaps.Widths],
+			Heights = [DragDock.DockSize.Px(MapToolsCompact.Thickness), DragDock.DockSize.Px(MapToolsCompact.TitleFromHeight), DragDock.DockSize.Px(106), DragDock.DockSize.Px(142), .. SectionSnaps.Heights],
 		};
 
 		private void OnDockLayoutChanged()

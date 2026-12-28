@@ -33,8 +33,8 @@ namespace DragDock
 		public DockLayout()
 		{
 			Items = new ReadOnlyCollection<DockItem>(_items);
-			Tree = new DockTree(id => Find(id) is { IsDocked: true, IsAvailable: true }, id => Find(id)?.Snaps ?? Snaps);
-			Floats = new DockFloats(id => Find(id) is { IsFloating: true, IsAvailable: true }, id => Find(id)?.Snaps ?? Snaps);
+			Tree = new DockTree(id => Find(id) is { IsDocked: true, IsAvailable: true }, id => Find(id)?.Snaps ?? Snaps, id => Find(id)?.Compact);
+			Floats = new DockFloats(id => Find(id) is { IsFloating: true, IsAvailable: true }, id => Find(id)?.Snaps ?? Snaps, id => Find(id)?.Compact);
 		}
 
 		/// <summary>Every item, in the order it was added.</summary>

@@ -49,6 +49,16 @@ namespace DragDock.WinUI
 
 		private bool _hasTitle = true;
 
+		/// <summary>It has a grip in the title row's place, at the left end of a strip or on top of a column (<see cref="DockCompact"/>).</summary>
+		public bool HasGrip { get => _hasGrip; set => Set(ref _hasGrip, value); }
+
+		private bool _hasGrip;
+
+		/// <summary>The form it has at its size now.</summary>
+		public DockShape Shape { get => _shape; set => Set(ref _shape, value); }
+
+		private DockShape _shape;
+
 		/// <summary>The room at both ends of its tabs: clear of a window's round corners.</summary>
 		public Thickness TabsMargin { get => _tabsMargin; set => Set(ref _tabsMargin, value); }
 
@@ -132,6 +142,11 @@ namespace DragDock.WinUI
 		public bool IsAlone { get => _isAlone; set => Set(ref _isAlone, value); }
 
 		private bool _isAlone;
+
+		/// <summary>The form the section has at its size now, which its view may follow.</summary>
+		public DockShape Shape { get => _shape; set => Set(ref _shape, value); }
+
+		private DockShape _shape;
 
 		// -- x:Bind helpers --
 

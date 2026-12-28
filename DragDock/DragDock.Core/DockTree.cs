@@ -34,17 +34,23 @@ namespace DragDock
 
 		private readonly Func<string, bool> _shows;
 		private readonly Func<string, DockSnaps> _snapsOf;
+		private readonly Func<string, DockCompact?> _compactOf;
 		private readonly bool _hasBackground;
+
+		// The share of a part that is to stay at its least size, whatever the window's.
+		internal const double LeastShare = 1e-6;
 		private DockNodeState? _default;
 
 		/// <param name="shows">Whether the item with this id is docked and available now, so that it takes room.</param>
 		/// <param name="snapsOf">The sizes the item with this id snaps to. Null = none do.</param>
+		/// <param name="compactOf">How thin the item with this id gets. Null = none is compact.</param>
 		/// <param name="hasBackground">False = a background is dropped from whatever it is given (a floating window has none).</param>
-		internal DockTree(Func<string, bool> shows, Func<string, DockSnaps>? snapsOf = null, bool hasBackground = true)
+		internal DockTree(Func<string, bool> shows, Func<string, DockSnaps>? snapsOf = null, Func<string, DockCompact?>? compactOf = null, bool hasBackground = true)
 		{
 			_hasBackground = hasBackground;
 			_shows = shows;
 			_snapsOf = snapsOf ?? (_ => DockSnaps.None);
+			_compactOf = compactOf ?? (_ => null);
 		}
 
 		/// <summary>The outermost part, or null while the tree is empty.</summary>
@@ -87,7 +93,19 @@ namespace DragDock
 
 		/// <summary>True if only its title row shows. Alone in its stack it shows whole, shut or not.</summary>
 		internal bool IsShutNow(DockTabs tabs) =>
-			tabs.Parent is { } parent && DockStrip.IsShut(parent, tabs) && ShownParts(parent).Count > 1;
+			tabs.Parent is { } parent && IsShutIn(parent, tabs) && ShownParts(parent).Count > 1;
+
+		/// <summary>True if the part is shut to its title row. A compact one has none to shut to.</summary>
+		internal bool IsShutIn(DockSplitNode split, DockNode part) => !split.IsRow && part is DockTabs { IsShut: true } && CompactOf(part) is null;
+
+		/// <summary>True if the user dragged the part under the least height. A compact one goes down to its own.</summary>
+		internal bool IsSmallIn(DockSplitNode split, DockNode part) => !split.IsRow && part is DockTabs { IsSmall: true } && CompactOf(part) is null;
+
+		/// <summary>How thin the part gets, or null if it is not one compact item without tabs.</summary>
+		internal DockCompact? CompactOf(DockNode part) => part is DockTabs tabs && ShownIn(tabs).Take(2).ToList() is [var id] ? _compactOf(id) : null;
+
+		/// <summary>The item's own <see cref="DockItem.Compact"/>.</summary>
+		internal DockCompact? CompactOf(string itemId) => _compactOf(itemId);
 
 		// -- MOVING ITEMS --
 
@@ -117,7 +135,7 @@ namespace DragDock
 		}
 
 		/// <summary>Gives the item this place, taking it from the one it had. Against an item it takes half of that item's room; at
-		/// the window's edge or beside the background, <see cref="EdgePart"/> of the window. Moves its place only:
+		/// the window's edge or beside the background, <see cref="EdgePart"/> of the window, or as thin as it gets if it is <see cref="DockItem.Compact"/>. Moves its place only:
 		/// <see cref="DockLayout.Dock"/> also docks the item itself.</summary>
 		/// <returns>False if <see cref="CanDock"/> is false, and nothing changed.</returns>
 		public bool Dock(string itemId, DockTarget target) => Dock([itemId], itemId, target);
@@ -158,9 +176,11 @@ namespace DragDock
 			else
 			{
 				bool isRow = target.Side is DockSide.Left or DockSide.Right;
+				bool isThin = arrangement is null && itemIds.Count == 1 && _compactOf(itemIds[0]) is not null;
 				double part = target.Kind switch
 				{
-					DockTargetKind.Item => 0.5,
+					DockTargetKind.Item => Math.Clamp(target.Part ?? 0.5, 0.01, 0.99),
+					_ when isThin => LeastShare,
 					DockTargetKind.Background => Math.Min(0.9, Math.Min(0.5, EdgePart / PartOfWindow(against, isRow)) * Lent(against, isRow)),
 					_ => EdgePart,
 				};
@@ -225,7 +245,7 @@ namespace DragDock
 		public DockRect? Preview(IReadOnlyList<string> itemIds, DockTarget target, double width, double height, DockMetrics metrics, DockNodeState? arrangement = null)
 		{
 			if (!CanDock(itemIds, target, arrangement)) return null;
-			var tryOut = new DockTree(id => itemIds.Contains(id) || _shows(id)) { Root = Build(Save(), new(), new()) };
+			var tryOut = new DockTree(id => itemIds.Contains(id) || _shows(id), compactOf: _compactOf) { Root = Build(Save(), new(), new()) };
 			tryOut.Move(itemIds, itemIds[0], target, arrangement);
 			var rects = tryOut.Arrange(width, height, metrics).Cells.Where(c => c.Tabs.Ids.Any(itemIds.Contains)).Select(c => c.Rect).ToList();
 			double left = rects.Min(r => r.X), top = rects.Min(r => r.Y);

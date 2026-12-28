@@ -19,6 +19,10 @@ namespace DragDock
 	/// A line shuts no other part.
 	/// </para>
 	/// <para>
+	/// A COMPACT PART (<see cref="DockItem.Compact"/>) stops at its thickness and never shuts. Dragged down to it, it stays that thin when the
+	/// window's size changes.
+	/// </para>
+	/// <para>
 	/// EVERY MOVE COUNTS FROM THE START of the drag, so going back undoes it exactly, whatever was squeezed on the way.
 	/// </para>
 	/// </remarks>
@@ -40,7 +44,7 @@ namespace DragDock
 			_before = line.Before;
 			_shares = _strip.Parts.Select(p => p.Share).ToArray();
 			_absent = tree.AbsentIn(_strip.Split).Select(p => (p, p.Share)).ToList();
-			_shut = _strip.Parts.Select(p => DockStrip.IsShut(_strip.Split, p)).ToArray();
+			_shut = _strip.Parts.Select(p => tree.IsShutIn(_strip.Split, p)).ToArray();
 			_small = _strip.Parts.Select(p => p is DockTabs { IsSmall: true }).ToArray();
 		}
 
@@ -75,13 +79,14 @@ namespace DragDock
 			{
 				var length = _strip.Lengths[part];
 				// Down to its title row it shuts, whatever size is near.
-				if (!_strip.Split.IsRow && length + way * distance <= _strip.TitleHeight) return;
+				var canShut = CanShut(part);
+				if (canShut && length + way * distance <= _strip.TitleHeight) return;
 				foreach (var snaps in _tree.SnapsIn(_strip.Parts[part]))
 				{
 					foreach (var size in _strip.Split.IsRow ? snaps.Widths : snaps.Heights)
 					{
 						var to = size.In(_strip.Window);
-						if (!double.IsFinite(to) || to <= (_strip.Split.IsRow ? 0 : _strip.TitleHeight)) continue;
+						if (!double.IsFinite(to) || to <= (canShut ? _strip.TitleHeight : 0)) continue;
 						var at = way * (to - length);
 						if (Math.Abs(at - distance) > snaps.Distance || Math.Abs(at - distance) >= off) continue;
 						(nearest, off) = (at, Math.Abs(at - distance));
@@ -109,9 +114,9 @@ namespace DragDock
 			int? last = _before + 1 == lengths.Length - 1 && _strip.Parts[_before + 1] is DockTabs ? _before + 1 : null;
 			var wanted = lengths[_before] + distance;
 
-			// Only tabs have a title row to go down to. The background, or a part that is itself split, stops at its least.
-			bool isTabs = _strip.Parts[_before] is DockTabs;
-			bool shuts = isTabs && wanted <= title;
+			// Only tabs have a title row to go down to. The background, a part that is itself split and a compact one stop at their least.
+			bool canShut = CanShut(_before);
+			bool shuts = canShut && wanted <= title;
 			SetShut(_before, shuts);
 			if (shuts)
 			{
@@ -120,7 +125,7 @@ namespace DragDock
 			}
 			else
 			{
-				var floor = isTabs ? title : Math.Min(_strip.Leasts[_before], lengths[_before]);
+				var floor = canShut ? title : Math.Min(_strip.Floors[_before], lengths[_before]);
 				var change = Math.Max(wanted, floor) - lengths[_before];
 				if (change > 0)
 				{
@@ -154,11 +159,13 @@ namespace DragDock
 		// The last part goes under its least too, and shuts once only its title row is left. Returns how much there was.
 		private double TakeFromLast(double[] lengths, int last, double wanted)
 		{
-			var give = Math.Clamp(wanted, 0, Math.Max(0, lengths[last] - _strip.TitleHeight));
+			var give = Math.Clamp(wanted, 0, Math.Max(0, lengths[last] - _strip.Floors[last]));
 			lengths[last] -= give;
-			if (give > 0 && lengths[last] <= _strip.TitleHeight) SetShut(last, true);
+			if (give > 0 && CanShut(last) && lengths[last] <= _strip.TitleHeight) SetShut(last, true);
 			return give;
 		}
+
+		private bool CanShut(int part) => !_strip.Split.IsRow && _strip.Parts[part] is DockTabs tabs && _tree.CompactOf(tabs) is null;
 
 		// Under the least height because the user put it there. A shut one opens at its least again, so that it can be seen.
 		private void SetSmall(int part, double[] lengths)
@@ -184,7 +191,12 @@ namespace DragDock
 		// are shut) keep theirs in proportion.
 		private void Keep(double[] lengths)
 		{
-			var open = Enumerable.Range(0, lengths.Length).Where(i => !DockStrip.IsShut(_strip.Split, _strip.Parts[i])).ToList();
+			var open = Enumerable.Range(0, lengths.Length).Where(i => !_tree.IsShutIn(_strip.Split, _strip.Parts[i])).ToList();
+			// A compact part that is as thin as it gets stays so in a window of any size: it takes its least, and no share of the rest.
+			foreach (var i in open)
+			{
+				if (_tree.CompactOf(_strip.Parts[i]) is not null && lengths[i] <= _strip.Leasts[i] + 0.01) lengths[i] = 0;
+			}
 			var length = open.Sum(i => lengths[i]);
 			if (length <= 0) return;
 			var shares = open.Sum(i => _tree.ShareNow(_strip.Split, _strip.Parts[i]));
@@ -192,7 +204,7 @@ namespace DragDock
 			{
 				var part = _strip.Parts[i];
 				var lent = _tree.ShareNow(_strip.Split, part) - part.Share;
-				var share = Math.Max(lengths[i] / length, 1e-6) * shares;
+				var share = Math.Max(lengths[i] / length, DockTree.LeastShare) * shares;
 				if (lent > share / 2)
 				{
 					// Dragged down to less than the absent ones had: they come back smaller.
