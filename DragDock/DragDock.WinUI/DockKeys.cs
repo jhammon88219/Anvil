@@ -18,6 +18,13 @@ namespace DragDock.WinUI
 	/// All but the first act on the section in use (<see cref="DockLayout.InUse"/>).
 	/// </para>
 	/// <para>
+	/// THE LIST (<see cref="DockList"/>): Ctrl+Tab, or Alt+F7, opens it and picks the one used before this one. With Ctrl (or Alt) still
+	/// down the same key goes on down it, with Shift up, and the arrow keys go both ways. Letting go goes to the picked one, so one quick
+	/// press swaps between two. A click goes to the one clicked. The list never has the focus: the keys go on coming from wherever it is.
+	/// Another window coming to the front closes the list and nothing changes. Esc works through that: with Ctrl or Alt down
+	/// it is Windows' own key (the Start menu, the next window) and no app hears it.
+	/// </para>
+	/// <para>
 	/// HOW THEY ARE HEARD: the ones with Ctrl, Alt or Shift before any control has them, as in Visual Studio, and only if there is something
 	/// to do. Esc alone comes last, so a text box, a list or a drag in the app that uses it keeps it. An open menu or dialog has its
 	/// own keys: nothing is heard here meanwhile. Nothing is heard with a mouse button down either: that Esc ends a drag.
@@ -41,16 +48,26 @@ namespace DragDock.WinUI
 		{
 			content.PreviewKeyDown += OnPreviewKeyDown;
 			content.KeyDown += OnKeyDown;
+			content.PreviewKeyUp += OnPreviewKeyUp;
 		}
 
 		private void OnPreviewKeyDown(object sender, KeyRoutedEventArgs e)
 		{
-			if (e.Handled || NativeMethods.IsPrimaryButtonDown()) return;
+			if (e.Handled) return;
 			bool ctrl = IsDown(VirtualKey.Control), alt = IsDown(VirtualKey.Menu), shift = IsDown(VirtualKey.Shift);
+			if (_list is not null)
+			{
+				e.Handled = true; // it has all the keys while it is open
+				StepList(e.Key, shift);
+				return;
+			}
+			if (NativeMethods.IsPrimaryButtonDown()) return;
 			// Held down, the keys that go somewhere keep going. The others would act again on something else.
 			var isFirst = !e.KeyStatus.WasKeyDown;
 			e.Handled = e.Key switch
 			{
+				VirtualKey.Tab when ctrl && !alt => OpenList(VirtualKey.Control, shift),
+				VirtualKey.F7 when alt && !ctrl => OpenList(VirtualKey.Menu, shift),
 				VirtualKey.F6 when alt && !ctrl => GoTo(_layout.Next(shift, _host.AreSectionsShown)),
 				VirtualKey.PageDown when ctrl && !shift => GoTo(_layout.NextTab()),
 				VirtualKey.PageUp when ctrl && !shift => GoTo(_layout.NextTab(back: true)),
@@ -84,6 +101,57 @@ namespace DragDock.WinUI
 			if (item is null) return false;
 			_windows.GoTo(item);
 			return true;
+		}
+
+		// -- THE LIST --
+
+		// Open now, and the key that keeps it open.
+		private DockList? _list;
+		private VirtualKey _heldKey;
+
+		private bool OpenList(VirtualKey heldKey, bool back)
+		{
+			var rows = _layout.LastUsed(_host.AreSectionsShown).Where(i => i is not null || _host.BackgroundTitle.Length > 0)
+				.Select(i => new DockListRow(i, _host.BackgroundTitle)).ToList();
+			if (rows.Count == 0) return false;
+			// The first is where the user is, unless that is a background with no row.
+			var next = ReferenceEquals(rows[0].Item, _layout.InUse) && rows.Count > 1 ? 1 : 0;
+			_heldKey = heldKey;
+			_list = _host.ShowList(rows, back ? rows.Count - 1 : next);
+			_list.Clicked += OnListClicked;
+			return true;
+		}
+
+		private void StepList(VirtualKey key, bool shift)
+		{
+			if (!IsDown(_heldKey)) CloseList(); // let go where it was not heard
+			else if (key is VirtualKey.Tab or VirtualKey.F7) _list!.Step(shift ? -1 : 1);
+			else if (key is VirtualKey.Down or VirtualKey.Up) _list!.Step(key == VirtualKey.Up ? -1 : 1);
+		}
+
+		private void OnPreviewKeyUp(object sender, KeyRoutedEventArgs e)
+		{
+			if (_list is null || e.Key != _heldKey) return;
+			e.Handled = true;
+			GoToRow(_list.Picked);
+		}
+
+		private void OnListClicked(object? sender, DockListRow row) => GoToRow(row);
+
+		private void GoToRow(DockListRow row)
+		{
+			CloseList(); // first: going there brings another window to the front
+			if (row.Item is not { } item) _windows.EnterBackground();
+			else if (item is { IsVisible: true, IsAvailable: true }) _windows.GoTo(item);
+		}
+
+		/// <summary>Closes the list, if it is open, and goes nowhere.</summary>
+		public void CloseList()
+		{
+			if (_list is null) return;
+			_list.Clicked -= OnListClicked;
+			_list = null;
+			_host.HideList();
 		}
 
 		// Away from it first: focus left in a view that goes jumps to whatever comes next.

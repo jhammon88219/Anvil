@@ -150,6 +150,7 @@ namespace DragDock.WinUI
 			_guides = new DockGuides(owner);
 			_keys = new DockKeys(layout, host, this);
 			_keys.Hear(owner.Content);
+			owner.Activated += OnActivated;
 			foreach (var item in layout.Items)
 			{
 				item.StateChanged += OnItemStateChanged;
@@ -411,6 +412,7 @@ namespace DragDock.WinUI
 				window.Holds = null;
 				frame.Detach();
 			};
+			shell.Activated += OnActivated;
 			shell.Activated += (_, e) =>
 			{
 				// Not while it loads unseen, nor on its way out.
@@ -776,10 +778,22 @@ namespace DragDock.WinUI
 		public bool GoToBackground()
 		{
 			if (_ownerClosed || _layout is not { InUse: not null }) return false;
+			EnterBackground();
+			return true;
+		}
+
+		/// <summary>The same, also when no section was in use, for a pick from the list.</summary>
+		internal void EnterBackground()
+		{
 			_owner!.Activate();
 			_host!.BackgroundElement?.Focus(FocusState.Programmatic);
-			_layout.Use(null);
-			return true;
+			_layout!.Use(null);
+		}
+
+		// Another window, or another app, came to the front with the list open.
+		private void OnActivated(object sender, WindowActivatedEventArgs e)
+		{
+			if (e.WindowActivationState == WindowActivationState.Deactivated) _keys!.CloseList();
 		}
 
 		/// <summary>Opens the menu of the section's title, which in a window with only that section is the window's.</summary>

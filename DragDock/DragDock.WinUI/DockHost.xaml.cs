@@ -175,6 +175,17 @@ namespace DragDock.WinUI
 		public static readonly DependencyProperty BackgroundElementProperty =
 			DependencyProperty.Register(nameof(BackgroundElement), typeof(UIElement), typeof(DockHost), new PropertyMetadata(null));
 
+		/// <summary>What the app calls its background, for its row in the list of Ctrl+Tab ("Map", say). Empty = it has none.</summary>
+		public string BackgroundTitle
+		{
+			get => (string)GetValue(BackgroundTitleProperty);
+			set => SetValue(BackgroundTitleProperty, value);
+		}
+
+		/// <summary>Identifies <see cref="BackgroundTitle"/>.</summary>
+		public static readonly DependencyProperty BackgroundTitleProperty =
+			DependencyProperty.Register(nameof(BackgroundTitle), typeof(string), typeof(DockHost), new PropertyMetadata(""));
+
 		/// <summary>What the sections are painted on.</summary>
 		public Brush? SurfaceBrush
 		{
@@ -420,6 +431,7 @@ namespace DragDock.WinUI
 					case DockSlot slot: return slot.Item;
 					case SectionEdgeScroller { DataContext: DockContentPlace place }: return place.Item;
 					case DockHostCell cell: return cell.Cell?.Item;
+					case DockList: return null; // over everything: a press on it is not on what lies under it
 					case DockHost host when ReferenceEquals(host, this): return null;
 				}
 			}
@@ -488,6 +500,25 @@ namespace DragDock.WinUI
 			menu.ShowAt(title, new FlyoutShowOptions { Position = new Point(0, title.ActualHeight), Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft });
 			return true;
 		}
+
+		/// <summary>Opens the list of Ctrl+Tab in the middle of this control. It takes no focus.</summary>
+		internal DockList ShowList(IReadOnlyList<DockListRow> rows, int picked)
+		{
+			FindName(nameof(DockHostListPopup)); // x:Load: makes it the first time
+			DockHostList.MaxHeight = Math.Max(0, ActualHeight - 2 * ListInset);
+			DockHostList.Show(rows, picked);
+			DockHostListPopup.IsOpen = true;
+			DockHostList.UpdateLayout(); // its size, before it is seen
+			DockHostList.BringPickedIntoView();
+			DockHostListPopup.HorizontalOffset = Math.Round((ActualWidth - DockHostList.ActualWidth) / 2);
+			DockHostListPopup.VerticalOffset = Math.Round((ActualHeight - DockHostList.ActualHeight) / 2);
+			return DockHostList;
+		}
+
+		internal void HideList() => DockHostListPopup.IsOpen = false;
+
+		// The least room above and below that list, logical px.
+		private const double ListInset = 24;
 
 		private void OnInUseChanged(object? sender, EventArgs e) => ShowInUse();
 

@@ -652,7 +652,7 @@
              118, slider 148) plus the margins, with a few px to spare. Narrower and the header's slider is cut off. -->
         <Grid x:Name="TemporalPaneLayer">
             <dd:DockHost x:Name="DockHost" Layout="{x:Bind ViewModel.DockLayout}"
-                         BackgroundElement="{x:Bind MapSurface}"
+                         BackgroundElement="{x:Bind MapSurface}" BackgroundTitle="Map"
                          LeastWidth="390"
                          AreSectionsShown="{x:Bind ViewModel.AreSectionsShown, Mode=OneWay}"
                          SurfaceBrush="{ThemeResource TemporalPaneSurfaceBrush}"

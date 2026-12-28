@@ -201,8 +201,32 @@ namespace DragDock
 		{
 			if (ReferenceEquals(InUse, item) || (item is not null && !CanBeInUse(item))) return;
 			InUse = item;
+			_lastUsed.Remove(item);
+			_lastUsed.Insert(0, item);
 			if (item is not null) WentTo(item);
 			InUseChanged?.Invoke(this, EventArgs.Empty);
+		}
+
+		// Everything that has been in use, the latest first; null = none was, which is the app's background.
+		private readonly List<DockItem?> _lastUsed = [null];
+
+		/// <summary>All there is to go to now, the last used first: every item that shows, also behind another tab, and null for the app's
+		/// background. The ones not used yet come last: those in front, then those behind them. Never saved.</summary>
+		/// <param name="withDocked">False = only the floating ones, while the docked ones are not on screen.</param>
+		public IReadOnlyList<DockItem?> LastUsed(bool withDocked = true)
+		{
+			var places = Places(withDocked);
+			var shown = places.Select(p => p.Front).Concat(places.SelectMany(p => p.Items)).Distinct().ToList();
+			return [.. _lastUsed.Where(i => i is null || shown.Contains(i)), .. shown.Where(i => !_lastUsed.Contains(i))];
+		}
+
+		// What is on screen, place by place: docked first (left to right, top to bottom), then window by window. Only what shows there: a
+		// floating item also keeps its old place among the docked ones.
+		private List<DockGroup> Places(bool withDocked)
+		{
+			var trees = Floats.All.Select(w => w.Tree);
+			if (withDocked) trees = trees.Prepend(Tree);
+			return trees.SelectMany(t => t.Shown.Select(tabs => new DockGroup(t.ShownIn(tabs).Select(id => Find(id)!).ToList(), Find(t.ActiveIn(tabs)!)!))).ToList();
 		}
 
 		/// <summary>The item to go to from the one in use, for a key that steps through what is on screen: the front one of each place,
@@ -211,12 +235,9 @@ namespace DragDock
 		/// <param name="withDocked">False = only the floating ones, while the docked ones are not on screen.</param>
 		public DockItem? Next(bool back = false, bool withDocked = true)
 		{
-			var trees = Floats.All.Select(w => w.Tree);
-			if (withDocked) trees = trees.Prepend(Tree);
-			// Only what shows: a floating item also keeps its old place among the docked ones.
-			var places = trees.SelectMany(t => t.Shown.Select(tabs => (Front: Find(t.ActiveIn(tabs)!)!, Ids: t.ShownIn(tabs).ToList()))).ToList();
+			var places = Places(withDocked);
 			if (places.Count == 0) return null;
-			var at = InUse is { } item ? places.FindIndex(p => p.Ids.Contains(item.Id)) : -1;
+			var at = InUse is { } item ? places.FindIndex(p => p.Items.Contains(item)) : -1;
 			if (at < 0) return back ? places[^1].Front : places[0].Front;
 			return places[(at + (back ? places.Count - 1 : 1)) % places.Count].Front;
 		}

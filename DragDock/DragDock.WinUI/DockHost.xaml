@@ -12,7 +12,9 @@
         thumb on its frame's right side when the view scrolls (SectionEdgeScroller). Apart from the frames so that moving, tabbing or
         hiding a section never builds its view again. Over the lines, which reach a little over the frames: on the thumb, the
         thumb has the pointer.
-     4. DockHostPreview: where an item being dragged would land, in the live accent. -->
+     4. DockHostPreview: where an item being dragged would land, in the live accent.
+     Over everything, floating windows too, while Ctrl+Tab is held: DockHostListPopup, the list of all there is to go to (DockList). Made
+     the first time it is asked for, and never in a floating window. -->
 <UserControl x:Class="DragDock.WinUI.DockHost"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -60,5 +62,10 @@
             <Rectangle Fill="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0.22" RadiusX="6" RadiusY="6"/>
             <Rectangle Stroke="{ThemeResource AccentFillColorDefaultBrush}" StrokeThickness="2" RadiusX="6" RadiusY="6"/>
         </Grid>
+
+        <!-- Not constrained: a floating window can lie where it opens, and would cover it. -->
+        <Popup x:Name="DockHostListPopup" x:Load="False" ShouldConstrainToRootBounds="False">
+            <local:DockList x:Name="DockHostList"/>
+        </Popup>
     </Grid>
 </UserControl>
