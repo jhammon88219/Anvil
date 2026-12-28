@@ -91,6 +91,18 @@ namespace Anvil.Controls.Primitives
 		public static readonly DependencyProperty IsBoxedProperty =
 			DependencyProperty.Register(nameof(IsBoxed), typeof(bool), typeof(ProductComboBox), new PropertyMetadata(false));
 
+		/// <summary>The boxed picker shows the full name after the short one. Off = the short name only.</summary>
+		public bool IsFullNameShown
+		{
+			get => (bool)GetValue(IsFullNameShownProperty);
+			set => SetValue(IsFullNameShownProperty, value);
+		}
+
+		public static readonly DependencyProperty IsFullNameShownProperty =
+			DependencyProperty.Register(nameof(IsFullNameShown), typeof(bool), typeof(ProductComboBox), new PropertyMetadata(true));
+
+		public Visibility LongLabelVisibility(bool boxed, bool shown) => boxed && shown ? Visibility.Visible : Visibility.Collapsed;
+
 		// -- Dropdown -----------------------------------------------------------------------------
 		private void OnTapped(object sender, TappedRoutedEventArgs e) => OpenDropDown();
 

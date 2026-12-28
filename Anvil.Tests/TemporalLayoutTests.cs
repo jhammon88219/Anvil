@@ -292,9 +292,9 @@ namespace Anvil.Tests
 			Assert.Equal((true, "NowCast"), (vm.ProductsAndTiltsDock.IsAvailable, vm.ProductsAndTiltsDock.Group));
 			vm.ShortRange.IsShown = true;
 			Assert.Equal((true, "ForeCast"), (vm.ProductsAndTiltsDock.IsAvailable, vm.ProductsAndTiltsDock.Group));
-			Assert.True(vm.ProductsAndTilts.IsModelPicked);
-			Assert.False(vm.ProductsAndTilts.AreTilesShown);          // the model is in every pane: nothing to pick
-			Assert.Equal("HRRR", vm.ProductsAndTilts.Pane0.What);
+			var row = Assert.Single(vm.ProductsAndTilts.Panes, p => p.IsRowShown); // the model is over the whole map: one row, nothing to pick
+			Assert.True(row.IsModel && !row.CanPickProduct && !row.CanPickTilt);
+			Assert.Equal("HRRR", row.What);
 		}
 
 		[Fact]
@@ -304,12 +304,8 @@ namespace Anvil.Tests
 			vm.Radar.SelectedRadarOption = Ktlx;
 			vm.ShortRange.IsShown = true;
 			vm.ShortRange.IsComparing = true;
-			var section = vm.ProductsAndTilts;
-			Assert.Equal(["Pane 1", "Pane 2"], section.Tiles.Select(t => t.Name));
-			Assert.Equal(["Ref", "HRRR"], section.Tiles.Select(t => t.What));
-			Assert.False(section.IsModelPicked);
-			section.Tiles[1].Pick();
-			Assert.True(section.IsModelPicked);
+			Assert.Equal([("Pane 1", "Ref", false), ("Pane 2", "HRRR", true)],
+				vm.ProductsAndTilts.Panes.Where(p => p.IsRowShown).Select(p => (p.Name, p.What, p.IsModel)));
 		}
 
 		[Fact]

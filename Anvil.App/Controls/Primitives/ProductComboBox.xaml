@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- ProductComboBox - the radar Product selector. Just the selector: a short name and a chevron.
      CLOSED shows the short name (e.g. "Ref") and a chevron; IsBoxed (the Radar menu's lines) adds a box at rest and the
-     full name between them. OPEN lists one row per product: the short name the closed
+     full name between them, which IsFullNameShown="False" leaves out (the Products and Tilts rows). OPEN lists one row per product: the short name the closed
      state shows, then the full name (Ref Reflectivity, Vel Velocity, SRV Storm-Relative Vel., CC Correlation Coeff.,
      ...) and the number key that picks it (RadarPaneKeysViewModel), so a row teaches what the abbreviation means instead of hiding it in a tooltip.
 
@@ -126,7 +126,7 @@
                        TextTrimming="CharacterEllipsis"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                        Text="{x:Bind SelectedItem.Label, Mode=OneWay}"
-                       Visibility="{x:Bind IsBoxed, Mode=OneWay}"/>
+                       Visibility="{x:Bind LongLabelVisibility(IsBoxed, IsFullNameShown), Mode=OneWay}"/>
 
             <FontIcon x:Name="DropDownGlyph"
                       Grid.Column="2"

@@ -134,7 +134,7 @@ namespace Anvil.ViewModels
 		/// designs: AVSET ends the scan early once nothing aloft is worth scanning, so a tilt the picker rightly offers can
 		/// be absent (measured: KTLX VCP 212 designs 17 cuts to 19.5 degrees and shipped 12, topping at 6.4).
 		/// Important: normal radar behaviour, not an error, and saying so is the point: a silent jump back reads as the app
-		/// ignoring the click. The Products and Tilts section says it under the tilts.
+		/// ignoring the click. The Products and Tilts section says it in the pane's row.
 		/// </summary>
 		public string TiltNotice { get => _tiltNotice; private set => SetProperty(ref _tiltNotice, value); }
 

@@ -15,7 +15,7 @@ namespace Anvil.Controls.Composites
 			InitializeComponent();
 		}
 
-		/// <summary>The panes and the buttons; the section's template binds it.</summary>
+		/// <summary>The panes, a row each; the section's template binds it.</summary>
 		public ProductsAndTiltsViewModel Section
 		{
 			get => (ProductsAndTiltsViewModel)GetValue(SectionProperty);
@@ -41,13 +41,5 @@ namespace Anvil.Controls.Composites
 		}
 
 		public Visibility ShownWhen(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
-
-		public Visibility HiddenWhen(bool on) => on ? Visibility.Collapsed : Visibility.Visible;
-
-		// Static: the pane tiles' template calls these.
-		public static double LiveOpacity(bool live) => live ? 1.0 : 0.45;
-
-		/// <summary>What a screen reader says for a pane's tile.</summary>
-		public static string PaneTip(string name, string what, string detail) => $"{name}, {what} {detail}";
 	}
 }

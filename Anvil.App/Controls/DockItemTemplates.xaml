@@ -153,7 +153,7 @@
         </Grid>
     </DataTemplate>
 
-    <!-- PRODUCTS AND TILTS: each map pane by name, and the picked one's product and tilt buttons. -->
+    <!-- PRODUCTS AND TILTS: a row for each map pane that is up, with its name, product and tilt. -->
     <DataTemplate x:Key="DockItemProductsAndTilts">
         <Grid Padding="10,0,10,8">
             <comp:ProductsAndTilts Section="{Binding ProductsAndTilts}" Keys="{Binding PaneKeys}"/>

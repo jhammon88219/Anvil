@@ -1000,11 +1000,11 @@ namespace Anvil.ViewModels
 			Heights = [DragDock.DockSize.Px(96), DragDock.DockSize.Px(180), .. SectionSnaps.Heights],
 		};
 
-		// Products and Tilts' own: just high enough for one pane, and for four, with two lines of tilts.
+		// Products and Tilts' own: just high enough for the rows of one pane, two, and four.
 		private static DragDock.DockSnaps ProductsAndTiltsSnaps { get; } = new()
 		{
 			Widths = SectionSnaps.Widths,
-			Heights = [DragDock.DockSize.Px(202), DragDock.DockSize.Px(282), .. SectionSnaps.Heights],
+			Heights = [DragDock.DockSize.Px(101), DragDock.DockSize.Px(163), DragDock.DockSize.Px(287), .. SectionSnaps.Heights],
 		};
 
 		private void OnDockLayoutChanged()

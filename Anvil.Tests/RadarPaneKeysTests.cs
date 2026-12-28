@@ -36,71 +36,67 @@ namespace Anvil.Tests
 			return (radar, keys, new ProductsAndTiltsViewModel(radar, model, keys));
 		}
 
-		private static string Picked(IEnumerable<RadarPickViewModel> picks) => Assert.Single(picks, p => p.IsPicked).Label;
+		private static IEnumerable<string> Rows(ProductsAndTiltsViewModel section) => section.Panes.Where(p => p.IsRowShown).Select(p => p.Name);
 
 		[Fact]
-		public async Task The_section_names_every_pane_and_lists_them_as_they_are_on_screen()
+		public async Task There_is_a_row_for_each_pane_that_is_up_and_no_other()
 		{
 			var (radar, _, section) = await LoadedSection();
-			Assert.False(section.AreTilesShown);
-			Assert.Equal(("Product", "Tilt"), (section.ProductsTitle, section.TiltsTitle));
+			Assert.Equal(["Pane 1"], Rows(section));
+			Assert.False(section.Pane0.IsRowNamed);                  // nothing to tell apart
 
-			radar.PaneLayout = PaneLayout.TwoAcross;
-			Assert.Equal(["Pane 1", "Pane 2"], section.Tiles.Select(t => t.Name));
 			radar.PaneLayout = PaneLayout.Quad;
-			Assert.True(section.AreTilesShown);
-			Assert.Equal(["Pane 3", "Pane 4", "Pane 1", "Pane 2"], section.Tiles.Select(t => t.Name)); // the main pane is bottom left
+			Assert.Equal(["Pane 1", "Pane 2", "Pane 3", "Pane 4"], Rows(section));
+			Assert.All(section.Panes, p => Assert.True(p.IsRowNamed && p.CanPickProduct && p.CanPickTilt));
 			Assert.Equal(radar.Panes.Select(p => (p.ShortLabel, p.TiltLabel)), section.Panes.Select(p => (p.What, p.Detail)));
-			Assert.Equal(("Pane 1 product", "Pane 1 tilt"), (section.ProductsTitle, section.TiltsTitle));
+
+			section.Pane3.Pick();
+			radar.PaneLayout = PaneLayout.TwoAcross;
+			Assert.Equal(["Pane 1", "Pane 2"], Rows(section));
+			Assert.True(section.Pane0.IsPicked);                     // the picked pane went away: back to the first
+			radar.PaneLayout = PaneLayout.Single;
+			Assert.Equal(["Pane 1"], Rows(section));
 		}
 
 		[Fact]
-		public async Task The_buttons_show_and_change_the_picked_pane_only()
+		public async Task A_row_changes_its_own_pane_and_the_keys_change_the_picked_row()
 		{
 			var (radar, keys, section) = await LoadedSection();
 			radar.PaneLayout = PaneLayout.Quad;
 			section.Pane2.Pick();
 			Assert.Equal(2, keys.TargetPane);
-			Assert.Equal("Pane 3", Assert.Single(section.Tiles, t => t.IsPicked).Name);
-			Assert.Equal(("Pane 3 product", "Pane 3 tilt"), (section.ProductsTitle, section.TiltsTitle));
-			Assert.Equal(radar.Pane2.ShortLabel, Picked(section.Products));
+			Assert.Equal("Pane 3", Assert.Single(section.Panes, p => p.IsPicked).Name);
 
 			var main = radar.Pane0.ProductIndex;
-			section.Products[6].Pick();
-			section.Tilts[1].Pick();
-			Assert.Equal(("SW", 1), (radar.Pane2.ShortLabel, radar.Pane2.TiltIndex));
+			section.Pane2.Pane.ProductIndex = 6;                     // what its pickers set
+			section.Pane2.Pane.TiltIndex = 1;
+			Assert.Equal(("SW", radar.RadarTiltOptions[1].Label), (section.Pane2.What, section.Pane2.Detail));
 			Assert.Equal((main, 0), (radar.Pane0.ProductIndex, radar.Pane0.TiltIndex));
-			Assert.Equal(("SW", section.Tilts[1].Label), (section.Pane2.What, section.Pane2.Detail));
 
-			keys.PickProduct(1);                                     // a key moves the buttons too
-			Assert.Equal("Ref", Picked(section.Products));
-			keys.Target(0);                                          // and so does a click on the map
-			Assert.Equal(radar.Pane0.TiltLabel, Picked(section.Tilts));
+			keys.PickProduct(1);
+			Assert.Equal("Ref", section.Pane2.What);
+			keys.Target(0);                                          // a click on the map
+			Assert.Equal("Pane 1", Assert.Single(section.Panes, p => p.IsPicked).Name);
 		}
 
 		[Fact]
-		public async Task With_the_tilts_linked_the_title_says_every_pane_follows()
+		public async Task With_the_tilts_linked_every_row_follows()
 		{
 			var (radar, keys, section) = await LoadedSection();
 			radar.PaneLayout = PaneLayout.Quad;
 			keys.AreTiltsLinked = true;
-			Assert.Equal(("Pane 1 product", "Tilt, all panes"), (section.ProductsTitle, section.TiltsTitle));
-			section.Tilts[2].Pick();
-			Assert.All(section.Panes, p => Assert.Equal(section.Tilts[2].Label, p.Detail));
+			section.Pane1.Pane.TiltIndex = 2;
+			Assert.All(section.Panes, p => Assert.Equal(radar.RadarTiltOptions[2].Label, p.Detail));
 		}
 
 		[Fact]
-		public void With_no_site_no_button_can_be_picked_and_a_click_leaves_it_as_it_was()
+		public void With_no_site_no_row_can_be_changed()
 		{
 			var (radar, keys) = New();
 			var model = new ShortRangeViewModel(Null<IMapService>.Create(), null, Null<IDispatcher>.Create(),
 				Microsoft.Extensions.Logging.Abstractions.NullLogger<ShortRangeViewModel>.Instance, () => null);
 			var section = new ProductsAndTiltsViewModel(radar, model, keys);
-			Assert.All(section.Products, p => Assert.False(p.CanPick));
-			Assert.All(section.Tilts, p => Assert.False(p.CanPick));
-			// The button unchecked itself on the click: it has to be told again.
-			Assert.PropertyChanged(section.Products[0], nameof(RadarPickViewModel.IsPicked), section.Products[0].Pick);
-			Assert.Equal("Ref", Picked(section.Products));
+			Assert.All(section.Panes, p => Assert.False(p.CanPickProduct || p.CanPickTilt));
 		}
 
 		private static (RadarViewModel Radar, RadarPaneKeysViewModel Keys) New()

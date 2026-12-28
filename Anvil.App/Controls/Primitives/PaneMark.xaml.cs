@@ -33,6 +33,23 @@ namespace Anvil.Controls.Primitives
 		public static readonly DependencyProperty PaneProperty =
 			DependencyProperty.Register(nameof(Pane), typeof(int), typeof(PaneMark), new PropertyMetadata(0));
 
+		/// <summary>The number and arrow keys change this pane: its block takes the accent color.</summary>
+		public bool IsPicked
+		{
+			get => (bool)GetValue(IsPickedProperty);
+			set => SetValue(IsPickedProperty, value);
+		}
+
+		public static readonly DependencyProperty IsPickedProperty =
+			DependencyProperty.Register(nameof(IsPicked), typeof(bool), typeof(PaneMark), new PropertyMetadata(false));
+
+		public Visibility PickedVisibility(bool picked) => picked ? Visibility.Visible : Visibility.Collapsed;
+
+		// CellOf's 0 or 2 to this mark's 0 or 1.
+		public int PickedRow(PaneLayout layout, int pane) => layout.CellOf(pane).Row / 2;
+
+		public int PickedColumn(PaneLayout layout, int pane) => layout.CellOf(pane).Column / 2;
+
 		public Visibility MarkVisibility(PaneLayout layout) => layout == PaneLayout.Single ? Visibility.Collapsed : Visibility.Visible;
 
 		public Visibility BottomVisibility(PaneLayout layout) => layout == PaneLayout.Quad ? Visibility.Visible : Visibility.Collapsed;
