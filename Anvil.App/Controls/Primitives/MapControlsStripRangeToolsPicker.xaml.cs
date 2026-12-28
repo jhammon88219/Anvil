@@ -65,6 +65,9 @@ namespace Anvil.Controls.Primitives
 		private static void OnToolChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
 			((MapControlsStripRangeToolsPicker)d).ApplyStates();
 
+		/// <summary>Opens the list, as a click on the key does.</summary>
+		public void Open() => RangeToolsPickerFlyout.ShowAt(RangeToolsPickerFace);
+
 		private void OnFlyoutOpened(object? sender, object e)
 		{
 			_isFlyoutOpen = true;

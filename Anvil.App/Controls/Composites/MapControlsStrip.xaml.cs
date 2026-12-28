@@ -50,7 +50,53 @@ namespace Anvil.Controls.Composites
 				DockShape.Column => "MapToolsColumn",
 				_ => "MapToolsSection",
 			}, false);
+			ShowRows();
 		}
+
+		// How many tools each group has, and the sizes the rows go by.
+		private static readonly int[] GroupSizes = [2, 2, 2, 2];
+		private const double ToolSide = 32, ToolGap = 4, NamedGroupGap = 9, WidthForTwoNames = 300, NamesFillTo = 420;
+
+		private void OnRoomChanged(object sender, SizeChangedEventArgs e) => ShowRows();
+
+		// Under a title row the height decides: more rows of icons, then every tool with its name. The scroller's own size, which its
+		// content never changes, so this cannot go round in circles.
+		private void ShowRows()
+		{
+			if (MapToolsScroller.ActualHeight <= 0) return;
+			bool isSection = (_slot?.Shape ?? DockShape.Section) == DockShape.Section;
+			var padding = MapToolsScroller.Padding;
+			double width = MapToolsScroller.ActualWidth - padding.Left - padding.Right;
+			double height = MapToolsScroller.ActualHeight - padding.Top - padding.Bottom;
+			NamesAcross = isSection ? ToolGroupLines.NamesAcross(width, height, GroupSizes, ToolSide, NamedGroupGap, WidthForTwoNames) : 0;
+			// Wide enough for two names, the names come just after a fourth row of icons would: no fourth row there.
+			int most = width >= WidthForTwoNames ? GroupSizes.Length - 1 : GroupSizes.Length;
+			MapToolsGroups.Lines = isSection ? Math.Min(most, ToolGroupLines.Fitting(height, ToolSide, ToolGap)) : 1;
+		}
+
+		/// <summary>How many tools with their names stand side by side. 0 = icons only.</summary>
+		public int NamesAcross
+		{
+			get => (int)GetValue(NamesAcrossProperty);
+			private set => SetValue(NamesAcrossProperty, value);
+		}
+
+		public static readonly DependencyProperty NamesAcrossProperty =
+			DependencyProperty.Register(nameof(NamesAcross), typeof(int), typeof(MapControlsStrip), new PropertyMetadata(0));
+
+		// What the column and the names mean for the panels (x:Bind).
+		public Visibility IsNamed(int namesAcross) => VisibleIf(namesAcross > 0);
+		public bool IsUpright(bool isColumn, int namesAcross) => isColumn || namesAcross > 0;
+		public double GroupsFillTo(int namesAcross) => namesAcross > 0 ? NamesFillTo : 0;
+		public double GroupGap(bool isColumn, int namesAcross) => isColumn ? 15 : namesAcross > 0 ? NamedGroupGap : 21;
+		public int ToolColumns(bool isColumn, int namesAcross) => isColumn ? 1 : namesAcross;
+		public double ToolSpacing(int namesAcross) => namesAcross > 0 ? 0 : ToolGap;
+
+		// A name does what its tool does.
+		private void OnNetworksNameClick(object sender, RoutedEventArgs e) => MapControlsStripNetworkPicker.Open();
+		private void OnRingsNameClick(object sender, RoutedEventArgs e) => MapControlsStripRangeToolsPicker.Open();
+		private void OnMapNameClick(object sender, RoutedEventArgs e) => MapShownToggle.IsChecked = MapShownToggle.IsChecked != true;
+		private void OnInspectNameClick(object sender, RoutedEventArgs e) => InspectToggle.IsChecked = InspectToggle.IsChecked != true;
 
 		/// <summary>The tools are one under the other, so the lists open to the side.</summary>
 		public bool IsColumn

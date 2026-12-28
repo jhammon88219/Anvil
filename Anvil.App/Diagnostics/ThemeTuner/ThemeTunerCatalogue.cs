@@ -74,7 +74,7 @@ namespace Anvil.Diagnostics
 				new("Picked key, hover", App, "OverlayBarSurfaceElevatedHoverBrush", "The picked key under the pointer"),
 				new("Locked key", App, "SegmentLockedSelectedBrush", "SegmentedPicker: the picked key when the choice is locked"),
 				new("Floating outline", App, "FloatingHairlineBrush", "PlateOutline: the line round the floating boxes"),
-				new("Divider dots", "MapControlsStripSeparator", "MapControlsStripSeparatorDotBrush", "MapControlsStripSeparator: the dots between tools")),
+				new("Divider lines", "MapControlsStripSeparator", "MapControlsStripSeparatorBrush", "MapControlsStripSeparator: the lines between tools")),
 
 			new("Sections", "PastCast, NowCast and ForeCast.",
 				new("Section", App, "TemporalPaneSurfaceBrush", "DockHost: behind every section"),

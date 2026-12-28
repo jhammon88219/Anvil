@@ -68,6 +68,9 @@ namespace Anvil.Controls.Primitives
 		private static void OnShownChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
 			((MapControlsStripNetworkPicker)d).ApplyStates();
 
+		/// <summary>Opens the list, as a click on the key does.</summary>
+		public void Open() => NetworkPickerFlyout.ShowAt(NetworkPickerFace);
+
 		private void OnFlyoutOpened(object? sender, object e)
 		{
 			_isFlyoutOpen = true;

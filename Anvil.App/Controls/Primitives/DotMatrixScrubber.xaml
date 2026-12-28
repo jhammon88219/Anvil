@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- DotMatrixScrubber - the loop scrubber drawn in the tools tier's DOT language (MapControlsStripSeparator's dot
-     size and pitch): ONE UNBROKEN RUN of dots, like a separator; each frame owns an equal run of its columns, with NO
+<!-- DotMatrixScrubber - the loop scrubber drawn in dots (the size and pitch the map tools' separators had until 2026-12-28:
+     1.5 and 2.5): ONE UNBROKEN RUN of dots; each frame owns an equal run of its columns, with NO
      gap between frames; a frame shows only by its colour (filling as it loads, the frame on screen lit whole).
 
      The field is FIXED: every column the width holds (420 wide = 105 columns x 5 rows), centred; the frame count never

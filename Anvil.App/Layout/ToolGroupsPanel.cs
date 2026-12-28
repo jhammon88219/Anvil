@@ -8,8 +8,8 @@ using Windows.Foundation;
 namespace Anvil.Layout
 {
 	/// <summary>
-	/// Lays out groups of tools with a mark between them: over as many lines as the width asks for, a group never broken, and a mark only
-	/// between two groups on the same line. Or one under the other (<see cref="IsUpright"/>), with a mark between every two.
+	/// Lays out groups of tools with a mark between them: over the lines the room asks for, a group never broken, and a mark only between
+	/// two groups on the same line. Or one under the other (<see cref="IsUpright"/>), with a mark between every two.
 	/// </summary>
 	/// <remarks>
 	/// Important: the children take turns: a group, a mark, a group, a mark, a group. The rules for the lines are ToolGroupLines (Core).
@@ -19,7 +19,7 @@ namespace Anvil.Layout
 		// Where a mark that has no place on a line goes. Hiding it by Visibility here would ask for another layout from inside this one.
 		private const double OutOfSight = -10000;
 
-		/// <summary>One group under the other, for a panel only as wide as a tool.</summary>
+		/// <summary>One group under the other.</summary>
 		public bool IsUpright
 		{
 			get => (bool)GetValue(IsUprightProperty);
@@ -28,6 +28,24 @@ namespace Anvil.Layout
 
 		public static readonly DependencyProperty IsUprightProperty = Laying(nameof(IsUpright), typeof(bool), false);
 
+		/// <summary>Upright only: the groups fill the width there is, up to this. 0 = they are as wide as the widest of them.</summary>
+		public double FillsTo
+		{
+			get => (double)GetValue(FillsToProperty);
+			set => SetValue(FillsToProperty, value);
+		}
+
+		public static readonly DependencyProperty FillsToProperty = Laying(nameof(FillsTo), typeof(double), 0d);
+
+		/// <summary>How many lines there should be. The width can ask for more.</summary>
+		public int Lines
+		{
+			get => (int)GetValue(LinesProperty);
+			set => SetValue(LinesProperty, value);
+		}
+
+		public static readonly DependencyProperty LinesProperty = Laying(nameof(Lines), typeof(int), 1);
+
 		/// <summary>The room between two groups, the mark in the middle of it.</summary>
 		public double Gap
 		{
@@ -35,16 +53,16 @@ namespace Anvil.Layout
 			set => SetValue(GapProperty, value);
 		}
 
-		public static readonly DependencyProperty GapProperty = Laying(nameof(Gap), typeof(double), 34d);
+		public static readonly DependencyProperty GapProperty = Laying(nameof(Gap), typeof(double), 21d);
 
-		/// <summary>How small that may get to keep every group on one line.</summary>
+		/// <summary>How small that may get on a line before the groups take one more.</summary>
 		public double LeastGap
 		{
 			get => (double)GetValue(LeastGapProperty);
 			set => SetValue(LeastGapProperty, value);
 		}
 
-		public static readonly DependencyProperty LeastGapProperty = Laying(nameof(LeastGap), typeof(double), 18d);
+		public static readonly DependencyProperty LeastGapProperty = Laying(nameof(LeastGap), typeof(double), 13d);
 
 		/// <summary>The room between two lines.</summary>
 		public double LineSpacing
@@ -60,9 +78,12 @@ namespace Anvil.Layout
 
 		private UIElement[] Groups => Children.Where((_, i) => i % 2 == 0).ToArray();
 
+		private bool Fills => IsUpright && FillsTo > 0;
+
 		protected override Size MeasureOverride(Size availableSize)
 		{
-			foreach (var child in Children) child.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+			var width = Fills ? Math.Min(availableSize.Width, FillsTo) : double.PositiveInfinity;
+			foreach (var child in Children) child.Measure(new Size(width, double.PositiveInfinity));
 			return Place(availableSize.Width, arrange: false);
 		}
 
@@ -77,25 +98,31 @@ namespace Anvil.Layout
 		{
 			var groups = Groups;
 			if (groups.Length == 0) return default;
-			double width = 0, y = 0;
+			return IsUpright ? PlaceUpright(groups, room, arrange) : PlaceOnLines(groups, room, arrange);
+		}
 
-			if (IsUpright)
+		private Size PlaceUpright(UIElement[] groups, double room, bool arrange)
+		{
+			var width = Fills ? Math.Min(room, FillsTo) : groups.Max(g => g.DesiredSize.Width);
+			double y = 0;
+			for (int i = 0; i < groups.Length; i++)
 			{
-				width = groups.Max(g => g.DesiredSize.Width);
-				var center = (double.IsInfinity(room) ? width : room) / 2;
-				for (int i = 0; i < groups.Length; i++)
-				{
-					if (arrange) PutAt(groups[i], center, y + groups[i].DesiredSize.Height / 2);
-					y += groups[i].DesiredSize.Height;
-					if (i == groups.Length - 1) break;
-					if (arrange) PutAt(MarkAfter(i), center, y + Gap / 2);
-					y += Gap;
-				}
-				return new Size(width, y);
+				var height = groups[i].DesiredSize.Height;
+				if (arrange) groups[i].Arrange(new Rect(0, y, width, height));
+				y += height;
+				if (i == groups.Length - 1) break;
+				var mark = MarkAfter(i);
+				var thick = mark.DesiredSize.Height;
+				if (arrange) mark.Arrange(new Rect(0, y + (Gap - thick) / 2, width, thick));
+				y += Gap;
 			}
+			return new Size(width, y);
+		}
 
-			var lines = ToolGroupLines.Of(groups.Select(g => g.DesiredSize.Width).ToArray(), room, Gap, LeastGap);
-			foreach (var line in lines)
+		private Size PlaceOnLines(UIElement[] groups, double room, bool arrange)
+		{
+			double width = 0, y = 0;
+			foreach (var line in ToolGroupLines.Of(groups.Select(g => g.DesiredSize.Width).ToArray(), room, Gap, LeastGap, Lines))
 			{
 				var height = groups.Skip(line.First).Take(line.Count).Max(g => g.DesiredSize.Height);
 				double x = 0;

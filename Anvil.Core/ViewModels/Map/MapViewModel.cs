@@ -1009,15 +1009,16 @@ namespace Anvil.ViewModels
 			Heights = [DragDock.DockSize.Px(101), DragDock.DockSize.Px(163), DragDock.DockSize.Px(287), .. SectionSnaps.Heights],
 		};
 
-		// Map Tools gets as thin as a toolbar (MapControlsStrip): a strip under 70 high, a column under 165 wide. 440 by 46 = all its tools
+		// Map Tools gets as thin as a toolbar (MapControlsStrip): a strip under 70 high, a column under 165 wide. 372 by 46 = all its tools
 		// on one line in a window of its own.
-		private static DragDock.DockCompact MapToolsCompact { get; } = new(Thickness: 40, TitleFromHeight: 70, TitleFromWidth: 165, ViewWidth: 440, ViewHeight: 46);
+		private static DragDock.DockCompact MapToolsCompact { get; } = new(Thickness: 40, TitleFromHeight: 70, TitleFromWidth: 165, ViewWidth: 372, ViewHeight: 46);
 
-		// Its own sizes: as thin as it gets, and just high enough for the title and one, two or three lines of tools.
+		// Its own sizes: as thin as it gets, and just high enough for the title and one, two or three rows of tools, then
+		// for every tool with its name: two side by side, or one under the other in a narrow place.
 		private static DragDock.DockSnaps MapToolsSnaps { get; } = new()
 		{
 			Widths = [DragDock.DockSize.Px(MapToolsCompact.Thickness), .. SectionSnaps.Widths],
-			Heights = [DragDock.DockSize.Px(MapToolsCompact.Thickness), DragDock.DockSize.Px(MapToolsCompact.TitleFromHeight), DragDock.DockSize.Px(106), DragDock.DockSize.Px(142), .. SectionSnaps.Heights],
+			Heights = [DragDock.DockSize.Px(MapToolsCompact.Thickness), DragDock.DockSize.Px(MapToolsCompact.TitleFromHeight), DragDock.DockSize.Px(106), DragDock.DockSize.Px(142), DragDock.DockSize.Px(193), DragDock.DockSize.Px(321), .. SectionSnaps.Heights],
 		};
 
 		private void OnDockLayoutChanged()
