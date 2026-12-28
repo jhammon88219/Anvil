@@ -123,6 +123,19 @@ namespace DragDock.Tests
 		}
 
 		[Fact]
+		public void Under_the_background_is_between_the_sides_also_with_one_along_the_whole_bottom()
+		{
+			var layout = NewLayout();
+			layout.Dock(layout.Find("c")!, DockTarget.Window(DockSide.Right));
+			layout.Dock(layout.Find("b")!, DockTarget.Window(DockSide.Bottom));
+			Assert.Equal(1000, RectOf(layout, "b").Width, 3);
+			layout.Dock(layout.Find("d")!, DockTarget.Background(DockSide.Bottom));
+			var (left, under, right) = (RectOf(layout, "a"), RectOf(layout, "d"), RectOf(layout, "c"));
+			Assert.Equal((left.X + left.Width, right.X), (under.X, under.X + under.Width));
+			Assert.Equal(RectOf(layout, "b").Y, under.Y + under.Height, 3);
+		}
+
+		[Fact]
 		public void A_background_with_little_room_gives_half_of_it_at_most()
 		{
 			var layout = NewLayout(Row(Tabs(9, "a"), Background(1)), "a b");

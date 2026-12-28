@@ -835,7 +835,10 @@ namespace DragDock.WinUI
 			// In a later turn: this can be running inside the window's own click or Close.
 			window.Window.DispatcherQueue.TryEnqueue(() =>
 			{
-				if (_leaving.Remove(window)) window.Window.Close();
+				if (!_leaving.Remove(window)) return;
+				DockTrace.WriteClosing(window);
+				window.Window.Close();
+				DockTrace.Write($"closed {window.Hwnd:X}");
 			});
 			DockTrace.Write($"hide {window.Hwnd:X}: hidden, closing");
 		}
