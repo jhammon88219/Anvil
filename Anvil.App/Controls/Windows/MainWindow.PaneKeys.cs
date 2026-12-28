@@ -1,76 +1,29 @@
 // ===== PRODUCT AND TILT KEYS =====
 //
-// 1 to 7 pick a product and Up / Down step the tilt on the pane last clicked (RadarPaneKeysViewModel.TargetPane): the map in
-// that pane, its header, or its line in the Radar menu. The Radar menu lists the keys and names the pane.
+// 1 to 7 pick a product and Up / Down step the tilt on the picked pane (RadarPaneKeysViewModel.TargetPane): the one last clicked
+// on the map, in the Products and Tilts section, or in the Radar menu, which lists the keys and names the pane.
 //
-// The root's BUBBLING KeyDown (and the open Radar menu's own, a separate window whose keys never reach the root), like Esc in MainWindow.FullScreen.cs: a slider, a list, a menu or a scrolling pane that uses
-// the key itself has already taken it. Text boxes need the extra check below, as a typed digit still bubbles. A click on
-// the map takes the keyboard focus, so the arrows act on the radar and not on the slider used last.
-// Important: plain keys only: Alt+Up / Down moves a layer.
-using Anvil.Controls.Primitives;
+// The rule is Composites/PaneKeyInput. It hangs on the root's BUBBLING KeyDown (and the open Radar menu's own, a separate window whose
+// keys never reach the root), like Esc in MainWindow.FullScreen.cs. A click on the map takes the keyboard focus, so the arrows act on
+// the radar and not on the slider used last.
+using Anvil.Controls.Composites;
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Media;
 using NativeMaps.WinUI;
-using Windows.System;
 
 namespace Anvil.Controls.Windows
 {
 	public sealed partial class MainWindow
 	{
-		private void InitPaneKeys()
-		{
-			RootGrid.KeyDown += OnKeyDownForPaneKeys;
-			// handledEventsToo: the header's own pickers take the press, and opening one must pick its pane too.
-			var pressed = new PointerEventHandler(OnPaneHeaderPressed);
-			foreach (var header in new[] { PaneHeaderPane0, PaneHeaderPane1, PaneHeaderPane2, PaneHeaderPane3 })
-			{
-				header.AddHandler(UIElement.PointerPressedEvent, pressed, true);
-			}
-		}
+		private void InitPaneKeys() => RootGrid.KeyDown += OnKeyDownForPaneKeys;
 
-		private void OnKeyDownForPaneKeys(object sender, KeyRoutedEventArgs e)
-		{
-			if (e.Handled)
-			{
-				return;
-			}
-			var product = ProductNumber(e.Key);
-			var step = e.Key switch { VirtualKey.Up => 1, VirtualKey.Down => -1, _ => 0 };
-			if ((product == 0 && step == 0) || KeyInput.IsModifierDown() || KeyInput.IsFocusUsingKey(e.OriginalSource, step != 0))
-			{
-				return;
-			}
-			// Holding the key down does nothing more: every tilt step re-cuts the loop.
-			if (e.KeyStatus.WasKeyDown)
-			{
-				return;
-			}
-			e.Handled = product > 0 ? ViewModel.PaneKeys.PickProduct(product) : ViewModel.PaneKeys.StepTilt(step);
-		}
+		private void OnKeyDownForPaneKeys(object sender, KeyRoutedEventArgs e) => PaneKeyInput.Handle(e, ViewModel.PaneKeys);
 
-		// The number row or the number pad, 1 to 7; 0 for any other key.
-		private static int ProductNumber(VirtualKey key) => key switch
-		{
-			>= VirtualKey.Number1 and <= VirtualKey.Number7 => key - VirtualKey.Number0,
-			>= VirtualKey.NumberPad1 and <= VirtualKey.NumberPad7 => key - VirtualKey.NumberPad0,
-			_ => 0,
-		};
-
-		// A click on the map: that pane is the keys' pane, and the map takes the keyboard.
+		// A click on the map: that pane is the picked one, and the map takes the keyboard.
 		private void OnMapClickedForPaneKeys(object? sender, MapPointerEventArgs e)
 		{
 			ViewModel.PaneKeys.Target(e.Pane);
 			MapSurface.Focus(FocusState.Programmatic);
-		}
-
-		private void OnPaneHeaderPressed(object sender, PointerRoutedEventArgs e)
-		{
-			if (sender is Controls.Composites.PaneHeader header)
-			{
-				ViewModel.PaneKeys.Target(header.Pane.Index);
-			}
 		}
 
 		private void OnRadarMenuActed(object? sender, System.EventArgs e) => RadarMenuFlyout.Hide();

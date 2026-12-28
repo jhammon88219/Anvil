@@ -1,8 +1,7 @@
-// THE WINDOW'S LAYOUT CODE: where the map-tools tab, the pane headers and the docked
+// THE WINDOW'S LAYOUT CODE: where the pane name tags, the chrome hairline and the docked
 // sections sit, and the x:Bind helpers MainWindow.xaml's layout binds to. Code because each reads the room
 // the docked sections leave the map; the elements themselves are declared in MainWindow.xaml.
 using System;
-using Anvil.Controls.Composites;
 using Anvil.Controls.Primitives;
 using Anvil.Models;
 using Anvil.ViewModels;
@@ -13,65 +12,23 @@ namespace Anvil.Controls.Windows
 {
 	public sealed partial class MainWindow
 	{
-		// Called once from the constructor, after InitializeComponent: every change that moves the tools tab
-		// or the pane headers re-lays them.
+		// Called once from the constructor, after InitializeComponent: every change that moves the pane name tags re-places them.
 		private void InitLayoutHooks()
 		{
 			// The sections moved: so did the map's room, and everything that keeps to it.
 			DockHost.Arranged += (_, _) =>
 			{
-				LayoutMapToolsTab();
-				PlacePaneHeaders();
+				PlacePaneNameTags();
 				UpdateNotchInputRegions();
 			};
 
-			// PANE HEADERS: re-placed whenever the pane layout changes (and when the top bar does - its SizeChanged).
+			// Whenever the pane layout changes too (and when the top bar does - its SizeChanged).
 			ViewModel.Radar.PropertyChanged += (_, e) =>
 			{
-				if (e.PropertyName == nameof(RadarViewModel.PaneLayout)) PlacePaneHeaders();
+				if (e.PropertyName == nameof(RadarViewModel.PaneLayout)) PlacePaneNameTags();
 			};
-			PlacePaneHeaders();
-
-			// THE TOOLS TAB (LayoutMapToolsTab): the window's width, and the tab showing / hiding.
-			TemporalPaneLayer.SizeChanged += (_, _) =>
-			{
-				LayoutMapToolsTab();
-				PlacePaneHeaders();
-			};
-			MapToolsTab.RegisterPropertyChangedCallback(UIElement.VisibilityProperty, (_, _) =>
-			{
-				LayoutMapToolsTab();
-				PlacePaneHeaders();
-			});
-		}
-
-		// ===== THE MAP-TOOLS TAB =====
-		// It stands at the foot of the map's room, centred on the window's midpoint while it fits there, else on the
-		// room's. CODE, because it reads that room; called on the layer's size, the tab's visibility, and every
-		// time the sections are arranged.
-		private void LayoutMapToolsTab()
-		{
-			var width = TemporalPaneLayer.ActualWidth;
-			if (width <= 0)
-			{
-				return;
-			}
-
-			var room = MapRoom;
-			var left = room.X;
-			var right = Math.Max(0, width - room.Right);
-			var foot = Math.Max(0, DockHost.ActualHeight - room.Bottom);
-
-			// The tools' own width, asked of the row itself: the tab's could be a clipped one.
-			ToolsStrip.Measure(new global::Windows.Foundation.Size(double.PositiveInfinity, MapToolsTab.Height));
-			var wanted = ToolsStrip.DesiredSize.Width + MapToolsTab.Padding.Left + MapToolsTab.Padding.Right;
-			var centred = 2 * Math.Min(width / 2 - left, width / 2 - right);
-			var fits = centred >= wanted;
-			MapToolsTab.Margin = fits ? new Thickness(0, 0, 0, foot) : new Thickness(left, 0, right, foot);
-			MapToolsTab.MaxWidth = Math.Max(0, fits ? centred : room.Width);
-			MapToolsTab.InvalidateMeasure(); // the row was just measured without its limit
-
-			PlaceChromeHairlines();
+			PlacePaneNameTags();
+			TemporalPaneLayer.SizeChanged += (_, _) => PlacePaneNameTags();
 		}
 
 		// What the docked sections leave the map, in the layer's own coordinates (DockHost starts at its corner), without the
@@ -81,9 +38,9 @@ namespace Anvil.Controls.Windows
 			: new global::Windows.Foundation.Rect(0, 0, TemporalPaneLayer.ActualWidth, DockHost.ActualHeight);
 
 		// ===== THE CHROME HAIRLINE (canvas option 7A, 2026-12-26; declared in MainWindow.xaml) =====
-		// One line on the top bar's foot, straight across the window, in three pieces: the run over the map sits under the pane header
-		// tabs so each tab's face covers it (PaneNotchLayer), the other two over the sections. With a section docked above the map, the
-		// left piece takes the whole width. The tools tab has an outline while it stands on a section docked under the map.
+		// One line on the top bar's foot, straight across the window, in three pieces: the run over the map sits under the pane name
+		// tags so each tag's face covers it (PaneNotchLayer), the other two over the sections. With a section docked above the map, the
+		// left piece takes the whole width.
 		private void PlaceChromeHairlines()
 		{
 			var room = MapRoom;
@@ -92,45 +49,31 @@ namespace Anvil.Controls.Windows
 			var left = reachesTop ? room.X : width;
 			var right = reachesTop ? Math.Max(0, width - room.Right) : 0;
 
-			// The top bar's foot - the same top the top-row tabs hang from (PlacePaneHeaders), the screen top while full screen
+			// The top bar's foot - the same top the top-row tags hang from (PlacePaneNameTags), the screen top while full screen
 			// overlays the bar.
 			var top = IsTopBarOverlaid ? 0 : TopChrome.SurfaceHeight; // FULL-SCREEN (bolt-on): bar overlaid
 			ChromeHairlineTop.Visibility = ShownWhen(reachesTop);
 			ChromeHairlineTop.Margin = new Thickness(left, top, right, 0);
 			ChromeHairlineTopLeft.Width = left;
 			ChromeHairlineTopRight.Width = right;
-
-			MapToolsTabHairline.Visibility = ShownWhen(room.Bottom < DockHost.ActualHeight - 1);
 		}
 
-		// The sections' layer (the map-tools tab is in it too) runs from the TOP BAR's foot to the window bottom.
+		// The sections' layer runs from the TOP BAR's foot to the window bottom.
 		private void ApplyPaneLayerMargin() =>
 			// FULL-SCREEN (bolt-on): from the screen's top in full screen - the auto-hidden bar slides OVER the sections.
 			TemporalPaneLayer.Margin = new Thickness(0, IsTopBarOverlaid ? 0 : TopChrome.SurfaceHeight, 0, 0);
 
-		// ===== PANE HEADER TABS (the user's call, 2026-12-14, canvas "Pane picker tabs + hover legends", option C) =====
-		// Each header spans its pane cell and centres its tab there itself (PaneHeader.xaml), so the tab NEVER MOVES sideways -
+		// ===== PANE NAME TAGS =====
+		// Each tag spans its pane cell and centres itself there (PaneNameTag.xaml), so it NEVER MOVES sideways -
 		// not for a section opening beside it or covering it. This sets only the TOP: the top row hangs from the top bar
 		// (its MEASURED height, or the screen top while full screen overlays the bar), or from a section docked above the map; Quad's bottom row hangs from its own
-		// cell's top, the line between the rows. The elements are declared in XAML (PaneHeaderPane0...3). Compare with
-		// radar's corner labels move under the tabs here too.
-		private const double CompareLabelGap = 8;    // below the header
+		// cell's top, the line between the rows. The elements are declared in XAML (PaneNameTagPane0...3). Compare with
+		// radar's corner labels move under the tags here too.
+		private const double PaneNameTagHeight = 26; // PaneNameTag.xaml's; a hidden tag has none to ask for
+		private const double CompareLabelGap = 8;    // below the tag
 		private const double CompareLabelInset = 12; // in from the pane's left edge (or the left side's)
 
-		// The top bar's PLACE SEARCH is as wide as pane 0's header CONTENT (the old selector's width rule, 2026-11-03) - and
-		// KEEPS it whether or not the header shows: a hidden header is invisible but still laid out (IsNotchShown). Only the
-		// FULL radar form counts (Single or two across; Quad is compact, a drawing model wears the model form).
-		private void OnPaneHeaderContentWidthChanged(object? sender, double width)
-		{
-			if (ViewModel.Radar.PaneLayout != PaneLayout.Quad && !ViewModel.ShortRange.IsDrawing && width > 0)
-			{
-				PlaceSearchBox.Width = width;
-			}
-		}
-
-		private PaneHeader[] PaneHeaders => new[] { PaneHeaderPane0, PaneHeaderPane1, PaneHeaderPane2, PaneHeaderPane3 };
-
-		private void PlacePaneHeaders()
+		private void PlacePaneNameTags()
 		{
 			if (PaneNotchLayer.ActualWidth <= 0)
 			{
@@ -142,15 +85,15 @@ namespace Anvil.Controls.Windows
 			var room = MapRoom;
 			top += room.Y;
 
-			var headers = PaneHeaders;
-			for (var i = 0; i < headers.Length; i++)
+			var tags = new[] { PaneNameTagPane0, PaneNameTagPane1, PaneNameTagPane2, PaneNameTagPane3 };
+			for (var i = 0; i < tags.Length; i++)
 			{
-				headers[i].Margin = new Thickness(0, layout.CellOf(i).Row == 0 ? top : 0, 0, 0);
+				tags[i].Margin = new Thickness(0, layout.CellOf(i).Row == 0 ? top : 0, 0, 0);
 			}
 
-			// Compare with radar (two across): each corner label just under its pane's tab, clear of
+			// Compare with radar (two across): each corner label just under its pane's tag, clear of
 			// the sections on the left.
-			var labelTop = top + PaneHeaderPane0.ActualHeight + CompareLabelGap;
+			var labelTop = top + PaneNameTagHeight + CompareLabelGap;
 			CompareRadarPaneLabel.Margin = new Thickness(CompareLabelInset + room.X, labelTop, 0, 0);
 			CompareModelPaneLabel.Margin = new Thickness(CompareLabelInset, labelTop, 0, 0);
 
@@ -173,28 +116,14 @@ namespace Anvil.Controls.Windows
 		public int PaneColumnSpan(PaneLayout layout, int index) => layout.CellOf(index).ColumnSpan;
 
 		/// <summary>
-		/// A pane's selector shows while View -> Pane selectors is on, its pane is up, AND a radar site is selected
-		/// (Now and Past alike) - or a ForeCast model draws (the selector's read-only model form needs no site).
-		///
-		/// <para>Important: NO SITE, NO SELECTOR (the user's call, 2026-11-04, alongside the console's same rule): the map is
-		/// bare until a site is picked, and the selector arrives with its loop.</para>
-		///
-		/// <para>Important: HIDDEN = INVISIBLE, NOT COLLAPSED (2026-11-04): a hidden selector stays LAID OUT (Opacity 0, not
-		/// hit-testable), so its width is always measured and the top bar's place search keeps it whether or not the selector
-		/// shows (OnPaneHeaderContentWidthChanged). Only a pane that isn't in the layout collapses its selector (Visibility).</para>
+		/// A pane's name tag shows while its pane is up, View -> Pane names is on, AND a radar site is selected (Now and Past
+		/// alike) or a ForeCast model draws. NO SITE, NO TAG (the user's call, 2026-11-04, the console's same rule).
 		/// </summary>
-		public bool IsNotchShown(bool selectorsVisible, bool hasSite, bool modelDrawing) =>
-			selectorsVisible && (hasSite || modelDrawing);
-
-		public double NotchOpacity(bool selectorsVisible, bool hasSite, bool modelDrawing) =>
-			IsNotchShown(selectorsVisible, hasSite, modelDrawing) ? 1 : 0;
+		public Visibility PaneNameTagVisibility(bool paneVisible, bool namesOn, bool hasSite, bool modelDrawing) =>
+			ShownWhen(paneVisible && namesOn && (hasSite || modelDrawing));
 
 		/// <summary>Shown or not, by a flag.</summary>
 		public Visibility ShownWhen(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
-
-		// The map-tools tab: View's Map tools pick, held back while the PastCast loading screen is up (the sections are too,
-		// MapViewModel.OnLoadingScreenChanged). The saved pick is never touched, so the tab comes back.
-		public Visibility MapToolsTabVisibility(bool wanted, bool loading) => wanted && !loading ? Visibility.Visible : Visibility.Collapsed;
 
 		/// <summary>The window's ground behind the map: the selected theme's GroundColor (AppTheme), the same colour the
 		/// map host paints between panes and the splash screen uses, so nothing flashes before the first map frame.

@@ -86,6 +86,10 @@ namespace Anvil.ViewModels
 			RadarConsoleDock = DockLayout.Add(RadarConsoleDockId, "Radar Console", this);
 			RadarConsoleDock.IsAvailable = false;
 			RadarConsoleDock.Snaps = RadarConsoleSnaps;
+			ProductsAndTiltsDock = DockLayout.Add(ProductsAndTiltsDockId, "Products and Tilts", this);
+			ProductsAndTiltsDock.IsAvailable = false;
+			ProductsAndTiltsDock.Snaps = ProductsAndTiltsSnaps;
+			MapToolsDock = DockLayout.Add(MapToolsDockId, "Map Tools", this);
 			DockLayout.Tree.SetDefault(DefaultSections());
 			CreateTemporalLayouts(); // one arrangement of these per mode combo
 			DockLayout.Changed += (_, _) => OnDockLayoutChanged();
@@ -189,6 +193,7 @@ namespace Anvil.ViewModels
 			};
 			SiteFavorites = new RadarSiteFavoritesViewModel(Radar, settingsService, mapService);
 			PaneKeys = new RadarPaneKeysViewModel(Radar, ShortRange);
+			ProductsAndTilts = new ProductsAndTiltsViewModel(Radar, ShortRange, PaneKeys);
 			LoopKeys = new RadarLoopKeysViewModel(Radar, ShortRange);
 			// The home site loads at launch ONLY into a NowCast start: its live loop ARMS NowCast (the HasRadarLoop rule below),
 			// so loading it into Map only / ForeCast only / a resumed session without NowCast brought NowCast + its pane up
@@ -312,16 +317,16 @@ namespace Anvil.ViewModels
 					}
 				}
 			};
-			// The Radar Console section. Hooked after the mode handler above, so a new mode's layout is there before the console shows.
+			// The Radar Console and the Products and Tilts sections. Hooked after the mode handler above, so a new mode's layout is there before they show.
 			Radar.PropertyChanged += (_, e) =>
 			{
-				if (e.PropertyName is nameof(RadarViewModel.HasRadarLoop) or nameof(RadarViewModel.IsPastEventMode)) { RefreshRadarConsole(); }
+				if (e.PropertyName is nameof(RadarViewModel.HasRadarLoop) or nameof(RadarViewModel.IsPastEventMode)) { RefreshRadarSections(); }
 			};
 			ShortRange.PropertyChanged += (_, e) =>
 			{
-				if (e.PropertyName == nameof(ShortRangeViewModel.IsModelConsoleShown)) { RefreshRadarConsole(); }
+				if (e.PropertyName is nameof(ShortRangeViewModel.IsModelConsoleShown) or nameof(ShortRangeViewModel.IsDrawing)) { RefreshRadarSections(); }
 			};
-			RefreshRadarConsole();
+			RefreshRadarSections();
 			Outlook.PropertyChanged += (_, e) =>
 			{
 				if (e.PropertyName == nameof(OutlookViewModel.IsOutlookVisible))
@@ -489,6 +494,9 @@ namespace Anvil.ViewModels
 
 		/// <summary>Product and tilt by key, and the pane those keys act on (the Radar menu shows it).</summary>
 		public RadarPaneKeysViewModel PaneKeys { get; }
+
+		/// <summary>The Products and Tilts section, and the panes' names on the map.</summary>
+		public ProductsAndTiltsViewModel ProductsAndTilts { get; }
 
 		/// <summary>Play / stop and frame steps by key, on whichever console is showing.</summary>
 		public RadarLoopKeysViewModel LoopKeys { get; }
@@ -738,7 +746,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>View -> Pane selectors: the floating product / legend / tilt boxes over each map pane. Persisted.</summary>
+		/// <summary>View -> Pane names: the small name tag on each map pane. Persisted (under its old name).</summary>
 		public bool ArePaneSelectorsVisible
 		{
 			get => _settingsService.Settings.PaneSelectorsVisible;
@@ -883,6 +891,8 @@ namespace Anvil.ViewModels
 		public const string ForeCastLayersDockId = "ForeCastLayers";
 		public const string ForeCastActivityDockId = "ForeCastActivity";
 		public const string RadarConsoleDockId = "RadarConsole";
+		public const string ProductsAndTiltsDockId = "ProductsAndTilts";
+		public const string MapToolsDockId = "MapTools";
 
 		/// <summary>Every section, and where each is. Saved in AppSettings.DockLayout on every change; MainWindow's DockHost shows the
 		/// docked ones and DragDock's floating windows the rest.</summary>
@@ -922,13 +932,21 @@ namespace Anvil.ViewModels
 		/// mode (2026-12-27), so it is in every combo's layout, and its group follows what it plays.</summary>
 		public DragDock.DockItem RadarConsoleDock { get; }
 
-		// NO SITE, NO CONSOLE (the user's call, 2026-11-04): it steps aside unless a radar site is picked or a model plays in it.
-		private void RefreshRadarConsole()
+		/// <summary>Each map pane's product and tilt (2026-12-28). One section for every mode, like the radar console.</summary>
+		public DragDock.DockItem ProductsAndTiltsDock { get; }
+
+		/// <summary>The map's tools (MapControlsStrip; 2026-12-28, a tab at the map's foot before). Always there, in every mode and
+		/// with none, so it has no group.</summary>
+		public DragDock.DockItem MapToolsDock { get; }
+
+		// NO SITE, NO CONSOLE (the user's call, 2026-11-04): the radar sections step aside unless a radar site is picked or a model plays.
+		private void RefreshRadarSections()
 		{
 			var playsModel = ShortRange.IsModelConsoleShown;
-			RadarConsoleDock.Group = TemporalLayoutKeys.Name(
+			RadarConsoleDock.Group = ProductsAndTiltsDock.Group = TemporalLayoutKeys.Name(
 				playsModel ? TemporalMode.Fore : Radar.IsPastEventMode ? TemporalMode.Past : TemporalMode.Now);
 			RadarConsoleDock.IsAvailable = playsModel || Radar.HasRadarLoop;
+			ProductsAndTiltsDock.IsAvailable = ShortRange.IsDrawing || Radar.HasRadarLoop;
 		}
 
 		private DragDock.DockItem AddSection(string id, string title, TemporalMode mode)
@@ -939,14 +957,16 @@ namespace Anvil.ViewModels
 		}
 
 		// Where everything goes until the user moves it, and what "Reset this layout" goes back to: NowCast's and PastCast's sections
-		// share the left side (they never run together), ForeCast's are on the right, each side a fifth of the window. The map is the
-		// background, with the radar console under it (canvas option 10A), as low as a section starts: its share is less than that.
+		// share the left side (they never run together), ForeCast's are on the right, each side a fifth of the window. Products and
+		// Tilts is on top of the left side. The map is the background, with the map tools and the radar console side by side under it
+		// (canvas options 10A and 13A), as low as a section starts: their share is less than that.
 		// Each number is a part's share of what it sits in.
 		private static DragDock.DockNodeState DefaultSections()
 		{
 			static DragDock.DockNodeState Section(double share, string id) => DragDock.DockNodeState.Tabs(share, id);
 			return DragDock.DockNodeState.Row(
 				DragDock.DockNodeState.Column(0.2,
+					Section(0.34, ProductsAndTiltsDockId),
 					Section(0.24, WarningCardsDockId),
 					Section(0.24, NowCastSelectedDetailsDockId),
 					Section(0.44, NowCastLayersDockId),
@@ -957,7 +977,9 @@ namespace Anvil.ViewModels
 					Section(0.08, PastCastActivityDockId)),
 				DragDock.DockNodeState.Column(0.6,
 					DragDock.DockNodeState.Background(0.96),
-					Section(0.04, RadarConsoleDockId)),
+					DragDock.DockNodeState.Row(0.04,
+						Section(0.4, MapToolsDockId),
+						Section(0.6, RadarConsoleDockId))),
 				DragDock.DockNodeState.Column(0.2,
 					Section(0.92, ForeCastLayersDockId),
 					Section(0.08, ForeCastActivityDockId)));
@@ -976,6 +998,13 @@ namespace Anvil.ViewModels
 		{
 			Widths = SectionSnaps.Widths,
 			Heights = [DragDock.DockSize.Px(96), DragDock.DockSize.Px(180), .. SectionSnaps.Heights],
+		};
+
+		// Products and Tilts' own: just high enough for one pane, and for four, with two lines of tilts.
+		private static DragDock.DockSnaps ProductsAndTiltsSnaps { get; } = new()
+		{
+			Widths = SectionSnaps.Widths,
+			Heights = [DragDock.DockSize.Px(202), DragDock.DockSize.Px(282), .. SectionSnaps.Heights],
 		};
 
 		private void OnDockLayoutChanged()
@@ -1293,33 +1322,6 @@ namespace Anvil.ViewModels
 				{
 					RefreshForSettingsTab();
 				}
-			}
-		}
-
-		/// <summary>
-		/// Whether the MapControlsStrip is showing - the notched strip of camera tools that straddles the
-		/// bottom bar's pull-tab. Toggled by the bar's "Map" key; PERSISTED, so it comes back the way you
-		/// left it.
-		/// </summary>
-		/// <remarks>
-		/// Important: UNLIKE ITS NEIGHBOURS IN THAT CLUSTER, this drives no window - Atlas and Settings latch a real
-		/// OS window, this one latches a strip drawn over the map. It sits with them because it is the same
-		/// gesture (a latch you leave set), not because it opens anything.
-		/// Important: It is NOT the bar's own pull-tab. The tab collapses the bar and the strip rides DOWN with it,
-		/// still visible; clearing both is two gestures, this key first. See MapControlsStrip.
-		/// </remarks>
-		public bool IsMapControlsStripVisible
-		{
-			get => _settingsService.Settings.MapControlsStripVisible;
-			set
-			{
-				if (_settingsService.Settings.MapControlsStripVisible == value)
-				{
-					return;
-				}
-
-				_settingsService.Settings.MapControlsStripVisible = value; // auto-persists
-				OnPropertyChanged();
 			}
 		}
 

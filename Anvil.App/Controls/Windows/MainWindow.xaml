@@ -1,38 +1,34 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<!-- MainWindow - the app shell. The map fills the whole window; the UI is a MENU BAR over its top edge, a HEADER across
-     the top of each map pane, the MAP-TOOLS TAB at its foot (2026-12-08, canvas "Map controls strip: back to horizontal",
-     option B2), and the docked SECTIONS round it. The loop's controls are one of them, the Radar Console (2026-12-27; a time
-     strip across the window's foot before that).
+<!-- MainWindow - the app shell. The map fills the whole window; the UI is a MENU BAR over its top edge, a small NAME
+     TAG on each map pane, and the docked SECTIONS round it. The loop's controls (Radar Console, 2026-12-27), each pane's product
+     and tilt (Products and Tilts) and the map's tools (Map Tools, both 2026-12-28) are sections too.
 
      The parts:
      - TOP MENU BAR: Atlas, View, Settings, Temporal Mode, Isolation, Radar, then the place search, the drag run and the
        caption keys.
-     - PANE HEADERS: one per map pane (pane 0 = MAIN, bottom left; 1 bottom right; 2 and 3 on top in Quad), content CENTRED on the PANE's centre, tilt beside the ramp.
-     - THE MAP-TOOLS TAB: radar networks, map layers, fit, reset north, markers, location, inspect, rings/ruler in ONE
-       row, CENTRED on the window's midpoint, standing on the section docked under the map, or on the window bottom.
+     - PANE NAME TAGS: one per map pane (pane 0 = MAIN, bottom left; 1 bottom right; 2 and 3 on top in Quad), CENTRED on the
+       PANE's centre, to read only.
 
      - NO RULES ANYWHERE. Where chrome meets the MAP it simply stops: no shadow, no band (the map frame and its edge
        effect were removed 2026-12-10, the user's call). Where chrome meets chrome: the same face FLOWS IN (no seam);
        different faces just meet.
-     - THE SECTIONS (DragDock's DockHost, 2026-12-24; temporal panes before that): the TOP ROW of pane headers runs the WHOLE
-       window width, and the sections are docked round the map from the top bar's foot to the window's bottom.
+     - THE SECTIONS (DragDock's DockHost, 2026-12-24; temporal panes before that): docked round the map from the top bar's foot to
+       the window's bottom.
      - "Radar" (Composites/RadarMenu) = the SITE PICKER (home + favorites) and every pane's product + tilt. Don't re-add a Home key.
      - Atlas, Settings and the temporal modes are TOP MENU BAR items (2026-11-03); activity shows in each mode's
        ACTIVITY section (TemporalPaneActivity).
-     - The LOOP HOLDING GATE: while a PastCast loop loads, the whole map (pane headers included; the top bar and the tools
-       tab paint over it) is frosted behind "Loading the loop" + progress bars + Cancel load (no escape
+     - The LOOP HOLDING GATE: while a PastCast loop loads, the whole map (name tags included; the top bar
+       paints over it) is frosted behind "Loading the loop" + progress bars + Cancel load (no escape
        since 2026-10-10). See Composites/LoopHoldingGate.
 
-     Important: WHAT REPEATS PER PANE LIVES IN THE PANE HEADER (product, ramp, tilt), on the field it describes. Add a
-     PER-PANE control to Composites/PaneNotchContent (the pane header's content); add a GLOBAL one to RadarControls (the Radar Console) or the top menu bar.
+     Important: WHAT REPEATS PER PANE LIVES IN PRODUCTS AND TILTS (product, ramp, tilt), under the pane's name. Add a
+     PER-PANE control to Composites/ProductsAndTilts; add a GLOBAL one to RadarControls (the Radar Console) or the top menu bar.
 
      Important: SIZES ARE DECLARED, NOT MEASURED. No code measures a row and mirrors it onto a Width. Nothing here
      should set a size, corner radius or font per instance unless that element is the ONLY consumer of it. -->
 
 
-     <!-- TOP OF WINDOW (2026-11-20): the menu bar runs full width; under it each map
-     pane's HEADER runs across its whole pane cell, its content centred on the PANE's centre; over the map and the
-     headers, the docked sections. -->
+     <!-- TOP OF WINDOW: the menu bar runs full width; under it, over the map and its name tags, the docked sections. -->
 <Window
     x:Class="Anvil.Controls.Windows.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -50,8 +46,8 @@
     mc:Ignorable="d"
     Title="Anvil">
 
-    <!-- ONE overlay cell over the whole window. The map fills it; the top bar, the docked SECTIONS, the MAP-TOOLS TAB and the
-         pane headers overlay it. Every other panel that pops over the map is a real top-level OS
+    <!-- ONE overlay cell over the whole window. The map fills it; the top bar, the docked SECTIONS and the
+         pane name tags overlay it. Every other panel that pops over the map is a real top-level OS
          window owned by WindowManager. -->
     <!-- FULL-SCREEN (bolt-on): x:Name + KeyboardAcceleratorPlacementMode + the F11 accelerator + the hint storyboard (rules
          in MainWindow.FullScreen.cs). "Hidden" placement: WinUI otherwise shows the root's accelerator as an "F11" tooltip
@@ -129,34 +125,25 @@
             </FlyoutBase.AttachedFlyout>
         </comp:NativeMapHost>
 
-        <!-- ===== PANE HEADER TABS (the user's call, 2026-12-14, canvas "Pane picker tabs + hover legends", option C) =====
-             One per pane: Composites/PaneHeader, a TAB holding the pane's product, legend and TILT (PaneNotchContent),
-             plus a which-pane mark in Double / Quad. It replaced the full-width raised header bar (2026-11-20), so the
-             map and the sections now run up to the top bar. Each tab is CENTRED on its PANE CELL and NEVER MOVES,
-             even where a section covers it (the sections are declared later, so they paint over it).
-             - SINGLE: one tab hanging from the top bar.
+        <!-- ===== PANE NAME TAGS (2026-12-28; each pane's product and tilt pickers sat here before, and are the Products and Tilts
+             section now) =====
+             One per pane: Composites/PaneNameTag, the pane's name, product and tilt to READ, click-through. Each tag is CENTRED on
+             its PANE CELL and NEVER MOVES, even where a section covers it (the sections are declared later, so they paint over it).
+             - SINGLE: one tag hanging from the top bar.
              - TWO ACROSS: one per column, hanging from the top bar.
              - QUAD: the top row hangs from the top bar; the bottom row hangs from the line between the rows.
-             The top bar's View, Pane headers shows / hides all four (ArePaneSelectorsVisible). Tabs sit OVER the map (the
-             map is not resized; the panes' pane rects are unchanged).
+             The top bar's View, Pane names shows / hides all four (ArePaneSelectorsVisible, persisted).
 
              THE OVERLAY GRID: a 3x3 [*, gutter, *] over the same area as NativeMapHost, so its cells coincide with the
              map's pane rects: both split the area the same way, both using PaneLayoutInfo.GutterPx.
-             Each header is placed in its cell by PaneLayoutInfo.CellOf via the x:Bind functions below; its top margin
-             (the top bar's foot for the top row) is PlacePaneHeaders'.
+             Each tag is placed in its cell by PaneLayoutInfo.CellOf via the x:Bind functions below; its top margin
+             (the top bar's foot for the top row) is PlacePaneNameTags'.
              Important: the pane ARRANGEMENT (pane 0 = main = bottom-left) is expressed twice: here through CellOf, and in
              NativeMapHost's pane grid (BottomRowFirst). Change both together.
-             The four PaneHeader blocks are near-copies ON PURPOSE: each binds its own pane index.
+             The four PaneNameTag blocks are near-copies ON PURPOSE: each binds its own pane index.
 
-             Important: NO IsHitTestVisible="False" on this grid: these are real controls. The grid itself has no Background, so its EMPTY areas still hit-test straight
-             through to the map; only the headers themselves catch the pointer.
-
-             Important: NO SITE, NO HEADER (the user's call, 2026-11-04, kept): a header shows only while a radar site
-             is selected (Radar.HasRadarLoop, Now and Past alike) or a ForeCast model draws (its read-only model form):
-             IsNotchShown.
-             Important: "Hidden" is Opacity 0 + not hit-testable, NOT Collapsed: the header stays laid out, so the top
-             bar's place search always knows pane 0's content width (OnPaneHeaderContentWidthChanged). Visibility only
-             drops a pane that isn't in the layout. ONE show/hide for all four (View, Pane headers, persisted). -->
+             Important: NO SITE, NO TAG (the user's call, 2026-11-04, kept): a tag shows only while a radar site is selected
+             (Radar.HasRadarLoop, Now and Past alike) or a ForeCast model draws: PaneNameTagVisibility. -->
         <!-- Important: THE SITE CHECK TOAST IS GONE from the map band: the announced site check now shows in the NowCast
              mode's ACTIVITY section (TemporalPaneActivity, fed by BarActivityViewModel.WatchSiteCheck). Don't re-add it here. -->
 
@@ -187,57 +174,36 @@
             <!-- THE CHROME FRAME'S TOP RUN (see THE CHROME HAIRLINE FRAME in TemporalPaneLayer): the straight line along the
                  top bar's foot, over the map. Important: IT LIVES HERE, BEFORE THE TABS, ON PURPOSE:
                  each top-row tab's face covers it, so the line steps down around the tab on the tab's own side and bottom
-                 hairlines, as the bottom line steps over the tools tab. Its margins are MainWindow.PlaceChromeHairlines'. -->
+                 hairlines. Its margins are MainWindow.PlaceChromeHairlines'. -->
             <Border x:Name="ChromeHairlineTop" Grid.RowSpan="3" Grid.ColumnSpan="3"
                     VerticalAlignment="Top" Height="1" IsHitTestVisible="False"
                     BorderThickness="0,1,0,0"
                     BorderBrush="{ThemeResource TemporalPaneGripLineBrush}"/>
 
-            <comp:PaneHeader x:Name="PaneHeaderPane0"
-                             ContentWidthChanged="OnPaneHeaderContentWidthChanged"
-                             VerticalAlignment="Top"
-                             Pane="{x:Bind ViewModel.Radar.Pane0}"
-                             Radar="{x:Bind ViewModel.Radar}"
-                             Model="{x:Bind ViewModel.ShortRange}"
-                             Visibility="{x:Bind ShownWhen(ViewModel.Radar.Pane0.IsVisible), Mode=OneWay}"
-                             Opacity="{x:Bind NotchOpacity(ViewModel.ArePaneSelectorsVisible, ViewModel.Radar.HasRadarLoop, ViewModel.ShortRange.IsDrawing), Mode=OneWay}"
-                             IsHitTestVisible="{x:Bind IsNotchShown(ViewModel.ArePaneSelectorsVisible, ViewModel.Radar.HasRadarLoop, ViewModel.ShortRange.IsDrawing), Mode=OneWay}"
+            <comp:PaneNameTag x:Name="PaneNameTagPane0"
+                             Label="{x:Bind ViewModel.ProductsAndTilts.Pane0}"
+                             Visibility="{x:Bind PaneNameTagVisibility(ViewModel.Radar.Pane0.IsVisible, ViewModel.ArePaneSelectorsVisible, ViewModel.Radar.HasRadarLoop, ViewModel.ShortRange.IsDrawing), Mode=OneWay}"
                              Grid.Row="{x:Bind PaneRow(ViewModel.Radar.PaneLayout, 0), Mode=OneWay}"
                              Grid.Column="{x:Bind PaneColumn(ViewModel.Radar.PaneLayout, 0), Mode=OneWay}"
                              Grid.RowSpan="{x:Bind PaneRowSpan(ViewModel.Radar.PaneLayout, 0), Mode=OneWay}"
                              Grid.ColumnSpan="{x:Bind PaneColumnSpan(ViewModel.Radar.PaneLayout, 0), Mode=OneWay}"/>
-            <comp:PaneHeader x:Name="PaneHeaderPane1"
-                             VerticalAlignment="Top"
-                             Pane="{x:Bind ViewModel.Radar.Pane1}"
-                             Radar="{x:Bind ViewModel.Radar}"
-                             Model="{x:Bind ViewModel.ShortRange}"
-                             Visibility="{x:Bind ShownWhen(ViewModel.Radar.Pane1.IsVisible), Mode=OneWay}"
-                             Opacity="{x:Bind NotchOpacity(ViewModel.ArePaneSelectorsVisible, ViewModel.Radar.HasRadarLoop, ViewModel.ShortRange.IsDrawing), Mode=OneWay}"
-                             IsHitTestVisible="{x:Bind IsNotchShown(ViewModel.ArePaneSelectorsVisible, ViewModel.Radar.HasRadarLoop, ViewModel.ShortRange.IsDrawing), Mode=OneWay}"
+            <comp:PaneNameTag x:Name="PaneNameTagPane1"
+                             Label="{x:Bind ViewModel.ProductsAndTilts.Pane1}"
+                             Visibility="{x:Bind PaneNameTagVisibility(ViewModel.Radar.Pane1.IsVisible, ViewModel.ArePaneSelectorsVisible, ViewModel.Radar.HasRadarLoop, ViewModel.ShortRange.IsDrawing), Mode=OneWay}"
                              Grid.Row="{x:Bind PaneRow(ViewModel.Radar.PaneLayout, 1), Mode=OneWay}"
                              Grid.Column="{x:Bind PaneColumn(ViewModel.Radar.PaneLayout, 1), Mode=OneWay}"
                              Grid.RowSpan="{x:Bind PaneRowSpan(ViewModel.Radar.PaneLayout, 1), Mode=OneWay}"
                              Grid.ColumnSpan="{x:Bind PaneColumnSpan(ViewModel.Radar.PaneLayout, 1), Mode=OneWay}"/>
-            <comp:PaneHeader x:Name="PaneHeaderPane2"
-                             VerticalAlignment="Top"
-                             Pane="{x:Bind ViewModel.Radar.Pane2}"
-                             Radar="{x:Bind ViewModel.Radar}"
-                             Model="{x:Bind ViewModel.ShortRange}"
-                             Visibility="{x:Bind ShownWhen(ViewModel.Radar.Pane2.IsVisible), Mode=OneWay}"
-                             Opacity="{x:Bind NotchOpacity(ViewModel.ArePaneSelectorsVisible, ViewModel.Radar.HasRadarLoop, ViewModel.ShortRange.IsDrawing), Mode=OneWay}"
-                             IsHitTestVisible="{x:Bind IsNotchShown(ViewModel.ArePaneSelectorsVisible, ViewModel.Radar.HasRadarLoop, ViewModel.ShortRange.IsDrawing), Mode=OneWay}"
+            <comp:PaneNameTag x:Name="PaneNameTagPane2"
+                             Label="{x:Bind ViewModel.ProductsAndTilts.Pane2}"
+                             Visibility="{x:Bind PaneNameTagVisibility(ViewModel.Radar.Pane2.IsVisible, ViewModel.ArePaneSelectorsVisible, ViewModel.Radar.HasRadarLoop, ViewModel.ShortRange.IsDrawing), Mode=OneWay}"
                              Grid.Row="{x:Bind PaneRow(ViewModel.Radar.PaneLayout, 2), Mode=OneWay}"
                              Grid.Column="{x:Bind PaneColumn(ViewModel.Radar.PaneLayout, 2), Mode=OneWay}"
                              Grid.RowSpan="{x:Bind PaneRowSpan(ViewModel.Radar.PaneLayout, 2), Mode=OneWay}"
                              Grid.ColumnSpan="{x:Bind PaneColumnSpan(ViewModel.Radar.PaneLayout, 2), Mode=OneWay}"/>
-            <comp:PaneHeader x:Name="PaneHeaderPane3"
-                             VerticalAlignment="Top"
-                             Pane="{x:Bind ViewModel.Radar.Pane3}"
-                             Radar="{x:Bind ViewModel.Radar}"
-                             Model="{x:Bind ViewModel.ShortRange}"
-                             Visibility="{x:Bind ShownWhen(ViewModel.Radar.Pane3.IsVisible), Mode=OneWay}"
-                             Opacity="{x:Bind NotchOpacity(ViewModel.ArePaneSelectorsVisible, ViewModel.Radar.HasRadarLoop, ViewModel.ShortRange.IsDrawing), Mode=OneWay}"
-                             IsHitTestVisible="{x:Bind IsNotchShown(ViewModel.ArePaneSelectorsVisible, ViewModel.Radar.HasRadarLoop, ViewModel.ShortRange.IsDrawing), Mode=OneWay}"
+            <comp:PaneNameTag x:Name="PaneNameTagPane3"
+                             Label="{x:Bind ViewModel.ProductsAndTilts.Pane3}"
+                             Visibility="{x:Bind PaneNameTagVisibility(ViewModel.Radar.Pane3.IsVisible, ViewModel.ArePaneSelectorsVisible, ViewModel.Radar.HasRadarLoop, ViewModel.ShortRange.IsDrawing), Mode=OneWay}"
                              Grid.Row="{x:Bind PaneRow(ViewModel.Radar.PaneLayout, 3), Mode=OneWay}"
                              Grid.Column="{x:Bind PaneColumn(ViewModel.Radar.PaneLayout, 3), Mode=OneWay}"
                              Grid.RowSpan="{x:Bind PaneRowSpan(ViewModel.Radar.PaneLayout, 3), Mode=OneWay}"
@@ -266,8 +232,8 @@
         </Grid>
 
         <!-- LOOP HOLDING GATE - PastCast's loading screen (Composites/LoopHoldingGate). It dims the map and the pane
-             notches and swallows their input while a loop loads; the top bar and the map-tools tab
-             (all declared AFTER it) paint over it and stay live (the tab's tools grey through AreControlsLocked).
+             name tags and swallows the map's input while a loop loads; the top bar (declared AFTER it) paints over it and
+             stays live.
              Transparent and click-through while hidden. Its ContentBottomInset stays 0, so the screen centres on the
              whole map.
              Important: The docked SECTIONS are declared after it - harmless, because they step aside while the gate's frost
@@ -285,7 +251,7 @@
              - Atlas / Settings: plain items, a click opens or closes that window.
              - Temporal Mode: NowCast, ForeCast, a rule, PastCast; toggles the MODE.
              - Isolation: the isolation picker drawn as a menu title. Greys while the loop holding gate is up.
-             - View: the running modes' sections (each a tick: hidden or not), the Radar Console, then Ghost rows, Pane headers, Map tools,
+             - View: the running modes' sections (each a tick: hidden or not), the Radar Console, Products and Tilts, Map Tools, then Ghost rows, Pane names,
                Reset this layout, Full screen.
              - Radar (LAST, 2026-11-20): Pane Mode, product, tilt and the site, Composites/RadarMenu.
              - The EMPTY run is the window's CAPTION (drag, double-click maximize, snap): MainWindow.UpdateCaptionBand
@@ -392,10 +358,16 @@
                                     <!-- THE SECTIONS of the modes that run (DragDock; 2026-12-24, they replaced the pane items). Off =
                                          hidden; on = back where it was, docked or floating. Closing a floating window turns its tick
                                          off. Hiding a layer list hides no layer on the map. -->
-                                    <!-- The Radar Console is every mode's, so it is always listed; with no radar site it waits. -->
+                                    <!-- These three are every mode's, so they are always listed; with no radar site the first two wait. -->
                                     <ToggleMenuFlyoutItem x:Name="ViewRadarConsoleItem" Text="Radar Console"
                                                           IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
                                                           IsChecked="{x:Bind ViewModel.RadarConsoleDock.IsVisible, Mode=TwoWay}"/>
+                                    <ToggleMenuFlyoutItem x:Name="ViewProductsAndTiltsItem" Text="Products and Tilts"
+                                                          IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
+                                                          IsChecked="{x:Bind ViewModel.ProductsAndTiltsDock.IsVisible, Mode=TwoWay}"/>
+                                    <ToggleMenuFlyoutItem x:Name="ViewMapToolsItem" Text="Map Tools"
+                                                          IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
+                                                          IsChecked="{x:Bind ViewModel.MapToolsDock.IsVisible, Mode=TwoWay}"/>
                                     <MenuFlyoutSeparator/>
                                     <ToggleMenuFlyoutItem x:Name="ViewPastCastCastingItem" Text="PastCast Casting"
                                                           Visibility="{x:Bind ShownWhen(ViewModel.PastCastCastingDock.IsAvailable), Mode=OneWay}"
@@ -446,13 +418,10 @@
                                                               ToolTipService.ToolTip="List NowCast's layers in ForeCast's list, dimmed, so you can drag the outlook among them"/>
                                     </MenuFlyoutSubItem>
                                     <MenuFlyoutSeparator/>
-                                    <ToggleMenuFlyoutItem x:Name="ViewPaneHeadersItem" Text="Pane headers"
+                                    <ToggleMenuFlyoutItem x:Name="ViewPaneNamesItem" Text="Pane names"
                                                           IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
-                                                          IsChecked="{x:Bind ViewModel.ArePaneSelectorsVisible, Mode=TwoWay}"/>
-                                    <!-- The tools strip had its own "Tools" tab until 2026-11-03; this item replaced it. -->
-                                    <ToggleMenuFlyoutItem x:Name="ViewMapToolsItem" Text="Map tools"
-                                                          IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
-                                                          IsChecked="{x:Bind ViewModel.IsMapControlsStripVisible, Mode=TwoWay}"/>
+                                                          IsChecked="{x:Bind ViewModel.ArePaneSelectorsVisible, Mode=TwoWay}"
+                                                          ToolTipService.ToolTip="A small tag on each map pane: its name, product and tilt"/>
                                     <MenuFlyoutSeparator/>
                                     <!-- FULL-SCREEN (bolt-on): never remembered. IsChecked is set from code (the window's state). -->
                                     <ToggleMenuFlyoutItem x:Name="ViewFullScreenItem" Text="Full screen"
@@ -627,10 +596,9 @@
 
                     <!-- PLACE SEARCH, CENTRED on the window (spans every column; declared before the caption key so the
                          window buttons stay on top in a very narrow window). A Passthrough hole (UpdateNotchInputRegions). -->
-                    <!-- Width: AS WIDE AS PANE 0's HEADER CONTENT (OnPaneHeaderContentWidthChanged; the user's call
-                         2026-11-03); other layouts keep the last single-pane width. 236 is only the first value. -->
+                    <!-- Width: about what it was while it copied the one-pane header's width (until 2026-12-28). -->
                     <comp:PlaceSearchBox x:Name="PlaceSearchBox"
-                                         Width="236"
+                                         Width="374"
                                          Grid.ColumnSpan="3"
                                          HorizontalAlignment="Center"
                                          VerticalAlignment="Center"
@@ -652,8 +620,8 @@
              window behind them and is never resized by them.
 
              From the top bar's foot to the window's bottom: the layer's TOP margin is the top bar's surface height
-             (OnTopChromeSizeChanged). Where no section is, the map takes the pointer. Declared after the pane headers (a section
-             covers a header it overlaps) and after the top bar, so a section covers the bar's cast shadow over its own width.
+             (OnTopChromeSizeChanged). Where no section is, the map takes the pointer. Declared after the pane name tags (a section
+             covers a tag it overlaps) and after the top bar, so a section covers the bar's cast shadow over its own width.
 
              LeastWidth 390 = the frame's own line on both sides, and 388: just wide enough for a layer header's fixed columns (DragMoveLayerExpander: grip, chevron, box, title
              118, slider 148) plus the margins, with a few px to spare. Narrower and the header's slider is cut off. -->
@@ -672,44 +640,12 @@
                  One straight line across the whole window along the top bar's foot. Each docked section has its own frame (DragDock),
                  so it does not turn into the sides' edges.
                  It is in three pieces: over the map it is ChromeHairlineTop, declared in PaneNotchLayer under the pane
-                 header tabs so each tab covers it and the line steps down around the tab; the two here run over the sections on
+                 name tags so each tag covers it and the line steps down around the tag; the two here run over the sections on
                  either side. Their widths are code's (MainWindow.PlaceChromeHairlines, from the map's room). -->
             <Border x:Name="ChromeHairlineTopLeft" HorizontalAlignment="Left" VerticalAlignment="Top" Height="1" IsHitTestVisible="False"
                     BorderThickness="0,1,0,0" BorderBrush="{ThemeResource TemporalPaneGripLineBrush}"/>
             <Border x:Name="ChromeHairlineTopRight" HorizontalAlignment="Right" VerticalAlignment="Top" Height="1" IsHitTestVisible="False"
                     BorderThickness="0,1,0,0" BorderBrush="{ThemeResource TemporalPaneGripLineBrush}"/>
-
-            <!-- ===== THE MAP-TOOLS TAB (the user's call, 2026-12-08, canvas "Map controls strip: back to horizontal",
-                   option B2) =====
-                   The tools in ONE row, at the foot of the map's room.
-
-                   40 tall, as wide as the tools plus 8 px each side, CENTRED on the window's midpoint, standing on a section
-                   docked under the map (the Radar Console starts there), or on the window bottom. RAISED face; top corners
-                   rounded. View > Map tools hides it.
-                   ITS MARGIN AND MAXWIDTH ARE CODE'S (MainWindow.LayoutMapToolsTab): bottom = what is docked under the map;
-                   the sides move it off the window's midpoint only when it doesn't fit there, and MaxWidth CLIPS the row at both
-                   ends rather than wrapping.
-                   It has no map-side shade.
-                   IN THIS LAYER ON PURPOSE: declared after the sections, so it paints over the map with them, and it stays
-                   live over the loop holding gate's frost. -->
-            <Grid x:Name="MapToolsTab"
-                  Height="40"
-                  HorizontalAlignment="Center"
-                  VerticalAlignment="Bottom"
-                  Padding="8,0"
-                  CornerRadius="8,8,0,0"
-                  Background="{ThemeResource OverlayBarSurfaceRaisedBrush}"
-                  Visibility="{x:Bind MapToolsTabVisibility(ViewModel.IsMapControlsStripVisible, ViewModel.Radar.AreControlsLocked), Mode=OneWay}">
-                <!-- The tab's outline while it stands on a section: its sides and rounded top, on its own edge pixels.
-                     Margin -8,0 undoes the tab's Padding. Hidden at the window's bottom (code). -->
-                <Border x:Name="MapToolsTabHairline" Margin="-8,0" IsHitTestVisible="False"
-                        BorderThickness="1,1,1,0" CornerRadius="8,8,0,0"
-                        BorderBrush="{ThemeResource TemporalPaneGripLineBrush}"/>
-                <comp:MapControlsStrip x:Name="ToolsStrip"
-                                       HorizontalAlignment="Center"
-                                       VerticalAlignment="Center"
-                                       ViewModel="{x:Bind ViewModel}"/>
-            </Grid>
         </Grid>
 
         <!-- Half-square marks in the window's corners while the layout has changes that are not saved: only with auto-save off

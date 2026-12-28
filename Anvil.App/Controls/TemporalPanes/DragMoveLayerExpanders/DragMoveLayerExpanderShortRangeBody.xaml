@@ -17,7 +17,7 @@
      - Compare with radar: radar and HRRR in two panes, radar's console sets the time; the hint says what happens, or
        "Pick a radar site", or the young-run caution.
 
-     NO LEGEND here (removed 2026-10-21): the model's ramp is in every PANE NOTCH while it draws (PaneNotchContent).
+     NO LEGEND here (removed 2026-10-21): the model's ramp is in the Products and Tilts section while it draws.
 
      Important: the box (the host's) EXCLUDES NOWCAST: ticking it while ForeCast runs turns live radar off; unticking
      brings it back (MapViewModel's NowCast/MODEL rule), EXCEPT while comparing, when both draw (one pane each).

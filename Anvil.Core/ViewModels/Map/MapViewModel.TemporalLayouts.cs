@@ -55,7 +55,7 @@ namespace Anvil.ViewModels
 		private void CreateTemporalLayouts()
 		{
 			var s = _settingsService.Settings;
-			_temporalLayouts = new DragDock.DockLayoutSet(DockLayout, key => SectionsOf(key).Append(RadarConsoleDock).Select(i => i.Id));
+			_temporalLayouts = new DragDock.DockLayoutSet(DockLayout, key => SectionsOf(key).Concat(EveryModesSections).Select(i => i.Id));
 			_temporalLayouts.Load(s.TemporalLayoutKey, s.TemporalLayouts.Where(l => l.Value is not null).Select(l => KeyValuePair.Create(
 				l.Key, l.Value.Sections ?? new DragDock.DockLayoutState(DragDock.DockLayoutState.CurrentVersion, new()))));
 			_temporalLayouts.Switched += OnTemporalLayoutSwitched;
@@ -97,6 +97,9 @@ namespace Anvil.ViewModels
 			}
 			s.TemporalLayoutKey = e.NewKey;
 		}
+
+		// The sections that belong to no single mode: in every combo's layout.
+		private IEnumerable<DragDock.DockItem> EveryModesSections => [ProductsAndTiltsDock, MapToolsDock, RadarConsoleDock];
 
 		private IEnumerable<DragDock.DockItem> SectionsOf(string key) => TemporalLayoutKeys.Modes(key).SelectMany(SectionsOf);
 

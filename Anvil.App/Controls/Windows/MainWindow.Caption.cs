@@ -1,5 +1,5 @@
 // THE CAPTION BAND: the top menu bar is the window's caption. This file declares the caption region, punches the
-// passthrough holes the bar's controls (and the panes, headers and strip) need, and drives minimize / maximize / close
+// passthrough holes the bar's controls (and the sections) need, and drives minimize / maximize / close
 // from the bar's caption key.
 using System;
 using System.Collections.Generic;
@@ -15,7 +15,8 @@ namespace Anvil.Controls.Windows
 	public sealed partial class MainWindow
 	{
 		// ===== Pane notches vs the TITLE BAR =====
-		// Important: THE TOP-ROW NOTCHES SIT INSIDE THE WINDOW'S CAPTION. This window sets
+		// (The notches are gone; the menu bar's controls and the sections are what need the holes now, for the same reason.)
+		// Important: THE TOP-ROW NOTCHES SAT INSIDE THE WINDOW'S CAPTION. This window sets
 		// ExtendsContentIntoTitleBar = true (so the map runs edge to edge) and never calls SetTitleBar, so
 		// WinUI applies a DEFAULT drag region across the whole top of the window. That band is NON-CLIENT:
 		// the system takes its input for dragging and double-click-to-maximize, and XAML controls inside it
@@ -43,9 +44,9 @@ namespace Anvil.Controls.Windows
 		// Called once from the constructor, after InitializeComponent.
 		private void InitCaption()
 		{
-			// Hand the caption band back to XAML wherever a pane notch sits in it (see the PANE NOTCHES vs
+			// Hand the caption band back to XAML wherever a control sits in it (see the PANE NOTCHES vs
 			// THE TITLE BAR block above). Hooked straight after InitializeComponent so the very first layout
-			// pass registers the holes - otherwise the notch is dead until something else forces a relayout.
+			// pass registers the holes - otherwise the control is dead until something else forces a relayout.
 			PaneNotchLayer.LayoutUpdated += OnPaneNotchLayerLayoutUpdated;
 
 			// Hide the system caption buttons - they moved to the bar (see the CAPTION BAND block below).
@@ -176,14 +177,11 @@ namespace Anvil.Controls.Windows
 			var captionRight = AppWindow.Size.Width - AppWindow.TitleBar.RightInset;
 
 			// The TOP BAR's controls sit IN the caption band (it is the bar), so they are the holes that matter now; the
-			// tab, selectors and sections are listed too so nothing interactive can ever end up under a caption rect.
-			var rects = new List<RectInt32>(PaneLayoutInfo.MaxPanes + 8);
+			// sections are listed too so nothing interactive can ever end up under a caption rect.
+			var rects = new List<RectInt32>(4);
 			foreach (var notch in new FrameworkElement[]
-				{ MenuBarMenus, PlaceSearchBox, CaptionKey,
-				  PaneHeaderPane0, PaneHeaderPane1, PaneHeaderPane2, PaneHeaderPane3,
-				  DockHost })
+				{ MenuBarMenus, PlaceSearchBox, CaptionKey, DockHost })
 			{
-				// A hidden pane selector is invisible but laid out (IsNotchShown) - not hit-testable, so it is no hole either.
 				if (notch.Visibility != Visibility.Visible || !notch.IsHitTestVisible || notch.ActualWidth <= 0 || notch.ActualHeight <= 0)
 				{
 					continue;

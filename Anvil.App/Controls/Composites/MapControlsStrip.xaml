@@ -1,16 +1,20 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<!-- MapControlsStrip - the map's tools, ON the map. It is the CONTENT of the MAP-TOOLS TAB (2026-12-08, the user's call,
-     canvas "Map controls strip: back to horizontal", option B2; it was the vertical rail beside the left pane since
-     2026-11-04): MainWindow's MapToolsTab (in the TEMPORAL PANES layer) supplies the raised surface, the rounded top
-     corners and the 8 px side padding. View > Map tools shows / hides it.
+<!-- MapControlsStrip - the view of the MAP TOOLS section (MapViewModel.MapToolsDock; 2026-12-28, canvas option 13A; a tab at the
+     foot of the map since 2026-12-08, a vertical rail before that). It starts beside the radar console under the map, and docks,
+     tabs, floats and hides like any section.
 
-     ONE ROW, centred on the window midpoint at the foot of the map, in the user's order, left to right:
+     THREE SHAPES, by its own size (MapControlsStrip.xaml.cs picks one; the numbers are there), always in the same order:
+     - ONE LINE, centred.
+     - TWO LINES when it is too narrow for that (in a side): networks to north, then markers to rings.
+     - ONE TIGHT LINE, less room round the separators, when it is narrow and too low for two lines.
+
+     The tools, in the user's order:
      0 RADAR NETWORKS: which networks' site keys show (NEXRAD / TDWR / research; its list opens UP)
      1 MAP LAYERS: the map key + its car (the layers flyout opens UP)
      2 FIT TO VIEW, 3 RESET NORTH
      4 MARKERS: the marker viewer, a PLACEHOLDER (no Click yet), 5 LOCATION (lit = your marker is out)
      6 INSPECT (needs a loop), 7 RINGS / RULER (its list opens UP)
-     A separator stands between groups; a small caret on a tool means its list opens upward, onto the map.
+     A separator stands between groups; a small caret on a tool means it has a list, which opens upward where there is room.
 
      PANE MODE AND ISOLATION LEFT THIS STRIP (2026-11-04): both are top-menu-bar items now (MainWindow.xaml, TOP MENU
      BAR: Radar, Pane Mode; Isolation = a SectionedComboBox drawn as a menu title). The NETWORK PICKER (first) and INSPECT +
@@ -19,8 +23,7 @@
      The separator = Primitives/MapControlsStripSeparator, a faint 3 x 3 DOT GRID between GROUPS, centred between the
          keys (Width 10) with generous side margins. Tune dot size/gap/brush on the control, not here.
 
-     THERE IS NO LINE ON THE TAB, only the tab's own outline. The group
-     SEPARATORS are not seams: they are small dot grids between tools.
+     The SEPARATORS are not seams: they are small dot grids between tools.
 
      Important: ITS HOVER IS THE RAISED PAIR, and that is not a detail. A control resting on the raised
      surface cannot hover to OverlayBarSurfaceHoverBrush: in dark the raised ground (#141414) is
@@ -51,7 +54,8 @@
      Location and the marker viewer included: the map is frosted and gated, so a live tool would only look broken. A new
      tool binds IsEnabled to Free(...) / FreeAnd(...) too.
 
-     Host contract: ViewModel (MapViewModel). Add a tool = one Button in MapToolsColumn, in its group. -->
+     Host contract: ViewModel (MapViewModel). Add a tool = one Button in MapToolsFirst or MapToolsSecond, in its
+     group, and the widths in the code-behind. -->
 <UserControl x:Class="Anvil.Controls.Composites.MapControlsStrip"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -242,9 +246,40 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <!-- NO Background here: MainWindow's MapToolsTab paints the raised surface, and a second opaque fill would be one
-         more place the tab's colour is written. ONE row, left to right in the user's order (the header). -->
-    <StackPanel x:Name="MapToolsRow" Orientation="Horizontal" Spacing="4">
+    <!-- The raised surface, like the radar console's. -->
+    <Grid x:Name="MapToolsSurface" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}" CornerRadius="6">
+    <VisualStateManager.VisualStateGroups>
+        <VisualStateGroup x:Name="MapToolsShapes">
+            <VisualState x:Name="MapToolsOneLine"/>
+            <VisualState x:Name="MapToolsTwoLines">
+                <VisualState.Setters>
+                    <Setter Target="MapToolsSeparatorWhere.Visibility" Value="Collapsed"/>
+                    <Setter Target="MapToolsSecond.(Grid.Row)" Value="1"/>
+                    <Setter Target="MapToolsSecond.(Grid.Column)" Value="0"/>
+                    <Setter Target="MapToolsSecond.HorizontalAlignment" Value="Left"/>
+                </VisualState.Setters>
+            </VisualState>
+            <VisualState x:Name="MapToolsTight">
+                <VisualState.Setters>
+                    <Setter Target="MapToolsSeparatorNetworks.Margin" Value="0"/>
+                    <Setter Target="MapToolsSeparatorLayers.Margin" Value="0"/>
+                    <Setter Target="MapToolsSeparatorWhere.Margin" Value="0"/>
+                    <Setter Target="MapToolsSeparatorRadarTools.Margin" Value="0"/>
+                </VisualState.Setters>
+            </VisualState>
+        </VisualStateGroup>
+    </VisualStateManager.VisualStateGroups>
+    <Grid x:Name="MapToolsLines" HorizontalAlignment="Center" VerticalAlignment="Center" ColumnSpacing="4" RowSpacing="4">
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="Auto"/>
+    </Grid.ColumnDefinitions>
+    <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <StackPanel x:Name="MapToolsFirst" Orientation="Horizontal" Spacing="4">
         <!-- ===== 0, RADAR NETWORKS - which networks' site keys show on the map (Primitives/MapControlsStripNetworkPicker,
              moved here from the console's top row, 2026-11-04). TwoWay + persisted; its list opens UP. ===== -->
         <prim:MapControlsStripNetworkPicker x:Name="MapControlsStripNetworkPicker"
@@ -362,7 +397,11 @@
             <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="{StaticResource StripFontGlyphSize}" Glyph="&#xE72C;"/>
         </Button>
 
-        <prim:MapControlsStripSeparator x:Name="MapToolsSeparatorWhere" Width="10" Margin="8,0"/>
+    </StackPanel>
+
+    <prim:MapControlsStripSeparator x:Name="MapToolsSeparatorWhere" Grid.Column="1" Width="10" Margin="8,0"/>
+
+    <StackPanel x:Name="MapToolsSecond" Grid.Column="2" Orientation="Horizontal" Spacing="4">
 
         <!-- ===== 4, MARKERS - the marker viewer, a PLACEHOLDER. No Click until the marker window exists (see the header).
              A teardrop with an eye, the search pin's own shape. ===== -->
@@ -405,4 +444,6 @@
                                                IsRulerOn="{x:Bind ViewModel.Radar.IsRangeRulerOn, Mode=TwoWay}"
                                                CanUseRuler="{x:Bind ViewModel.Radar.HasRadarDisplay, Mode=OneWay}"/>
     </StackPanel>
+    </Grid>
+    </Grid>
 </UserControl>

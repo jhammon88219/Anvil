@@ -8,7 +8,7 @@
      is left out with its separator (ScanTail). The glossary tooltip (RadarGlossary) explains the rest on hover.
 
      THE ORGANIZING RULE: the console holds what does NOT repeat per pane: one site, one camera, one time cursor. Per-pane
-     controls (product, ramp, tilt) are each pane's HEADER (Composites/PaneHeader), not here.
+     controls (product, ramp, tilt) are the Products and Tilts section (Composites/ProductsAndTilts), not here.
      Important: EVERY TextBlock here is IsTextScaleFactorEnabled="False" (docs/text-scaling-audit.md): the blocks are FIXED
      widths, so Windows' Text size must not grow them. A new TextBlock here opts out too (ModelConsole same). -->
 <UserControl x:Class="Anvil.Controls.Composites.RadarControls"

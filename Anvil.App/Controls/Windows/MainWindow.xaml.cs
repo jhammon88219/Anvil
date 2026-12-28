@@ -81,13 +81,13 @@ namespace Anvil.Controls.Windows
 		}
 
 		// ===== TOP MENU BAR (2026-11-01) =====
-		// Its height moves the sections' top, the top row of pane headers (they sit under it) and the caption band
+		// Its height moves the sections' top, the top row of pane name tags (they sit under it) and the caption band
 		// (the bar IS the caption now).
 		private void OnTopChromeSizeChanged(object sender, SizeChangedEventArgs e)
 		{
 			KeepHiddenTopBarHidden(); // FULL-SCREEN (bolt-on)
 			ApplyPaneLayerMargin();
-			PlacePaneHeaders();
+			PlacePaneNameTags();
 			UpdateCaptionBand();
 			UpdateNotchInputRegions();
 		}
@@ -261,7 +261,7 @@ namespace Anvil.Controls.Windows
 				if (e.PropertyName == nameof(MapViewModel.SelectedTheme)) ApplyAppTheme();
 			};
 
-			// The strip, the tools tab and the pane headers follow every change that moves them
+			// The pane name tags and the chrome hairline follow every change that moves them
 			// (MainWindow.Layout.cs).
 			InitLayoutHooks();
 

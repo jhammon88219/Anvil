@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ProductsAndTilts - the view of the PRODUCTS AND TILTS section (MapViewModel.ProductsAndTiltsDock; 2026-12-28, canvas option 12B;
+     a tab on each map pane before that). Top to bottom:
+     - THE PANES, two on a line, where they are on screen: each tile has the pane's mark, its NAME (the user's rule: every selector
+       says which pane it is for), and what it draws. The picked one has the accent edge. No tiles with one pane.
+     - THE PICKED PANE'S PRODUCT: a button each, and under them the product's color scale.
+     - ITS TILT: a button for every tilt the radar scans now, seven on a line. Tilt stays beside the scale (the user's rule).
+     Both lines of buttons are titled with the pane's name.
+
+     While the picked pane shows a ForeCast model: its name and legend, nothing to pick (the product is picked in Short Range).
+
+     The picked pane is the number keys' pane and the Radar menu's marked one (ProductsAndTiltsViewModel): a click on the map picks too.
+
+     Important: a button's IsChecked is ONE WAY. A click also toggles the button by itself, so Pick always tells it its state again.
+     Important: the keys are handled INSIDE the ScrollViewer, so Up / Down step the tilt and do not scroll the section. -->
+<UserControl x:Class="Anvil.Controls.Composites.ProductsAndTilts"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:prim="using:Anvil.Controls.Primitives"
+             xmlns:comp="using:Anvil.Controls.Composites"
+             xmlns:dd="using:DragDock.WinUI"
+             xmlns:vm="using:Anvil.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             IsTabStop="False">
+
+    <UserControl.Resources>
+        <!-- One button, for a pane, a product or a tilt. LOCAL: this section is its only consumer. Picked = the accent edge and the
+             lit face; picked but greyed = a lifted grey, never the accent (SegmentedPicker's rule). -->
+        <Style x:Key="ProductsAndTiltsButtonStyle" TargetType="ToggleButton">
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}"/>
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
+            <Setter Property="Background" Value="{ThemeResource OverlayBarSurfaceRaisedBrush}"/>
+            <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="UseSystemFocusVisuals" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Grid x:Name="Root"
+                              Background="{TemplateBinding Background}"
+                              BorderBrush="{TemplateBinding BorderBrush}"
+                              BorderThickness="{TemplateBinding BorderThickness}"
+                              CornerRadius="{TemplateBinding CornerRadius}">
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal"/>
+                                    <VisualState x:Name="PointerOver">
+                                        <VisualState.Setters>
+                                            <Setter Target="Root.Background" Value="{ThemeResource OverlayBarSurfaceRaisedHoverBrush}"/>
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <VisualState.Setters>
+                                            <Setter Target="Root.Background" Value="{ThemeResource OverlayBarSurfaceElevatedBrush}"/>
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Disabled">
+                                        <VisualState.Setters>
+                                            <Setter Target="Label.Opacity" Value="0.4"/>
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Checked">
+                                        <VisualState.Setters>
+                                            <Setter Target="Root.Background" Value="{ThemeResource OverlayBarSurfaceElevatedBrush}"/>
+                                            <Setter Target="Root.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                                            <Setter Target="Label.FontWeight" Value="SemiBold"/>
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="CheckedPointerOver">
+                                        <VisualState.Setters>
+                                            <Setter Target="Root.Background" Value="{ThemeResource OverlayBarSurfaceElevatedHoverBrush}"/>
+                                            <Setter Target="Root.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                                            <Setter Target="Label.FontWeight" Value="SemiBold"/>
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="CheckedPressed">
+                                        <VisualState.Setters>
+                                            <Setter Target="Root.Background" Value="{ThemeResource OverlayBarSurfaceElevatedBrush}"/>
+                                            <Setter Target="Root.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                                            <Setter Target="Label.FontWeight" Value="SemiBold"/>
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="CheckedDisabled">
+                                        <VisualState.Setters>
+                                            <Setter Target="Root.Background" Value="{ThemeResource SegmentLockedSelectedBrush}"/>
+                                            <Setter Target="Label.Opacity" Value="0.4"/>
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                            <ContentPresenter x:Name="Label"
+                                              Padding="{TemplateBinding Padding}"
+                                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="Center"
+                                              Content="{TemplateBinding Content}"
+                                              Foreground="{TemplateBinding Foreground}"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ProductsAndTiltsTitleStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}"/>
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+
+        <!-- One pane: mark, name, product, tilt ("Pane 3  Vel 0.5"). -->
+        <DataTemplate x:Key="ProductsAndTiltsPaneTemplate" x:DataType="vm:RadarPaneLabelViewModel">
+            <ToggleButton Style="{StaticResource ProductsAndTiltsButtonStyle}" Height="34" Padding="10,0" HorizontalContentAlignment="Stretch"
+                          IsChecked="{x:Bind IsPicked, Mode=OneWay}" Click="{x:Bind Pick}"
+                          AutomationProperties.Name="{x:Bind comp:ProductsAndTilts.PaneTip(Name, What, Detail), Mode=OneWay}">
+                <Grid ColumnSpacing="8" Opacity="{x:Bind comp:ProductsAndTilts.LiveOpacity(IsLive), Mode=OneWay}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/> <!-- where it is -->
+                        <ColumnDefinition Width="*"/>    <!-- its name -->
+                        <ColumnDefinition Width="Auto"/> <!-- product -->
+                        <ColumnDefinition Width="Auto"/> <!-- tilt -->
+                    </Grid.ColumnDefinitions>
+                    <prim:PaneMark Layout="{x:Bind Layout, Mode=OneWay}" Pane="{x:Bind Index}"/>
+                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{x:Bind Name}" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Grid.Column="2" VerticalAlignment="Center" Text="{x:Bind What, Mode=OneWay}"/>
+                    <TextBlock Grid.Column="3" VerticalAlignment="Center" Text="{x:Bind Detail, Mode=OneWay}" MaxWidth="72" TextTrimming="CharacterEllipsis"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                </Grid>
+            </ToggleButton>
+        </DataTemplate>
+
+        <!-- One product or tilt. -->
+        <DataTemplate x:Key="ProductsAndTiltsPickTemplate" x:DataType="vm:RadarPickViewModel">
+            <ToggleButton Style="{StaticResource ProductsAndTiltsButtonStyle}" Content="{x:Bind Label}"
+                          IsChecked="{x:Bind IsPicked, Mode=OneWay}" IsEnabled="{x:Bind CanPick, Mode=OneWay}" Click="{x:Bind Pick}"
+                          ToolTipService.ToolTip="{x:Bind Tip}" AutomationProperties.Name="{x:Bind Tip}"/>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <ScrollViewer dd:SectionEdgeScroller.IsFollowed="True" VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
+        <!-- MaxWidth: on a wide section (under the map) the buttons do not stretch into bars. -->
+        <StackPanel x:Name="ProductsAndTiltsRows" MaxWidth="560" VerticalAlignment="Top" Background="Transparent" KeyDown="OnKeyDown">
+
+            <ItemsRepeater x:Name="ProductsAndTiltsPanes" Margin="0,0,0,8"
+                           Visibility="{x:Bind ShownWhen(Section.AreTilesShown), Mode=OneWay}"
+                           ItemsSource="{x:Bind Section.Tiles, Mode=OneWay}"
+                           ItemTemplate="{StaticResource ProductsAndTiltsPaneTemplate}">
+                <ItemsRepeater.Layout>
+                    <UniformGridLayout MaximumRowsOrColumns="2" MinItemWidth="120" MinItemHeight="34" MinColumnSpacing="4" MinRowSpacing="4" ItemsStretch="Fill"/>
+                </ItemsRepeater.Layout>
+            </ItemsRepeater>
+
+            <StackPanel x:Name="ProductsAndTiltsRadar" Visibility="{x:Bind HiddenWhen(Section.IsModelPicked), Mode=OneWay}">
+                <TextBlock x:Name="ProductsAndTiltsProductTitle" Style="{StaticResource ProductsAndTiltsTitleStyle}" Margin="0,0,0,4"
+                           Text="{x:Bind Section.ProductsTitle, Mode=OneWay}"/>
+                <ItemsRepeater x:Name="ProductsAndTiltsProducts"
+                               ItemsSource="{x:Bind Section.Products, Mode=OneWay}"
+                               ItemTemplate="{StaticResource ProductsAndTiltsPickTemplate}">
+                    <ItemsRepeater.Layout>
+                        <UniformGridLayout MaximumRowsOrColumns="7" MinItemWidth="42" MinItemHeight="30" MinColumnSpacing="4" MinRowSpacing="4" ItemsStretch="Fill"/>
+                    </ItemsRepeater.Layout>
+                </ItemsRepeater>
+                <prim:ProductColorRamp x:Name="ProductsAndTiltsRamp" Margin="0,7,0,7"
+                                       Ramp="{x:Bind Section.PickedPane.Ramp, Mode=OneWay}"
+                                       InspectFraction="{x:Bind Section.PickedPane.InspectFraction, Mode=OneWay}"
+                                       IsInspectVisible="{x:Bind Section.PickedPane.IsInspectMarkerVisible, Mode=OneWay}"/>
+                <TextBlock x:Name="ProductsAndTiltsTiltTitle" Style="{StaticResource ProductsAndTiltsTitleStyle}" Margin="0,0,0,4"
+                           Text="{x:Bind Section.TiltsTitle, Mode=OneWay}"/>
+                <ItemsRepeater x:Name="ProductsAndTiltsTilts"
+                               ItemsSource="{x:Bind Section.Tilts, Mode=OneWay}"
+                               ItemTemplate="{StaticResource ProductsAndTiltsPickTemplate}">
+                    <ItemsRepeater.Layout>
+                        <UniformGridLayout MaximumRowsOrColumns="7" MinItemWidth="42" MinItemHeight="30" MinColumnSpacing="4" MinRowSpacing="4" ItemsStretch="Fill"/>
+                    </ItemsRepeater.Layout>
+                </ItemsRepeater>
+                <TextBlock x:Name="ProductsAndTiltsTiltNotice" Margin="0,6,0,0" TextWrapping="Wrap"
+                           FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           Visibility="{x:Bind ShownWhen(Section.HasTiltNotice), Mode=OneWay}"
+                           Text="{x:Bind Section.TiltNotice, Mode=OneWay}"/>
+            </StackPanel>
+
+            <Grid x:Name="ProductsAndTiltsModel" ColumnSpacing="10" Height="34"
+                  Visibility="{x:Bind ShownWhen(Section.IsModelPicked), Mode=OneWay}"
+                  ToolTipService.ToolTip="What the model draws. Pick the product in ForeCast's layers, Short Range.">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="ProductsAndTiltsModelName" VerticalAlignment="Center" FontSize="{StaticResource BodyFontSize}" FontWeight="SemiBold"
+                           Text="{x:Bind Section.Model.Playback.ModelText, Mode=OneWay}"/>
+                <TextBlock x:Name="ProductsAndTiltsModelProduct" Grid.Column="1" VerticalAlignment="Center" FontSize="{StaticResource BodyFontSize}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           Text="{x:Bind Section.Model.Playback.ProductText, Mode=OneWay}"/>
+                <prim:ProductColorRamp x:Name="ProductsAndTiltsModelRamp" Grid.Column="2" VerticalAlignment="Center"
+                                       Ramp="{x:Bind Section.Model.Legend, Mode=OneWay}" IsInspectVisible="False"/>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

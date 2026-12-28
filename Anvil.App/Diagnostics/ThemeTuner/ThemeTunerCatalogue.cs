@@ -78,7 +78,7 @@ namespace Anvil.Diagnostics
 
 			new("Sections", "PastCast, NowCast and ForeCast.",
 				new("Section", App, "TemporalPaneSurfaceBrush", "DockHost: behind every section"),
-				new("Header tab", "PaneHeader", "PaneHeaderTabSurfaceBrush", "PaneHeader: the title tab"),
+				new("Pane name tag", "PaneNameTag", "PaneNameTagSurfaceBrush", "PaneNameTag: the small name on each map pane"),
 				new("Section frames", App, "SectionFrameBrush", "The frame around each docked section"),
 				new("Chrome hairlines", App, "TemporalPaneGripLineBrush", "The lines along the top bar and around the tabs"),
 				new("Layer header", App, "SectionHeaderBackground", "DragMoveLayerExpander: its header"),

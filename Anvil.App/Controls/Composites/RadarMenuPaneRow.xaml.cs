@@ -41,7 +41,7 @@ namespace Anvil.Controls.Composites
 			DependencyProperty.Register(nameof(ViewModel), typeof(MapViewModel), typeof(RadarMenuPaneRow), new PropertyMetadata(null));
 
 		// -- x:Bind functions. Some arguments are only there to re-run the bind when that value changes. --
-		public string PaneName(RadarPaneViewModel? pane) => pane is null ? string.Empty : $"Pane {pane.Index + 1}";
+		public string PaneName(RadarPaneViewModel? pane) => pane?.Name ?? string.Empty;
 
 		public string PickerName(RadarPaneViewModel? pane, string what) => $"{PaneName(pane)} {what}";
 

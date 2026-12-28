@@ -2,8 +2,8 @@
 <!-- RadarMenuPaneRow - one map pane's line in the Radar menu (RadarMenu declares four): where the pane sits, its name, its
      product and its tilt.
 
-     The pickers are the pane headers' own controls (ProductComboBox, TiltComboBox), boxed, on the SAME values, so a header
-     and its line always show the same thing. Greyed while the pane isn't up, with no site, or while the ForeCast model
+     The pickers (ProductComboBox, TiltComboBox), boxed, set the SAME values as the Products and Tilts section, so the two always
+     show the same thing. Greyed while the pane isn't up, with no site, or while the ForeCast model
      draws in it (RadarPaneKeysViewModel.IsPaneLive).
 
      The BLUE MARK = the pane the number and arrow keys act on. A press anywhere on the line makes it that pane.

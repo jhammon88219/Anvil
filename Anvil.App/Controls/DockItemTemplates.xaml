@@ -152,4 +152,28 @@
             <comp:RadarConsole ViewModel="{Binding}"/>
         </Grid>
     </DataTemplate>
+
+    <!-- PRODUCTS AND TILTS: each map pane by name, and the picked one's product and tilt buttons. -->
+    <DataTemplate x:Key="DockItemProductsAndTilts">
+        <Grid Padding="10,0,10,8">
+            <comp:ProductsAndTilts Section="{Binding ProductsAndTilts}" Keys="{Binding PaneKeys}"/>
+        </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="DockItemFloatingProductsAndTilts">
+        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,12,12">
+            <comp:ProductsAndTilts Section="{Binding ProductsAndTilts}" Keys="{Binding PaneKeys}"/>
+        </Grid>
+    </DataTemplate>
+
+    <!-- MAP TOOLS: the strip on its raised surface, like the console. -->
+    <DataTemplate x:Key="DockItemMapTools">
+        <Grid Padding="10,0,10,8">
+            <comp:MapControlsStrip ViewModel="{Binding}"/>
+        </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="DockItemFloatingMapTools">
+        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="10,4,10,10">
+            <comp:MapControlsStrip ViewModel="{Binding}"/>
+        </Grid>
+    </DataTemplate>
 </ResourceDictionary>

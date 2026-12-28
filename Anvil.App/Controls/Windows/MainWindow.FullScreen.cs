@@ -1,7 +1,7 @@
 // ===== FULL-SCREEN (bolt-on, 2026-11-04 retry): grep "FULL-SCREEN (bolt-on)" for every hook =====
 //
-// Windowed (maximized, as at launch) has the menu bar on top. F11 / View, Full screen hides it: the panes, tools tab and
-// pane headers run to the screen's top. With the cursor at the top edge for ~150 ms the bar slides DOWN, OVER the map;
+// Windowed (maximized, as at launch) has the menu bar on top. F11 / View, Full screen hides it: the sections and
+// the pane name tags run to the screen's top. With the cursor at the top edge for ~150 ms the bar slides DOWN, OVER the map;
 // ~600 ms off it (+8 px) it slides away. A hint shows for ~3 s on entering.
 //
 // Microsoft's documented pattern throughout (and the user's research brief):
@@ -95,8 +95,8 @@ namespace Anvil.Controls.Windows
 
 		private bool _startFullScreenChecked;
 
-		// The panes' + pane headers' top in full screen: the screen's top (the bar slides OVER them). Read by
-		// ApplyPaneLayerMargin / PlacePaneHeaders (tagged hooks).
+		// The sections' + pane name tags' top in full screen: the screen's top (the bar slides OVER them). Read by
+		// ApplyPaneLayerMargin / PlacePaneNameTags (tagged hooks).
 		private bool IsTopBarOverlaid => _isFullScreen;
 
 		/// <summary>Enter or leave full screen. Queued: it never runs inside key / menu processing or a windowing callback.</summary>
@@ -213,7 +213,7 @@ namespace Anvil.Controls.Windows
 			}
 			CaptionKey.IsMaximized = (AppWindow.Presenter as OverlappedPresenter)?.State == OverlappedPresenterState.Maximized;
 			ApplyPaneLayerMargin();
-			PlacePaneHeaders();
+			PlacePaneNameTags();
 			UpdateCaptionBand();
 			UpdateNotchInputRegions();
 		}

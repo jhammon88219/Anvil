@@ -11,13 +11,10 @@ namespace Anvil.ViewModels
 	/// (<see cref="TiltIndex"/>). Everything about the loop itself stays on <see cref="RadarViewModel"/>.
 	///
 	/// <para>Four are always constructed; <see cref="IsVisible"/> follows the layout. Keeping the hidden
-	/// ones alive means a pane remembers its product across a trip through single-pane, and it lets the
-	/// notches bind to fixed properties (Pane0...Pane3) instead of an index into a mutating list.</para>
+	/// ones alive means a pane remembers its product across a trip through single-pane.</para>
 	///
-	/// <para>The pane's NOTCH binds straight to this - the small hideable island of chrome at the top of
-	/// that pane (App: Composites/PaneNotchContent). It holds the product selector, the colour-ramp legend
-	/// and the tilt. The selector and the legend used to be ONE control, a chip in the
-	/// bottom bar; they came apart when the notch gave them room.</para>
+	/// <para>Its product and tilt are picked in the Products and Tilts section (<see cref="ProductsAndTiltsViewModel"/>), by key,
+	/// or in the Radar menu. The map itself only shows the pane's name tag.</para>
 	/// </summary>
 	public sealed class RadarPaneViewModel : ObservableObject
 	{
@@ -41,6 +38,9 @@ namespace Anvil.ViewModels
 		/// <summary>Which pane this is. 0 is the MAIN pane (bottom-left in a quad); it is the view that
 		/// was already on screen before a multi-pane layout was entered, so it is never reassigned.</summary>
 		public int Index { get; }
+
+		/// <summary>What the pane is called everywhere: the Products and Tilts section, the map's name tags and the Radar menu.</summary>
+		public string Name => $"Pane {Index + 1}";
 
 		/// <summary>
 		/// The selectable products - the SAME <see cref="RadarProductOption"/> instances every pane binds
@@ -134,7 +134,7 @@ namespace Anvil.ViewModels
 		/// designs: AVSET ends the scan early once nothing aloft is worth scanning, so a tilt the picker rightly offers can
 		/// be absent (measured: KTLX VCP 212 designs 17 cuts to 19.5 degrees and shipped 12, topping at 6.4).
 		/// Important: normal radar behaviour, not an error, and saying so is the point: a silent jump back reads as the app
-		/// ignoring the click. It is the picker's TOOLTIP, because the notch's readouts have fixed widths.
+		/// ignoring the click. The Products and Tilts section says it under the tilts.
 		/// </summary>
 		public string TiltNotice { get => _tiltNotice; private set => SetProperty(ref _tiltNotice, value); }
 

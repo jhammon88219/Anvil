@@ -11,8 +11,8 @@ namespace Anvil.ViewModels
 	/// (<see cref="PickProduct"/> for keys 1 to 7, <see cref="StepTilt"/> for up and down).
 	/// </summary>
 	/// <remarks>
-	/// Important: it only writes the SAME values the pane headers bind (<see cref="RadarPaneViewModel.ProductIndex"/>,
-	/// <see cref="RadarPaneViewModel.TiltIndex"/>), so a header, the menu and a key can never disagree, and it uses their
+	/// Important: it only writes the SAME values the Radar menu's pickers bind (<see cref="RadarPaneViewModel.ProductIndex"/>,
+	/// <see cref="RadarPaneViewModel.TiltIndex"/>), so the section, the menu and a key can never disagree, and it uses their
 	/// gates, so a key can't do what a greyed picker refuses.
 	/// Each pane has its own tilt; with the chain link closed (<see cref="AreTiltsLinked"/>) one pane's pick moves them all.
 	/// </remarks>
@@ -41,7 +41,7 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>A pane was clicked (the map, its header or its menu line). A pane that isn't up is ignored.</summary>
+		/// <summary>A pane was clicked (the map, its tile in Products and Tilts, or its menu line). A pane that isn't up is ignored.</summary>
 		public void Target(int pane)
 		{
 			if (pane >= 0 && pane < _radar.VisiblePaneCount) { TargetPane = pane; }
@@ -54,8 +54,8 @@ namespace Anvil.ViewModels
 		public string TargetNote => _radar.IsSinglePane || !_radar.HasRadarLoop
 			? string.Empty
 			: _radar.AreTiltsLinked
-				? $"product on Pane {_targetPane + 1}, tilt on all"
-				: $"product and tilt on Pane {_targetPane + 1}";
+				? $"product on {_radar.Panes[_targetPane].Name}, tilt on all"
+				: $"product and tilt on {_radar.Panes[_targetPane].Name}";
 
 		/// <summary>The Radar menu's chain link. Closing it moves every pane to the target pane's tilt.</summary>
 		public bool AreTiltsLinked
@@ -88,6 +88,14 @@ namespace Anvil.ViewModels
 		{
 			if (!CanPickProduct(_targetPane) || number < 1 || number > _radar.RadarProductOptions.Count) { return false; }
 			_radar.Panes[_targetPane].ProductIndex = number - 1;
+			return true;
+		}
+
+		/// <summary>The target pane takes the tilt at this place in the list. False when it can't now.</summary>
+		public bool PickTilt(int index)
+		{
+			if (!CanPickTilt(_targetPane) || index < 0 || index >= _radar.RadarTiltOptions.Count) { return false; }
+			_radar.Panes[_targetPane].TiltIndex = index;
 			return true;
 		}
 

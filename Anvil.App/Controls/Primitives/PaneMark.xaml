@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PaneMark - which map pane something is about: the layout's panes as small blocks, this pane's solid. Two halves for two panes,
+     four quarters for four, nothing for one.
+     Opacity, not brushes: a theme brush is never picked in C#. -->
+<UserControl x:Class="Anvil.Controls.Primitives.PaneMark"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             IsTabStop="False"
+             IsHitTestVisible="False"
+             VerticalAlignment="Center">
+    <Grid x:Name="PaneMarkBlocks" Width="16" Height="16" ColumnSpacing="2" RowSpacing="2"
+          Visibility="{x:Bind MarkVisibility(Layout), Mode=OneWay}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition/>
+            <ColumnDefinition/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition/>
+            <RowDefinition/>
+        </Grid.RowDefinitions>
+        <Rectangle x:Name="PaneMarkTopLeft" RadiusX="1" RadiusY="1" Fill="{ThemeResource TextFillColorPrimaryBrush}"
+                   Grid.RowSpan="{x:Bind BlockRows(Layout), Mode=OneWay}"
+                   Opacity="{x:Bind BlockOpacity(Layout, Pane, 0, 0), Mode=OneWay}"/>
+        <Rectangle x:Name="PaneMarkTopRight" Grid.Column="1" RadiusX="1" RadiusY="1" Fill="{ThemeResource TextFillColorPrimaryBrush}"
+                   Grid.RowSpan="{x:Bind BlockRows(Layout), Mode=OneWay}"
+                   Opacity="{x:Bind BlockOpacity(Layout, Pane, 0, 2), Mode=OneWay}"/>
+        <Rectangle x:Name="PaneMarkBottomLeft" Grid.Row="1" RadiusX="1" RadiusY="1" Fill="{ThemeResource TextFillColorPrimaryBrush}"
+                   Visibility="{x:Bind BottomVisibility(Layout), Mode=OneWay}"
+                   Opacity="{x:Bind BlockOpacity(Layout, Pane, 2, 0), Mode=OneWay}"/>
+        <Rectangle x:Name="PaneMarkBottomRight" Grid.Row="1" Grid.Column="1" RadiusX="1" RadiusY="1" Fill="{ThemeResource TextFillColorPrimaryBrush}"
+                   Visibility="{x:Bind BottomVisibility(Layout), Mode=OneWay}"
+                   Opacity="{x:Bind BlockOpacity(Layout, Pane, 2, 2), Mode=OneWay}"/>
+    </Grid>
+</UserControl>

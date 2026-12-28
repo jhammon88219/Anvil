@@ -18,7 +18,7 @@ namespace Anvil.Controls.Composites
 {
 	/// <summary>
 	/// The GLOBAL time module - radar's side of the Radar Console section (RadarConsole). Per-pane
-	/// product/ramp/tilt are Composites/PaneHeader; the site is the top bar's Radar menu (Composites/RadarMenu). Holds the
+	/// product/ramp/tilt are Composites/ProductsAndTilts; the site is the top bar's Radar menu (Composites/RadarMenu). Holds the
 	/// clock, age, the scrubber, the transport, the frame counter, check-now and the one-line scan readout, all bound to
 	/// one <see cref="RadarViewModel"/> - the state every pane shares (one site, one camera, one time cursor), which is
 	/// why none of it multiplies with the pane layout.

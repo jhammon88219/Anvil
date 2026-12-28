@@ -22,7 +22,7 @@
          "fore/outlook-legend"): colours and hatching in two equal halves; the hatching half only when the product has
          intensity groups (status from the CACHED GeoJSON). Hidden when HasLegend is false (None).
        - Short Range: the forecast MODEL (DragMoveLayerExpanderShortRangeBody): card, frame line, Model, Product, Run,
-         Tracks (UH), Hours; its legend is in the pane notches. Ticked + ForeCast on = NowCast OFF (and back on when
+         Tracks (UH), Hours; its legend is in the Products and Tilts section. Ticked + ForeCast on = NowCast OFF (and back on when
          unticked): MapViewModel's NowCast/MODEL rule.
        - The Radar ghost (default spot: under the model).
 

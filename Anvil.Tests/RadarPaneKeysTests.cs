@@ -27,6 +27,82 @@ namespace Anvil.Tests
 			new("https://radarlevel2/x.V06", Ktlx, Level2RadarService.ParseVolumeTime(key)!.Value,
 				"VCP 212", new[] { 0.5f, 0.9f, 1.3f });
 
+		// The Products and Tilts section over the same keys (no model: TemporalLayoutTests has those).
+		private static async Task<(RadarViewModel Radar, RadarPaneKeysViewModel Keys, ProductsAndTiltsViewModel Section)> LoadedSection()
+		{
+			var (radar, keys) = await Loaded();
+			var model = new ShortRangeViewModel(Null<IMapService>.Create(), null, Null<IDispatcher>.Create(),
+				Microsoft.Extensions.Logging.Abstractions.NullLogger<ShortRangeViewModel>.Instance, () => null);
+			return (radar, keys, new ProductsAndTiltsViewModel(radar, model, keys));
+		}
+
+		private static string Picked(IEnumerable<RadarPickViewModel> picks) => Assert.Single(picks, p => p.IsPicked).Label;
+
+		[Fact]
+		public async Task The_section_names_every_pane_and_lists_them_as_they_are_on_screen()
+		{
+			var (radar, _, section) = await LoadedSection();
+			Assert.False(section.AreTilesShown);
+			Assert.Equal(("Product", "Tilt"), (section.ProductsTitle, section.TiltsTitle));
+
+			radar.PaneLayout = PaneLayout.TwoAcross;
+			Assert.Equal(["Pane 1", "Pane 2"], section.Tiles.Select(t => t.Name));
+			radar.PaneLayout = PaneLayout.Quad;
+			Assert.True(section.AreTilesShown);
+			Assert.Equal(["Pane 3", "Pane 4", "Pane 1", "Pane 2"], section.Tiles.Select(t => t.Name)); // the main pane is bottom left
+			Assert.Equal(radar.Panes.Select(p => (p.ShortLabel, p.TiltLabel)), section.Panes.Select(p => (p.What, p.Detail)));
+			Assert.Equal(("Pane 1 product", "Pane 1 tilt"), (section.ProductsTitle, section.TiltsTitle));
+		}
+
+		[Fact]
+		public async Task The_buttons_show_and_change_the_picked_pane_only()
+		{
+			var (radar, keys, section) = await LoadedSection();
+			radar.PaneLayout = PaneLayout.Quad;
+			section.Pane2.Pick();
+			Assert.Equal(2, keys.TargetPane);
+			Assert.Equal("Pane 3", Assert.Single(section.Tiles, t => t.IsPicked).Name);
+			Assert.Equal(("Pane 3 product", "Pane 3 tilt"), (section.ProductsTitle, section.TiltsTitle));
+			Assert.Equal(radar.Pane2.ShortLabel, Picked(section.Products));
+
+			var main = radar.Pane0.ProductIndex;
+			section.Products[6].Pick();
+			section.Tilts[1].Pick();
+			Assert.Equal(("SW", 1), (radar.Pane2.ShortLabel, radar.Pane2.TiltIndex));
+			Assert.Equal((main, 0), (radar.Pane0.ProductIndex, radar.Pane0.TiltIndex));
+			Assert.Equal(("SW", section.Tilts[1].Label), (section.Pane2.What, section.Pane2.Detail));
+
+			keys.PickProduct(1);                                     // a key moves the buttons too
+			Assert.Equal("Ref", Picked(section.Products));
+			keys.Target(0);                                          // and so does a click on the map
+			Assert.Equal(radar.Pane0.TiltLabel, Picked(section.Tilts));
+		}
+
+		[Fact]
+		public async Task With_the_tilts_linked_the_title_says_every_pane_follows()
+		{
+			var (radar, keys, section) = await LoadedSection();
+			radar.PaneLayout = PaneLayout.Quad;
+			keys.AreTiltsLinked = true;
+			Assert.Equal(("Pane 1 product", "Tilt, all panes"), (section.ProductsTitle, section.TiltsTitle));
+			section.Tilts[2].Pick();
+			Assert.All(section.Panes, p => Assert.Equal(section.Tilts[2].Label, p.Detail));
+		}
+
+		[Fact]
+		public void With_no_site_no_button_can_be_picked_and_a_click_leaves_it_as_it_was()
+		{
+			var (radar, keys) = New();
+			var model = new ShortRangeViewModel(Null<IMapService>.Create(), null, Null<IDispatcher>.Create(),
+				Microsoft.Extensions.Logging.Abstractions.NullLogger<ShortRangeViewModel>.Instance, () => null);
+			var section = new ProductsAndTiltsViewModel(radar, model, keys);
+			Assert.All(section.Products, p => Assert.False(p.CanPick));
+			Assert.All(section.Tilts, p => Assert.False(p.CanPick));
+			// The button unchecked itself on the click: it has to be told again.
+			Assert.PropertyChanged(section.Products[0], nameof(RadarPickViewModel.IsPicked), section.Products[0].Pick);
+			Assert.Equal("Ref", Picked(section.Products));
+		}
+
 		private static (RadarViewModel Radar, RadarPaneKeysViewModel Keys) New()
 		{
 			var settings = new AppSettings();

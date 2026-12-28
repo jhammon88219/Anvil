@@ -225,9 +225,8 @@ namespace Anvil.Tests
 			vm.Radar.SelectedRadarOption = Ktlx;
 			Assert.True(vm.RadarConsoleDock.IsAvailable);
 			Assert.Equal("NowCast", vm.RadarConsoleDock.Group);
-			var room = RoomLeft(vm);                                  // under the map, as low as a section starts; the sides stay
-			Assert.Equal((full.X, full.Width), (room.X, room.Width));
-			Assert.Equal(full.Height - 96 - 6, room.Height, 3);
+			Assert.Equal(full, RoomLeft(vm));                         // beside the map tools, which are under the map already
+			Assert.Equal(1000 - 96 - 6, full.Height, 3);
 
 			vm.ShortRange.IsShown = true;
 			Assert.Equal((true, "ForeCast"), (vm.RadarConsoleDock.IsAvailable, vm.RadarConsoleDock.Group));
@@ -271,11 +270,97 @@ namespace Anvil.Tests
 				Floats = old.Floats,
 			};
 			var again = Running(s);
-			var full = RoomLeft(again);
 			again.Radar.SelectedRadarOption = Ktlx;
-			var room = RoomLeft(again);
-			Assert.Equal((full.X, full.Width, full.Y), (room.X, room.Width, room.Y));
-			Assert.Equal(full.Height - 96 - 6, room.Height, 3);
+			Assert.Equal(1000 - 96 - 6, RoomLeft(again).Height, 3);
+			again.MapToolsDock.Hide();                                // so it is the console that holds that place
+			Assert.Equal(1000 - 96 - 6, RoomLeft(again).Height, 3);
+			again.RadarConsoleDock.Hide();
+			Assert.Equal(1000, RoomLeft(again).Height, 3);
+		}
+
+		// -- PRODUCTS AND TILTS, and MAP TOOLS: every mode's too --
+
+		private static DockRect PlaceOf(MapViewModel vm, DockItem section) =>
+			vm.DockLayout.Tree.Arrange(2400, 1000, new DockMetrics(390, 96, 32, 6, 100, 100)).Cells.Single(c => c.ItemIds.Contains(section.Id)).Rect;
+
+		[Fact]
+		public void Products_and_tilts_is_there_whenever_a_pane_draws_something()
+		{
+			var vm = Running(new AppSettings(), TemporalMode.Now, TemporalMode.Fore);
+			Assert.False(vm.ProductsAndTiltsDock.IsAvailable);
+			vm.Radar.SelectedRadarOption = Ktlx;
+			Assert.Equal((true, "NowCast"), (vm.ProductsAndTiltsDock.IsAvailable, vm.ProductsAndTiltsDock.Group));
+			vm.ShortRange.IsShown = true;
+			Assert.Equal((true, "ForeCast"), (vm.ProductsAndTiltsDock.IsAvailable, vm.ProductsAndTiltsDock.Group));
+			Assert.True(vm.ProductsAndTilts.IsModelPicked);
+			Assert.False(vm.ProductsAndTilts.AreTilesShown);          // the model is in every pane: nothing to pick
+			Assert.Equal("HRRR", vm.ProductsAndTilts.Pane0.What);
+		}
+
+		[Fact]
+		public void Compared_with_radar_the_model_is_only_the_second_panes()
+		{
+			var vm = Running(new AppSettings(), TemporalMode.Now, TemporalMode.Fore);
+			vm.Radar.SelectedRadarOption = Ktlx;
+			vm.ShortRange.IsShown = true;
+			vm.ShortRange.IsComparing = true;
+			var section = vm.ProductsAndTilts;
+			Assert.Equal(["Pane 1", "Pane 2"], section.Tiles.Select(t => t.Name));
+			Assert.Equal(["Ref", "HRRR"], section.Tiles.Select(t => t.What));
+			Assert.False(section.IsModelPicked);
+			section.Tiles[1].Pick();
+			Assert.True(section.IsModelPicked);
+		}
+
+		[Fact]
+		public void Map_tools_are_always_there_and_dock_float_and_hide_like_any_section()
+		{
+			var vm = TemporalSessionTests.New(new AppSettings());
+			Assert.True(vm.MapToolsDock.IsAvailable && vm.MapToolsDock.IsDocked);
+			Assert.Equal("", vm.MapToolsDock.Group);
+
+			vm = Running(new AppSettings(), TemporalMode.Now);
+			vm.Radar.SelectedRadarOption = Ktlx;
+			foreach (var section in new[] { vm.MapToolsDock, vm.ProductsAndTiltsDock })
+			{
+				vm.DockLayout.Dock(section, DockTarget.Window(DockSide.Right));
+				Assert.True(PlaceOf(vm, section).X > RoomLeft(vm).X);
+				vm.DockLayout.Dock(section, DockTarget.Item(vm.NowCastLayersDock.Id, DockSide.Bottom));
+				Assert.Equal(PlaceOf(vm, vm.NowCastLayersDock).X, PlaceOf(vm, section).X);
+				section.Float();
+				Assert.True(section.IsFloating);
+				section.Hide();
+				Assert.False(section.IsVisible);
+				vm.ToggleTemporalMode(TemporalMode.Fore);             // each combo has its own copy
+				section.Show();
+				vm.ToggleTemporalMode(TemporalMode.Fore);
+				Assert.False(section.IsVisible);
+			}
+			vm.ResetTemporalLayout();
+			Assert.True(vm.MapToolsDock.IsDocked && vm.ProductsAndTiltsDock.IsDocked);
+		}
+
+		[Fact]
+		public void A_layout_saved_before_the_two_new_sections_gets_them_at_their_places()
+		{
+			var s = new AppSettings();
+			var vm = Running(s, TemporalMode.Now);
+			vm.DockLayout.Dock(vm.NowCastLayersDock, DockTarget.Window(DockSide.Right));
+			string[] ids = [MapViewModel.ProductsAndTiltsDockId, MapViewModel.MapToolsDockId];
+			var old = s.DockLayout!;
+			s.DockLayout = new DockLayoutState(old.Version, old.Items.Where(i => !ids.Contains(i.Key)).ToDictionary(i => i.Key, i => i.Value))
+			{
+				Tree = ids.Aggregate(old.Tree!, Without),
+				Floats = old.Floats,
+			};
+			var again = Running(s);
+			again.Radar.SelectedRadarOption = Ktlx;
+			var tools = PlaceOf(again, again.MapToolsDock);
+			var console = PlaceOf(again, again.RadarConsoleDock);
+			Assert.True(tools.Y == console.Y && tools.X < console.X);
+			var products = PlaceOf(again, again.ProductsAndTiltsDock);
+			var cards = PlaceOf(again, again.WarningCardsDock);
+			Assert.True(products.X == cards.X && products.Y < cards.Y);
 		}
 
 		private static DockNodeState Without(DockNodeState node, string id) => node with

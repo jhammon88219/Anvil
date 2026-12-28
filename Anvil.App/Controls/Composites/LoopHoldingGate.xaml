@@ -10,7 +10,7 @@
        Important: give both the same tint numbers.
      - BACK 2026-12-06 (the user's call): the blur was page CSS (map.js setMapBlur) and went with the WebView. The
        native map is a compositor drawing surface (NativeMaps Rendering/MapSurface), not external content, so the
-       acrylic's backdrop blur reaches it, and the pane notches and anything else under the gate, at once.
+       acrylic's backdrop blur reaches it, and the pane name tags and anything else under the gate, at once.
      - It rides Root's opacity fade, so it starts with the dim after FadeInDelayMs and eases over the same 0.3 s.
      - Knobs: TintOpacity = the dim. Acrylic's blur strength is fixed (stronger than the old 14 px), which suits
        "nothing readable". FallbackColor = the old dim, for what still stops the real brush (Energy saver).

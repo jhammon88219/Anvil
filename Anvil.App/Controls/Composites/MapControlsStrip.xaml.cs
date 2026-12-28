@@ -7,22 +7,32 @@ using Anvil.ViewModels;
 namespace Anvil.Controls.Composites
 {
 	/// <summary>
-	/// The map tools as ONE horizontal row (networks, map layers, fit to view, reset north, markers, location, inspect,
-	/// rings / ruler), the content of MainWindow's MAP-TOOLS TAB, which stands at the foot of the map, centred on the window's
-	/// midpoint (see the XAML header for the shape and the rules). It is pure content: the tab owns the surface and the
-	/// padding; View > Map tools hides it.
+	/// The Map Tools section's view, docked or floating: networks, map layers, fit to view, reset north, markers, location, inspect,
+	/// rings / ruler (see the XAML header for the shapes and the rules).
 	/// </summary>
 	/// <remarks>
 	/// History: the bottom chrome's horizontal tier until 2026-11-04 (and before that a notched island over the bar's
-	/// pull-tab), then a vertical rail beside the left pane until 2026-12-08, now the tab. docs/ui-bottom-bar.md keeps the
-	/// older story. Pane layout and isolation moved to the top menu bar.
+	/// pull-tab), then a vertical rail beside the left pane until 2026-12-08, then a tab at the foot of the map until 2026-12-28.
+	/// docs/ui-bottom-bar.md keeps the older story. Pane layout and isolation moved to the top menu bar.
 	/// </remarks>
 	public sealed partial class MapControlsStrip : UserControl
 	{
+		// What each shape needs, logical px: the tools on one line are 412 wide (348 tight), two lines of them 68 high, plus 8 a side.
+		private const double OneLineFrom = 428;
+		private const double TightFrom = 364;
+		private const double TwoLinesHeight = 84;
+
 		public MapControlsStrip()
 		{
 			InitializeComponent();
+			// In code because XAML's own width trigger looks at the whole window, and this follows its section.
+			SizeChanged += (_, e) => VisualStateManager.GoToState(this, ShapeFor(e.NewSize.Width, e.NewSize.Height), false);
 		}
+
+		private static string ShapeFor(double width, double height) =>
+			width >= OneLineFrom ? "MapToolsOneLine"
+			: height >= TwoLinesHeight || width < TightFrom ? "MapToolsTwoLines"
+			: "MapToolsTight";
 
 		/// <summary>The coordinator view model; bound from the host.</summary>
 		public MapViewModel ViewModel

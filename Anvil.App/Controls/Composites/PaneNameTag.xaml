@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PaneNameTag - the small tag at the top of one map pane: which pane it is and what it draws ("Pane 2  Ref 0.5"), so the map can be
+     read without looking at the Products and Tilts section (2026-12-28; the pickers sat here before, in the pane's header tab). The mark
+     and the name only show with more than one pane. They are the section's own words (RadarPaneLabelViewModel), so the two always match.
+
+     TEXT ONLY: clicks go through to the map, and a click there picks the pane.
+
+     A tab hanging down, 26 tall: square top corners, 8 px bottom ones, the chrome hairline on its sides and bottom. The top row hangs
+     from the top bar's foot in the top bar's face, so the line there steps down around it; Quad's bottom row hangs from the line
+     between the rows.
+     Important: THE TAG NEVER MOVES (the user's call, 2026-12-14): it is centred on its PANE CELL (this control spans the cell;
+     MainWindow.PlacePaneNameTags sets only its top), even where a docked section covers it. -->
+<UserControl x:Class="Anvil.Controls.Composites.PaneNameTag"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:prim="using:Anvil.Controls.Primitives"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             IsTabStop="False"
+             IsHitTestVisible="False">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <!-- THE TAG'S FACE = THE TOP BAR'S FACE. Important: these copy the top bar's own OverlayBarSurfaceBrush
+                 override in MainWindow.xaml (TopChrome's Resources, "lighten it 2 steps"); change both together. -->
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Default">
+                    <SolidColorBrush x:Key="PaneNameTagSurfaceBrush" Color="#FF1A1A1A"/>
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="PaneNameTagSurfaceBrush" Color="#FFF3F3F3"/>
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="HighContrast">
+                    <SolidColorBrush x:Key="PaneNameTagSurfaceBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Border x:Name="PaneNameTagSurface"
+            HorizontalAlignment="Center" VerticalAlignment="Top"
+            Height="26" Padding="10,0"
+            CornerRadius="0,0,8,8" BorderThickness="1,0,1,1"
+            BorderBrush="{ThemeResource TemporalPaneGripLineBrush}"
+            Background="{ThemeResource PaneNameTagSurfaceBrush}">
+        <StackPanel x:Name="PaneNameTagRow" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
+                    Opacity="{x:Bind LiveOpacity(Label.IsLive), Mode=OneWay}">
+            <prim:PaneMark x:Name="PaneNameTagMark" Layout="{x:Bind Label.Layout, Mode=OneWay}" Pane="{x:Bind Label.Index, Mode=OneWay}"
+                           Visibility="{x:Bind ShownWhen(Label.IsOneOfSeveral), Mode=OneWay}"/>
+            <TextBlock x:Name="PaneNameTagName" VerticalAlignment="Center" FontSize="{StaticResource CaptionFontSize}"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       Text="{x:Bind Label.Name, Mode=OneWay}"
+                       Visibility="{x:Bind ShownWhen(Label.IsOneOfSeveral), Mode=OneWay}"/>
+            <TextBlock x:Name="PaneNameTagWhat" VerticalAlignment="Center" FontSize="{StaticResource CaptionFontSize}" FontWeight="SemiBold"
+                       Text="{x:Bind Label.What, Mode=OneWay}"/>
+            <TextBlock x:Name="PaneNameTagDetail" VerticalAlignment="Center" FontSize="{StaticResource CaptionFontSize}"
+                       Text="{x:Bind Label.Detail, Mode=OneWay}"/>
+        </StackPanel>
+    </Border>
+</UserControl>
