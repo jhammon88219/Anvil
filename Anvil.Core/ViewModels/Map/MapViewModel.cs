@@ -77,6 +77,8 @@ namespace Anvil.ViewModels
 			NowCastSelectedDetailsDock = AddSection(NowCastSelectedDetailsDockId, "Selected Details", TemporalMode.Now);
 			NowCastLayersDock = AddSection(NowCastLayersDockId, "Layers", TemporalMode.Now);
 			NowCastActivityDock = AddSection(NowCastActivityDockId, "Activity", TemporalMode.Now);
+			NowCastActivityDock.Compact = NowCastActivityCompact;
+			NowCastActivityDock.Snaps = NowCastActivitySnaps;
 			PastCastCastingDock = AddSection(PastCastCastingDockId, "Casting", TemporalMode.Past);
 			PastCastSelectedDetailsDock = AddSection(PastCastSelectedDetailsDockId, "Selected Details", TemporalMode.Past);
 			PastCastLayersDock = AddSection(PastCastLayersDockId, "Layers", TemporalMode.Past);
@@ -401,7 +403,7 @@ namespace Anvil.ViewModels
 		/// <summary>Settings -> Basemap, and the map setup window shown before launch (<see cref="BasemapSetupViewModel"/>).</summary>
 		public BasemapSetupViewModel BasemapSetup { get; }
 
-		/// <summary>Each mode's Activity section (<c>TemporalPanes/TemporalPaneActivity</c>).</summary>
+		/// <summary>Each mode's Activity section (<c>TemporalPanes/TemporalPaneActivity</c>, and NowCast's own <c>TemporalPaneNowCastActivity</c>).</summary>
 		public TemporalActivityViewModel NowCastActivity { get; }
 		public TemporalActivityViewModel PastCastActivity { get; }
 
@@ -962,7 +964,8 @@ namespace Anvil.ViewModels
 		// Where everything goes until the user moves it, and what "Reset this layout" goes back to: NowCast's and PastCast's sections
 		// share the left side (they never run together), ForeCast's are on the right, each side a fifth of the window. Products and
 		// Tilts is on top of the left side. The map is the background, with the map tools and the radar console side by side under it
-		// (canvas options 10A, 13A and 20A), as low as they get, two strips: their share is less than that in any window.
+		// (canvas options 10A, 13A and 20A), as low as they get, two strips: their share is less than that in any window. So is NowCast's
+		// Activity at the foot of its side (21A).
 		// Each number is a part's share of what it sits in.
 		private static DragDock.DockNodeState DefaultSections()
 		{
@@ -973,7 +976,7 @@ namespace Anvil.ViewModels
 					Section(0.24, WarningCardsDockId),
 					Section(0.24, NowCastSelectedDetailsDockId),
 					Section(0.44, NowCastLayersDockId),
-					Section(0.08, NowCastActivityDockId),
+					Section(0.01, NowCastActivityDockId),
 					Section(0.2, PastCastCastingDockId),
 					Section(0.24, PastCastSelectedDetailsDockId),
 					Section(0.48, PastCastLayersDockId),
@@ -1005,6 +1008,17 @@ namespace Anvil.ViewModels
 		{
 			Widths = SectionSnaps.Widths,
 			Heights = [DragDock.DockSize.Px(RadarConsoleCompact.Thickness), DragDock.DockSize.Px(RadarConsoleCompact.TitleFromHeight), DragDock.DockSize.Px(96), DragDock.DockSize.Px(120), DragDock.DockSize.Px(138), .. SectionSnaps.Heights],
+		};
+
+		// NowCast's Activity gets as low as those (TemporalPaneNowCastActivity), never a column either. 420 by 46 = its line and arrows.
+		private static DragDock.DockCompact NowCastActivityCompact { get; } = new(Thickness: 40, TitleFromHeight: 70, TitleFromWidth: 0, ViewWidth: 420, ViewHeight: 46);
+
+		// Its own sizes: as low as it gets, the title and one line, two, three, then the table's first rows (NowCastActivityShapes), and all
+		// of it: 322, or 348 with the site returns' row.
+		private static DragDock.DockSnaps NowCastActivitySnaps { get; } = new()
+		{
+			Widths = SectionSnaps.Widths,
+			Heights = [DragDock.DockSize.Px(NowCastActivityCompact.Thickness), DragDock.DockSize.Px(NowCastActivityCompact.TitleFromHeight), DragDock.DockSize.Px(96), DragDock.DockSize.Px(122), DragDock.DockSize.Px(180), DragDock.DockSize.Px(322), DragDock.DockSize.Px(348), .. SectionSnaps.Heights],
 		};
 
 		// Products and Tilts' own: just high enough for the rows of one pane, two, and four.

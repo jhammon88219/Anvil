@@ -109,14 +109,13 @@
     </DataTemplate>
 
     <!-- ACTIVITY: what Anvil is working on for each mode. One line, or the whole table when it is tall enough. -->
+    <!-- NowCast's: the room around it is the view's own, as it changes with the section's shape. -->
     <DataTemplate x:Key="DockItemNowCastActivity">
-        <Grid Padding="16,0,16,10">
-            <tp:TemporalPaneActivity Activity="{Binding NowCastActivity}"/>
-        </Grid>
+        <tp:TemporalPaneNowCastActivity Activity="{Binding NowCastActivity}"/>
     </DataTemplate>
     <DataTemplate x:Key="DockItemFloatingNowCastActivity">
-        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,12,12">
-            <tp:TemporalPaneActivity Activity="{Binding NowCastActivity}"/>
+        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="0,4,0,6">
+            <tp:TemporalPaneNowCastActivity Activity="{Binding NowCastActivity}"/>
         </Grid>
     </DataTemplate>
     <DataTemplate x:Key="DockItemForeCastActivity">

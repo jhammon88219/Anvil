@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TemporalPaneNowCastActivity - NowCast's Activity section (DragDock item "NowCastActivity"): what Anvil is WORKING ON for NowCast
+     (TemporalActivityViewModel). Canvas row 21, 2026-12-28, the user's pick. ForeCast and PastCast have TemporalPaneActivity.
+
+     ITS SIZE PICKS WHAT IT SHOWS: Core NowCastActivityShapes picks one of the visual states here, by the same name.
+     - A STRIP (no title row, a grip at the left end) is ONE LINE: the picked line and its arrows. Wider, all feeds in one line
+       come in beside it, then the live source. Very narrow, the arrows go so the line keeps its time.
+     - A SECTION gets a line more as it gets higher: all feeds in one line, then the live source, then the feed table in place
+       of the feeds' line. The table scrolls while the section is lower than it.
+     - There is NO COLUMN: DockCompact.TitleFromWidth is 0.
+     It stands on the section's own surface: no card.
+
+     THE PICKED LINE (TemporalActivityViewModel.PickedLine): by default the radar's, "Radar current, next scan ~<time>", dimmed at
+     rest, "New scan, painting" while busy. ARROWS + POSITION ("1/8") step it through the radar, each feed, then the live
+     source, wrapping; a failed pick reads red. A line cut short is whole in its tooltip.
+     THE FEED TABLE: fixed labels FEED, LAST, NEXT (TemporalPaneActivityFeedRow IsHeader), the radar's row, then one per feed
+     in the layer order, each LIFTING on hover, its hint saying how often it checks; a failed one is red, the picked one shaded.
+     WHILE BUSY the radar's progress rides the top edge; with the table it is on the rule, the download's thin line under it.
+     A top line in the TONE colour (blue = working, green = done, red = failed) shows while the radar is loud.
+
+     Important: the row heights here add up to NowCastActivityShapes' numbers and MapViewModel's NowCastActivitySnaps. Change all.
+     Important: NOTHING COUNTS DOWN (the user's call, 2026-10-19): every time is a CLOCK time; only a busy scan's bar moves.
+     Important: TABULAR DIGITS on every number (TabularNumberTextStyle) + FIXED columns (the row control owns their widths).
+     Important: within a state nothing moves as lines come and go (bars hide by Opacity).
+     Important: the tone colours are LITERALS (code-behind), like the gate's: never resolve a theme brush in C#.
+     Important: wording lives in the view models (BarActivityViewModel, FeedStatus, TemporalActivityViewModel), not here. -->
+<UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPaneNowCastActivity"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tp="using:Anvil.Controls.TemporalPanes"
+             xmlns:vm="using:Anvil.ViewModels"
+             xmlns:dd="using:DragDock.WinUI"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             IsTabStop="False">
+
+    <UserControl.Resources>
+        <!-- One FEED row (the row control owns the columns, the hover and the failed red). -->
+        <DataTemplate x:Key="FeedRowTemplate" x:DataType="vm:FeedStatus">
+            <tp:TemporalPaneActivityFeedRow Status="{x:Bind}"/>
+        </DataTemplate>
+        <!-- The line's two arrows (the warning tile's arrow look, narrower). -->
+        <Style x:Key="ActivityPickArrowStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+            <Setter Property="Width" Value="18"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="TemporalPaneNowCastActivityShapes">
+                <!-- As it is declared below. -->
+                <VisualState x:Name="OneLine"/>
+                <!-- All feeds in one line under it. -->
+                <VisualState x:Name="TwoLines">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPaneNowCastActivityFeeds.Visibility" Value="Visible"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <!-- And the live source. -->
+                <VisualState x:Name="ThreeLines">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPaneNowCastActivityFeeds.Visibility" Value="Visible"/>
+                        <Setter Target="TemporalPaneNowCastActivityLive.Visibility" Value="Visible"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <!-- The live source and the table. The radar's progress is on the rule, not the top edge. -->
+                <VisualState x:Name="Table">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPaneNowCastActivityRule.Visibility" Value="Visible"/>
+                        <Setter Target="TemporalPaneNowCastActivityLive.Visibility" Value="Visible"/>
+                        <Setter Target="TemporalPaneNowCastActivityTable.Visibility" Value="Visible"/>
+                        <Setter Target="TemporalPaneNowCastActivityEdgeProgress.Visibility" Value="Collapsed"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <!-- One line in the height of a toolbar. -->
+                <VisualState x:Name="Strip">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPaneNowCastActivityContent.Padding" Value="6,0,8,0"/>
+                        <Setter Target="TemporalPaneNowCastActivityLineRow.Height" Value="38"/>
+                        <Setter Target="TemporalPaneNowCastActivityScroller.VerticalContentAlignment" Value="Center"/>
+                        <Setter Target="TemporalPaneNowCastActivityTopEdge.Margin" Value="-19,0,5,0"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <!-- All feeds beside it. The line has a fixed width, so its arrows stay under the pointer. -->
+                <VisualState x:Name="StripWide">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPaneNowCastActivityContent.Padding" Value="6,0,8,0"/>
+                        <Setter Target="TemporalPaneNowCastActivityLineRow.Height" Value="38"/>
+                        <Setter Target="TemporalPaneNowCastActivityScroller.VerticalContentAlignment" Value="Center"/>
+                        <Setter Target="TemporalPaneNowCastActivityTopEdge.Margin" Value="-19,0,5,0"/>
+                        <Setter Target="TemporalPaneNowCastActivityDivider.Visibility" Value="Visible"/>
+                        <Setter Target="TemporalPaneNowCastActivityFeeds.Visibility" Value="Visible"/>
+                        <Setter Target="TemporalPaneNowCastActivityFeeds.(Grid.Row)" Value="0"/>
+                        <Setter Target="TemporalPaneNowCastActivityFeeds.(Grid.Column)" Value="3"/>
+                        <Setter Target="TemporalPaneNowCastActivityFeeds.(Grid.ColumnSpan)" Value="1"/>
+                        <Setter Target="TemporalPaneNowCastActivityLineColumn.Width" Value="246"/>
+                        <Setter Target="TemporalPaneNowCastActivityFeedsColumn.Width" Value="*"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <!-- And the live source at the right end. -->
+                <VisualState x:Name="StripWidest">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPaneNowCastActivityContent.Padding" Value="6,0,8,0"/>
+                        <Setter Target="TemporalPaneNowCastActivityLineRow.Height" Value="38"/>
+                        <Setter Target="TemporalPaneNowCastActivityScroller.VerticalContentAlignment" Value="Center"/>
+                        <Setter Target="TemporalPaneNowCastActivityTopEdge.Margin" Value="-19,0,5,0"/>
+                        <Setter Target="TemporalPaneNowCastActivityDivider.Visibility" Value="Visible"/>
+                        <Setter Target="TemporalPaneNowCastActivityFeeds.Visibility" Value="Visible"/>
+                        <Setter Target="TemporalPaneNowCastActivityFeeds.(Grid.Row)" Value="0"/>
+                        <Setter Target="TemporalPaneNowCastActivityFeeds.(Grid.Column)" Value="3"/>
+                        <Setter Target="TemporalPaneNowCastActivityFeeds.(Grid.ColumnSpan)" Value="1"/>
+                        <Setter Target="TemporalPaneNowCastActivityLineColumn.Width" Value="290"/>
+                        <Setter Target="TemporalPaneNowCastActivityLiveColumn.Width" Value="*"/>
+                        <Setter Target="TemporalPaneNowCastActivityFeeds.MaxWidth" Value="330"/>
+                        <Setter Target="TemporalPaneNowCastActivityLive.Visibility" Value="Visible"/>
+                        <Setter Target="TemporalPaneNowCastActivityLive.(Grid.Row)" Value="0"/>
+                        <Setter Target="TemporalPaneNowCastActivityLive.(Grid.Column)" Value="4"/>
+                        <Setter Target="TemporalPaneNowCastActivityLive.(Grid.ColumnSpan)" Value="1"/>
+                        <Setter Target="TemporalPaneNowCastActivityLive.HorizontalAlignment" Value="Right"/>
+                        <Setter Target="TemporalPaneNowCastActivityLive.Margin" Value="16,0,6,0"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+            <VisualStateGroup x:Name="TemporalPaneNowCastActivityArrowStates">
+                <VisualState x:Name="ArrowsShown"/>
+                <VisualState x:Name="ArrowsHidden">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPaneNowCastActivityArrows.Visibility" Value="Collapsed"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+            <!-- Failed reads in the failed red (a DATA colour, literal), set from code-behind as the view model changes. -->
+            <VisualStateGroup x:Name="TemporalPaneNowCastActivityPickedStates">
+                <VisualState x:Name="PickedNormal"/>
+                <VisualState x:Name="PickedFailed">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPaneNowCastActivityLine.Foreground" Value="#FFF85149"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+            <VisualStateGroup x:Name="TemporalPaneNowCastActivityFeedsStates">
+                <VisualState x:Name="FeedsNormal"/>
+                <VisualState x:Name="FeedsFailed">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPaneNowCastActivityFeeds.Foreground" Value="#FFF85149"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+            <VisualStateGroup x:Name="TemporalPaneNowCastActivityLiveStates">
+                <VisualState x:Name="LiveNormal"/>
+                <VisualState x:Name="LiveFailed">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPaneNowCastActivityLive.Foreground" Value="#FFF85149"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <!-- Its thumb is on the section's own frame (DragDock's SectionEdgeScroller), and only while the table is taller than the section. -->
+        <ScrollViewer x:Name="TemporalPaneNowCastActivityScroller" dd:SectionEdgeScroller.IsFollowed="True" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
+            <Grid x:Name="TemporalPaneNowCastActivityContent" Padding="15,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="TemporalPaneNowCastActivityLineColumn" Width="*"/>
+                    <ColumnDefinition Width="Auto"/> <!-- the arrows -->
+                    <ColumnDefinition Width="Auto"/> <!-- a wide strip's divider -->
+                    <ColumnDefinition x:Name="TemporalPaneNowCastActivityFeedsColumn" Width="Auto"/>
+                    <ColumnDefinition x:Name="TemporalPaneNowCastActivityLiveColumn" Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition x:Name="TemporalPaneNowCastActivityLineRow" Height="30"/>
+                    <RowDefinition Height="Auto"/> <!-- the feeds' line, or the rule over the table -->
+                    <RowDefinition Height="Auto"/> <!-- the live source -->
+                    <RowDefinition Height="Auto"/> <!-- the table -->
+                </Grid.RowDefinitions>
+
+                <TextBlock x:Name="TemporalPaneNowCastActivityLine" Text="{x:Bind Activity.PickedLine, Mode=OneWay}" VerticalAlignment="Center"
+                           FontSize="{StaticResource BodyFontSize}" TextTrimming="CharacterEllipsis" Style="{StaticResource TabularNumberTextStyle}"
+                           ToolTipService.ToolTip="{x:Bind Activity.PickedLine, Mode=OneWay}"
+                           Opacity="{x:Bind LineOpacity(Activity.Radar.IsShown, Activity.IsRadarPicked), Mode=OneWay}">
+                    <TextBlock.OpacityTransition>
+                        <ScalarTransition Duration="0:0:0.25"/>
+                    </TextBlock.OpacityTransition>
+                </TextBlock>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- More at work than the line says: "+2". -->
+                    <Border Margin="6,0,0,0" Padding="5,0" CornerRadius="4" VerticalAlignment="Center"
+                            Background="{ThemeResource AccentFillColorDefaultBrush}"
+                            Visibility="{x:Bind HasText(Activity.Radar.QueuedText), Mode=OneWay}">
+                        <TextBlock Text="{x:Bind Activity.Radar.QueuedText, Mode=OneWay}" FontSize="{StaticResource CaptionFontSize}" FontWeight="SemiBold"
+                                   Style="{StaticResource TabularNumberTextStyle}"
+                                   Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"/>
+                    </Border>
+                    <StackPanel x:Name="TemporalPaneNowCastActivityArrows" Orientation="Horizontal" Margin="6,0,0,0">
+                        <Button x:Name="ActivityPickPreviousButton" Style="{StaticResource ActivityPickArrowStyle}"
+                                Click="OnPickPreviousClick" ToolTipService.ToolTip="Show the previous line">
+                            <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="11" Glyph="&#xE76B;"/>
+                        </Button>
+                        <TextBlock Text="{x:Bind Activity.PickedPosition, Mode=OneWay}" FontSize="{StaticResource CaptionFontSize}"
+                                   VerticalAlignment="Center" Margin="1,0" Style="{StaticResource TabularNumberTextStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        <Button x:Name="ActivityPickNextButton" Style="{StaticResource ActivityPickArrowStyle}"
+                                Click="OnPickNextClick" ToolTipService.ToolTip="Show the next line">
+                            <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="11" Glyph="&#xE76C;"/>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+
+                <Border x:Name="TemporalPaneNowCastActivityDivider" Grid.Column="2" Width="1" Height="18" Margin="12,0" VerticalAlignment="Center"
+                        Background="{ThemeResource CardStrokeColorDefaultSolidBrush}" Visibility="Collapsed"/>
+
+                <TextBlock x:Name="TemporalPaneNowCastActivityFeeds" Grid.Row="1" Grid.ColumnSpan="5" MinHeight="26" Padding="0,3" Visibility="Collapsed"
+                           Text="{x:Bind Activity.Summary, Mode=OneWay}" VerticalAlignment="Center"
+                           FontSize="{StaticResource BodyFontSize}" TextTrimming="CharacterEllipsis" Style="{StaticResource TabularNumberTextStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           ToolTipService.ToolTip="{x:Bind Activity.Summary, Mode=OneWay}"/>
+
+                <!-- 9 high: the rule, and over it while busy the radar's progress with the download's under that. -->
+                <Grid x:Name="TemporalPaneNowCastActivityRule" Grid.Row="1" Grid.ColumnSpan="5" Height="9" Visibility="Collapsed">
+                    <Border Height="1" VerticalAlignment="Center" Background="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
+                    <Grid x:Name="TemporalPaneNowCastActivityProgress" Height="4" Margin="0,2,0,0" VerticalAlignment="Top" CornerRadius="2"
+                          Background="{ThemeResource CardStrokeColorDefaultSolidBrush}"
+                          Opacity="{x:Bind BusyOpacity(Activity.Radar.IsShown, Activity.Radar.HasProgress), Mode=OneWay}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="{x:Bind Filled(Activity.Radar.Progress), Mode=OneWay}"/>
+                            <ColumnDefinition Width="{x:Bind Rest(Activity.Radar.Progress), Mode=OneWay}"/>
+                        </Grid.ColumnDefinitions>
+                        <Border CornerRadius="2" Background="{x:Bind ToneBrush(Activity.Radar.Tone), Mode=OneWay}"/>
+                    </Grid>
+                    <Grid x:Name="TemporalPaneNowCastActivityDownload" Height="2" Margin="0,7,0,0" VerticalAlignment="Top" CornerRadius="1"
+                          Background="{ThemeResource CardStrokeColorDefaultSolidBrush}"
+                          Opacity="{x:Bind BusyOpacity(Activity.Radar.IsShown, Activity.Radar.HasSecondary), Mode=OneWay}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="{x:Bind Filled(Activity.Radar.Secondary), Mode=OneWay}"/>
+                            <ColumnDefinition Width="{x:Bind Rest(Activity.Radar.Secondary), Mode=OneWay}"/>
+                        </Grid.ColumnDefinitions>
+                        <Border CornerRadius="1" Background="#FF8A8F98"/>
+                    </Grid>
+                </Grid>
+
+                <TextBlock x:Name="TemporalPaneNowCastActivityLive" Grid.Row="2" Grid.ColumnSpan="5" MinHeight="26" Padding="0,3" Visibility="Collapsed"
+                           Text="{x:Bind Activity.Live.SourceLine, Mode=OneWay}" VerticalAlignment="Center"
+                           FontSize="{StaticResource BodyFontSize}" TextTrimming="CharacterEllipsis" Style="{StaticResource TabularNumberTextStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           ToolTipService.ToolTip="{x:Bind Activity.Live.SourceLine, Mode=OneWay}"/>
+
+                <!-- 6 px out at each side: the rows have that much room inside, so their words line up with the lines above. -->
+                <StackPanel x:Name="TemporalPaneNowCastActivityTable" Grid.Row="3" Grid.ColumnSpan="5" Margin="-6,0,-6,8" Visibility="Collapsed">
+                    <tp:TemporalPaneActivityFeedRow x:Name="TemporalPaneActivityFeedRowHeader" IsHeader="True"/>
+                    <tp:TemporalPaneActivityFeedRow x:Name="TemporalPaneActivityFeedRowRadar" Status="{x:Bind Activity.Radar.Status, Mode=OneWay}"/>
+                    <ItemsControl ItemsSource="{x:Bind Activity.Feeds, Mode=OneWay}" ItemTemplate="{StaticResource FeedRowTemplate}"/>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+
+        <!-- THE TOP EDGE. In a strip it starts over the grip, left of this view (its margin). -->
+        <Grid x:Name="TemporalPaneNowCastActivityTopEdge" Height="2" Margin="5,0" VerticalAlignment="Top" IsHitTestVisible="False">
+            <!-- Code-behind sets its literal brush and fades it: a quiet tone fades it out WITHOUT changing the brush, so a green flash
+                 fades green. -->
+            <Border x:Name="TemporalPaneNowCastActivityToneEdge" Height="1" VerticalAlignment="Top" Opacity="0">
+                <Border.OpacityTransition>
+                    <ScalarTransition Duration="0:0:0.3"/>
+                </Border.OpacityTransition>
+            </Border>
+            <Grid x:Name="TemporalPaneNowCastActivityEdgeProgress" Opacity="{x:Bind BusyOpacity(Activity.Radar.IsShown, Activity.Radar.HasProgress), Mode=OneWay}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="{x:Bind Filled(Activity.Radar.Progress), Mode=OneWay}"/>
+                    <ColumnDefinition Width="{x:Bind Rest(Activity.Radar.Progress), Mode=OneWay}"/>
+                </Grid.ColumnDefinitions>
+                <Border Background="{x:Bind ToneBrush(Activity.Radar.Tone), Mode=OneWay}"/>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>
