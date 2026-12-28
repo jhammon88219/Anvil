@@ -4,6 +4,22 @@ namespace DragDock.Tests
 {
 	public class DockItemTests
 	{
+		[Fact]
+		public void The_group_can_change_and_says_so_without_anything_to_save()
+		{
+			var layout = new DockLayout();
+			var item = layout.Add("console", "Console", null, "One");
+			int saves = 0;
+			layout.Changed += (_, _) => saves++;
+			var said = new System.Collections.Generic.List<string?>();
+			item.PropertyChanged += (_, e) => said.Add(e.PropertyName);
+			item.Group = "Two";
+			item.Group = "Two";
+			Assert.Equal("Two", item.Group);
+			Assert.Equal(new[] { nameof(DockItem.Group) }, said);
+			Assert.Equal(0, saves);
+		}
+
 		private static DockItem NewItem() => new DockLayout().Add("cards", "Warning Cards", viewModel: null);
 
 		[Fact]

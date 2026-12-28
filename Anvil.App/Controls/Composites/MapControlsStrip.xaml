@@ -4,7 +4,7 @@
      2026-11-04): MainWindow's MapToolsTab (in the TEMPORAL PANES layer) supplies the raised surface, the rounded top
      corners and the 8 px side padding. View > Map tools shows / hides it.
 
-     ONE ROW, centred on the window midpoint and standing on the time strip, in the user's order, left to right:
+     ONE ROW, centred on the window midpoint at the foot of the map, in the user's order, left to right:
      0 RADAR NETWORKS: which networks' site keys show (NEXRAD / TDWR / research; its list opens UP)
      1 MAP LAYERS: the map key + its car (the layers flyout opens UP)
      2 FIT TO VIEW, 3 RESET NORTH
@@ -19,7 +19,7 @@
      The separator = Primitives/MapControlsStripSeparator, a faint 3 x 3 DOT GRID between GROUPS, centred between the
          keys (Width 10) with generous side margins. Tune dot size/gap/brush on the control, not here.
 
-     THERE IS NO LINE ON THE TAB, and none where it meets the time strip: same raised face, one block. The group
+     THERE IS NO LINE ON THE TAB, only the tab's own outline. The group
      SEPARATORS are not seams: they are small dot grids between tools.
 
      Important: ITS HOVER IS THE RAISED PAIR, and that is not a detail. A control resting on the raised

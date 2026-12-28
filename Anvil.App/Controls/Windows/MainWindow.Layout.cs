@@ -1,4 +1,4 @@
-// THE WINDOW'S LAYOUT CODE: where the time strip, the map-tools tab, the pane headers and the docked
+// THE WINDOW'S LAYOUT CODE: where the map-tools tab, the pane headers and the docked
 // sections sit, and the x:Bind helpers MainWindow.xaml's layout binds to. Code because each reads the room
 // the docked sections leave the map; the elements themselves are declared in MainWindow.xaml.
 using System;
@@ -13,14 +13,14 @@ namespace Anvil.Controls.Windows
 {
 	public sealed partial class MainWindow
 	{
-		// Called once from the constructor, after InitializeComponent: every change that moves the strip, the tools tab
+		// Called once from the constructor, after InitializeComponent: every change that moves the tools tab
 		// or the pane headers re-lays them.
 		private void InitLayoutHooks()
 		{
 			// The sections moved: so did the map's room, and everything that keeps to it.
 			DockHost.Arranged += (_, _) =>
 			{
-				LayoutRadarStrip();
+				LayoutMapToolsTab();
 				PlacePaneHeaders();
 				UpdateNotchInputRegions();
 			};
@@ -32,40 +32,35 @@ namespace Anvil.Controls.Windows
 			};
 			PlacePaneHeaders();
 
-			// THE TIME STRIP + TOOLS TAB (LayoutRadarStrip): the window's width, the strip showing / hiding and the tab
-			// showing / hiding.
+			// THE TOOLS TAB (LayoutMapToolsTab): the window's width, and the tab showing / hiding.
 			TemporalPaneLayer.SizeChanged += (_, _) =>
 			{
-				LayoutRadarStrip();
+				LayoutMapToolsTab();
 				PlacePaneHeaders();
 			};
-			RadarStrip.RegisterPropertyChangedCallback(UIElement.VisibilityProperty, (_, _) => LayoutRadarStrip());
 			MapToolsTab.RegisterPropertyChangedCallback(UIElement.VisibilityProperty, (_, _) =>
 			{
-				LayoutRadarStrip();
+				LayoutMapToolsTab();
 				PlacePaneHeaders();
 			});
 		}
 
-		// ===== THE TIME STRIP + THE MAP-TOOLS TAB (one raised block) =====
-		// The strip runs the WHOLE window width (the user's call, 2026-12-11: ends beside a side's edge read as cutting into the
-		// chrome); its content's SCRUBBER stays on the WINDOW's midpoint. The docked sections stop on its top (LayoutSections).
-		// The tools TAB stands at the foot of the map's room, centred on the window's midpoint while it fits there, else on the
-		// room's. CODE, because it reads that room; called on the layer's size, the strip's and the tab's visibility, and every
+		// ===== THE MAP-TOOLS TAB =====
+		// It stands at the foot of the map's room, centred on the window's midpoint while it fits there, else on the
+		// room's. CODE, because it reads that room; called on the layer's size, the tab's visibility, and every
 		// time the sections are arranged.
-		private void LayoutRadarStrip()
+		private void LayoutMapToolsTab()
 		{
 			var width = TemporalPaneLayer.ActualWidth;
 			if (width <= 0)
 			{
 				return;
 			}
-			LayoutSections();
 
 			var room = MapRoom;
 			var left = room.X;
 			var right = Math.Max(0, width - room.Right);
-			var foot = DockHost.Margin.Bottom + Math.Max(0, DockHost.ActualHeight - room.Bottom);
+			var foot = Math.Max(0, DockHost.ActualHeight - room.Bottom);
 
 			// The tools' own width, asked of the row itself: the tab's could be a clipped one.
 			ToolsStrip.Measure(new global::Windows.Foundation.Size(double.PositiveInfinity, MapToolsTab.Height));
@@ -76,7 +71,7 @@ namespace Anvil.Controls.Windows
 			MapToolsTab.MaxWidth = Math.Max(0, fits ? centred : room.Width);
 			MapToolsTab.InvalidateMeasure(); // the row was just measured without its limit
 
-			PlaceChromeHairlines(DockHost.Margin.Bottom);
+			PlaceChromeHairlines();
 		}
 
 		// What the docked sections leave the map, in the layer's own coordinates (DockHost starts at its corner), without the
@@ -85,18 +80,11 @@ namespace Anvil.Controls.Windows
 			? room
 			: new global::Windows.Foundation.Rect(0, 0, TemporalPaneLayer.ActualWidth, DockHost.ActualHeight);
 
-		// ===== THE SECTIONS BETWEEN THE STRIPS (the user's call, 2026-12-11, for the panes before them) =====
-		// They start at the top bar's foot (their layer's top: ApplyPaneLayerMargin) and stop on the time strip's top (while it
-		// shows). A strip hidden gives its height back.
-		private void LayoutSections() =>
-			DockHost.Margin = new Thickness(0, 0, 0, RadarStrip.Visibility == Visibility.Visible ? RadarStrip.Height : 0);
-
-		// ===== THE CHROME HAIRLINES (canvas option 7A, 2026-12-26; declared in MainWindow.xaml) =====
-		// The top line sits on the top bar's foot, the bottom line on the time strip's top, both straight across the window. The TOP
-		// line is three pieces: the run over the map sits under the pane header tabs so each tab's face covers it (PaneNotchLayer),
-		// the other two over the sections. With a section docked above the map, the left piece takes the whole width. The bottom line
-		// hides with the time strip, and the tools tab's outline with it unless the tab stands on a section docked under the map.
-		private void PlaceChromeHairlines(double bottom)
+		// ===== THE CHROME HAIRLINE (canvas option 7A, 2026-12-26; declared in MainWindow.xaml) =====
+		// One line on the top bar's foot, straight across the window, in three pieces: the run over the map sits under the pane header
+		// tabs so each tab's face covers it (PaneNotchLayer), the other two over the sections. With a section docked above the map, the
+		// left piece takes the whole width. The tools tab has an outline while it stands on a section docked under the map.
+		private void PlaceChromeHairlines()
 		{
 			var room = MapRoom;
 			var width = TemporalPaneLayer.ActualWidth;
@@ -112,15 +100,10 @@ namespace Anvil.Controls.Windows
 			ChromeHairlineTopLeft.Width = left;
 			ChromeHairlineTopRight.Width = right;
 
-			var stripShown = bottom > 0;
-			var reachesBottom = room.Bottom >= DockHost.ActualHeight - 1;
-			ChromeHairlineBottom.Visibility = ShownWhen(stripShown);
-			ChromeHairlineBottom.Margin = new Thickness(0, 0, 0, bottom);
-			MapToolsTabHairline.Visibility = ShownWhen(stripShown || !reachesBottom);
+			MapToolsTabHairline.Visibility = ShownWhen(room.Bottom < DockHost.ActualHeight - 1);
 		}
 
-		// The sections' layer (the map-tools tab and the time strip are in it too) runs from the TOP BAR's foot to the window
-		// bottom; LayoutSections then keeps the sections between the strips.
+		// The sections' layer (the map-tools tab is in it too) runs from the TOP BAR's foot to the window bottom.
 		private void ApplyPaneLayerMargin() =>
 			// FULL-SCREEN (bolt-on): from the screen's top in full screen - the auto-hidden bar slides OVER the sections.
 			TemporalPaneLayer.Margin = new Thickness(0, IsTopBarOverlaid ? 0 : TopChrome.SurfaceHeight, 0, 0);
@@ -174,7 +157,7 @@ namespace Anvil.Controls.Windows
 			// The top bar casts its shadow only where it OVERLAYS the map (full screen); docked, it just stops at the map.
 			TopChrome.EdgeStyle = IsTopBarOverlaid ? BarEdgeStyle.CastShadow : BarEdgeStyle.None; // FULL-SCREEN (bolt-on)
 
-			PlaceChromeHairlines(DockHost.Margin.Bottom);
+			PlaceChromeHairlines();
 		}
 
 		// ===== Pane notches =====
@@ -212,21 +195,6 @@ namespace Anvil.Controls.Windows
 		// The map-tools tab: View's Map tools pick, held back while the PastCast loading screen is up (the sections are too,
 		// MapViewModel.OnLoadingScreenChanged). The saved pick is never touched, so the tab comes back.
 		public Visibility MapToolsTabVisibility(bool wanted, bool loading) => wanted && !loading ? Visibility.Visible : Visibility.Collapsed;
-
-		/// <summary>The radar strip: View -> Radar console on, AND a radar site selected (Now and Past alike, the
-		/// user's call 2026-11-04) - or a ForeCast model playing in it, which needs no site.</summary>
-		public Visibility RadarStripVisibility(bool consoleOn, bool hasSite, bool modelConsole) =>
-			consoleOn && (hasSite || modelConsole) ? Visibility.Visible : Visibility.Collapsed;
-
-		/// <summary>MODEL MODE (the bar's console cell): RadarControls goes INVISIBLE, never Collapsed, while ModelConsole
-		/// plays over it - the strip's layout keeps measuring it (see MainWindow.xaml at TimeModule). The argument is
-		/// ShortRange.IsModelConsoleShown (drawing and NOT comparing with radar).</summary>
-		public double RadarConsoleOpacity(bool modelConsole) => modelConsole ? 0 : 1;
-
-		public bool IsRadarConsoleLive(bool modelConsole) => !modelConsole;
-
-		// Important: Visibility, not x:Load: x:Load in a Window's XAML generates a FindName call a Window doesn't have (CS1061).
-		public Visibility ModelConsoleVisibility(bool modelConsole) => modelConsole ? Visibility.Visible : Visibility.Collapsed;
 
 		/// <summary>The window's ground behind the map: the selected theme's GroundColor (AppTheme), the same colour the
 		/// map host paints between panes and the splash screen uses, so nothing flashes before the first map frame.

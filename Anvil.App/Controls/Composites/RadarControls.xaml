@@ -1,23 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- RadarControls - the GLOBAL time module, and only that: ONE ROW inside the TIME STRIP (MainWindow's L with the
-     map-tools rail, 2026-11-20, canvas "Pane headers + L strip", scan option 1).
+<!-- RadarControls - the GLOBAL time module, and only that: radar's side of the Radar Console section (RadarConsole). WHERE each
+     part goes, for any width, is RadarConsoleLayout's; this only fills its slots.
 
-     Slots, left to right: the SCAN LINE (at the left end, under the docked section; up to ScanLineWidth, trims); the CLOCK
-     BLOCK (time + age, a FIXED width, right-aligned against the scrubber); the SCRUBBER
-     (the window's centre: the column is centred on the WHOLE window); transport, frame count and "check now".
-
-     Important: THE SCRUBBER IS THE CENTRE (the user's call, 2026-11-20: it replaced "play = the window midpoint" and the
-     CentreOnPlay padding). This control is laid out over the WHOLE window width by its host, so its [*, 420, *] grid puts
-     the scrubber on the window's midpoint. The strip spans the whole window and the docked sections stop on its top (the
-     user's call, 2026-12-11), so no pane ever covers a side block.
-     Important: FIXED WIDTHS: the clock block is a FIXED width (its text trims) and the scan line starts at the edge, so
-     nothing on the strip moves as the text changes.
      Important: ONE SCAN LINE (was three labelled lines): "VCP 212, precip, MESO-SAILS x2", each part cut by ScanValue from
      the ONE rule's string (RadarViewModel.ScanStrategyText, shared with the Atlas). WORDS, not codes (2026-11-20): no
      rescans of any kind ("off", "none", "pre-SAILS") reads "no rescans"; a part with nothing to say (a dash, TDWR's "n/a")
      is left out with its separator (ScanTail). The glossary tooltip (RadarGlossary) explains the rest on hover.
 
-     THE ORGANIZING RULE: the strip holds what does NOT repeat per pane: one site, one camera, one time cursor. Per-pane
+     THE ORGANIZING RULE: the console holds what does NOT repeat per pane: one site, one camera, one time cursor. Per-pane
      controls (product, ramp, tilt) are each pane's HEADER (Composites/PaneHeader), not here.
      Important: EVERY TextBlock here is IsTextScaleFactorEnabled="False" (docs/text-scaling-audit.md): the blocks are FIXED
      widths, so Windows' Text size must not grow them. A new TextBlock here opts out too (ModelConsole same). -->
@@ -27,6 +17,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:prim="using:Anvil.Controls.Primitives"
+             xmlns:comp="using:Anvil.Controls.Composites"
              mc:Ignorable="d">
 
     <UserControl.Resources>
@@ -41,75 +32,47 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid x:Name="Assembly" VerticalAlignment="Center">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*"/>    <!-- scan line at the left end; clock block, right-aligned against the scrubber -->
-            <ColumnDefinition Width="Auto"/> <!-- the scrubber: a fixed 420, on the window's midpoint -->
-            <ColumnDefinition Width="*"/>    <!-- transport, count, check now -->
-        </Grid.ColumnDefinitions>
-
-        <!-- ===== THE SCAN LINE: VCP, mode, rescans, ONE line, at the strip's LEFT end =====
-             Under the docked section (the user's call, 2026-12-16: it was at the right end). Starts 16 from the window's
-             edge; up to ScanLineWidth, and trims before it reaches the clock block (ScanLineMargin's right side). -->
-        <Grid x:Name="ScanLine" Grid.Column="0"
-              MaxWidth="{x:Bind ScanLineWidth}"
-              Margin="{x:Bind ScanLineMargin}"
-              HorizontalAlignment="Left"
-              VerticalAlignment="Center"
-              Background="Transparent"
-              ToolTipService.ToolTip="{x:Bind ScanTooltip(ViewModel.RadarModeText), Mode=OneWay}">
+    <comp:RadarConsoleLayout ClockTip="{x:Bind ClockTooltip(ViewModel.RadarModeText), Mode=OneWay}">
+        <!-- ===== THE SCAN LINE: VCP, mode, rescans, ONE line ===== -->
+        <comp:RadarConsoleLayout.Facts>
+            <Grid x:Name="ScanLine" Background="Transparent" ToolTipService.ToolTip="{x:Bind ScanTooltip(ViewModel.RadarModeText), Mode=OneWay}">
             <TextBlock IsTextScaleFactorEnabled="False"
                        TextTrimming="CharacterEllipsis"
                        Style="{StaticResource BodyTextStyle}"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}">
                 <Run Text="VCP " Foreground="{ThemeResource TextFillColorTertiaryBrush}"/><Run Text="{x:Bind ScanValue(ViewModel.RadarModeText, 0), Mode=OneWay}" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorPrimaryBrush}"/><Run Text="{x:Bind ScanTail(ViewModel.RadarModeText), Mode=OneWay}"/>
             </TextBlock>
-        </Grid>
+            </Grid>
+        </comp:RadarConsoleLayout.Facts>
 
-        <!-- ===== THE CLOCK BLOCK: the DISPLAYED frame's time, its age, ONE line =====
-             FIXED width (ClockBlockWidth), right-aligned: the time sits against the scrubber, the age before it trims.
+        <!-- ===== THE CLOCK: the DISPLAYED frame's time, and its age, which trims =====
              Age = how long ago the radar started scanning the frame ON SCREEN (RadarViewModel.AgeWords), ramped
              green -> amber (12 min) -> red (30 min) by AgeBrush, knees matching RadarSiteStatus.
              Important: The NowCast header's clock (TemporalPaneNowCastContent) is a COPY of the OLD clock's look - not this one. -->
-        <Grid x:Name="ClockBlock"
-              Grid.Column="0"
-              Width="{x:Bind ClockBlockWidth}"
-              HorizontalAlignment="Right"
-              VerticalAlignment="Center"
-              Margin="0,0,16,0"
-              Background="Transparent"
-              ToolTipService.ToolTip="When the frame on screen was scanned, and how long ago. Green = fresh, red = stale.">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>    <!-- age, trims -->
-                <ColumnDefinition Width="Auto"/> <!-- time -->
-            </Grid.ColumnDefinitions>
-            <TextBlock IsTextScaleFactorEnabled="False" Grid.Column="0"
-                       HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0"
+        <comp:RadarConsoleLayout.Age>
+            <TextBlock IsTextScaleFactorEnabled="False"
                        Text="{x:Bind ViewModel.RadarAgeText, Mode=OneWay}"
                        Style="{StaticResource BodyTextStyle}"
                        TextTrimming="CharacterEllipsis"
                        Foreground="{x:Bind AgeBrush(ViewModel.RadarAgeMinutes), Mode=OneWay}"/>
+        </comp:RadarConsoleLayout.Age>
+        <comp:RadarConsoleLayout.Time>
             <!-- Important: TABULAR digits: proportional ones change width every frame. -->
-            <TextBlock IsTextScaleFactorEnabled="False" Grid.Column="1"
-                       VerticalAlignment="Center"
+            <TextBlock IsTextScaleFactorEnabled="False"
                        Text="{x:Bind ViewModel.CurrentFrameTimeText, Mode=OneWay}"
                        Typography.NumeralAlignment="Tabular"
                        FontSize="{StaticResource BodyLargeFontSize}"
                        LineHeight="{StaticResource BodyLargeLineHeight}"
                        FontWeight="SemiBold"
                        Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
-        </Grid>
+        </comp:RadarConsoleLayout.Time>
 
         <!-- ===== THE SCRUBBER =====
-             Important: THE Width="420" IS LOAD-BEARING: in an Auto column EqualCellsPanel measures with infinity and returns 0.
              One cell per frame (ViewModel.Segments), each lighting as its frame builds (Rule 2). THREE looks, picked in
              Settings -> Radar (Is{Classic,DotMatrix,Hatch}Scrubber); all draw only - THIS host is the 20 px hit strip and
              maps the pointer (classic + hatch: equal slots; dots: DotScrubber.IndexAt). -->
+        <comp:RadarConsoleLayout.Scrubber>
         <Grid x:Name="ScrubberHost"
-              Grid.Column="1"
-              Width="420"
-              Height="20"
-              VerticalAlignment="Center"
               Background="Transparent"
               IsHitTestVisible="{x:Bind ViewModel.IsTransportEnabled, Mode=OneWay}"
               Opacity="{x:Bind ScrubberOpacity(ViewModel.IsTransportEnabled), Mode=OneWay}"
@@ -134,10 +97,11 @@
                                 LineOpacity="{x:Bind ViewModel.HatchLook.LineOpacity, Mode=OneWay}"
                                 Visibility="{x:Bind ViewModel.IsHatchScrubber, Mode=OneWay}"/>
         </Grid>
+        </comp:RadarConsoleLayout.Scrubber>
 
-        <!-- ===== RIGHT: transport, frame count, check now ===== -->
-        <StackPanel x:Name="TransportBlock" Grid.Column="2" HorizontalAlignment="Left" Orientation="Horizontal" Spacing="4" Margin="16,0,0,0"
-                    VerticalAlignment="Center">
+        <!-- ===== THE TRANSPORT, the count, check now ===== -->
+        <comp:RadarConsoleLayout.Buttons>
+        <StackPanel x:Name="TransportBlock" Orientation="Horizontal" Spacing="4">
             <Button Style="{StaticResource GlyphTransportStyle}"
                     Click="OnPrevClick"
                     IsEnabled="{x:Bind ViewModel.IsTransportEnabled, Mode=OneWay}"
@@ -160,16 +124,19 @@
                     ToolTipService.ToolTip="Next frame (Right arrow)">
                 <FontIcon Glyph="&#xE893;" FontSize="13"/>
             </Button>
-            <!-- RESERVED width (FrameCountWidth): "30 / 30" must not move what follows. -->
+        </StackPanel>
+        </comp:RadarConsoleLayout.Buttons>
+        <comp:RadarConsoleLayout.Count>
+            <!-- RESERVED width: "30 / 30" must not move what follows. -->
             <TextBlock IsTextScaleFactorEnabled="False"
-                       Width="{x:Bind FrameCountWidth}"
-                       Margin="8,0,0,0"
-                       VerticalAlignment="Center"
+                       Width="56"
                        Text="{x:Bind FrameCountText(ViewModel.CurrentFrameIndex, ViewModel.MaxFrameIndex), Mode=OneWay}"
                        Typography.NumeralAlignment="Tabular"
                        Style="{StaticResource CaptionTextStyle}"
                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                        ToolTipService.ToolTip="Which frame of the loop is on screen"/>
+        </comp:RadarConsoleLayout.Count>
+        <comp:RadarConsoleLayout.Check>
             <!-- One live poll now instead of waiting for the timer; the VM debounces it (disabled while running + 2 s
                  after), and the disabled look IS the cooldown cue. -->
             <Button Style="{StaticResource GlyphTransportStyle}"
@@ -181,6 +148,6 @@
                     ToolTipService.ToolTip="Check for a newer frame now (skips the poll timer)">
                 <FontIcon Glyph="&#xE72C;" FontSize="11"/>
             </Button>
-        </StackPanel>
-    </Grid>
+        </comp:RadarConsoleLayout.Check>
+    </comp:RadarConsoleLayout>
 </UserControl>

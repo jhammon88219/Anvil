@@ -179,7 +179,7 @@ namespace Anvil.Controls.Windows
 			// tab, selectors and sections are listed too so nothing interactive can ever end up under a caption rect.
 			var rects = new List<RectInt32>(PaneLayoutInfo.MaxPanes + 8);
 			foreach (var notch in new FrameworkElement[]
-				{ MenuBarMenus, PlaceSearchBox, CaptionKey, RadarStrip,
+				{ MenuBarMenus, PlaceSearchBox, CaptionKey,
 				  PaneHeaderPane0, PaneHeaderPane1, PaneHeaderPane2, PaneHeaderPane3,
 				  DockHost })
 			{

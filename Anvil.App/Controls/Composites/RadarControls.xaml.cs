@@ -17,7 +17,7 @@ using Windows.UI;
 namespace Anvil.Controls.Composites
 {
 	/// <summary>
-	/// The GLOBAL time module - ONE row in the time strip (scrubber on the window's midpoint). Per-pane
+	/// The GLOBAL time module - radar's side of the Radar Console section (RadarConsole). Per-pane
 	/// product/ramp/tilt are Composites/PaneHeader; the site is the top bar's Radar menu (Composites/RadarMenu). Holds the
 	/// clock, age, the scrubber, the transport, the frame counter, check-now and the one-line scan readout, all bound to
 	/// one <see cref="RadarViewModel"/> - the state every pane shares (one site, one camera, one time cursor), which is
@@ -122,24 +122,6 @@ namespace Anvil.Controls.Composites
 		// Segoe Fluent glyph for the center button: Stop while playing, Play otherwise.
 		public string PlayStopGlyph(bool isPlaying) => isPlaying ? "" : "";
 
-		// ===== THE STRIP'S FIXED WIDTHS (see the XAML header) =====
-		// CONSTANTS, so nothing on the strip moves as the clock or VCP text changes. ModelConsole uses the SAME numbers (its
-		// slots say other things in the same places).
-		public const double ClockBlockWidthPx = 220;
-		public const double FrameCountWidthPx = 56;
-		public const double ScanLineWidthPx = 260;
-		public const double ScrubberWidthPx = 420;
-		public const double BlockGap = 16;   // scrubber <-> a side block, and a side block <-> the strip's end
-
-		public double ClockBlockWidth => ClockBlockWidthPx;
-		public double FrameCountWidth => FrameCountWidthPx;
-		public double ScanLineWidth => ScanLineWidthPx;
-
-		// The scan line opens the strip on the left, BlockGap in from the window's edge. It shares its column with the clock
-		// block, so its right margin is that block and its gap: in a narrow window the line trims instead of running under it.
-		public static Thickness ScanLineSlot => new(BlockGap, 0, ClockBlockWidthPx + BlockGap, 0);
-		public Thickness ScanLineMargin => ScanLineSlot;
-
 		// "N / M" frame counter (1-based) beside the transport. Empty until there's a real multi-frame
 		// loop (max 0 = 0 or 1 frames, where the scrubber is disabled anyway) so it isn't a misleading "1 / 1".
 		public string FrameCountText(double current, int max) =>
@@ -233,6 +215,10 @@ namespace Anvil.Controls.Composites
 
 		// Its tooltip explains THIS site's pattern - words from RadarGlossary (VcpCatalog), never XAML.
 		public string ScanTooltip(string mode) => RadarGlossary.ScanPatternTooltip(mode);
+
+		// Over the clock: what it is, then the scan line, which the narrower shapes leave out (RadarConsoleLayout).
+		public string ClockTooltip(string mode) =>
+			"When the frame on screen was scanned, and how long ago. Green = fresh, red = stale.\n" + RadarVcpText(mode);
 
 		// Dim the scrubber while the transport isn't enabled yet (Grid has no IsEnabled; interaction is
 		// blocked via IsHitTestVisible + the pointer-handler guard, this is the visual cue).

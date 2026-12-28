@@ -308,11 +308,10 @@ namespace Anvil.Controls.Windows
 			LaunchTiming.Mark("main window");
 		}
 
-		// App-wide windows: every panel that isn't the radar console or a docked section lives in its own native OS
+		// App-wide windows: every panel that isn't a docked section lives in its own native OS
 		// window (multi-monitor). The manager watches the coordinator VM's open flags and opens/closes a window
 		// to match; content is a fresh section instance bound to this same VM, rendered headerless (the
 		// window caption is the chrome). Each flag is INDEPENDENT - any combination may be open at once.
-		// The time strip is deliberately NOT here.
 		// Important: The panels' usable band ends at the WINDOW BOTTOM: nothing opaque sits across the window's foot.
 		private void RegisterPanelWindows()
 		{

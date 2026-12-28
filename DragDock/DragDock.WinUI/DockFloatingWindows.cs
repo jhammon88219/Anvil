@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -156,6 +157,7 @@ namespace DragDock.WinUI
 				item.StateChanged += OnItemStateChanged;
 				item.AvailabilityChanged += OnItemStateChanged;
 				item.FloatingBoundsChanged += OnItemFloatingBoundsChanged;
+				item.PropertyChanged += OnItemPropertyChanged;
 				s_byItem[item] = this;
 			}
 			layout.InUseChanged += (_, _) => ShowInUse();
@@ -205,6 +207,12 @@ namespace DragDock.WinUI
 		}
 
 		private void OnItemStateChanged(object? sender, EventArgs e) => Sync();
+
+		// Its window's title says the group.
+		private void OnItemPropertyChanged(object? sender, PropertyChangedEventArgs e)
+		{
+			if (e.PropertyName == nameof(DockItem.Group) && sender is DockItem { IsFloating: true }) Sync();
+		}
 
 		// The frame of a window the user moved is being written to its items.
 		private bool _reportingBounds;

@@ -23,8 +23,8 @@
                                   CornerRadius="0,0,6,6" HoverBackground="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}"
                                   IsTabStop="{x:Bind HasPlace, Mode=OneWay}" UseSystemFocusVisuals="True" AllowFocusOnInteraction="False"
                                   IsHitTestVisible="{x:Bind HasPlace, Mode=OneWay}" Opacity="{x:Bind PlaceOpacity(HasPlace), Mode=OneWay}"
-                                  ToolTipService.ToolTip="{x:Bind FullName(Item), Mode=OneWay}"
-                                  AutomationProperties.Name="{x:Bind FullName(Item), Mode=OneWay}"
+                                  ToolTipService.ToolTip="{x:Bind FullName(Item.Group, Item.Title), Mode=OneWay}"
+                                  AutomationProperties.Name="{x:Bind FullName(Item.Group, Item.Title), Mode=OneWay}"
                                   Click="OnTabClick">
                 <local:DockDragHandle.ContextFlyout>
                     <local:DockMenu/>

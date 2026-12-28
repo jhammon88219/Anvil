@@ -109,7 +109,7 @@
             <!-- THE FRAME around each docked section at rest (DragDock's DockHost FrameBrush; the user's pick, canvas 7A, 2026-12-26). The one in
                  use has the accent. -->
             <SolidColorBrush x:Key="SectionFrameBrush" Color="#FF3A3A3A"/>
-            <!-- The chrome's hairlines: along the top bar and the time strip, and around the tabs on them. -->
+            <!-- The chrome's hairlines: along the top bar, and around the tabs. -->
             <SolidColorBrush x:Key="TemporalPaneGripLineBrush" Color="#24FFFFFF"/>
 
             <!-- ONE COLOUR PER ANVIL PART (the user's call, 2026-12-19): each window's and pane's own surfaces, so one can
@@ -1528,10 +1528,6 @@
             </Setter.Value>
         </Setter>
     </Style>
-
-    <!-- The TIME STRIP's height (MainWindow.RadarStrip - the bottom of the rail's L). MainWindow.LayoutRadarStrip reads the
-         declared strip's Height for the rail's and the panes' bottom margins, so this is the one value. -->
-    <x:Double x:Key="RadarStripHeight">40</x:Double>
 
     <!-- ============================= TextBlock - settings-body labels =============================
 

@@ -8,9 +8,9 @@ using Anvil.ViewModels;
 namespace Anvil.Controls.Composites
 {
 	/// <summary>
-	/// The bottom console's MODEL MODE (see the XAML header): clock = the valid time, the scrubber over the model run's
+	/// The Radar Console's MODEL MODE (see the XAML header): clock = the valid time, the scrubber over the model run's
 	/// frames, transport, and Model / Run / Product. Bound to <see cref="ModelPlaybackViewModel"/>; laid out exactly like
-	/// <see cref="RadarControls"/>, over which MainWindow shows it while a model field draws.
+	/// <see cref="RadarControls"/>, whose place it takes in <see cref="RadarConsole"/> while a model field draws.
 	/// </summary>
 	public sealed partial class ModelConsole : UserControl
 	{
@@ -19,7 +19,7 @@ namespace Anvil.Controls.Composites
 			InitializeComponent();
 		}
 
-		/// <summary>The playback view model; bound from the host (MainWindow -> ViewModel.ShortRange.Playback).</summary>
+		/// <summary>The playback view model; bound from the host (RadarConsole -> ViewModel.ShortRange.Playback).</summary>
 		public ModelPlaybackViewModel ViewModel
 		{
 			get => (ModelPlaybackViewModel)GetValue(ViewModelProperty);
@@ -114,11 +114,8 @@ namespace Anvil.Controls.Composites
 
 		public string PlayStopGlyph(bool isPlaying) => isPlaying ? "" : "";
 
-		// RadarControls' fixed widths, so every slot sits where radar's does (see its XAML header).
-		public double ClockBlockWidth => RadarControls.ClockBlockWidthPx;
-		public double FrameCountWidth => RadarControls.FrameCountWidthPx;
-		public double ScanLineWidth => RadarControls.ScanLineWidthPx;
-
-		public Thickness ScanLineMargin => RadarControls.ScanLineSlot;
+		// Over the clock: what it is, then the model line, which the narrower shapes leave out (RadarConsoleLayout).
+		public string ClockTooltip(string model, string run, string product) =>
+			$"When the model frame on screen is valid (a forecast, not a radar scan)\n{model} \u00B7 {run} \u00B7 {product}";
 	}
 }

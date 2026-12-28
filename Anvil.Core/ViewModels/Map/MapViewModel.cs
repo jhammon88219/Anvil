@@ -83,6 +83,9 @@ namespace Anvil.ViewModels
 			PastCastActivityDock = AddSection(PastCastActivityDockId, "Activity", TemporalMode.Past);
 			ForeCastLayersDock = AddSection(ForeCastLayersDockId, "Layers", TemporalMode.Fore);
 			ForeCastActivityDock = AddSection(ForeCastActivityDockId, "Activity", TemporalMode.Fore);
+			RadarConsoleDock = DockLayout.Add(RadarConsoleDockId, "Radar Console", this);
+			RadarConsoleDock.IsAvailable = false;
+			RadarConsoleDock.Snaps = RadarConsoleSnaps;
 			DockLayout.Tree.SetDefault(DefaultSections());
 			CreateTemporalLayouts(); // one arrangement of these per mode combo
 			DockLayout.Changed += (_, _) => OnDockLayoutChanged();
@@ -309,6 +312,16 @@ namespace Anvil.ViewModels
 					}
 				}
 			};
+			// The Radar Console section. Hooked after the mode handler above, so a new mode's layout is there before the console shows.
+			Radar.PropertyChanged += (_, e) =>
+			{
+				if (e.PropertyName is nameof(RadarViewModel.HasRadarLoop) or nameof(RadarViewModel.IsPastEventMode)) { RefreshRadarConsole(); }
+			};
+			ShortRange.PropertyChanged += (_, e) =>
+			{
+				if (e.PropertyName == nameof(ShortRangeViewModel.IsModelConsoleShown)) { RefreshRadarConsole(); }
+			};
+			RefreshRadarConsole();
 			Outlook.PropertyChanged += (_, e) =>
 			{
 				if (e.PropertyName == nameof(OutlookViewModel.IsOutlookVisible))
@@ -737,19 +750,6 @@ namespace Anvil.ViewModels
 			}
 		}
 
-		/// <summary>View -> Radar console: the FLOATING radar console (the old bottom bar's only content) over the tools strip.
-		/// Persisted.</summary>
-		public bool IsRadarConsoleVisible
-		{
-			get => _settingsService.Settings.RadarConsoleVisible;
-			set
-			{
-				if (_settingsService.Settings.RadarConsoleVisible == value) { return; }
-				_settingsService.Settings.RadarConsoleVisible = value;
-				OnPropertyChanged();
-			}
-		}
-
 		/// <summary>
 		/// Keep the sections and every mode-gated layer honest about which modes are running. Called from every place a
 		/// mode can change: the Radar subscriptions (Past + the marker-click arming of Now), the Outlook subscription
@@ -882,6 +882,7 @@ namespace Anvil.ViewModels
 		public const string PastCastActivityDockId = "PastCastActivity";
 		public const string ForeCastLayersDockId = "ForeCastLayers";
 		public const string ForeCastActivityDockId = "ForeCastActivity";
+		public const string RadarConsoleDockId = "RadarConsole";
 
 		/// <summary>Every section, and where each is. Saved in AppSettings.DockLayout on every change; MainWindow's DockHost shows the
 		/// docked ones and DragDock's floating windows the rest.</summary>
@@ -917,6 +918,19 @@ namespace Anvil.ViewModels
 		/// <summary>What Anvil is working on for ForeCast.</summary>
 		public DragDock.DockItem ForeCastActivityDock { get; }
 
+		/// <summary>The clock, the scrubber and the transport of what plays: radar, or a ForeCast model's run. ONE section for every
+		/// mode (2026-12-27), so it is in every combo's layout, and its group follows what it plays.</summary>
+		public DragDock.DockItem RadarConsoleDock { get; }
+
+		// NO SITE, NO CONSOLE (the user's call, 2026-11-04): it steps aside unless a radar site is picked or a model plays in it.
+		private void RefreshRadarConsole()
+		{
+			var playsModel = ShortRange.IsModelConsoleShown;
+			RadarConsoleDock.Group = TemporalLayoutKeys.Name(
+				playsModel ? TemporalMode.Fore : Radar.IsPastEventMode ? TemporalMode.Past : TemporalMode.Now);
+			RadarConsoleDock.IsAvailable = playsModel || Radar.HasRadarLoop;
+		}
+
 		private DragDock.DockItem AddSection(string id, string title, TemporalMode mode)
 		{
 			var section = DockLayout.Add(id, title, this, TemporalLayoutKeys.Name(mode));
@@ -926,7 +940,8 @@ namespace Anvil.ViewModels
 
 		// Where everything goes until the user moves it, and what "Reset this layout" goes back to: NowCast's and PastCast's sections
 		// share the left side (they never run together), ForeCast's are on the right, each side a fifth of the window. The map is the
-		// background. Each number is a part's share of what it sits in.
+		// background, with the radar console under it (canvas option 10A), as low as a section starts: its share is less than that.
+		// Each number is a part's share of what it sits in.
 		private static DragDock.DockNodeState DefaultSections()
 		{
 			static DragDock.DockNodeState Section(double share, string id) => DragDock.DockNodeState.Tabs(share, id);
@@ -940,7 +955,9 @@ namespace Anvil.ViewModels
 					Section(0.24, PastCastSelectedDetailsDockId),
 					Section(0.48, PastCastLayersDockId),
 					Section(0.08, PastCastActivityDockId)),
-				DragDock.DockNodeState.Background(0.6),
+				DragDock.DockNodeState.Column(0.6,
+					DragDock.DockNodeState.Background(0.96),
+					Section(0.04, RadarConsoleDockId)),
 				DragDock.DockNodeState.Column(0.2,
 					Section(0.92, ForeCastLayersDockId),
 					Section(0.08, ForeCastActivityDockId)));
@@ -952,6 +969,13 @@ namespace Anvil.ViewModels
 		{
 			Widths = [DragDock.DockSize.Part(0.2), DragDock.DockSize.Part(0.25), DragDock.DockSize.Part(1.0 / 3), DragDock.DockSize.Part(0.5)],
 			Heights = [DragDock.DockSize.Part(0.25), DragDock.DockSize.Part(1.0 / 3), DragDock.DockSize.Part(0.5), DragDock.DockSize.Part(2.0 / 3)],
+		};
+
+		// The radar console's own: its heights for one line and for stacked come first (RadarConsoleLayout), title row included.
+		private static DragDock.DockSnaps RadarConsoleSnaps { get; } = new()
+		{
+			Widths = SectionSnaps.Widths,
+			Heights = [DragDock.DockSize.Px(96), DragDock.DockSize.Px(180), .. SectionSnaps.Heights],
 		};
 
 		private void OnDockLayoutChanged()

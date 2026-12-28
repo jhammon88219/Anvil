@@ -7,14 +7,13 @@
 // the key itself has already taken it. Text boxes need the extra check below, as a typed digit still bubbles. A click on
 // the map takes the keyboard focus, so the arrows act on the radar and not on the slider used last.
 // Important: plain keys only: Alt+Up / Down moves a layer.
-using Microsoft.UI.Input;
+using Anvil.Controls.Primitives;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using NativeMaps.WinUI;
 using Windows.System;
-using Windows.UI.Core;
 
 namespace Anvil.Controls.Windows
 {
@@ -39,7 +38,7 @@ namespace Anvil.Controls.Windows
 			}
 			var product = ProductNumber(e.Key);
 			var step = e.Key switch { VirtualKey.Up => 1, VirtualKey.Down => -1, _ => 0 };
-			if ((product == 0 && step == 0) || IsModifierDown() || IsFocusUsingKey(e.OriginalSource, step != 0))
+			if ((product == 0 && step == 0) || KeyInput.IsModifierDown() || KeyInput.IsFocusUsingKey(e.OriginalSource, step != 0))
 			{
 				return;
 			}
@@ -58,27 +57,6 @@ namespace Anvil.Controls.Windows
 			>= VirtualKey.NumberPad1 and <= VirtualKey.NumberPad7 => key - VirtualKey.NumberPad0,
 			_ => 0,
 		};
-
-		private static bool IsModifierDown() =>
-			IsDown(VirtualKey.Control) || IsDown(VirtualKey.Menu) || IsDown(VirtualKey.Shift)
-			|| IsDown(VirtualKey.LeftWindows) || IsDown(VirtualKey.RightWindows);
-
-		private static bool IsDown(VirtualKey key) =>
-			InputKeyboardSource.GetKeyStateForCurrentThread(key).HasFlag(CoreVirtualKeyStates.Down);
-
-		// The key was pressed in something that uses it itself: text and combo boxes take both, sliders and lists the arrows.
-		private static bool IsFocusUsingKey(object source, bool isArrow)
-		{
-			for (var node = source as DependencyObject; node is not null; node = VisualTreeHelper.GetParent(node))
-			{
-				if (node is TextBox or PasswordBox or RichEditBox or AutoSuggestBox or NumberBox or ComboBox
-					|| (isArrow && node is (Microsoft.UI.Xaml.Controls.Primitives.RangeBase or Microsoft.UI.Xaml.Controls.Primitives.Selector)))
-				{
-					return true;
-				}
-			}
-			return false;
-		}
 
 		// A click on the map: that pane is the keys' pane, and the map takes the keyboard.
 		private void OnMapClickedForPaneKeys(object? sender, MapPointerEventArgs e)

@@ -1,40 +1,36 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <!-- MainWindow - the app shell. The map fills the whole window; the UI is a MENU BAR over its top edge, a HEADER across
-     the top of each map pane, and along the bottom the TIME STRIP with the MAP-TOOLS TAB standing on it (the strip
-     2026-11-20, canvas "Pane headers + L strip"; the tab 2026-12-08, canvas "Map controls strip: back to horizontal",
-     option B2, replacing the vertical rail down the left).
+     the top of each map pane, the MAP-TOOLS TAB at its foot (2026-12-08, canvas "Map controls strip: back to horizontal",
+     option B2), and the docked SECTIONS round it. The loop's controls are one of them, the Radar Console (2026-12-27; a time
+     strip across the window's foot before that).
 
      The parts:
      - TOP MENU BAR: Atlas, View, Settings, Temporal Mode, Isolation, Radar, then the place search, the drag run and the
        caption keys.
      - PANE HEADERS: one per map pane (pane 0 = MAIN, bottom left; 1 bottom right; 2 and 3 on top in Quad), content CENTRED on the PANE's centre, tilt beside the ramp.
      - THE MAP-TOOLS TAB: radar networks, map layers, fit, reset north, markers, location, inspect, rings/ruler in ONE
-       row, CENTRED on the window's midpoint, standing on the strip (or the window bottom while the strip is hidden).
-     - TIME STRIP (40): the scan line (left end), clock and age, the scrubber (on the window midpoint), transport, frame
-       count, check.
+       row, CENTRED on the window's midpoint, standing on the section docked under the map, or on the window bottom.
 
      - NO RULES ANYWHERE. Where chrome meets the MAP it simply stops: no shadow, no band (the map frame and its edge
        effect were removed 2026-12-10, the user's call). Where chrome meets chrome: the same face FLOWS IN (no seam);
        different faces just meet.
-     - THE SECTIONS BETWEEN THE STRIPS (DragDock's DockHost, 2026-12-24; temporal panes before that): the TIME STRIP and the
-       TOP ROW of pane headers run the WHOLE window width, and the sections are docked round the map between them
-       (MainWindow.LayoutSections). A strip hidden gives its height back. The SCRUBBER is the WINDOW's midpoint (the user's
-       call, 2026-11-20; "play = midpoint" is gone).
+     - THE SECTIONS (DragDock's DockHost, 2026-12-24; temporal panes before that): the TOP ROW of pane headers runs the WHOLE
+       window width, and the sections are docked round the map from the top bar's foot to the window's bottom.
      - "Radar" (Composites/RadarMenu) = the SITE PICKER (home + favorites) and every pane's product + tilt. Don't re-add a Home key.
      - Atlas, Settings and the temporal modes are TOP MENU BAR items (2026-11-03); activity shows in each mode's
        ACTIVITY section (TemporalPaneActivity).
-     - The LOOP HOLDING GATE: while a PastCast loop loads, the whole map (pane headers included; the top bar, the tools
-       tab and the strip paint over it) is frosted behind "Loading the loop" + progress bars + Cancel load (no escape
+     - The LOOP HOLDING GATE: while a PastCast loop loads, the whole map (pane headers included; the top bar and the tools
+       tab paint over it) is frosted behind "Loading the loop" + progress bars + Cancel load (no escape
        since 2026-10-10). See Composites/LoopHoldingGate.
 
      Important: WHAT REPEATS PER PANE LIVES IN THE PANE HEADER (product, ramp, tilt), on the field it describes. Add a
-     PER-PANE control to Composites/PaneNotchContent (the pane header's content); add a GLOBAL one to RadarControls (the time strip) or the top menu bar.
+     PER-PANE control to Composites/PaneNotchContent (the pane header's content); add a GLOBAL one to RadarControls (the Radar Console) or the top menu bar.
 
      Important: SIZES ARE DECLARED, NOT MEASURED. No code measures a row and mirrors it onto a Width. Nothing here
      should set a size, corner radius or font per instance unless that element is the ONLY consumer of it. -->
 
 
-     <!-- TOP OF WINDOW (2026-11-20, panes between the strips 2026-12-11): the menu bar runs full width; under it each map
+     <!-- TOP OF WINDOW (2026-11-20): the menu bar runs full width; under it each map
      pane's HEADER runs across its whole pane cell, its content centred on the PANE's centre; over the map and the
      headers, the docked sections. -->
 <Window
@@ -54,8 +50,8 @@
     mc:Ignorable="d"
     Title="Anvil">
 
-    <!-- ONE overlay cell over the whole window. The map fills it; the top bar, the docked SECTIONS, the MAP-TOOLS TAB, the
-         pane headers and the time strip overlay it. Every other panel that pops over the map is a real top-level OS
+    <!-- ONE overlay cell over the whole window. The map fills it; the top bar, the docked SECTIONS, the MAP-TOOLS TAB and the
+         pane headers overlay it. Every other panel that pops over the map is a real top-level OS
          window owned by WindowManager. -->
     <!-- FULL-SCREEN (bolt-on): x:Name + KeyboardAcceleratorPlacementMode + the F11 accelerator + the hint storyboard (rules
          in MainWindow.FullScreen.cs). "Hidden" placement: WinUI otherwise shows the root's accelerator as an "F11" tooltip
@@ -270,7 +266,7 @@
         </Grid>
 
         <!-- LOOP HOLDING GATE - PastCast's loading screen (Composites/LoopHoldingGate). It dims the map and the pane
-             notches and swallows their input while a loop loads; the top bar, the map-tools tab and the time strip
+             notches and swallows their input while a loop loads; the top bar and the map-tools tab
              (all declared AFTER it) paint over it and stay live (the tab's tools grey through AreControlsLocked).
              Transparent and click-through while hidden. Its ContentBottomInset stays 0, so the screen centres on the
              whole map.
@@ -289,7 +285,7 @@
              - Atlas / Settings: plain items, a click opens or closes that window.
              - Temporal Mode: NowCast, ForeCast, a rule, PastCast; toggles the MODE.
              - Isolation: the isolation picker drawn as a menu title. Greys while the loop holding gate is up.
-             - View: the running modes' sections (each a tick: hidden or not), then Ghost rows, Pane headers, Time strip, Map tools,
+             - View: the running modes' sections (each a tick: hidden or not), the Radar Console, then Ghost rows, Pane headers, Map tools,
                Reset this layout, Full screen.
              - Radar (LAST, 2026-11-20): Pane Mode, product, tilt and the site, Composites/RadarMenu.
              - The EMPTY run is the window's CAPTION (drag, double-click maximize, snap): MainWindow.UpdateCaptionBand
@@ -372,7 +368,7 @@
              showing changes no property, so the clicked item would stay flipped. -->
                         <!-- LOADING LOCK (the user's call, 2026-12-07): while the PastCast loading screen is up
                              (Radar.AreControlsLocked) these are greyed: Atlas, Settings, Temporal Mode, Isolation, Radar,
-                             and View's pane / ghost rows / headers / time strip / map tools items. Only View, Full screen stays live. -->
+                             and View's console / ghost rows / headers / map tools items. Only View, Full screen stays live. -->
                         <Button x:Name="AtlasMenuButton" Content="Atlas" Style="{StaticResource MenuBarTitleButtonStyle}"
                                 IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}">
                             <Button.Flyout>
@@ -396,6 +392,11 @@
                                     <!-- THE SECTIONS of the modes that run (DragDock; 2026-12-24, they replaced the pane items). Off =
                                          hidden; on = back where it was, docked or floating. Closing a floating window turns its tick
                                          off. Hiding a layer list hides no layer on the map. -->
+                                    <!-- The Radar Console is every mode's, so it is always listed; with no radar site it waits. -->
+                                    <ToggleMenuFlyoutItem x:Name="ViewRadarConsoleItem" Text="Radar Console"
+                                                          IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
+                                                          IsChecked="{x:Bind ViewModel.RadarConsoleDock.IsVisible, Mode=TwoWay}"/>
+                                    <MenuFlyoutSeparator/>
                                     <ToggleMenuFlyoutItem x:Name="ViewPastCastCastingItem" Text="PastCast Casting"
                                                           Visibility="{x:Bind ShownWhen(ViewModel.PastCastCastingDock.IsAvailable), Mode=OneWay}"
                                                           IsChecked="{x:Bind ViewModel.PastCastCastingDock.IsVisible, Mode=TwoWay}"/>
@@ -448,9 +449,6 @@
                                     <ToggleMenuFlyoutItem x:Name="ViewPaneHeadersItem" Text="Pane headers"
                                                           IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
                                                           IsChecked="{x:Bind ViewModel.ArePaneSelectorsVisible, Mode=TwoWay}"/>
-                                    <ToggleMenuFlyoutItem x:Name="ViewTimeStripItem" Text="Time strip"
-                                                          IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
-                                                          IsChecked="{x:Bind ViewModel.IsRadarConsoleVisible, Mode=TwoWay}"/>
                                     <!-- The tools strip had its own "Tools" tab until 2026-11-03; this item replaced it. -->
                                     <ToggleMenuFlyoutItem x:Name="ViewMapToolsItem" Text="Map tools"
                                                           IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
@@ -643,8 +641,7 @@
              (MapViewModel.DockLayout; the views are Controls/DockItemTemplates.xaml's). The map is the BACKGROUND: it fills the whole
              window behind them and is never resized by them.
 
-             BETWEEN THE STRIPS: from the top bar's foot down to the time strip's top (the window bottom while it is hidden):
-             DockHost's Margin is MainWindow.LayoutSections'. The layer's TOP margin is the top bar's surface height
+             From the top bar's foot to the window's bottom: the layer's TOP margin is the top bar's surface height
              (OnTopChromeSizeChanged). Where no section is, the map takes the pointer. Declared after the pane headers (a section
              covers a header it overlaps) and after the top bar, so a section covers the bar's cast shadow over its own width.
 
@@ -660,45 +657,41 @@
                          LineHint="Drag to resize; all the way shuts a section to its title. Hold Ctrl for no snapping"
                          HideHint="Hide (the View menu brings it back)"/>
 
-            <!-- ===== THE CHROME HAIRLINES (canvas option 7A, the user's pick, 2026-12-26; a frame around the map with corners before
+            <!-- ===== THE CHROME HAIRLINE (canvas option 7A, the user's pick, 2026-12-26; a frame around the map with corners before
                  that) =====
-                 One straight line across the whole window along the top bar's foot, and one along the time strip's top. Each docked
-                 section has its own frame (DragDock), so these no longer turn into the sides' edges.
-                 The TOP line is in three pieces: over the map it is ChromeHairlineTop, declared in PaneNotchLayer under the pane
+                 One straight line across the whole window along the top bar's foot. Each docked section has its own frame (DragDock),
+                 so it does not turn into the sides' edges.
+                 It is in three pieces: over the map it is ChromeHairlineTop, declared in PaneNotchLayer under the pane
                  header tabs so each tab covers it and the line steps down around the tab; the two here run over the sections on
-                 either side. Their widths are code's (MainWindow.PlaceChromeHairlines, from the map's room). The bottom line hides
-                 with the time strip. It is declared BEFORE the tools tab, whose face covers its middle. -->
+                 either side. Their widths are code's (MainWindow.PlaceChromeHairlines, from the map's room). -->
             <Border x:Name="ChromeHairlineTopLeft" HorizontalAlignment="Left" VerticalAlignment="Top" Height="1" IsHitTestVisible="False"
                     BorderThickness="0,1,0,0" BorderBrush="{ThemeResource TemporalPaneGripLineBrush}"/>
             <Border x:Name="ChromeHairlineTopRight" HorizontalAlignment="Right" VerticalAlignment="Top" Height="1" IsHitTestVisible="False"
                     BorderThickness="0,1,0,0" BorderBrush="{ThemeResource TemporalPaneGripLineBrush}"/>
-            <Border x:Name="ChromeHairlineBottom" VerticalAlignment="Bottom" Height="1" IsHitTestVisible="False"
-                    BorderThickness="0,0,0,1" BorderBrush="{ThemeResource TemporalPaneGripLineBrush}"/>
 
             <!-- ===== THE MAP-TOOLS TAB (the user's call, 2026-12-08, canvas "Map controls strip: back to horizontal",
                    option B2) =====
-                   The tools in ONE row, at the foot of the map's room, standing on the TIME STRIP.
+                   The tools in ONE row, at the foot of the map's room.
 
-                   40 tall (RadarStripHeight), as wide as the tools plus 8 px each side, CENTRED on the window's
-                   midpoint (the scrubber's line), standing ON the time strip's top, or on the window bottom while the
-                   strip is hidden. RAISED face, the SAME surface as the strip, so the two read as one block (no line
-                   between them); top corners rounded. View > Map tools hides it.
-                   ITS MARGIN AND MAXWIDTH ARE CODE'S (MainWindow.LayoutRadarStrip): bottom = the strip's height while
-                   the strip shows; or a section docked under the map; the sides move it off the window's
-                   midpoint only when it doesn't fit there, and MaxWidth CLIPS the row at both ends rather than wrapping.
+                   40 tall, as wide as the tools plus 8 px each side, CENTRED on the window's midpoint, standing on a section
+                   docked under the map (the Radar Console starts there), or on the window bottom. RAISED face; top corners
+                   rounded. View > Map tools hides it.
+                   ITS MARGIN AND MAXWIDTH ARE CODE'S (MainWindow.LayoutMapToolsTab): bottom = what is docked under the map;
+                   the sides move it off the window's midpoint only when it doesn't fit there, and MaxWidth CLIPS the row at both
+                   ends rather than wrapping.
                    It has no map-side shade.
                    IN THIS LAYER ON PURPOSE: declared after the sections, so it paints over the map with them, and it stays
-                   live over the loop holding gate's frost like the strip. -->
+                   live over the loop holding gate's frost. -->
             <Grid x:Name="MapToolsTab"
-                  Height="{StaticResource RadarStripHeight}"
+                  Height="40"
                   HorizontalAlignment="Center"
                   VerticalAlignment="Bottom"
                   Padding="8,0"
                   CornerRadius="8,8,0,0"
                   Background="{ThemeResource OverlayBarSurfaceRaisedBrush}"
                   Visibility="{x:Bind MapToolsTabVisibility(ViewModel.IsMapControlsStripVisible, ViewModel.Radar.AreControlsLocked), Mode=OneWay}">
-                <!-- The chrome frame's step over the tab (ChromeHairlineBottom, above): the tab's sides and rounded top,
-                     on its own edge pixels. Margin -8,0 undoes the tab's Padding. Hidden with the bottom line (code). -->
+                <!-- The tab's outline while it stands on a section: its sides and rounded top, on its own edge pixels.
+                     Margin -8,0 undoes the tab's Padding. Hidden at the window's bottom (code). -->
                 <Border x:Name="MapToolsTabHairline" Margin="-8,0" IsHitTestVisible="False"
                         BorderThickness="1,1,1,0" CornerRadius="8,8,0,0"
                         BorderBrush="{ThemeResource TemporalPaneGripLineBrush}"/>
@@ -706,46 +699,6 @@
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center"
                                        ViewModel="{x:Bind ViewModel}"/>
-            </Grid>
-
-            <!-- ===== THE TIME STRIP (the user's call, 2026-11-20, canvas "Pane headers + L strip", scan option 1) =====
-                 The strip runs the WHOLE window width (2026-12-11, canvas "Temporal panes between the strips"); the
-                 sections stop on its top. The tools TAB stands on its top, centred, same face. The scrubber sits on
-                 the WINDOW's midpoint.
-
-                 40 tall (Styles.xaml RadarStripHeight), RAISED face, no map-side shade. The CONTENT
-                 (RadarControls, ModelConsole over it in MODEL MODE) is laid out over the WHOLE window width so the
-                 scrubber sits on the window's midpoint and the side blocks reach the window's edges.
-                 MainWindow.LayoutRadarStrip (code: it reads the map's room) sets the tools tab's
-                 margin and MaxWidth and the sections' bottom.
-                 Important: NO SITE, NO STRIP (the user's call, 2026-11-04, kept): it shows only while a radar site is
-                 selected (Radar.HasRadarLoop, Now and Past alike) or a ForeCast model plays in it
-                 (ShortRange.IsModelConsoleShown); View, Time strip hides it (IsRadarConsoleVisible, persisted). Hidden,
-                 the tools tab drops to the window bottom.
-                 Important: MODEL MODE: ModelConsole plays the run IN THIS SAME CELL, over RadarControls, NOT while
-                 comparing with radar: then radar's console runs and the model follows it. RadarControls stays LAID OUT
-                 underneath (Opacity 0, not hit-testable, never Collapsed). Same fixed widths, so nothing moves on the swap.
-                 Important: IN THIS LAYER ON PURPOSE (after the loop holding gate): it stays live over the frost, like the
-                 tools tab. -->
-            <Grid x:Name="RadarStrip"
-                  VerticalAlignment="Bottom"
-                  Height="{StaticResource RadarStripHeight}"
-                  Visibility="{x:Bind RadarStripVisibility(ViewModel.IsRadarConsoleVisible, ViewModel.Radar.HasRadarLoop, ViewModel.ShortRange.IsModelConsoleShown), Mode=OneWay}">
-                <Border x:Name="RadarStripSurface" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}"/>
-                <Grid x:Name="RadarStripContent">
-                    <comp:RadarControls x:Name="TimeModule"
-                                        VerticalAlignment="Center"
-                                        Opacity="{x:Bind RadarConsoleOpacity(ViewModel.ShortRange.IsModelConsoleShown), Mode=OneWay}"
-                                        IsHitTestVisible="{x:Bind IsRadarConsoleLive(ViewModel.ShortRange.IsModelConsoleShown), Mode=OneWay}"
-                                        ViewModel="{x:Bind ViewModel.Radar}"/>
-                    <comp:ModelConsole x:Name="ModelConsole"
-                                       VerticalAlignment="Center"
-                                       Visibility="{x:Bind ModelConsoleVisibility(ViewModel.ShortRange.IsModelConsoleShown), Mode=OneWay}"
-                                       UseDotMatrix="{x:Bind ViewModel.Radar.IsDotMatrixScrubber, Mode=OneWay}"
-                                       UseHatch="{x:Bind ViewModel.Radar.IsHatchScrubber, Mode=OneWay}"
-                                       HatchLook="{x:Bind ViewModel.Radar.HatchLook}"
-                                       ViewModel="{x:Bind ViewModel.ShortRange.Playback}"/>
-                </Grid>
             </Grid>
         </Grid>
 

@@ -8,7 +8,7 @@ namespace Anvil.Controls.Composites
 {
 	/// <summary>
 	/// The map tools as ONE horizontal row (networks, map layers, fit to view, reset north, markers, location, inspect,
-	/// rings / ruler), the content of MainWindow's MAP-TOOLS TAB, which stands on the time strip centred on the window's
+	/// rings / ruler), the content of MainWindow's MAP-TOOLS TAB, which stands at the foot of the map, centred on the window's
 	/// midpoint (see the XAML header for the shape and the rules). It is pure content: the tab owns the surface and the
 	/// padding; View > Map tools hides it.
 	/// </summary>

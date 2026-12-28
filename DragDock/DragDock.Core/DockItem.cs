@@ -28,13 +28,14 @@ namespace DragDock
 		private DockItemBounds? _floatingBounds;
 		private bool _isAvailable = true;
 		private bool _isEnabled = true;
+		private string _group;
 
 		internal DockItem(DockLayout layout, string id, string title, object? viewModel, string group = "")
 		{
 			Layout = layout;
 			Id = id;
 			Title = title;
-			Group = group;
+			_group = group;
 			ViewModel = viewModel;
 		}
 
@@ -49,9 +50,18 @@ namespace DragDock
 
 		/// <summary>
 		/// The part of the app the item belongs to, shown before the title so a moved item still says where it is from.
-		/// Empty = none. Display only: never saved.
+		/// Empty = none. Display only: never saved. The app may change it at any time, for an item that several parts share.
 		/// </summary>
-		public string Group { get; }
+		public string Group
+		{
+			get => _group;
+			set
+			{
+				if (_group == (value ??= "")) return;
+				_group = value;
+				OnPropertyChanged();
+			}
+		}
 
 		/// <summary>What the app's DataTemplate is applied to, docked and in a floating window alike.</summary>
 		public object? ViewModel { get; }

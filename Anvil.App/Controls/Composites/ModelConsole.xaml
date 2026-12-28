@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ModelConsole - the time strip's MODEL MODE: while ForeCast's Short Range draws (NowCast is off then), this sits OVER
-     RadarControls in the same strip cell and plays the model run (ModelPlaybackViewModel). SAME ONE-ROW LAYOUT, same fixed
-     widths (RadarControls' constants), same places; only what each slot SAYS changes, so nothing moves when it swaps in.
+<!-- ModelConsole - the Radar Console section's MODEL MODE: while ForeCast's Short Range draws (NowCast is off then), this takes
+     RadarControls' place and plays the model run (ModelPlaybackViewModel). THE SAME LAYOUT (RadarConsoleLayout); only what each
+     slot SAYS differs, so nothing moves when it swaps in.
 
-     Slots, left to right: Model, Run, Product on ONE line in the scan-line slot; valid time (how far from now + the day, in the CAUTION colour: it is a forecast); the scrubber
-     (one cell per FRAME, on the window's midpoint; a cell lights when its frame is built); transport, forecast hour and
-     "check for a newer run now".
+     Its slots: Model, Run, Product on ONE line in the scan line's place; valid time (how far from now + the day, in the CAUTION
+     colour: it is a forecast); the scrubber (one cell per FRAME; a cell lights when its frame is built); transport, forecast hour
+     and "check for a newer run now".
 
      Important: NOT THE RADAR LOOP: no RadarLoopEngine here (sealed). It reuses only the DRAWING scrubbers; the pointer
      mapping is a copy of RadarControls' (equal slots / DotMatrixScrubber.IndexAt): change both.
@@ -16,6 +16,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:prim="using:Anvil.Controls.Primitives"
+             xmlns:comp="using:Anvil.Controls.Composites"
              mc:Ignorable="d">
 
     <UserControl.Resources>
@@ -29,57 +30,38 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid x:Name="Assembly" VerticalAlignment="Center">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*"/>
-            <ColumnDefinition Width="Auto"/>
-            <ColumnDefinition Width="*"/>
-        </Grid.ColumnDefinitions>
-
-        <!-- Model, Run, Product - radar's scan-line slot, at the strip's left end, the model's facts. -->
-        <Grid Grid.Column="0"
-              MaxWidth="{x:Bind ScanLineWidth}"
-              Margin="{x:Bind ScanLineMargin}"
-              HorizontalAlignment="Left"
-              VerticalAlignment="Center">
+    <comp:RadarConsoleLayout ClockTip="{x:Bind ClockTooltip(ViewModel.ModelText, ViewModel.RunText, ViewModel.ProductText), Mode=OneWay}">
+        <!-- Model, Run, Product. -->
+        <comp:RadarConsoleLayout.Facts>
             <TextBlock IsTextScaleFactorEnabled="False"
                        TextTrimming="CharacterEllipsis"
                        Style="{StaticResource BodyTextStyle}"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}">
                 <Run Text="{x:Bind ViewModel.ModelText, Mode=OneWay}" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorPrimaryBrush}"/><Run Text=" · " Foreground="{ThemeResource TextFillColorTertiaryBrush}"/><Run Text="{x:Bind ViewModel.RunText, Mode=OneWay}"/><Run Text=" · " Foreground="{ThemeResource TextFillColorTertiaryBrush}"/><Run Text="{x:Bind ViewModel.ProductText, Mode=OneWay}"/>
             </TextBlock>
-        </Grid>
+        </comp:RadarConsoleLayout.Facts>
 
-        <!-- ===== THE CLOCK BLOCK: the playhead's VALID time, how far from now (caution colour) ===== -->
-        <Grid Grid.Column="0"
-              Width="{x:Bind ClockBlockWidth}"
-              HorizontalAlignment="Right"
-              VerticalAlignment="Center"
-              Margin="0,0,16,0"
-              Background="Transparent"
-              ToolTipService.ToolTip="When the model frame on screen is valid (a forecast, not a radar scan)">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <TextBlock IsTextScaleFactorEnabled="False" Grid.Column="0"
-                       HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0"
+        <!-- ===== THE CLOCK: the playhead's VALID time, how far from now (caution colour) ===== -->
+        <comp:RadarConsoleLayout.Age>
+            <TextBlock IsTextScaleFactorEnabled="False"
                        Text="{x:Bind ViewModel.WhenText, Mode=OneWay}"
                        Style="{StaticResource BodyTextStyle}"
                        TextTrimming="CharacterEllipsis"
                        Foreground="{ThemeResource SystemFillColorCautionBrush}"/>
-            <TextBlock IsTextScaleFactorEnabled="False" Grid.Column="1"
-                       VerticalAlignment="Center"
+        </comp:RadarConsoleLayout.Age>
+        <comp:RadarConsoleLayout.Time>
+            <TextBlock IsTextScaleFactorEnabled="False"
                        Text="{x:Bind ViewModel.ClockText, Mode=OneWay}"
                        Typography.NumeralAlignment="Tabular"
                        FontSize="{StaticResource BodyLargeFontSize}"
                        LineHeight="{StaticResource BodyLargeLineHeight}"
                        FontWeight="SemiBold"
                        Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
-        </Grid>
+        </comp:RadarConsoleLayout.Time>
 
-        <!-- ===== THE SCRUBBER (Width 420 is load-bearing - see RadarControls) ===== -->
-        <Grid x:Name="ScrubberHost" Grid.Column="1" Width="420" Height="20" VerticalAlignment="Center" Background="Transparent"
+        <!-- ===== THE SCRUBBER ===== -->
+        <comp:RadarConsoleLayout.Scrubber>
+        <Grid x:Name="ScrubberHost" Background="Transparent"
               IsHitTestVisible="{x:Bind ViewModel.IsTransportEnabled, Mode=OneWay}"
               PointerPressed="OnScrubberPointerPressed"
               PointerMoved="OnScrubberPointerMoved"
@@ -102,9 +84,11 @@
                                 LineOpacity="{x:Bind HatchLook.LineOpacity, Mode=OneWay}"
                                 Visibility="{x:Bind DotVisibility(UseHatch), Mode=OneWay}"/>
         </Grid>
+        </comp:RadarConsoleLayout.Scrubber>
 
-        <!-- ===== RIGHT: transport, forecast hour, check now ===== -->
-        <StackPanel Grid.Column="2" HorizontalAlignment="Left" Orientation="Horizontal" Spacing="4" Margin="16,0,0,0" VerticalAlignment="Center">
+        <!-- ===== THE TRANSPORT, the forecast hour, check now ===== -->
+        <comp:RadarConsoleLayout.Buttons>
+        <StackPanel Orientation="Horizontal" Spacing="4">
             <Button Style="{StaticResource GlyphTransportStyle}" Click="OnPrevClick"
                     IsEnabled="{x:Bind ViewModel.IsTransportEnabled, Mode=OneWay}"
                     ToolTipService.ToolTip="Previous frame (Left arrow)">
@@ -122,21 +106,24 @@
                     ToolTipService.ToolTip="Next frame (Right arrow)">
                 <FontIcon Glyph="&#xE893;" FontSize="13"/>
             </Button>
+        </StackPanel>
+        </comp:RadarConsoleLayout.Buttons>
+        <comp:RadarConsoleLayout.Count>
             <TextBlock IsTextScaleFactorEnabled="False"
-                       Width="{x:Bind FrameCountWidth}"
-                       Margin="8,0,0,0"
-                       VerticalAlignment="Center"
+                       Width="92"
                        Text="{x:Bind ViewModel.FrameCountText, Mode=OneWay}"
                        Typography.NumeralAlignment="Tabular"
                        TextTrimming="CharacterEllipsis"
                        Style="{StaticResource CaptionTextStyle}"
                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                        ToolTipService.ToolTip="Forecast hour on screen / the last one listed"/>
+        </comp:RadarConsoleLayout.Count>
+        <comp:RadarConsoleLayout.Check>
             <Button Style="{StaticResource GlyphTransportStyle}" Width="24" Height="24" VerticalAlignment="Center"
                     Click="OnCheckNowClick"
                     ToolTipService.ToolTip="Check for a newer model run now">
                 <FontIcon Glyph="&#xE72C;" FontSize="11"/>
             </Button>
-        </StackPanel>
-    </Grid>
+        </comp:RadarConsoleLayout.Check>
+    </comp:RadarConsoleLayout>
 </UserControl>

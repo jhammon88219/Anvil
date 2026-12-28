@@ -18,7 +18,7 @@ namespace Anvil.ViewModels
 	/// </para>
 	/// <para>
 	/// THE FIRST TIME in a combo nothing is brought back: it starts from what is there. A layout holds only its own combo's
-	/// sections, so the others keep what they had last.
+	/// sections and the radar console, which every combo has, so the others keep what they had last.
 	/// </para>
 	/// <para>
 	/// SHARED BY ALL, on purpose: layer ticks, opacity, order, open rows, and the order of the warning cards.
@@ -51,7 +51,7 @@ namespace Anvil.ViewModels
 		private void CreateTemporalLayouts()
 		{
 			var s = _settingsService.Settings;
-			_temporalLayouts = new DragDock.DockLayoutSet(DockLayout, key => SectionsOf(key).Select(i => i.Id));
+			_temporalLayouts = new DragDock.DockLayoutSet(DockLayout, key => SectionsOf(key).Append(RadarConsoleDock).Select(i => i.Id));
 			_temporalLayouts.Load(s.TemporalLayoutKey, s.TemporalLayouts.Where(l => l.Value is not null).Select(l => KeyValuePair.Create(
 				l.Key, l.Value.Sections ?? new DragDock.DockLayoutState(DragDock.DockLayoutState.CurrentVersion, new()))));
 			_temporalLayouts.Switched += OnTemporalLayoutSwitched;

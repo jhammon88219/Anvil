@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RadarConsole - the view of the RADAR CONSOLE section (MapViewModel.RadarConsoleDock; 2026-12-27, canvas option 10A, the
+     user's pick; a strip across the window's foot before that). One section for every mode: it plays radar (RadarControls), or
+     a ForeCast model's run while that draws (ModelConsole). The mode in front of its title says which.
+
+     NO SITE, NO CONSOLE (the user's call, 2026-11-04, kept): with no radar site and no model playing the whole section steps
+     aside (MapViewModel.RefreshRadarConsole).
+     While the model is compared with radar, radar's console runs and the model follows it.
+     The surface is raised, like the map-tools tab's. Both consoles share one layout (RadarConsoleLayout), which changes shape with
+     the section's width. -->
+<UserControl x:Class="Anvil.Controls.Composites.RadarConsole"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:comp="using:Anvil.Controls.Composites"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             IsTabStop="False"
+             KeyDown="OnKeyDown">
+
+    <Grid x:Name="RadarConsoleSurface" Background="{ThemeResource OverlayBarSurfaceRaisedBrush}" CornerRadius="6">
+        <comp:RadarControls x:Name="RadarConsoleRadar"
+                            Visibility="{x:Bind HiddenWhen(ViewModel.ShortRange.IsModelConsoleShown), Mode=OneWay}"
+                            ViewModel="{x:Bind ViewModel.Radar, Mode=OneWay}"/>
+        <!-- Built when a model first draws. -->
+        <comp:ModelConsole x:Name="RadarConsoleModel"
+                           x:Load="{x:Bind ViewModel.ShortRange.IsModelConsoleShown, Mode=OneWay, FallbackValue=False}"
+                           UseDotMatrix="{x:Bind ViewModel.Radar.IsDotMatrixScrubber, Mode=OneWay}"
+                           UseHatch="{x:Bind ViewModel.Radar.IsHatchScrubber, Mode=OneWay}"
+                           HatchLook="{x:Bind ViewModel.Radar.HatchLook, Mode=OneWay}"
+                           ViewModel="{x:Bind ViewModel.ShortRange.Playback, Mode=OneWay}"/>
+    </Grid>
+</UserControl>

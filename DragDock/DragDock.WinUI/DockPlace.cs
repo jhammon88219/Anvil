@@ -104,7 +104,7 @@ namespace DragDock.WinUI
 
 		public double PlaceOpacity(bool hasPlace) => hasPlace ? 1 : 0;
 
-		public string FullName(DockItem? item) => item is null ? "" : string.IsNullOrEmpty(item.Group) ? item.Title : $"{item.Group}: {item.Title}";
+		public string FullName(string? group, string? title) => string.IsNullOrEmpty(group) ? title ?? "" : $"{group}: {title}";
 	}
 
 	/// <summary>One item's own view. Kept for as long as the host lives (in a floating window: while

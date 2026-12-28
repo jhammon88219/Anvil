@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Text.Json;
 using Anvil.Models;
 using Anvil.Services;
@@ -209,5 +210,78 @@ namespace Anvil.Tests
 			Assert.True(vm.IsNowCast && vm.HasSectionsOnScreen(TemporalMode.Now) && vm.WarningCardsDock.IsEnabled);
 			Assert.Equal(TemporalLayoutKeys.Now, s.TemporalLayoutKey);
 		}
+
+		// -- THE RADAR CONSOLE, one section for every mode --
+
+		private static readonly RadarOption Ktlx = new("KTLX", new RadarSite("KTLX", "Norman", 35.333, -97.278));
+
+		[Fact]
+		public void The_radar_console_shows_only_while_a_site_or_a_model_plays_and_says_whose()
+		{
+			var vm = Running(new AppSettings(), TemporalMode.Now, TemporalMode.Fore);
+			var full = RoomLeft(vm);
+			Assert.False(vm.RadarConsoleDock.IsAvailable);
+
+			vm.Radar.SelectedRadarOption = Ktlx;
+			Assert.True(vm.RadarConsoleDock.IsAvailable);
+			Assert.Equal("NowCast", vm.RadarConsoleDock.Group);
+			var room = RoomLeft(vm);                                  // under the map, as low as a section starts; the sides stay
+			Assert.Equal((full.X, full.Width), (room.X, room.Width));
+			Assert.Equal(full.Height - 96 - 6, room.Height, 3);
+
+			vm.ShortRange.IsShown = true;
+			Assert.Equal((true, "ForeCast"), (vm.RadarConsoleDock.IsAvailable, vm.RadarConsoleDock.Group));
+			vm.ShortRange.IsComparing = true;                         // radar's console runs, and the model follows it
+			Assert.Equal("NowCast", vm.RadarConsoleDock.Group);
+
+			vm.ShortRange.IsShown = false;
+			vm.Radar.SelectedRadarOption = null;
+			Assert.False(vm.RadarConsoleDock.IsAvailable);
+			Assert.Equal(full, RoomLeft(vm));
+			vm.Radar.IsPastEventMode = true;
+			Assert.Equal("PastCast", vm.RadarConsoleDock.Group);
+		}
+
+		[Fact]
+		public void Each_combo_remembers_its_own_radar_console()
+		{
+			var vm = Running(new AppSettings(), TemporalMode.Now);
+			vm.DockLayout.Dock(vm.RadarConsoleDock, DockTarget.Item(vm.NowCastLayersDock.Id, DockSide.Bottom));
+			vm.ToggleTemporalMode(TemporalMode.Fore);
+			vm.RadarConsoleDock.Hide();
+			vm.ToggleTemporalMode(TemporalMode.Fore);
+			Assert.True(vm.RadarConsoleDock.IsVisible);
+			vm.ToggleTemporalMode(TemporalMode.Fore);
+			Assert.False(vm.RadarConsoleDock.IsVisible);
+			vm.ResetTemporalLayout();
+			Assert.True(vm.RadarConsoleDock.IsDocked);
+		}
+
+		[Fact]
+		public void A_layout_saved_before_the_radar_console_gets_it_under_the_map()
+		{
+			var s = new AppSettings();
+			var vm = Running(s, TemporalMode.Now);
+			vm.DockLayout.Dock(vm.NowCastLayersDock, DockTarget.Window(DockSide.Right));
+			var id = MapViewModel.RadarConsoleDockId;
+			var old = s.DockLayout!;
+			s.DockLayout = new DockLayoutState(old.Version, old.Items.Where(i => i.Key != id).ToDictionary(i => i.Key, i => i.Value))
+			{
+				Tree = Without(old.Tree!, id),
+				Floats = old.Floats,
+			};
+			var again = Running(s);
+			var full = RoomLeft(again);
+			again.Radar.SelectedRadarOption = Ktlx;
+			var room = RoomLeft(again);
+			Assert.Equal((full.X, full.Width, full.Y), (room.X, room.Width, room.Y));
+			Assert.Equal(full.Height - 96 - 6, room.Height, 3);
+		}
+
+		private static DockNodeState Without(DockNodeState node, string id) => node with
+		{
+			ItemIds = node.ItemIds?.Where(i => i != id).ToList(),
+			Children = node.Children?.Select(c => Without(c, id)).Where(c => c.Kind != DockNodeKind.Tabs || c.ItemIds!.Count > 0).ToList(),
+		};
 	}
 }
