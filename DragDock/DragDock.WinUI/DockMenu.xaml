@@ -9,5 +9,5 @@
     <MenuFlyoutItem x:Name="DockMenuFloat" Text="Float" KeyboardAcceleratorTextOverride="Ctrl+double-click" Click="OnFloatClick"/>
     <MenuFlyoutItem x:Name="DockMenuDock" Text="Dock" KeyboardAcceleratorTextOverride="Ctrl+double-click" Click="OnDockClick"/>
     <MenuFlyoutSeparator/>
-    <MenuFlyoutItem x:Name="DockMenuHide" Text="Hide" Click="OnHideClick"/>
+    <MenuFlyoutItem x:Name="DockMenuHide" Text="Hide" KeyboardAcceleratorTextOverride="Shift+Esc" Click="OnHideClick"/>
 </MenuFlyout>

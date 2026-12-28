@@ -105,6 +105,8 @@ namespace DragDock.WinUI
 
 		private DockGuides? _guides;
 
+		private DockKeys? _keys;
+
 		// Tells when the user picks another accent color in Windows.
 		private readonly Windows.UI.ViewManagement.UISettings _uiSettings = new();
 
@@ -146,6 +148,8 @@ namespace DragDock.WinUI
 			_host = host;
 			_layout = layout;
 			_guides = new DockGuides(owner);
+			_keys = new DockKeys(layout, host, this);
+			_keys.Hear(owner.Content);
 			foreach (var item in layout.Items)
 			{
 				item.StateChanged += OnItemStateChanged;
@@ -371,6 +375,7 @@ namespace DragDock.WinUI
 			// shows is declared in DockFloatingFrame.xaml and the app's templates.
 			var frame = new DockFloatingFrame(_host!);
 			if (_owner!.Content is FrameworkElement ownerRoot) frame.RequestedTheme = ownerRoot.ActualTheme;
+			_keys!.Hear(frame);
 			var shell = new Window { Content = frame };
 			shell.ExtendsContentIntoTitleBar = true;
 			shell.SetTitleBar(frame.DragArea);
@@ -740,6 +745,48 @@ namespace DragDock.WinUI
 			var at = new NativeMethods.POINT { X = (short)((long)where & 0xFFFF), Y = (short)(((long)where >> 16) & 0xFFFF) };
 			if (window.Frame.XamlRoot is not { } root || !NativeMethods.ScreenToClient(window.Hwnd, ref at)) return;
 			window.Frame.ShowMenu(new Windows.Foundation.Point(at.X / root.RasterizationScale, at.Y / root.RasterizationScale));
+		}
+
+		// -- FROM THE KEYBOARD (DockKeys) --
+
+		private DockFloatingWindow? WindowOf(DockItem item) => _showing.FirstOrDefault(w => w.Holds!.ItemIds.Contains(item.Id));
+
+		/// <summary>Goes to a section wherever it is, as a click on it would: in front of its tabs, its window in front, and the keyboard in
+		/// its view.</summary>
+		public void GoTo(DockItem item)
+		{
+			if (_layout is null || _ownerClosed) return;
+			_layout.BringToFront(item);
+			_layout.Use(item);
+			if (WindowOf(item) is { } window)
+			{
+				window.Window.Activate();
+				window.Frame.Focus(item);
+			}
+			else
+			{
+				_owner!.Activate();
+				_host!.Focus(item);
+			}
+		}
+
+		/// <summary>Leaves the sections: none is in use, the main window is in front, and the keyboard is in the app's background
+		/// (<see cref="DockHost.BackgroundElement"/>). Esc does this by itself, unless the app has handled it first.</summary>
+		/// <returns>False if no section was in use, and nothing changed.</returns>
+		public bool GoToBackground()
+		{
+			if (_ownerClosed || _layout is not { InUse: not null }) return false;
+			_owner!.Activate();
+			_host!.BackgroundElement?.Focus(FocusState.Programmatic);
+			_layout.Use(null);
+			return true;
+		}
+
+		/// <summary>Opens the menu of the section's title, which in a window with only that section is the window's.</summary>
+		internal void ShowMenuOf(DockItem item)
+		{
+			if (WindowOf(item) is { } window) window.Frame.ShowMenuOf(item);
+			else _host!.ShowMenuOf(item);
 		}
 
 		// Hidden at once, then closed for good: see MADE AHEAD, USED ONCE in the remarks.

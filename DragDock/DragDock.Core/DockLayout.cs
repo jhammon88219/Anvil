@@ -205,6 +205,31 @@ namespace DragDock
 			InUseChanged?.Invoke(this, EventArgs.Empty);
 		}
 
+		/// <summary>The item to go to from the one in use, for a key that steps through what is on screen: the front one of each place,
+		/// docked first (left to right, top to bottom), then window by window. It goes round. Null when nothing shows.</summary>
+		/// <param name="back">The other way.</param>
+		/// <param name="withDocked">False = only the floating ones, while the docked ones are not on screen.</param>
+		public DockItem? Next(bool back = false, bool withDocked = true)
+		{
+			var trees = Floats.All.Select(w => w.Tree);
+			if (withDocked) trees = trees.Prepend(Tree);
+			// Only what shows: a floating item also keeps its old place among the docked ones.
+			var places = trees.SelectMany(t => t.Shown.Select(tabs => (Front: Find(t.ActiveIn(tabs)!)!, Ids: t.ShownIn(tabs).ToList()))).ToList();
+			if (places.Count == 0) return null;
+			var at = InUse is { } item ? places.FindIndex(p => p.Ids.Contains(item.Id)) : -1;
+			if (at < 0) return back ? places[^1].Front : places[0].Front;
+			return places[(at + (back ? places.Count - 1 : 1)) % places.Count].Front;
+		}
+
+		/// <summary>The tab beside the item in use, going round. Null when nothing is in use or it has no other tabs.</summary>
+		/// <param name="back">The one to its left, not its right.</param>
+		public DockItem? NextTab(bool back = false)
+		{
+			if (InUse is not { } item || GroupOf(item).Items is not { Count: > 1 } tabs) return null;
+			var at = tabs.ToList().IndexOf(item);
+			return tabs[(at + (back ? tabs.Count - 1 : 1)) % tabs.Count];
+		}
+
 		private static bool CanBeInUse(DockItem item) => item is { IsVisible: true, IsAvailable: true };
 
 		// It went away: nothing is in use until the user picks another. Floating or docking it is not going away.

@@ -21,6 +21,9 @@ namespace DragDock.WinUI
 		public static readonly DependencyProperty CellProperty =
 			DependencyProperty.Register(nameof(Cell), typeof(DockCellPlace), typeof(DockHostCell), new PropertyMetadata(null));
 
+		/// <summary>Its title row, which has the menu.</summary>
+		public DockDragHandle Title => DockHostCellTitle;
+
 		// -- x:Bind helpers --
 
 		public Visibility ShownWhen(bool on) => on ? Visibility.Visible : Visibility.Collapsed;

@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.Foundation;
@@ -161,6 +162,18 @@ namespace DragDock.WinUI
 
 		/// <summary>Identifies <see cref="AreSectionsShown"/>.</summary>
 		public static readonly DependencyProperty AreSectionsShownProperty = Refreshing(nameof(AreSectionsShown), typeof(bool), true);
+
+		/// <summary>The app's own element behind the sections (a document, a map). It gets the keyboard when the user leaves the sections with
+		/// Esc. Null = Esc only leaves them.</summary>
+		public UIElement? BackgroundElement
+		{
+			get => (UIElement?)GetValue(BackgroundElementProperty);
+			set => SetValue(BackgroundElementProperty, value);
+		}
+
+		/// <summary>Identifies <see cref="BackgroundElement"/>.</summary>
+		public static readonly DependencyProperty BackgroundElementProperty =
+			DependencyProperty.Register(nameof(BackgroundElement), typeof(UIElement), typeof(DockHost), new PropertyMetadata(null));
 
 		/// <summary>What the sections are painted on.</summary>
 		public Brush? SurfaceBrush
@@ -390,6 +403,7 @@ namespace DragDock.WinUI
 		// Only the keyboard: focus also moves by itself, at start-up and when the window comes back to the front.
 		private void OnGotFocus(object sender, RoutedEventArgs e)
 		{
+			RememberFocus(e.OriginalSource as DependencyObject);
 			if (e.OriginalSource is UIElement { FocusState: FocusState.Keyboard } source && SectionAt(source, out _) is { } item) Layout?.Use(item);
 		}
 
@@ -411,6 +425,68 @@ namespace DragDock.WinUI
 			}
 			isInside = false;
 			return null;
+		}
+
+		// What last had the keyboard in each view, to go back to. A control in a menu of the view's is not in it, and is not kept.
+		private void RememberFocus(DependencyObject? focused)
+		{
+			for (var d = focused; d is not null && !ReferenceEquals(d, this); d = VisualTreeHelper.GetParent(d))
+			{
+				if (d is not DockSlot { Item: { } item }) continue;
+				if (Contents.FirstOrDefault(c => ReferenceEquals(c.Item, item)) is { } place) place.LastFocus = new WeakReference<DependencyObject>(focused!);
+				return;
+			}
+		}
+
+		/// <summary>Puts the keyboard in the item's view: where it last was, or on the first thing there that takes it, or on the buttons of
+		/// the title row.</summary>
+		/// <returns>False if there is nothing to put it on.</returns>
+		internal bool Focus(DockItem item)
+		{
+			UpdateLayout(); // a tab that has just come to the front has no view yet
+			if (Contents.FirstOrDefault(c => ReferenceEquals(c.Item, item)) is { IsShown: true } place && SlotOf(place) is { } slot)
+			{
+				if (place.LastFocus is { } last && last.TryGetTarget(out var before) && IsIn(before, slot) && TryFocus(before)) return true;
+				if (TryFocus(FocusManager.FindFirstFocusableElement(slot))) return true;
+			}
+			return TitleOf(item) is { } title && TryFocus(FocusManager.FindFirstFocusableElement(title));
+		}
+
+		// Programmatic: no thick focus box, as none shows in Visual Studio. The section's outline says where the keyboard is.
+		private static bool TryFocus(DependencyObject? on) => on is UIElement element && element.Focus(FocusState.Programmatic);
+
+		private static bool IsIn(DependencyObject element, DependencyObject parent)
+		{
+			for (var d = element; d is not null; d = VisualTreeHelper.GetParent(d))
+			{
+				if (ReferenceEquals(d, parent)) return true;
+			}
+			return false;
+		}
+
+		private DockSlot? SlotOf(DockContentPlace place) => Find<DockSlot>(DockHostContents.ContainerFromItem(place));
+
+		// The title row of the section, or null when its window's title bar is its title.
+		private DockDragHandle? TitleOf(DockItem item) => Cells.FirstOrDefault(c => ReferenceEquals(c.Item, item)) is { HasTitle: true } place
+			? Find<DockHostCell>(DockHostCells.ContainerFromItem(place))?.Title : null;
+
+		private static T? Find<T>(DependencyObject? at) where T : DependencyObject
+		{
+			if (at is null or T) return at as T;
+			for (int i = 0; i < VisualTreeHelper.GetChildrenCount(at); i++)
+			{
+				if (Find<T>(VisualTreeHelper.GetChild(at, i)) is { } found) return found;
+			}
+			return null;
+		}
+
+		/// <summary>Opens the menu of the section's title row, under it.</summary>
+		/// <returns>False if it has no title row here.</returns>
+		internal bool ShowMenuOf(DockItem item)
+		{
+			if (TitleOf(item) is not { ContextFlyout: { } menu } title) return false;
+			menu.ShowAt(title, new FlyoutShowOptions { Position = new Point(0, title.ActualHeight), Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft });
+			return true;
 		}
 
 		private void OnInUseChanged(object? sender, EventArgs e) => ShowInUse();

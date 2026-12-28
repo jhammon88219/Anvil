@@ -123,6 +123,9 @@ namespace DragDock.WinUI
 
 		public DockItem Item { get; }
 
+		/// <summary>What last had the keyboard in the view (<see cref="DockHost"/>).</summary>
+		public WeakReference<DependencyObject>? LastFocus { get; set; }
+
 		public bool IsShown { get => _isShown; set => Set(ref _isShown, value); }
 
 		/// <summary>It is all of a floating window: it has no frame of ours around it.</summary>

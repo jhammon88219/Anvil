@@ -74,6 +74,18 @@ namespace DragDock.WinUI
 			DockFloatingFrameMenu.ShowAt(DockFloatingFrameRoot, at);
 		}
 
+		/// <summary>Opens the menu of a section's title in it, for the keyboard.</summary>
+		internal void ShowMenuOf(DockItem item)
+		{
+			if (!DockFloatingFrameHost.ShowMenuOf(item)) ShowMenu(new Point(DockFloatingFrameTitle.Margin.Left, DockFloatingFrameTitleBar.ActualHeight));
+		}
+
+		/// <summary>Puts the keyboard in a section's view, or on the window's own button if nothing there takes it.</summary>
+		internal void Focus(DockItem item)
+		{
+			if (!DockFloatingFrameHost.Focus(item)) DockFloatingFrameDockButton.Focus(FocusState.Programmatic);
+		}
+
 		private DockGroup? All => _front?.Layout is { } layout && layout.Floats.Of(_front.Id) is { } window ? layout.AllIn(window) : null;
 
 		private void OnDockClick(object sender, RoutedEventArgs e)

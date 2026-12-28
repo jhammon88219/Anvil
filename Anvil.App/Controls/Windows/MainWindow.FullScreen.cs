@@ -357,7 +357,8 @@ namespace Anvil.Controls.Windows
 		//   1. a menu / the Isolation list is open -> it closes itself (the flyout handles that Esc; it never reaches here);
 		//   2. focus is IN the bar (a menu title after F10 / Tab / a closed menu, or the search box) -> focus goes back to the
 		//      map and the bar slides away;
-		//   3. otherwise -> leave full screen.
+		//   3. a section is in use (its accent outline) -> back to the map, as Esc does outside full screen (DragDock's DockKeys);
+		//   4. otherwise -> leave full screen.
 		// Only keys nothing below handled reach this bubbling handler (a dialog or another control's Esc wins).
 		private void OnRootKeyDownForFullScreen(object sender, KeyRoutedEventArgs e)
 		{
@@ -371,6 +372,10 @@ namespace Anvil.Controls.Windows
 			{
 				MapSurface.Focus(FocusState.Programmatic); // the native map host
 				HideTopBar();
+				return;
+			}
+			if (_dockWindows.GoToBackground())
+			{
 				return;
 			}
 			SetFullScreen(false);
