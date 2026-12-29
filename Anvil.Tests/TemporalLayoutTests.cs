@@ -423,6 +423,24 @@ namespace Anvil.Tests
 			Assert.True(Cell().Rect.Width >= 390);                   // never a column
 		}
 
+		[Theory]
+		[InlineData(TemporalMode.Now)]
+		[InlineData(TemporalMode.Past)]
+		public void Selected_details_starts_with_its_text_and_gets_as_low_as_a_strip(TemporalMode mode)
+		{
+			var vm = Running(new AppSettings(), mode);
+			var section = mode == TemporalMode.Now ? vm.NowCastSelectedDetailsDock : vm.PastCastSelectedDetailsDock;
+			DockCell Cell() => vm.DockLayout.Tree.Arrange(2400, 1000, new DockMetrics(390, 96, 32, 6, 100, 100)).Cells
+				.Single(c => c.ItemIds.Contains(section.Id));
+
+			Assert.Equal(DockShape.Section, Cell().Shape);
+			Assert.True(Cell().Rect.Height >= 150, $"{Cell().Rect.Height}");
+			Assert.True(vm.DockLayout.Dock(section, DockTarget.Background(DockSide.Bottom)));
+			Assert.Equal((40, DockShape.Strip), (Math.Round(Cell().Rect.Height, 3), Cell().Shape));
+			Assert.True(vm.DockLayout.Dock(section, DockTarget.Background(DockSide.Right)));
+			Assert.True(Cell().Rect.Width >= 390);                   // never a column
+		}
+
 		private static DockNodeState Without(DockNodeState node, string id) => node with
 		{
 			ItemIds = node.ItemIds?.Where(i => i != id).ToList(),

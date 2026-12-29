@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TemporalPaneSelectedDetailsLine - what is selected in ONE LINE, for a strip or a low section (TemporalPaneSelectedDetailsContent).
+     A warning or watch: its hazard's deep colour, the bright one a thin edge at the left, all text white, as in the Warning Cards strip: at
+     this size a bright title is hard to read. Anything else: the plain grey, led by a chip in the feature's own colour.
+     Narrow: the title, and its key fact at the right end. Wide: the title, the rest of the heading, and the text as far as it fits. -->
+<UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPaneSelectedDetailsLine"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:comp="using:Anvil.Controls.Composites"
+             xmlns:tp="using:Anvil.Controls.TemporalPanes"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             IsTabStop="False">
+
+    <Grid CornerRadius="4" Background="{ThemeResource OverlayBarSurfaceElevatedBrush}">
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="TemporalPaneSelectedDetailsLineBands">
+                <VisualState x:Name="Plain"/>
+                <!-- White in both themes: it stands on DATA, the hazard's dark colour. -->
+                <VisualState x:Name="Hazard">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPaneSelectedDetailsLineTitle.Foreground" Value="White"/>
+                        <Setter Target="TemporalPaneSelectedDetailsLineKey.Foreground" Value="White"/>
+                        <Setter Target="TemporalPaneSelectedDetailsLineWideTitle.Foreground" Value="White"/>
+                        <Setter Target="TemporalPaneSelectedDetailsLineWideFacts.Foreground" Value="White"/>
+                        <Setter Target="TemporalPaneSelectedDetailsLineWideBody.Foreground" Value="White"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <Border Visibility="{x:Bind ShowsBand(Details), Mode=OneWay}">
+            <Border.Background>
+                <LinearGradientBrush MappingMode="Absolute" StartPoint="0,0" EndPoint="3,0">
+                    <GradientStop Offset="1" Color="{x:Bind InkColor(Details), Mode=OneWay}"/>
+                    <GradientStop Offset="1" Color="{x:Bind BandColor(Details), Mode=OneWay}"/>
+                </LinearGradientBrush>
+            </Border.Background>
+        </Border>
+
+        <Border Width="12" Height="12" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" BorderBrush="#D9141414" BorderThickness="1"
+                Visibility="{x:Bind ShowsChip(Details), Mode=OneWay}" Background="{x:Bind ChipFill(Details), Mode=OneWay}"
+                CornerRadius="{x:Bind ChipCorners(Details), Mode=OneWay}"/>
+
+        <Grid Margin="{x:Bind TextMargin(Details), Mode=OneWay}" ColumnSpacing="8" Visibility="{x:Bind Shown(IsWide, x:False), Mode=OneWay}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="TemporalPaneSelectedDetailsLineTitle" Grid.Column="0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           FontSize="{StaticResource BodyFontSize}" Foreground="{ThemeResource TextFillColorPrimaryBrush}" FontWeight="SemiBold"
+                           Text="{x:Bind Details.Title, Mode=OneWay}"/>
+            <!-- A long one gives way to the title. -->
+            <TextBlock x:Name="TemporalPaneSelectedDetailsLineKey" Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorPrimaryBrush}" MaxWidth="170"
+                           Text="{x:Bind Details.KeyText, Mode=OneWay}"/>
+        </Grid>
+
+        <Grid Margin="{x:Bind TextMargin(Details), Mode=OneWay}" ColumnSpacing="16" Visibility="{x:Bind Shown(IsWide, x:True), Mode=OneWay}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="{x:Bind FactsWidth(Details), Mode=OneWay}"/>
+                <ColumnDefinition Width="{x:Bind BodyWidth(Details), Mode=OneWay}"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="TemporalPaneSelectedDetailsLineWideTitle" Grid.Column="0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           FontSize="{StaticResource BodyFontSize}" Foreground="{ThemeResource TextFillColorPrimaryBrush}" FontWeight="SemiBold"
+                           Text="{x:Bind Details.Title, Mode=OneWay}"/>
+            <TextBlock x:Name="TemporalPaneSelectedDetailsLineWideFacts" Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorPrimaryBrush}" 
+                           Text="{x:Bind FactsText(Details), Mode=OneWay}"/>
+            <TextBlock x:Name="TemporalPaneSelectedDetailsLineWideBody" Grid.Column="2" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorPrimaryBrush}" Opacity="0.75"
+                           Text="{x:Bind Details.WideBody, Mode=OneWay}"/>
+        </Grid>
+    </Grid>
+</UserControl>

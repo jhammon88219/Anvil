@@ -80,6 +80,7 @@ namespace Anvil.Diagnostics
 				new("Section", App, "TemporalPaneSurfaceBrush", "DockHost: behind every section"),
 				new("Pane name tag", "PaneNameTag", "PaneNameTagSurfaceBrush", "PaneNameTag: the small name on each map pane"),
 				new("Section frames", App, "SectionFrameBrush", "The frame around each docked section"),
+				new("Selected Details, empty", App, "SelectedDetailsEmptyOutlineBrush", "TemporalPaneSelectedDetailsContent: its dotted outline"),
 				new("Chrome hairlines", App, "TemporalPaneGripLineBrush", "The lines along the top bar and around the tabs"),
 				new("Layer header", App, "SectionHeaderBackground", "DragMoveLayerExpander: its header"),
 				new("Layer header, hover", App, "SectionHeaderPointerOverBackground", "The header under the pointer"),

@@ -52,24 +52,21 @@
         <tp:TemporalPanePastCastCastingMode ViewModel="{Binding}"/>
     </DataTemplate>
 
-    <!-- SELECTED DETAILS, one item for each mode that has it. Written out for each: a key names one item. -->
+    <!-- SELECTED DETAILS, one item for each mode that has it. Written out for each: a key names one item.
+         The room round it is the view's own, as it changes with the section's shape. -->
     <DataTemplate x:Key="DockItemNowCastSelectedDetails">
-        <Grid Padding="16,0,16,6">
-            <tp:TemporalPaneSelectedDetailsContent ViewModel="{Binding}"/>
-        </Grid>
+        <tp:TemporalPaneSelectedDetailsContent ViewModel="{Binding}"/>
     </DataTemplate>
     <DataTemplate x:Key="DockItemFloatingNowCastSelectedDetails">
-        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,12,12">
+        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="0,4,0,6">
             <tp:TemporalPaneSelectedDetailsContent ViewModel="{Binding}"/>
         </Grid>
     </DataTemplate>
     <DataTemplate x:Key="DockItemPastCastSelectedDetails">
-        <Grid Padding="16,0,16,6">
-            <tp:TemporalPaneSelectedDetailsContent ViewModel="{Binding}"/>
-        </Grid>
+        <tp:TemporalPaneSelectedDetailsContent ViewModel="{Binding}"/>
     </DataTemplate>
     <DataTemplate x:Key="DockItemFloatingPastCastSelectedDetails">
-        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,12,12">
+        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="0,4,0,6">
             <tp:TemporalPaneSelectedDetailsContent ViewModel="{Binding}"/>
         </Grid>
     </DataTemplate>

@@ -109,6 +109,8 @@
             <!-- THE FRAME around each docked section at rest (DragDock's DockHost FrameBrush; the user's pick, canvas 7A, 2026-12-26). The one in
                  use has the accent. -->
             <SolidColorBrush x:Key="SectionFrameBrush" Color="#FF3A3A3A"/>
+            <!-- The dotted outline of Selected Details with nothing selected. -->
+            <SolidColorBrush x:Key="SelectedDetailsEmptyOutlineBrush" Color="#FF5E5E5E"/>
             <!-- The chrome's hairlines: along the top bar, and around the tabs. -->
             <SolidColorBrush x:Key="TemporalPaneGripLineBrush" Color="#24FFFFFF"/>
 
@@ -180,6 +182,8 @@
             <SolidColorBrush x:Key="SettingsDefaultWellBrush" Color="#FFFBF3E2"/>
             <SolidColorBrush x:Key="SettingsDefaultValueForegroundBrush" Color="#FF6B4E1A"/>
             <SolidColorBrush x:Key="SectionFrameBrush" Color="#FFC4C4C4"/>
+            <!-- The dotted outline of Selected Details with nothing selected. -->
+            <SolidColorBrush x:Key="SelectedDetailsEmptyOutlineBrush" Color="#FFA0A0A0"/>
             <SolidColorBrush x:Key="TemporalPaneGripLineBrush" Color="#24000000"/>
 
             <!-- One colour per Anvil part - see the Default dictionary. -->
@@ -244,6 +248,8 @@
             <SolidColorBrush x:Key="SettingsDefaultWellBrush" Color="Transparent"/>
             <SolidColorBrush x:Key="SettingsDefaultValueForegroundBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
             <SolidColorBrush x:Key="SectionFrameBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
+            <!-- The dotted outline of Selected Details with nothing selected. -->
+            <SolidColorBrush x:Key="SelectedDetailsEmptyOutlineBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
             <SolidColorBrush x:Key="TemporalPaneGripLineBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
 
             <!-- One colour per Anvil part - see the Default dictionary. -->

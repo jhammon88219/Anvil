@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TemporalPaneSelectedDetailsHeading - the head of what is selected (TemporalPaneSelectedDetailsContent), which stays while the text scrolls.
+     A warning = its hazard's band with three lines, "TOR - Stutsman, ND" in the hazard's bright colour, then its issued and until
+     times in white (board F, look 2); IsShort puts both times in one line. Everything else has one line on a plain grey one, led by a chip
+     in the feature's own colour (a survey's EF rating, a report's type; round for a dot).
+     Two layers, because a theme brush can't be picked in code: the plain grey one, or the hazard's (both colours DATA, like the tiles').
+     Important: the first row's 30, a line's 18 and the 6 under them are in Core SelectedDetailsShapes' sizes. -->
+<UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPaneSelectedDetailsHeading"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:comp="using:Anvil.Controls.Composites"
+             xmlns:tp="using:Anvil.Controls.TemporalPanes"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             IsTabStop="False">
+
+    <Grid>
+        <Border Background="{ThemeResource OverlayBarSurfaceElevatedBrush}" Visibility="{x:Bind ShowsBand(Details, x:False), Mode=OneWay}">
+            <Grid Height="30" VerticalAlignment="Top" Padding="10,0" ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <!-- The dark edge is the map mark's own, in both themes. -->
+                <Border Width="12" Height="12" VerticalAlignment="Center" BorderBrush="#D9141414" BorderThickness="1"
+                        Background="{x:Bind ChipFill(Details), Mode=OneWay}" CornerRadius="{x:Bind ChipCorners(Details), Mode=OneWay}"/>
+                <TextBlock Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           FontSize="{StaticResource BodyFontSize}" FontWeight="SemiBold"
+                           Foreground="{ThemeResource TextFillColorPrimaryBrush}" Text="{x:Bind Details.Title, Mode=OneWay}"/>
+            </Grid>
+        </Border>
+        <Border Background="{x:Bind BandFill(Details), Mode=OneWay}" Visibility="{x:Bind ShowsBand(Details, x:True), Mode=OneWay}">
+            <StackPanel VerticalAlignment="Top">
+                <Grid Height="30">
+                    <TextBlock Margin="10,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               FontSize="{StaticResource BodyFontSize}" FontWeight="SemiBold"
+                               Foreground="{x:Bind BandInk(Details), Mode=OneWay}" Text="{x:Bind Details.Title, Mode=OneWay}"/>
+                </Grid>
+                <comp:MapPopupBandLines Margin="10,0,10,6" Lines="{x:Bind LinesOf(Details, IsShort), Mode=OneWay}"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

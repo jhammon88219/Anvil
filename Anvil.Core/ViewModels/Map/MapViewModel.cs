@@ -77,12 +77,16 @@ namespace Anvil.ViewModels
 			WarningCardsDock.Compact = WarningCardsCompact;
 			WarningCardsDock.Snaps = WarningCardsSnaps;
 			NowCastSelectedDetailsDock = AddSection(NowCastSelectedDetailsDockId, "Selected Details", TemporalMode.Now);
+			NowCastSelectedDetailsDock.Compact = SelectedDetailsCompact;
+			NowCastSelectedDetailsDock.Snaps = SelectedDetailsSnaps;
 			NowCastLayersDock = AddSection(NowCastLayersDockId, "Layers", TemporalMode.Now);
 			NowCastActivityDock = AddSection(NowCastActivityDockId, "Activity", TemporalMode.Now);
 			NowCastActivityDock.Compact = NowCastActivityCompact;
 			NowCastActivityDock.Snaps = NowCastActivitySnaps;
 			PastCastCastingDock = AddSection(PastCastCastingDockId, "Casting", TemporalMode.Past);
 			PastCastSelectedDetailsDock = AddSection(PastCastSelectedDetailsDockId, "Selected Details", TemporalMode.Past);
+			PastCastSelectedDetailsDock.Compact = SelectedDetailsCompact;
+			PastCastSelectedDetailsDock.Snaps = SelectedDetailsSnaps;
 			PastCastLayersDock = AddSection(PastCastLayersDockId, "Layers", TemporalMode.Past);
 			PastCastActivityDock = AddSection(PastCastActivityDockId, "Activity", TemporalMode.Past);
 			ForeCastLayersDock = AddSection(ForeCastLayersDockId, "Layers", TemporalMode.Fore);
@@ -1032,6 +1036,16 @@ namespace Anvil.ViewModels
 		{
 			Widths = SectionSnaps.Widths,
 			Heights = [DragDock.DockSize.Px(WarningCardsCompact.Thickness), DragDock.DockSize.Px(WarningCardsCompact.TitleFromHeight), DragDock.DockSize.Px(102), DragDock.DockSize.Px(122), DragDock.DockSize.Px(219), DragDock.DockSize.Px(304), DragDock.DockSize.Px(441), .. SectionSnaps.Heights],
+		};
+
+		// And Selected Details, NowCast's and PastCast's. It starts high enough for its text. 360 by 46 = a title and its key fact.
+		private static DragDock.DockCompact SelectedDetailsCompact { get; } = new(Thickness: 40, TitleFromHeight: 70, TitleFromWidth: 0, ViewWidth: 360, ViewHeight: 46);
+
+		// Its own sizes (SelectedDetailsShapes): as low as it gets, the title and one line, a warning's short heading, its whole one, then text.
+		private static DragDock.DockSnaps SelectedDetailsSnaps { get; } = new()
+		{
+			Widths = SectionSnaps.Widths,
+			Heights = [DragDock.DockSize.Px(SelectedDetailsCompact.Thickness), DragDock.DockSize.Px(SelectedDetailsCompact.TitleFromHeight), DragDock.DockSize.Px(96), DragDock.DockSize.Px(110), DragDock.DockSize.Px(150), .. SectionSnaps.Heights],
 		};
 
 		// Products and Tilts' own: just high enough for the rows of one pane, two, and four.

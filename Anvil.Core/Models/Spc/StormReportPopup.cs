@@ -50,7 +50,10 @@ namespace Anvil.Models
 			var facts = new List<MapPopupFact>();
 			if (place.Length > 0) facts.Add(new MapPopupFact(place));
 			if (TimeText(item, day) is { Length: > 0 } time) facts.Add(new MapPopupFact(time));
-			return new MapPopup(title, kind.Color, ChipIsRound: true, facts, Body: Text("com"));
+			return new MapPopup(title, kind.Color, ChipIsRound: true, facts, Body: Text("com"))
+			{
+				Key = day is { } d && item.TimeOn(d) is { } moment ? UnitFormat.Clock(moment) : item.TimeText,
+			};
 		}
 
 		/// <summary>The report's real moment (its "time" on its convective day: the file's own "day", else

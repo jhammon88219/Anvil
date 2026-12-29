@@ -29,14 +29,16 @@ namespace Anvil.Tests
 			var tree = vm.DockLayout.Tree;
 			var section = vm.NowCastSelectedDetailsDock;
 			Assert.True(vm.IsSelectedDetailsOnScreen);
-			tree.SetShut(section.Id, true);
-			Assert.False(vm.IsSelectedDetailsOnScreen);
+			tree.SetShut(section.Id, true); // alone it never shuts: it gets as low as a strip (2026-12-29)
+			Assert.True(vm.IsSelectedDetailsOnScreen);
 			tree.SetShut(section.Id, false);
 
 			vm.DockLayout.Dock(vm.WarningCardsDock, DockTarget.Item(section.Id, DockSide.Center));
 			Assert.False(vm.IsSelectedDetailsOnScreen);
 			tree.Activate(section.Id);
 			Assert.True(vm.IsSelectedDetailsOnScreen);
+			tree.SetShut(section.Id, true); // tabs together do
+			Assert.False(vm.IsSelectedDetailsOnScreen);
 		}
 
 		[Fact]
@@ -69,11 +71,12 @@ namespace Anvil.Tests
 		public void A_click_opens_a_shut_section_and_brings_one_behind_a_tab_to_the_front()
 		{
 			var vm = NowCastRunning();
-			vm.DockLayout.Tree.SetShut(vm.NowCastSelectedDetailsDock.Id, true);
+			vm.DockLayout.Dock(vm.WarningCardsDock, DockTarget.Item(vm.NowCastSelectedDetailsDock.Id, DockSide.Center));
 			vm.ShowDetails(Clicked());
 			Assert.True(vm.IsSelectedDetailsOnScreen);
 
-			vm.DockLayout.Dock(vm.WarningCardsDock, DockTarget.Item(vm.NowCastSelectedDetailsDock.Id, DockSide.Center));
+			vm.DockLayout.Tree.SetShut(vm.NowCastSelectedDetailsDock.Id, true);
+			Assert.False(vm.IsSelectedDetailsOnScreen);
 			vm.ShowDetails(Clicked());
 			Assert.True(vm.IsSelectedDetailsOnScreen);
 		}

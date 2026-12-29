@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace Anvil.Models
 {
@@ -32,6 +34,35 @@ namespace Anvil.Models
 
 		/// <summary>The lines under the title, on the band with it (a warning's two times). None without a band.</summary>
 		public IReadOnlyList<MapPopupBandLine> BandLines { get; init; } = [];
+
+		// -- WHAT A SMALL SELECTED DETAILS SAYS (Models/Map/SelectedDetailsShapes) --
+
+		/// <summary>The one fact to put beside the title when there is room for one: set by a popup whose first fact isn't it.</summary>
+		public string Key { get; init; } = "";
+
+		/// <summary><see cref="Key"/>, else a band's last line ("Until 4:15 PM"), else the first fact. Never another product at the same
+		/// spot (a fact with a chip): it would read as this one's.</summary>
+		public string KeyText =>
+			Key.Length > 0 ? Key
+			: BandLines.LastOrDefault(l => l.Text.Length > 0)?.Text
+				?? Facts.FirstOrDefault(f => !f.HasChip)?.Text ?? "";
+
+		/// <summary><see cref="BandLines"/> in one: "Issued 3:42 PM · until 4:15 PM", with the first one's right end.</summary>
+		public MapPopupBandLine ShortBandLine => new(
+			string.Join(" · ", BandLines.Select(l => l.Text).Where(t => t.Length > 0).Select((t, i) => i == 0 ? t : char.ToLowerInvariant(t[0]) + t[1..])),
+			BandLines.Count > 0 ? BandLines[0].EndText : "");
+
+		/// <summary>The rest of the heading in one line, for a wide one: a band's times and its first right end, else the first three facts.</summary>
+		public string WideFacts => string.Join(WideGap, (HasBand
+			? BandLines.Select(l => l.Text).Append(ShortBandLine.EndText)
+			: Facts.Where(f => !f.HasChip).Take(3).Select(f => f.Text)).Where(t => t.Length > 0));
+
+		/// <summary><see cref="Body"/> without its line breaks: a wide line shows as much of its start as fits.</summary>
+		public string WideBody => LineBreaks.Replace(Body, " ").Trim();
+
+		private const string WideGap = "     ";
+
+		private static readonly Regex LineBreaks = new(@"\s+", RegexOptions.Compiled);
 
 		public bool HasBand => BandFill.Length > 0 && BandInk.Length > 0;
 
