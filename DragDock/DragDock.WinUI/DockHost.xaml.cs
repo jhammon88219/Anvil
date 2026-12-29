@@ -38,8 +38,11 @@ namespace DragDock.WinUI
 		// A section's frame, logical px (DockHostCell.xaml): the title row with the room around it, which is all of a shut one; and the
 		// tabs, which hang under the frame's foot. The gap between two frames is DockSplitter's, and at the window's edge EdgeGap.
 		private const double TitleRowHeight = 32;
-		private const double TabsHeight = 26;
+		internal const double TabsHeight = 26;
 		private const double EdgeGap = 4;
+
+		/// <summary>The tabs on top of the center, in the title row's place. The frame's top runs along their last px.</summary>
+		internal const double TopTabsHeight = 30;
 
 		// What the grip of a strip or a column takes, from the frame's outside to the view.
 		private const double GripRoom = 24;
@@ -89,8 +92,15 @@ namespace DragDock.WinUI
 		public event EventHandler<DockItem>? ContentShown;
 
 		/// <summary>The room no section covers, in this control's own coordinates. All of it when no section is docked, none when the
-		/// tree has no background.</summary>
+		/// tree has no background. While the background is a section (<see cref="DockLayout.BackgroundItem"/>): the room of its view, also
+		/// while that is behind another tab. The app keeps its own element there, as what is around it is painted over.</summary>
 		public Rect BackgroundBounds { get; private set; }
+
+		/// <summary>The app's background is a section now, docked somewhere in this host.</summary>
+		public bool IsBackgroundASection { get; private set; }
+
+		// The room of the background's own section, while it has one.
+		private Rect? _backgroundView;
 
 		// -- IN A FLOATING WINDOW --
 
@@ -188,6 +198,25 @@ namespace DragDock.WinUI
 		/// <summary>Identifies <see cref="BackgroundTitle"/>.</summary>
 		public static readonly DependencyProperty BackgroundTitleProperty =
 			DependencyProperty.Register(nameof(BackgroundTitle), typeof(string), typeof(DockHost), new PropertyMetadata(""));
+
+		/// <summary>With Ctrl+Alt, the key that makes the background a section and back (<see cref="DockLayout.BackgroundItem"/>), in the main window
+		/// and the floating ones. None = there is no key.</summary>
+		public Windows.System.VirtualKey BackgroundKey { get; set; }
+
+		internal string BackgroundKeyText => BackgroundKey == Windows.System.VirtualKey.None ? "" : $"Ctrl+Alt+{BackgroundKey}";
+
+		internal string BackgroundButtonHint => BackgroundKeyText.Length == 0 ? "Make it the background" : $"Make it the background ({BackgroundKeyText})";
+
+		/// <summary>What the center says while nothing is in it: the app can name its background.</summary>
+		public string EmptyCenterHint
+		{
+			get => (string)GetValue(EmptyCenterHintProperty);
+			set => SetValue(EmptyCenterHintProperty, value);
+		}
+
+		/// <summary>Identifies <see cref="EmptyCenterHint"/>.</summary>
+		public static readonly DependencyProperty EmptyCenterHintProperty =
+			DependencyProperty.Register(nameof(EmptyCenterHint), typeof(string), typeof(DockHost), new PropertyMetadata("Nothing is here"));
 
 		/// <summary>What the sections are painted on.</summary>
 		public Brush? SurfaceBrush
@@ -317,7 +346,8 @@ namespace DragDock.WinUI
 			var all = new Rect(0, 0, ActualWidth, ActualHeight);
 			var arranged = AreSectionsShown ? Tree!.Arrange(TreeWidth, TreeHeight, Metrics) : new DockArrangement([], [], null);
 			DockLineTrace.Arranged(arranged); // line trace (temporary)
-			_backgroundRect = arranged.Background is { } b ? ToHostEdge(b) : arranged.Cells.Count == 0 ? all : null;
+			_backgroundRect = (arranged.Background ?? arranged.EmptyCenter) is { } b ? ToHostEdge(b) : arranged.Cells.Count == 0 ? all : null;
+			_backgroundView = null;
 
 			SetCount(Cells, arranged.Cells.Count, () => new DockCellPlace(this));
 			var shown = new HashSet<string>(StringComparer.Ordinal);
@@ -327,11 +357,29 @@ namespace DragDock.WinUI
 
 			SetCount(Lines, arranged.Lines.Count, () => new DockLinePlace(this));
 			for (int i = 0; i < Lines.Count; i++) PlaceLine(arranged.Lines[i], Lines[i]);
-			BackgroundBounds = _backgroundRect ?? default;
+			IsBackgroundASection = _backgroundView is not null;
+			BackgroundBounds = _backgroundView ?? _backgroundRect ?? default;
+			ShowEmptyCenter(arranged.EmptyCenter);
 			ShowInUse();
 
 			foreach (var list in new[] { DockHostCells, DockHostContents, DockHostLines }) list.ItemsPanelRoot?.InvalidateMeasure();
 			Arranged?.Invoke(this, EventArgs.Empty);
+		}
+
+		private void ShowEmptyCenter(DockRect? center)
+		{
+			DockHostEmptyCenter.Visibility = center is null ? Visibility.Collapsed : Visibility.Visible;
+			if (center is not { } rect) return;
+			Rect at = ToHostEdge(rect), frame = ToHost(rect);
+			DockHostEmptyCenter.Margin = new Thickness(at.X, at.Y, 0, 0);
+			DockHostEmptyCenter.Width = at.Width;
+			DockHostEmptyCenter.Height = at.Height;
+			DockHostEmptyCenterOutline.Margin = new Thickness(frame.X - at.X, frame.Y - at.Y, at.Right - frame.Right, at.Bottom - frame.Bottom);
+		}
+
+		private void OnBringBackClick(object sender, RoutedEventArgs e)
+		{
+			if (Layout is { BackgroundItem: { } item } layout) layout.PutInCenter(item);
 		}
 
 		// A view goes with its item: the same item may show in another window next.
@@ -348,12 +396,14 @@ namespace DragDock.WinUI
 			var rect = place.Rect = ToHostEdge(cell.Rect);
 			// All of a floating window: the window's title bar is its title, whatever its size.
 			var shape = place.Shape = IsAlone ? DockShape.Section : cell.Shape;
-			place.HasTitle = !IsAlone && shape == DockShape.Section;
+			// In the center the tabs take the title row's place.
+			var isOnTop = place.HasTopTabs = place.Tabs.IsOnTop = cell.IsCenter && cell.ItemIds.Count > 1;
+			place.HasTitle = !IsAlone && shape == DockShape.Section && !isOnTop;
 			// With tabs, a tab does what the grip does.
 			place.HasGrip = shape != DockShape.Section && cell.ItemIds.Count == 1;
 			var titleHeight = place.HasTitle ? TitleRowHeight : 0;
 			// A section dragged too low for both keeps its title row.
-			var hasTabs = cell.ItemIds.Count > 1 && !cell.IsShut && frame.Height >= titleHeight + AloneTabsHeight;
+			var hasTabs = isOnTop || (cell.ItemIds.Count > 1 && !cell.IsShut && frame.Height >= titleHeight + AloneTabsHeight);
 			if (IsAlone && hasTabs) frame.Height -= AloneTabsFoot;
 			place.TabsMargin = IsAlone ? new Thickness(AloneTabsSide, 0, AloneTabsSide, 0) : default;
 			place.FrameMargin = new Thickness(frame.X - rect.X, frame.Y - rect.Y, rect.Right - frame.Right, rect.Bottom - frame.Bottom);
@@ -365,13 +415,15 @@ namespace DragDock.WinUI
 			// Inside the frame's own line, which the view would cover.
 			var line = IsAlone ? 0 : 1;
 			var left = frame.X + (place.HasGrip && shape == DockShape.Strip ? GripRoom : line);
-			var top = frame.Y + (place.HasGrip && shape == DockShape.Column ? GripRoom : place.HasTitle ? titleHeight : line);
-			var middle = new Rect(left, top, Math.Max(0, frame.Right - line - left), Math.Max(0, frame.Bottom - (hasTabs ? TabsHeight : 0) - line - top));
+			var top = frame.Y + (place.HasGrip && shape == DockShape.Column ? GripRoom : isOnTop ? TopTabsHeight : place.HasTitle ? titleHeight : line);
+			var middle = new Rect(left, top, Math.Max(0, frame.Right - line - left), Math.Max(0, frame.Bottom - (hasTabs && !isOnTop ? TabsHeight : 0) - line - top));
+			if (cell.ItemIds.Any(id => layout.Find(id) is { IsBackground: true })) _backgroundView = middle;
+			ShowOpenSurface(place, item.IsBackground ? new Rect(middle.X - rect.X, middle.Y - rect.Y, middle.Width, middle.Height) : null);
 			// Where a floating window would open beside it, and how big (DockFloatingWindows). A strip or a column says nothing about that.
 			_lastBounds[item.Id] = cell.IsShut ? frame
 				: shape != DockShape.Section && item.Compact is { } compact ? new Rect(middle.X, middle.Y, compact.ViewWidth, compact.ViewHeight)
 				: middle;
-			if (cell.IsShut) return;
+			if (cell.IsShut || item.IsBackground) return; // that one's view is the app's own, behind this
 
 			var content = Contents.FirstOrDefault(c => ReferenceEquals(c.Item, item));
 			if (content is null) Contents.Add(content = new DockContentPlace(this, item));
@@ -379,6 +431,22 @@ namespace DragDock.WinUI
 			content.IsAlone = IsAlone;
 			content.Shape = shape;
 			shown.Add(item.Id);
+		}
+
+		// The section of the app's background: its surface has a hole for the view (in the cell's own coordinates). Null = any other.
+		private static void ShowOpenSurface(DockCellPlace place, Rect? view)
+		{
+			if (view is not { } hole)
+			{
+				place.OpenSurfaceOf = null;
+				place.OpenSurface = null;
+				return;
+			}
+			// Under a title row its top corners are square. Under tabs on top they are the frame's, which has none over a first tab in front.
+			var of = (new Size(place.Rect.Width, place.Rect.Height), hole, place.HasTopTabs, place.HasTopTabs && place.Tabs.Tabs.FirstOrDefault() is { IsActive: false });
+			if (place.OpenSurfaceOf == of) return;
+			place.OpenSurfaceOf = of;
+			place.OpenSurface = DockFrame.Hole(of.Item1, of.Item2, of.Item3, of.Item4);
 		}
 
 		private void PlaceLine(DockLine line, DockLinePlace place)
@@ -419,7 +487,7 @@ namespace DragDock.WinUI
 		{
 			if (Layout is not { } layout) return;
 			if (SectionAt(source, out var isInside) is { } item) layout.Use(item);
-			else if (!IsInWindow && !isInside && BackgroundBounds.Contains(position)) layout.Use(null);
+			else if (!IsInWindow && !isInside && BackgroundBounds.Contains(position)) layout.Use(IsBackgroundASection ? layout.BackgroundItem : null);
 		}
 
 		// Only the keyboard: focus also moves by itself, at start-up and when the window comes back to the front.
@@ -466,6 +534,7 @@ namespace DragDock.WinUI
 		/// <returns>False if there is nothing to put it on.</returns>
 		internal bool Focus(DockItem item)
 		{
+			if (item.IsBackground) return TryFocus(BackgroundElement);
 			UpdateLayout(); // a tab that has just come to the front has no view yet
 			if (Contents.FirstOrDefault(c => ReferenceEquals(c.Item, item)) is { IsShown: true } place && SlotOf(place) is { } slot)
 			{
@@ -490,7 +559,7 @@ namespace DragDock.WinUI
 		private DockSlot? SlotOf(DockContentPlace place) => Find<DockSlot>(DockHostContents.ContainerFromItem(place));
 
 		// The title row of the section, or its grip. Null when its window's title bar is its title, or a tab all it has.
-		private DockDragHandle? TitleOf(DockItem item) => Cells.FirstOrDefault(c => ReferenceEquals(c.Item, item)) is { } place && (place.HasTitle || place.HasGrip)
+		private DockDragHandle? TitleOf(DockItem item) => Cells.FirstOrDefault(c => ReferenceEquals(c.Item, item)) is { } place && (place.HasTitle || place.HasGrip || place.HasTopTabs)
 			? FrameOf(place)?.Title : null;
 
 		private DockHostCell? FrameOf(DockCellPlace place) => Find<DockHostCell>(DockHostCells.ContainerFromItem(place));
@@ -566,6 +635,11 @@ namespace DragDock.WinUI
 				ShowLineRoundTab(cell, width, height, thickness, scale);
 				return;
 			}
+			if (cell.HasTopTabs)
+			{
+				ShowFrameUnderTabs(cell, width, height, Snap(TopTabsHeight - 1), thickness, Snap);
+				return;
+			}
 			var foot = cell.Tabs.HasTabs ? Snap(height - TabsHeight) : height;
 			Rect body = new(new Point(near, near), new Point(width - near, foot - near));
 			Rect? around = null;
@@ -578,6 +652,21 @@ namespace DragDock.WinUI
 			cell.FrameOf = (body, around);
 			cell.FrameThickness = thickness;
 			cell.Frame = DockFrame.Around(body, around);
+		}
+
+		// The center's frame, which runs up around its front tab.
+		private static void ShowFrameUnderTabs(DockCellPlace cell, double width, double height, double head, double thickness, Func<double, double> snap)
+		{
+			var near = thickness / 2;
+			if (height <= head + thickness) return;
+			Rect body = new(new Point(near, head + near), new Point(width - near, height - near));
+			Rect? around = cell.Tabs.Front is { Rect.Width: > 0 } tab
+				? new Rect(new Point(snap(tab.Rect.X) + near, near), new Point(Math.Min(snap(tab.Rect.Right), width) - near, head + near))
+				: null;
+			if (cell.FrameOf == (body, around)) return;
+			cell.FrameOf = (body, around);
+			cell.FrameThickness = thickness;
+			cell.Frame = DockFrame.Around(body, around, isOnTop: true);
 		}
 
 		// All there is of a frame for a section that is all of a floating window: a line above its tabs, down around the front one.
@@ -642,7 +731,9 @@ namespace DragDock.WinUI
 				{
 					part = Math.Min(0.5, (compact.TitleFromHeight + 2) / room);
 				}
-				target = side => DockTarget.Item(against.Id, side) with { Part = side is DockSide.Top or DockSide.Bottom ? part : null };
+				// Beside the center, not in it, an item gets what it gets beside the background: a side of the window, not half of the center.
+				target = side => tree.IsInCenter(against.Id) ? DockTarget.Background(side)
+					: DockTarget.Item(against.Id, side) with { Part = side is DockSide.Top or DockSide.Bottom ? part : null };
 			}
 			else if (_backgroundRect is { } open && open.Contains(pointer))
 			{

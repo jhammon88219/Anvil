@@ -7,6 +7,9 @@ namespace DragDock
 	/// <summary>A place in the window, in the app's own units.</summary>
 	public readonly record struct DockRect(double X, double Y, double Width, double Height);
 
+	/// <summary>The smallest one item gets by its own rule (<see cref="DockItem.Least"/>), title row included.</summary>
+	public readonly record struct DockLeast(double Width, double Height);
+
 	/// <summary>The sizes an app picks for its docked items, in the units it gives <see cref="DockTree.Arrange"/>.</summary>
 	/// <param name="LeastWidth">The narrowest an item may be.</param>
 	/// <param name="LeastHeight">The lowest an open item gets by itself, with its title row. The user can drag it lower.</param>
@@ -31,6 +34,9 @@ namespace DragDock
 	{
 		/// <summary>The form the item in front takes at this size (<see cref="DockItem.Compact"/>).</summary>
 		public DockShape Shape { get; init; }
+
+		/// <summary>It is in the center (<see cref="DockBackground"/>), which is always a Section and has its tabs on top.</summary>
+		public bool IsCenter => Tabs is DockBackground;
 	}
 
 	/// <summary>The line between two parts, which the user drags to resize them (<see cref="DockTree.BeginDrag"/>).</summary>
@@ -58,8 +64,12 @@ namespace DragDock
 	/// <summary>Where everything goes in a window of one size: what <see cref="DockTree.Arrange"/> works out.</summary>
 	/// <param name="Cells">Every set of tabs that shows.</param>
 	/// <param name="Lines">Every line between two parts.</param>
-	/// <param name="Background">What is left for the background, or null if the tree has none.</param>
-	public sealed record DockArrangement(IReadOnlyList<DockCell> Cells, IReadOnlyList<DockLine> Lines, DockRect? Background);
+	/// <param name="Background">What is left for the background, or null if the tree has none, or the background is a section now.</param>
+	public sealed record DockArrangement(IReadOnlyList<DockCell> Cells, IReadOnlyList<DockLine> Lines, DockRect? Background)
+	{
+		/// <summary>The center, while it is open with nothing in it (<see cref="DockTree.IsCenterOpen"/>). Null = something is there.</summary>
+		public DockRect? EmptyCenter { get; init; }
+	}
 
 	/// <summary>The parts of one split that show, with their lengths along it: widths in a row, heights in a stack. The leasts are the
 	/// app's, also for a part the user dragged lower. Floors are how low (or narrow) the user can drag them. Window is the whole window's length the same way.</summary>
@@ -78,25 +88,29 @@ namespace DragDock
 			var cells = new List<DockCell>();
 			var lines = new List<DockLine>();
 			DockRect? background = null;
+			DockRect? emptyCenter = null;
 			if (tree.Root is { } root && tree.Shows(root)) Place(root, room);
-			return new DockArrangement(cells, lines, background);
+			return new DockArrangement(cells, lines, background) { EmptyCenter = emptyCenter };
 
 			void Place(DockNode node, DockRect at)
 			{
 				switch (node)
 				{
+					case DockBackground when !tree.IsCenterOpen:
+						background = at;
+						break;
+					case DockBackground center when !tree.ShownIn(center).Any():
+						emptyCenter = at;
+						break;
 					case DockTabs tabs:
 						var ids = tree.ShownIn(tabs).ToList();
 						var active = tree.ActiveIn(tabs)!;
 						var isShut = tree.IsShutNow(tabs);
 						cells.Add(new DockCell(tabs, at, ids, active, isShut)
 						{
-							Shape = isShut ? DockShape.Section
+							Shape = isShut || tabs is DockBackground ? DockShape.Section
 								: tree.CompactOf(active)?.ShapeAt(at.Width, at.Height, ids.Count > 1 ? metrics.TabsHeight : 0) ?? DockShape.Section,
 						});
-						break;
-					case DockBackground:
-						background = at;
 						break;
 					case DockSplitNode split:
 						PlaceParts(split, at);
@@ -117,7 +131,7 @@ namespace DragDock
 				var leasts = parts.Select(p => Least(tree, p, split.IsRow, metrics)).ToArray();
 				var lows = parts.Select((p, i) => tree.IsSmallIn(split, p) ? metrics.TitleHeight : leasts[i]).ToArray();
 				var lengths = Share(tree, split, parts, parts.Select(p => tree.ShareNow(split, p)).ToArray(), lows, Math.Max(0, length - gap * (parts.Count - 1)), metrics.TitleHeight);
-				var floors = parts.Select((p, i) => !split.IsRow && p is DockTabs && tree.CompactOf(p) is null ? metrics.TitleHeight : leasts[i]).ToArray();
+				var floors = parts.Select((p, i) => tree.CanShutIn(split, p) ? metrics.TitleHeight : leasts[i]).ToArray();
 				var strip = new DockStrip(split, parts, lengths, leasts, floors, metrics.TitleHeight, split.IsRow ? room.Width : room.Height);
 				var from = split.IsRow ? at.X : at.Y;
 				for (int i = 0; i < parts.Count; i++)
@@ -137,7 +151,15 @@ namespace DragDock
 		// The smallest a part may be, across (isWidth) or down: its own parts' together along a split, the largest of them across it.
 		private static double Least(DockTree tree, DockNode node, bool isWidth, DockMetrics metrics)
 		{
-			if (node is DockBackground) return isWidth ? metrics.BackgroundLeastWidth : metrics.BackgroundLeastHeight;
+			if (node is DockTabs tabs && (node is DockBackground || tree.LeastOf(node) != default))
+			{
+				var own = tree.LeastOf(node);
+				var least = isWidth ? own.Width : own.Height;
+				// One beside it with no size of its own wants what any section does, and an empty center what the background does.
+				if (tree.ShownIn(tabs).Any(id => !tree.HasLeast(id))) least = Math.Max(least, isWidth ? metrics.LeastWidth : metrics.LeastHeight);
+				else if (least == 0) least = isWidth ? metrics.BackgroundLeastWidth : metrics.BackgroundLeastHeight;
+				return least;
+			}
 			if (node is not DockSplitNode split)
 			{
 				var least = isWidth ? metrics.LeastWidth : metrics.LeastHeight;

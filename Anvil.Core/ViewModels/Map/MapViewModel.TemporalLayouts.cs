@@ -18,7 +18,7 @@ namespace Anvil.ViewModels
 	/// </para>
 	/// <para>
 	/// THE FIRST TIME in a combo nothing is brought back: it starts from what is there. A layout holds only its own combo's
-	/// sections and the radar console, which every combo has, so the others keep what they had last.
+	/// sections and those every combo has (the radar console, the map...), so the others keep what they had last.
 	/// </para>
 	/// <para>
 	/// NAMED LAYOUTS (canvas option 11A, the user's pick, 2026-12-28): one name covers every combo, so changing mode stays in it. All
@@ -99,7 +99,7 @@ namespace Anvil.ViewModels
 		}
 
 		// The sections that belong to no single mode: in every combo's layout.
-		private IEnumerable<DragDock.DockItem> EveryModesSections => [ProductsAndTiltsDock, MapToolsDock, RadarConsoleDock];
+		private IEnumerable<DragDock.DockItem> EveryModesSections => [ProductsAndTiltsDock, MapToolsDock, RadarConsoleDock, MapDock];
 
 		private IEnumerable<DragDock.DockItem> SectionsOf(string key) => TemporalLayoutKeys.Modes(key).SelectMany(SectionsOf);
 

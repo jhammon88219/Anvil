@@ -237,7 +237,8 @@
              Transparent and click-through while hidden. Its ContentBottomInset stays 0, so the screen centres on the
              whole map.
              Important: The docked SECTIONS are declared after it - harmless, because they step aside while the gate's frost
-             is up (MapViewModel.OnLoadingScreenChanged), so the gate never has a pane to dim. -->
+             is up (MapViewModel.OnLoadingScreenChanged), so the gate never has a pane to dim. While the map is a section the gate
+             covers only that one (PlaceMap), and the others stay. -->
         <comp:LoopHoldingGate x:Name="LoopGate" ViewModel="{x:Bind ViewModel.Radar.LoopGate}"
                               TransparencyEffectsOn="{x:Bind ViewModel.Theme.TransparencyEffectsOn, Mode=OneWay}"/>
 
@@ -423,6 +424,12 @@
                                                           IsChecked="{x:Bind ViewModel.ArePaneSelectorsVisible, Mode=TwoWay}"
                                                           ToolTipService.ToolTip="A small tag on each map pane: its name, product and tilt"/>
                                     <MenuFlyoutSeparator/>
+                                    <!-- Off = the map is the background. The key is DragDock's (DockHost, BackgroundKey). -->
+                                    <ToggleMenuFlyoutItem x:Name="ViewMapAsASectionItem" Text="Map as a section"
+                                                          KeyboardAcceleratorTextOverride="Ctrl+Alt+M"
+                                                          IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
+                                                          IsChecked="{x:Bind ViewModel.MapDock.IsVisible, Mode=TwoWay}"
+                                                          ToolTipService.ToolTip="Dock the map like any other section, or put it behind them all"/>
                                     <!-- FULL-SCREEN (bolt-on): never remembered. IsChecked is set from code (the window's state). -->
                                     <ToggleMenuFlyoutItem x:Name="ViewFullScreenItem" Text="Full screen"
                                                           KeyboardAcceleratorTextOverride="F11"
@@ -617,7 +624,9 @@
         <!-- ===== THE SECTIONS ===== (DragDock, 2026-12-24; they replaced the three temporal panes)
              Every docked section of the modes that run, where the user put it: round the map, side by side, stacked or tabbed
              (MapViewModel.DockLayout; the views are Controls/DockItemTemplates.xaml's). The map is the BACKGROUND: it fills the whole
-             window behind them and is never resized by them.
+             window behind them and is never resized by them. Or it is A SECTION too (MapViewModel.MapDock, 2026-12-29): the host draws
+             its frame and title with a hole for it, and MainWindow.PlaceMap moves the map view, what lies on it and its loading
+             screen to that hole. The view itself never leaves this window, so nothing reloads.
 
              From the top bar's foot to the window's bottom: the layer's TOP margin is the top bar's surface height
              (OnTopChromeSizeChanged). Where no section is, the map takes the pointer. Declared after the pane name tags (a section
@@ -628,6 +637,7 @@
         <Grid x:Name="TemporalPaneLayer">
             <dd:DockHost x:Name="DockHost" Layout="{x:Bind ViewModel.DockLayout}"
                          BackgroundElement="{x:Bind MapSurface}" BackgroundTitle="Map"
+                         BackgroundKey="M" EmptyCenterHint="The map is docked elsewhere"
                          LeastWidth="390"
                          AreSectionsShown="{x:Bind ViewModel.AreSectionsShown, Mode=OneWay}"
                          SurfaceBrush="{ThemeResource TemporalPaneSurfaceBrush}"

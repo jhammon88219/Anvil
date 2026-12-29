@@ -32,7 +32,7 @@ namespace DragDock
 		/// <summary>A row's or column's parts.</summary>
 		public List<DockNodeState>? Children { get; init; }
 
-		/// <summary>The ids of a set of tabs.</summary>
+		/// <summary>The ids of a set of tabs, and of the background's (<see cref="DockBackground"/>). Null = none.</summary>
 		public List<string>? ItemIds { get; init; }
 
 		/// <summary><see cref="DockTabs.ActiveId"/>.</summary>
@@ -52,6 +52,10 @@ namespace DragDock
 		/// <summary>The background, with this share.</summary>
 		public static DockNodeState Background(double share = 1) => new() { Kind = DockNodeKind.Background, Share = share };
 
+		/// <summary>The background, with these items in the center, the first in front. They show while the app's own is a section too.</summary>
+		public static DockNodeState Background(double share, params string[] itemIds) =>
+			itemIds.Length == 0 ? Background(share) : Background(share) with { ItemIds = itemIds.ToList(), ActiveId = itemIds[0] };
+
 		/// <summary>One item, or several as tabs with the first in front.</summary>
 		public static DockNodeState Tabs(double share, params string[] itemIds) =>
 			new() { Kind = DockNodeKind.Tabs, Share = share, ItemIds = itemIds.ToList(), ActiveId = itemIds.FirstOrDefault() };
@@ -69,7 +73,7 @@ namespace DragDock
 
 		/// <summary>The ids of every item in it, in order.</summary>
 		internal IEnumerable<string> AllIds =>
-			Kind == DockNodeKind.Tabs ? ItemIds ?? [] : (Children ?? new()).Where(c => c is not null).SelectMany(c => c.AllIds);
+			Kind is DockNodeKind.Tabs or DockNodeKind.Background ? ItemIds ?? [] : (Children ?? new()).Where(c => c is not null).SelectMany(c => c.AllIds);
 
 		/// <summary>True for the background, and a part that has it inside.</summary>
 		internal bool HoldsBackground => Kind switch
@@ -85,7 +89,7 @@ namespace DragDock
 			switch (Kind)
 			{
 				case DockNodeKind.Background:
-					return this;
+					return ItemIds is null ? this : this with { ItemIds = ItemIds.Where(keep).ToList() is { Count: > 0 } left ? left : null };
 				case DockNodeKind.Tabs:
 					var ids = (ItemIds ?? new()).Where(keep).ToList();
 					return ids.Count == 0 ? null : this with { ItemIds = ids };

@@ -406,13 +406,13 @@ namespace Anvil.Map.MapOverlays
 		private double _flashOpacity; // 0 = no flash drawn
 
 		// Raised on the UI thread (a tile's click, a list row's click). The padding keeps the box clear of the panes on the
-		// left (up to 520 px, as map.js did); zoom 9 at most, so one small warning isn't framed at street level.
+		// left (up to 520 px, as map.js did), which lie over the map only while it is the background; zoom 9 at most, so one small warning isn't framed at street level.
 		private void OnWarningFocusRequested(object? sender, WarningFocus focus)
 		{
 			if (_host.View is not { } view) return;
 			// A NaN box fails these as well.
 			if (!(focus.West <= focus.East) || !(focus.South <= focus.North)) return;
-			var left = Math.Min(520, Math.Round(view.ActualWidth * 0.35));
+			var left = _viewModel.MapDock.IsVisible ? 90 : Math.Min(520, Math.Round(view.ActualWidth * 0.35));
 			view.FitBounds(new GeoPoint(focus.West, focus.South), new GeoPoint(focus.East, focus.North),
 				new ViewPadding(left, 90, 90, 90), FocusMaxZoom, FocusGlide);
 			StartFlash(focus.GeometryJson);

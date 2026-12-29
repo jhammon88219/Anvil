@@ -74,6 +74,30 @@ namespace DragDock
 		/// default = it always has a title. Set it when the item is added. Never saved.</summary>
 		public DockCompact? Compact { get; set; }
 
+		/// <summary>The smallest this item gets, instead of what the app gives every section. With one it also never shuts to its title row.
+		/// Null, the default = none of its own. Set it when the item is added. Never saved.</summary>
+		public DockLeast? Least { get; set; }
+
+		/// <summary>False = it only docks: <see cref="Float"/> does nothing (<see cref="DockLayout.BackgroundItem"/>).</summary>
+		public bool CanFloat { get; internal init; } = true;
+
+		/// <summary>True if it stands for the app's own background (<see cref="DockLayout.BackgroundItem"/>).</summary>
+		public bool IsBackground => ReferenceEquals(Layout.BackgroundItem, this);
+
+		/// <summary>True if it is docked in the center while the app's background shows there, so it is out of sight until the background is
+		/// a section again (<see cref="DockTree.IsWaiting"/>).</summary>
+		public bool IsWaiting => IsDocked && Layout.Tree.IsWaiting(Id);
+
+		private bool _wasWaiting;
+
+		internal void RefreshWaiting()
+		{
+			if (_wasWaiting == IsWaiting) return;
+			_wasWaiting = !_wasWaiting;
+			OnPropertyChanged(nameof(IsWaiting));
+			OnPropertyChanged(nameof(IsVisible));
+		}
+
 		/// <summary>Where the item is right now.</summary>
 		public DockItemState State
 		{
@@ -112,14 +136,15 @@ namespace DragDock
 		public bool IsFloating => _state == DockItemState.Floating;
 
 		/// <summary>
-		/// False while the item is hidden. Setting it calls <see cref="Show"/> or <see cref="Hide"/>, which is what lets a
-		/// menu toggle bind two-way to it.
+		/// False while the item is hidden, or waits (<see cref="IsWaiting"/>). Setting it calls <see cref="Show"/> or <see cref="Hide"/>,
+		/// which is what lets a menu toggle bind two-way to it.
 		/// </summary>
 		public bool IsVisible
 		{
-			get => _state != DockItemState.Hidden;
+			get => _state != DockItemState.Hidden && !IsWaiting;
 			set
 			{
+				if (value == IsVisible) return; // a toggle hears of a change and says it back, and one that waits must not be hidden by that
 				if (value) Show();
 				else Hide();
 			}
@@ -188,7 +213,10 @@ namespace DragDock
 
 		/// <summary>Puts the item in its own floating window, from docked or hidden. For several together, or out of the tabs of a
 		/// floating window, see <see cref="DockLayout.Float"/>.</summary>
-		public void Float() => MoveTo(DockItemState.Floating);
+		public void Float()
+		{
+			if (CanFloat) MoveTo(DockItemState.Floating);
+		}
 
 		/// <summary>Puts the item back in the place it last had, from floating or hidden.</summary>
 		public void Dock() => MoveTo(DockItemState.Docked);
@@ -196,17 +224,21 @@ namespace DragDock
 		/// <summary>Hides the item, remembering where it was. Does nothing if it is already hidden.</summary>
 		public void Hide() => State = DockItemState.Hidden;
 
-		/// <summary>Shows a hidden item where it was before it was hidden. Does nothing if it is already visible.</summary>
+		/// <summary>Shows a hidden item where it was before it was hidden. If that is out of sight (<see cref="IsWaiting"/>), it floats, and
+		/// keeps its place. Does nothing if it is already visible.</summary>
 		public void Show()
 		{
 			if (_state == DockItemState.Hidden) State = _shownState;
+			if (IsWaiting) Float();
+			else if (IsBackground) Layout.BringToFront(this); // the user asked for it as a section, so not behind another's tab
 		}
 
 		/// <summary>Restores a saved state. Used by <see cref="DockLayout"/> only; raises the same events as a user change.</summary>
 		internal void Restore(DockLayoutItemState saved)
 		{
-			var state = saved.State == DockItemState.Hidden ? DockItemState.Hidden : saved.ShownState;
-			ShownState = saved.ShownState;
+			var shown = CanFloat ? saved.ShownState : DockItemState.Docked;
+			var state = saved.State == DockItemState.Hidden ? DockItemState.Hidden : shown;
+			ShownState = shown;
 			// The frame goes in while the item is NOT floating where it can: a window about to close must not jump first, and one
 			// about to open must open there.
 			if (state != DockItemState.Floating) State = state;

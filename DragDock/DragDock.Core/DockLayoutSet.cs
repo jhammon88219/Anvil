@@ -89,15 +89,16 @@ namespace DragDock
 			if (_remembered.TryGetValue(key, out var state)) Apply(key, state, isReset: false);
 		}
 
-		/// <summary>Docks every item the current key covers in its home slot, and where <see cref="DockTree.SetDefault"/> had it. The other keys' layouts are left alone. Does nothing
-		/// while no key is current.</summary>
+		/// <summary>Docks every item the current key covers in its home slot, and where <see cref="DockTree.SetDefault"/> had it. The app's
+		/// background stays what it is, a section or the background (<see cref="DockLayout.BackgroundItem"/>). The other keys' layouts are
+		/// left alone. Does nothing while no key is current.</summary>
 		public void Reset()
 		{
 			if (CurrentKey.Length == 0) return;
 			var ids = _itemIdsOf(CurrentKey).ToHashSet(StringComparer.Ordinal);
 			var docked = new DockLayoutItemState(DockItemState.Docked, DockItemState.Docked, null);
 			Apply(CurrentKey, new DockLayoutState(DockLayoutState.CurrentVersion,
-				ids.ToDictionary(id => id, _ => docked)) { Tree = _layout.Tree.DefaultOnly(ids.Contains) }, isReset: true);
+				ids.ToDictionary(id => id, id => _layout.BackgroundItem is { } b && b.Id == id ? b.ToSaved() : docked)) { Tree = _layout.Tree.DefaultOnly(ids.Contains) }, isReset: true);
 		}
 
 		/// <summary>Every key's arrangement as it is now: the remembered ones, and what is on screen for the current one.</summary>

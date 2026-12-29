@@ -6,18 +6,18 @@
      THREE SHAPES, by the section's size and never by its place (DragDock decides, DockItem.Compact; the sizes are
      MapViewModel.MapToolsCompact; canvas boards 17A to 17C):
      - SECTION: the usual title row, and the tools under it, in rows by function (canvas row 19, 2026-12-28): the more height, the
-       more rows (Core ToolGroupLines, Layout/ToolGroupsPanel), and from 193 high every tool with its NAME, two side by side (under
-       about 320 wide one under the other, from 321 high). No headings: the user found them too much text.
+       more rows (Core ToolGroupLines, Layout/ToolGroupsPanel), and from 225 high every tool with its NAME, two side by side (under
+       about 320 wide one under the other, from 353 high). No headings: the user found them too much text.
      - STRIP, too low for the title: 40 high, the tools beside the grip DragDock puts at the left end.
      - COLUMN, too narrow for the title: 40 wide, the tools one under the other below the grip. The lists open to the side,
        and the map key's caret is under it.
-     The groups are the FUNCTIONS: Show (networks, map), View (fit, north), Places (markers, location), Measure (inspect, rings).
+     The groups are the FUNCTIONS: Show (networks, map), View (fit, north, map as a section), Places (markers, location), Measure (inspect, rings).
      It has no surface of its own: it stands on its section's.
 
      The tools, in the user's order:
      0 RADAR NETWORKS: which networks' site keys show (NEXRAD / TDWR / research; its list opens UP)
      1 MAP LAYERS: the map key + its car (the layers flyout opens UP)
-     2 FIT TO VIEW, 3 RESET NORTH
+     2 FIT TO VIEW, 3 RESET NORTH, then MAP AS A SECTION (lit = a section, off = the background)
      4 MARKERS: the marker viewer, a PLACEHOLDER (no Click yet), 5 LOCATION (lit = your marker is out)
      6 INSPECT (needs a loop), 7 RINGS / RULER (its list opens UP)
      A separator stands between groups on the same line; a small caret on a tool means it has a list, which opens upward where there is room.
@@ -471,6 +471,24 @@
             <Button x:Name="MapToolsNameNorth" Content="Reset north" Style="{StaticResource StripToolNameStyle}"
                     Visibility="{x:Bind IsNamed(NamesAcross), Mode=OneWay}"
                     IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}" Click="OnResetNorthClick"/>
+        </StackPanel>
+
+        <!-- ===== THE MAP AS A SECTION (2026-12-29) - lit = the map is a section among the others, off = the background behind them.
+             The same switch is in the map's own title row and in View; DragDock hears the key (MainWindow's DockHost). ===== -->
+        <StackPanel x:Name="MapToolsViewSection" Orientation="Horizontal">
+        <ToggleButton x:Name="MapSectionToggle"
+                      Style="{StaticResource StripToolToggleStyle}"
+                      IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
+                      IsChecked="{x:Bind ViewModel.MapDock.IsVisible, Mode=TwoWay}"
+                      ToolTipService.ToolTip="{x:Bind MapSectionTooltip(ViewModel.MapDock.IsVisible), Mode=OneWay}">
+            <!-- A box inside four corners: the map's title row has the same mark (DragDock's DockHostCellButtons). -->
+            <Viewbox Style="{StaticResource StripGlyphBox}"><PathIcon Data="M5,5 H15 V15 H5 Z M7,7 H13 V13 H7 Z M0,6 V0 H6 V2 H2 V6 Z M14,0 H20 V6 H18 V2 H14 Z M20,14 V20 H14 V18 H18 V14 Z M6,20 H0 V14 H2 V18 H6 Z"/></Viewbox>
+        </ToggleButton>
+            <Button x:Name="MapToolsNameSection" Content="Map as a section" Style="{StaticResource StripToolNameStyle}"
+                    Visibility="{x:Bind IsNamed(NamesAcross), Mode=OneWay}"
+                    IsEnabled="{x:Bind Free(ViewModel.Radar.AreControlsLocked), Mode=OneWay}"
+                    ToolTipService.ToolTip="{x:Bind MapSectionTooltip(ViewModel.MapDock.IsVisible), Mode=OneWay}"
+                    Click="OnMapSectionNameClick"/>
         </StackPanel>
         </layout:ToolGroupPanel>
 

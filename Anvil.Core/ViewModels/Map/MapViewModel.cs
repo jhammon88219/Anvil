@@ -114,6 +114,8 @@ namespace Anvil.ViewModels
 			MapToolsDock = DockLayout.Add(MapToolsDockId, "Map Tools", this);
 			MapToolsDock.Compact = MapToolsCompact;
 			MapToolsDock.Snaps = MapToolsSnaps;
+			MapDock = DockLayout.AddBackground(MapDockId, "Map", this);
+			MapDock.Least = new DragDock.DockLeast(240, 180);
 			DockLayout.Tree.SetDefault(DefaultSections());
 			CreateTemporalLayouts(); // one arrangement of these per mode combo
 			DockLayout.Changed += (_, _) => OnDockLayoutChanged();
@@ -752,7 +754,8 @@ namespace Anvil.ViewModels
 
 		private bool _areSectionsShown = true;
 
-		/// <summary>False while the PastCast loading screen is up: the docked sections step aside (DockHost.AreSectionsShown).</summary>
+		/// <summary>False while the PastCast loading screen is up and the map is the background: the docked sections step aside
+		/// (DockHost.AreSectionsShown).</summary>
 		public bool AreSectionsShown { get => _areSectionsShown; private set => SetProperty(ref _areSectionsShown, value); }
 
 		/// <summary>Whether any section of <paramref name="which"/> mode is docked and on screen.</summary>
@@ -918,6 +921,7 @@ namespace Anvil.ViewModels
 		public const string RadarConsoleDockId = "RadarConsole";
 		public const string ProductsAndTiltsDockId = "ProductsAndTilts";
 		public const string MapToolsDockId = "MapTools";
+		public const string MapDockId = "Map";
 
 		/// <summary>Every section, and where each is. Saved in AppSettings.DockLayout on every change; MainWindow's DockHost shows the
 		/// docked ones and DragDock's floating windows the rest.</summary>
@@ -964,6 +968,11 @@ namespace Anvil.ViewModels
 		/// with none, so it has no group.</summary>
 		public DragDock.DockItem MapToolsDock { get; }
 
+		/// <summary>THE MAP AS A SECTION (2026-12-29, the user's call), or as the background behind the others. Its IsVisible is the switch:
+		/// on = a section, docked anywhere, off = the background. It is DragDock's background item, so it never floats or hides, and it
+		/// has no template: the map view stays in MainWindow, which moves it to where the section is.</summary>
+		public DragDock.DockItem MapDock { get; }
+
 		// NO SITE, NO CONSOLE (the user's call, 2026-11-04): the radar sections step aside unless a radar site is picked or a model plays.
 		private void RefreshRadarSections()
 		{
@@ -1002,7 +1011,7 @@ namespace Anvil.ViewModels
 					Section(0.48, PastCastLayersDockId),
 					Section(0.01, PastCastActivityDockId)),
 				DragDock.DockNodeState.Column(0.6,
-					DragDock.DockNodeState.Background(0.99),
+					DragDock.DockNodeState.Background(0.99, MapDockId),
 					DragDock.DockNodeState.Row(0.01,
 						Section(0.4, MapToolsDockId),
 						Section(0.6, RadarConsoleDockId))),
@@ -1120,22 +1129,23 @@ namespace Anvil.ViewModels
 			Heights = [DragDock.DockSize.Px(ProductsAndTiltsCompact.Thickness), DragDock.DockSize.Px(ProductsAndTiltsCompact.TitleFromHeight), DragDock.DockSize.Px(80), DragDock.DockSize.Px(100), DragDock.DockSize.Px(126), DragDock.DockSize.Px(164), DragDock.DockSize.Px(218), .. SectionSnaps.Heights],
 		};
 
-		// Map Tools gets as thin as a toolbar (MapControlsStrip): a strip under 70 high, a column under 165 wide. 372 by 46 = all its tools
+		// Map Tools gets as thin as a toolbar (MapControlsStrip): a strip under 70 high, a column under 165 wide. 384 by 46 = all its tools
 		// on one line in a window of its own.
-		private static DragDock.DockCompact MapToolsCompact { get; } = new(Thickness: 40, TitleFromHeight: 70, TitleFromWidth: 165, ViewWidth: 372, ViewHeight: 46);
+		private static DragDock.DockCompact MapToolsCompact { get; } = new(Thickness: 40, TitleFromHeight: 70, TitleFromWidth: 165, ViewWidth: 384, ViewHeight: 46);
 
 		// Its own sizes: as thin as it gets, and just high enough for the title and one, two or three rows of tools, then
 		// for every tool with its name: two side by side, or one under the other in a narrow place.
 		private static DragDock.DockSnaps MapToolsSnaps { get; } = new()
 		{
 			Widths = [DragDock.DockSize.Px(MapToolsCompact.Thickness), .. SectionSnaps.Widths],
-			Heights = [DragDock.DockSize.Px(MapToolsCompact.Thickness), DragDock.DockSize.Px(MapToolsCompact.TitleFromHeight), DragDock.DockSize.Px(106), DragDock.DockSize.Px(142), DragDock.DockSize.Px(193), DragDock.DockSize.Px(321), .. SectionSnaps.Heights],
+			Heights = [DragDock.DockSize.Px(MapToolsCompact.Thickness), DragDock.DockSize.Px(MapToolsCompact.TitleFromHeight), DragDock.DockSize.Px(106), DragDock.DockSize.Px(142), DragDock.DockSize.Px(225), DragDock.DockSize.Px(353), .. SectionSnaps.Heights],
 		};
 
 		private void OnDockLayoutChanged()
 		{
 			if (DockLayout.IsArranging) { return; } // several sections on the move: once, when they are all there (Arranged)
 			_settingsService.Settings.DockLayout = DockLayout.Save();
+			RefreshSectionsShown(); // the map may be a section now, or the background
 			RefreshSelectedDetailsOnScreen();
 		}
 
@@ -1420,11 +1430,19 @@ namespace Anvil.ViewModels
 		// (the user's call, 2026-10-04: it looked odd). The screen's FROST clock decides (Radar.AreControlsLocked: on with
 		// the dim after FadeInDelayMs, so a cached load that never shows the screen never flickers a section; off at once).
 		// Down - "View event", "Got it" after a cancel, a dismiss - they are back. Nothing is saved either way.
+		// THE MAP AS A SECTION (2026-12-29, the user's call): the screen covers only the map then, so the others stay. The map
+		// comes to the front of its tabs, or the screen would be up behind another one.
+		private bool _isLoadingScreenUp;
+
 		internal void OnLoadingScreenChanged(bool up) // internal: TemporalSessionTests drive it without a real load
 		{
-			AreSectionsShown = !up;
+			_isLoadingScreenUp = up;
+			if (up && MapDock.IsVisible) { DockLayout.Open(MapDock); }
+			RefreshSectionsShown();
 			RefreshSelectedDetailsOnScreen();
 		}
+
+		private void RefreshSectionsShown() => AreSectionsShown = !_isLoadingScreenUp || MapDock.IsVisible;
 
 		// ===== App-wide windows (Settings / Radar Atlas) ================================================
 		// One independent bool per window, opened by its key on the

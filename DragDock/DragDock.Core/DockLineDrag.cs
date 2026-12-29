@@ -111,10 +111,11 @@ namespace DragDock
 			var title = _strip.TitleHeight;
 			var openAfter = Enumerable.Range(_before + 1, lengths.Length - _before - 1).Where(i => !_shut[i]).ToList();
 			// The last part, if this is the line above it. It has none of its own.
-			int? last = _before + 1 == lengths.Length - 1 && _strip.Parts[_before + 1] is DockTabs ? _before + 1 : null;
+			int? last = _before + 1 == lengths.Length - 1 && _strip.Parts[_before + 1] is DockTabs and not DockBackground ? _before + 1 : null;
 			var wanted = lengths[_before] + distance;
 
-			// Only tabs have a title row to go down to. The background, a part that is itself split and a compact one stop at their least.
+			// Only tabs have a title row to go down to. The center, a part that is itself split, a compact one and one with a least size of
+			// its own stop at their least.
 			bool canShut = CanShut(_before);
 			bool shuts = canShut && wanted <= title;
 			SetShut(_before, shuts);
@@ -165,12 +166,12 @@ namespace DragDock
 			return give;
 		}
 
-		private bool CanShut(int part) => !_strip.Split.IsRow && _strip.Parts[part] is DockTabs tabs && _tree.CompactOf(tabs) is null;
+		private bool CanShut(int part) => _tree.CanShutIn(_strip.Split, _strip.Parts[part]);
 
 		// Under the least height because the user put it there. A shut one opens at its least again, so that it can be seen.
 		private void SetSmall(int part, double[] lengths)
 		{
-			if (_strip.Parts[part] is DockTabs tabs) tabs.IsSmall = !tabs.IsShut && lengths[part] < _strip.Leasts[part] - 1e-6;
+			if (_strip.Parts[part] is DockTabs tabs and not DockBackground) tabs.IsSmall = !tabs.IsShut && lengths[part] < _strip.Leasts[part] - 1e-6;
 		}
 
 		// Takes up to this much from these parts, in order, none under its least. Returns how much there was.

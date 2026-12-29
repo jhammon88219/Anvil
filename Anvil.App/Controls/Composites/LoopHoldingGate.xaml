@@ -77,8 +77,10 @@
         <!-- NO width here: the event band may grow past the bars (its title never wraps). The BARS hold 560 themselves
              (40 frames ~ 7.6 px a cell; the Radar memory budget can ask for more, cells just narrow); the why line keeps
              its 400 measure. -->
-        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
-                    Margin="{x:Bind BottomInset(ContentBottomInset), Mode=OneWay}">
+        <!-- Smaller all together where the map is a section too small for it (2026-12-29). Never larger than drawn. -->
+        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center" VerticalAlignment="Center"
+                 Margin="{x:Bind BottomInset(ContentBottomInset), Mode=OneWay}">
+        <StackPanel Margin="12">
 
             <!-- PROGRESS: title, event, the two bars, the counts. -->
             <StackPanel Visibility="{x:Bind ViewModel.IsProgressShown, Mode=OneWay}">
@@ -259,5 +261,6 @@
                 </StackPanel>
             </Border>
         </StackPanel>
+        </Viewbox>
     </Grid>
 </UserControl>

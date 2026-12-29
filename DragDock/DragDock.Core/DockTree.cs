@@ -19,6 +19,10 @@ namespace DragDock
 	/// arrangement can be loaded before the items are added, and a feature that is off for now finds its place again.
 	/// </para>
 	/// <para>
+	/// THE CENTER (<see cref="DockBackground"/>) is always there once the app has a background. While the background is a section
+	/// (<see cref="DockLayout.BackgroundItem"/>) items can go in it too; otherwise they keep their places there and wait, taking no room.
+	/// </para>
+	/// <para>
 	/// EMPTY UNTIL ASKED: an app that never calls <see cref="SetDefault"/>, <see cref="Load"/> or <see cref="Dock"/> has no tree,
 	/// and its docked items show nowhere.
 	/// </para>
@@ -35,6 +39,8 @@ namespace DragDock
 		private readonly Func<string, bool> _shows;
 		private readonly Func<string, DockSnaps> _snapsOf;
 		private readonly Func<string, DockCompact?> _compactOf;
+		private readonly Func<string, DockLeast?> _leastOf;
+		private readonly Func<bool> _isCenterOpen;
 		private readonly bool _hasBackground;
 
 		// The share of a part that is to stay at its least size, whatever the window's.
@@ -45,8 +51,13 @@ namespace DragDock
 		/// <param name="snapsOf">The sizes the item with this id snaps to. Null = none do.</param>
 		/// <param name="compactOf">How thin the item with this id gets. Null = none is compact.</param>
 		/// <param name="hasBackground">False = a background is dropped from whatever it is given (a floating window has none).</param>
-		internal DockTree(Func<string, bool> shows, Func<string, DockSnaps>? snapsOf = null, Func<string, DockCompact?>? compactOf = null, bool hasBackground = true)
+		/// <param name="leastOf">The item's own smallest size (<see cref="DockItem.Least"/>). Null = none has one.</param>
+		/// <param name="isCenterOpen">Whether the center shows its items, not the app's background. Null = never.</param>
+		internal DockTree(Func<string, bool> shows, Func<string, DockSnaps>? snapsOf = null, Func<string, DockCompact?>? compactOf = null, bool hasBackground = true,
+			Func<string, DockLeast?>? leastOf = null, Func<bool>? isCenterOpen = null)
 		{
+			_leastOf = leastOf ?? (_ => null);
+			_isCenterOpen = isCenterOpen ?? (() => false);
 			_hasBackground = hasBackground;
 			_shows = shows;
 			_snapsOf = snapsOf ?? (_ => DockSnaps.None);
@@ -75,17 +86,27 @@ namespace DragDock
 		public IReadOnlyList<string> ItemIds => Leaves(Root).OfType<DockTabs>().SelectMany(t => t.Ids).ToList();
 
 		/// <summary>Every set of tabs with an item that shows now.</summary>
-		public IReadOnlyList<DockTabs> Shown => Leaves(Root).OfType<DockTabs>().Where(t => t.Ids.Any(_shows)).ToList();
+		public IReadOnlyList<DockTabs> Shown => Leaves(Root).OfType<DockTabs>().Where(t => ShownIn(t).Any()).ToList();
 
 		/// <summary>The set of tabs the item is in, or null.</summary>
 		public DockTabs? TabsOf(string itemId) => Leaves(Root).OfType<DockTabs>().FirstOrDefault(t => t.Ids.Contains(itemId));
 
 		/// <summary>The ids in a set of tabs that show now, in tab order.</summary>
-		public IEnumerable<string> ShownIn(DockTabs tabs) => tabs.Ids.Where(_shows);
+		public IEnumerable<string> ShownIn(DockTabs tabs) => tabs is DockBackground && !IsCenterOpen ? [] : tabs.Ids.Where(_shows);
+
+		/// <summary>The center shows its items, or nothing, not the app's background (<see cref="DockBackground"/>).</summary>
+		public bool IsCenterOpen => _isCenterOpen();
+
+		/// <summary>True if the item's place is in the center while the app's background shows there. Docked, it is out of sight until the
+		/// background is a section again.</summary>
+		public bool IsWaiting(string itemId) => !IsCenterOpen && TabsOf(itemId) is DockBackground;
+
+		/// <summary>True if the item's place is in the center.</summary>
+		public bool IsInCenter(string itemId) => TabsOf(itemId) is DockBackground;
 
 		/// <summary>The item in front in a set of tabs, or null if none of them shows.</summary>
 		public string? ActiveIn(DockTabs tabs) =>
-			tabs.Ids.Contains(tabs.ActiveId) && _shows(tabs.ActiveId) ? tabs.ActiveId : ShownIn(tabs).FirstOrDefault();
+			ShownIn(tabs).Contains(tabs.ActiveId) ? tabs.ActiveId : ShownIn(tabs).FirstOrDefault();
 
 		/// <summary>True if the item's own view is on screen here: docked, in front of its tabs, and not shut to its title row.</summary>
 		public bool IsOpen(string itemId) =>
@@ -95,14 +116,29 @@ namespace DragDock
 		internal bool IsShutNow(DockTabs tabs) =>
 			tabs.Parent is { } parent && IsShutIn(parent, tabs) && ShownParts(parent).Count > 1;
 
-		/// <summary>True if the part is shut to its title row. A compact one has none to shut to.</summary>
-		internal bool IsShutIn(DockSplitNode split, DockNode part) => !split.IsRow && part is DockTabs { IsShut: true } && CompactOf(part) is null;
+		/// <summary>True if the part is shut to its title row.</summary>
+		internal bool IsShutIn(DockSplitNode split, DockNode part) => part is DockTabs { IsShut: true } && CanShutIn(split, part);
 
 		/// <summary>True if the user dragged the part under the least height. A compact one goes down to its own.</summary>
-		internal bool IsSmallIn(DockSplitNode split, DockNode part) => !split.IsRow && part is DockTabs { IsSmall: true } && CompactOf(part) is null;
+		internal bool IsSmallIn(DockSplitNode split, DockNode part) => part is DockTabs { IsSmall: true } && CanShutIn(split, part);
+
+		/// <summary>True if the part can shut to its title row, so in a stack. Not the center, nor one with an item that has its own
+		/// least size, nor a compact one, which has no title row to shut to.</summary>
+		internal bool CanShutIn(DockSplitNode split, DockNode part) =>
+			!split.IsRow && part is DockTabs and not DockBackground && CompactOf(part) is null && LeastOf(part) == default;
+
+		/// <summary>The largest of the least sizes that the items showing in the part have themselves. 0 = none has.</summary>
+		internal DockLeast LeastOf(DockNode part)
+		{
+			if (part is not DockTabs tabs) return default;
+			var own = ShownIn(tabs).Select(_leastOf).OfType<DockLeast>().ToList();
+			return own.Count == 0 ? default : new DockLeast(own.Max(l => l.Width), own.Max(l => l.Height));
+		}
 
 		/// <summary>How thin the part gets, or null if it is not one compact item without tabs.</summary>
-		internal DockCompact? CompactOf(DockNode part) => part is DockTabs tabs && ShownIn(tabs).Take(2).ToList() is [var id] ? _compactOf(id) : null;
+		internal DockCompact? CompactOf(DockNode part) => part is DockTabs tabs and not DockBackground && ShownIn(tabs).Take(2).ToList() is [var id] ? _compactOf(id) : null;
+
+		internal bool HasLeast(string itemId) => _leastOf(itemId) is not null;
 
 		/// <summary>The item's own <see cref="DockItem.Compact"/>.</summary>
 		internal DockCompact? CompactOf(string itemId) => _compactOf(itemId);
@@ -110,7 +146,7 @@ namespace DragDock
 		// -- MOVING ITEMS --
 
 		/// <summary>True if docking the item there would do something. False for a target that is not in the tree, the center of the
-		/// background or window, and an item against itself. An item that floats or is hidden can go back to the tabs it left.</summary>
+		/// window, or of the background while it is one, and an item against itself. An item that floats or is hidden can go back to the tabs it left.</summary>
 		public bool CanDock(string itemId, DockTarget target) => CanDock([itemId], target);
 
 		/// <summary>The same for several items that go there together, as one set of tabs or in an arrangement of their own
@@ -122,17 +158,22 @@ namespace DragDock
 			switch (target.Kind)
 			{
 				case DockTargetKind.Item:
-					if (TabsOf(target.ItemId) is not { } tabs) return false;
+					if (TabsOf(target.ItemId) is not { } tabs || IsWaiting(target.ItemId)) return false;
 					// With tabs, one that is not among them already has to join. Beside them, one has to stay behind.
 					return target.Side == DockSide.Center
 						? !itemIds.Contains(target.ItemId) && itemIds.Any(id => !tabs.Ids.Contains(id) || !_shows(id))
-						: tabs.Ids.Any(id => !itemIds.Contains(id));
+						: StaysWithout(tabs, itemIds);
 				case DockTargetKind.Background:
-					return target.Side != DockSide.Center && Background is not null;
+					return Background is { } center
+						&& (target.Side != DockSide.Center || IsCenterOpen && itemIds.Any(id => !center.Ids.Contains(id) || !_shows(id)));
 				default:
-					return target.Side != DockSide.Center && Leaves(Root).Any(l => l is not DockTabs t || t.Ids.Any(id => !itemIds.Contains(id)));
+					return target.Side != DockSide.Center && Leaves(Root).Any(l => StaysWithout(l, itemIds));
 			}
 		}
+
+		// Whether something is left there once these are gone. The center always is.
+		private static bool StaysWithout(DockNode leaf, IReadOnlyList<string> itemIds) =>
+			leaf is DockBackground || leaf is DockTabs tabs && tabs.Ids.Any(id => !itemIds.Contains(id));
 
 		/// <summary>Gives the item this place, taking it from the one it had. Against an item it takes half of that item's room; at
 		/// the window's edge or beside the background, <see cref="EdgePart"/> of the window, or as thin as it gets if it is <see cref="DockItem.Compact"/>. Moves its place only:
@@ -225,7 +266,7 @@ namespace DragDock
 		/// <summary>Shuts an item, and what is tabbed with it, to its title row, or opens it at the size it had.</summary>
 		public void SetShut(string itemId, bool isShut)
 		{
-			if (TabsOf(itemId) is not { } tabs || tabs.IsShut == isShut) return;
+			if (TabsOf(itemId) is not { } tabs || tabs.IsShut == isShut || tabs is DockBackground) return;
 			tabs.IsShut = isShut;
 			Changed?.Invoke(this, EventArgs.Empty);
 		}
@@ -245,7 +286,10 @@ namespace DragDock
 		public DockRect? Preview(IReadOnlyList<string> itemIds, DockTarget target, double width, double height, DockMetrics metrics, DockNodeState? arrangement = null)
 		{
 			if (!CanDock(itemIds, target, arrangement)) return null;
-			var tryOut = new DockTree(id => itemIds.Contains(id) || _shows(id), compactOf: _compactOf) { Root = Build(Save(), new(), new()) };
+			var tryOut = new DockTree(id => itemIds.Contains(id) || _shows(id), compactOf: _compactOf, leastOf: _leastOf, isCenterOpen: _isCenterOpen)
+			{
+				Root = Build(Save(), new(), new()),
+			};
 			tryOut.Move(itemIds, itemIds[0], target, arrangement);
 			var rects = tryOut.Arrange(width, height, metrics).Cells.Where(c => c.Tabs.Ids.Any(itemIds.Contains)).Select(c => c.Rect).ToList();
 			double left = rects.Min(r => r.X), top = rects.Min(r => r.Y);
@@ -327,6 +371,11 @@ namespace DragDock
 				Children = split.ChildList.Select(ToState).ToList(),
 				LeftOutShare = KeeperOf(split) is null ? null : 0,
 			},
+			DockBackground center => DockNodeState.Background(center.Share) with
+			{
+				ItemIds = center.Ids.Count == 0 ? null : center.Ids.ToList(),
+				ActiveId = center.Ids.Count == 0 ? null : center.ActiveId,
+			},
 			DockTabs tabs => new DockNodeState
 			{
 				Kind = DockNodeKind.Tabs,
@@ -336,7 +385,7 @@ namespace DragDock
 				IsShut = tabs.IsShut,
 				IsSmall = tabs.IsSmall,
 			},
-			_ => DockNodeState.Background(node.Share),
+			_ => throw new ArgumentException("Not a part of a tree.", nameof(node)),
 		};
 
 		// Data to nodes, dropping what makes no sense: a settings file can be edited by hand or written by another version. Each id,
@@ -348,7 +397,9 @@ namespace DragDock
 			switch (state.Kind)
 			{
 				case DockNodeKind.Background when backgrounds.Add(true):
-					node = new DockBackground();
+					var center = new DockBackground { ActiveId = state.ActiveId ?? "" };
+					center.Ids.AddRange((state.ItemIds ?? new()).Where(id => !string.IsNullOrWhiteSpace(id) && ids.Add(id)));
+					node = center;
 					break;
 				case DockNodeKind.Tabs:
 					var tabs = new DockTabs { ActiveId = state.ActiveId ?? "", IsShut = state.IsShut, IsSmall = state.IsSmall };
@@ -378,7 +429,7 @@ namespace DragDock
 
 		internal DockBackground? Background => Leaves(Root).OfType<DockBackground>().FirstOrDefault();
 
-		// The tabs and the background, in order.
+		// The tabs and the center, in order.
 		private static IEnumerable<DockNode> Leaves(DockNode? node) => node switch
 		{
 			null => Enumerable.Empty<DockNode>(),
@@ -387,7 +438,7 @@ namespace DragDock
 		};
 
 		/// <summary>True if any of it takes room now.</summary>
-		internal bool Shows(DockNode node) => Leaves(node).Any(l => l is not DockTabs tabs || tabs.Ids.Any(_shows));
+		internal bool Shows(DockNode node) => Leaves(node).Any(l => l is DockBackground || l is DockTabs tabs && ShownIn(tabs).Any());
 
 		/// <summary>The parts of a split that take room now.</summary>
 		internal List<DockNode> ShownParts(DockSplitNode split) => split.ChildList.Where(Shows).ToList();
@@ -474,10 +525,10 @@ namespace DragDock
 
 		private DockNode? Tidied(DockNode node)
 		{
-			if (node is DockTabs tabs) return tabs.Ids.Count == 0 ? null : tabs;
+			if (node is DockTabs tabs) return tabs is not DockBackground && tabs.Ids.Count == 0 ? null : tabs;
 			if (node is not DockSplitNode split) return node;
 
-			var gone = split.ChildList.Where(c => c is DockTabs { Ids.Count: 0 }).ToList();
+			var gone = split.ChildList.Where(c => c is DockTabs { Ids.Count: 0 } and not DockBackground).ToList();
 			if (KeeperOf(split) is { } keeper) keeper.Share += SharesOf(gone);
 			var parts = split.ChildList.Select(Tidied).OfType<DockNode>().ToList();
 			split.ChildList.Clear();
@@ -510,9 +561,12 @@ namespace DragDock
 		{
 			foreach (var leaf in Leaves(from).ToList())
 			{
-				if (leaf is DockBackground)
+				if (leaf is DockBackground center)
 				{
 					if (Background is null) AddLike(leaf, new DockBackground());
+					if (Background is not { } here) continue;
+					here.Ids.AddRange(center.Ids.Where(id => !Contains(id)));
+					if (!here.Ids.Contains(here.ActiveId)) here.ActiveId = here.Ids.Contains(center.ActiveId) ? center.ActiveId : "";
 					continue;
 				}
 				var tabs = (DockTabs)leaf;
@@ -564,7 +618,7 @@ namespace DragDock
 			return part;
 		}
 
-		private DockNode? Here(DockNode leaf) => leaf is DockTabs tabs
+		private DockNode? Here(DockNode leaf) => leaf is DockTabs tabs and not DockBackground
 			? tabs.Ids.Select(TabsOf).FirstOrDefault(t => t is not null)
 			: Background;
 	}

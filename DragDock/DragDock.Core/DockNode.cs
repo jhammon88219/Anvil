@@ -38,8 +38,12 @@ namespace DragDock
 	}
 
 	/// <summary>One or more items in the same place, one showing at a time. A single item is a set of one, with no tabs to show.</summary>
-	public sealed class DockTabs : DockNode
+	public class DockTabs : DockNode
 	{
+		internal DockTabs()
+		{
+		}
+
 		/// <summary>The items' ids, in tab order. Items that are floating, hidden or unavailable keep their place here.</summary>
 		public IReadOnlyList<string> ItemIds => Ids;
 
@@ -56,9 +60,17 @@ namespace DragDock
 		public bool IsSmall { get; internal set; }
 	}
 
-	/// <summary>The part of the window no item covers, where the app's own background shows (a map, a document). Items dock
-	/// around it, never in it.</summary>
-	public sealed class DockBackground : DockNode
+	/// <summary>The center: the part of the window the others are docked around, and it is always there. The app's own background shows
+	/// in it (a map, a document).</summary>
+	/// <remarks>
+	/// While the app's background is a section instead (<see cref="DockLayout.BackgroundItem"/> is docked) the center is OPEN: it holds
+	/// items like any set of tabs, or none. While the background is the background, its items keep their places here and WAIT
+	/// (<see cref="DockTree.IsWaiting"/>). It never shuts to a title row.
+	/// </remarks>
+	public sealed class DockBackground : DockTabs
 	{
+		internal DockBackground()
+		{
+		}
 	}
 }

@@ -31,6 +31,26 @@ namespace Anvil.Controls.Windows
 			TemporalPaneLayer.SizeChanged += (_, _) => PlacePaneNameTags();
 		}
 
+		// ===== THE MAP AS A SECTION (MapViewModel.MapDock, 2026-12-29) =====
+		// The map fills the window behind the sections, or keeps to the room of its own section. So does all that lies on it: the pane
+		// name tags' grid and the loading screen. Its spot and zoom stay: NativeMaps keeps its centre through any resize.
+		private void PlaceMap()
+		{
+			var at = new Thickness(0);
+			if (DockHost.IsBackgroundASection)
+			{
+				var room = DockHost.BackgroundBounds;
+				at = new Thickness(room.X, BarFoot + room.Y, Math.Max(0, DockHost.ActualWidth - room.Right), Math.Max(0, DockHost.ActualHeight - room.Bottom));
+			}
+			if (NativeMapHost.Margin == at) return;
+			NativeMapHost.Margin = at;
+			PaneNotchLayer.Margin = at;
+			LoopGate.Margin = at;
+		}
+
+		// The top bar's foot, or the screen's top while full screen overlays the bar: where the sections' layer starts.
+		private double BarFoot => IsTopBarOverlaid ? 0 : TopChrome.SurfaceHeight; // FULL-SCREEN (bolt-on): bar overlaid
+
 		// What the docked sections leave the map, in the layer's own coordinates (DockHost starts at its corner), without the
 		// gaps beside them. Everything, before the first arrange.
 		private global::Windows.Foundation.Rect MapRoom => DockHost.BackgroundBounds is { Width: > 0 } room
@@ -39,19 +59,19 @@ namespace Anvil.Controls.Windows
 
 		// ===== THE CHROME HAIRLINE (canvas option 7A, 2026-12-26; declared in MainWindow.xaml) =====
 		// One line on the top bar's foot, straight across the window, in three pieces: the run over the map sits under the pane name
-		// tags so each tag's face covers it (PaneNotchLayer), the other two over the sections. With a section docked above the map, the
-		// left piece takes the whole width.
+		// tags so each tag's face covers it (PaneNotchLayer), the other two over the sections. With a section docked above the map, or
+		// the map a section itself, the left piece takes the whole width.
 		private void PlaceChromeHairlines()
 		{
 			var room = MapRoom;
 			var width = TemporalPaneLayer.ActualWidth;
-			var reachesTop = room.Y <= 0;
+			var reachesTop = room.Y <= 0 && !DockHost.IsBackgroundASection;
 			var left = reachesTop ? room.X : width;
 			var right = reachesTop ? Math.Max(0, width - room.Right) : 0;
 
 			// The top bar's foot - the same top the top-row tags hang from (PlacePaneNameTags), the screen top while full screen
 			// overlays the bar.
-			var top = IsTopBarOverlaid ? 0 : TopChrome.SurfaceHeight; // FULL-SCREEN (bolt-on): bar overlaid
+			var top = BarFoot;
 			ChromeHairlineTop.Visibility = ShownWhen(reachesTop);
 			ChromeHairlineTop.Margin = new Thickness(left, top, right, 0);
 			ChromeHairlineTopLeft.Width = left;
@@ -61,7 +81,7 @@ namespace Anvil.Controls.Windows
 		// The sections' layer runs from the TOP BAR's foot to the window bottom.
 		private void ApplyPaneLayerMargin() =>
 			// FULL-SCREEN (bolt-on): from the screen's top in full screen - the auto-hidden bar slides OVER the sections.
-			TemporalPaneLayer.Margin = new Thickness(0, IsTopBarOverlaid ? 0 : TopChrome.SurfaceHeight, 0, 0);
+			TemporalPaneLayer.Margin = new Thickness(0, BarFoot, 0, 0);
 
 		// ===== PANE NAME TAGS =====
 		// Each tag spans its pane cell and centres itself there (PaneNameTag.xaml), so it NEVER MOVES sideways -
@@ -75,15 +95,17 @@ namespace Anvil.Controls.Windows
 
 		private void PlacePaneNameTags()
 		{
+			PlaceMap(); // the tags' grid goes with it
+
 			if (PaneNotchLayer.ActualWidth <= 0)
 			{
 				return;
 			}
 
 			var layout = ViewModel.Radar.PaneLayout;
-			var top = IsTopBarOverlaid ? 0 : TopChrome.SurfaceHeight; // FULL-SCREEN (bolt-on): bar overlaid
-			var room = MapRoom;
-			top += room.Y;
+			// In its own section the map's grid starts at the map's corner, and there is nothing over it.
+			var room = DockHost.IsBackgroundASection ? default : MapRoom;
+			var top = DockHost.IsBackgroundASection ? 0 : BarFoot + room.Y;
 
 			var tags = new[] { PaneNameTagPane0, PaneNameTagPane1, PaneNameTagPane2, PaneNameTagPane3 };
 			for (var i = 0; i < tags.Length; i++)

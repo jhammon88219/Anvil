@@ -281,18 +281,18 @@ namespace DragDock.WinUI
 		// Not for a feature that is off: its window may never be wanted, and costs half a second to build. Nor for an item that has a
 		// window to itself.
 		private bool CanPrepare(DockItem item) =>
-			!_ownerClosed && item.IsAvailable && !_ready.ContainsKey(item) && 
+			!_ownerClosed && item.IsAvailable && item.CanFloat && !_ready.ContainsKey(item) &&
 			!(item.IsFloating && _layout!.Floats.Of(item.Id) is { } window && GroupIn(window)?.Items.Count == 1);
 
 		// In later turns of the dispatcher, so input and drawing get in between the guides' window and the item's.
 		private void PrepareSoon(DockItem item)
 		{
-			if (_owner is null || !CanPrepare(item)) return;
+			if (_owner is null || (item.CanFloat && !CanPrepare(item))) return;
 			_owner.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
 			{
 				if (_ownerClosed) return;
 				_guides!.Prepare();
-				_owner.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => LoadHidden(item));
+				if (item.CanFloat) _owner.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => LoadHidden(item));
 			});
 		}
 
@@ -542,7 +542,13 @@ namespace DragDock.WinUI
 
 		private void BeginDragOut(DockGroup group, int grabX)
 		{
-			if (_owner is null || _ownerClosed || _dragOut is not null) return;
+			if (_owner is null || _ownerClosed || _dragOut is not null || _dragInPlace is not null) return;
+			if (!DockLayout.CanFloat(group))
+			{
+				_dragInPlace = group;
+				CompositionTarget.Rendering += OnDragInPlaceFrame;
+				return;
+			}
 			_boundsBeforeDragOut.Clear();
 			foreach (var item in group.Items) _boundsBeforeDragOut[item] = item.FloatingBounds;
 			var id = group.Front.Id;
@@ -587,6 +593,28 @@ namespace DragDock.WinUI
 			}
 			window.AppWindow.Move(new PointInt32(p.X - _grabX, p.Y - _grabY));
 			_guides!.Update(group, p, OverAt(p, window));
+		}
+
+		// A drag of a group that cannot float (DockItem.CanFloat): no window follows the pointer, there are only the guides, and only the
+		// main window's. Let go off them, or Esc, and nothing changes.
+		private DockGroup? _dragInPlace;
+
+		private void OnDragInPlaceFrame(object? sender, object e)
+		{
+			if (_dragInPlace is not { } group) return;
+			bool cancel = _ownerClosed || NativeMethods.IsDown(NativeMethods.VK_ESCAPE);
+			if (!cancel && NativeMethods.IsPrimaryButtonDown())
+			{
+				NativeMethods.GetCursorPos(out var p);
+				_guides!.Update(group, p, new DockOver(WinRT.Interop.WindowNative.GetWindowHandle(_owner), _host!, null));
+				return;
+			}
+			_dragInPlace = null;
+			CompositionTarget.Rendering -= OnDragInPlaceFrame;
+			if (_ownerClosed) return;
+			var target = _guides!.Target;
+			_guides.Hide();
+			if (!cancel && target is { } to) _layout!.Dock(group, to.Target);
 		}
 
 		// Which window can take a section in here: the floating one on top, or the main one.
@@ -770,6 +798,9 @@ namespace DragDock.WinUI
 
 		// -- FROM THE KEYBOARD (DockKeys) --
 
+		/// <summary>The app's own host of the item's layout, or null before <see cref="Attach"/>.</summary>
+		internal static DockHost? HostOf(DockItem item) => s_byItem.TryGetValue(item, out var manager) ? manager._host : null;
+
 		private DockFloatingWindow? WindowOf(DockItem item) => _showing.FirstOrDefault(w => w.Holds!.ItemIds.Contains(item.Id));
 
 		/// <summary>Goes to a section wherever it is, as a click on it would: in front of its tabs, its window in front, and the keyboard in
@@ -792,11 +823,12 @@ namespace DragDock.WinUI
 		}
 
 		/// <summary>Leaves the sections: none is in use, the main window is in front, and the keyboard is in the app's background
-		/// (<see cref="DockHost.BackgroundElement"/>). Esc does this by itself, unless the app has handled it first.</summary>
-		/// <returns>False if no section was in use, and nothing changed.</returns>
+		/// (<see cref="DockHost.BackgroundElement"/>). Esc does this by itself, unless the app has handled it first. While the background is
+		/// a section, it goes to that one.</summary>
+		/// <returns>False if no other section was in use, and nothing changed.</returns>
 		public bool GoToBackground()
 		{
-			if (_ownerClosed || _layout is not { InUse: not null }) return false;
+			if (_ownerClosed || _layout is not { InUse: { IsBackground: false } }) return false;
 			EnterBackground();
 			return true;
 		}
@@ -804,6 +836,11 @@ namespace DragDock.WinUI
 		/// <summary>The same, also when no section was in use, for a pick from the list.</summary>
 		internal void EnterBackground()
 		{
+			if (_layout!.BackgroundItem is { IsVisible: true } section)
+			{
+				GoTo(section);
+				return;
+			}
 			_owner!.Activate();
 			_host!.BackgroundElement?.Focus(FocusState.Programmatic);
 			_layout!.Use(null);

@@ -197,7 +197,7 @@ namespace DragDock.WinUI
 			else Click?.Invoke(this, EventArgs.Empty);
 		}
 
-		/// <summary>Floats a docked group, puts a floating one back.</summary>
+		/// <summary>Floats a docked group (what of it can: <see cref="DockLayout.Float"/>), puts a floating one back.</summary>
 		internal static void Toggle(DockGroup group)
 		{
 			if (group.Front.IsFloating) group.Front.Layout.DockBack(group);

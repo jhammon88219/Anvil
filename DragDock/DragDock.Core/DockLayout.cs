@@ -33,7 +33,9 @@ namespace DragDock
 		public DockLayout()
 		{
 			Items = new ReadOnlyCollection<DockItem>(_items);
-			Tree = new DockTree(id => Find(id) is { IsDocked: true, IsAvailable: true }, id => Find(id)?.Snaps ?? Snaps, id => Find(id)?.Compact);
+			Tree = new DockTree(id => Find(id) is { IsDocked: true, IsAvailable: true }, id => Find(id)?.Snaps ?? Snaps, id => Find(id)?.Compact,
+				leastOf: id => Find(id)?.Least, isCenterOpen: () => BackgroundItem is { IsDocked: true, IsAvailable: true });
+			Tree.Changed += (_, _) => RefreshWaiting();
 			Floats = new DockFloats(id => Find(id) is { IsFloating: true, IsAvailable: true }, id => Find(id)?.Snaps ?? Snaps, id => Find(id)?.Compact);
 		}
 
@@ -42,6 +44,11 @@ namespace DragDock
 
 		/// <summary>Where the docked items sit in the window. Its own Changed event says when to save.</summary>
 		public DockTree Tree { get; }
+
+		/// <summary>The item that stands for the app's own background (<see cref="AddBackground"/>), or null. HIDDEN, the background is the
+		/// background, and shows in the center behind everything. DOCKED, it is a section like any other, and the center is a place for
+		/// items (<see cref="DockTree.IsCenterOpen"/>). So its state is the switch between the two, and is saved like every item's.</summary>
+		public DockItem? BackgroundItem { get; private set; }
 
 		/// <summary>Which floating items share a window. Its own Changed event says when to save, too.</summary>
 		public DockFloats Floats { get; }
@@ -64,10 +71,15 @@ namespace DragDock
 			return true;
 		}
 
+		/// <summary>Docks an item in the center, in front of what is there, from wherever it is.</summary>
+		/// <returns>False if the center is not open (<see cref="DockTree.IsCenterOpen"/>) or it is there already, and nothing changed.</returns>
+		public bool PutInCenter(DockItem item) => Dock(item, DockTarget.Background(DockSide.Center));
+
 		/// <summary>Docks a group inside a floating window, from wherever it is. It takes on that window's frame, so it opens there next time.</summary>
 		/// <returns>False if it cannot dock there, and nothing changed.</returns>
 		public bool DockIn(DockFloat window, DockGroup group, DockTarget target)
 		{
+			if (!CanFloat(group)) return false;
 			using var _ = Arranging();
 			var frame = Floats.ActiveIn(window) is { } id ? Find(id)?.FloatingBounds : null;
 			if (!Floats.Dock(IdsOf(group), group.Front.Id, window, target, group.Arrangement)) return false;
@@ -79,18 +91,27 @@ namespace DragDock
 			return true;
 		}
 
-		/// <summary>Puts each of a group back in the place it last had, with the ones in front still in front there.</summary>
+		/// <summary>Puts each of a group back in the place it last had, with the ones in front still in front there. One whose place is in
+		/// the center while the background shows there goes to the right of it instead, as it would be out of sight.</summary>
 		public void DockBack(DockGroup group)
 		{
 			using var _ = Arranging();
 			var fronts = group.Items.Where(i => TreeOf(i) is { } tree && tree.TabsOf(i.Id) is { } tabs && tree.ActiveIn(tabs) == i.Id).ToList();
+			var waiting = group.Items.Select(i => i.Id).Where(Tree.IsWaiting).ToList();
+			if (waiting.Count > 0) Tree.Dock(waiting, waiting.Contains(group.Front.Id) ? group.Front.Id : waiting[0], DockTarget.Background(DockSide.Right));
 			foreach (var item in group.Items) item.Dock();
 			foreach (var item in fronts.Append(group.Front)) Tree.Activate(item.Id);
 		}
 
-		/// <summary>Puts a group in one floating window, as tabs if there are several, without anything else that was with them.</summary>
+		/// <summary>True if each of a group can float (<see cref="DockItem.CanFloat"/>).</summary>
+		public static bool CanFloat(DockGroup group) => group.Items.All(i => i.CanFloat);
+
+		/// <summary>Puts a group in one floating window, as tabs if there are several, without anything else that was with them. One of
+		/// them that cannot float stays where it is, and if that is the one in front, nothing happens.</summary>
 		public void Float(DockGroup group)
 		{
+			if (!group.Front.CanFloat) return;
+			if (!CanFloat(group)) group = new DockGroup(group.Items.Where(i => i.CanFloat).ToList(), group.Front);
 			using var _ = Arranging();
 			var ids = IdsOf(group);
 			Floats.Put(group.Arrangement ?? DockNodeState.Tabs(1, [.. ids]) with { ActiveId = group.Front.Id }, ids, group.Front.Id);
@@ -143,9 +164,11 @@ namespace DragDock
 			TreeOf(item)?.Activate(item.Id);
 		}
 
-		/// <summary>Makes sure the item's own view can be seen where it is: in front of its tabs, and not shut to its title row.</summary>
+		/// <summary>Makes sure the item's own view can be seen where it is: in front of its tabs, and not shut to its title row. One that
+		/// waits in the center floats (<see cref="DockItem.IsWaiting"/>).</summary>
 		public void Open(DockItem item)
 		{
+			if (item.IsWaiting) item.Float();
 			BringToFront(item);
 			TreeOf(item)?.SetShut(item.Id, false);
 		}
@@ -185,7 +208,9 @@ namespace DragDock
 		{
 			public void Dispose()
 			{
-				if (--layout._arranging == 0) layout.Arranged?.Invoke(layout, EventArgs.Empty);
+				if (--layout._arranging > 0) return;
+				layout.RefreshWaiting();
+				layout.Arranged?.Invoke(layout, EventArgs.Empty);
 			}
 		}
 
@@ -211,13 +236,13 @@ namespace DragDock
 		private readonly List<DockItem?> _lastUsed = [null];
 
 		/// <summary>All there is to go to now, the last used first: every item that shows, also behind another tab, and null for the app's
-		/// background. The ones not used yet come last: those in front, then those behind them. Never saved.</summary>
+		/// background, while it is not an item too. The ones not used yet come last: those in front, then those behind them. Never saved.</summary>
 		/// <param name="withDocked">False = only the floating ones, while the docked ones are not on screen.</param>
 		public IReadOnlyList<DockItem?> LastUsed(bool withDocked = true)
 		{
 			var places = Places(withDocked);
 			var shown = places.Select(p => p.Front).Concat(places.SelectMany(p => p.Items)).Distinct().ToList();
-			return [.. _lastUsed.Where(i => i is null || shown.Contains(i)), .. shown.Where(i => !_lastUsed.Contains(i))];
+			return [.. _lastUsed.Where(i => i is null ? !Tree.IsCenterOpen : shown.Contains(i)), .. shown.Where(i => !_lastUsed.Contains(i))];
 		}
 
 		// What is on screen, place by place: docked first (left to right, top to bottom), then window by window. Only what shows there: a
@@ -259,6 +284,14 @@ namespace DragDock
 			if (InUse is { } item && ReferenceEquals(item, sender) && !CanBeInUse(item)) Use(null);
 		}
 
+		// The center opened or closed, or something came to be in it: its items are on screen, or wait.
+		private void RefreshWaiting()
+		{
+			if (IsArranging) return; // once, when they are all there
+			foreach (var item in _items) item.RefreshWaiting();
+			OnMayHaveGone(InUse, EventArgs.Empty);
+		}
+
 		/// <summary>
 		/// Raised when any item's state or floating frame changes, including changes made by <see cref="Load"/>. The app
 		/// saves here.
@@ -271,13 +304,28 @@ namespace DragDock
 		/// <param name="viewModel">What the app's DataTemplate is applied to.</param>
 		/// <param name="group">The part of the app the item belongs to, shown before the title. Empty = none.</param>
 		/// <exception cref="ArgumentException">An id or title is empty, or the id is already in use.</exception>
-		public DockItem Add(string id, string title, object? viewModel, string group = "")
+		public DockItem Add(string id, string title, object? viewModel, string group = "") => Add(id, title, viewModel, group, isBackground: false);
+
+		/// <summary>Adds the item that stands for the app's own background (<see cref="BackgroundItem"/>), so that the user can make it a
+		/// section. It starts hidden, so as the background, unless a saved state says otherwise, and it never floats: the app's own element
+		/// stays where it is, and shows through at the item's place.</summary>
+		/// <exception cref="InvalidOperationException">There is one already.</exception>
+		public DockItem AddBackground(string id, string title, object? viewModel)
+		{
+			if (BackgroundItem is not null) throw new InvalidOperationException("The layout has an item for the background already.");
+			BackgroundItem = Add(id, title, viewModel, "", isBackground: true);
+			RefreshWaiting();
+			return BackgroundItem;
+		}
+
+		private DockItem Add(string id, string title, object? viewModel, string group, bool isBackground)
 		{
 			if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("A dock item needs an id.", nameof(id));
 			if (string.IsNullOrWhiteSpace(title)) throw new ArgumentException("A dock item needs a title.", nameof(title));
 			if (Find(id) is not null) throw new ArgumentException($"A dock item with id '{id}' is already in this layout.", nameof(id));
 
-			var item = new DockItem(this, id, title, viewModel, group);
+			var item = new DockItem(this, id, title, viewModel, group) { CanFloat = !isBackground };
+			if (isBackground) item.Restore(new DockLayoutItemState(DockItemState.Hidden, DockItemState.Docked, null));
 			if (_waitingStates.TryGetValue(id, out var saved))
 			{
 				_waitingStates.Remove(id);
@@ -350,6 +398,7 @@ namespace DragDock
 		{
 			if (sender is not DockItem item) return;
 			Settle(item);
+			RefreshWaiting();
 			Changed?.Invoke(this, item);
 		}
 

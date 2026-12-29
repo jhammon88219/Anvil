@@ -49,6 +49,20 @@ namespace DragDock.WinUI
 
 		private bool _hasTitle = true;
 
+		/// <summary>Its tabs are on top, in the title row's place: only in the center, as in Visual Studio (<see cref="DockCell.IsCenter"/>).</summary>
+		public bool HasTopTabs { get => _hasTopTabs; set => Set(ref _hasTopTabs, value); }
+
+		private bool _hasTopTabs;
+
+		/// <summary>Its surface with a hole where its view goes, for the app's own element to show through and take the pointer
+		/// (<see cref="DockItem.IsBackground"/>). Null = an ordinary section, all surface.</summary>
+		public Geometry? OpenSurface { get => _openSurface; set => Set(ref _openSurface, value); }
+
+		private Geometry? _openSurface;
+
+		/// <summary>What <see cref="OpenSurface"/> was made from.</summary>
+		public (Size Size, Rect View, bool IsTopRound, bool IsTopLeftRound)? OpenSurfaceOf { get; set; }
+
 		/// <summary>It has a grip in the title row's place, at the left end of a strip or on top of a column (<see cref="DockCompact"/>).</summary>
 		public bool HasGrip { get => _hasGrip; set => Set(ref _hasGrip, value); }
 
@@ -111,6 +125,16 @@ namespace DragDock.WinUI
 		// -- x:Bind helpers --
 
 		public double TextOpacity(bool isActive) => isActive ? 1 : 0.75;
+
+		// On top (DockTabsPlace.IsOnTop) they are a little larger, as they stand in for the title row.
+		public double HeightWhen(bool isOnTop) => isOnTop ? DockHost.TopTabsHeight : DockHost.TabsHeight;
+
+		public Thickness PaddingWhen(bool isOnTop) => isOnTop ? new(14, 0, 14, 0) : new(10, 0, 10, 0);
+
+		public CornerRadius CornersWhen(bool isOnTop) => isOnTop ? new(6, 6, 0, 0) : new(0, 0, 6, 6);
+
+		public Windows.UI.Text.FontWeight WeightWhen(bool isOnTop, bool isActive) =>
+			isOnTop && isActive ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal;
 
 		public double PlaceOpacity(bool hasPlace) => hasPlace ? 1 : 0;
 

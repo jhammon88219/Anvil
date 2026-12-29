@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 
 namespace DragDock.WinUI
 {
@@ -21,14 +22,22 @@ namespace DragDock.WinUI
 		public static readonly DependencyProperty CellProperty =
 			DependencyProperty.Register(nameof(Cell), typeof(DockCellPlace), typeof(DockHostCell), new PropertyMetadata(null));
 
-		/// <summary>What moves it and has the menu: its title row, or its grip.</summary>
-		public DockDragHandle Title => Cell is { HasGrip: true } ? DockHostCellGrip : DockHostCellTitle;
+		/// <summary>What moves it and has the menu: its title row, or its grip, or the row its tabs are in.</summary>
+		public DockDragHandle Title => Cell switch
+		{
+			{ HasGrip: true } => DockHostCellGrip,
+			{ HasTopTabs: true } => DockHostCellTopTabsRun,
+			_ => DockHostCellTitle,
+		};
 
 		// -- x:Bind helpers --
 
 		public Visibility ShownWhen(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
 
-		public Visibility HiddenWhen(bool on) => ShownWhen(!on);
+		public Visibility FootTabsWhen(bool hasTabs, bool areOnTop) => ShownWhen(hasTabs && !areOnTop);
+
+		// With a hole in it, the surface is DockHostCellOpenSurface's.
+		public Brush? SurfaceOf(Geometry? open, Brush? surface) => open is null ? surface : null;
 
 		// The grip: as high as a strip, as wide as a column, and GripLength the other way.
 		private const double GripLength = 20;
@@ -44,23 +53,5 @@ namespace DragDock.WinUI
 		public double GripAngle(DockShape shape) => shape == DockShape.Column ? 90 : 0;
 
 		public string GripHint(string? title) => $"{title}: drag to move, right-click for more";
-
-		public DataTemplate? ButtonsTemplate(DockItem? item) => item is null ? null : DockTemplates.ForDockedButtons(item);
-
-		// Nothing at all without a template: a ContentControl would write the view model's type name.
-		public object? ButtonsContent(DockItem? item) => ButtonsTemplate(item) is null ? null : item!.ViewModel;
-
-		// What the title stands for: everything tabbed here.
-		private void OnFloatClick(object sender, RoutedEventArgs e)
-		{
-			if (Cell?.Item is { } item) item.Layout.Float(item.Layout.GroupOf(item));
-		}
-
-		private void OnDockClick(object sender, RoutedEventArgs e)
-		{
-			if (Cell?.Item is { } item) item.Layout.DockBack(item.Layout.GroupOf(item));
-		}
-
-		private void OnHideClick(object sender, RoutedEventArgs e) => Cell?.Item?.Hide();
 	}
 }

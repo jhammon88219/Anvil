@@ -54,7 +54,7 @@ namespace Anvil.Controls.Composites
 		}
 
 		// How many tools each group has, and the sizes the rows go by.
-		private static readonly int[] GroupSizes = [2, 2, 2, 2];
+		private static readonly int[] GroupSizes = [2, 3, 2, 2];
 		private const double ToolSide = 32, ToolGap = 4, NamedGroupGap = 9, WidthForTwoNames = 300, NamesFillTo = 420;
 
 		private void OnRoomChanged(object sender, SizeChangedEventArgs e) => ShowRows();
@@ -69,7 +69,7 @@ namespace Anvil.Controls.Composites
 			double width = MapToolsScroller.ActualWidth - padding.Left - padding.Right;
 			double height = MapToolsScroller.ActualHeight - padding.Top - padding.Bottom;
 			NamesAcross = isSection ? ToolGroupLines.NamesAcross(width, height, GroupSizes, ToolSide, NamedGroupGap, WidthForTwoNames) : 0;
-			// Wide enough for two names, the names come just after a fourth row of icons would: no fourth row there.
+			// Wide enough for two names, the names come soon after a fourth row of icons would: no fourth row there.
 			int most = width >= WidthForTwoNames ? GroupSizes.Length - 1 : GroupSizes.Length;
 			MapToolsGroups.Lines = isSection ? Math.Min(most, ToolGroupLines.Fitting(height, ToolSide, ToolGap)) : 1;
 		}
@@ -95,6 +95,11 @@ namespace Anvil.Controls.Composites
 		// A name does what its tool does.
 		private void OnNetworksNameClick(object sender, RoutedEventArgs e) => MapControlsStripNetworkPicker.Open();
 		private void OnRingsNameClick(object sender, RoutedEventArgs e) => MapControlsStripRangeToolsPicker.Open();
+		private void OnMapSectionNameClick(object sender, RoutedEventArgs e) => MapSectionToggle.IsChecked = MapSectionToggle.IsChecked != true;
+
+		public string MapSectionTooltip(bool isSection) =>
+			isSection ? "Make the map the background (Ctrl+Alt+M)" : "Make the map a section (Ctrl+Alt+M)";
+
 		private void OnMapNameClick(object sender, RoutedEventArgs e) => MapShownToggle.IsChecked = MapShownToggle.IsChecked != true;
 		private void OnInspectNameClick(object sender, RoutedEventArgs e) => InspectToggle.IsChecked = InspectToggle.IsChecked != true;
 

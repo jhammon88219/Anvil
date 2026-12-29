@@ -75,6 +75,8 @@ namespace DragDock.WinUI
 				VirtualKey.Escape when shift && !ctrl && !alt => isFirst && Hide(),
 				>= VirtualKey.Number1 and <= VirtualKey.Number9 when ctrl && alt && !shift && !IsDown(VirtualKey.RightMenu) =>
 					isFirst && _windows.PressLayoutKey(e.Key - VirtualKey.Number0), // the right Alt is AltGr, which types with them
+				_ when ctrl && alt && !shift && !IsDown(VirtualKey.RightMenu) && e.Key != VirtualKey.None && e.Key == _host.BackgroundKey =>
+					isFirst && SwitchBackground(),
 				MinusKey or VirtualKey.Subtract when alt && !ctrl && !shift => isFirst && ShowMenu(),
 				_ => false,
 			};
@@ -163,6 +165,14 @@ namespace DragDock.WinUI
 			if (_layout.InUse is not { } item) return false;
 			_windows.GoToBackground();
 			item.Hide();
+			return true;
+		}
+
+		// The app's background: a section, or the background again.
+		private bool SwitchBackground()
+		{
+			if (_layout.BackgroundItem is not { } item) return false;
+			item.IsVisible = !item.IsVisible;
 			return true;
 		}
 

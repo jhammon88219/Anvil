@@ -13,6 +13,10 @@
      while the section is in use. Code works out its shape (DockFrame); it is 1 px inside everything, so nothing moves when its
      color changes. FrameMargin is the room to the window's edge, in the section's own surface.
      THE TABS (DockTabStrip) hang from the frame's foot, which runs down around the one in front.
+     IN THE CENTER (DockBackground) they are on top instead, in the title row's place, as in Visual Studio, and only there. The empty rest of
+     that row drags everything in the center, and the buttons at its end are the front tab's (DockHostCellButtons).
+     THE APP'S OWN BACKGROUND AS A SECTION (DockItem.IsBackground): its element stays behind the host, so the surface has a hole where the
+     view would be (Cell.OpenSurface). The hole takes no pointer either.
      IN A FLOATING WINDOW it is the same, with a Dock button in place of Float. The only section of a window has no title row and no
      frame, just its tabs: the window has both. -->
 <UserControl x:Class="DragDock.WinUI.DockHostCell"
@@ -24,21 +28,7 @@
              mc:Ignorable="d"
              IsTabStop="False">
 
-    <UserControl.Resources>
-        <Style x:Key="DockHostCellButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
-            <Setter Property="Width" Value="24"/>
-            <Setter Property="Height" Value="24"/>
-            <Setter Property="MinWidth" Value="0"/>
-            <Setter Property="MinHeight" Value="0"/>
-            <Setter Property="Padding" Value="0"/>
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <!-- A click must not take the keyboard from the app's own content. Tab still reaches it. -->
-            <Setter Property="AllowFocusOnInteraction" Value="False"/>
-        </Style>
-    </UserControl.Resources>
-
-    <Grid Background="{x:Bind Cell.Host.SurfaceBrush, Mode=OneWay}">
+    <Grid Background="{x:Bind SurfaceOf(Cell.OpenSurface, Cell.Host.SurfaceBrush), Mode=OneWay}">
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup x:Name="DockHostCellStates">
                 <VisualState x:Name="DockHostCellAtRest"/>
@@ -52,6 +42,9 @@
                 </VisualState>
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
+
+        <Path x:Name="DockHostCellOpenSurface" HorizontalAlignment="Left" VerticalAlignment="Top"
+              Fill="{x:Bind Cell.Host.SurfaceBrush, Mode=OneWay}" Data="{x:Bind Cell.OpenSurface, Mode=OneWay}"/>
 
         <Grid Margin="{x:Bind Cell.FrameMargin, Mode=OneWay}">
             <Grid.RowDefinitions>
@@ -71,31 +64,27 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <local:DockTitle Group="{x:Bind Cell.Item.Group, Mode=OneWay}" Title="{x:Bind Cell.Item.Title, Mode=OneWay}"/>
-                <ContentControl x:Name="DockHostCellButtons" Grid.Column="1" IsTabStop="False" VerticalAlignment="Center"
-                                ContentTemplate="{x:Bind ButtonsTemplate(Cell.Item), Mode=OneWay}"
-                                Content="{x:Bind ButtonsContent(Cell.Item), Mode=OneWay}"/>
-                <Button x:Name="DockHostCellFloatButton" Grid.Column="2" Style="{StaticResource DockHostCellButtonStyle}" Click="OnFloatClick"
-                        Visibility="{x:Bind HiddenWhen(Cell.Host.IsInWindow), Mode=OneWay}"
-                        ToolTipService.ToolTip="Float in its own window" AutomationProperties.Name="Float in its own window">
-                    <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="13" Glyph="&#xE8A7;"
-                              Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                </Button>
-                <Button x:Name="DockHostCellDockButton" Grid.Column="2" Style="{StaticResource DockHostCellButtonStyle}" Click="OnDockClick"
-                        Visibility="{x:Bind ShownWhen(Cell.Host.IsInWindow), Mode=OneWay}"
-                        ToolTipService.ToolTip="Dock back in place" AutomationProperties.Name="Dock back in place">
-                    <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="13" Glyph="&#xE90C;"
-                              Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                </Button>
-                <Button x:Name="DockHostCellHideButton" Grid.Column="3" Style="{StaticResource DockHostCellButtonStyle}" Click="OnHideClick"
-                        ToolTipService.ToolTip="{x:Bind Cell.Host.HideHint, Mode=OneWay}" AutomationProperties.Name="Hide">
-                    <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="13" Glyph="&#xED1A;"
-                              Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                </Button>
+                <local:DockHostCellButtons x:Name="DockHostCellTitleButtons" Grid.Column="1" Cell="{x:Bind Cell, Mode=OneWay}"
+                                           IsOn="{x:Bind Cell.HasTitle, Mode=OneWay}"/>
             </local:DockDragHandle>
+
+            <!-- 30 high: DockHost's TopTabsHeight. The handle lies under the tabs, and some of it is always free beside them. -->
+            <Grid x:Name="DockHostCellTopTabs" Height="30" Visibility="{x:Bind ShownWhen(Cell.HasTopTabs), Mode=OneWay}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <local:DockDragHandle x:Name="DockHostCellTopTabsRun" Item="{x:Bind Cell.Item, Mode=OneWay}">
+                    <local:DockDragHandle.ContextFlyout>
+                        <local:DockMenu/>
+                    </local:DockDragHandle.ContextFlyout>
+                </local:DockDragHandle>
+                <local:DockTabStrip x:Name="DockHostCellTopTabStrip" Margin="0,0,24,0" Tabs="{x:Bind Cell.Tabs, Mode=OneWay}"/>
+                <local:DockHostCellButtons x:Name="DockHostCellTopTabsButtons" Grid.Column="1" Margin="0,0,16,0" VerticalAlignment="Center"
+                                           Cell="{x:Bind Cell, Mode=OneWay}" IsOn="{x:Bind Cell.HasTopTabs, Mode=OneWay}"/>
+            </Grid>
 
             <!-- 24 with its margin of 3 and the room to the view: DockHost's GripRoom. One mark, turned on its side for a column. -->
             <local:DockDragHandle x:Name="DockHostCellGrip" Grid.RowSpan="3" CornerRadius="4" Margin="3"
@@ -120,7 +109,7 @@
             </local:DockDragHandle>
 
             <local:DockTabStrip x:Name="DockHostCellTabs" Grid.Row="2" Tabs="{x:Bind Cell.Tabs, Mode=OneWay}" Margin="{x:Bind Cell.TabsMargin, Mode=OneWay}"
-                                Visibility="{x:Bind ShownWhen(Cell.Tabs.HasTabs), Mode=OneWay}"/>
+                                Visibility="{x:Bind FootTabsWhen(Cell.Tabs.HasTabs, Cell.HasTopTabs), Mode=OneWay}"/>
 
             <Path x:Name="DockHostCellFrame" Grid.RowSpan="3" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False"
                   Data="{x:Bind Cell.Frame, Mode=OneWay}" StrokeThickness="{x:Bind Cell.FrameThickness, Mode=OneWay}"

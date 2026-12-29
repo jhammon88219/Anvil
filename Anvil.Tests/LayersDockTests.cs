@@ -40,7 +40,7 @@ namespace Anvil.Tests
 		public void Every_section_has_a_default_place()
 		{
 			var vm = TemporalSessionTests.New(new AppSettings());
-			Assert.Equal(13, vm.DockLayout.Items.Count);
+			Assert.Equal(14, vm.DockLayout.Items.Count);
 			var ids = new HashSet<string>();
 			void Walk(DockNodeState node)
 			{

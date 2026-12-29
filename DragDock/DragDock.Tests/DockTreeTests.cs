@@ -34,8 +34,9 @@ namespace DragDock.Tests
 		{
 			null => "",
 			DockSplitNode s => (s.IsRow ? "row(" : "col(") + string.Join(" ", s.Children.Select(Shape)) + ")",
+			DockBackground b => "*" + string.Join("+", b.ItemIds),
 			DockTabs t => string.Join("+", t.ItemIds),
-			_ => "*",
+			_ => "?",
 		};
 
 		private static void AssertRect(DockRect expected, DockRect actual)
@@ -586,7 +587,12 @@ namespace DragDock.Tests
 			{
 				Assert.Same(parent, node.Parent);
 				Assert.True(double.IsFinite(node.Share) && node.Share > 0);
-				if (node is DockTabs tabs)
+				if (node is DockBackground center)
+				{
+					backgrounds++;
+					held.AddRange(center.ItemIds);
+				}
+				else if (node is DockTabs tabs)
 				{
 					Assert.NotEmpty(tabs.ItemIds);
 					Assert.Contains(tabs.ActiveId, tabs.ItemIds);
@@ -601,7 +607,7 @@ namespace DragDock.Tests
 						Walk(child, split);
 					}
 				}
-				else backgrounds++;
+				else Assert.Fail("What is this?");
 			}
 		}
 	}

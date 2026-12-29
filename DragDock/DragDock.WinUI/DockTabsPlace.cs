@@ -12,6 +12,11 @@ namespace DragDock.WinUI
 		/// <summary>The tab strip shows.</summary>
 		public bool HasTabs { get => _hasTabs; private set => Set(ref _hasTabs, value); }
 
+		/// <summary>The strip is along the section's top, not its foot.</summary>
+		public bool IsOnTop { get => _isOnTop; set => Set(ref _isOnTop, value); }
+
+		private bool _isOnTop;
+
 		/// <summary>Some tabs have no place in the strip: the button that lists them shows.</summary>
 		public bool HasMoreTabs { get => _hasMoreTabs; set => Set(ref _hasMoreTabs, value); }
 

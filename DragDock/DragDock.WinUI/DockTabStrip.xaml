@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- DockTabStrip - the tabs of one section, along its foot: the same in a docked section (DockHostCell) and in a floating window
-     (DockFloatingFrame). As in Visual Studio: each tab is as wide as its name (DockTabsPanel cuts them when they do not fit). A
+<!-- DockTabStrip - the tabs of one section, along its foot, or along its top in the center (DockTabsPlace.IsOnTop): the same in a docked
+     section (DockHostCell) and in a floating window (DockFloatingFrame). As in Visual Studio: each tab is as wide as its name (DockTabsPanel cuts them when they do not fit). A
      click brings one to the front; a drag along the strip puts it in another place; a drag off the strip pulls it out;
      Ctrl+double-click floats it or puts it back; a right click has its menu (DockMenu). Tabs with no room are listed by the button at the
      end. The line around the front tab belongs to whatever the strip is in. -->
@@ -19,8 +19,9 @@
         </ItemsPanelTemplate>
 
         <DataTemplate x:Key="DockTabStripTabTemplate" x:DataType="local:DockTabPlace">
-            <local:DockDragHandle Item="{x:Bind Item, Mode=OneWay}" Tab="{x:Bind}" HasMoveCursor="False" Height="26" Padding="10,0"
-                                  CornerRadius="0,0,6,6" HoverBackground="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}"
+            <local:DockDragHandle Item="{x:Bind Item, Mode=OneWay}" Tab="{x:Bind}" HasMoveCursor="False"
+                                  Height="{x:Bind HeightWhen(Tabs.IsOnTop), Mode=OneWay}" Padding="{x:Bind PaddingWhen(Tabs.IsOnTop), Mode=OneWay}"
+                                  CornerRadius="{x:Bind CornersWhen(Tabs.IsOnTop), Mode=OneWay}" HoverBackground="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}"
                                   IsTabStop="{x:Bind HasPlace, Mode=OneWay}" UseSystemFocusVisuals="True" AllowFocusOnInteraction="False"
                                   IsHitTestVisible="{x:Bind HasPlace, Mode=OneWay}" Opacity="{x:Bind PlaceOpacity(HasPlace), Mode=OneWay}"
                                   ToolTipService.ToolTip="{x:Bind FullName(Item.Group, Item.Title), Mode=OneWay}"
@@ -33,6 +34,7 @@
                     <TextBlock Text="{x:Bind Item.Group, Mode=OneWay}" Style="{ThemeResource CaptionTextBlockStyle}" TextWrapping="NoWrap"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                     <TextBlock Text="{x:Bind Item.Title, Mode=OneWay}" Style="{ThemeResource CaptionTextBlockStyle}" TextWrapping="NoWrap"
+                               FontWeight="{x:Bind WeightWhen(Tabs.IsOnTop, IsActive), Mode=OneWay}"
                                TextTrimming="CharacterEllipsis" Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
                 </local:DockTabLabel>
             </local:DockDragHandle>
