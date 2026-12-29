@@ -103,8 +103,8 @@
         </Grid>
     </DataTemplate>
 
-    <!-- ACTIVITY: what Anvil is working on for each mode. One line, or the whole table when it is tall enough. -->
-    <!-- NowCast's: the room around it is the view's own, as it changes with the section's shape. -->
+    <!-- ACTIVITY: what Anvil is working on for each mode, a view each. The room around it is the view's own, as it changes with the
+         section's shape. -->
     <DataTemplate x:Key="DockItemNowCastActivity">
         <tp:TemporalPaneNowCastActivity Activity="{Binding NowCastActivity}"/>
     </DataTemplate>
@@ -114,23 +114,19 @@
         </Grid>
     </DataTemplate>
     <DataTemplate x:Key="DockItemForeCastActivity">
-        <Grid Padding="16,0,16,10">
-            <tp:TemporalPaneActivity Activity="{Binding ForeCastActivity}"/>
-        </Grid>
+        <tp:TemporalPaneForeCastActivity Activity="{Binding ForeCastActivity}"/>
     </DataTemplate>
     <DataTemplate x:Key="DockItemFloatingForeCastActivity">
-        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,12,12">
-            <tp:TemporalPaneActivity Activity="{Binding ForeCastActivity}"/>
+        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="0,4,0,6">
+            <tp:TemporalPaneForeCastActivity Activity="{Binding ForeCastActivity}"/>
         </Grid>
     </DataTemplate>
     <DataTemplate x:Key="DockItemPastCastActivity">
-        <Grid Padding="16,0,16,10">
-            <tp:TemporalPaneActivity Activity="{Binding PastCastActivity}"/>
-        </Grid>
+        <tp:TemporalPanePastCastActivity Activity="{Binding PastCastActivity}"/>
     </DataTemplate>
     <DataTemplate x:Key="DockItemFloatingPastCastActivity">
-        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,12,12">
-            <tp:TemporalPaneActivity Activity="{Binding PastCastActivity}"/>
+        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="0,4,0,6">
+            <tp:TemporalPanePastCastActivity Activity="{Binding PastCastActivity}"/>
         </Grid>
     </DataTemplate>
 

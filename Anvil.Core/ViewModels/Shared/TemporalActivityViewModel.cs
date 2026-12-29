@@ -9,7 +9,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Anvil.ViewModels
 {
 	/// <summary>
-	/// ONE temporal mode's ACTIVITY (its Activity section, <c>TemporalPanes/TemporalPaneActivity</c>): the radar's live
+	/// ONE temporal mode's ACTIVITY (its Activity section, <c>TemporalPanes/TemporalPane...Activity</c>, a view per mode): the radar's live
 	/// work (<see cref="Radar"/>, NowCast only), the mode's live feeds (<see cref="Feeds"/>, in the window's layer order),
 	/// and the one-line feed summary a section too short for the table shows. The section's height decides which (the view's).
 	/// </summary>
@@ -142,14 +142,40 @@ namespace Anvil.ViewModels
 
 		public bool HasPastLayers => PastLayers.Count > 0;
 
-		private string _eventLine = string.Empty;
+		private string _eventLine = string.Empty, _eventTitle = string.Empty;
 
-		/// <summary>The table's title: the loaded event's site and day ("KTLX, May 20, 13"), empty before a load.
-		/// (2026-12-08: the times and the "loaded 3:12 PM" on its right went, to fit the narrower pane.)</summary>
+		/// <summary>The loaded event's site and day ("KTLX, May 20, 2013"), empty before a load.</summary>
 		public string EventLine { get => _eventLine; private set => SetProperty(ref _eventLine, value); }
 
-		/// <summary>Sets the title line (PastRadarLoadRow, from the loop holding gate's <c>EventDay</c>).</summary>
-		internal void SetEvent(string eventLine) => EventLine = eventLine;
+		/// <summary>And its times: "KTLX, May 20, 2013, 2:30 to 4:30 PM", with a dot before the times.</summary>
+		public string EventTitle { get => _eventTitle; private set => SetProperty(ref _eventTitle, value); }
+
+		/// <summary>Sets the event's words (PastRadarLoadRow, from the loop holding gate).</summary>
+		internal void SetEvent(string day, string times = "")
+		{
+			EventLine = day;
+			EventTitle = times.Length == 0 ? day : $"{day} · {times}";
+		}
+
+		private PastLayerState _loadState = PastLayerState.Waiting;
+		private string _shortSummary = string.Empty;
+		private bool _canRetry;
+
+		/// <summary>How the whole load stands: Waiting, Loading, Failed (a layer did, and nothing is still loading) or Loaded.</summary>
+		public PastLayerState LoadState { get => _loadState; private set => SetProperty(ref _loadState, value); }
+
+		/// <summary><see cref="Summary"/> where it does not fit: "1 of 9 layers failed" when one did, else the same words.</summary>
+		public string ShortSummary { get => _shortSummary; private set => SetProperty(ref _shortSummary, value); }
+
+		/// <summary>A failed layer can be fetched again, and nothing is still loading.</summary>
+		public bool CanRetry { get => _canRetry; private set => SetProperty(ref _canRetry, value); }
+
+		/// <summary>The line's Retry: every failed layer that can be fetched again, and no other.</summary>
+		public void RetryFailed()
+		{
+			// Listed first: a retry changes the rows' states.
+			foreach (var layer in PastLayers.Where(l => l.CanRetry).ToList()) { layer.Retry(); }
+		}
 
 		private void OnPastLayerChanged(object? sender, PropertyChangedEventArgs e)
 		{
@@ -213,8 +239,22 @@ namespace Anvil.ViewModels
 		/// <summary>The summary is about a failure (the view gives it the failed dot).</summary>
 		public bool SummaryHasFailure { get => _summaryHasFailure; private set => SetProperty(ref _summaryHasFailure, value); }
 
+		private string _nextLine = string.Empty;
+
+		/// <summary>The feeds' next check: "Next ~2:00 PM" (the soonest), "Next when issued" while a live source carries them all,
+		/// empty before one is scheduled. ForeCast's.</summary>
+		public string NextLine { get => _nextLine; private set => SetProperty(ref _nextLine, value); }
+
+		private void RefreshNext()
+		{
+			NextLine = Feeds.Min(f => f.NextCheck) is { } next ? $"Next ~{FeedStatus.ClockMinutes(next)}"
+				: Feeds.Any(f => f.IsLive) ? "Next when issued"
+				: string.Empty;
+		}
+
 		private void OnFeedChanged(object? sender, PropertyChangedEventArgs e)
 		{
+			if (e.PropertyName is nameof(FeedStatus.NextText)) { RefreshNext(); }
 			if (e.PropertyName is nameof(FeedStatus.State) or nameof(FeedStatus.LastUpdated) or nameof(FeedStatus.FailedAt) or nameof(FeedStatus.LastText))
 			{
 				RefreshSummary();
@@ -229,6 +269,7 @@ namespace Anvil.ViewModels
 				RefreshPastSummary();
 				return;
 			}
+			RefreshNext();
 			var failed = Feeds.Where(f => f.State == FeedState.Failed).ToList();
 			SummaryHasFailure = failed.Count > 0;
 			if (failed.Count == 1)
@@ -275,24 +316,27 @@ namespace Anvil.ViewModels
 			var failed = PastLayers.Where(l => l.State == PastLayerState.Failed).ToList();
 			var done = PastLayers.Count(l => l.IsIn);
 			SummaryHasFailure = failed.Count > 0;
-			if (PastLayers.All(l => l.State == PastLayerState.Waiting))
-			{
-				Summary = "Load an event to see what it downloads";
-				return;
-			}
-			if (PastLayers.Any(l => l.State == PastLayerState.Loading))
-			{
-				Summary = $"Loading · {done} of {total} layers in";
-				return;
-			}
-			Summary = failed.Count switch
+			LoadState = PastLayers.All(l => l.State == PastLayerState.Waiting) ? PastLayerState.Waiting
+				: PastLayers.Any(l => l.State == PastLayerState.Loading) ? PastLayerState.Loading
+				: failed.Count > 0 ? PastLayerState.Failed
+				: PastLayerState.Loaded;
+			CanRetry = LoadState == PastLayerState.Failed && failed.Any(l => l.CanRetry);
+			Summary = PastSummary(total, done, failed);
+			ShortSummary = LoadState == PastLayerState.Failed ? $"{failed.Count} of {total} layers failed" : Summary;
+		}
+
+		private string PastSummary(int total, int done, List<PastLayerStatus> failed) => LoadState switch
+		{
+			PastLayerState.Waiting => "Load an event to see what it downloads",
+			PastLayerState.Loading => $"Loading · {done} of {total} layers in",
+			_ => failed.Count switch
 			{
 				0 when done == total => $"All {total} layers loaded",
 				0 => $"{done} of {total} layers loaded",
 				1 => $"{done} of {total} layers loaded · {failed[0].Name} failed",
 				_ => $"{done} of {total} layers loaded · {failed.Count} failed: {string.Join(", ", failed.Select(l => l.Name))}",
-			};
-		}
+			},
+		};
 
 		// -- Row order --
 

@@ -394,20 +394,22 @@ namespace Anvil.Tests
 			Assert.Equal(DockShape.Section, Cell().Shape);
 		}
 
-		[Fact]
-		public void NowCasts_activity_starts_as_a_strip_and_is_never_a_column()
+		[Theory]
+		[InlineData(TemporalMode.Now)]
+		[InlineData(TemporalMode.Past)]
+		[InlineData(TemporalMode.Fore)]
+		public void Activity_starts_as_a_strip_and_is_never_a_column(TemporalMode mode)
 		{
-			var vm = Running(new AppSettings(), TemporalMode.Now);
+			var vm = Running(new AppSettings(), mode);
+			var section = mode == TemporalMode.Now ? vm.NowCastActivityDock : mode == TemporalMode.Past ? vm.PastCastActivityDock : vm.ForeCastActivityDock;
 			DockCell Cell(double height = 1000) => vm.DockLayout.Tree.Arrange(2400, height, new DockMetrics(390, 96, 32, 6, 100, 100)).Cells
-				.Single(c => c.ItemIds.Contains(vm.NowCastActivityDock.Id));
+				.Single(c => c.ItemIds.Contains(section.Id));
 
 			foreach (var height in new[] { 1000, 2000 })
 				Assert.Equal((40, DockShape.Strip), (Math.Round(Cell(height).Rect.Height, 3), Cell(height).Shape));
-			Assert.True(vm.DockLayout.Dock(vm.NowCastActivityDock, DockTarget.Background(DockSide.Right)));
+			Assert.True(vm.DockLayout.Dock(section, DockTarget.Background(DockSide.Right)));
 			Assert.True(Cell().Rect.Width >= 390);
 			Assert.Equal(DockShape.Section, Cell().Shape);
-			Assert.Null(vm.ForeCastActivityDock.Compact);             // NowCast's only
-			Assert.Null(vm.PastCastActivityDock.Compact);
 		}
 
 		[Fact]

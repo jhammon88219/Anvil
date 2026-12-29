@@ -16,7 +16,7 @@
        the window's bottom.
      - "Radar" (Composites/RadarMenu) = the SITE PICKER (home + favorites) and every pane's product + tilt. Don't re-add a Home key.
      - Atlas, Settings and the temporal modes are TOP MENU BAR items (2026-11-03); activity shows in each mode's
-       ACTIVITY section (TemporalPaneActivity).
+       ACTIVITY section (TemporalPane...Activity).
      - The LOOP HOLDING GATE: while a PastCast loop loads, the whole map (name tags included; the top bar
        paints over it) is frosted behind "Loading the loop" + progress bars + Cancel load (no escape
        since 2026-10-10). See Composites/LoopHoldingGate.
@@ -145,7 +145,7 @@
              Important: NO SITE, NO TAG (the user's call, 2026-11-04, kept): a tag shows only while a radar site is selected
              (Radar.HasRadarLoop, Now and Past alike) or a ForeCast model draws: PaneNameTagVisibility. -->
         <!-- Important: THE SITE CHECK TOAST IS GONE from the map band: the announced site check now shows in the NowCast
-             mode's ACTIVITY section (TemporalPaneActivity, fed by BarActivityViewModel.WatchSiteCheck). Don't re-add it here. -->
+             mode's ACTIVITY section (TemporalPaneNowCastActivity, fed by BarActivityViewModel.WatchSiteCheck). Don't re-add it here. -->
 
         <Grid x:Name="PaneNotchLayer">
             <Grid.Resources>

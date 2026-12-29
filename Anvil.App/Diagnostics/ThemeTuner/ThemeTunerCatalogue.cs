@@ -88,7 +88,6 @@ namespace Anvil.Diagnostics
 				new("Layer body", App, "SectionBodyBackground", "DragMoveLayerExpander: the open part"),
 				new("Layer row, hover", App, "SectionRowHoverBrush", "A layer's row under the pointer"),
 				new("Layer edge", App, "SectionBorderBrush", "DragMoveLayerExpander: the line round it"),
-				new("Activity", App, "TemporalPaneActivityBrush", "TemporalPaneActivity: its card"),
 				new("Activity row, hover", App, "ActivityRowHoverBrush", "An activity row under the pointer")),
 
 			new("Discussion windows", "Outlook and mesoscale discussions.",
@@ -190,7 +189,7 @@ namespace Anvil.Diagnostics
 			("App|OverlayBarSurfaceRaisedBrush", new[]
 			{
 				"App|SettingsWindowFrameBrush", "App|AtlasWindowFrameBrush", "App|AtlasWindowRowHoverBrush",
-				"App|TemporalPaneActivityBrush", "App|DiscussionWindowBandBrush",
+				"App|DiscussionWindowBandBrush",
 				"App|DiscussionWindowCardBrush", "App|BasemapSetupWindowCardBrush", "App|DevToolsWindowBandBrush",
 			}),
 		};

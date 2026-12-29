@@ -5,9 +5,9 @@ using Anvil.Models;
 namespace Anvil.ViewModels
 {
 	/// <summary>
-	/// PastCast's RADAR row and the table's title, read off the loop holding gate (<see cref="LoopHoldingGateViewModel"/>):
-	/// "61 of 96 frames" while it builds, "96 frames" when done, "40 of 96 frames, cancelled", and the gate's event day
-	/// ("KTLX, May 20, 13") as the title.
+	/// PastCast's RADAR row and the event's words, read off the loop holding gate (<see cref="LoopHoldingGateViewModel"/>):
+	/// "61 of 96 frames" while it builds, "96 frames" when done, "40 of 96 frames, cancelled", and the gate's event
+	/// ("KTLX, May 20, 2013", "2:30 to 4:30 PM").
 	/// </summary>
 	/// <remarks>
 	/// Important: READ-ONLY OVER THE GATE: it listens to the gate's public counts and its <c>LoadMeasured</c>, and to
@@ -35,7 +35,7 @@ namespace Anvil.ViewModels
 
 		public PastLayerStatus Row { get; }
 
-		/// <summary>Watches <paramref name="radar"/>'s loop gate for <paramref name="row"/> and <paramref name="activity"/>'s title.</summary>
+		/// <summary>Watches <paramref name="radar"/>'s loop gate for <paramref name="row"/> and <paramref name="activity"/>'s event.</summary>
 		public static PastRadarLoadRow Attach(RadarViewModel radar, PastLayerStatus row, TemporalActivityViewModel activity) =>
 			new(radar.LoopGate, radar, row, activity);
 
@@ -46,10 +46,9 @@ namespace Anvil.ViewModels
 				case nameof(LoopHoldingGateViewModel.IsLoading):
 				case nameof(LoopHoldingGateViewModel.Built):
 				case nameof(LoopHoldingGateViewModel.Total):
-					if (_gate.IsLoading) { Row.Loading(LoadingText(_gate.Built, _gate.Total)); }
-					break;
-				case nameof(LoopHoldingGateViewModel.EventDay):
-					if (_gate.IsLoading) { _activity.SetEvent(_gate.EventDay); }
+					if (!_gate.IsLoading) { break; }
+					Row.Loading(LoadingText(_gate.Built, _gate.Total));
+					_activity.SetEvent(_gate.EventDay, _gate.EventTimes); // set before IsLoading is
 					break;
 			}
 		}
@@ -60,11 +59,11 @@ namespace Anvil.ViewModels
 			{
 				case LoopLoadOutcome.Finished:
 					Row.Loaded(PastLayerStatus.Count(t.Frames, "frame", "frames"));
-					_activity.SetEvent(_gate.EventDay);
+					_activity.SetEvent(_gate.EventDay, _gate.EventTimes);
 					break;
 				case LoopLoadOutcome.Cancelled:
 					Row.Loaded($"{t.Kept} of {t.Frames} frames · cancelled");
-					_activity.SetEvent(_gate.EventDay);
+					_activity.SetEvent(_gate.EventDay, _gate.EventTimes);
 					break;
 				default:
 					Row.Failed("The radar load stopped before every frame was in.");

@@ -135,7 +135,6 @@
             <SolidColorBrush x:Key="AtlasWindowRowPressedBrush" Color="#FF242424"/>
             <SolidColorBrush x:Key="AtlasWindowRowSelectedBrush" Color="#FF2B2B2B"/>
             <SolidColorBrush x:Key="TemporalPaneSurfaceBrush" Color="#FF000000"/>
-            <SolidColorBrush x:Key="TemporalPaneActivityBrush" Color="#FF141414"/>
             <SolidColorBrush x:Key="DiscussionWindowPageBrush" Color="#FF000000"/>
             <SolidColorBrush x:Key="DiscussionWindowBandBrush" Color="#FF141414"/>
             <SolidColorBrush x:Key="DiscussionWindowCardBrush" Color="#FF141414"/>
@@ -203,7 +202,6 @@
             <SolidColorBrush x:Key="AtlasWindowRowPressedBrush" Color="#FFDDDDDD"/>
             <SolidColorBrush x:Key="AtlasWindowRowSelectedBrush" Color="#FFDCDCDC"/>
             <SolidColorBrush x:Key="TemporalPaneSurfaceBrush" Color="#FFF3F3F3"/>
-            <SolidColorBrush x:Key="TemporalPaneActivityBrush" Color="#FFEAEAEA"/>
             <SolidColorBrush x:Key="DiscussionWindowPageBrush" Color="#FFF3F3F3"/>
             <SolidColorBrush x:Key="DiscussionWindowBandBrush" Color="#FFEAEAEA"/>
             <SolidColorBrush x:Key="DiscussionWindowCardBrush" Color="#FFEAEAEA"/>
@@ -269,7 +267,6 @@
             <SolidColorBrush x:Key="AtlasWindowRowPressedBrush" Color="{ThemeResource SystemColorHighlightColor}"/>
             <SolidColorBrush x:Key="AtlasWindowRowSelectedBrush" Color="{ThemeResource SystemColorHighlightColor}"/>
             <SolidColorBrush x:Key="TemporalPaneSurfaceBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
-            <SolidColorBrush x:Key="TemporalPaneActivityBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
             <SolidColorBrush x:Key="DiscussionWindowPageBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
             <SolidColorBrush x:Key="DiscussionWindowBandBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
             <SolidColorBrush x:Key="DiscussionWindowCardBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
@@ -368,8 +365,7 @@
          of light in any theme (the same rule the map theme sheets state for the map page's drop shadows). Only their
          STRENGTH is themed, through OverlayBarShadowOpacity on each element - one number per theme instead of eight
          gradients. Three stops, not two: a linear ramp reads as a grey band with an edge on it, and the whole point is
-         that this edge has none. Shared by Primitives/OverlayBar (every bar and notch) and
-         TemporalPanes/TemporalPaneActivity (moved here from OverlayBar, 2026-10-17). -->
+         that this edge has none. Shared by Primitives/OverlayBar (every bar and notch). -->
     <LinearGradientBrush x:Key="ShadowFadeUp" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="#00000000" Offset="0"/>
         <GradientStop Color="#2E000000" Offset="0.55"/>

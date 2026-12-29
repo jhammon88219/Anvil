@@ -77,6 +77,12 @@ namespace Anvil.ViewModels
 
 		public DateTimeOffset? LastUpdated => _lastUpdated;
 
+		/// <summary>The clock time of the next check; null before one is scheduled, and while a live source carries the feed.</summary>
+		public DateTimeOffset? NextCheck => _nextCheck;
+
+		/// <summary>A connected live source carries it: the next fetch is when something is issued.</summary>
+		public bool IsLive => _live;
+
 		/// <summary>LAST is words, not a clock (<see cref="SucceededWith"/>) - the summary line quotes them.</summary>
 		public bool HasNote => _lastNote is not null && _state != FeedState.Failed;
 		public DateTimeOffset? FailedAt => _failedAt;

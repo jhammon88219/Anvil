@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TemporalPaneForeCastActivity - ForeCast's Activity section (DragDock item "ForeCastActivity"): how current its outlooks are
+     (TemporalActivityViewModel). Canvas row 25, 2026-12-29, the user's pick. NowCast and PastCast have their own.
+
+     ITS SIZE PICKS WHAT IT SHOWS: Core ForeCastActivityShapes picks one of the visual states here, by the same name. Three facts: the
+     feeds' summary, the next check, the live source.
+     - A STRIP (no title row, a grip at the left end) and a low section show the summary. From 640 px wide all three are on one line;
+       in a narrower section the other two come in under it.
+     - ONE FEED NEEDS NO TABLE. While Short Range is on there are two, and a section high enough for all of it has a row for each
+       (TemporalPaneActivityFeedRow), as NowCast's does.
+     - There is NO COLUMN: DockCompact.TitleFromWidth is 0.
+     It stands on the section's own surface: no card. A failed feed or a lost source reads red.
+
+     Important: the row heights here add up to ForeCastActivityShapes' numbers and MapViewModel's ForeCastActivitySnaps. Change all.
+     Important: CLOCK TIMES ONLY and TABULAR DIGITS, as in the other modes.
+     Important: wording lives in the view models (FeedStatus, LiveDataViewModel, TemporalActivityViewModel), not here. -->
+<UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPaneForeCastActivity"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tp="using:Anvil.Controls.TemporalPanes"
+             xmlns:vm="using:Anvil.ViewModels"
+             xmlns:dd="using:DragDock.WinUI"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             IsTabStop="False">
+
+    <UserControl.Resources>
+        <!-- One FEED row (the row control owns the columns, the hover and the failed red). -->
+        <DataTemplate x:Key="FeedRowTemplate" x:DataType="vm:FeedStatus">
+            <tp:TemporalPaneActivityFeedRow Status="{x:Bind}"/>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="TemporalPaneForeCastActivityShapes">
+                <!-- As it is declared below. -->
+                <VisualState x:Name="OneLine"/>
+                <!-- The next check under it, the live source at that line's right end. -->
+                <VisualState x:Name="TwoLines">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPaneForeCastActivityNext.Visibility" Value="Visible"/>
+                        <Setter Target="TemporalPaneForeCastActivityLive.Visibility" Value="Visible"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <!-- All three on the first line, the two at its right end. -->
+                <VisualState x:Name="Wide">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPaneForeCastActivitySummary.(Grid.ColumnSpan)" Value="1"/>
+                        <Setter Target="TemporalPaneForeCastActivityFirstColumn.Width" Value="*"/>
+                        <Setter Target="TemporalPaneForeCastActivityLastColumn.Width" Value="Auto"/>
+                        <Setter Target="TemporalPaneForeCastActivityNext.Visibility" Value="Visible"/>
+                        <Setter Target="TemporalPaneForeCastActivityNext.(Grid.Row)" Value="0"/>
+                        <Setter Target="TemporalPaneForeCastActivityNext.(Grid.Column)" Value="1"/>
+                        <Setter Target="TemporalPaneForeCastActivityDivider.Visibility" Value="Visible"/>
+                        <Setter Target="TemporalPaneForeCastActivityLive.Visibility" Value="Visible"/>
+                        <Setter Target="TemporalPaneForeCastActivityLive.(Grid.Row)" Value="0"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <!-- The live source on a line of its own, from the left; each row has its own next check. -->
+                <VisualState x:Name="Table">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPaneForeCastActivityLive.Visibility" Value="Visible"/>
+                        <Setter Target="TemporalPaneForeCastActivityLive.(Grid.Column)" Value="0"/>
+                        <Setter Target="TemporalPaneForeCastActivityLive.(Grid.ColumnSpan)" Value="3"/>
+                        <Setter Target="TemporalPaneForeCastActivityLive.Margin" Value="0"/>
+                        <Setter Target="TemporalPaneForeCastActivityLive.HorizontalAlignment" Value="Left"/>
+                        <Setter Target="TemporalPaneForeCastActivityTable.Visibility" Value="Visible"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <!-- One line in the height of a toolbar. -->
+                <VisualState x:Name="Strip">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPaneForeCastActivityContent.Padding" Value="6,0,8,0"/>
+                        <Setter Target="TemporalPaneForeCastActivityLineRow.Height" Value="38"/>
+                        <Setter Target="TemporalPaneForeCastActivityScroller.VerticalContentAlignment" Value="Center"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <!-- Strip and Wide. -->
+                <VisualState x:Name="StripWide">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPaneForeCastActivityContent.Padding" Value="6,0,8,0"/>
+                        <Setter Target="TemporalPaneForeCastActivityLineRow.Height" Value="38"/>
+                        <Setter Target="TemporalPaneForeCastActivityScroller.VerticalContentAlignment" Value="Center"/>
+                        <Setter Target="TemporalPaneForeCastActivitySummary.(Grid.ColumnSpan)" Value="1"/>
+                        <Setter Target="TemporalPaneForeCastActivityFirstColumn.Width" Value="*"/>
+                        <Setter Target="TemporalPaneForeCastActivityLastColumn.Width" Value="Auto"/>
+                        <Setter Target="TemporalPaneForeCastActivityNext.Visibility" Value="Visible"/>
+                        <Setter Target="TemporalPaneForeCastActivityNext.(Grid.Row)" Value="0"/>
+                        <Setter Target="TemporalPaneForeCastActivityNext.(Grid.Column)" Value="1"/>
+                        <Setter Target="TemporalPaneForeCastActivityDivider.Visibility" Value="Visible"/>
+                        <Setter Target="TemporalPaneForeCastActivityLive.Visibility" Value="Visible"/>
+                        <Setter Target="TemporalPaneForeCastActivityLive.(Grid.Row)" Value="0"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+            <!-- Failed reads in the failed red (a DATA colour, literal), set from code-behind as the view model changes. -->
+            <VisualStateGroup x:Name="TemporalPaneForeCastActivitySummaryStates">
+                <VisualState x:Name="SummaryNormal"/>
+                <VisualState x:Name="SummaryFailed">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPaneForeCastActivitySummary.Foreground" Value="#FFF85149"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+            <VisualStateGroup x:Name="TemporalPaneForeCastActivityLiveStates">
+                <VisualState x:Name="LiveNormal"/>
+                <VisualState x:Name="LiveFailed">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPaneForeCastActivityLive.Foreground" Value="#FFF85149"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <!-- Its thumb would be on the section's own frame (DragDock's SectionEdgeScroller). -->
+        <ScrollViewer x:Name="TemporalPaneForeCastActivityScroller" dd:SectionEdgeScroller.IsFollowed="True" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
+            <Grid x:Name="TemporalPaneForeCastActivityContent" Padding="15,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="TemporalPaneForeCastActivityFirstColumn" Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/> <!-- the next check, when all is on one line -->
+                    <ColumnDefinition x:Name="TemporalPaneForeCastActivityLastColumn" Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition x:Name="TemporalPaneForeCastActivityLineRow" Height="30"/>
+                    <RowDefinition Height="Auto"/> <!-- the next check and the live source -->
+                    <RowDefinition Height="Auto"/> <!-- the table -->
+                </Grid.RowDefinitions>
+
+                <TextBlock x:Name="TemporalPaneForeCastActivitySummary" Grid.ColumnSpan="3" VerticalAlignment="Center"
+                           Text="{x:Bind Activity.Summary, Mode=OneWay}"
+                           FontSize="{StaticResource BodyFontSize}" TextTrimming="CharacterEllipsis" Style="{StaticResource TabularNumberTextStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           ToolTipService.ToolTip="{x:Bind Activity.Summary, Mode=OneWay}"/>
+
+                <!-- The divider goes with the words before it: neither shows until a check is scheduled. -->
+                <Grid x:Name="TemporalPaneForeCastActivityNext" Grid.Row="1" Visibility="Collapsed">
+                    <StackPanel Orientation="Horizontal" Visibility="{x:Bind HasText(Activity.NextLine), Mode=OneWay}">
+                        <TextBlock x:Name="TemporalPaneForeCastActivityNextLine" MinHeight="26" Padding="0,3" VerticalAlignment="Center"
+                                   Text="{x:Bind Activity.NextLine, Mode=OneWay}"
+                                   FontSize="{StaticResource BodyFontSize}" Style="{StaticResource TabularNumberTextStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        <Border x:Name="TemporalPaneForeCastActivityDivider" Width="1" Height="18" Margin="12,0,0,0" VerticalAlignment="Center"
+                                Background="{ThemeResource CardStrokeColorDefaultSolidBrush}" Visibility="Collapsed"/>
+                    </StackPanel>
+                </Grid>
+
+                <TextBlock x:Name="TemporalPaneForeCastActivityLive" Grid.Row="1" Grid.Column="2" MinHeight="26" Padding="0,3" Margin="12,0,0,0"
+                           HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed"
+                           Text="{x:Bind Activity.Live.SourceLine, Mode=OneWay}"
+                           FontSize="{StaticResource BodyFontSize}" TextTrimming="CharacterEllipsis" Style="{StaticResource TabularNumberTextStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           ToolTipService.ToolTip="{x:Bind Activity.Live.SourceLine, Mode=OneWay}"/>
+
+                <!-- 6 px out at each side: the rows have that much room inside, so their words line up with the lines above. -->
+                <StackPanel x:Name="TemporalPaneForeCastActivityTable" Grid.Row="2" Grid.ColumnSpan="3" Margin="-6,0,-6,8" Visibility="Collapsed">
+                    <Border Height="1" Margin="6,4" Background="{ThemeResource CardStrokeColorDefaultSolidBrush}"/>
+                    <tp:TemporalPaneActivityFeedRow x:Name="TemporalPaneActivityFeedRowHeader" IsHeader="True"/>
+                    <ItemsControl ItemsSource="{x:Bind Activity.Feeds, Mode=OneWay}" ItemTemplate="{StaticResource FeedRowTemplate}"/>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

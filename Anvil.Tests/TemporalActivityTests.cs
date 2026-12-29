@@ -86,6 +86,27 @@ namespace Anvil.Tests
 		}
 
 		[Fact]
+		public void Next_is_the_soonest_check_or_when_issued()
+		{
+			var outlooks = Feed(LayerOrder.Outlook, "Outlooks");
+			var vm = new TemporalActivityViewModel(null, new[] { outlooks });
+			Assert.Equal(string.Empty, vm.NextLine);
+
+			outlooks.Live();
+			Assert.Equal("Next when issued", vm.NextLine);
+
+			outlooks.Scheduled(TimeSpan.FromHours(5));
+			Assert.Equal($"Next ~{FeedStatus.ClockMinutes(outlooks.NextCheck!.Value)}", vm.NextLine);
+
+			var hrrr = Feed(LayerOrder.ModelField, "HRRR");
+			hrrr.Scheduled(TimeSpan.FromHours(2));
+			vm.SetFeedShown(hrrr, true);
+			Assert.Equal($"Next ~{FeedStatus.ClockMinutes(hrrr.NextCheck!.Value)}", vm.NextLine);
+			vm.SetFeedShown(hrrr, false);
+			Assert.Equal($"Next ~{FeedStatus.ClockMinutes(outlooks.NextCheck!.Value)}", vm.NextLine);
+		}
+
+		[Fact]
 		public void Arrows_step_radar_then_feeds_and_wrap()
 		{
 			var w = Feed(LayerOrder.Warnings, "Warnings");

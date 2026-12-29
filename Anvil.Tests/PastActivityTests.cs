@@ -84,6 +84,40 @@ namespace Anvil.Tests
 		}
 
 		[Fact]
+		public void The_line_offers_retry_once_nothing_is_loading_and_retries_only_what_failed()
+		{
+			var radar = Row(LayerOrder.Radar, "Radar");
+			var damage = Row(LayerOrder.Damage, "Damage surveys");
+			var cells = Row(LayerOrder.Cells, "Storm cells");
+			var (damageRuns, cellRuns) = (0, 0);
+			damage.OnRetry(() => { damageRuns++; damage.Loading(); });
+			cells.OnRetry(() => cellRuns++);
+			var vm = Past(radar, damage, cells);
+			Assert.Equal(PastLayerState.Waiting, vm.LoadState);
+
+			radar.Loading();
+			damage.Failed(null);
+			cells.Loaded("412 cells");
+			Assert.Equal(PastLayerState.Loading, vm.LoadState);
+			Assert.False(vm.CanRetry);
+
+			radar.Loaded("96 frames");
+			Assert.Equal(PastLayerState.Failed, vm.LoadState);
+			Assert.True(vm.CanRetry);
+			Assert.Equal("1 of 3 layers failed", vm.ShortSummary);
+
+			vm.RetryFailed();
+			Assert.Equal((1, 0), (damageRuns, cellRuns));
+			Assert.False(vm.CanRetry);
+			damage.Loaded("12 tracks");
+			Assert.Equal(PastLayerState.Loaded, vm.LoadState);
+			Assert.Equal(vm.Summary, vm.ShortSummary);
+
+			radar.Failed(null);
+			Assert.False(vm.CanRetry); // the radar is loaded again from the Timeframe card
+		}
+
+		[Fact]
 		public void Not_shown_counts_as_in()
 		{
 			var outlook = Row(LayerOrder.Outlook, "SPC outlook");
@@ -109,15 +143,22 @@ namespace Anvil.Tests
 		public void The_title_carries_the_event()
 		{
 			var vm = Past(Row(LayerOrder.Radar, "Radar"));
-			vm.SetEvent("KTLX · May 20, 13");
-			Assert.Equal("KTLX · May 20, 13", vm.EventLine);
+			vm.SetEvent("KTLX, May 20, 2013", "2:30 to 4:30 PM");
+			Assert.Equal("KTLX, May 20, 2013", vm.EventLine);
+			Assert.Equal("KTLX, May 20, 2013 · 2:30 to 4:30 PM", vm.EventTitle);
+			vm.SetEvent("KTLX");
+			Assert.Equal("KTLX", vm.EventTitle); // no window, no dangling dot
 		}
 
 		[Fact]
-		public void The_event_day_is_the_site_and_a_short_date()
+		public void The_event_is_the_site_the_day_and_the_times()
 		{
 			var day = LoopHoldingGateViewModel.EventDayOf("KMVX", new DateTimeOffset(2025, 6, 20, 17, 0, 0, TimeSpan.Zero));
-			Assert.StartsWith("KMVX · Jun 20, 25", day.Replace(' ', ' '));
+			Assert.Equal("KMVX, Jun 20, 2025", day);
+			var times = LoopHoldingGateViewModel.EventTimesOf(new DateTimeOffset(2025, 6, 20, 17, 0, 0, TimeSpan.Zero), 120);
+			Assert.Contains(" to ", times);
+			Assert.DoesNotContain("\u2013", times);
+			Assert.Equal(string.Empty, LoopHoldingGateViewModel.EventTimesOf(null, 120));
 			Assert.Equal("KTLX", LoopHoldingGateViewModel.EventDayOf("KTLX", null));
 		}
 

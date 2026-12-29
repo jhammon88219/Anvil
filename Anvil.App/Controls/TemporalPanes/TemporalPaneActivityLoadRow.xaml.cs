@@ -63,7 +63,10 @@ namespace Anvil.Controls.TemporalPanes
 		// An empty tooltip would still pop an empty box - null shows none.
 		public object? TipOf(string reason) => string.IsNullOrEmpty(reason) ? null : reason;
 
-		public Brush StateBrush(PastLayerState state) => state switch
+		public Brush StateBrush(PastLayerState state) => BrushFor(state);
+
+		/// <summary>A state's dot, here and on the section's own line.</summary>
+		internal static Brush BrushFor(PastLayerState state) => state switch
 		{
 			PastLayerState.Loaded => LoadedBrush,
 			PastLayerState.Loading => LoadingBrush,

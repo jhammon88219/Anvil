@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- TemporalPaneNowCastActivity - NowCast's Activity section (DragDock item "NowCastActivity"): what Anvil is WORKING ON for NowCast
-     (TemporalActivityViewModel). Canvas row 21, 2026-12-28, the user's pick. ForeCast and PastCast have TemporalPaneActivity.
+     (TemporalActivityViewModel). Canvas row 21, 2026-12-28, the user's pick. ForeCast and PastCast have their own.
 
      ITS SIZE PICKS WHAT IT SHOWS: Core NowCastActivityShapes picks one of the visual states here, by the same name.
      - A STRIP (no title row, a grip at the left end) is ONE LINE: the picked line and its arrows. Wider, all feeds in one line

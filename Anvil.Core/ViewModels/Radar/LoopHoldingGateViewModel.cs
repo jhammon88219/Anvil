@@ -210,13 +210,24 @@ namespace Anvil.ViewModels
 		/// <summary>"KTBW, Sep 28, 2022, 1:00 PM-4:00 PM" (local time, like the rest of PastCast).</summary>
 		public string EventLine { get => _eventLine; private set => SetProperty(ref _eventLine, value); }
 
-		/// <summary>"KMVX, Jun 20, 25": the site and the window's local start day, nothing else. The PastCast activity
-		/// table's title (2026-12-08: the full line didn't fit the narrower pane). Just the site when no window was given.</summary>
+		/// <summary>"KMVX, Jun 20, 2025": the site and the window's start day, for PastCast's Activity section. Just the site when no
+		/// window was given.</summary>
 		public string EventDay { get => _eventDay; private set => SetProperty(ref _eventDay, value); }
 
 		/// <summary>The <see cref="EventDay"/> words. Internal for tests.</summary>
 		internal static string EventDayOf(string siteId, DateTimeOffset? windowStartUtc) =>
-			windowStartUtc is { } s ? $"{siteId} · {UnitFormat.Date(s, "MMM d, yy")}" : siteId;
+			windowStartUtc is { } s ? $"{siteId}, {UnitFormat.DateFull(s)}" : siteId;
+
+		private string _eventTimes = string.Empty;
+
+		/// <summary>"5:30 to 7:30 PM": the window's times, or empty when no window was given.</summary>
+		public string EventTimes { get => _eventTimes; private set => SetProperty(ref _eventTimes, value); }
+
+		/// <summary>The <see cref="EventTimes"/> words. Internal for tests.</summary>
+		internal static string EventTimesOf(DateTimeOffset? windowStartUtc, int windowMinutes) =>
+			windowStartUtc is { } s && windowMinutes > 0
+				? UnitFormat.ClockSpan(s, s.AddMinutes(windowMinutes)).Replace("\u2013", " to ")
+				: string.Empty;
 
 		public int Total => _total;
 		public int Downloaded => _downloaded;
@@ -266,6 +277,7 @@ namespace Anvil.ViewModels
 			ElapsedText = string.Empty;
 			SiteId = siteId;
 			EventDay = EventDayOf(siteId, windowStartUtc);
+			EventTimes = EventTimesOf(windowStartUtc, windowMinutes);
 			EventLine = eventLine;
 			IsLoading = true;
 			State = LoopGateState.Holding; // EVERY load is held - there is no opt-out (removed 2026-10-10, the user's call)

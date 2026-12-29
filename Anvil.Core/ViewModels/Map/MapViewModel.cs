@@ -81,7 +81,7 @@ namespace Anvil.ViewModels
 			NowCastSelectedDetailsDock.Snaps = SelectedDetailsSnaps;
 			NowCastLayersDock = AddSection(NowCastLayersDockId, "Layers", TemporalMode.Now);
 			NowCastActivityDock = AddSection(NowCastActivityDockId, "Activity", TemporalMode.Now);
-			NowCastActivityDock.Compact = NowCastActivityCompact;
+			NowCastActivityDock.Compact = ActivityCompact;
 			NowCastActivityDock.Snaps = NowCastActivitySnaps;
 			PastCastCastingDock = AddSection(PastCastCastingDockId, "Casting", TemporalMode.Past);
 			PastCastSelectedDetailsDock = AddSection(PastCastSelectedDetailsDockId, "Selected Details", TemporalMode.Past);
@@ -89,8 +89,12 @@ namespace Anvil.ViewModels
 			PastCastSelectedDetailsDock.Snaps = SelectedDetailsSnaps;
 			PastCastLayersDock = AddSection(PastCastLayersDockId, "Layers", TemporalMode.Past);
 			PastCastActivityDock = AddSection(PastCastActivityDockId, "Activity", TemporalMode.Past);
+			PastCastActivityDock.Compact = ActivityCompact;
+			PastCastActivityDock.Snaps = PastCastActivitySnaps;
 			ForeCastLayersDock = AddSection(ForeCastLayersDockId, "Layers", TemporalMode.Fore);
 			ForeCastActivityDock = AddSection(ForeCastActivityDockId, "Activity", TemporalMode.Fore);
+			ForeCastActivityDock.Compact = ActivityCompact;
+			ForeCastActivityDock.Snaps = ForeCastActivitySnaps;
 			RadarConsoleDock = DockLayout.Add(RadarConsoleDockId, "Radar Console", this);
 			RadarConsoleDock.IsAvailable = false;
 			RadarConsoleDock.Compact = RadarConsoleCompact;
@@ -410,7 +414,7 @@ namespace Anvil.ViewModels
 		/// <summary>Settings -> Basemap, and the map setup window shown before launch (<see cref="BasemapSetupViewModel"/>).</summary>
 		public BasemapSetupViewModel BasemapSetup { get; }
 
-		/// <summary>Each mode's Activity section (<c>TemporalPanes/TemporalPaneActivity</c>, and NowCast's own <c>TemporalPaneNowCastActivity</c>).</summary>
+		/// <summary>Each mode's Activity section (<c>TemporalPanes/TemporalPane...Activity</c>, a view per mode).</summary>
 		public TemporalActivityViewModel NowCastActivity { get; }
 		public TemporalActivityViewModel PastCastActivity { get; }
 
@@ -971,8 +975,8 @@ namespace Anvil.ViewModels
 		// Where everything goes until the user moves it, and what "Reset this layout" goes back to: NowCast's and PastCast's sections
 		// share the left side (they never run together), ForeCast's are on the right, each side a fifth of the window. Products and
 		// Tilts is on top of the left side. The map is the background, with the map tools and the radar console side by side under it
-		// (canvas options 10A, 13A and 20A), as low as they get, two strips: their share is less than that in any window. So is NowCast's
-		// Activity at the foot of its side (21A).
+		// (canvas options 10A, 13A and 20A), as low as they get, two strips: their share is less than that in any window. So is each
+		// mode's Activity at the foot of its side (21A, 25A).
 		// Each number is a part's share of what it sits in.
 		private static DragDock.DockNodeState DefaultSections()
 		{
@@ -987,15 +991,15 @@ namespace Anvil.ViewModels
 					Section(0.2, PastCastCastingDockId),
 					Section(0.24, PastCastSelectedDetailsDockId),
 					Section(0.48, PastCastLayersDockId),
-					Section(0.08, PastCastActivityDockId)),
+					Section(0.01, PastCastActivityDockId)),
 				DragDock.DockNodeState.Column(0.6,
 					DragDock.DockNodeState.Background(0.99),
 					DragDock.DockNodeState.Row(0.01,
 						Section(0.4, MapToolsDockId),
 						Section(0.6, RadarConsoleDockId))),
 				DragDock.DockNodeState.Column(0.2,
-					Section(0.92, ForeCastLayersDockId),
-					Section(0.08, ForeCastActivityDockId)));
+					Section(0.99, ForeCastLayersDockId),
+					Section(0.01, ForeCastActivityDockId)));
 		}
 
 		// The sizes a section takes hold at while it is resized (Ctrl held = none). Widths and heights are parts of the window;
@@ -1017,15 +1021,29 @@ namespace Anvil.ViewModels
 			Heights = [DragDock.DockSize.Px(RadarConsoleCompact.Thickness), DragDock.DockSize.Px(RadarConsoleCompact.TitleFromHeight), DragDock.DockSize.Px(96), DragDock.DockSize.Px(120), DragDock.DockSize.Px(138), .. SectionSnaps.Heights],
 		};
 
-		// NowCast's Activity gets as low as those (TemporalPaneNowCastActivity), never a column either. 420 by 46 = its line and arrows.
-		private static DragDock.DockCompact NowCastActivityCompact { get; } = new(Thickness: 40, TitleFromHeight: 70, TitleFromWidth: 0, ViewWidth: 420, ViewHeight: 46);
+		// Each mode's Activity gets as low as those, never a column either. 420 by 46 = its line (NowCast's with its arrows).
+		private static DragDock.DockCompact ActivityCompact { get; } = new(Thickness: 40, TitleFromHeight: 70, TitleFromWidth: 0, ViewWidth: 420, ViewHeight: 46);
 
-		// Its own sizes: as low as it gets, the title and one line, two, three, then the table's first rows (NowCastActivityShapes), and all
+		// NowCast's own sizes: as low as it gets, the title and one line, two, three, then the table's first rows (NowCastActivityShapes), and all
 		// of it: 322, or 348 with the site returns' row.
 		private static DragDock.DockSnaps NowCastActivitySnaps { get; } = new()
 		{
 			Widths = SectionSnaps.Widths,
-			Heights = [DragDock.DockSize.Px(NowCastActivityCompact.Thickness), DragDock.DockSize.Px(NowCastActivityCompact.TitleFromHeight), DragDock.DockSize.Px(96), DragDock.DockSize.Px(122), DragDock.DockSize.Px(180), DragDock.DockSize.Px(322), DragDock.DockSize.Px(348), .. SectionSnaps.Heights],
+			Heights = [DragDock.DockSize.Px(ActivityCompact.Thickness), DragDock.DockSize.Px(ActivityCompact.TitleFromHeight), DragDock.DockSize.Px(96), DragDock.DockSize.Px(122), DragDock.DockSize.Px(180), DragDock.DockSize.Px(322), DragDock.DockSize.Px(348), .. SectionSnaps.Heights],
+		};
+
+		// PastCast's: as low as it gets, the title and one line, two, then the table's first rows (PastCastActivityShapes), and all nine.
+		private static DragDock.DockSnaps PastCastActivitySnaps { get; } = new()
+		{
+			Widths = SectionSnaps.Widths,
+			Heights = [DragDock.DockSize.Px(ActivityCompact.Thickness), DragDock.DockSize.Px(ActivityCompact.TitleFromHeight), DragDock.DockSize.Px(96), DragDock.DockSize.Px(153), DragDock.DockSize.Px(341), .. SectionSnaps.Heights],
+		};
+
+		// ForeCast's: as low as it gets, the title and one line, two (ForeCastActivityShapes).
+		private static DragDock.DockSnaps ForeCastActivitySnaps { get; } = new()
+		{
+			Widths = SectionSnaps.Widths,
+			Heights = [DragDock.DockSize.Px(ActivityCompact.Thickness), DragDock.DockSize.Px(ActivityCompact.TitleFromHeight), DragDock.DockSize.Px(96), .. SectionSnaps.Heights],
 		};
 
 		// So does Warning Cards, but it starts high enough for its cards. 360 by 46 = three counts.
