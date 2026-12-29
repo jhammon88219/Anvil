@@ -157,5 +157,105 @@ namespace DragDock.Tests
 			Assert.Throws<InvalidOperationException>(() => _set.Reset());
 			Assert.False(_set.IsApplying);
 		}
+
+		// -- THE SIZES, when an item another key covers has moved (bugs.md, the side that came back wider) --
+
+		// a on the left and b on the right of the background, or whatever is given, with a set of "one" (a) and "both".
+		private static (DockLayout Layout, DockLayoutSet Set) Sized(DockNodeState? start = null)
+		{
+			var layout = new DockLayout();
+			layout.Add("a", "A", null);
+			layout.Add("b", "B", null);
+			layout.Tree.SetDefault(start ?? DockNodeState.Row(DockNodeState.Tabs(0.2, "a"), DockNodeState.Background(0.6), DockNodeState.Tabs(0.2, "b")));
+			return (layout, NewSet(layout));
+		}
+
+		private static DockRect Background(DockLayout layout) =>
+			layout.Tree.Arrange(2400, 1000, new DockMetrics(100, 96, 32, 0, 100, 100)).Background!.Value;
+
+		[Theory]
+		[InlineData(false)]
+		[InlineData(true)]
+		public void A_side_keeps_its_width_when_the_other_sides_item_has_followed_another(bool isStacked)
+		{
+			var side = DockNodeState.Tabs(0.2, "a");
+			var middle = DockNodeState.Background(0.6);
+			var (layout, set) = Sized(isStacked ? DockNodeState.Column(1, side, middle, DockNodeState.Tabs(0.2, "b")) : null);
+			set.Switch("one");
+			layout.Find("b")!.Hide();
+			var alone = Background(layout);
+
+			set.Switch("both");
+			layout.Find("b")!.Dock();
+			layout.Dock(layout.Find("a")!, DockTarget.Item("b", isStacked ? DockSide.Right : DockSide.Bottom)); // so b's only neighbor is a
+			set.Switch("one");
+			layout.Find("b")!.Hide();
+			Assert.Equal(alone.X, Background(layout).X, 3);
+			Assert.Equal(alone.Y, Background(layout).Y, 3);
+			Assert.Equal(alone.Width, Background(layout).Width, 3);
+			Assert.Equal(alone.Height, Background(layout).Height, 3);
+		}
+
+		[Fact]
+		public void A_row_inside_another_keeps_its_widths_too()
+		{
+			// Without d the inner row is a part of the outer one, and b's room must come along.
+			var layout = new DockLayout();
+			foreach (var id in new[] { "a", "b", "d", "e" }) layout.Add(id, id, null);
+			layout.Tree.SetDefault(DockNodeState.Row(
+				DockNodeState.Column(0.8, DockNodeState.Tabs(0.2, "d"),
+					DockNodeState.Row(0.8, DockNodeState.Tabs(0.2, "a"), DockNodeState.Background(0.6), DockNodeState.Tabs(0.2, "b"))),
+				DockNodeState.Tabs(0.2, "e")));
+			var set = new DockLayoutSet(layout, _ => ["a", "e"]);
+			set.Switch("x");
+			layout.Dock(layout.Find("a")!, DockTarget.Item("b", DockSide.Bottom));
+			layout.Find("b")!.Hide();
+			layout.Find("d")!.Hide();
+			set.Reset();
+			Assert.Equal(2400 * 0.16, Background(layout).X, 3);
+			Assert.Equal(2400 * 0.64, Background(layout).Width, 3);
+		}
+
+		[Fact]
+		public void Going_back_and_forth_changes_no_size()
+		{
+			var (layout, set) = Sized();
+			set.Switch("both");
+			var both = Background(layout);
+			for (var i = 0; i < 5; i++)
+			{
+				set.Switch("one");
+				Assert.Equal(both, Background(layout));
+				set.Switch("both");
+				Assert.Equal(both, Background(layout));
+			}
+		}
+
+		[Fact]
+		public void Reset_gives_back_the_width_an_item_of_another_key_left()
+		{
+			var (layout, set) = Sized();
+			set.Switch("one");
+			layout.Dock(layout.Find("a")!, DockTarget.Item("b", DockSide.Bottom));
+			layout.Find("b")!.Hide();
+			set.Reset();
+			Assert.Equal(480, Background(layout).X, 3);
+			Assert.Equal(1920, Background(layout).Width, 3);
+		}
+
+		[Fact]
+		public void A_layout_saved_before_it_noted_the_room_left_out_comes_back_as_it_did()
+		{
+			var (layout, set) = Sized();
+			set.Switch("both");
+			var old = DockNodeState.Row(DockNodeState.Tabs(0.2, "a"), DockNodeState.Background(0.6));
+			set.Load("both", new Dictionary<string, DockLayoutState>
+			{
+				["one"] = new(DockLayoutState.CurrentVersion, new() { ["a"] = new(DockItemState.Docked, DockItemState.Docked, null) }) { Tree = old },
+			});
+			set.Switch("one");
+			Assert.Equal(480, Background(layout).X, 3);
+			Assert.Equal(1440, Background(layout).Width, 3);
+		}
 	}
 }

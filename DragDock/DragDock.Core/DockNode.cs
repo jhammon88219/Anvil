@@ -26,6 +26,10 @@ namespace DragDock
 
 		internal List<DockNode> ChildList { get; } = new();
 
+		/// <summary>While an arrangement is put back: the room of the parts it left out (<see cref="DockNodeState.LeftOutShare"/>) that no
+		/// item has taken yet. 0 at any other time.</summary>
+		internal double LeftOut { get; set; }
+
 		internal void Insert(int index, DockNode child)
 		{
 			child.Parent = this;

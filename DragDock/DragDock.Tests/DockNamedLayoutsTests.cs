@@ -310,5 +310,33 @@ namespace DragDock.Tests
 			app.Names.Pick(app.Names.All[1]);                        // it holds nothing: what is on screen stays
 			Assert.True(app.A.IsVisible);
 		}
+
+		[Fact]
+		public void Room_given_back_to_the_background_is_no_change()
+		{
+			var app = Manual();
+			app.Layout.Dock(app.B, DockTarget.Item("c", DockSide.Bottom));
+			Assert.True(app.Names.HasChanges);
+			app.Set.Reset(); // c follows b to the left, and the background gets the room c had
+			Assert.False(app.Names.HasChanges);
+			app.Layout.Dock(app.A, DockTarget.Window(DockSide.Right));
+			Assert.True(app.Names.HasChanges);
+		}
+
+		[Fact]
+		public void A_layout_saved_before_the_room_left_out_was_noted_has_no_changes()
+		{
+			var app = Manual();
+			app.Set.Switch("night");
+			app.Names.Save();
+			var options = new JsonSerializerOptions { IncludeFields = true };
+			string Old<T>(T state) => System.Text.RegularExpressions.Regex.Replace(JsonSerializer.Serialize(state, options), ",\"LeftOutShare\":[0-9.eE+-]+", "");
+			Assert.NotEqual(JsonSerializer.Serialize(app.Names.ToState(), options), Old(app.Names.ToState()));
+			var names = JsonSerializer.Deserialize<DockNamedLayoutsState>(Old(app.Names.ToState()), options)!;
+			var again = new App(app.Layout.Save(), "night", app.Set.Remembered.ToDictionary(r => r.Key, r => r.Value), names);
+			Assert.False(again.Names.HasChanges);
+			again.Set.Switch("day");
+			Assert.False(again.Names.HasChanges);
+		}
 	}
 }

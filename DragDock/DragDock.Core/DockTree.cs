@@ -294,7 +294,18 @@ namespace DragDock
 			Root = root;
 			Tidy();
 			if (missingFrom is not null && Build(missingFrom, new(), new()) is { } from) AddMissing(from);
+			GiveBackLeftOut(Root);
 			return true;
+		}
+
+		// Room that was left out and that no item came back for goes to the background, as it does while an item is only hidden. Without
+		// this the other parts would share it, and a side would come back wider than it was left.
+		private static void GiveBackLeftOut(DockNode? node)
+		{
+			if (node is not DockSplitNode split) return;
+			if (split.LeftOut > 0 && KeeperOf(split) is { } keeper) keeper.Share += split.LeftOut;
+			split.LeftOut = 0;
+			foreach (var child in split.ChildList) GiveBackLeftOut(child);
 		}
 
 		/// <summary>Replaces the whole arrangement. Raises nothing.</summary>
@@ -314,6 +325,7 @@ namespace DragDock
 				Kind = split.IsRow ? DockNodeKind.Row : DockNodeKind.Column,
 				Share = split.Share,
 				Children = split.ChildList.Select(ToState).ToList(),
+				LeftOutShare = KeeperOf(split) is null ? null : 0,
 			},
 			DockTabs tabs => new DockNodeState
 			{
@@ -352,6 +364,7 @@ namespace DragDock
 						if (Build(child, ids, backgrounds) is { } built) split.Insert(split.ChildList.Count, built);
 					}
 					if (split.ChildList.Count == 0) return null;
+					if (state.LeftOutShare is { } leftOut && double.IsFinite(leftOut) && leftOut > 0 && KeeperOf(split) is not null) split.LeftOut = leftOut;
 					node = split;
 					break;
 				default:
@@ -431,6 +444,7 @@ namespace DragDock
 			{
 				added.Share = room * addedPart;
 				against.Share = room * againstPart;
+				parent.LeftOut = Math.Max(0, parent.LeftOut - (added.Share + against.Share - room)); // it is back in the room it left
 				parent.Insert(parent.ChildList.IndexOf(against) + (first ? 0 : 1), added);
 				return;
 			}
@@ -472,7 +486,8 @@ namespace DragDock
 				if (part is DockSplitNode inner && inner.IsRow == split.IsRow)
 				{
 					// Its parts join this split, sharing out the room it had.
-					var each = inner.Share / SharesIn(inner);
+					var each = inner.Share / (SharesIn(inner) + inner.LeftOut);
+					split.LeftOut += inner.LeftOut * each;
 					foreach (var child in inner.ChildList.ToList())
 					{
 						child.Share *= each;

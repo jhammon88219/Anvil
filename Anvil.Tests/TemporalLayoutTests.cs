@@ -70,6 +70,23 @@ namespace Anvil.Tests
 			Assert.Equal(together, RoomLeft(vm));
 		}
 
+		[Theory]
+		[InlineData(false)]
+		[InlineData(true)]
+		public void A_section_moved_into_ForeCasts_column_leaves_NowCasts_widths_alone(bool withRightSide)
+		{
+			var vm = Running(new AppSettings(), TemporalMode.Now);
+			if (withRightSide) vm.DockLayout.Dock(vm.NowCastLayersDock, DockTarget.Window(DockSide.Right));
+			var alone = RoomLeft(vm);
+
+			vm.ToggleTemporalMode(TemporalMode.Fore);
+			vm.DockLayout.Dock(vm.NowCastSelectedDetailsDock, DockTarget.Item(vm.ForeCastLayersDock.Id, DockSide.Bottom));
+			vm.ToggleTemporalMode(TemporalMode.Fore);
+			var again = RoomLeft(vm);
+			Assert.Equal(alone.X, again.X, 3);
+			Assert.Equal(alone.Width, again.Width, 3);
+		}
+
 		[Fact]
 		public void A_hidden_section_stays_hidden_across_modes()
 		{

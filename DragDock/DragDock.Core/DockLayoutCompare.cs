@@ -26,15 +26,20 @@ namespace DragDock
 			&& (a.State != DockItemState.Floating || a.FloatingBounds == b.FloatingBounds);
 
 		// allA and allB: what the shares of all the parts beside it add up to.
-		private static bool AreSame(DockNodeState? a, DockNodeState? b, double allA, double allB)
+		// moreA and moreB: room that is theirs too, for the part with the background: what its split notes as left out.
+		private static bool AreSame(DockNodeState? a, DockNodeState? b, double allA, double allB, double moreA = 0, double moreB = 0)
 		{
 			if (a is null || b is null) return a is null && b is null;
-			if (a.Kind != b.Kind || Math.Abs(a.Share / allA - b.Share / allB) > ShareTolerance) return false;
+			if (a.Kind != b.Kind || Math.Abs((a.Share + moreA) / allA - (b.Share + moreB) / allB) > ShareTolerance) return false;
 			if (a.Kind == DockNodeKind.Background) return true;
 			if (a.Kind == DockNodeKind.Tabs) return a.IsShut == b.IsShut && (a.ItemIds ?? []).SequenceEqual(b.ItemIds ?? []);
 			List<DockNodeState> partsA = a.Children ?? [], partsB = b.Children ?? [];
-			double sharesA = partsA.Sum(p => p.Share), sharesB = partsB.Sum(p => p.Share);
-			return partsA.Count == partsB.Count && partsA.Zip(partsB).All(p => AreSame(p.First, p.Second, sharesA, sharesB));
+			// One saved by an older version does not note it, and then it can't count for the other either.
+			var isNoted = a.LeftOutShare is not null && b.LeftOutShare is not null;
+			double leftA = isNoted ? a.LeftOutShare!.Value : 0, leftB = isNoted ? b.LeftOutShare!.Value : 0;
+			double sharesA = partsA.Sum(p => p.Share) + leftA, sharesB = partsB.Sum(p => p.Share) + leftB;
+			return partsA.Count == partsB.Count && partsA.Zip(partsB).All(p =>
+				AreSame(p.First, p.Second, sharesA, sharesB, p.First.HoldsBackground ? leftA : 0, p.Second.HoldsBackground ? leftB : 0));
 		}
 
 		// The floating windows' trees, in an order that does not depend on which was opened first.

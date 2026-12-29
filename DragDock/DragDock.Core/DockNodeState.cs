@@ -44,6 +44,11 @@ namespace DragDock
 		/// <summary><see cref="DockTabs.IsSmall"/>.</summary>
 		public bool IsSmall { get; init; }
 
+		/// <summary>In a row or column that holds the background: the shares of parts it had that are not in <see cref="Children"/>, as
+		/// their items are not this arrangement's. <see cref="DockTree.Load"/> gives that room to those items if they are still there, and
+		/// to the background if not. Null = not noted, as in one saved by an older version.</summary>
+		public double? LeftOutShare { get; init; }
+
 		/// <summary>The background, with this share.</summary>
 		public static DockNodeState Background(double share = 1) => new() { Kind = DockNodeKind.Background, Share = share };
 
@@ -66,6 +71,14 @@ namespace DragDock
 		internal IEnumerable<string> AllIds =>
 			Kind == DockNodeKind.Tabs ? ItemIds ?? [] : (Children ?? new()).Where(c => c is not null).SelectMany(c => c.AllIds);
 
+		/// <summary>True for the background, and a part that has it inside.</summary>
+		internal bool HoldsBackground => Kind switch
+		{
+			DockNodeKind.Background => true,
+			DockNodeKind.Tabs => false,
+			_ => (Children ?? new()).Any(c => c is { HoldsBackground: true }),
+		};
+
 		/// <summary>The same arrangement with only these items in it, or null if nothing is left.</summary>
 		internal DockNodeState? Only(Func<string, bool> keep)
 		{
@@ -77,8 +90,15 @@ namespace DragDock
 					var ids = (ItemIds ?? new()).Where(keep).ToList();
 					return ids.Count == 0 ? null : this with { ItemIds = ids };
 				default:
-					var children = (Children ?? new()).Select(c => c?.Only(keep)).OfType<DockNodeState>().ToList();
-					return children.Count == 0 ? null : this with { Children = children };
+					var children = new List<DockNodeState>();
+					double leftOut = 0;
+					foreach (var child in (Children ?? new()).OfType<DockNodeState>())
+					{
+						if (child.Only(keep) is { } kept) children.Add(kept);
+						else leftOut += child.Share;
+					}
+					if (children.Count == 0) return null;
+					return this with { Children = children, LeftOutShare = leftOut > 0 && HoldsBackground ? (LeftOutShare ?? 0) + leftOut : LeftOutShare };
 			}
 		}
 	}
