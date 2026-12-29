@@ -418,7 +418,13 @@ namespace Anvil.ViewModels
 
 		/// <summary>"May 3, 1999 Bridge Creek-Moore, OK" - the picked LEG's local date, then the event's name.</summary>
 		public string PlayingTitle => Playing is { } ev
-			? $"{UnitFormat.DateFull(ev.Legs[Math.Clamp(_selectedLeg, 0, ev.Legs.Count - 1)].StartUtc)} {ev.Name}"
+			? $"{PlayingDay} {ev.Name}"
+			: string.Empty;
+
+		/// <summary>The two halves of <see cref="PlayingTitle"/>: "Bridge Creek-Moore, OK" and "May 3, 1999".</summary>
+		public string PlayingName => Playing?.Name ?? string.Empty;
+		public string PlayingDay => Playing is { } ev
+			? UnitFormat.DateFull(ev.Legs[Math.Clamp(_selectedLeg, 0, ev.Legs.Count - 1)].StartUtc)
 			: string.Empty;
 
 		public SavedEventKind PlayingKind => Playing?.Kind ?? SavedEventKind.Other;

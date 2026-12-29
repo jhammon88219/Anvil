@@ -28,21 +28,14 @@
         </Grid>
     </DataTemplate>
 
-    <!-- PASTCAST'S CASTING: what plays, and the two ways to pick it. Its title row also holds the radar / reports mode. -->
+    <!-- PASTCAST'S CASTING: what plays, and the two ways to pick it. Its title row also holds the radar / reports mode.
+         The room round it is the view's own, as it changes with the section's shape. -->
     <DataTemplate x:Key="DockItemPastCastCasting">
-        <Grid Padding="16,0,16,6">
-            <ScrollViewer dd:SectionEdgeScroller.IsFollowed="True" VerticalScrollBarVisibility="Auto"
-                          HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
-                <tp:TemporalPanePastCastCastingCard ViewModel="{Binding}" VerticalAlignment="Top"/>
-            </ScrollViewer>
-        </Grid>
+        <tp:TemporalPanePastCastCasting ViewModel="{Binding}"/>
     </DataTemplate>
     <DataTemplate x:Key="DockItemFloatingPastCastCasting">
-        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,12,12">
-            <ScrollViewer dd:SectionEdgeScroller.IsFollowed="True" VerticalScrollBarVisibility="Auto"
-                          HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
-                <tp:TemporalPanePastCastCastingCard ViewModel="{Binding}" VerticalAlignment="Top"/>
-            </ScrollViewer>
+        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="0,4,0,6">
+            <tp:TemporalPanePastCastCasting ViewModel="{Binding}"/>
         </Grid>
     </DataTemplate>
     <DataTemplate x:Key="DockItemDockedButtonsPastCastCasting">

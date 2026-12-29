@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TemporalPanePastCastCastingLine - what is casting in one line or two, then what can be done about it: the low forms of PastCast's
+     Casting section (TemporalPanePastCastCasting, which picks the shape). Canvas row 26, 2026-12-29.
+
+     - ONE LINE: the event and its day, your timeframe's day and times, or the days of a Reports only range; then keys (New timeframe, Atlas
+       Event, Clear). From 800 px wide all of it, with every button named.
+     - TWO LINES: times, frames and site under it. Higher still, the buttons have their names, the two choices on a row of their own.
+     - NOTHING LOADED: the two choices are what the section is for, so they are named here as soon as there is room.
+     - LOAD AGAIN comes before the keys after a cancelled or failed load.
+     NOTHING IS CUT SHORT WHILE A SHORTER WAY TO SAY IT FITS (Layout/FirstFitPanel, longest first). The tooltip has all of it.
+
+     Important: the row heights here add up to PastCastCastingShapes' numbers.
+     Important: wording lives in Core's PastCastCastingWords, not here.
+     Note: runs stand end to end in the markup: a line break between two of them would draw a space. -->
+<UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPanePastCastCastingLine"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:layout="using:Anvil.Layout"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             IsTabStop="False">
+
+    <UserControl.Resources>
+        <Style x:Key="CastingLineButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="MinWidth" Value="32"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="6,0,0,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        </Style>
+        <Style x:Key="CastingLineTextStyle" TargetType="TextBlock" BasedOn="{StaticResource TabularNumberTextStyle}">
+            <Setter Property="FontSize" Value="{StaticResource BodyFontSize}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="CastingLineSecondTextStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextStyle}">
+            <Setter Property="Typography.NumeralAlignment" Value="Tabular"/>
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="TemporalPanePastCastCastingLineShapes">
+                <!-- As it is declared below. -->
+                <VisualState x:Name="OneLine"/>
+                <VisualState x:Name="Wide">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPanePastCastCastingLineAll.Visibility" Value="Visible"/>
+                        <Setter Target="TemporalPanePastCastCastingLineAllButFrames.Visibility" Value="Visible"/>
+                        <Setter Target="ClearName.Visibility" Value="Visible"/>
+                        <Setter Target="ClearMark.Visibility" Value="Collapsed"/>
+                        <Setter Target="ClearButton.Padding" Value="13,0"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="TwoLines">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPanePastCastCastingLineRow.Height" Value="48"/>
+                        <Setter Target="TemporalPanePastCastCastingLineSecond.Visibility" Value="Visible"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <!-- TwoLines, and the two choices in equal halves under them. -->
+                <VisualState x:Name="Named">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPanePastCastCastingLineRow.Height" Value="48"/>
+                        <Setter Target="TemporalPanePastCastCastingLineSecond.Visibility" Value="Visible"/>
+                        <Setter Target="ClearName.Visibility" Value="Visible"/>
+                        <Setter Target="ClearMark.Visibility" Value="Collapsed"/>
+                        <Setter Target="ClearButton.Padding" Value="13,0"/>
+                        <Setter Target="TemporalPanePastCastCastingLineChoices.(Grid.Row)" Value="1"/>
+                        <Setter Target="TemporalPanePastCastCastingLineChoices.(Grid.Column)" Value="0"/>
+                        <Setter Target="TemporalPanePastCastCastingLineChoices.(Grid.ColumnSpan)" Value="4"/>
+                        <Setter Target="TemporalPanePastCastCastingLineChoices.Margin" Value="0,6,0,0"/>
+                        <Setter Target="FirstChoiceColumn.Width" Value="*"/>
+                        <Setter Target="SecondChoiceColumn.Width" Value="*"/>
+                        <Setter Target="TimeframeButton.Margin" Value="0"/>
+                        <Setter Target="AtlasButton.Margin" Value="8,0,0,0"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <!-- One line in the height of a toolbar. -->
+                <VisualState x:Name="Strip">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPanePastCastCastingLineRoom.Padding" Value="6,0,8,0"/>
+                        <Setter Target="TemporalPanePastCastCastingLineRow.Height" Value="38"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <!-- Strip and Wide. -->
+                <VisualState x:Name="StripWide">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPanePastCastCastingLineRoom.Padding" Value="6,0,8,0"/>
+                        <Setter Target="TemporalPanePastCastCastingLineRow.Height" Value="38"/>
+                        <Setter Target="TemporalPanePastCastCastingLineAll.Visibility" Value="Visible"/>
+                        <Setter Target="TemporalPanePastCastCastingLineAllButFrames.Visibility" Value="Visible"/>
+                        <Setter Target="ClearName.Visibility" Value="Visible"/>
+                        <Setter Target="ClearMark.Visibility" Value="Collapsed"/>
+                        <Setter Target="ClearButton.Padding" Value="13,0"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+            <VisualStateGroup x:Name="TemporalPanePastCastCastingLineChoiceStates">
+                <VisualState x:Name="ChoiceMarks"/>
+                <VisualState x:Name="ChoiceNames">
+                    <VisualState.Setters>
+                        <Setter Target="TimeframeName.Visibility" Value="Visible"/>
+                        <Setter Target="TimeframeButton.Padding" Value="8,0"/>
+                        <Setter Target="AtlasName.Visibility" Value="Visible"/>
+                        <Setter Target="AtlasButton.Padding" Value="8,0"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+            <!-- Nothing loaded is a hint, so it is quieter; a failed load is red, with a dot. -->
+            <VisualStateGroup x:Name="TemporalPanePastCastCastingLineFaces">
+                <VisualState x:Name="HasLoad"/>
+                <VisualState x:Name="NoLoad">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPanePastCastCastingLineAll.Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        <Setter Target="TemporalPanePastCastCastingLineAllButFrames.Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        <Setter Target="TemporalPanePastCastCastingLineTitle.Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        <Setter Target="TemporalPanePastCastCastingLineShortTitle.Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="FailedLoad">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPanePastCastCastingLineDot.Visibility" Value="Visible"/>
+                        <Setter Target="TemporalPanePastCastCastingLineAll.Foreground" Value="{ThemeResource SystemFillColorCriticalBrush}"/>
+                        <Setter Target="TemporalPanePastCastCastingLineAllButFrames.Foreground" Value="{ThemeResource SystemFillColorCriticalBrush}"/>
+                        <Setter Target="TemporalPanePastCastCastingLineTitle.Foreground" Value="{ThemeResource SystemFillColorCriticalBrush}"/>
+                        <Setter Target="TemporalPanePastCastCastingLineShortTitle.Foreground" Value="{ThemeResource SystemFillColorCriticalBrush}"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <Grid x:Name="TemporalPanePastCastCastingLineRoom" Padding="15,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>    <!-- what is casting -->
+                <ColumnDefinition Width="Auto"/> <!-- Load again -->
+                <ColumnDefinition Width="Auto"/> <!-- the two choices -->
+                <ColumnDefinition Width="Auto"/> <!-- Clear -->
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition x:Name="TemporalPanePastCastCastingLineRow" Height="30"/>
+                <RowDefinition Height="Auto"/> <!-- the two choices, when they have a row of their own -->
+            </Grid.RowDefinitions>
+
+            <!-- ===== WHAT IS CASTING ===== -->
+            <Grid x:Name="TemporalPanePastCastCastingLineWords" VerticalAlignment="Center" Background="Transparent"
+                  ToolTipService.ToolTip="{x:Bind ViewModel.Casting.Words.Tip, Mode=OneWay}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/> <!-- the dot -->
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Ellipse x:Name="TemporalPanePastCastCastingLineDot" Width="8" Height="8" Margin="0,0,6,0" VerticalAlignment="Center"
+                         Fill="{ThemeResource SystemFillColorCriticalBrush}" Visibility="Collapsed"/>
+
+                <layout:FirstFitPanel Grid.Column="1">
+                    <!-- Wide only: everything, then everything but the loop's own. -->
+                    <TextBlock x:Name="TemporalPanePastCastCastingLineAll" Style="{StaticResource CastingLineTextStyle}" Visibility="Collapsed"><Run Text="{x:Bind ViewModel.Casting.Words.Title, Mode=OneWay}" FontWeight="{x:Bind TitleWeight(ViewModel.Casting.Words.Face), Mode=OneWay}"/><Run Text="&#x2003;"/><Run Text="{x:Bind ViewModel.Casting.Words.AllDetail, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/><Run Text="&#x2003;"/><Run Text="{x:Bind ViewModel.Casting.Words.Count, Mode=OneWay}" FontSize="{StaticResource CaptionFontSize}" FontWeight="SemiBold"/><Run Text="{x:Bind ViewModel.Casting.Words.Caption, Mode=OneWay}" FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/><Run Text="{x:Bind ViewModel.Casting.Words.Site, Mode=OneWay}" FontSize="{StaticResource CaptionFontSize}" FontWeight="SemiBold"/></TextBlock>
+                    <TextBlock x:Name="TemporalPanePastCastCastingLineAllButFrames" Style="{StaticResource CastingLineTextStyle}" Visibility="Collapsed"><Run Text="{x:Bind ViewModel.Casting.Words.Title, Mode=OneWay}" FontWeight="{x:Bind TitleWeight(ViewModel.Casting.Words.Face), Mode=OneWay}"/><Run Text="&#x2003;"/><Run Text="{x:Bind ViewModel.Casting.Words.AllDetail, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/></TextBlock>
+                    <TextBlock x:Name="TemporalPanePastCastCastingLineTitle" Style="{StaticResource CastingLineTextStyle}"><Run Text="{x:Bind ViewModel.Casting.Words.Title, Mode=OneWay}" FontWeight="{x:Bind TitleWeight(ViewModel.Casting.Words.Face), Mode=OneWay}"/><Run Text="&#x2002;"/><Run Text="{x:Bind ViewModel.Casting.Words.Detail, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/></TextBlock>
+                    <TextBlock x:Name="TemporalPanePastCastCastingLineShortTitle" Style="{StaticResource CastingLineTextStyle}" TextTrimming="CharacterEllipsis"
+                               Text="{x:Bind ViewModel.Casting.Words.ShortTitle, Mode=OneWay}"
+                               FontWeight="{x:Bind TitleWeight(ViewModel.Casting.Words.Face), Mode=OneWay}"/>
+                </layout:FirstFitPanel>
+
+                <layout:FirstFitPanel x:Name="TemporalPanePastCastCastingLineSecond" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,1,0,0" Visibility="Collapsed">
+                    <TextBlock Style="{StaticResource CastingLineSecondTextStyle}"><Run Text="{x:Bind ViewModel.Casting.Words.Second, Mode=OneWay}"/><Run Text="{x:Bind ViewModel.Casting.Words.Site, Mode=OneWay}" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorPrimaryBrush}"/></TextBlock>
+                    <TextBlock Style="{StaticResource CastingLineSecondTextStyle}" TextTrimming="CharacterEllipsis"><Run Text="{x:Bind ViewModel.Casting.Words.ShortSecond, Mode=OneWay}"/><Run Text="{x:Bind ViewModel.Casting.Words.Site, Mode=OneWay}" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorPrimaryBrush}"/></TextBlock>
+                </layout:FirstFitPanel>
+            </Grid>
+
+            <!-- ===== THE BUTTONS ===== -->
+            <!-- Important: FallbackValue. Without a view model x:Bind does not call the function (docs/bugs.md S50). -->
+            <Button x:Name="LoadAgainButton" Grid.Column="1" Content="Load again" Style="{StaticResource AccentButtonStyle}"
+                    Height="28" MinHeight="0" Padding="9,0" Margin="6,0,0,0" VerticalAlignment="Center"
+                    Visibility="{x:Bind Shown(ViewModel.Casting.CanLoadAgain), Mode=OneWay, FallbackValue=Collapsed}"
+                    ToolTipService.ToolTip="{x:Bind ViewModel.Radar.PastEventStatus, Mode=OneWay}"
+                    Click="OnLoadAgainClick"/>
+
+            <Grid x:Name="TemporalPanePastCastCastingLineChoices" Grid.Column="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="FirstChoiceColumn" Width="Auto"/>
+                    <ColumnDefinition x:Name="SecondChoiceColumn" Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Button x:Name="TimeframeButton" Style="{StaticResource CastingLineButtonStyle}" Click="OnTimeframeClick"
+                        AutomationProperties.Name="{x:Bind ViewModel.Casting.TimeframeChoice, Mode=OneWay}"
+                        ToolTipService.ToolTip="{x:Bind TimeframeTip(ViewModel.Casting.TimeframeChoice), Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal">
+                        <!-- E787 Calendar and EC05, the Atlas's mark, as on the card. -->
+                        <FontIcon Glyph="&#xE787;" FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="14"
+                                  VerticalAlignment="Center" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                        <TextBlock x:Name="TimeframeName" Margin="7,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"
+                                   Text="{x:Bind ViewModel.Casting.TimeframeChoice, Mode=OneWay}"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="AtlasButton" Grid.Column="1" Style="{StaticResource CastingLineButtonStyle}" Click="OnOpenAtlasClick"
+                        AutomationProperties.Name="Atlas Event"
+                        ToolTipService.ToolTip="Atlas Event: browse saved severe-weather days in the Anvil Atlas and play one here">
+                    <StackPanel Orientation="Horizontal">
+                        <FontIcon Glyph="&#xEC05;" FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="14"
+                                  VerticalAlignment="Center" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                        <TextBlock x:Name="AtlasName" Margin="7,0,0,0" VerticalAlignment="Center" Visibility="Collapsed" Text="Atlas Event"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <Button x:Name="ClearButton" Grid.Column="3" Style="{StaticResource CastingLineButtonStyle}" Click="OnClearClick"
+                    AutomationProperties.Name="Clear"
+                    Visibility="{x:Bind Shown(ViewModel.Casting.CanClear), Mode=OneWay, FallbackValue=Collapsed}"
+                    ToolTipService.ToolTip="Clear the loaded timeframe or event (a timeframe you set keeps its date and time; an event's reset to now)">
+                <Grid>
+                    <FontIcon x:Name="ClearMark" Glyph="&#xE711;" FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="12"/>
+                    <TextBlock x:Name="ClearName" Text="Clear" VerticalAlignment="Center" Visibility="Collapsed"/>
+                </Grid>
+            </Button>
+        </Grid>
+    </Grid>
+</UserControl>

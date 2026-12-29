@@ -87,6 +87,8 @@ namespace Anvil.Controls.TemporalPanes
 		// Load again: the map holds only part of the timeframe (a cancelled load), or the last load failed.
 		public Visibility LoadAgainShown(bool dirty, bool error) => ShownWhen(dirty || error);
 
+		public double ClearHeight(bool dirty, bool error) => dirty || error ? 28 : 32;
+
 		// The timeframe door's words follow what is casting (the Atlas door's are fixed in XAML). Two words each, no ellipsis: they must fit half the foot bar.
 		public string TimeframeDoorText(bool loaded, bool reportsOnly) => loaded || reportsOnly ? "New timeframe" : "Own timeframe";
 
@@ -137,7 +139,7 @@ namespace Anvil.Controls.TemporalPanes
 		private void OnClearClick(object sender, RoutedEventArgs e) => ViewModel?.ClearPastCastTimeframe();
 
 		// On a successful load, hand focus back to the map so the user can click radar sites.
-		private static async Task LoadAsync(FrameworkElement from, RadarViewModel radar)
+		internal static async Task LoadAsync(FrameworkElement from, RadarViewModel radar)
 		{
 			if (await radar.LoadSelectedPastEventAsync())
 			{

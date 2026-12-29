@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel;
 using System.Globalization;
+using Anvil.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Anvil.ViewModels
@@ -93,6 +94,21 @@ namespace Anvil.ViewModels
 				? f.ToString("dddd MMM d, yyyy", CultureInfo.CurrentCulture)
 				: $"{f.ToString("ddd MMM d", CultureInfo.CurrentCulture)} to {l.ToString("ddd MMM d, yyyy", CultureInfo.CurrentCulture)}"
 			: string.Empty;
+
+		/// <summary>The range as a title, dates as in Settings (Units): "May 27 to 31, 2013", "May 30 to Jun 2, 2013", or one day.</summary>
+		public string RangeTitle
+		{
+			get
+			{
+				if (FirstDay is not { } f || LastDay is not { } l) return string.Empty;
+				var last = UnitFormat.Day(l.ToDateTime(default));
+				if (f == l) return last;
+				var isWritten = UnitFormat.Current.Date == UnitChoices.Date.Default;
+				return isWritten && f.Year == l.Year && f.Month == l.Month
+					? $"{UnitFormat.Day(f.ToDateTime(default), year: false)} to {l.Day}, {l.Year}"
+					: $"{UnitFormat.Day(f.ToDateTime(default), year: f.Year != l.Year)} to {last}";
+			}
+		}
 
 		// ===== The greyed rows in Reports only (the user's call, 2026-12-07: "Greyed out, with a hint") =====
 		// Empty = a normal row. The pane's DragMoveLayerExpander.Hint greys a row while its text is non-empty.

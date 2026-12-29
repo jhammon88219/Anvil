@@ -20,7 +20,7 @@ namespace Anvil.Tests
 
 		private static T N<T>() where T : class => TemporalPanePersistenceTests.Null<T>.Create();
 
-		private static MapViewModel NewMap()
+		internal static MapViewModel NewMap()
 		{
 			var settings = new AppSettings();
 			var settingsService = TemporalPanePersistenceTests.Null<ISettingsService>.Create(

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TemporalPanePastCastCasting - PastCast's Casting section (DragDock item "PastCastCasting"): what is casting, and the ways to pick
+     something else. Canvas row 26, 2026-12-29, the user's pick.
+
+     ITS SIZE PICKS WHAT IT SHOWS (Core PastCastCastingShapes):
+     - LOW, or a strip with no title row: TemporalPanePastCastCastingLine, which says more with height and width.
+     - From 160 px high: TemporalPanePastCastCastingCard. That is as far as it goes.
+     There is NO COLUMN: DockCompact.TitleFromWidth is 0.
+
+     Important: each is built when it shows and let go when it doesn't (x:Load), never just hidden: the section's lit edge follows the
+     card's ScrollViewer until that is unloaded.
+     Important: the heights of both add up to PastCastCastingShapes' numbers and MapViewModel's CastingSnaps. Change all. -->
+<UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPanePastCastCasting"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tp="using:Anvil.Controls.TemporalPanes"
+             xmlns:dd="using:DragDock.WinUI"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             IsTabStop="False">
+
+    <Grid>
+        <tp:TemporalPanePastCastCastingLine x:Name="TemporalPanePastCastCastingLine" x:Load="{x:Bind IsLine(Shape), Mode=OneWay}"
+                                            VerticalAlignment="Top" Shape="{x:Bind Shape, Mode=OneWay}"
+                                            HasChoiceNames="{x:Bind HasChoiceNames, Mode=OneWay}"
+                                            ViewModel="{x:Bind ViewModel, Mode=OneWay}"/>
+
+        <ScrollViewer x:Name="TemporalPanePastCastCastingScroller" x:Load="{x:Bind IsCard(Shape), Mode=OneWay}"
+                      dd:SectionEdgeScroller.IsFollowed="True" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
+            <tp:TemporalPanePastCastCastingCard x:Name="TemporalPanePastCastCastingCard" Margin="15,0,15,5" VerticalAlignment="Top"
+                                                ViewModel="{x:Bind ViewModel, Mode=OneWay}"/>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

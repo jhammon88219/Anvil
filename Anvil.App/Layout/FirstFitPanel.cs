@@ -8,7 +8,7 @@ namespace Anvil.Layout
 {
 	/// <summary>
 	/// Shows ONE of its children: the first that fits the width whole, else the last. For the same words said longer and shorter, longest
-	/// first, so a line is not cut off while a shorter way to say it fits. Layout only.
+	/// first, so a line is not cut off while a shorter way to say it fits. A collapsed child is left out. Layout only.
 	/// </summary>
 	public sealed partial class FirstFitPanel : Panel
 	{
@@ -23,7 +23,7 @@ namespace Anvil.Layout
 			foreach (var child in Children)
 			{
 				child.Measure(new Size(double.PositiveInfinity, availableSize.Height));
-				_widths.Add(child.DesiredSize.Width);
+				_widths.Add(child.Visibility == Visibility.Visible ? child.DesiredSize.Width : double.PositiveInfinity);
 			}
 			if (Children.Count == 0) { return new Size(0, 0); }
 			var shown = Children[IndexFor(availableSize.Width)];

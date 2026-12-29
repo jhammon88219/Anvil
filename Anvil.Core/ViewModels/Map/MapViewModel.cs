@@ -84,6 +84,8 @@ namespace Anvil.ViewModels
 			NowCastActivityDock.Compact = ActivityCompact;
 			NowCastActivityDock.Snaps = NowCastActivitySnaps;
 			PastCastCastingDock = AddSection(PastCastCastingDockId, "Casting", TemporalMode.Past);
+			PastCastCastingDock.Compact = CastingCompact;
+			PastCastCastingDock.Snaps = CastingSnaps;
 			PastCastSelectedDetailsDock = AddSection(PastCastSelectedDetailsDockId, "Selected Details", TemporalMode.Past);
 			PastCastSelectedDetailsDock.Compact = SelectedDetailsCompact;
 			PastCastSelectedDetailsDock.Snaps = SelectedDetailsSnaps;
@@ -232,6 +234,7 @@ namespace Anvil.ViewModels
 				nonStandardVcps, () => Radar.RadarSiteRows.Select(r => r.Site).ToList(), dispatcher);
 			RadarAtlas = new RadarAtlasViewModel(Radar, Markers, radarService, SiteFavorites, SiteUsage, RadarNws, siteHistory);
 			SavedEvents = new SavedEventsViewModel(savedEventLibrary, Radar, mapService, PlaceSearch);
+			Casting = new PastCastCastingViewModel(Radar, PastCast, SavedEvents);
 			StateIso = new StateIsolationViewModel(mapService, settingsService);
 			Basemap = new BasemapViewModel(mapService, settingsService);
 
@@ -1067,6 +1070,16 @@ namespace Anvil.ViewModels
 			Heights = [DragDock.DockSize.Px(SelectedDetailsCompact.Thickness), DragDock.DockSize.Px(SelectedDetailsCompact.TitleFromHeight), DragDock.DockSize.Px(96), DragDock.DockSize.Px(110), DragDock.DockSize.Px(150), .. SectionSnaps.Heights],
 		};
 
+		// And PastCast's Casting. It starts high enough for its card. 360 by 46 = the two choices with their names.
+		private static DragDock.DockCompact CastingCompact { get; } = new(Thickness: 40, TitleFromHeight: 70, TitleFromWidth: 0, ViewWidth: 360, ViewHeight: 46);
+
+		// Its own sizes (PastCastCastingShapes): as low as it gets, the title and one line, two, the buttons named, the card.
+		private static DragDock.DockSnaps CastingSnaps { get; } = new()
+		{
+			Widths = SectionSnaps.Widths,
+			Heights = [DragDock.DockSize.Px(CastingCompact.Thickness), DragDock.DockSize.Px(CastingCompact.TitleFromHeight), DragDock.DockSize.Px(96), DragDock.DockSize.Px(126), DragDock.DockSize.Px(160), .. SectionSnaps.Heights],
+		};
+
 		// So does Products and Tilts. It starts high enough for four panes' cards. 360 by 46 = a key for each of four panes.
 		private static DragDock.DockCompact ProductsAndTiltsCompact { get; } = new(Thickness: 40, TitleFromHeight: 70, TitleFromWidth: 0, ViewWidth: 360, ViewHeight: 46);
 
@@ -1577,6 +1590,9 @@ namespace Anvil.ViewModels
 		/// <summary>What PastCast has loaded: the radar's window, or a Reports only range of days.</summary>
 		public PastCastSpan PastCast { get; }
 
+		/// <summary>What is casting, for the Casting section's low forms.</summary>
+		public PastCastCastingViewModel Casting { get; }
+
 		/// <summary>
 		/// Timeframe's Reports only load: up to seven days of reports, warnings, discussions, damage surveys and
 		/// tropical, with no radar. A loaded radar window is cleared first (the radar always wins while it is
@@ -1587,7 +1603,8 @@ namespace Anvil.ViewModels
 		{
 			// The start of a Reports only load, for timing it against the overlays' own log lines.
 			_startupLog.LogInformation("Reports only: Load pressed for {First} to {Last}", first, last);
-			if (Radar.HasLoadedReplayWindow) { ClearPastCastTimeframe(); }
+			// A failed load's words go too: they would stand in for this range in the Casting section.
+			if (Radar.HasLoadedReplayWindow || Radar.HasReplayError) { ClearPastCastTimeframe(); }
 			ClearDetails();
 			SetAllShown(() => StormReports.AllShown, StormReports.ToggleAll, true);
 			SetAllShown(() => PastAlerts.Warnings.AllShown, PastAlerts.Warnings.ToggleAll, false);
