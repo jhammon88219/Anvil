@@ -6,8 +6,10 @@
      Important: TWO OF THESE EXIST AT ONCE (the pane's, and the floating one DragDock makes ahead), so nothing here may keep a
      state of its own: ticks, sliders and picks are the view model's, and TemporalPaneLayersLink keeps the order and the
      open / closed rows of both the same.
-     Important: NO outer margin here: the section's templates have it. The scrollbar takes no room (DragDock's SectionEdgeScroller: a lit
-     part of the section's frame).
+     THE SECTION'S SIZE PICKS WHAT SHOWS (canvas row 27, 2026-12-29): the list, or where there is no room for it a key per layer
+     (TemporalPaneLayerKeys, over it). Important: the keys read the list's rows, so the list is only hidden, never taken out.
+     The list has its own side margins, as the keys have others in a strip. The scrollbar takes no room (DragDock's SectionEdgeScroller: a
+     lit part of the section's frame).
 
      Important: THE ORDER OF THIS LIST IS THE MAP'S Z-ORDER, and the user owns it: drag a section by its grip (or
      Alt+Up/Down) and TemporalPaneLayersLink hands the new order to MapViewModel.SetLayerOrder, which saves it
@@ -39,6 +41,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:tp="using:Anvil.Controls.TemporalPanes"
+             xmlns:layers="using:Anvil.Controls.TemporalPanes.TemporalPaneLayers"
              xmlns:dragMoveLayerExpanders="using:Anvil.Controls.TemporalPanes.DragMoveLayerExpanders"
              xmlns:comp="using:Anvil.Controls.Composites"
              xmlns:conv="using:Anvil.Converters"
@@ -51,7 +54,8 @@
 
     <Grid>
     <!-- THE LAYERS SCROLL, with their thumb on the section's own frame, so opening a layer never shifts anything sideways. -->
-    <ScrollViewer dd:SectionEdgeScroller.IsFollowed="True" VerticalScrollBarVisibility="Auto"
+    <ScrollViewer dd:SectionEdgeScroller.IsFollowed="{x:Bind TemporalPaneLayerKeys.IsListShown, Mode=OneWay}" VerticalScrollBarVisibility="Auto"
+                  Margin="15,0,15,0" Visibility="{x:Bind ShownWhen(TemporalPaneLayerKeys.IsListShown), Mode=OneWay}"
                   HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
     <!-- Important: TemporalPanes/DragMoveLayerExpanders/DragMoveLayerExpanderHost: its CHILD ORDER is the display order AND the map's z-order; it
          owns the drag, the saved order and the open/closed state. It holds ONLY DragMoveLayerExpanders. -->
@@ -159,7 +163,11 @@
     </ScrollViewer>
 
     <!-- THE LAYER HINT in the empty space under the list (TemporalPanes/TemporalPaneLayerHint has the rules). -->
-    <tp:TemporalPaneLayerHint x:Name="TemporalPaneLayerHint"
+    <tp:TemporalPaneLayerHint x:Name="TemporalPaneLayerHint" Margin="15,0,15,0"
+                              Visibility="{x:Bind ShownWhen(TemporalPaneLayerKeys.IsListShown), Mode=OneWay}"
                               Host="{x:Bind DragMoveLayerExpanderHost}" ViewModel="{x:Bind ViewModel, Mode=OneWay}"/>
+
+    <!-- THE KEYS, where there is no room for the list. It also says which of the two shows, by the section's size. -->
+    <layers:TemporalPaneLayerKeys x:Name="TemporalPaneLayerKeys" Host="{x:Bind DragMoveLayerExpanderHost}"/>
     </Grid>
 </UserControl>

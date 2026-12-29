@@ -66,32 +66,26 @@
 
     <!-- THE LAYERS: each mode's whole layer list. No bottom room: the list scrolls to the edge. -->
     <DataTemplate x:Key="DockItemNowCastLayers">
-        <Grid Padding="16,0,16,0">
-            <tl:TemporalPaneNowCastLayers ViewModel="{Binding}"/>
-        </Grid>
+        <tl:TemporalPaneNowCastLayers ViewModel="{Binding}"/>
     </DataTemplate>
     <DataTemplate x:Key="DockItemFloatingNowCastLayers">
-        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,12,0">
+        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="0,4,0,6">
             <tl:TemporalPaneNowCastLayers ViewModel="{Binding}"/>
         </Grid>
     </DataTemplate>
     <DataTemplate x:Key="DockItemForeCastLayers">
-        <Grid Padding="16,0,16,0">
-            <tl:TemporalPaneForeCastLayers ViewModel="{Binding}"/>
-        </Grid>
+        <tl:TemporalPaneForeCastLayers ViewModel="{Binding}"/>
     </DataTemplate>
     <DataTemplate x:Key="DockItemFloatingForeCastLayers">
-        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,12,0">
+        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="0,4,0,6">
             <tl:TemporalPaneForeCastLayers ViewModel="{Binding}"/>
         </Grid>
     </DataTemplate>
     <DataTemplate x:Key="DockItemPastCastLayers">
-        <Grid Padding="16,0,16,0">
-            <tl:TemporalPanePastCastLayers ViewModel="{Binding}"/>
-        </Grid>
+        <tl:TemporalPanePastCastLayers ViewModel="{Binding}"/>
     </DataTemplate>
     <DataTemplate x:Key="DockItemFloatingPastCastLayers">
-        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,12,0">
+        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="0,4,0,6">
             <tl:TemporalPanePastCastLayers ViewModel="{Binding}"/>
         </Grid>
     </DataTemplate>

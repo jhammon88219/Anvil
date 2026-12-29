@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TemporalPaneLayerKeySlider - a layer's opacity at full size: its name, the list's own slider, the percent. TemporalPaneLayerKeys opens it
+     when a key with only its mark has its line pointed at, as that line is too short to drag well (canvas row 27, 2026-12-29). -->
+<UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPaneLayers.TemporalPaneLayerKeySlider"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:layers="using:Anvil.Controls.TemporalPanes.TemporalPaneLayers"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             IsTabStop="False">
+
+    <Border Height="36" Padding="12,0" CornerRadius="{ThemeResource OverlayCornerRadius}" BorderThickness="1"
+            Background="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}" BorderBrush="{ThemeResource SurfaceStrokeColorFlyoutBrush}">
+        <Grid ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="134"/>
+                <ColumnDefinition Width="32"/> <!-- fixed, so the slider stays put as the percent changes -->
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="TemporalPaneLayerKeySliderName" VerticalAlignment="Center" FontSize="{StaticResource CaptionFontSize}"
+                       Text="{x:Bind Item.Name, Mode=OneWay}"/>
+            <Slider x:Name="TemporalPaneLayerKeySliderOpacity" Grid.Column="1" Style="{StaticResource LayerOpacitySliderStyle}" VerticalAlignment="Center"
+                    Minimum="0" Maximum="1" StepFrequency="0.05" SmallChange="0.05" LargeChange="0.1" IsThumbToolTipEnabled="False"
+                    IsEnabled="{x:Bind Item.IsOpacityEnabled, Mode=OneWay}"
+                    Value="{x:Bind Item.Opacity, Mode=TwoWay}"
+                    AutomationProperties.Name="{x:Bind Item.SpokenOpacityName, Mode=OneWay}"/>
+            <TextBlock x:Name="TemporalPaneLayerKeySliderPercent" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center"
+                       FontSize="{StaticResource CaptionFontSize}" Typography.NumeralAlignment="Tabular"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Item.Percent, Mode=OneWay}"/>
+        </Grid>
+    </Border>
+</UserControl>

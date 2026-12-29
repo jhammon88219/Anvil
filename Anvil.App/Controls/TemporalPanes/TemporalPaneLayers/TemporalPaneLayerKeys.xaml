@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TemporalPaneLayerKeys - a mode's layers as keys, over the place of its list (canvas row 27, 2026-12-29).
+
+     THE SECTION'S SIZE PICKS WHAT SHOWS (Core LayerKeysLayout): one row of keys in a strip, rows of keys with names as it gets higher, and
+     from there the list, which this control then leaves alone: it draws nothing, and IsListShown says so. There is NO COLUMN.
+
+     Important: the keys are made from the list's own rows (TemporalPaneLayerKeyItem) and keep nothing themselves. So the list is always
+     there, only hidden, and lets go of the section's lit edge while it is (SectionEdgeScroller.IsFollowed).
+     The keys stand in the list's order. To change it, make the section higher and drag a row. -->
+<UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPaneLayers.TemporalPaneLayerKeys"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:layers="using:Anvil.Controls.TemporalPanes.TemporalPaneLayers"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             xmlns:layout="using:Anvil.Layout"
+             IsTabStop="False">
+
+    <Grid>
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="TemporalPaneLayerKeysShapes">
+                <VisualState x:Name="Titled"/>
+                <VisualState x:Name="Strip">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPaneLayerKeysRows.Margin" Value="4,0,6,0"/>
+                        <Setter Target="TemporalPaneLayerKeysRows.VerticalAlignment" Value="Center"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <ItemsControl x:Name="TemporalPaneLayerKeysRows" Margin="15,0,15,0" VerticalAlignment="Top" IsTabStop="False"
+                      Visibility="{x:Bind HiddenWhen(IsListShown), Mode=OneWay}" ItemsSource="{x:Bind Items}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <layout:ColumnsPanel ColumnSpacing="4" RowSpacing="4" Loaded="OnPanelLoaded"/>
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="layers:TemporalPaneLayerKeyItem">
+                    <layers:TemporalPaneLayerKey Item="{x:Bind}" LinePointedChanged="OnKeyLinePointedChanged"/>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Not constrained: a strip's window is only as high as its keys. It goes over the key when there is no room under it. -->
+        <Popup x:Name="TemporalPaneLayerKeysPopup" ShouldConstrainToRootBounds="False" DesiredPlacement="Bottom">
+            <layers:TemporalPaneLayerKeySlider x:Name="TemporalPaneLayerKeySlider" PointedChanged="OnSliderPointedChanged"/>
+        </Popup>
+    </Grid>
+</UserControl>

@@ -25,6 +25,8 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneLayers
 			set => SetValue(ViewModelProperty, value);
 		}
 
+		public Visibility ShownWhen(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
+
 		// The template's Binding may set this after x:Bind has run once with nothing, and the one-time binds never look again.
 		public static readonly DependencyProperty ViewModelProperty =
 			DependencyProperty.Register(nameof(ViewModel), typeof(MapViewModel), typeof(TemporalPaneForeCastLayers),

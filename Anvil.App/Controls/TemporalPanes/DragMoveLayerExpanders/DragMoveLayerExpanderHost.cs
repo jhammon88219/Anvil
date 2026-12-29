@@ -70,6 +70,12 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 		/// <summary>An expander was moved to a new place (drag or Alt+Arrow). Read the new <see cref="LayerOrder"/>.</summary>
 		public event EventHandler? Reordered;
 
+		/// <summary>The rows are in another order, whoever moved them: the user, or a saved order applied.</summary>
+		internal event EventHandler? OrderChanged;
+
+		/// <summary>This mode's own layers, top first: every row but the ghosts.</summary>
+		internal IEnumerable<DragMoveLayerExpander> Layers => Expanders.Where(x => !x.IsGhost);
+
 		/// <summary>The layer ids, top first - the map's order.</summary>
 		public IReadOnlyList<string> LayerOrder => Expanders.Select(x => x.LayerId).ToList();
 
@@ -205,6 +211,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 			{
 				Children.Move((uint)Children.IndexOf(dragged), (uint)Children.IndexOf(_block[_to]));
 				Reordered?.Invoke(this, EventArgs.Empty);
+				OrderChanged?.Invoke(this, EventArgs.Empty);
 			}
 			_block = new();
 		}
@@ -219,6 +226,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 			if (at < 0 || to < 0 || to >= block.Count) { return false; }
 			Children.Move((uint)Children.IndexOf(expander), (uint)Children.IndexOf(block[to]));
 			Reordered?.Invoke(this, EventArgs.Empty);
+			OrderChanged?.Invoke(this, EventArgs.Empty);
 			return true;
 		}
 
@@ -242,6 +250,7 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 				int cur = Children.IndexOf(sorted[j]);
 				if (cur != j) { Children.Move((uint)cur, (uint)j); }
 			}
+			OrderChanged?.Invoke(this, EventArgs.Empty);
 		}
 
 		/// <summary>

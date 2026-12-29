@@ -88,6 +88,10 @@ namespace Anvil.Diagnostics
 				new("Layer body", App, "SectionBodyBackground", "DragMoveLayerExpander: the open part"),
 				new("Layer row, hover", App, "SectionRowHoverBrush", "A layer's row under the pointer"),
 				new("Layer edge", App, "SectionBorderBrush", "DragMoveLayerExpander: the line round it"),
+				new("Layer key", App, "TemporalPaneLayerKeyFaceBrush", "TemporalPaneLayerKey: a layer in a small Layers section"),
+				new("Layer key, hover", App, "TemporalPaneLayerKeyHoverBrush", "The key under the pointer"),
+				new("Layer key, hidden", App, "TemporalPaneLayerKeyHiddenBrush", "A hidden layer's key when it has only its mark"),
+				new("Layer key, line", App, "TemporalPaneLayerKeyLineBrush", "The unlit part of the key's opacity line"),
 				new("Activity row, hover", App, "ActivityRowHoverBrush", "An activity row under the pointer")),
 
 			new("Discussion windows", "Outlook and mesoscale discussions.",

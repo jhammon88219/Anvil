@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TemporalPaneLayerKey - one map layer as a key, 28 high, where the Layers section has no room for its row (canvas row 27, 2026-12-29).
+
+     THE KEY IS THE SWITCH: a click shows or hides the layer, as its row's eye does. With a name, an eye says which: open = shown, gray =
+     partly shown, slashed = hidden. With only its mark there is no eye: bright, gray or dim, and a darker face when hidden.
+
+     ITS BOTTOM EDGE IS THE LAYER'S OPACITY: a Slider that looks like a 2 px line, lit as far as the layer is opaque. Pointed at, it grows down
+     to 6 px and gets its handle. Nothing else moves: the 5 px it grows into are the strip's own, or the gap to the next row.
+     The percent shows on a key with its whole name, in the slider's bubble on one with a short name, and in the full-size slider
+     TemporalPaneLayerKeys opens for one with only its mark. -->
+<UserControl x:Class="Anvil.Controls.TemporalPanes.TemporalPaneLayers.TemporalPaneLayerKey"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:layers="using:Anvil.Controls.TemporalPanes.TemporalPaneLayers"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             xmlns:converters="using:Anvil.Converters"
+             xmlns:layout="using:Anvil.Layout"
+             Height="28" IsTabStop="False">
+
+    <UserControl.Resources>
+        <converters:OpacityToPercentConverter x:Key="OpacityToPercentConverter"/>
+
+        <!-- The key's face, by the pointer. Its resting face is the control's own, set by the states below. -->
+        <Style x:Key="TemporalPaneLayerKeyButtonStyle" TargetType="Button">
+            <Setter Property="UseSystemFocusVisuals" Value="True"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="VerticalAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid x:Name="Face" Background="{TemplateBinding Background}" CornerRadius="4">
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal"/>
+                                    <VisualState x:Name="PointerOver">
+                                        <VisualState.Setters>
+                                            <Setter Target="Face.Background" Value="{ThemeResource TemporalPaneLayerKeyHoverBrush}"/>
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <VisualState.Setters>
+                                            <Setter Target="Face.Background" Value="{ThemeResource TemporalPaneLayerKeyHoverBrush}"/>
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Disabled"/>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                            <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- A Slider as a thin line. Important: the part names are what Slider's own code looks for; keep them. The thumb is 2 px wide, as the lit
+             part ends where it starts: any wider and a full line would stop short. Its handle hangs over both sides of it. -->
+        <Style x:Key="TemporalPaneLayerKeySliderStyle" TargetType="Slider">
+            <Setter Property="UseSystemFocusVisuals" Value="True"/>
+            <Setter Property="ManipulationMode" Value="None"/>
+            <Setter Property="Height" Value="9"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid x:Name="SliderContainer" Background="Transparent">
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal"/>
+                                    <VisualState x:Name="PointerOver">
+                                        <VisualState.Setters>
+                                            <Setter Target="HorizontalTrackRect.Height" Value="6"/>
+                                            <Setter Target="HorizontalDecreaseRect.Height" Value="6"/>
+                                            <Setter Target="HorizontalThumb.Opacity" Value="1"/>
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <VisualState.Setters>
+                                            <Setter Target="HorizontalTrackRect.Height" Value="6"/>
+                                            <Setter Target="HorizontalDecreaseRect.Height" Value="6"/>
+                                            <Setter Target="HorizontalThumb.Opacity" Value="1"/>
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Disabled">
+                                        <VisualState.Setters>
+                                            <Setter Target="HorizontalDecreaseRect.Fill" Value="{ThemeResource SliderTrackValueFillDisabled}"/>
+                                            <Setter Target="HorizontalLitEnd.Fill" Value="{ThemeResource SliderTrackValueFillDisabled}"/>
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                            <Grid x:Name="HorizontalTemplate">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Rectangle x:Name="HorizontalTrackRect" Grid.ColumnSpan="3" Height="2" Margin="0,2,0,0" VerticalAlignment="Top"
+                                           RadiusX="1" RadiusY="1" Fill="{ThemeResource TemporalPaneLayerKeyLineBrush}"/>
+                                <Rectangle x:Name="HorizontalDecreaseRect" Height="2" Margin="0,2,0,0" VerticalAlignment="Top"
+                                           RadiusX="1" RadiusY="1" Fill="{ThemeResource SliderTrackValueFill}"/>
+                                <Rectangle x:Name="HorizontalLitEnd" Grid.Column="1" Width="2" Height="2" Margin="0,2,0,0" VerticalAlignment="Top"
+                                           RadiusX="1" RadiusY="1" Fill="{ThemeResource SliderTrackValueFill}"/>
+                                <Thumb x:Name="HorizontalThumb" Grid.Column="1" Width="2" MinWidth="0" MinHeight="0" VerticalAlignment="Stretch" Opacity="0"
+                                       DataContext="{TemplateBinding Value}" AutomationProperties.AccessibilityView="Raw">
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb">
+                                            <Ellipse Width="10" Height="10" Margin="-4,0,-4,-1" VerticalAlignment="Top" Fill="{ThemeResource SliderTrackValueFill}"/>
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Grid>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="TemporalPaneLayerKeyStates">
+                <VisualState x:Name="LayerShown"/>
+                <VisualState x:Name="LayerPartlyShown">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPaneLayerKeyMark.Foreground" Value="{ThemeResource TextFillColorTertiaryBrush}"/>
+                        <Setter Target="TemporalPaneLayerKeyEye.Foreground" Value="{ThemeResource TextFillColorTertiaryBrush}"/>
+                        <Setter Target="TemporalPaneLayerKeyButton.Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        <Setter Target="TemporalPaneLayerKeyOpacity.Opacity" Value="0.55"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="LayerHidden">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPaneLayerKeyEye.Glyph" Value="&#xED1A;"/>
+                        <Setter Target="TemporalPaneLayerKeyEye.Foreground" Value="{ThemeResource TextFillColorTertiaryBrush}"/>
+                        <Setter Target="TemporalPaneLayerKeyButton.Foreground" Value="{ThemeResource TextFillColorTertiaryBrush}"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="LayerHiddenMark">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPaneLayerKeyMark.Foreground" Value="{ThemeResource TextFillColorDisabledBrush}"/>
+                        <Setter Target="TemporalPaneLayerKeyButton.Background" Value="{ThemeResource TemporalPaneLayerKeyHiddenBrush}"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <!-- Behind the key, for a greyed layer: a disabled button feels no pointer, so this says why it is greyed. -->
+        <Border x:Name="TemporalPaneLayerKeyBack" Background="Transparent" ToolTipService.ToolTip="{x:Bind Item.Tip, Mode=OneWay}"/>
+
+        <Button x:Name="TemporalPaneLayerKeyButton" Style="{StaticResource TemporalPaneLayerKeyButtonStyle}"
+                Background="{ThemeResource TemporalPaneLayerKeyFaceBrush}" Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                IsEnabled="{x:Bind Item.IsEnabled, Mode=OneWay}" Click="OnClick"
+                AutomationProperties.Name="{x:Bind Item.SpokenName, Mode=OneWay}"
+                ToolTipService.ToolTip="{x:Bind Item.Tip, Mode=OneWay}">
+            <Grid>
+                <layers:TemporalPaneLayerMark x:Name="TemporalPaneLayerKeyMark" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                              Visibility="{x:Bind MarkShown(Item.Form), Mode=OneWay}"
+                                              LayerId="{x:Bind Item.LayerId, Mode=OneWay}"/>
+
+                <Grid x:Name="TemporalPaneLayerKeyNamed" Margin="{x:Bind NamedMargin(Item.Form), Mode=OneWay}"
+                      ColumnSpacing="{x:Bind NamedGap(Item.Form), Mode=OneWay}"
+                      Visibility="{x:Bind NamedShown(Item.Form), Mode=OneWay}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/> <!-- eye -->
+                        <ColumnDefinition Width="*"/>    <!-- name -->
+                        <ColumnDefinition Width="Auto"/> <!-- percent -->
+                    </Grid.ColumnDefinitions>
+                    <FontIcon x:Name="TemporalPaneLayerKeyEye" Glyph="&#xE890;" FontSize="14" VerticalAlignment="Center"
+                              FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+                    <!-- The whole name, or the short one while the percent has the room. A key that is too narrow has only the short one. -->
+                    <layout:FirstFitPanel x:Name="TemporalPaneLayerKeyNames" Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{x:Bind Item.Name, Mode=OneWay}" FontSize="{StaticResource BodyFontSize}"
+                                   Visibility="{x:Bind FullNameShown(Item.Form), Mode=OneWay}"/>
+                        <TextBlock Text="{x:Bind Item.ShortName, Mode=OneWay}" FontSize="{StaticResource BodyFontSize}" TextTrimming="CharacterEllipsis"
+                                   Visibility="{x:Bind FullNameShown(Item.Form), Mode=OneWay}"/>
+                        <TextBlock Text="{x:Bind Item.ShortName, Mode=OneWay}" FontSize="{StaticResource CaptionFontSize}" TextTrimming="CharacterEllipsis"
+                                   Visibility="{x:Bind ShortNameShown(Item.Form), Mode=OneWay}"/>
+                    </layout:FirstFitPanel>
+                    <TextBlock x:Name="TemporalPaneLayerKeyPercent" Grid.Column="2" VerticalAlignment="Center"
+                               FontSize="{StaticResource CaptionFontSize}" Typography.NumeralAlignment="Tabular"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               Text="{x:Bind Item.Percent, Mode=OneWay}"
+                               Visibility="{x:Bind PercentShown(IsLinePointed, Item.Form), Mode=OneWay}"/>
+                </Grid>
+            </Grid>
+        </Button>
+
+        <!-- Over the key's foot, so a press on the line never switches the layer. Its line is 2 px down from its top: the key's last 2. -->
+        <Slider x:Name="TemporalPaneLayerKeyOpacity" Style="{StaticResource TemporalPaneLayerKeySliderStyle}"
+                VerticalAlignment="Bottom" Margin="{x:Bind LineMargin(Item.Form), Mode=OneWay}"
+                Minimum="0" Maximum="1" StepFrequency="0.05" SmallChange="0.05" LargeChange="0.1"
+                IsThumbToolTipEnabled="{x:Bind HasBubble(Item.Form), Mode=OneWay}"
+                ThumbToolTipValueConverter="{StaticResource OpacityToPercentConverter}"
+                IsEnabled="{x:Bind Item.IsOpacityEnabled, Mode=OneWay}"
+                Value="{x:Bind Item.Opacity, Mode=TwoWay}"
+                AutomationProperties.Name="{x:Bind Item.SpokenOpacityName, Mode=OneWay}"/>
+    </Grid>
+</UserControl>

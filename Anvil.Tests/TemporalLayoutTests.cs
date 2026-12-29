@@ -27,6 +27,16 @@ namespace Anvil.Tests
 		private static DockRect RoomLeft(MapViewModel vm) =>
 			vm.DockLayout.Tree.Arrange(2400, 1000, new DockMetrics(390, 96, 32, 6, 100, 100)).Background!.Value;
 
+		// Every section gets as low as a strip and never shuts alone (2026-12-29), but two as tabs do, with another section in their column.
+		private static void ShutAsTabs(MapViewModel vm, DockItem front, DockItem behind)
+		{
+			vm.DockLayout.Dock(behind, DockTarget.Item(front.Id, DockSide.Center));
+			vm.DockLayout.Tree.Activate(front.Id);
+			Assert.True(vm.DockLayout.Tree.IsOpen(front.Id));
+			vm.DockLayout.Tree.SetShut(front.Id, true);
+			Assert.False(vm.DockLayout.Tree.IsOpen(front.Id));
+		}
+
 		[Fact]
 		public void Each_combo_comes_back_as_it_was_left()
 		{
@@ -41,8 +51,8 @@ namespace Anvil.Tests
 			Assert.True(vm.WarningCardsDock.IsFloating);
 			vm.WarningCardsDock.Dock();
 			vm.NowCastLayersDock.Hide();
-			vm.DockLayout.Tree.SetShut(vm.ForeCastLayersDock.Id, true);
-			vm.DockLayout.Dock(vm.NowCastActivityDock, DockTarget.Window(DockSide.Bottom));
+			ShutAsTabs(vm, vm.NowCastSelectedDetailsDock, vm.WarningCardsDock);
+			vm.DockLayout.Dock(vm.ForeCastActivityDock, DockTarget.Window(DockSide.Bottom));
 			var together = RoomLeft(vm);
 			Assert.NotEqual(alone, together);
 
@@ -55,7 +65,8 @@ namespace Anvil.Tests
 			vm.ToggleTemporalMode(TemporalMode.Fore);                 // and the two together
 			Assert.True(vm.WarningCardsDock.IsDocked);
 			Assert.Equal(DockItemState.Hidden, vm.NowCastLayersDock.State);
-			Assert.False(vm.DockLayout.Tree.IsOpen(vm.ForeCastLayersDock.Id));
+			Assert.Equal(vm.NowCastSelectedDetailsDock.Id, vm.DockLayout.Tree.ActiveIn(vm.DockLayout.Tree.TabsOf(vm.WarningCardsDock.Id)!));
+			Assert.False(vm.DockLayout.Tree.IsOpen(vm.NowCastSelectedDetailsDock.Id));
 			Assert.Equal(together, RoomLeft(vm));
 		}
 
@@ -151,7 +162,8 @@ namespace Anvil.Tests
 			vm.WarningCardsDock.Float();
 			vm.ToggleTemporalMode(TemporalMode.Fore);
 			vm.NowCastLayersDock.Hide();
-			vm.DockLayout.Tree.SetShut(vm.ForeCastLayersDock.Id, true);
+			vm.DockLayout.Dock(vm.NowCastSelectedDetailsDock, DockTarget.Item(vm.ForeCastLayersDock.Id, DockSide.Bottom));
+			ShutAsTabs(vm, vm.ForeCastLayersDock, vm.ForeCastActivityDock);
 			vm.DockLayout.Dock(vm.ForeCastActivityDock, DockTarget.Window(DockSide.Left));
 
 			Assert.Equal("NowCast + ForeCast", vm.TemporalLayoutName);

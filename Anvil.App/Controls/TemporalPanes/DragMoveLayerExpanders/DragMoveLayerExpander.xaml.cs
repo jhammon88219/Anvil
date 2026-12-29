@@ -298,6 +298,9 @@ namespace Anvil.Controls.TemporalPanes.DragMoveLayerExpanders
 			HeaderBox.IsChecked = IsChecked;
 		}
 
+		/// <summary>The header box's own click, from the layer's key (TemporalPaneLayerKey), while the list is out of sight.</summary>
+		internal void ClickBox() => OnHeaderBoxClick(HeaderBox, new RoutedEventArgs());
+
 		// -- Grip: reports to the host ----------------------------------------------------------------
 		// The drag itself - bounds, slots, siblings stepping aside, the final move, Reordered - is the HOST's
 		// (TemporalPanes/DragMoveLayerExpanders/DragMoveLayerExpanderHost). This side only owns the pointer: cursor, capture, the Lifted look.

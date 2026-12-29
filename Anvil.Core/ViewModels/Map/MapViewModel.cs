@@ -80,6 +80,8 @@ namespace Anvil.ViewModels
 			NowCastSelectedDetailsDock.Compact = SelectedDetailsCompact;
 			NowCastSelectedDetailsDock.Snaps = SelectedDetailsSnaps;
 			NowCastLayersDock = AddSection(NowCastLayersDockId, "Layers", TemporalMode.Now);
+			NowCastLayersDock.Compact = LayersCompact;
+			NowCastLayersDock.Snaps = NowCastLayersSnaps;
 			NowCastActivityDock = AddSection(NowCastActivityDockId, "Activity", TemporalMode.Now);
 			NowCastActivityDock.Compact = ActivityCompact;
 			NowCastActivityDock.Snaps = NowCastActivitySnaps;
@@ -90,10 +92,14 @@ namespace Anvil.ViewModels
 			PastCastSelectedDetailsDock.Compact = SelectedDetailsCompact;
 			PastCastSelectedDetailsDock.Snaps = SelectedDetailsSnaps;
 			PastCastLayersDock = AddSection(PastCastLayersDockId, "Layers", TemporalMode.Past);
+			PastCastLayersDock.Compact = LayersCompact;
+			PastCastLayersDock.Snaps = PastCastLayersSnaps;
 			PastCastActivityDock = AddSection(PastCastActivityDockId, "Activity", TemporalMode.Past);
 			PastCastActivityDock.Compact = ActivityCompact;
 			PastCastActivityDock.Snaps = PastCastActivitySnaps;
 			ForeCastLayersDock = AddSection(ForeCastLayersDockId, "Layers", TemporalMode.Fore);
+			ForeCastLayersDock.Compact = LayersCompact;
+			ForeCastLayersDock.Snaps = ForeCastLayersSnaps;
 			ForeCastActivityDock = AddSection(ForeCastActivityDockId, "Activity", TemporalMode.Fore);
 			ForeCastActivityDock.Compact = ActivityCompact;
 			ForeCastActivityDock.Snaps = ForeCastActivitySnaps;
@@ -1078,6 +1084,29 @@ namespace Anvil.ViewModels
 		{
 			Widths = SectionSnaps.Widths,
 			Heights = [DragDock.DockSize.Px(CastingCompact.Thickness), DragDock.DockSize.Px(CastingCompact.TitleFromHeight), DragDock.DockSize.Px(96), DragDock.DockSize.Px(126), DragDock.DockSize.Px(160), .. SectionSnaps.Heights],
+		};
+
+		// And each mode's Layers. They start high enough for their list. 360 by 46 = a key for each layer.
+		private static DragDock.DockCompact LayersCompact { get; } = new(Thickness: 40, TitleFromHeight: 70, TitleFromWidth: 0, ViewWidth: 360, ViewHeight: 46);
+
+		// Their own sizes (LayerKeysLayout): as low as they get, the title and one row of keys, the keys with names, the list's first four
+		// rows, all of it. ForeCast's two layers go from keys straight to the list.
+		private static DragDock.DockSnaps NowCastLayersSnaps { get; } = new()
+		{
+			Widths = SectionSnaps.Widths,
+			Heights = [DragDock.DockSize.Px(LayersCompact.Thickness), DragDock.DockSize.Px(LayersCompact.TitleFromHeight), DragDock.DockSize.Px(102), DragDock.DockSize.Px(182), DragDock.DockSize.Px(296), .. SectionSnaps.Heights],
+		};
+
+		private static DragDock.DockSnaps PastCastLayersSnaps { get; } = new()
+		{
+			Widths = SectionSnaps.Widths,
+			Heights = [DragDock.DockSize.Px(LayersCompact.Thickness), DragDock.DockSize.Px(LayersCompact.TitleFromHeight), DragDock.DockSize.Px(134), DragDock.DockSize.Px(182), DragDock.DockSize.Px(372), .. SectionSnaps.Heights],
+		};
+
+		private static DragDock.DockSnaps ForeCastLayersSnaps { get; } = new()
+		{
+			Widths = SectionSnaps.Widths,
+			Heights = [DragDock.DockSize.Px(LayersCompact.Thickness), DragDock.DockSize.Px(LayersCompact.TitleFromHeight), DragDock.DockSize.Px(106), .. SectionSnaps.Heights],
 		};
 
 		// So does Products and Tilts. It starts high enough for four panes' cards. 360 by 46 = a key for each of four panes.
