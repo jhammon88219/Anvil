@@ -296,6 +296,7 @@ namespace Anvil.Tests
 			var row = Assert.Single(vm.ProductsAndTilts.Panes, p => p.IsRowShown); // the model is over the whole map: one row, nothing to pick
 			Assert.True(row.IsModel && !row.CanPickProduct && !row.CanPickTilt);
 			Assert.Equal("HRRR", row.What);
+			Assert.Equal(1, vm.ProductsAndTilts.RowCount);
 		}
 
 		[Fact]
@@ -307,6 +308,7 @@ namespace Anvil.Tests
 			vm.ShortRange.IsComparing = true;
 			Assert.Equal([("Pane 1", "Ref", false), ("Pane 2", "HRRR", true)],
 				vm.ProductsAndTilts.Panes.Where(p => p.IsRowShown).Select(p => (p.Name, p.What, p.IsModel)));
+			Assert.Equal(2, vm.ProductsAndTilts.RowCount);
 		}
 
 		[Fact]
@@ -406,6 +408,23 @@ namespace Anvil.Tests
 			Assert.Equal(DockShape.Section, Cell().Shape);
 			Assert.Null(vm.ForeCastActivityDock.Compact);             // NowCast's only
 			Assert.Null(vm.PastCastActivityDock.Compact);
+		}
+
+		[Fact]
+		public void Products_and_tilts_starts_as_cards_and_gets_as_low_as_a_strip()
+		{
+			var vm = Running(new AppSettings(), TemporalMode.Now);
+			vm.Radar.SelectedRadarOption = Ktlx;
+			DockCell Cell() => vm.DockLayout.Tree.Arrange(2400, 1000, new DockMetrics(390, 96, 32, 6, 100, 100)).Cells
+				.Single(c => c.ItemIds.Contains(vm.ProductsAndTiltsDock.Id));
+
+			Assert.Equal(DockShape.Section, Cell().Shape);
+			Assert.True(Cell().Rect.Height >= 218, $"{Cell().Rect.Height}");
+			Assert.True(vm.DockLayout.Dock(vm.ProductsAndTiltsDock, DockTarget.Background(DockSide.Top)));
+			Assert.Equal((40, DockShape.Strip), (Math.Round(Cell().Rect.Height, 3), Cell().Shape));
+			Assert.True(vm.DockLayout.Dock(vm.ProductsAndTiltsDock, DockTarget.Background(DockSide.Right)));
+			Assert.True(Cell().Rect.Width >= 390);
+			Assert.Equal(DockShape.Section, Cell().Shape);
 		}
 
 		[Fact]

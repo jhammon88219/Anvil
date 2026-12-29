@@ -108,6 +108,18 @@ namespace Anvil.Controls.Primitives
 		public static readonly DependencyProperty IsBoxedProperty =
 			DependencyProperty.Register(nameof(IsBoxed), typeof(bool), typeof(TiltComboBox), new PropertyMetadata(false));
 
+		/// <summary>A boxed picker inside a box its host draws (Products and Tilts' lines): the same size, without its own at rest.</summary>
+		public bool IsJoined
+		{
+			get => (bool)GetValue(IsJoinedProperty);
+			set => SetValue(IsJoinedProperty, value);
+		}
+
+		public static readonly DependencyProperty IsJoinedProperty =
+			DependencyProperty.Register(nameof(IsJoined), typeof(bool), typeof(TiltComboBox), new PropertyMetadata(false));
+
+		public Visibility RestBoxVisibility(bool boxed, bool joined) => boxed && !joined ? Visibility.Visible : Visibility.Collapsed;
+
 		// Boxed, the hover fill covers exactly the box at rest; else it is the header's 32.
 		public double BoxHeight(bool boxed) => boxed ? 28 : 32;
 		public VerticalAlignment BoxAlignment(bool boxed) => boxed ? VerticalAlignment.Center : VerticalAlignment.Stretch;

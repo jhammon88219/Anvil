@@ -145,14 +145,13 @@
         </Grid>
     </DataTemplate>
 
-    <!-- PRODUCTS AND TILTS: a row for each map pane that is up, with its name, product and tilt. -->
+    <!-- PRODUCTS AND TILTS: a row for each map pane that is up, with its name, product and tilt. The room round it is the view's own, as it
+         changes with the section's shape. -->
     <DataTemplate x:Key="DockItemProductsAndTilts">
-        <Grid Padding="10,0,10,8">
-            <comp:ProductsAndTilts Section="{Binding ProductsAndTilts}" Keys="{Binding PaneKeys}"/>
-        </Grid>
+        <comp:ProductsAndTilts Section="{Binding ProductsAndTilts}" Keys="{Binding PaneKeys}"/>
     </DataTemplate>
     <DataTemplate x:Key="DockItemFloatingProductsAndTilts">
-        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,12,12">
+        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="0,4,0,6">
             <comp:ProductsAndTilts Section="{Binding ProductsAndTilts}" Keys="{Binding PaneKeys}"/>
         </Grid>
     </DataTemplate>

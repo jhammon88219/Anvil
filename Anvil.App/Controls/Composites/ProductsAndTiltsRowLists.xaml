@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ProductsAndTiltsRowLists - what a pane's key in Products and Tilts opens (ProductsAndTiltsRow): its name, its products, its tilts. For where
+     the pickers do not fit. It stays open on a pick, as the Radar menu does, so one visit can change both.
+
+     A product's row is ProductComboBox's: short name, full name, and the number key that picks it.
+     Host contract: Label. -->
+<UserControl x:Class="Anvil.Controls.Composites.ProductsAndTiltsRowLists"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Anvil.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             IsTabStop="False">
+
+    <Grid ColumnSpacing="4">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="264"/> <!-- products -->
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="84"/>  <!-- tilts -->
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="28"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock x:Name="ProductsAndTiltsRowListsName" Margin="12,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold"
+                   Visibility="{x:Bind ShownWhen(Label.IsRowNamed), Mode=OneWay}"
+                   Text="{x:Bind Label.Name, Mode=OneWay}"/>
+        <TextBlock x:Name="ProductsAndTiltsRowListsTiltHeading" Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center"
+                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Tilt"/>
+
+        <ListView x:Name="ProductsAndTiltsRowListsProducts" Grid.Row="1" VerticalAlignment="Top"
+                  SelectionMode="Single" IsItemClickEnabled="True" ItemClick="OnProductClick"
+                  AutomationProperties.Name="Products"
+                  ItemsSource="{x:Bind Label.Pane.ProductOptions, Mode=OneWay}"
+                  IsEnabled="{x:Bind Label.CanPickProduct, Mode=OneWay}">
+            <ListView.ItemContainerStyle>
+                <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                    <Setter Property="MinHeight" Value="32"/>
+                    <Setter Property="Padding" Value="10,0"/>
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                </Style>
+            </ListView.ItemContainerStyle>
+            <ListView.ItemTemplate>
+                <DataTemplate x:DataType="vm:RadarProductOption">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="42"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{x:Bind ShortLabel}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="1" Text="{x:Bind Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        <TextBlock Grid.Column="2" Text="{x:Bind Key}" FontSize="{StaticResource CaptionFontSize}" VerticalAlignment="Center"
+                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                    </Grid>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+
+        <Border Grid.RowSpan="2" Grid.Column="1" Width="1" Margin="0,4" Background="{ThemeResource DividerStrokeColorDefaultBrush}"/>
+
+        <ListView x:Name="ProductsAndTiltsRowListsTilts" Grid.Row="1" Grid.Column="2" VerticalAlignment="Top" MaxHeight="504"
+                  SelectionMode="Single" IsItemClickEnabled="True" ItemClick="OnTiltClick"
+                  AutomationProperties.Name="Tilts"
+                  ItemsSource="{x:Bind Label.Pane.TiltOptions, Mode=OneWay}"
+                  IsEnabled="{x:Bind Label.CanPickTilt, Mode=OneWay}">
+            <ListView.ItemContainerStyle>
+                <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                    <Setter Property="MinHeight" Value="32"/>
+                    <Setter Property="Padding" Value="11,0"/>
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                </Style>
+            </ListView.ItemContainerStyle>
+            <ListView.ItemTemplate>
+                <DataTemplate x:DataType="vm:RadarTiltOption">
+                    <TextBlock Text="{x:Bind Label}" VerticalAlignment="Center"/>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+    </Grid>
+</UserControl>

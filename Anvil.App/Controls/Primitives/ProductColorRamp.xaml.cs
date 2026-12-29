@@ -10,10 +10,9 @@ using Anvil.Models;
 namespace Anvil.Controls.Primitives
 {
 	/// <summary>
-	/// A radar product's color scale as a bare bar (see ProductColorRamp.xaml): the ramp, the live Inspect tick, and a
-	/// hover hint with the value under the pointer and the product's range. Parted out from
-	/// the selector back when the two shared one 160px chip in the bottom bar; in the pane notch it stands
-	/// alone beside <see cref="ProductComboBox"/>, which draws no ramp at all.
+	/// A radar product's color scale as a thin line that grows when pointed at (see ProductColorRamp.xaml): the ramp, the live
+	/// Inspect tick, and a hover hint with the value under the pointer and the product's range. <see cref="ProductComboBox"/> draws
+	/// no ramp at all.
 	/// </summary>
 	public sealed partial class ProductColorRamp : UserControl
 	{
@@ -65,7 +64,35 @@ namespace Anvil.Controls.Primitives
 		public static readonly DependencyProperty IsInspectVisibleProperty =
 			DependencyProperty.Register(nameof(IsInspectVisible), typeof(bool), typeof(ProductColorRamp), new PropertyMetadata(false));
 
+		/// <summary>It grows down past the edge it lies on, for a host whose pickers are right above it. Off = up.</summary>
+		public bool GrowsDown
+		{
+			get => (bool)GetValue(GrowsDownProperty);
+			set => SetValue(GrowsDownProperty, value);
+		}
+
+		public static readonly DependencyProperty GrowsDownProperty =
+			DependencyProperty.Register(nameof(GrowsDown), typeof(bool), typeof(ProductColorRamp), new PropertyMetadata(false));
+
+		/// <summary>The pointer is on it.</summary>
+		public bool IsGrown
+		{
+			get => (bool)GetValue(IsGrownProperty);
+			private set => SetValue(IsGrownProperty, value);
+		}
+
+		public static readonly DependencyProperty IsGrownProperty =
+			DependencyProperty.Register(nameof(IsGrown), typeof(bool), typeof(ProductColorRamp), new PropertyMetadata(false));
+
 		// -- x:Bind helpers -----------------------------------------------------------------------
+
+		// Up: a card has 9 between its pickers and its edge. Down: the line's own 2, then the 5 a strip has under its boxes.
+		public double HostHeight(bool down) => down ? 7 : 9;
+
+		public double BarHeight(bool grown, bool down) => !grown ? 2 : down ? 6 : 8;
+
+		public VerticalAlignment Edge(bool down) => down ? VerticalAlignment.Top : VerticalAlignment.Bottom;
+
 		public Visibility VisibleWhen(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
 
 		public Visibility GhostVisibility(RadarRampInfo? ramp) =>
@@ -110,6 +137,14 @@ namespace Anvil.Controls.Primitives
 		public static readonly DependencyProperty HoverValueProperty =
 			DependencyProperty.Register(nameof(HoverValue), typeof(string), typeof(ProductColorRamp),
 				new PropertyMetadata(string.Empty));
+
+		private void OnBarPointerEntered(object sender, PointerRoutedEventArgs e)
+		{
+			IsGrown = true;
+			OnBarPointerMoved(sender, e);
+		}
+
+		private void OnBarPointerExited(object sender, PointerRoutedEventArgs e) => IsGrown = false;
 
 		private void OnBarPointerMoved(object sender, PointerRoutedEventArgs e)
 		{

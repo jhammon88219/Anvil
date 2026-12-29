@@ -97,6 +97,7 @@ namespace Anvil.ViewModels
 			RadarConsoleDock.Snaps = RadarConsoleSnaps;
 			ProductsAndTiltsDock = DockLayout.Add(ProductsAndTiltsDockId, "Products and Tilts", this);
 			ProductsAndTiltsDock.IsAvailable = false;
+			ProductsAndTiltsDock.Compact = ProductsAndTiltsCompact;
 			ProductsAndTiltsDock.Snaps = ProductsAndTiltsSnaps;
 			MapToolsDock = DockLayout.Add(MapToolsDockId, "Map Tools", this);
 			MapToolsDock.Compact = MapToolsCompact;
@@ -1048,11 +1049,15 @@ namespace Anvil.ViewModels
 			Heights = [DragDock.DockSize.Px(SelectedDetailsCompact.Thickness), DragDock.DockSize.Px(SelectedDetailsCompact.TitleFromHeight), DragDock.DockSize.Px(96), DragDock.DockSize.Px(110), DragDock.DockSize.Px(150), .. SectionSnaps.Heights],
 		};
 
-		// Products and Tilts' own: just high enough for the rows of one pane, two, and four.
+		// So does Products and Tilts. It starts high enough for four panes' cards. 360 by 46 = a key for each of four panes.
+		private static DragDock.DockCompact ProductsAndTiltsCompact { get; } = new(Thickness: 40, TitleFromHeight: 70, TitleFromWidth: 0, ViewWidth: 360, ViewHeight: 46);
+
+		// Its own sizes (ProductsAndTiltsLayout): as low as it gets, the title and one line, one pane's card, two lines, two cards, four
+		// lines, four cards.
 		private static DragDock.DockSnaps ProductsAndTiltsSnaps { get; } = new()
 		{
 			Widths = SectionSnaps.Widths,
-			Heights = [DragDock.DockSize.Px(101), DragDock.DockSize.Px(163), DragDock.DockSize.Px(287), .. SectionSnaps.Heights],
+			Heights = [DragDock.DockSize.Px(ProductsAndTiltsCompact.Thickness), DragDock.DockSize.Px(ProductsAndTiltsCompact.TitleFromHeight), DragDock.DockSize.Px(80), DragDock.DockSize.Px(100), DragDock.DockSize.Px(126), DragDock.DockSize.Px(164), DragDock.DockSize.Px(218), .. SectionSnaps.Heights],
 		};
 
 		// Map Tools gets as thin as a toolbar (MapControlsStrip): a strip under 70 high, a column under 165 wide. 372 by 46 = all its tools

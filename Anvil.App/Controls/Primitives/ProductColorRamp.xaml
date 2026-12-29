@@ -1,17 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ProductColorRamp - a radar product's color scale as a bare bar: the ramp itself (generated from the WebView's own
-     stops via RampToBrushConverter, so it can't drift from the painted gates) and the live Inspect tick. Hovering the
-     bar shows the HOVER HINT: the value under the pointer, then the product's name and range ("Reflectivity, 5 to
-     75 dBZ"), which is why this is a CONTROL and not just a Style: a Style can't carry pointer logic.
+<!-- ProductColorRamp - a radar product's color scale as a thin line: the ramp itself (from the engine's own stops via
+     RampToBrushConverter, so it can't drift from the painted gates) and the live Inspect tick.
 
-     NO TEXT ON THE BAR (the user's call, 2026-12-14, canvas "Pane picker tabs + hover legends"): the min / unit / max
-     row that sat above the ramp (2026-10-21) is gone, and what it said is the hint's second line. That keeps the pane
-     header tab one line, 32 tall.
-     With no ramp yet, a muted ghost bar holds the footprint so nothing jumps when one arrives; it has no hint.
+     AS THIN AS A BORDER (the user's call, 2026-12-29, canvas row 24): 2 px along its host's bottom edge. POINTED AT, it grows, up into
+     the room above it on a card, or down past the edge where the pickers are right above it (GrowsDown). Nothing else moves: the control
+     keeps one height, and all of it feels the pointer, so the thin line is easy to hit.
 
-     THE LEGEND, STANDING ALONE. It used to be parted out of the product selector so the two could share one 160px
-     chip in the bottom bar: the selector WAS the scale. In the pane header they are separate controls side by side
-     (see ProductComboBox), so this is simply the legend for whatever its host pane is drawing. -->
+     Pointing at it also shows the HOVER HINT under it: the value under the pointer, then the product's name and range ("Reflectivity,
+     5 to 75 dBZ"), which is why this is a CONTROL and not just a Style: a Style can't carry pointer logic. NO TEXT ON THE LINE (the
+     user's call, 2026-12-14).
+     With no ramp yet, a muted line holds its place; it has no hint and does not grow. -->
 <UserControl
     x:Class="Anvil.Controls.Primitives.ProductColorRamp"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -20,27 +18,39 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
-    <!-- Bar + tick share one cell. The tick is placed by proportional star columns, so it tracks the value at any bar
-         width. A muted "ghost" holds the footprint until a ramp is known. -->
-    <Grid x:Name="BarHost" Height="11"
-          PointerMoved="OnBarPointerMoved">
-        <Border CornerRadius="2"
-                BorderThickness="0.5"
-                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+    <Grid x:Name="BarHost" Height="{x:Bind HostHeight(GrowsDown), Mode=OneWay}"
+          PointerEntered="OnBarPointerEntered" PointerMoved="OnBarPointerMoved" PointerExited="OnBarPointerExited"
+          PointerCanceled="OnBarPointerExited" PointerCaptureLost="OnBarPointerExited">
+        <Border x:Name="ProductColorRampGhost" Height="2" CornerRadius="1"
+                VerticalAlignment="{x:Bind Edge(GrowsDown), Mode=OneWay}"
                 Background="{ThemeResource ControlFillColorSecondaryBrush}"
                 Visibility="{x:Bind GhostVisibility(Ramp), Mode=OneWay}"/>
 
-        <!-- The ramp. Important: THE HOVER HINT HANGS ON THIS BORDER, NOT ON BarHost: the border is collapsed while there
-             is no ramp, so the ghost bar shows no empty hint. The pointer is read on BarHost (OnBarPointerMoved), which
-             sets the hint's first line. -->
-        <Border x:Name="ProductColorRampBar"
-                CornerRadius="2"
-                BorderThickness="0.5"
-                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+        <Border x:Name="ProductColorRampBar" Height="{x:Bind BarHeight(IsGrown, GrowsDown), Mode=OneWay}" CornerRadius="1"
+                VerticalAlignment="{x:Bind Edge(GrowsDown), Mode=OneWay}"
                 Background="{x:Bind RampBrush(Ramp), Mode=OneWay}"
+                Visibility="{x:Bind VisibleWhen(HasRamp), Mode=OneWay}"/>
+
+        <!-- Live Inspect marker: a thin tick at the cursor value's fraction along the ramp, placed by proportional star columns, so it
+             tracks the value at any width. It stands up from the line. -->
+        <Grid Visibility="{x:Bind VisibleWhen(IsInspectVisible), Mode=OneWay}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="{x:Bind LeftStar(InspectFraction), Mode=OneWay}"/>
+                <ColumnDefinition Width="{x:Bind RightStar(InspectFraction), Mode=OneWay}"/>
+            </Grid.ColumnDefinitions>
+            <Border x:Name="ProductColorRampTick" Grid.Column="1"
+                    Width="2"
+                    Height="{x:Bind BarHeight(HasRamp, GrowsDown), Mode=OneWay}"
+                    HorizontalAlignment="Left" VerticalAlignment="{x:Bind Edge(GrowsDown), Mode=OneWay}"
+                    Margin="-1,0,0,0"
+                    Background="{ThemeResource TextFillColorPrimaryBrush}"/>
+        </Grid>
+
+        <!-- Feels the pointer over the whole height, on top. Gone while there is no ramp, so the muted line shows no empty hint. -->
+        <Border x:Name="ProductColorRampTouch" Background="Transparent"
                 Visibility="{x:Bind VisibleWhen(HasRamp), Mode=OneWay}">
             <ToolTipService.ToolTip>
-                <ToolTip x:Name="ProductColorRampHint">
+                <ToolTip x:Name="ProductColorRampHint" Placement="Bottom">
                     <StackPanel x:Name="ProductColorRampHintRows" Spacing="2">
                         <!-- The value under the pointer, with its unit ("42.5 dBZ"). -->
                         <TextBlock x:Name="ProductColorRampHintValue"
@@ -48,7 +58,7 @@
                                    FontSize="{StaticResource BodyLargeFontSize}" FontWeight="SemiBold"
                                    Typography.NumeralAlignment="Tabular"
                                    Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
-                        <!-- What the bar is and its whole range: what the scale row used to say. -->
+                        <!-- What the scale is and its whole range. -->
                         <TextBlock x:Name="ProductColorRampHintScale"
                                    Text="{x:Bind ScaleSummary(Ramp), Mode=OneWay}"
                                    FontSize="{StaticResource BodyFontSize}"
@@ -57,20 +67,5 @@
                 </ToolTip>
             </ToolTipService.ToolTip>
         </Border>
-
-        <!-- Live Inspect marker: a thin tick at the cursor value's fraction along the ramp. -->
-        <Grid Visibility="{x:Bind VisibleWhen(IsInspectVisible), Mode=OneWay}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="{x:Bind LeftStar(InspectFraction), Mode=OneWay}"/>
-                <ColumnDefinition Width="{x:Bind RightStar(InspectFraction), Mode=OneWay}"/>
-            </Grid.ColumnDefinitions>
-            <Border Grid.Column="1"
-                    Width="2"
-                    Height="15"
-                    HorizontalAlignment="Left"
-                    Margin="-1,0,0,0"
-                    IsHitTestVisible="False"
-                    Background="{ThemeResource TextFillColorPrimaryBrush}"/>
-        </Grid>
     </Grid>
 </UserControl>

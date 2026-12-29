@@ -97,7 +97,7 @@
                     Background="{ThemeResource ControlFillColorDefaultBrush}"
                     BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
                     BorderThickness="1"
-                    Visibility="{x:Bind IsBoxed, Mode=OneWay}"/>
+                    Visibility="{x:Bind RestBoxVisibility(IsBoxed, IsJoined), Mode=OneWay}"/>
             <Border x:Name="HoverSurface"
                     Grid.ColumnSpan="3"
                     Margin="-8,-4"

@@ -38,9 +38,15 @@ namespace Anvil.ViewModels
 		public RadarPaneLabelViewModel Pane2 => Panes[2];
 		public RadarPaneLabelViewModel Pane3 => Panes[3];
 
+		private int _rowCount;
+
+		/// <summary>How many rows are up. Set after the rows themselves, so a listener finds them right.</summary>
+		public int RowCount { get => _rowCount; private set => SetProperty(ref _rowCount, value); }
+
 		private void Refresh()
 		{
 			foreach (var pane in Panes) { pane.Refresh(); }
+			RowCount = Panes.Count(p => p.IsRowShown);
 		}
 
 		private void OnRadarChanged(object? sender, PropertyChangedEventArgs e)

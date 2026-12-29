@@ -79,7 +79,7 @@
                 Background="{ThemeResource ControlFillColorDefaultBrush}"
                 BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
                 BorderThickness="1"
-                Visibility="{x:Bind IsBoxed, Mode=OneWay}"/>
+                Visibility="{x:Bind RestBoxVisibility(IsBoxed, IsJoined), Mode=OneWay}"/>
 
         <!-- The box: the focus target AND the hover backdrop (fill + hairline land here in PointerOver/Pressed).
              Transparent and borderless at rest. -->

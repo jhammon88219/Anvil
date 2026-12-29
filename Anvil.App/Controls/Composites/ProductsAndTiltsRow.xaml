@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ProductsAndTiltsRow - one map pane's row in the Products and Tilts section (ProductsAndTilts declares four; canvas option 14A).
+<!-- ProductsAndTiltsRow - one map pane's row in the Products and Tilts section (ProductsAndTilts declares four; canvas option 14A, and row 24
+     for its three forms). Every one says which pane it is for (the user's rule), by its mark and, where it fits, its name. With one row
+     both go: there is nothing to tell apart.
 
-     ON ONE LINE: the pane's mark and NAME (the user's rule: every selector says which pane it is for), its product, its tilt.
-     UNDER IT: the product's color scale, the width of the row. With one row the name goes: there is nothing to tell apart.
+     - A CARD: name, product, tilt, and the product's color scale as the card's bottom edge.
+     - A LINE: the same in one box with thin lines between; the color scale only in a wide strip.
+     - A KEY: the product and tilt as words. It opens both lists (ProductsAndTiltsRowLists).
+     Each is built when it shows and let go when it doesn't (x:Load).
 
      The pickers are the Radar menu's (ProductComboBox, TiltComboBox, boxed) and set the same values. The closed product shows its
      short name only; its list has the full names.
@@ -10,80 +14,183 @@
      While the pane shows a ForeCast model: the model's name, product and scale, nothing to pick (that is in Short Range).
 
      The accent mark and heavier name = the pane the number and arrow keys change. A press anywhere on the row makes it that pane.
-     Host contract: Label. -->
+     Host contract: Label, Arrangement. -->
 <UserControl x:Class="Anvil.Controls.Composites.ProductsAndTiltsRow"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:comp="using:Anvil.Controls.Composites"
              xmlns:prim="using:Anvil.Controls.Primitives"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
              IsTabStop="False">
 
-    <Grid x:Name="ProductsAndTiltsRowSurface" Padding="8,6,8,7" CornerRadius="6"
-          Background="{ThemeResource OverlayBarSurfaceRaisedBrush}">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto"/> <!-- mark and name -->
-            <ColumnDefinition Width="*"/>    <!-- product -->
-            <ColumnDefinition Width="80"/>   <!-- tilt -->
-        </Grid.ColumnDefinitions>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="28"/>
-            <RowDefinition Height="Auto"/>   <!-- color scale -->
-            <RowDefinition Height="Auto"/>   <!-- why the tilt went back, when it did -->
-        </Grid.RowDefinitions>
+    <Grid>
+        <!-- THE CARD. Important: 42 high (5, 28 and 9) is ProductsAndTiltsLayout.CardHeight. -->
+        <Grid x:Name="ProductsAndTiltsRowCard" x:Load="{x:Bind IsCard(Arrangement), Mode=OneWay}" CornerRadius="6"
+              Background="{ThemeResource OverlayBarSurfaceRaisedBrush}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="33"/>
+                <RowDefinition Height="Auto"/>   <!-- why the tilt went back, when it did -->
+                <RowDefinition Height="Auto"/>   <!-- color scale -->
+            </Grid.RowDefinitions>
+            <Grid Margin="8,5,8,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/> <!-- mark and name -->
+                    <ColumnDefinition Width="*"/>    <!-- product -->
+                    <ColumnDefinition Width="72"/>   <!-- tilt -->
+                </Grid.ColumnDefinitions>
 
-        <!-- The name's width is fixed, so the pickers line up from row to row and do not move when a name turns heavier. -->
-        <StackPanel x:Name="ProductsAndTiltsRowTitle" Orientation="Horizontal" Spacing="8" Margin="0,0,8,0"
-                    Visibility="{x:Bind ShownWhen(Label.IsRowNamed), Mode=OneWay}">
-            <prim:PaneMark x:Name="ProductsAndTiltsRowMark" Layout="{x:Bind Label.Layout, Mode=OneWay}" Pane="{x:Bind Label.Index, Mode=OneWay}"
-                           IsPicked="{x:Bind Label.IsPicked, Mode=OneWay}"/>
-            <TextBlock x:Name="ProductsAndTiltsRowName" Width="48" VerticalAlignment="Center"
-                       Text="{x:Bind Label.Name, Mode=OneWay}"
-                       FontWeight="{x:Bind NameWeight(Label.IsPicked), Mode=OneWay}"/>
-        </StackPanel>
+                <!-- The name's width is fixed, so the pickers line up from row to row and do not move when a name turns heavier. -->
+                <StackPanel x:Name="ProductsAndTiltsRowTitle" Orientation="Horizontal" Spacing="8" Margin="0,0,4,0"
+                            Visibility="{x:Bind ShownWhen(Label.IsRowNamed), Mode=OneWay}">
+                    <prim:PaneMark x:Name="ProductsAndTiltsRowMark" Layout="{x:Bind Label.Layout, Mode=OneWay}" Pane="{x:Bind Label.Index, Mode=OneWay}"
+                                   IsPicked="{x:Bind Label.IsPicked, Mode=OneWay}"/>
+                    <TextBlock x:Name="ProductsAndTiltsRowName" Width="46" VerticalAlignment="Center"
+                               Text="{x:Bind Label.Name, Mode=OneWay}"
+                               FontWeight="{x:Bind NameWeight(Label.IsPicked), Mode=OneWay}"/>
+                </StackPanel>
 
-        <!-- The margin makes room for the picker's box, which is drawn 8 wider and 4 taller than its content. -->
-        <prim:ProductComboBox x:Name="ProductsAndTiltsRowProduct" Grid.Column="1" Margin="8,0,16,0" VerticalAlignment="Center"
-                              IsBoxed="True" IsFullNameShown="False"
-                              Visibility="{x:Bind HiddenWhen(Label.IsModel), Mode=OneWay}"
-                              AutomationProperties.Name="{x:Bind PickerName(Label.Name, 'product'), Mode=OneWay}"
-                              ItemsSource="{x:Bind Label.Pane.ProductOptions, Mode=OneWay}"
-                              SelectedIndex="{x:Bind Label.Pane.ProductIndex, Mode=TwoWay}"
-                              IsEnabled="{x:Bind Label.CanPickProduct, Mode=OneWay}"/>
-        <prim:TiltComboBox x:Name="ProductsAndTiltsRowTilt" Grid.Column="2" VerticalAlignment="Center"
-                           IsBoxed="True"
-                           Visibility="{x:Bind HiddenWhen(Label.IsModel), Mode=OneWay}"
-                           AutomationProperties.Name="{x:Bind PickerName(Label.Name, 'tilt'), Mode=OneWay}"
-                           ItemsSource="{x:Bind Label.Pane.TiltOptions, Mode=OneWay}"
-                           SelectedIndex="{x:Bind Label.Pane.TiltIndex, Mode=TwoWay}"
-                           IsEnabled="{x:Bind Label.CanPickTilt, Mode=OneWay}"/>
-        <prim:ProductColorRamp x:Name="ProductsAndTiltsRowRamp" Grid.Row="1" Grid.ColumnSpan="3" Margin="0,6,0,0"
-                               Visibility="{x:Bind HiddenWhen(Label.IsModel), Mode=OneWay}"
-                               Ramp="{x:Bind Label.Pane.Ramp, Mode=OneWay}"
-                               InspectFraction="{x:Bind Label.Pane.InspectFraction, Mode=OneWay}"
-                               IsInspectVisible="{x:Bind Label.Pane.IsInspectMarkerVisible, Mode=OneWay}"/>
-        <TextBlock x:Name="ProductsAndTiltsRowTiltNotice" Grid.Row="2" Grid.ColumnSpan="3" Margin="0,6,0,0" TextWrapping="Wrap"
-                   FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                   Visibility="{x:Bind ShownWhenAny(Label.TiltNotice), Mode=OneWay}"
-                   Text="{x:Bind Label.TiltNotice, Mode=OneWay}"/>
+                <!-- The margin makes room for the picker's box, which is drawn 8 wider and 4 taller than its content. -->
+                <prim:ProductComboBox x:Name="ProductsAndTiltsRowProduct" Grid.Column="1" Margin="8,0,16,0" VerticalAlignment="Center"
+                                      IsBoxed="True" IsFullNameShown="False"
+                                      Visibility="{x:Bind HiddenWhen(Label.IsModel), Mode=OneWay}"
+                                      AutomationProperties.Name="{x:Bind PickerName(Label.Name, 'product'), Mode=OneWay}"
+                                      ItemsSource="{x:Bind Label.Pane.ProductOptions, Mode=OneWay}"
+                                      SelectedIndex="{x:Bind Label.Pane.ProductIndex, Mode=TwoWay}"
+                                      IsEnabled="{x:Bind Label.CanPickProduct, Mode=OneWay}"/>
+                <prim:TiltComboBox x:Name="ProductsAndTiltsRowTilt" Grid.Column="2" VerticalAlignment="Center"
+                                   IsBoxed="True"
+                                   Visibility="{x:Bind HiddenWhen(Label.IsModel), Mode=OneWay}"
+                                   AutomationProperties.Name="{x:Bind PickerName(Label.Name, 'tilt'), Mode=OneWay}"
+                                   ItemsSource="{x:Bind Label.Pane.TiltOptions, Mode=OneWay}"
+                                   SelectedIndex="{x:Bind Label.Pane.TiltIndex, Mode=TwoWay}"
+                                   IsEnabled="{x:Bind Label.CanPickTilt, Mode=OneWay}"/>
 
-        <!-- The model's. -->
-        <Grid x:Name="ProductsAndTiltsRowModel" Grid.Column="1" Grid.ColumnSpan="2" ColumnSpacing="10" Background="Transparent"
-              Visibility="{x:Bind ShownWhen(Label.IsModel), Mode=OneWay}"
-              ToolTipService.ToolTip="What the model draws. Pick the product in ForeCast's layers, Short Range.">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
-            <TextBlock x:Name="ProductsAndTiltsRowModelName" VerticalAlignment="Center" FontWeight="SemiBold"
-                       Text="{x:Bind Label.What, Mode=OneWay}"/>
-            <TextBlock x:Name="ProductsAndTiltsRowModelProduct" Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                       Text="{x:Bind Label.Detail, Mode=OneWay}"/>
+                <!-- The model's. -->
+                <Grid x:Name="ProductsAndTiltsRowModel" Grid.Column="1" Grid.ColumnSpan="2" ColumnSpacing="10" Background="Transparent"
+                      Visibility="{x:Bind ShownWhen(Label.IsModel), Mode=OneWay}"
+                      ToolTipService.ToolTip="What the model draws. Pick the product in ForeCast's layers, Short Range.">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="ProductsAndTiltsRowModelName" VerticalAlignment="Center" FontWeight="SemiBold"
+                               Text="{x:Bind Label.What, Mode=OneWay}"/>
+                    <TextBlock x:Name="ProductsAndTiltsRowModelProduct" Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               Text="{x:Bind Label.Detail, Mode=OneWay}"/>
+                </Grid>
+            </Grid>
+
+            <TextBlock x:Name="ProductsAndTiltsRowTiltNotice" Grid.Row="1" Margin="8,6,8,0" TextWrapping="Wrap"
+                       FontSize="{StaticResource CaptionFontSize}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       Visibility="{x:Bind ShownWhenAny(Label.TiltNotice), Mode=OneWay}"
+                       Text="{x:Bind Label.TiltNotice, Mode=OneWay}"/>
+
+            <!-- On the straight part of the edge, between the card's round corners. -->
+            <prim:ProductColorRamp x:Name="ProductsAndTiltsRowRamp" Grid.Row="2" Margin="6,0,6,0"
+                                   Visibility="{x:Bind HiddenWhen(Label.IsModel), Mode=OneWay}"
+                                   Ramp="{x:Bind Label.Pane.Ramp, Mode=OneWay}"
+                                   InspectFraction="{x:Bind Label.Pane.InspectFraction, Mode=OneWay}"
+                                   IsInspectVisible="{x:Bind Label.Pane.IsInspectMarkerVisible, Mode=OneWay}"/>
+            <prim:ProductColorRamp x:Name="ProductsAndTiltsRowModelRamp" Grid.Row="2" Margin="6,0,6,0"
+                                   Visibility="{x:Bind ShownWhen(Label.IsModel), Mode=OneWay}"
+                                   Ramp="{x:Bind Label.Model.Legend, Mode=OneWay}" IsInspectVisible="False"/>
         </Grid>
-        <prim:ProductColorRamp x:Name="ProductsAndTiltsRowModelRamp" Grid.Row="1" Grid.ColumnSpan="3" Margin="0,6,0,0"
-                               Visibility="{x:Bind ShownWhen(Label.IsModel), Mode=OneWay}"
-                               Ramp="{x:Bind Label.Model.Legend, Mode=OneWay}" IsInspectVisible="False"/>
+
+        <!-- THE LINE: one box, the pickers' own fill and stroke, so they have none at rest. -->
+        <Grid x:Name="ProductsAndTiltsRowLine" x:Load="{x:Bind IsLine(Arrangement), Mode=OneWay}" Height="28"
+              ToolTipService.ToolTip="{x:Bind NoticeTip(Label.TiltNotice), Mode=OneWay}">
+            <Border CornerRadius="6" Background="{ThemeResource ControlFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}" BorderThickness="1"/>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/> <!-- mark and name -->
+                    <ColumnDefinition Width="*"/>    <!-- product -->
+                    <ColumnDefinition Width="72"/>   <!-- tilt -->
+                </Grid.ColumnDefinitions>
+                <Grid x:Name="ProductsAndTiltsRowLineTitle" Visibility="{x:Bind ShownWhen(Label.IsRowNamed), Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="7,0,6,0">
+                        <prim:PaneMark x:Name="ProductsAndTiltsRowLineMark" Layout="{x:Bind Label.Layout, Mode=OneWay}" Pane="{x:Bind Label.Index, Mode=OneWay}"
+                                       IsPicked="{x:Bind Label.IsPicked, Mode=OneWay}"/>
+                        <TextBlock x:Name="ProductsAndTiltsRowLineName" Width="46" VerticalAlignment="Center"
+                                   Visibility="{x:Bind ShownWhenNamed(Arrangement), Mode=OneWay}"
+                                   Text="{x:Bind Label.Name, Mode=OneWay}"
+                                   FontWeight="{x:Bind NameWeight(Label.IsPicked), Mode=OneWay}"/>
+                    </StackPanel>
+                    <Border Width="1" Margin="0,1" HorizontalAlignment="Right" Background="{ThemeResource ControlStrokeColorDefaultBrush}"/>
+                </Grid>
+
+                <prim:ProductComboBox x:Name="ProductsAndTiltsRowLineProduct" Grid.Column="1" Margin="8,0,8,0" VerticalAlignment="Center"
+                                      IsBoxed="True" IsJoined="True" IsFullNameShown="False"
+                                      Visibility="{x:Bind HiddenWhen(Label.IsModel), Mode=OneWay}"
+                                      AutomationProperties.Name="{x:Bind PickerName(Label.Name, 'product'), Mode=OneWay}"
+                                      ItemsSource="{x:Bind Label.Pane.ProductOptions, Mode=OneWay}"
+                                      SelectedIndex="{x:Bind Label.Pane.ProductIndex, Mode=TwoWay}"
+                                      IsEnabled="{x:Bind Label.CanPickProduct, Mode=OneWay}"/>
+                <Border Grid.Column="2" Width="1" Margin="0,1" HorizontalAlignment="Left"
+                        Background="{ThemeResource ControlStrokeColorDefaultBrush}"
+                        Visibility="{x:Bind HiddenWhen(Label.IsModel), Mode=OneWay}"/>
+                <prim:TiltComboBox x:Name="ProductsAndTiltsRowLineTilt" Grid.Column="2" VerticalAlignment="Center"
+                                   IsBoxed="True" IsJoined="True"
+                                   Visibility="{x:Bind HiddenWhen(Label.IsModel), Mode=OneWay}"
+                                   AutomationProperties.Name="{x:Bind PickerName(Label.Name, 'tilt'), Mode=OneWay}"
+                                   ItemsSource="{x:Bind Label.Pane.TiltOptions, Mode=OneWay}"
+                                   SelectedIndex="{x:Bind Label.Pane.TiltIndex, Mode=TwoWay}"
+                                   IsEnabled="{x:Bind Label.CanPickTilt, Mode=OneWay}"/>
+
+                <Grid x:Name="ProductsAndTiltsRowLineModel" Grid.Column="1" Grid.ColumnSpan="2" Padding="8,0" ColumnSpacing="8" Background="Transparent"
+                      Visibility="{x:Bind ShownWhen(Label.IsModel), Mode=OneWay}"
+                      ToolTipService.ToolTip="What the model draws. Pick the product in ForeCast's layers, Short Range.">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="ProductsAndTiltsRowLineModelName" VerticalAlignment="Center" FontWeight="SemiBold"
+                               Text="{x:Bind Label.What, Mode=OneWay}"/>
+                    <TextBlock x:Name="ProductsAndTiltsRowLineModelProduct" Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               Text="{x:Bind Label.Detail, Mode=OneWay}"/>
+                </Grid>
+            </Grid>
+
+            <!-- Its 2 px lie on the box's bottom edge; the 5 under them are the strip's own, which it grows into. -->
+            <Grid x:Name="ProductsAndTiltsRowLineScale" VerticalAlignment="Bottom" Margin="6,0,6,-5"
+                  Visibility="{x:Bind ShownWhenScaled(Arrangement), Mode=OneWay}">
+                <prim:ProductColorRamp x:Name="ProductsAndTiltsRowLineRamp" GrowsDown="True"
+                                       Visibility="{x:Bind HiddenWhen(Label.IsModel), Mode=OneWay}"
+                                       Ramp="{x:Bind Label.Pane.Ramp, Mode=OneWay}"
+                                       InspectFraction="{x:Bind Label.Pane.InspectFraction, Mode=OneWay}"
+                                       IsInspectVisible="{x:Bind Label.Pane.IsInspectMarkerVisible, Mode=OneWay}"/>
+                <prim:ProductColorRamp x:Name="ProductsAndTiltsRowLineModelRamp" GrowsDown="True"
+                                       Visibility="{x:Bind ShownWhen(Label.IsModel), Mode=OneWay}"
+                                       Ramp="{x:Bind Label.Model.Legend, Mode=OneWay}" IsInspectVisible="False"/>
+            </Grid>
+        </Grid>
+
+        <!-- THE KEY. Nothing to open while the pane shows a model. -->
+        <Button x:Name="ProductsAndTiltsRowKey" x:Load="{x:Bind IsKey(Arrangement), Mode=OneWay}" Height="28" MinWidth="0" Padding="0"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" CornerRadius="6"
+                IsEnabled="{x:Bind IsOff(Label.IsModel), Mode=OneWay}"
+                AutomationProperties.Name="{x:Bind KeyName(Label.Name, Label.What, Label.Detail), Mode=OneWay}"
+                ToolTipService.ToolTip="{x:Bind KeyTip(Label.Name, Label.TiltNotice), Mode=OneWay}">
+            <StackPanel Orientation="Horizontal" Spacing="5">
+                <prim:PaneMark x:Name="ProductsAndTiltsRowKeyMark" Layout="{x:Bind Label.Layout, Mode=OneWay}" Pane="{x:Bind Label.Index, Mode=OneWay}"
+                               IsPicked="{x:Bind Label.IsPicked, Mode=OneWay}"/>
+                <TextBlock x:Name="ProductsAndTiltsRowKeyProduct" VerticalAlignment="Center" FontSize="{StaticResource CaptionFontSize}"
+                           Text="{x:Bind Label.What, Mode=OneWay}"/>
+                <TextBlock x:Name="ProductsAndTiltsRowKeyTilt" VerticalAlignment="Center" FontSize="{StaticResource CaptionFontSize}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           Visibility="{x:Bind ShownWhenTilted(Arrangement, Label.IsModel), Mode=OneWay}"
+                           Text="{x:Bind Label.Detail, Mode=OneWay}"/>
+            </StackPanel>
+            <Button.Flyout>
+                <Flyout x:Name="ProductsAndTiltsRowKeyFlyout" Placement="Bottom" ShouldConstrainToRootBounds="False"
+                        SystemBackdrop="{StaticResource MenuBackdrop}" FlyoutPresenterStyle="{StaticResource MenuSurfaceStyle}">
+                    <comp:ProductsAndTiltsRowLists x:Name="ProductsAndTiltsRowLists" Label="{x:Bind Label, Mode=OneWay}"/>
+                </Flyout>
+            </Button.Flyout>
+        </Button>
     </Grid>
 </UserControl>

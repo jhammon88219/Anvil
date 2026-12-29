@@ -1,32 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ProductsAndTilts - the view of the PRODUCTS AND TILTS section (MapViewModel.ProductsAndTiltsDock; 2026-12-28, canvas option 14A;
-     named tiles over product and tilt buttons for a day before that, a tab on each map pane before those).
+<!-- ProductsAndTilts - the view of the PRODUCTS AND TILTS section (MapViewModel.ProductsAndTiltsDock; 2026-12-28, canvas option 14A).
 
-     ONE ROW PER MAP PANE, Pane 1 first: ProductsAndTiltsRow has its name, product, tilt and color scale. Only the panes Pane Mode is
-     showing have a row (the user's rule), and the rows are as wide as the section.
+     ONE ROW PER MAP PANE, Pane 1 first (ProductsAndTiltsRow). Only the panes Pane Mode is showing have a row (the user's rule).
 
-     Important: the keys are handled INSIDE the ScrollViewer, so Up / Down step the tilt and do not scroll the section. -->
+     ITS SIZE PICKS WHAT IT SHOWS (2026-12-29, canvas row 24; Core ProductsAndTiltsLayout has the sizes):
+     - A STRIP (no title row, a grip at the left end) and a low section: every pane in ONE LINE, a box each, or a key each where the boxes
+       do not fit. Color scales only from 960 wide.
+     - Higher: two by two, then a line for each pane, then a CARD each with its color scale.
+     - Wide: the cards side by side.
+     There is NO COLUMN: DockCompact.TitleFromWidth is 0.
+
+     Important: the keys are handled INSIDE the ScrollViewer, so Up / Down step the tilt and do not scroll the section. It scrolls only when
+     a card says why its tilt went back. -->
 <UserControl x:Class="Anvil.Controls.Composites.ProductsAndTilts"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:comp="using:Anvil.Controls.Composites"
+             xmlns:layout="using:Anvil.Layout"
              xmlns:dd="using:DragDock.WinUI"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
              IsTabStop="False">
 
-    <ScrollViewer dd:SectionEdgeScroller.IsFollowed="True" VerticalScrollBarVisibility="Auto"
-                  HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
-        <StackPanel x:Name="ProductsAndTiltsRows" Spacing="4" VerticalAlignment="Top" Background="Transparent" KeyDown="OnKeyDown">
-            <comp:ProductsAndTiltsRow x:Name="ProductsAndTiltsRowPane0" Label="{x:Bind Section.Pane0, Mode=OneWay}"
-                                      Visibility="{x:Bind ShownWhen(Section.Pane0.IsRowShown), Mode=OneWay}"/>
-            <comp:ProductsAndTiltsRow x:Name="ProductsAndTiltsRowPane1" Label="{x:Bind Section.Pane1, Mode=OneWay}"
-                                      Visibility="{x:Bind ShownWhen(Section.Pane1.IsRowShown), Mode=OneWay}"/>
-            <comp:ProductsAndTiltsRow x:Name="ProductsAndTiltsRowPane2" Label="{x:Bind Section.Pane2, Mode=OneWay}"
-                                      Visibility="{x:Bind ShownWhen(Section.Pane2.IsRowShown), Mode=OneWay}"/>
-            <comp:ProductsAndTiltsRow x:Name="ProductsAndTiltsRowPane3" Label="{x:Bind Section.Pane3, Mode=OneWay}"
-                                      Visibility="{x:Bind ShownWhen(Section.Pane3.IsRowShown), Mode=OneWay}"/>
-        </StackPanel>
-    </ScrollViewer>
+    <Grid>
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="ProductsAndTiltsShapes">
+                <VisualState x:Name="Titled"/>
+                <VisualState x:Name="Strip">
+                    <VisualState.Setters>
+                        <Setter Target="ProductsAndTiltsRows.Margin" Value="4,0,6,0"/>
+                        <Setter Target="ProductsAndTiltsRows.VerticalAlignment" Value="Center"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <ScrollViewer dd:SectionEdgeScroller.IsFollowed="True" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
+            <layout:ColumnsPanel x:Name="ProductsAndTiltsRows" Margin="15,0,15,2" VerticalAlignment="Top" Background="Transparent"
+                                 Columns="{x:Bind Arrangement.Across, Mode=OneWay}" ColumnSpacing="{x:Bind Arrangement.ColumnGap, Mode=OneWay}"
+                                 RowSpacing="4" KeyDown="OnKeyDown">
+                <comp:ProductsAndTiltsRow x:Name="ProductsAndTiltsRowPane0" Label="{x:Bind Section.Pane0, Mode=OneWay}" Arrangement="{x:Bind Arrangement, Mode=OneWay}"
+                                          Visibility="{x:Bind ShownWhen(Section.Pane0.IsRowShown), Mode=OneWay}"/>
+                <comp:ProductsAndTiltsRow x:Name="ProductsAndTiltsRowPane1" Label="{x:Bind Section.Pane1, Mode=OneWay}" Arrangement="{x:Bind Arrangement, Mode=OneWay}"
+                                          Visibility="{x:Bind ShownWhen(Section.Pane1.IsRowShown), Mode=OneWay}"/>
+                <comp:ProductsAndTiltsRow x:Name="ProductsAndTiltsRowPane2" Label="{x:Bind Section.Pane2, Mode=OneWay}" Arrangement="{x:Bind Arrangement, Mode=OneWay}"
+                                          Visibility="{x:Bind ShownWhen(Section.Pane2.IsRowShown), Mode=OneWay}"/>
+                <comp:ProductsAndTiltsRow x:Name="ProductsAndTiltsRowPane3" Label="{x:Bind Section.Pane3, Mode=OneWay}" Arrangement="{x:Bind Arrangement, Mode=OneWay}"
+                                          Visibility="{x:Bind ShownWhen(Section.Pane3.IsRowShown), Mode=OneWay}"/>
+            </layout:ColumnsPanel>
+        </ScrollViewer>
+    </Grid>
 </UserControl>

@@ -91,6 +91,18 @@ namespace Anvil.Controls.Primitives
 		public static readonly DependencyProperty IsBoxedProperty =
 			DependencyProperty.Register(nameof(IsBoxed), typeof(bool), typeof(ProductComboBox), new PropertyMetadata(false));
 
+		/// <summary>A boxed picker inside a box its host draws (Products and Tilts' lines): the same size, without its own at rest.</summary>
+		public bool IsJoined
+		{
+			get => (bool)GetValue(IsJoinedProperty);
+			set => SetValue(IsJoinedProperty, value);
+		}
+
+		public static readonly DependencyProperty IsJoinedProperty =
+			DependencyProperty.Register(nameof(IsJoined), typeof(bool), typeof(ProductComboBox), new PropertyMetadata(false));
+
+		public Visibility RestBoxVisibility(bool boxed, bool joined) => boxed && !joined ? Visibility.Visible : Visibility.Collapsed;
+
 		/// <summary>The boxed picker shows the full name after the short one. Off = the short name only.</summary>
 		public bool IsFullNameShown
 		{
