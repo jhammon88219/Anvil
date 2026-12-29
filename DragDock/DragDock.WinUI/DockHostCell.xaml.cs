@@ -37,7 +37,7 @@ namespace DragDock.WinUI
 		public Visibility FootTabsWhen(bool hasTabs, bool areOnTop) => ShownWhen(hasTabs && !areOnTop);
 
 		// With a hole in it, the surface is DockHostCellOpenSurface's.
-		public Brush? SurfaceOf(Geometry? open, Brush? surface) => open is null ? surface : null;
+		public Brush? SurfaceOf(bool isOpen, Brush? surface) => isOpen ? null : surface;
 
 		// The grip: as high as a strip, as wide as a column, and GripLength the other way.
 		private const double GripLength = 20;

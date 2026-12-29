@@ -56,9 +56,23 @@ namespace DragDock.WinUI
 
 		/// <summary>Its surface with a hole where its view goes, for the app's own element to show through and take the pointer
 		/// (<see cref="DockItem.IsBackground"/>). Null = an ordinary section, all surface.</summary>
-		public Geometry? OpenSurface { get => _openSurface; set => Set(ref _openSurface, value); }
+		public Geometry? OpenSurface
+		{
+			get => _openSurface;
+			set
+			{
+				Set(ref _openSurface, value);
+				IsOpen = value is not null;
+			}
+		}
 
 		private Geometry? _openSurface;
+
+		/// <summary>It has an <see cref="OpenSurface"/>. For x:Bind, which does not call a function again when an object given to it becomes
+		/// null: this frame would stay clear when it is reused for an ordinary section.</summary>
+		public bool IsOpen { get => _isOpen; private set => Set(ref _isOpen, value); }
+
+		private bool _isOpen;
 
 		/// <summary>What <see cref="OpenSurface"/> was made from.</summary>
 		public (Size Size, Rect View, bool IsTopRound, bool IsTopLeftRound)? OpenSurfaceOf { get; set; }

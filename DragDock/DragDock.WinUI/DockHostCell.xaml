@@ -28,7 +28,7 @@
              mc:Ignorable="d"
              IsTabStop="False">
 
-    <Grid Background="{x:Bind SurfaceOf(Cell.OpenSurface, Cell.Host.SurfaceBrush), Mode=OneWay}">
+    <Grid Background="{x:Bind SurfaceOf(Cell.IsOpen, Cell.Host.SurfaceBrush), Mode=OneWay}">
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup x:Name="DockHostCellStates">
                 <VisualState x:Name="DockHostCellAtRest"/>
