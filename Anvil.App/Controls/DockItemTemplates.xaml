@@ -18,14 +18,12 @@
                     xmlns:dd="using:DragDock.WinUI"
                     xmlns:tl="using:Anvil.Controls.TemporalPanes.TemporalPaneLayers">
 
-    <!-- NOWCAST'S WARNING CARDS. The room sets how many rows, and how many tiles a row, show. -->
+    <!-- NOWCAST'S WARNING CARDS. The room around them is the view's own, as it changes with the section's shape. -->
     <DataTemplate x:Key="DockItemWarningCards">
-        <Grid Padding="16,0,16,6">
-            <tp:TemporalPaneNowCastWarningCards ViewModel="{Binding}"/>
-        </Grid>
+        <tp:TemporalPaneNowCastWarningCards ViewModel="{Binding}"/>
     </DataTemplate>
     <DataTemplate x:Key="DockItemFloatingWarningCards">
-        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="12,8,12,12">
+        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="0,4,0,6">
             <tp:TemporalPaneNowCastWarningCards ViewModel="{Binding}"/>
         </Grid>
     </DataTemplate>

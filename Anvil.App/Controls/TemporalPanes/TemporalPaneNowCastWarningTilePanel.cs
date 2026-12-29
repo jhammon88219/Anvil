@@ -8,19 +8,16 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.Foundation;
 using Windows.System;
+using Anvil.Models;
 
 namespace Anvil.Controls.TemporalPanes
 {
 	/// <summary>
 	/// Lays out the NowCast warning tiles (declared as its children in TemporalPaneNowCastWarningCards.xaml) and owns dragging
-	/// one to a new place. Makes no elements. A Panel because the rules below are computed geometry no stock panel has.
+	/// one to a new place. Makes no elements. A Panel because the places are computed geometry no stock panel has.
 	/// </summary>
 	/// <remarks>
-	/// Important: THE RULES (the user's design, 2026-12-11, mock-up canvas "NowCast warning band: more rows", round 3):
-	/// - COLUMNS: as many as fit at <see cref="TileMinWidth"/> each with <see cref="Spacing"/> between, so a wider pane
-	///   gives every row one more tile and the tiles flow up from the rows below, in their order.
-	/// - ONE HEIGHT: every row is <see cref="RowHeight"/>, whatever is in effect: the band, the count and the most state lines a
-	///   card holds. All the rows are always laid out, and the section scrolls them (2026-12-26; its height used to open them one at a time).
+	/// THE PLACES are Core's <see cref="WarningCardsLayout"/>; the section works it out for its size and hands it over (<see cref="Show"/>).
 	///
 	/// Important: THE CARD DRAG (the layer list's way, DragMoveLayerExpanderHost): a tile's grip reports press / move /
 	/// release here. NOTHING MOVES IN THE VISUAL TREE DURING A DRAG: removing an element cancels its pointer capture, and a
@@ -30,12 +27,10 @@ namespace Anvil.Controls.TemporalPanes
 	/// </remarks>
 	public sealed partial class TemporalPaneNowCastWarningTilePanel : Panel
 	{
-		public const double TileMinWidth = 112;
-		public const double Spacing = 8;
 		private const double DragSlop = 4;
 		private static readonly TimeSpan SlideTime = TimeSpan.FromMilliseconds(140);
 
-		private int _columns = 1;
+		private WarningCardsLayout? _layout;
 		private Rect[] _slots = Array.Empty<Rect>();
 
 		public TemporalPaneNowCastWarningTilePanel()
@@ -46,8 +41,22 @@ namespace Anvil.Controls.TemporalPanes
 		/// <summary>A card was dragged to a new place. Read the new <see cref="Order"/>.</summary>
 		public event EventHandler? Reordered;
 
-		/// <summary>Every row's height.</summary>
-		public static double RowHeight => TemporalPaneNowCastWarningTile.HeightFor(TemporalPaneNowCastWarningTile.MaxLines);
+		/// <summary>Lays the tiles out this way. One with the same places as now changes nothing, so a poll asks for no layout.</summary>
+		internal void Show(WarningCardsLayout layout)
+		{
+			// Always: the tiles can be in another order than last time, in the same places.
+			for (var i = 0; i < Children.Count && i < layout.Slots.Count; i++)
+			{
+				if (Children[i] is not TemporalPaneNowCastWarningTile tile) { continue; }
+				tile.Shape = layout.Shape;
+				tile.IsOnScreen = layout.Slots[i].IsShown;
+				tile.IsDivided = layout.Slots[i].IsDivided;
+			}
+			if (_layout is { } now && now.Shape == layout.Shape && now.Height == layout.Height && now.Slots.SequenceEqual(layout.Slots)) { return; }
+			_layout = layout;
+			InvalidateMeasure();
+			InvalidateArrange();
+		}
 
 		/// <summary>The cards' names (x:Name), first first: the saved order.</summary>
 		public IReadOnlyList<string> Order => Children.OfType<FrameworkElement>().Select(x => x.Name).ToList();
@@ -71,33 +80,20 @@ namespace Anvil.Controls.TemporalPanes
 
 		protected override Size MeasureOverride(Size availableSize)
 		{
-			var n = Children.Count;
-			if (n == 0) { return new Size(0, 0); }
-			var width = double.IsInfinity(availableSize.Width) ? n * (TileMinWidth + Spacing) - Spacing : availableSize.Width;
-			_columns = ColumnsFor(width);
-			var columnWidth = Math.Max(0, (width - Spacing * (_columns - 1)) / _columns);
-
-			foreach (var child in Children) { child.Measure(new Size(columnWidth, RowHeight)); }
-			var rows = (n + _columns - 1) / _columns;
-			return new Size(width, rows * (RowHeight + Spacing) - Spacing);
+			for (var i = 0; i < Children.Count; i++) { var r = SlotOf(i); Children[i].Measure(new Size(r.Width, r.Height)); }
+			var width = double.IsInfinity(availableSize.Width) ? 0 : availableSize.Width;
+			return new Size(width, _layout?.Height ?? 0);
 		}
-
-		private int ColumnsFor(double width) =>
-			Math.Clamp((int)Math.Floor((width + Spacing) / (TileMinWidth + Spacing)), 1, Math.Max(1, Children.Count));
 
 		protected override Size ArrangeOverride(Size finalSize)
 		{
-			var n = Children.Count;
-			if (n == 0) { return finalSize; }
-			var columnWidth = Math.Max(0, (finalSize.Width - Spacing * (_columns - 1)) / _columns);
-			_slots = new Rect[n];
-			for (var i = 0; i < n; i++)
-			{
-				_slots[i] = new Rect(i % _columns * (columnWidth + Spacing), i / _columns * (RowHeight + Spacing), columnWidth, RowHeight);
-				Children[i].Arrange(_slots[i]);
-			}
+			_slots = Enumerable.Range(0, Children.Count).Select(SlotOf).ToArray();
+			for (var i = 0; i < _slots.Length; i++) { Children[i].Arrange(_slots[i]); }
 			return finalSize;
 		}
+
+		private Rect SlotOf(int i) =>
+			_layout is { } layout && i < layout.Slots.Count && layout.Slots[i] is { IsShown: true } s ? new Rect(s.X, s.Y, s.Width, s.Height) : new Rect(0, 0, 0, 0);
 
 		// -- THE CARD DRAG --
 

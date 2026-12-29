@@ -18,7 +18,7 @@ namespace Anvil.Controls.TemporalPanes
 		protected override Size MeasureOverride(Size availableSize)
 		{
 			var line = TemporalPaneNowCastWarningTile.LineHeight;
-			var fit = double.IsInfinity(availableSize.Height) ? Children.Count : (int)Math.Floor(availableSize.Height / line);
+			var fit = double.IsInfinity(availableSize.Height) ? Children.Count : (int)Math.Floor((availableSize.Height + 1) / line) /* a card can be a hair low: its row is a share */;
 			_shown = Math.Clamp(fit, 0, Children.Count);
 			for (var i = 0; i < Children.Count; i++)
 			{

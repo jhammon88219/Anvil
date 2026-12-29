@@ -1,7 +1,11 @@
+using System;
+using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Windows.UI;
+using Anvil.Models;
 using Anvil.ViewModels;
 
 namespace Anvil.Controls.TemporalPanes
@@ -33,7 +37,8 @@ namespace Anvil.Controls.TemporalPanes
 			set => SetValue(CountProperty, value);
 		}
 		public static readonly DependencyProperty CountProperty =
-			DependencyProperty.Register(nameof(Count), typeof(int), typeof(TemporalPaneNowCastWarningTile), new PropertyMetadata(0));
+			DependencyProperty.Register(nameof(Count), typeof(int), typeof(TemporalPaneNowCastWarningTile),
+				new PropertyMetadata(0, (d, _) => ((TemporalPaneNowCastWarningTile)d).CountChanged?.Invoke(d, EventArgs.Empty)));
 
 		/// <summary>The tag line (WarningThreatCounts, this hazard's split).</summary>
 		public string Threats
@@ -122,27 +127,60 @@ namespace Anvil.Controls.TemporalPanes
 
 		private void OnCountTapped(object sender, TappedRoutedEventArgs e) => ViewModel?.Reset();
 
-		// -- THE FIXED HEIGHTS (the user's call, 2026-12-11) --
-		// Important: a card is one of FOUR heights, whatever is in effect: the band and count only (the MIN), then one,
-		// two or three WHOLE state lines (the MAX). TemporalPaneNowCastWarningTilePanel snaps every row to them. The band
-		// and count heights are bound in the XAML; the padding (6 over, 10 under) and the rule (1 + its 6 + 4 margins) are
-		// XAML literals that must match these.
+		// -- THE CARD'S FIXED PARTS -- (Core's, which adds them up: WarningCardsLayout.CardHeight)
 
-		/// <summary>The band: the 24 px arrows plus its 3 px padding over and under.</summary>
-		public static double BandHeight => 30;
+		/// <summary>The band.</summary>
+		public static double BandHeight => WarningCardsLayout.CardBand;
 
 		/// <summary>The count's line (34 px SemiLight).</summary>
-		public static double CountHeight => 46;
+		public static double CountHeight => WarningCardsLayout.CardCount;
 
 		/// <summary>One state line (TemporalPaneNowCastWarningTileStateLinesPanel stacks them at this).</summary>
-		public static double LineHeight => 26;
+		public static double LineHeight => WarningCardsLayout.CardLine;
 
-		/// <summary>The most state lines a card is sized for.</summary>
-		public const int MaxLines = 3;
+		// -- Its form, set by the section --
 
-		/// <summary>A card's height showing <paramref name="lines"/> whole state lines (0 = band and count only).</summary>
-		public static double HeightFor(int lines) =>
-			BandHeight + 6 + CountHeight + (lines > 0 ? 11 + lines * LineHeight : 0) + 10;
+		/// <summary>Which of the three forms it takes. Only that one is built.</summary>
+		public WarningCardsShape Shape
+		{
+			get => (WarningCardsShape)GetValue(ShapeProperty);
+			set => SetValue(ShapeProperty, value);
+		}
+		public static readonly DependencyProperty ShapeProperty =
+			DependencyProperty.Register(nameof(Shape), typeof(WarningCardsShape), typeof(TemporalPaneNowCastWarningTile), new PropertyMetadata(WarningCardsShape.None));
+
+		/// <summary>There is room for it. Off, it has no size, and the keyboard passes it by.</summary>
+		public bool IsOnScreen
+		{
+			get => (bool)GetValue(IsOnScreenProperty);
+			set => SetValue(IsOnScreenProperty, value);
+		}
+		public static readonly DependencyProperty IsOnScreenProperty =
+			DependencyProperty.Register(nameof(IsOnScreen), typeof(bool), typeof(TemporalPaneNowCastWarningTile), new PropertyMetadata(true));
+
+		/// <summary>A line in a column right of another.</summary>
+		public bool IsDivided
+		{
+			get => (bool)GetValue(IsDividedProperty);
+			set => SetValue(IsDividedProperty, value);
+		}
+		public static readonly DependencyProperty IsDividedProperty =
+			DependencyProperty.Register(nameof(IsDivided), typeof(bool), typeof(TemporalPaneNowCastWarningTile), new PropertyMetadata(false));
+
+		/// <summary><see cref="Count"/> changed: what fits and what goes first can change with it.</summary>
+		public event EventHandler? CountChanged;
+
+		public bool IsCounts(WarningCardsShape shape) => shape == WarningCardsShape.Counts;
+		public bool IsLines(WarningCardsShape shape) => shape == WarningCardsShape.Lines;
+		public bool IsCards(WarningCardsShape shape) => shape == WarningCardsShape.Cards;
+
+		public Color ColorOf(Brush? brush) => (brush as SolidColorBrush)?.Color ?? Colors.Transparent;
+		public double HereOpacity(bool here) => here ? 1 : 0;
+		public string CountName(string label, int count) => $"{label} {count}";
+
+		// The tropical types (they have a CountTip) and a type with none in effect have nothing to fly to.
+		public string CountBodyTip(string hazard, string countTip, int count) =>
+			countTip.Length > 0 || count == 0 ? TileTip(hazard, countTip) : ForwardTip(hazard);
 
 		// -- Drag to a new place: the grip reports, the panel decides (the layer list's split) --
 
@@ -161,6 +199,7 @@ namespace Anvil.Controls.TemporalPanes
 		internal void SetLifted(bool lifted)
 		{
 			VisualStateManager.GoToState(this, lifted ? "WarningTileLifted" : "WarningTileResting", false);
+			if (WarningTileBody is null) { return; } // the section got too low for cards mid-drag
 			if (lifted)
 			{
 				WarningTileToolTip.IsOpen = false;

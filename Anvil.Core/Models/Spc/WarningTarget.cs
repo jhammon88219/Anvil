@@ -31,5 +31,8 @@ namespace Anvil.Models
 		public string StateName =>
 			MarineWaters.NameOf(Zone) ?? MarineWaters.NameOf(StateCode)
 			?? (StateCode.Length > 0 ? UsStates.NameOf(StateCode) : "Unknown");
+
+		/// <summary><see cref="StateName"/> where room is short: "OK". A water has no short form, so it stays "Atlantic".</summary>
+		public string StateShortName => StateCode.Length > 0 && StateName == UsStates.NameOf(StateCode) ? StateCode : StateName;
 	}
 }

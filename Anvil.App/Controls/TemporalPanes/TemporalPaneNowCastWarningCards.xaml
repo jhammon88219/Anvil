@@ -3,8 +3,15 @@
      view of the item "WarningCards": docked and floating each build their own copy from Controls/DockItemTemplates.xaml, bound
      to the same MapViewModel, so a copy is never moved between windows. The order is saved (NowCastWarningCardsOrder).
 
-     THEY SCROLL (2026-12-26, the user's call): all nine are always there at their full height, and the width sets how many a row holds.
-     The thumb is on the section's own frame (DragDock's SectionEdgeScroller). Before that the height opened the rows one at a time.
+     ITS SIZE PICKS WHAT IT SHOWS (2026-12-28, canvas row 22; Core WarningCardsLayout has the sizes and places):
+     - A STRIP (no title row, a grip at the left end) and a low section: a COUNT for each type, as many as fit. Clicking one goes to its next
+       warning. More in effect than fit: "+2" at the end, its tooltip names them.
+     - Higher, a LINE each: count, arrows, states. Wide enough, two or three lines go side by side.
+     - Higher still, the CARDS.
+     There is NO COLUMN: DockCompact.TitleFromWidth is 0. When not all nine show at once, those in effect go first (never the cards).
+
+     ONLY WHOLE ROWS SHOW (the user's call, 2026-12-28): lines and cards get as high as it takes to fill the section, and a scroll settles on
+     a row. The thumb is on the section's own frame (DragDock's SectionEdgeScroller).
 
      THE TILES (2026-12-11; the band of 2026-10-07 grew from three tiles to nine): Tornado, Severe, Flash Flood always on
      the top row; Extreme Wind, Hurricane, Tropical Storm, Snow Squall, Dust Storm, Special Marine under them, flowing up
@@ -29,9 +36,20 @@
              mc:Ignorable="d">
 
     <Grid>
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="TemporalPaneNowCastWarningCardsShapes">
+                <VisualState x:Name="Section"/>
+                <!-- The numbers are WarningCardsLayout's StripLeft and StripRight; below, its SectionSide and SectionFoot. -->
+                <VisualState x:Name="Strip">
+                    <VisualState.Setters>
+                        <Setter Target="TemporalPaneNowCastWarningCardsScroller.Margin" Value="0"/>
+                        <Setter Target="TemporalPaneNowCastWarningTilePanel.Margin" Value="4,0,6,0"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
         <!-- THE NINE TILES: TemporalPanes/TemporalPaneNowCastWarningTile, one control used nine times (x:Name = type
-             name + hazard), laid out by TemporalPanes/TemporalPaneNowCastWarningTilePanel: as many a row as fit at
-             112 px, every row the same FIXED height.
+             name + hazard), placed by TemporalPanes/TemporalPaneNowCastWarningTilePanel.
              THE ORDER HERE IS THE DEFAULT ORDER they flow in as the space widens; the user can drag a card by its
              name to a new place, and that order is saved (MapViewModel.NowCastWarningCardsOrder, by x:Name: renaming
              a tile drops it to the end of a saved order).
@@ -43,9 +61,9 @@
              Important: the three TROPICAL tiles count ZONES in effect (TropicalViewModel; one landfall can be 25+),
              not warnings, and have no arrows or state lines (TropicalViewModel.NoSteps). Squall and Dust are fetched
              for these tiles only: the map and the Warnings list don't show them yet. -->
-        <ScrollViewer dd:SectionEdgeScroller.IsFollowed="True" VerticalScrollBarVisibility="Auto"
+        <ScrollViewer x:Name="TemporalPaneNowCastWarningCardsScroller" Margin="0,0,0,5" dd:SectionEdgeScroller.IsFollowed="True" VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
-        <tp:TemporalPaneNowCastWarningTilePanel VerticalAlignment="Top" x:Name="TemporalPaneNowCastWarningTilePanel" Reordered="OnWarningCardsReordered">
+        <tp:TemporalPaneNowCastWarningTilePanel VerticalAlignment="Top" x:Name="TemporalPaneNowCastWarningTilePanel" Margin="15,0" Reordered="OnWarningCardsReordered">
             <tp:TemporalPaneNowCastWarningTile x:Name="TemporalPaneNowCastWarningTileTornado"
                                                    Label="Tornado" Hazard="tornado"
                                                    BandFill="#610000" Ink="#FF0000"
@@ -99,5 +117,10 @@
                                                    Count="{x:Bind ViewModel.Warnings.MarineCount, Mode=OneWay}"/>
         </tp:TemporalPaneNowCastWarningTilePanel>
         </ScrollViewer>
+
+        <!-- "+2": in effect, and no room to show them. Beside the counts, which never scroll; code-behind places it. -->
+        <TextBlock x:Name="TemporalPaneNowCastWarningCardsMore" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Top"
+                   TextAlignment="Center" Padding="0,5" FontSize="{StaticResource CaptionFontSize}" FontWeight="SemiBold"
+                   Style="{StaticResource TabularNumberTextStyle}"/>
     </Grid>
 </UserControl>

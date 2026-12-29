@@ -74,6 +74,8 @@ namespace Anvil.ViewModels
 			DockLayout = new DragDock.DockLayout { Snaps = SectionSnaps };
 			DockLayout.Load(settingsService.Settings.DockLayout);
 			WarningCardsDock = AddSection(WarningCardsDockId, "Warning Cards", TemporalMode.Now);
+			WarningCardsDock.Compact = WarningCardsCompact;
+			WarningCardsDock.Snaps = WarningCardsSnaps;
 			NowCastSelectedDetailsDock = AddSection(NowCastSelectedDetailsDockId, "Selected Details", TemporalMode.Now);
 			NowCastLayersDock = AddSection(NowCastLayersDockId, "Layers", TemporalMode.Now);
 			NowCastActivityDock = AddSection(NowCastActivityDockId, "Activity", TemporalMode.Now);
@@ -1019,6 +1021,17 @@ namespace Anvil.ViewModels
 		{
 			Widths = SectionSnaps.Widths,
 			Heights = [DragDock.DockSize.Px(NowCastActivityCompact.Thickness), DragDock.DockSize.Px(NowCastActivityCompact.TitleFromHeight), DragDock.DockSize.Px(96), DragDock.DockSize.Px(122), DragDock.DockSize.Px(180), DragDock.DockSize.Px(322), DragDock.DockSize.Px(348), .. SectionSnaps.Heights],
+		};
+
+		// So does Warning Cards, but it starts high enough for its cards. 360 by 46 = three counts.
+		private static DragDock.DockCompact WarningCardsCompact { get; } = new(Thickness: 40, TitleFromHeight: 70, TitleFromWidth: 0, ViewWidth: 360, ViewHeight: 46);
+
+		// Its own sizes (WarningCardsLayout): as low as it gets, the title and a row of counts, two rows, three lines, then a row of cards,
+		// two and three. Three is all nine where three go side by side.
+		private static DragDock.DockSnaps WarningCardsSnaps { get; } = new()
+		{
+			Widths = SectionSnaps.Widths,
+			Heights = [DragDock.DockSize.Px(WarningCardsCompact.Thickness), DragDock.DockSize.Px(WarningCardsCompact.TitleFromHeight), DragDock.DockSize.Px(102), DragDock.DockSize.Px(122), DragDock.DockSize.Px(219), DragDock.DockSize.Px(304), DragDock.DockSize.Px(441), .. SectionSnaps.Heights],
 		};
 
 		// Products and Tilts' own: just high enough for the rows of one pane, two, and four.

@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TemporalPaneNowCastWarningTile - ONE warning tile under the NowCast header. ONE control, nine uses
+<!-- TemporalPaneNowCastWarningTile - ONE warning type in the Warning Cards section. ONE control, nine uses
      (x:Name = type name + hazard: ...WarningTileTornado / ...Severe / ...FlashFlood / ...ExtremeWind and so on); only the
      CONTENTS differ: the label, the two band colours, and which WarningStepper / count / threat line it shows.
-     Its HEIGHT is its row's (TemporalPaneNowCastWarningTilePanel), always one of HeightFor's whole-line steps, and its
-     state lines show only the ones that fit whole. Its whole band is the handle that drags it to a new place.
 
-     Top to bottom:
+     THREE FORMS (Shape, 2026-12-28, canvas row 22), one built at a time: a COUNT, a LINE and a CARD. The section picks, by its size.
+     Its size is its slot's (Core WarningCardsLayout); a card's state lines show only the ones that fit whole, so a higher card shows
+     more. A card's whole band is the handle that drags it to a new place.
+
+     THE CARD, top to bottom:
      - THE BAND (variant B, 2026-10-07): BandFill = a DEEP shade of the warning colour; the Label in Ink, the BRIGHT
        colour (the Outlook Discussion risk cards' title band, OutlookRiskCard.Deep: the same hue at 38% brightness).
        DATA literals, never themed.
@@ -50,6 +52,27 @@
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <!-- The name in the two small forms. White on the band colour, in either theme: it stands on DATA. -->
+        <Style x:Key="WarningTileSmallNameStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <!-- A button with nothing of its own at rest: only the stock hover and press show. -->
+        <Style x:Key="WarningTilePlainButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+        <Style x:Key="WarningTileSmallArrowStyle" TargetType="Button" BasedOn="{StaticResource WarningTilePlainButtonStyle}">
+            <Setter Property="Width" Value="18"/>
+            <Setter Property="Height" Value="26"/>
         </Style>
         <Style x:Key="WarningTileCountStyle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="{StaticResource PageTitleFontSize}"/>
@@ -108,6 +131,37 @@
                 </Grid>
             </Button>
         </DataTemplate>
+        <!-- One state in a LINE: "OK 3,". The name is dimmer than its count, so the numbers stand out (the user's call, 2026-12-28). Lit,
+             both are the accent colour: two text pairs, as in the card's lines. -->
+        <Style x:Key="WarningStateCodeNameStyle" TargetType="TextBlock" BasedOn="{StaticResource TabularNumberTextStyle}">
+            <Setter Property="FontSize" Value="{StaticResource BodyFontSize}"/>
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
+            <Setter Property="Opacity" Value="0.63"/>
+        </Style>
+        <DataTemplate x:Key="WarningStateCodeTemplate" x:DataType="vm:WarningStateLine">
+            <StackPanel Orientation="Horizontal">
+                <Button Style="{StaticResource WarningTilePlainButtonStyle}" Padding="4,2" Click="{x:Bind Fly}" AutomationProperties.Name="{x:Bind Name}">
+                    <ToolTipService.ToolTip>
+                        <TextBlock><Run Text="{x:Bind Name}"/><Run Text=": fly to these warnings"/></TextBlock>
+                    </ToolTipService.ToolTip>
+                    <Grid>
+                        <StackPanel x:Name="WarningStateCodeUnlitText" x:Load="{x:Bind IsUnlit}" Orientation="Horizontal" Spacing="4">
+                            <TextBlock Text="{x:Bind ShortName}" Style="{StaticResource WarningStateCodeNameStyle}"/>
+                            <TextBlock Text="{x:Bind CountText}" Style="{StaticResource TabularNumberTextStyle}" FontSize="{StaticResource BodyFontSize}"
+                                       FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+                        </StackPanel>
+                        <StackPanel x:Name="WarningStateCodeLitText" x:Load="{x:Bind IsLit}" Orientation="Horizontal" Spacing="4">
+                            <TextBlock Text="{x:Bind ShortName}" FontSize="{StaticResource BodyFontSize}"
+                                       Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                            <TextBlock Text="{x:Bind CountText}" Style="{StaticResource TabularNumberTextStyle}" FontSize="{StaticResource BodyFontSize}"
+                                       FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                        </StackPanel>
+                    </Grid>
+                </Button>
+                <!-- Over the button's own padding, so it stands against the count. -->
+                <TextBlock Text="{x:Bind Comma}" Style="{StaticResource WarningStateCodeNameStyle}" VerticalAlignment="Center" Margin="-4,0,0,0"/>
+            </StackPanel>
+        </DataTemplate>
         <Style x:Key="WarningTileRuleStyle" TargetType="Border">
             <Setter Property="Height" Value="1"/>
             <Setter Property="Margin" Value="0,6,0,4"/>
@@ -144,7 +198,89 @@
                 </VisualState>
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
-        <Border x:Name="WarningTileBody" Style="{StaticResource WarningTileStyle}">
+        <!-- ===== A COUNT (WarningCardsShape.Counts): the name and the count on the band colour, the bright one a thin edge at the left: at
+             this size the name is only readable in white. A click = forward. The outline says the map is on one of these. ===== -->
+        <Grid x:Name="WarningTileCountBody" x:Load="{x:Bind IsCounts(Shape), Mode=OneWay}">
+            <Border CornerRadius="4">
+                <Border.Background>
+                            <LinearGradientBrush MappingMode="Absolute" StartPoint="0,0" EndPoint="3,0">
+                                <GradientStop Offset="1" Color="{x:Bind ColorOf(Ink), Mode=OneWay}"/>
+                                <GradientStop Offset="1" Color="{x:Bind ColorOf(BandFill), Mode=OneWay}"/>
+                            </LinearGradientBrush>
+                </Border.Background>
+            </Border>
+            <Button Style="{StaticResource WarningTilePlainButtonStyle}" Click="OnForwardClick" IsTabStop="{x:Bind IsOnScreen, Mode=OneWay}"
+                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="9,0,8,0"
+                    AutomationProperties.Name="{x:Bind CountName(Label, Count), Mode=OneWay}"
+                    ToolTipService.ToolTip="{x:Bind CountBodyTip(Hazard, CountTip, Count), Mode=OneWay}">
+                <Grid ColumnSpacing="6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{x:Bind Label, Mode=OneWay}" Style="{StaticResource WarningTileSmallNameStyle}"/>
+                    <TextBlock Grid.Column="1" Text="{x:Bind Count, Mode=OneWay}" Style="{StaticResource TabularNumberTextStyle}" Foreground="White"
+                               FontSize="{StaticResource BodyFontSize}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </Grid>
+            </Button>
+            <Border CornerRadius="4" BorderThickness="1" IsHitTestVisible="False" BorderBrush="{ThemeResource TextFillColorPrimaryBrush}"
+                    Opacity="{x:Bind HereOpacity(ViewModel.IsHere), Mode=OneWay}"/>
+        </Grid>
+
+        <!-- ===== A LINE (WarningCardsShape.Lines): name, count, pager, then the states in one line, as many as fit. Every column but the
+             last is fixed, so they line up from line to line. ===== -->
+        <Grid x:Name="WarningTileLineBody" x:Load="{x:Bind IsLines(Shape), Mode=OneWay}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="84"/>
+                <ColumnDefinition Width="30"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <!-- In the middle of the 24 px between two columns of lines. -->
+            <Border Width="1" Margin="-12,0,0,0" HorizontalAlignment="Left" Background="{ThemeResource CardStrokeColorDefaultSolidBrush}"
+                    Visibility="{x:Bind Shown(IsDivided), Mode=OneWay}"/>
+            <Border Height="22" CornerRadius="4" VerticalAlignment="Center" Padding="9,0,4,0"
+                    ToolTipService.ToolTip="{x:Bind TileTip(Hazard, CountTip), Mode=OneWay}">
+                <Border.Background>
+                            <LinearGradientBrush MappingMode="Absolute" StartPoint="0,0" EndPoint="3,0">
+                                <GradientStop Offset="1" Color="{x:Bind ColorOf(Ink), Mode=OneWay}"/>
+                                <GradientStop Offset="1" Color="{x:Bind ColorOf(BandFill), Mode=OneWay}"/>
+                            </LinearGradientBrush>
+                </Border.Background>
+                <TextBlock Text="{x:Bind Label, Mode=OneWay}" Style="{StaticResource WarningTileSmallNameStyle}"/>
+            </Border>
+            <TextBlock Grid.Column="1" Text="{x:Bind Count, Mode=OneWay}" Style="{StaticResource TabularNumberTextStyle}" Tapped="OnCountTapped"
+                       FontSize="{StaticResource BodyLargeFontSize}" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                <Button Style="{StaticResource WarningTileSmallArrowStyle}" IsEnabled="{x:Bind ViewModel.CanBack, Mode=OneWay}" Click="OnBackClick"
+                        ToolTipService.ToolTip="{x:Bind BackTip(Hazard), Mode=OneWay}">
+                    <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="11" Glyph="&#xE76B;" Foreground="{x:Bind Ink, Mode=OneWay}"
+                              Opacity="{x:Bind ArrowOpacity(ViewModel.CanBack), Mode=OneWay}"/>
+                </Button>
+                <TextBlock Text="{x:Bind ViewModel.PagerText, Mode=OneWay}" MinWidth="30" TextAlignment="Center" VerticalAlignment="Center"
+                           FontSize="{StaticResource CaptionFontSize}" Style="{StaticResource TabularNumberTextStyle}"
+                           Opacity="{x:Bind PagerOpacity(ViewModel.IsOnWarning), Mode=OneWay}"/>
+                <Button Style="{StaticResource WarningTileSmallArrowStyle}" IsEnabled="{x:Bind ViewModel.CanForward, Mode=OneWay}" Click="OnForwardClick"
+                        ToolTipService.ToolTip="{x:Bind ForwardTip(Hazard), Mode=OneWay}">
+                    <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="11" Glyph="&#xE76C;" Foreground="{x:Bind Ink, Mode=OneWay}"
+                              Opacity="{x:Bind ArrowOpacity(ViewModel.CanForward), Mode=OneWay}"/>
+                </Button>
+            </StackPanel>
+            <tp:TemporalPaneNowCastWarningTileStateCodes Grid.Column="3" Margin="10,0,0,0" VerticalAlignment="Center">
+                <ItemsControl ItemsSource="{x:Bind ViewModel.States, Mode=OneWay}" ItemTemplate="{StaticResource WarningStateCodeTemplate}" IsTabStop="False">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <tp:TemporalPaneNowCastWarningTileStateCodesPanel/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+                <!-- "+2", its words from the panel: how many states there was no room for. -->
+                <TextBlock Style="{StaticResource WarningStateCodeNameStyle}" ToolTipService.ToolTip="{x:Bind ViewModel.StatesText, Mode=OneWay}"/>
+            </tp:TemporalPaneNowCastWarningTileStateCodes>
+        </Grid>
+
+        <!-- ===== A CARD (WarningCardsShape.Cards) ===== -->
+        <Border x:Name="WarningTileBody" x:Load="{x:Bind IsCards(Shape), Mode=OneWay}" Style="{StaticResource WarningTileStyle}">
             <ToolTipService.ToolTip>
                 <ToolTip x:Name="WarningTileToolTip" Content="{x:Bind TileTip(Hazard, CountTip), Mode=OneWay}"/>
             </ToolTipService.ToolTip>
@@ -166,8 +302,8 @@
                                    Foreground="{x:Bind Ink, Mode=OneWay}"/>
                     </tp:TemporalPaneNowCastWarningTileGrip>
                 </Border>
-                <!-- Important: the padding, the count's height and the rule's 1 + 6 + 4 are the tile's FIXED HEIGHTS
-                     (TemporalPaneNowCastWarningTile.HeightFor): change one, change the constants there too. -->
+                <!-- Important: the padding, the count's height and the rule's 1 + 6 + 4 are in Core WarningCardsLayout.CardHeight:
+                     change one, change it there too. -->
                 <Grid Grid.Row="1" Padding="10,6,10,10">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/> <!-- the count -->

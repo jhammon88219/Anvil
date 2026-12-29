@@ -193,6 +193,35 @@ namespace Anvil.Tests
 		}
 
 		[Fact]
+		public void States_HaveAShortForm_AndAWaterKeepsItsName()
+		{
+			var (s, _) = Make(W("a", 0, 1, place: "Cleveland, OK"), W("b", 0, 2, place: "Tulsa, OK"), W("c", 0, 3, place: "Reno, KS"), W("d", 0, 4));
+			Assert.Equal(new[] { "OK,", "KS,", "Unknown" }, s.States.Select(l => l.ShortName + l.Comma));
+			Assert.Equal("Oklahoma 2, Kansas 1, Unknown 1", s.StatesText);
+			Assert.Equal("Atlantic", (W("m", 0, 1, "MA", "Coastal waters FL") with { Zone = "AMZ450" }).StateShortName);
+			Assert.Equal("Atlantic", W("i", 0, 1, "MA", "Coastal waters, AM").StateShortName);
+		}
+
+		[Fact]
+		public void IsHere_NeedsAPlace_AndToBeTheLatest()
+		{
+			var (s, _) = Make(W("a", 0, 1, place: "Cleveland, OK"));
+			var went = 0;
+			var raised = 0;
+			s.Went += (_, _) => { went++; s.IsLatest = true; };
+			s.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(s.IsHere)) { raised++; } };
+			Assert.False(s.IsHere);
+			s.Forward();
+			Assert.True(s.IsHere && went == 1 && raised > 0);
+			s.IsLatest = false;             // another type was used
+			Assert.True(!s.IsHere && s.IsActive);
+			s.States[0].Fly();
+			Assert.True(s.IsHere && went == 2);
+			s.Reset();
+			Assert.False(s.IsHere);
+		}
+
+		[Fact]
 		public void FirstZone_ReadsCapsUgcList()
 		{
 			Assert.Equal("AMZ450", WarningService.FirstZone(JsonNode.Parse("""{ "UGC": ["AMZ450", "AMZ452"] }""")));

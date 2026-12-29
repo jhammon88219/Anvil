@@ -49,6 +49,11 @@ namespace Anvil.ViewModels
 			MarineStepper = new WarningStepper("MA", FlyToAsync);
 			SnowSquallStepper = new WarningStepper("SQ", FlyToAsync);
 			DustStormStepper = new WarningStepper("DS", FlyToAsync);
+			// One type at a time says "the map is on one of these".
+			foreach (var stepper in Steppers)
+			{
+				stepper.Went += (sender, _) => { foreach (var s in Steppers) { s.IsLatest = ReferenceEquals(s, sender); } };
+			}
 			// NowCast turning OFF forgets every tile's place and history (its window closes with it).
 			PropertyChanged += (_, e) =>
 			{

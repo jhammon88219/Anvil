@@ -39,6 +39,7 @@ namespace Anvil.ViewModels
 		private string? _currentId;
 		private int _lastIndex = -1;
 		private string? _focusedState;   // a clicked state line, until the arrows / Reset / its expiry clear it
+		private bool _isLatest;          // see IsHere
 		private string? _shownLit;       // the lit name States was last built with
 		private IReadOnlyList<WarningStateLine> _states = Array.Empty<WarningStateLine>();
 
@@ -74,11 +75,32 @@ namespace Anvil.ViewModels
 		/// <summary>Whether the arrows have you on a warning (the pager then reads in full white).</summary>
 		public bool IsOnWarning => Current is not null;
 
+		/// <summary>The map is on this type's: it has you somewhere, and no other type was used since. Every type keeps its own place,
+		/// so <see cref="IsActive"/> can be true of several.</summary>
+		public bool IsHere => _isLatest && IsActive;
+
+		/// <summary>The arrows or a state line took the map somewhere.</summary>
+		internal event EventHandler? Went;
+
+		/// <summary>Set by the owner of all the types when one of them <see cref="Went"/>.</summary>
+		internal bool IsLatest
+		{
+			set
+			{
+				if (_isLatest == value) { return; }
+				_isLatest = value;
+				OnPropertyChanged(nameof(IsHere));
+			}
+		}
+
 		/// <summary>The state lit on the tile: the clicked one, else the state of the warning you're on; null if neither.</summary>
 		public string? LitState => _focusedState ?? Current?.StateName;
 
 		/// <summary>The tile's state lines, most warnings first, rebuilt on a refresh and when the lit line moves.</summary>
 		public IReadOnlyList<WarningStateLine> States => _states;
+
+		/// <summary>All of <see cref="States"/> in words, for where they don't all fit: "Oklahoma 3, Texas 2".</summary>
+		public string StatesText => string.Join(", ", _states.Select(s => $"{s.Name} {s.CountText}"));
 
 		/// <summary>The latest active set (all types - this keeps its own phenom). Called on every refresh.</summary>
 		public void Update(IEnumerable<WarningTarget> all)
@@ -143,6 +165,7 @@ namespace Anvil.ViewModels
 			if (targets.Count == 0) { return; }
 			_focusedState = state;
 			Raise();
+			Went?.Invoke(this, EventArgs.Empty);
 			_ = _fly(targets);
 		}
 
@@ -165,6 +188,7 @@ namespace Anvil.ViewModels
 			_lastIndex = index;
 			_focusedState = null;
 			Raise();
+			Went?.Invoke(this, EventArgs.Empty);
 			_ = _fly(new[] { target });
 		}
 
@@ -182,17 +206,20 @@ namespace Anvil.ViewModels
 			OnPropertyChanged(nameof(CanForward));
 			OnPropertyChanged(nameof(CanBack));
 			OnPropertyChanged(nameof(IsActive));
+			OnPropertyChanged(nameof(IsHere));
 			OnPropertyChanged(nameof(PagerText));
 			OnPropertyChanged(nameof(IsOnWarning));
 			var lit = LitState;
 			if (rebuildStates || lit != _shownLit)
 			{
 				_shownLit = lit;
-				_states = StatesOf(_ordered)
-					.Select(s => new WarningStateLine(s.Name, s.Count, s.Name == lit, this))
+				var states = StatesOf(_ordered);
+				_states = states
+					.Select((s, i) => new WarningStateLine(s.Name, _ordered.First(t => t.StateName == s.Name).StateShortName, s.Count, s.Name == lit, i == states.Count - 1, this))
 					.ToList();
 				OnPropertyChanged(nameof(LitState));
 				OnPropertyChanged(nameof(States));
+				OnPropertyChanged(nameof(StatesText));
 			}
 		}
 	}
@@ -202,15 +229,23 @@ namespace Anvil.ViewModels
 	{
 		private readonly WarningStepper _owner;
 
-		internal WarningStateLine(string name, int count, bool isLit, WarningStepper owner)
+		internal WarningStateLine(string name, string shortName, int count, bool isLit, bool isLast, WarningStepper owner)
 		{
 			Name = name;
+			ShortName = shortName;
+			Comma = isLast ? "" : ",";
 			Count = count;
 			IsLit = isLit;
 			_owner = owner;
 		}
 
 		public string Name { get; }
+
+		/// <summary>"OK".</summary>
+		public string ShortName { get; }
+
+		/// <summary>What follows it when the states stand in one line: "," but for the last.</summary>
+		public string Comma { get; }
 		public int Count { get; }
 		public string CountText => Count.ToString(CultureInfo.InvariantCulture);
 
