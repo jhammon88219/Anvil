@@ -22,8 +22,8 @@ namespace DragDock
 	/// </para>
 	/// <para>
 	/// SAVING: store <see cref="CurrentKey"/> and <see cref="Remembered"/> in <see cref="Switched"/>, and hand them to
-	/// <see cref="Load"/> at the next start. The current layout's live state is <see cref="DockLayout.Save"/>'s, saved as it
-	/// changes, so its entry in <see cref="Remembered"/> may be out of date until the next switch. An app that forgets items
+	/// <see cref="Load"/> at the next start. The current layout's live state is <see cref="DockLayout.Save"/>'s, saved at
+	/// <see cref="DockLayout.SaveNeeded"/>, so its entry in <see cref="Remembered"/> may be out of date until the next switch. An app that forgets items
 	/// (<see cref="DockLayout.Remove"/>) stores <see cref="Remembered"/> then too: they are gone from it.
 	/// </para>
 	/// </remarks>

@@ -47,8 +47,8 @@ namespace DragDock
 		/// <summary>Every floating window's items, also those with none that shows now.</summary>
 		public IReadOnlyList<DockFloat> All => _all;
 
-		/// <summary>Items were put together or apart, or a window's <see cref="DockFloat.Tree"/> changed. The app saves here. An item that
-		/// starts or stops floating by itself does not raise it; <see cref="DockLayout.Changed"/> says that.</summary>
+		/// <summary>Items were put together or apart, or a window's <see cref="DockFloat.Tree"/> changed. An item that starts or stops
+		/// floating by itself does not raise it; <see cref="DockLayout.Changed"/> says that. To save, listen to <see cref="DockLayout.SaveNeeded"/>.</summary>
 		public event EventHandler? Changed;
 
 		/// <summary>The window's items that this one is in, or null.</summary>

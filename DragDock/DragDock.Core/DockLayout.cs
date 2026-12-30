@@ -14,8 +14,8 @@ namespace DragDock
 	/// or in a floating window as its state says.
 	/// </para>
 	/// <para>
-	/// SAVING: the app listens to <see cref="Changed"/> and stores <see cref="Save"/>'s result in its settings at that
-	/// moment, so a crash or a forced close loses nothing.
+	/// SAVING: the app listens to <see cref="SaveNeeded"/>, and to nothing else, and stores <see cref="Save"/>'s result in its settings
+	/// at that moment, so a crash or a forced close loses nothing.
 	/// </para>
 	/// <para>
 	/// ORDER DOES NOT MATTER: <see cref="Load"/> may run before or after the items are added. A saved state whose item
@@ -44,14 +44,19 @@ namespace DragDock
 			Items = new ReadOnlyCollection<DockItem>(_items);
 			Tree = new DockTree(id => Find(id) is { IsDocked: true, IsAvailable: true }, id => Find(id)?.Snaps ?? Snaps, id => Find(id)?.Compact,
 				leastOf: id => Find(id)?.Least, isCenterOpen: () => BackgroundItem is { IsDocked: true, IsAvailable: true });
-			Tree.Changed += (_, _) => RefreshWaiting();
+			Tree.Changed += (_, _) =>
+			{
+				RefreshWaiting();
+				RaiseSaveNeeded();
+			};
 			Floats = new DockFloats(id => Find(id) is { IsFloating: true, IsAvailable: true }, id => Find(id)?.Snaps ?? Snaps, id => Find(id)?.Compact);
+			Floats.Changed += (_, _) => RaiseSaveNeeded();
 		}
 
 		/// <summary>Every item, in the order it was added.</summary>
 		public IReadOnlyList<DockItem> Items { get; }
 
-		/// <summary>Where the docked items sit in the window. Its own Changed event says when to save.</summary>
+		/// <summary>Where the docked items sit in the window.</summary>
 		public DockTree Tree { get; }
 
 		/// <summary>The item that stands for the app's own background (<see cref="AddBackground"/>), or null. HIDDEN, the background is the
@@ -59,7 +64,7 @@ namespace DragDock
 		/// items (<see cref="DockTree.IsCenterOpen"/>). So its state is the switch between the two, and is saved like every item's.</summary>
 		public DockItem? BackgroundItem { get; private set; }
 
-		/// <summary>Which floating items share a window. Its own Changed event says when to save, too.</summary>
+		/// <summary>Which floating items share a window.</summary>
 		public DockFloats Floats { get; }
 
 		/// <summary>The sizes every item snaps to while a line is dragged. <see cref="DockItem.Snaps"/> takes its place for one item.
@@ -229,6 +234,7 @@ namespace DragDock
 				if (--layout._arranging > 0) return;
 				layout.RefreshWaiting();
 				layout.Arranged?.Invoke(layout, EventArgs.Empty);
+				layout.RaiseSaveNeeded();
 			}
 		}
 
@@ -312,9 +318,21 @@ namespace DragDock
 
 		/// <summary>
 		/// Raised when any item's state or floating frame changes, including changes made by <see cref="Load"/>, and when one is removed
-		/// and forgotten. The app saves here.
+		/// and forgotten. Not for where it is docked, nor a size: to save, listen to <see cref="SaveNeeded"/>.
 		/// </summary>
 		public event EventHandler<DockItem>? Changed;
+
+		/// <summary>What <see cref="Save"/> gives has changed, whatever it was: a state, a place, a size, a floating window. The app saves
+		/// here. When several items move in one go it comes once they are all there, so there is never half a move to save.</summary>
+		/// <remarks>It comes at every step while the user drags a line or a floating window, so an app that writes a file at each save waits
+		/// until none has come for a moment. It can come when nothing is different after all. Which section of a floating window was used last is
+		/// saved too, but never a reason to save by itself.</remarks>
+		public event EventHandler? SaveNeeded;
+
+		private void RaiseSaveNeeded()
+		{
+			if (!IsArranging) SaveNeeded?.Invoke(this, EventArgs.Empty);
+		}
 
 		/// <summary>An item was added, and has its saved state if there was one. Not a layout change: nothing to save. The app may not have
 		/// set the item's own properties yet (<see cref="DockItem.Compact"/>), as it gets the item only after this.</summary>
@@ -374,7 +392,7 @@ namespace DragDock
 		}
 
 		/// <summary>An item was removed: it is not in <see cref="Items"/> any more. Only a forgotten one is something to save, and
-		/// <see cref="Changed"/> says that next.</summary>
+		/// <see cref="SaveNeeded"/> says that next.</summary>
 		public event EventHandler<DockItem>? ItemRemoved;
 
 		// An id's saved state and place are to go everywhere: the arrangements kept of this layout hold it too (DockLayoutSet, DockNamedLayouts).
@@ -413,6 +431,7 @@ namespace DragDock
 			{
 				Forgetting?.Invoke(item.Id);
 				Changed?.Invoke(this, item);
+				RaiseSaveNeeded();
 			}
 			return true;
 		}
@@ -475,6 +494,7 @@ namespace DragDock
 			Settle(item);
 			RefreshWaiting();
 			Changed?.Invoke(this, item);
+			RaiseSaveNeeded();
 		}
 
 		private void Settle(DockItem item) => Floats.Settle(item.Id, item.ShownState == DockItemState.Floating);

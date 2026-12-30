@@ -23,7 +23,7 @@ namespace DragDock
 	/// </para>
 	/// <para>
 	/// SAVING: store <see cref="ToState"/> whenever <see cref="Changed"/> is raised, together with the set's
-	/// <see cref="DockLayoutSet.Remembered"/>. What is on screen is still <see cref="DockLayout.Save"/>'s, saved as it changes, so
+	/// <see cref="DockLayoutSet.Remembered"/>. What is on screen is still <see cref="DockLayout.Save"/>'s, saved at <see cref="DockLayout.SaveNeeded"/>, so
 	/// changes the user has not saved are there again at the next start.
 	/// </para>
 	/// </remarks>
@@ -50,10 +50,7 @@ namespace DragDock
 			_defaultName = defaultName;
 			_all.Add(Current = new DockNamedLayout(defaultName, isDefault: true));
 
-			_layout.Changed += (_, _) => OnMoved();
-			_layout.Tree.Changed += (_, _) => OnMoved();
-			_layout.Floats.Changed += (_, _) => OnMoved();
-			_layout.Arranged += (_, _) => OnMoved();
+			_layout.SaveNeeded += (_, _) => OnMoved();
 			_layout.Forgetting += OnForgetting; // after the set, which was made before this and has let go of it by now
 			_set.Switched += OnSwitched;
 			_set.Applied += OnApplied;
@@ -222,7 +219,7 @@ namespace DragDock
 
 		private void OnMoved()
 		{
-			if (_isAutoSaved || _isBusy || _layout.IsArranging || _set.IsApplying) return;
+			if (_isAutoSaved || _isBusy || _set.IsApplying) return;
 			Refresh();
 		}
 

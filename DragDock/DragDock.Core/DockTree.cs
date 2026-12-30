@@ -71,8 +71,9 @@ namespace DragDock
 		/// <summary>The outermost part, or null while the tree is empty.</summary>
 		public DockNode? Root { get; private set; }
 
-		/// <summary>The arrangement changed: something was docked, resized, shut, brought to the front or loaded. The app saves
-		/// here. An item that starts or stops showing does not raise it; <see cref="DockLayout.Changed"/> says that.</summary>
+		/// <summary>The arrangement changed: something was docked, resized, shut, brought to the front or loaded. An item
+		/// that starts or stops showing does not raise it; <see cref="DockLayout.Changed"/> says that. To save, listen to
+		/// <see cref="DockLayout.SaveNeeded"/>.</summary>
 		public event EventHandler? Changed;
 
 		/// <summary>True if the item has a place here, showing or not.</summary>

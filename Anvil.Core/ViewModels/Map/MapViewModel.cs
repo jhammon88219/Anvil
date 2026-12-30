@@ -118,10 +118,7 @@ namespace Anvil.ViewModels
 			MapDock.Least = new DragDock.DockLeast(120, 100);
 			DockLayout.Tree.SetDefault(DefaultSections());
 			CreateTemporalLayouts(); // one arrangement of these per mode combo
-			DockLayout.Changed += (_, _) => OnDockLayoutChanged();
-			DockLayout.Tree.Changed += (_, _) => OnDockLayoutChanged();
-			DockLayout.Floats.Changed += (_, _) => OnDockLayoutChanged();
-			DockLayout.Arranged += (_, _) => OnDockLayoutChanged();
+			DockLayout.SaveNeeded += (_, _) => OnDockLayoutChanged();
 
 			// Built before IsSettingsWindowOpen can fire (its setter refreshes the cache readout on open).
 			// Settings -> Storage. Only the DI app sweeps weather data + logs at launch - a test passes no storage
@@ -1156,7 +1153,6 @@ namespace Anvil.ViewModels
 
 		private void OnDockLayoutChanged()
 		{
-			if (DockLayout.IsArranging) { return; } // several sections on the move: once, when they are all there (Arranged)
 			_settingsService.Settings.DockLayout = DockLayout.Save();
 			RefreshSectionsShown(); // the map may be a section now, or the background
 			RefreshSelectedDetailsOnScreen();

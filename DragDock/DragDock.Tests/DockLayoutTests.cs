@@ -314,6 +314,123 @@ namespace DragDock.Tests
 			Assert.True(layout.HasPlace(page));
 		}
 
+		// -- WHEN TO SAVE --
+
+		// notes and files on the left as tabs, more on the right.
+		private static (DockLayout Layout, DockItem Notes, DockItem Files, DockItem More) Three()
+		{
+			var layout = new DockLayout();
+			var items = (layout.Add("notes", "Notes", null), layout.Add("files", "Files", null), layout.Add("more", "More", null));
+			layout.Tree.SetDefault(DockNodeState.Row(DockNodeState.Tabs(1, "notes", "files"), DockNodeState.Background(3), DockNodeState.Tabs(1, "more")));
+			return (layout, items.Item1, items.Item2, items.Item3);
+		}
+
+		private static string Text(DockLayout layout) => System.Text.Json.JsonSerializer.Serialize(layout.Save());
+
+		public static TheoryData<string> Moves => new()
+		{
+			"hide", "show", "float", "float a group", "dock", "dock back", "frame", "tab to front", "move tab", "beside", "in a window", "tab in a window",
+			"line", "line back", "whole tree", "load", "forget",
+		};
+
+		[Theory]
+		[MemberData(nameof(Moves))]
+		public void Whatever_changes_what_is_saved_the_last_save_has_it(string move)
+		{
+			var (layout, notes, files, more) = Three();
+			if (move == "show") notes.Hide();
+			if (move is "dock back" or "in a window" or "tab in a window" or "frame") layout.Float(layout.GroupOf(notes));
+			var metrics = new DockMetrics(10, 10, 24, 6, 10, 10);
+			var line = layout.Tree.Arrange(1000, 800, metrics).Lines[0];
+			var before = Text(layout);
+			var saved = before;
+			var halves = 0;
+			layout.SaveNeeded += (_, _) =>
+			{
+				saved = Text(layout);
+				if (layout.IsArranging) halves++;
+			};
+
+			switch (move)
+			{
+				case "hide": notes.Hide(); break;
+				case "show": notes.Show(); break;
+				case "float": more.Float(); break;
+				case "float a group": layout.Float(layout.GroupOf(notes)); break;
+				case "dock": layout.Dock(more, DockTarget.Window(DockSide.Bottom)); break;
+				case "dock back": layout.DockBack(layout.GroupOf(notes)); break;
+				case "frame": notes.FloatingBounds = SomeBounds; break;
+				case "tab to front": layout.BringToFront(files); break;
+				case "move tab": layout.MoveTab(notes, files); break;
+				case "beside": layout.Dock(files, DockTarget.Item("more", DockSide.Top)); break;
+				case "in a window": layout.DockIn(layout.Floats.Of("notes")!, DockGroup.Only(more), DockTarget.Item("notes", DockSide.Right)); break;
+				case "tab in a window": layout.MoveTab(notes, files); break;
+				case "line": layout.Tree.BeginDrag(line).MoveTo(80); break;
+				case "line back":
+					var drag = layout.Tree.BeginDrag(line);
+					drag.MoveTo(80);
+					drag.Cancel();
+					break;
+				case "whole tree": layout.Tree.Load(DockNodeState.Row(DockNodeState.Tabs(2, "notes", "files"), DockNodeState.Background(2), DockNodeState.Tabs(1, "more"))); break;
+				case "load":
+					var other = Three();
+					other.Files.Hide();
+					other.More.Float();
+					layout.Load(other.Layout.Save());
+					break;
+				case "forget": layout.Remove(notes, forget: true); break;
+			}
+
+			if (move != "line back") Assert.NotEqual(before, Text(layout));
+			Assert.Equal(Text(layout), saved);
+			Assert.Equal(0, halves);
+		}
+
+		[Fact]
+		public void A_corner_drag_is_saved()
+		{
+			var layout = new DockLayout();
+			layout.Add("notes", "Notes", null);
+			var page = layout.AddBackground("page", "Page", null);
+			layout.Tree.SetDefault(DockNodeState.Row(DockNodeState.Tabs(1, "notes"), DockNodeState.Background(3, "page")));
+			page.Dock();
+			var before = Text(layout);
+			var saved = "";
+			layout.SaveNeeded += (_, _) => saved = Text(layout);
+
+			var drag = layout.Tree.BeginCornerDrag("page", true, true, 1000, 800, new DockMetrics(10, 10, 24, 6, 10, 10))!;
+			drag.MoveTo(-200, -100);
+			drag.End();
+
+			Assert.NotEqual(before, saved);
+			Assert.Equal(Text(layout), saved);
+		}
+
+		[Fact]
+		public void A_move_of_several_is_saved_once_they_are_all_there()
+		{
+			var (layout, notes, _, _) = Three();
+			var saves = 0;
+			layout.SaveNeeded += (_, _) => saves++;
+			layout.Float(layout.GroupOf(notes));
+			Assert.Equal(1, saves);
+			layout.DockBack(layout.GroupOf(notes));
+			Assert.Equal(2, saves);
+		}
+
+		[Fact]
+		public void What_is_not_saved_asks_for_no_save()
+		{
+			var (layout, notes, files, _) = Three();
+			var saves = 0;
+			layout.SaveNeeded += (_, _) => saves++;
+			layout.Use(notes);
+			notes.IsAvailable = false;
+			layout.Add("late", "Late", null);
+			layout.Remove(files);
+			Assert.Equal(0, saves);
+		}
+
 		private static DockLayoutState Saved(params (string Id, DockLayoutItemState State)[] items) =>
 			new(DockLayoutState.CurrentVersion, items.ToDictionary(i => i.Id, i => i.State));
 	}

@@ -49,8 +49,9 @@ Smaller:
   missing from the starting layout (`SetDefault`). Templates must be in the Application's resources, which nothing says.
   (done 2026-12-30: the section shows the first one in its place, and both go to Visual Studio's Output window, once each; the
   resources rule is on `DockHost.Layout` too; checked in a small test app)
-- [ ] 2.5 **One "save now" event.** Saving takes four (`Changed`, `Tree.Changed`, `Floats.Changed`, `Arranged`) and an
-  `IsArranging` check, while `DockLayout`'s own comment says to listen to `Changed` only.
+- [x] 2.5 **One "save now" event.** Saving takes four (`Changed`, `Tree.Changed`, `Floats.Changed`, `Arranged`) and an
+  `IsArranging` check, while `DockLayout`'s own comment says to listen to `Changed` only. (done 2026-12-30:
+  `DockLayout.SaveNeeded`; Anvil and `DockNamedLayouts` use it; the four stay for other uses; checked by tests, not by hand)
 - [ ] 2.6 **Wording the app can set.** Fixed in English now:
   - Buttons: "Float in its own window", "Dock back in place", "Make it the background", "Bring it back", "More tabs"
   - `DockMenu`: "Put back in the middle", "Float", "Dock", "Hide", "Make it the background"
