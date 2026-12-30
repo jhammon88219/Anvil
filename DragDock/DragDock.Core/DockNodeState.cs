@@ -44,6 +44,9 @@ namespace DragDock
 		/// <summary><see cref="DockTabs.IsSmall"/>.</summary>
 		public bool IsSmall { get; init; }
 
+		/// <summary><see cref="DockTabs.IsRoom"/>. Such a set of tabs may have no items.</summary>
+		public bool IsRoom { get; init; }
+
 		/// <summary>In a row or column that holds the background: the shares of parts it had that are not in <see cref="Children"/>, as
 		/// their items are not this arrangement's. <see cref="DockTree.Load"/> gives that room to those items if they are still there, and
 		/// to the background if not. Null = not noted, as in one saved by an older version.</summary>
@@ -92,7 +95,7 @@ namespace DragDock
 					return ItemIds is null ? this : this with { ItemIds = ItemIds.Where(keep).ToList() is { Count: > 0 } left ? left : null };
 				case DockNodeKind.Tabs:
 					var ids = (ItemIds ?? new()).Where(keep).ToList();
-					return ids.Count == 0 ? null : this with { ItemIds = ids };
+					return ids.Count == 0 && !IsRoom ? null : this with { ItemIds = ids };
 				default:
 					var children = new List<DockNodeState>();
 					double leftOut = 0;

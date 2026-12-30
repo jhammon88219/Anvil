@@ -16,6 +16,8 @@
      The app's background can be a section too (DockLayout.BackgroundItem). Its element stays where the app has it, behind this control, and
      the app moves it to BackgroundBounds: the section has a frame and a title, and a hole where its view would be (DockHostCell). The center is
      then a place like any other, with its tabs on top, and while nothing is in it DockHostEmptyCenter shows there.
+     That section alone can be made smaller by its corners (DockCornerGrip, over the lines and views). The room it gives up stays open for
+     other sections: a dim dotted outline each (DockHostRooms, under the frames).
      Over everything, floating windows too, while Ctrl+Tab is held: DockHostListPopup, the list of all there is to go to (DockList). Made
      the first time it is asked for, and never in a floating window. -->
 <UserControl x:Class="DragDock.WinUI.DockHost"
@@ -34,6 +36,13 @@
 
         <DataTemplate x:Key="DockHostCellTemplate" x:DataType="local:DockCellPlace">
             <local:DockHostCell Cell="{x:Bind}"/>
+        </DataTemplate>
+
+        <DataTemplate x:Key="DockHostRoomTemplate" x:DataType="local:DockRoomPlace">
+            <Grid Background="{x:Bind Host.SurfaceBrush, Mode=OneWay}">
+                <Rectangle Margin="{x:Bind FrameMargin, Mode=OneWay}" Stroke="{ThemeResource TextFillColorTertiaryBrush}" Opacity="0.35"
+                           StrokeThickness="1" StrokeDashArray="4,3" RadiusX="6" RadiusY="6"/>
+            </Grid>
         </DataTemplate>
 
         <DataTemplate x:Key="DockHostContentTemplate" x:DataType="local:DockContentPlace">
@@ -65,12 +74,23 @@
             </StackPanel>
         </Grid>
 
+        <ItemsControl x:Name="DockHostRooms" IsTabStop="False" ItemsSource="{x:Bind Rooms}"
+                      ItemsPanel="{StaticResource DockHostPlacePanel}" ItemTemplate="{StaticResource DockHostRoomTemplate}"/>
         <ItemsControl x:Name="DockHostCells" IsTabStop="False" ItemsSource="{x:Bind Cells}"
                       ItemsPanel="{StaticResource DockHostPlacePanel}" ItemTemplate="{StaticResource DockHostCellTemplate}"/>
         <ItemsControl x:Name="DockHostLines" IsTabStop="False" ItemsSource="{x:Bind Lines}"
                       ItemsPanel="{StaticResource DockHostPlacePanel}" ItemTemplate="{StaticResource DockHostLineTemplate}"/>
         <ItemsControl x:Name="DockHostContents" IsTabStop="False" ItemsSource="{x:Bind Contents}"
                       ItemsPanel="{StaticResource DockHostPlacePanel}" ItemTemplate="{StaticResource DockHostContentTemplate}"/>
+
+        <local:DockCornerGrip x:Name="DockHostCornerTopLeft" Visibility="Collapsed" Hint="{x:Bind CornerHint, Mode=OneWay}"
+                              DragStarted="OnCornerDragStarted" DragDelta="OnCornerDragDelta" DragEnded="OnCornerDragEnded" FillRequested="OnCornerFillRequested"/>
+        <local:DockCornerGrip x:Name="DockHostCornerTopRight" Visibility="Collapsed" IsRight="True" Hint="{x:Bind CornerHint, Mode=OneWay}"
+                              DragStarted="OnCornerDragStarted" DragDelta="OnCornerDragDelta" DragEnded="OnCornerDragEnded" FillRequested="OnCornerFillRequested"/>
+        <local:DockCornerGrip x:Name="DockHostCornerBottomLeft" Visibility="Collapsed" IsBottom="True" Hint="{x:Bind CornerHint, Mode=OneWay}"
+                              DragStarted="OnCornerDragStarted" DragDelta="OnCornerDragDelta" DragEnded="OnCornerDragEnded" FillRequested="OnCornerFillRequested"/>
+        <local:DockCornerGrip x:Name="DockHostCornerBottomRight" Visibility="Collapsed" IsRight="True" IsBottom="True" Hint="{x:Bind CornerHint, Mode=OneWay}"
+                              DragStarted="OnCornerDragStarted" DragDelta="OnCornerDragDelta" DragEnded="OnCornerDragEnded" FillRequested="OnCornerFillRequested"/>
 
         <Grid x:Name="DockHostPreview" Visibility="Collapsed" IsHitTestVisible="False"
               HorizontalAlignment="Left" VerticalAlignment="Top">

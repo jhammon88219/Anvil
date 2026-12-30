@@ -64,6 +64,7 @@ namespace DragDock.WinUI
 		private readonly Dictionary<string, Rect> _lastBounds = new(StringComparer.Ordinal);
 		private Rect? _backgroundRect;
 		private DockLineDrag? _lineDrag;
+		private DockCornerDrag? _cornerDrag;
 
 		private readonly PointerEventHandler _onPressed;
 		private UIElement? _pressedOn;
@@ -80,6 +81,8 @@ namespace DragDock.WinUI
 		}
 
 		internal ObservableCollection<DockCellPlace> Cells { get; } = new();
+
+		internal ObservableCollection<DockRoomPlace> Rooms { get; } = new();
 
 		internal ObservableCollection<DockContentPlace> Contents { get; } = new();
 
@@ -101,6 +104,9 @@ namespace DragDock.WinUI
 
 		// The room of the background's own section, while it has one.
 		private Rect? _backgroundView;
+
+		// That section's frame.
+		private Rect? _backgroundFrame;
 
 		// -- IN A FLOATING WINDOW --
 
@@ -263,6 +269,18 @@ namespace DragDock.WinUI
 		public static readonly DependencyProperty LineHintProperty =
 			DependencyProperty.Register(nameof(LineHint), typeof(string), typeof(DockHost), new PropertyMetadata("Drag to resize"));
 
+		/// <summary>The tooltip of the corners of the background's own section.</summary>
+		public string CornerHint
+		{
+			get => (string)GetValue(CornerHintProperty);
+			set => SetValue(CornerHintProperty, value);
+		}
+
+		/// <summary>Identifies <see cref="CornerHint"/>.</summary>
+		public static readonly DependencyProperty CornerHintProperty =
+			DependencyProperty.Register(nameof(CornerHint), typeof(string), typeof(DockHost),
+				new PropertyMetadata("Drag to resize. Double-click to take back the open room beside it"));
+
 		/// <summary>The Hide button's tooltip: the app can say where to bring a section back.</summary>
 		public string HideHint
 		{
@@ -290,6 +308,7 @@ namespace DragDock.WinUI
 					item.AvailabilityChanged -= OnChanged;
 				}
 				Cells.Clear();
+				Rooms.Clear();
 				Contents.Clear();
 				Lines.Clear();
 			}
@@ -347,13 +366,17 @@ namespace DragDock.WinUI
 			var arranged = AreSectionsShown ? Tree!.Arrange(TreeWidth, TreeHeight, Metrics) : new DockArrangement([], [], null);
 			DockLineTrace.Arranged(arranged); // line trace (temporary)
 			_backgroundRect = (arranged.Background ?? arranged.EmptyCenter) is { } b ? ToHostEdge(b) : arranged.Cells.Count == 0 ? all : null;
-			_backgroundView = null;
+			_backgroundView = _backgroundFrame = null;
 
 			SetCount(Cells, arranged.Cells.Count, () => new DockCellPlace(this));
 			var shown = new HashSet<string>(StringComparer.Ordinal);
 			for (int i = 0; i < Cells.Count; i++) PlaceCell(layout, arranged.Cells[i], Cells[i], shown);
 			foreach (var content in Contents) content.IsShown = shown.Contains(content.Item.Id);
 			if (IsInWindow) DropGone(arranged);
+
+			SetCount(Rooms, arranged.OpenRooms.Count, () => new DockRoomPlace(this));
+			for (int i = 0; i < Rooms.Count; i++) PlaceRoom(arranged.OpenRooms[i], Rooms[i]);
+			PlaceCorners();
 
 			SetCount(Lines, arranged.Lines.Count, () => new DockLinePlace(this));
 			for (int i = 0; i < Lines.Count; i++) PlaceLine(arranged.Lines[i], Lines[i]);
@@ -362,7 +385,7 @@ namespace DragDock.WinUI
 			ShowEmptyCenter(arranged.EmptyCenter);
 			ShowInUse();
 
-			foreach (var list in new[] { DockHostCells, DockHostContents, DockHostLines }) list.ItemsPanelRoot?.InvalidateMeasure();
+			foreach (var list in new[] { DockHostRooms, DockHostCells, DockHostContents, DockHostLines }) list.ItemsPanelRoot?.InvalidateMeasure();
 			Arranged?.Invoke(this, EventArgs.Empty);
 		}
 
@@ -375,6 +398,24 @@ namespace DragDock.WinUI
 			DockHostEmptyCenter.Width = at.Width;
 			DockHostEmptyCenter.Height = at.Height;
 			DockHostEmptyCenterOutline.Margin = new Thickness(frame.X - at.X, frame.Y - at.Y, at.Right - frame.Right, at.Bottom - frame.Bottom);
+		}
+
+		private void PlaceRoom(DockOpenRoom room, DockRoomPlace place)
+		{
+			Rect at = place.Rect = ToHostEdge(room.Rect), frame = ToHost(room.Rect);
+			place.Index = room.Index;
+			place.FrameMargin = new Thickness(frame.X - at.X, frame.Y - at.Y, at.Right - frame.Right, at.Bottom - frame.Bottom);
+		}
+
+		private void PlaceCorners()
+		{
+			foreach (var corner in new[] { DockHostCornerTopLeft, DockHostCornerTopRight, DockHostCornerBottomLeft, DockHostCornerBottomRight })
+			{
+				corner.Visibility = _backgroundFrame is null ? Visibility.Collapsed : Visibility.Visible;
+				if (_backgroundFrame is not { } frame) continue;
+				const double reach = DockCornerGrip.Reach, inward = DockCornerGrip.Side - reach;
+				corner.Margin = new Thickness(corner.IsRight ? frame.Right - inward : frame.X - reach, corner.IsBottom ? frame.Bottom - inward : frame.Y - reach, 0, 0);
+			}
 		}
 
 		private void OnBringBackClick(object sender, RoutedEventArgs e)
@@ -417,7 +458,7 @@ namespace DragDock.WinUI
 			var left = frame.X + (place.HasGrip && shape == DockShape.Strip ? GripRoom : line);
 			var top = frame.Y + (place.HasGrip && shape == DockShape.Column ? GripRoom : isOnTop ? TopTabsHeight : place.HasTitle ? titleHeight : line);
 			var middle = new Rect(left, top, Math.Max(0, frame.Right - line - left), Math.Max(0, frame.Bottom - (hasTabs && !isOnTop ? TabsHeight : 0) - line - top));
-			if (cell.ItemIds.Any(id => layout.Find(id) is { IsBackground: true })) _backgroundView = middle;
+			if (cell.ItemIds.Any(id => layout.Find(id) is { IsBackground: true })) (_backgroundView, _backgroundFrame) = (middle, frame);
 			ShowOpenSurface(place, item.IsBackground ? new Rect(middle.X - rect.X, middle.Y - rect.Y, middle.Width, middle.Height) : null);
 			// Where a floating window would open beside it, and how big (DockFloatingWindows). A strip or a column says nothing about that.
 			_lastBounds[item.Id] = cell.IsShut ? frame
@@ -696,7 +737,32 @@ namespace DragDock.WinUI
 		private void OnLineDragDelta(object? sender, double distance) =>
 			_lineDrag?.MoveTo(distance, snaps: !NativeMethods.IsDown(NativeMethods.VK_CONTROL));
 
-		private void OnLineDragEnded(object? sender, EventArgs e) => _lineDrag = null;
+		private void OnLineDragEnded(object? sender, EventArgs e)
+		{
+			var drag = _lineDrag;
+			_lineDrag = null;
+			drag?.End();
+		}
+
+		// -- DRAGGING A CORNER OF THE BACKGROUND'S OWN SECTION --
+
+		private void OnCornerDragStarted(object? sender, EventArgs e) =>
+			_cornerDrag = sender is DockCornerGrip corner && Layout?.BackgroundItem is { } item
+				? Tree?.BeginCornerDrag(item.Id, corner.IsRight, corner.IsBottom, TreeWidth, TreeHeight, Metrics) : null;
+
+		private void OnCornerDragDelta(object? sender, Point moved) => _cornerDrag?.MoveTo(moved.X, moved.Y);
+
+		private void OnCornerDragEnded(object? sender, EventArgs e)
+		{
+			var drag = _cornerDrag;
+			_cornerDrag = null;
+			drag?.End();
+		}
+
+		private void OnCornerFillRequested(object? sender, EventArgs e)
+		{
+			if (Layout?.BackgroundItem is { } item) Tree?.TakeRoomBeside(item.Id, TreeWidth, TreeHeight, Metrics);
+		}
 
 		// -- FOR THE FLOATING WINDOWS --
 
@@ -735,6 +801,11 @@ namespace DragDock.WinUI
 				target = side => tree.IsInCenter(against.Id) ? DockTarget.Background(side)
 					: DockTarget.Item(against.Id, side) with { Part = side is DockSide.Top or DockSide.Bottom ? part : null };
 			}
+			else if (Rooms.FirstOrDefault(r => r.Rect.Contains(pointer)) is { } room)
+			{
+				over = room.Rect;
+				target = side => DockTarget.Room(room.Index, side);
+			}
 			else if (_backgroundRect is { } open && open.Contains(pointer))
 			{
 				over = open;
@@ -769,6 +840,12 @@ namespace DragDock.WinUI
 				if (tree.CanDock(ids, to, group.Arrangement)) guides.Add(new DockGuidePlace(index, to, middle));
 			}
 		}
+
+		/// <summary>What letting go here does with no guide under the pointer: an open room asks to be filled, so anywhere in it does that.
+		/// Null = nothing.</summary>
+		internal DockTarget? RoomAt(DockGroup group, Point pointer) =>
+			AreSectionsShown && Rooms.FirstOrDefault(r => r.Rect.Contains(pointer)) is { } room && DockTarget.Room(room.Index, DockSide.Center) is var target
+				&& Tree?.CanDock(group.Items.Select(i => i.Id).ToList(), target, group.Arrangement) == true ? target : null;
 
 		private static double KeptIn(double middle, double reach, double room) =>
 			room < 2 * reach ? room / 2 : Math.Clamp(middle, reach, room - reach);

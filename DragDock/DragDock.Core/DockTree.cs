@@ -23,6 +23,10 @@ namespace DragDock
 	/// (<see cref="DockLayout.BackgroundItem"/>) items can go in it too; otherwise they keep their places there and wait, taking no room.
 	/// </para>
 	/// <para>
+	/// OPEN ROOM (DockTree.Rooms.cs): a section made smaller from its corner leaves a place with nothing in it, which keeps its room
+	/// until the user fills it.
+	/// </para>
+	/// <para>
 	/// EMPTY UNTIL ASKED: an app that never calls <see cref="SetDefault"/>, <see cref="Load"/> or <see cref="Dock"/> has no tree,
 	/// and its docked items show nowhere.
 	/// </para>
@@ -31,7 +35,7 @@ namespace DragDock
 	/// and applies the smallest sizes.
 	/// </para>
 	/// </remarks>
-	public sealed class DockTree
+	public sealed partial class DockTree
 	{
 		/// <summary>How much of the window an item gets when it docks at its edge or beside the background, as a part of 1.</summary>
 		public const double EdgePart = 0.2;
@@ -125,7 +129,7 @@ namespace DragDock
 		/// <summary>True if the part can shut to its title row, so in a stack. Not the center, nor one with an item that has its own
 		/// least size, nor a compact one, which has no title row to shut to.</summary>
 		internal bool CanShutIn(DockSplitNode split, DockNode part) =>
-			!split.IsRow && part is DockTabs and not DockBackground && CompactOf(part) is null && LeastOf(part) == default;
+			!split.IsRow && part is DockTabs and not DockBackground && !IsOpenRoom(part) && CompactOf(part) is null && LeastOf(part) == default;
 
 		/// <summary>The largest of the least sizes that the items showing in the part have themselves. 0 = none has.</summary>
 		internal DockLeast LeastOf(DockNode part)
@@ -166,6 +170,8 @@ namespace DragDock
 				case DockTargetKind.Background:
 					return Background is { } center
 						&& (target.Side != DockSide.Center || IsCenterOpen && itemIds.Any(id => !center.Ids.Contains(id) || !_shows(id)));
+				case DockTargetKind.Room:
+					return RoomAt(target.RoomIndex) is { } room && IsOpenRoom(room);
 				default:
 					return target.Side != DockSide.Center && Leaves(Root).Any(l => StaysWithout(l, itemIds));
 			}
@@ -201,10 +207,12 @@ namespace DragDock
 			{
 				DockTargetKind.Item => TabsOf(target.ItemId),
 				DockTargetKind.Background => Background,
+				DockTargetKind.Room => RoomAt(target.RoomIndex),
 				_ => null,
 			};
+			var hadCenter = Background is { } filled && ShownIn(filled).Any();
 			foreach (var id in itemIds) TakeOut(id);
-			Tidy();
+			Tidy(joinRooms: false); // the target may be one
 			against ??= Root!;
 
 			if (target.Side == DockSide.Center)
@@ -222,6 +230,7 @@ namespace DragDock
 				{
 					DockTargetKind.Item => Math.Clamp(target.Part ?? 0.5, 0.01, 0.99),
 					_ when isThin => LeastShare,
+					DockTargetKind.Room => Math.Clamp(target.Part ?? 0.5, 0.01, 0.99),
 					DockTargetKind.Background => Math.Min(0.9, Math.Min(0.5, EdgePart / PartOfWindow(against, isRow)) * Lent(against, isRow)),
 					_ => EdgePart,
 				};
@@ -246,6 +255,8 @@ namespace DragDock
 					PutBeside(against, added, target.Side, part, 1 - part);
 				}
 			}
+			// What was in the center left it: the room it had opened is the center's again.
+			if (hadCenter && IsCenterOpen && Background is { } center && !ShownIn(center).Any()) TakeRoomBeside(center);
 			Tidy();
 		}
 
@@ -384,6 +395,7 @@ namespace DragDock
 				ActiveId = tabs.ActiveId,
 				IsShut = tabs.IsShut,
 				IsSmall = tabs.IsSmall,
+				IsRoom = tabs.IsRoom,
 			},
 			_ => throw new ArgumentException("Not a part of a tree.", nameof(node)),
 		};
@@ -402,10 +414,10 @@ namespace DragDock
 					node = center;
 					break;
 				case DockNodeKind.Tabs:
-					var tabs = new DockTabs { ActiveId = state.ActiveId ?? "", IsShut = state.IsShut, IsSmall = state.IsSmall };
+					var tabs = new DockTabs { ActiveId = state.ActiveId ?? "", IsShut = state.IsShut, IsSmall = state.IsSmall, IsRoom = state.IsRoom };
 					tabs.Ids.AddRange((state.ItemIds ?? new()).Where(id => !string.IsNullOrWhiteSpace(id) && ids.Add(id)));
-					if (tabs.Ids.Count == 0) return null;
-					if (!tabs.Ids.Contains(tabs.ActiveId)) tabs.ActiveId = tabs.Ids[0];
+					if (tabs.Ids.Count == 0 && !tabs.IsRoom) return null;
+					if (!tabs.Ids.Contains(tabs.ActiveId)) tabs.ActiveId = tabs.Ids.FirstOrDefault() ?? "";
 					node = tabs;
 					break;
 				case DockNodeKind.Row or DockNodeKind.Column:
@@ -438,7 +450,7 @@ namespace DragDock
 		};
 
 		/// <summary>True if any of it takes room now.</summary>
-		internal bool Shows(DockNode node) => Leaves(node).Any(l => l is DockBackground || l is DockTabs tabs && ShownIn(tabs).Any());
+		internal bool Shows(DockNode node) => Leaves(node).Any(l => l is DockBackground || IsOpenRoom(l) || l is DockTabs tabs && ShownIn(tabs).Any());
 
 		/// <summary>The parts of a split that take room now.</summary>
 		internal List<DockNode> ShownParts(DockSplitNode split) => split.ChildList.Where(Shows).ToList();
@@ -483,6 +495,7 @@ namespace DragDock
 			var at = tabs.Ids.IndexOf(itemId);
 			tabs.Ids.RemoveAt(at);
 			if (tabs.ActiveId == itemId && tabs.Ids.Count > 0) tabs.ActiveId = tabs.Ids[Math.Min(at, tabs.Ids.Count - 1)];
+			if (tabs.Ids.Count == 0) tabs.IsShut = tabs.IsSmall = false; // an open room is neither
 		}
 
 		// Puts a new part beside another, cutting up the room that one had by the two shares given.
@@ -517,20 +530,20 @@ namespace DragDock
 		}
 
 		// Takes out empty tabs, splits of one, and a split inside another that cuts the same way.
-		private void Tidy()
+		private void Tidy(bool joinRooms = true)
 		{
-			Root = Root is null ? null : Tidied(Root);
+			Root = Root is null ? null : Tidied(Root, joinRooms);
 			if (Root is not null) Root.Parent = null;
 		}
 
-		private DockNode? Tidied(DockNode node)
+		private DockNode? Tidied(DockNode node, bool joinRooms)
 		{
-			if (node is DockTabs tabs) return tabs is not DockBackground && tabs.Ids.Count == 0 ? null : tabs;
+			if (node is DockTabs tabs) return IsNothing(tabs) ? null : tabs;
 			if (node is not DockSplitNode split) return node;
 
-			var gone = split.ChildList.Where(c => c is DockTabs { Ids.Count: 0 } and not DockBackground).ToList();
+			var gone = split.ChildList.Where(IsNothing).ToList();
 			if (KeeperOf(split) is { } keeper) keeper.Share += SharesOf(gone);
-			var parts = split.ChildList.Select(Tidied).OfType<DockNode>().ToList();
+			var parts = split.ChildList.Select(c => Tidied(c, joinRooms)).OfType<DockNode>().ToList();
 			split.ChildList.Clear();
 			foreach (var part in parts)
 			{
@@ -550,6 +563,7 @@ namespace DragDock
 					split.Insert(split.ChildList.Count, part);
 				}
 			}
+			if (joinRooms) JoinRooms(split);
 			if (split.ChildList.Count > 1) return split;
 			if (split.ChildList.Count == 0) return null;
 			split.ChildList[0].Share = split.Share;

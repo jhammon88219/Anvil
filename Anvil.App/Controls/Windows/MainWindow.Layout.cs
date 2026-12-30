@@ -122,8 +122,13 @@ namespace Anvil.Controls.Windows
 			// The top bar casts its shadow only where it OVERLAYS the map (full screen); docked, it just stops at the map.
 			TopChrome.EdgeStyle = IsTopBarOverlaid ? BarEdgeStyle.CastShadow : BarEdgeStyle.None; // FULL-SCREEN (bolt-on)
 
+			// A map this narrow is all map: no tags over it. Panes keep theirs, however narrow, in a wider one.
+			PaneNotchLayer.Opacity = DockHost.IsBackgroundASection && DockHost.BackgroundBounds.Width <= LeastWidthWithTags ? 0 : 1;
+
 			PlaceChromeHairlines();
 		}
+
+		private const double LeastWidthWithTags = 200;
 
 		// ===== Pane notches =====
 		// The overlay grid in MainWindow.xaml has to line its cells up with the map's pane rects, so both

@@ -32,7 +32,7 @@ namespace DragDock
 			if (a is null || b is null) return a is null && b is null;
 			if (a.Kind != b.Kind || Math.Abs((a.Share + moreA) / allA - (b.Share + moreB) / allB) > ShareTolerance) return false;
 			if (a.Kind == DockNodeKind.Background) return (a.ItemIds ?? []).SequenceEqual(b.ItemIds ?? []);
-			if (a.Kind == DockNodeKind.Tabs) return a.IsShut == b.IsShut && (a.ItemIds ?? []).SequenceEqual(b.ItemIds ?? []);
+			if (a.Kind == DockNodeKind.Tabs) return a.IsShut == b.IsShut && a.IsRoom == b.IsRoom && (a.ItemIds ?? []).SequenceEqual(b.ItemIds ?? []);
 			List<DockNodeState> partsA = a.Children ?? [], partsB = b.Children ?? [];
 			// One saved by an older version does not note it, and then it can't count for the other either.
 			var isNoted = a.LeftOutShare is not null && b.LeftOutShare is not null;

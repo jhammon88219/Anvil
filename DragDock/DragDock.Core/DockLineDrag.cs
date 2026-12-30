@@ -23,6 +23,10 @@ namespace DragDock
 	/// window's size changes.
 	/// </para>
 	/// <para>
+	/// OPEN ROOM (<see cref="DockTabs.IsRoom"/>) touching the line, also inside a part, gives and takes before anything else does: the line trades it with the part
+	/// across it, no other part changes, and the drag stops where the room ends. A room left with nothing is gone at the <see cref="End"/>.
+	/// </para>
+	/// <para>
 	/// EVERY MOVE COUNTS FROM THE START of the drag, so going back undoes it exactly, whatever was squeezed on the way.
 	/// </para>
 	/// </remarks>
@@ -31,19 +35,25 @@ namespace DragDock
 		private readonly DockTree _tree;
 		private readonly DockStrip _strip;
 		private readonly int _before;
-		private readonly double[] _shares;
+		private readonly List<(DockNode Part, double Share)> _shares;
 		private readonly bool[] _shut;
 		private readonly bool[] _small;
-		// The parts whose room the background has for now, with their shares.
-		private readonly List<(DockNode Part, double Share)> _absent;
+		private readonly IReadOnlyDictionary<DockSplitNode, DockStrip> _strips;
+		// The open room touching the line on each side. Null = none does.
+		private readonly double? _roomBefore;
+		private readonly double? _roomAfter;
+		// The rooms the drag has left with nothing.
+		private readonly List<DockTabs> _used = new();
 
 		internal DockLineDrag(DockTree tree, DockLine line)
 		{
 			_tree = tree;
 			_strip = line.Strip;
 			_before = line.Before;
-			_shares = _strip.Parts.Select(p => p.Share).ToArray();
-			_absent = tree.AbsentIn(_strip.Split).Select(p => (p, p.Share)).ToList();
+			_shares = tree.AllParts().Select(p => (p, p.Share)).ToList();
+			_strips = line.Strips;
+			_roomBefore = RoomIn(_strip.Parts[_before], _strip.Lengths[_before], atEnd: true);
+			_roomAfter = RoomIn(_strip.Parts[_before + 1], _strip.Lengths[_before + 1], atEnd: false);
 			_shut = _strip.Parts.Select(p => tree.IsShutIn(_strip.Split, p)).ToArray();
 			_small = _strip.Parts.Select(p => p is DockTabs { IsSmall: true }).ToArray();
 		}
@@ -55,6 +65,7 @@ namespace DragDock
 		{
 			Restore();
 			if (snaps && distance != 0) distance = Snapped(distance);
+			distance = WithinRoom(distance, snaps);
 			if (distance != 0)
 			{
 				if (_strip.Split.IsRow) MoveInRow(distance);
@@ -65,6 +76,60 @@ namespace DragDock
 
 		/// <summary>Puts everything back as it was when the drag began, as Esc does.</summary>
 		public void Cancel() => MoveTo(0);
+
+		/// <summary>The drag is over: takes out the open rooms it left with nothing.</summary>
+		public void End()
+		{
+			if (_used.Count == 0) return;
+			_tree.DropRooms(_used);
+			_used.Clear();
+		}
+
+		private bool TradesRoom => _roomBefore is not null || _roomAfter is not null;
+
+		// No further than the open room on the side that gets smaller. What would be left of one too small to use goes too.
+		private double WithinRoom(double distance, bool snaps)
+		{
+			if ((distance > 0 ? _roomAfter : _roomBefore) is not { } room) return distance;
+			var length = Math.Abs(distance);
+			return Math.Sign(distance) * (length > room || snaps && room - length < DockTree.LeastRoom ? room : length);
+		}
+
+		// The open room at one end of a part, along the way the line moves. Null = something else is there.
+		private double? RoomIn(DockNode part, double length, bool atEnd)
+		{
+			if (_tree.IsOpenRoom(part)) return length;
+			if (part is not DockSplitNode split) return null;
+			var parts = _tree.ShownParts(split);
+			if (parts.Count == 1) return RoomIn(parts[0], length, atEnd);
+			if (split.IsRow != _strip.Split.IsRow) return parts.Min(p => RoomIn(p, length, atEnd)); // Min leaves out null
+			var at = atEnd ? parts.Count - 1 : 0;
+			return RoomIn(parts[at], _strips[split].Lengths[at], atEnd);
+		}
+
+		// Inside a part that has another length now, only the open room at the line gives or takes, so what is beside it keeps its size.
+		private void Hold(DockNode part, double was, double now, bool atEnd)
+		{
+			if (RoomIn(part, was, atEnd) is null) return;
+			if (_tree.IsOpenRoom(part))
+			{
+				if (now < 0.5) _used.Add((DockTabs)part);
+				return;
+			}
+			var split = (DockSplitNode)part;
+			var parts = _tree.ShownParts(split);
+			if (parts.Count == 1 || split.IsRow != _strip.Split.IsRow)
+			{
+				foreach (var inner in parts) Hold(inner, was, now, atEnd);
+				return;
+			}
+			var strip = _strips[split];
+			var at = atEnd ? parts.Count - 1 : 0;
+			var lengths = (double[])strip.Lengths.Clone();
+			lengths[at] = Math.Max(0, lengths[at] + now - was);
+			_tree.SetLengths(split, parts, lengths, strip.Leasts);
+			Hold(parts[at], strip.Lengths[at], lengths[at], atEnd);
+		}
 
 		// The distance that gives the part on either side of the line the nearest of its own sizes, if one is near enough.
 		private double Snapped(double distance)
@@ -100,6 +165,7 @@ namespace DragDock
 			var lengths = (double[])_strip.Lengths.Clone();
 			var after = Enumerable.Range(_before + 1, lengths.Length - _before - 1);
 			var before = Enumerable.Range(0, _before + 1).Reverse();
+			if (TradesRoom) (after, before) = ([_before + 1], [_before]);
 			if (distance > 0) lengths[_before] += Take(lengths, after, distance);
 			else lengths[_before + 1] += Take(lengths, before, -distance);
 			Keep(lengths);
@@ -110,8 +176,9 @@ namespace DragDock
 			var lengths = (double[])_strip.Lengths.Clone();
 			var title = _strip.TitleHeight;
 			var openAfter = Enumerable.Range(_before + 1, lengths.Length - _before - 1).Where(i => !_shut[i]).ToList();
+			if (TradesRoom) openAfter.RemoveAll(i => i != _before + 1);
 			// The last part, if this is the line above it. It has none of its own.
-			int? last = _before + 1 == lengths.Length - 1 && _strip.Parts[_before + 1] is DockTabs and not DockBackground ? _before + 1 : null;
+			int? last = _before + 1 == lengths.Length - 1 && _strip.Parts[_before + 1] is DockTabs and not DockBackground && !_tree.IsOpenRoom(_strip.Parts[_before + 1]) ? _before + 1 : null;
 			var wanted = lengths[_before] + distance;
 
 			// Only tabs have a title row to go down to. The center, a part that is itself split, a compact one and one with a least size of
@@ -171,7 +238,7 @@ namespace DragDock
 		// Under the least height because the user put it there. A shut one opens at its least again, so that it can be seen.
 		private void SetSmall(int part, double[] lengths)
 		{
-			if (_strip.Parts[part] is DockTabs tabs and not DockBackground) tabs.IsSmall = !tabs.IsShut && lengths[part] < _strip.Leasts[part] - 1e-6;
+			if (_strip.Parts[part] is DockTabs tabs and not DockBackground && !_tree.IsOpenRoom(tabs)) tabs.IsSmall = !tabs.IsShut && lengths[part] < _strip.Leasts[part] - 1e-6;
 		}
 
 		// Takes up to this much from these parts, in order, none under its least. Returns how much there was.
@@ -188,32 +255,12 @@ namespace DragDock
 			return taken;
 		}
 
-		// Lengths back to shares. The open parts split between them the shares they had together, so parts that do not show now (or
-		// are shut) keep theirs in proportion.
 		private void Keep(double[] lengths)
 		{
-			var open = Enumerable.Range(0, lengths.Length).Where(i => !_tree.IsShutIn(_strip.Split, _strip.Parts[i])).ToList();
-			// A compact part that is as thin as it gets stays so in a window of any size: it takes its least, and no share of the rest.
-			foreach (var i in open)
-			{
-				if (_tree.CompactOf(_strip.Parts[i])?.GetsThin(_strip.Split.IsRow) == true && lengths[i] <= _strip.Leasts[i] + 0.01) lengths[i] = 0;
-			}
-			var length = open.Sum(i => lengths[i]);
-			if (length <= 0) return;
-			var shares = open.Sum(i => _tree.ShareNow(_strip.Split, _strip.Parts[i]));
-			foreach (var i in open)
-			{
-				var part = _strip.Parts[i];
-				var lent = _tree.ShareNow(_strip.Split, part) - part.Share;
-				var share = Math.Max(lengths[i] / length, DockTree.LeastShare) * shares;
-				if (lent > share / 2)
-				{
-					// Dragged down to less than the absent ones had: they come back smaller.
-					foreach (var (absent, was) in _absent) absent.Share = was * share / 2 / lent;
-					lent = share / 2;
-				}
-				part.Share = share - lent;
-			}
+			var now = (double[])lengths.Clone();
+			_tree.SetLengths(_strip.Split, _strip.Parts, lengths, _strip.Leasts);
+			Hold(_strip.Parts[_before], _strip.Lengths[_before], now[_before], atEnd: true);
+			Hold(_strip.Parts[_before + 1], _strip.Lengths[_before + 1], now[_before + 1], atEnd: false);
 		}
 
 		private void SetShut(int part, bool isShut)
@@ -223,10 +270,10 @@ namespace DragDock
 
 		private void Restore()
 		{
-			foreach (var (part, share) in _absent) part.Share = share;
-			for (int i = 0; i < _shares.Length; i++)
+			_used.Clear();
+			foreach (var (part, share) in _shares) part.Share = share;
+			for (int i = 0; i < _strip.Parts.Count; i++)
 			{
-				_strip.Parts[i].Share = _shares[i];
 				if (_strip.Split.IsRow || _strip.Parts[i] is not DockTabs tabs) continue;
 				(tabs.IsShut, tabs.IsSmall) = (_shut[i], _small[i]);
 			}

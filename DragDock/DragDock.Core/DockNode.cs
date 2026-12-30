@@ -58,6 +58,11 @@ namespace DragDock
 		/// <summary>The user dragged it under the least height, so that no longer holds for it: it may be as low as its title row. Only
 		/// counts in a stack.</summary>
 		public bool IsSmall { get; internal set; }
+
+		/// <summary>This place was opened by making the section beside it smaller (<see cref="DockCornerDrag"/>). While none of its items
+		/// shows it is OPEN: it keeps its room, with nothing in it, until the user puts an item in it or pulls a neighbor over it. Only while
+		/// the app's background is a section (<see cref="DockTree.IsCenterOpen"/>).</summary>
+		public bool IsRoom { get; internal set; }
 	}
 
 	/// <summary>The center: the part of the window the others are docked around, and it is always there. The app's own background shows

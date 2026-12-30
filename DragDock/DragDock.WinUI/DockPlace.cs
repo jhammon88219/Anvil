@@ -197,6 +197,22 @@ namespace DragDock.WinUI
 		public Visibility ShownWhen(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
 	}
 
+	/// <summary>A place with nothing in it, kept open for any item (<see cref="DockOpenRoom"/>).</summary>
+	internal sealed partial class DockRoomPlace : DockPlace
+	{
+		private Thickness _frameMargin;
+
+		public DockRoomPlace(DockHost host) => Host = host;
+
+		public DockHost Host { get; }
+
+		/// <summary>Which one, for <see cref="DockTarget.Room"/>.</summary>
+		public int Index { get; set; }
+
+		/// <summary>The room around its outline, at the window's edges.</summary>
+		public Thickness FrameMargin { get => _frameMargin; set => Set(ref _frameMargin, value); }
+	}
+
 	/// <summary>The gap between two parts.</summary>
 	internal sealed partial class DockLinePlace : DockPlace
 	{

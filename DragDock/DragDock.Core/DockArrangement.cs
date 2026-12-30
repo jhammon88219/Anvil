@@ -39,11 +39,17 @@ namespace DragDock
 		public bool IsCenter => Tabs is DockBackground;
 	}
 
+	/// <summary>A place with nothing in it that is kept open (<see cref="DockTabs.IsRoom"/>): room for any item.</summary>
+	/// <param name="Rect">Where it is.</param>
+	/// <param name="Index">Which one, for <see cref="DockTarget.Room"/>. Good until the tree changes.</param>
+	public sealed record DockOpenRoom(DockRect Rect, int Index);
+
 	/// <summary>The line between two parts, which the user drags to resize them (<see cref="DockTree.BeginDrag"/>).</summary>
 	public sealed class DockLine
 	{
-		internal DockLine(DockStrip strip, int before, DockRect rect)
+		internal DockLine(DockStrip strip, int before, DockRect rect, IReadOnlyDictionary<DockSplitNode, DockStrip> strips)
 		{
+			Strips = strips;
 			Strip = strip;
 			Before = before;
 			Rect = rect;
@@ -57,6 +63,9 @@ namespace DragDock
 
 		internal DockStrip Strip { get; }
 
+		// Every strip of the arrangement it is in.
+		internal IReadOnlyDictionary<DockSplitNode, DockStrip> Strips { get; }
+
 		// The part before the line, by its place among the ones that show.
 		internal int Before { get; }
 	}
@@ -69,6 +78,15 @@ namespace DragDock
 	{
 		/// <summary>The center, while it is open with nothing in it (<see cref="DockTree.IsCenterOpen"/>). Null = something is there.</summary>
 		public DockRect? EmptyCenter { get; init; }
+
+		/// <summary>The open rooms.</summary>
+		public IReadOnlyList<DockOpenRoom> OpenRooms { get; init; } = [];
+
+		/// <summary>Where every part that shows is, splits too.</summary>
+		internal IReadOnlyDictionary<DockNode, DockRect> Places { get; init; } = new Dictionary<DockNode, DockRect>();
+
+		/// <summary>The parts and lengths of every split with more than one part that shows.</summary>
+		internal IReadOnlyDictionary<DockSplitNode, DockStrip> Strips { get; init; } = new Dictionary<DockSplitNode, DockStrip>();
 	}
 
 	/// <summary>The parts of one split that show, with their lengths along it: widths in a row, heights in a stack. The leasts are the
@@ -87,13 +105,17 @@ namespace DragDock
 		{
 			var cells = new List<DockCell>();
 			var lines = new List<DockLine>();
+			var rooms = new List<DockOpenRoom>();
+			var places = new Dictionary<DockNode, DockRect>();
+			var strips = new Dictionary<DockSplitNode, DockStrip>();
 			DockRect? background = null;
 			DockRect? emptyCenter = null;
 			if (tree.Root is { } root && tree.Shows(root)) Place(root, room);
-			return new DockArrangement(cells, lines, background) { EmptyCenter = emptyCenter };
+			return new DockArrangement(cells, lines, background) { EmptyCenter = emptyCenter, OpenRooms = rooms, Places = places, Strips = strips };
 
 			void Place(DockNode node, DockRect at)
 			{
+				places[node] = at;
 				switch (node)
 				{
 					case DockBackground when !tree.IsCenterOpen:
@@ -101,6 +123,9 @@ namespace DragDock
 						break;
 					case DockBackground center when !tree.ShownIn(center).Any():
 						emptyCenter = at;
+						break;
+					case DockTabs open when tree.IsOpenRoom(open):
+						rooms.Add(new DockOpenRoom(at, tree.IndexOf(open)));
 						break;
 					case DockTabs tabs:
 						var ids = tree.ShownIn(tabs).ToList();
@@ -133,12 +158,13 @@ namespace DragDock
 				var lengths = Share(tree, split, parts, parts.Select(p => tree.ShareNow(split, p)).ToArray(), lows, Math.Max(0, length - gap * (parts.Count - 1)), metrics.TitleHeight);
 				var floors = parts.Select((p, i) => tree.CanShutIn(split, p) ? metrics.TitleHeight : leasts[i]).ToArray();
 				var strip = new DockStrip(split, parts, lengths, leasts, floors, metrics.TitleHeight, split.IsRow ? room.Width : room.Height);
+				strips[split] = strip;
 				var from = split.IsRow ? at.X : at.Y;
 				for (int i = 0; i < parts.Count; i++)
 				{
 					Place(parts[i], Slice(from, lengths[i]));
 					from += lengths[i];
-					if (i < parts.Count - 1) lines.Add(new DockLine(strip, i, Slice(from, gap)));
+					if (i < parts.Count - 1) lines.Add(new DockLine(strip, i, Slice(from, gap), strips));
 					from += gap;
 				}
 
@@ -149,8 +175,9 @@ namespace DragDock
 		}
 
 		// The smallest a part may be, across (isWidth) or down: its own parts' together along a split, the largest of them across it.
-		private static double Least(DockTree tree, DockNode node, bool isWidth, DockMetrics metrics)
+		internal static double Least(DockTree tree, DockNode node, bool isWidth, DockMetrics metrics)
 		{
+			if (tree.IsOpenRoom(node)) return 0;
 			if (node is DockTabs tabs && (node is DockBackground || tree.LeastOf(node) != default))
 			{
 				var own = tree.LeastOf(node);

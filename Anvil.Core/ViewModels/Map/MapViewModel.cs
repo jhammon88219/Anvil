@@ -115,7 +115,7 @@ namespace Anvil.ViewModels
 			MapToolsDock.Compact = MapToolsCompact;
 			MapToolsDock.Snaps = MapToolsSnaps;
 			MapDock = DockLayout.AddBackground(MapDockId, "Map", this);
-			MapDock.Least = new DragDock.DockLeast(240, 180);
+			MapDock.Least = new DragDock.DockLeast(120, 100);
 			DockLayout.Tree.SetDefault(DefaultSections());
 			CreateTemporalLayouts(); // one arrangement of these per mode combo
 			DockLayout.Changed += (_, _) => OnDockLayoutChanged();

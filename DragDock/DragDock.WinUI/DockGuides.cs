@@ -83,6 +83,11 @@ namespace DragDock.WinUI
 				litIndex = guide.Index;
 				break;
 			}
+			if (target is null && over.Host.RoomAt(group, at) is { } room)
+			{
+				target = room;
+				litIndex = guides.Where(g => g.Target == room).Select(g => (int?)g.Index).FirstOrDefault();
+			}
 			if (guides.Count == 0)
 			{
 				_window?.Hide();
