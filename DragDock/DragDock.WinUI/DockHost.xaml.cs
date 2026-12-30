@@ -369,7 +369,6 @@ namespace DragDock.WinUI
 
 			var all = new Rect(0, 0, ActualWidth, ActualHeight);
 			var arranged = AreSectionsShown ? Tree!.Arrange(TreeWidth, TreeHeight, Metrics) : new DockArrangement([], [], null);
-			DockLineTrace.Arranged(arranged); // line trace (temporary)
 			_backgroundRect = (arranged.Background ?? arranged.EmptyCenter) is { } b ? ToHostEdge(b) : arranged.Cells.Count == 0 ? all : null;
 			_backgroundView = _backgroundFrame = null;
 

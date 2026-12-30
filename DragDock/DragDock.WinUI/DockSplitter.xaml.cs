@@ -96,7 +96,6 @@ namespace DragDock.WinUI
 			// In the WINDOW's own coordinates: the handle moves with every resize, so it can't be its own ruler.
 			_pressAt = Along(e);
 			_pressCursor = Cursor(e);
-			DockLineTrace.Step("press", IsUpright, _pressAt, 0, e); // line trace (temporary)
 			// A tooltip opening resets the cursor to the arrow, so one already up closes and none opens during the drag.
 			DockSplitterToolTip.IsOpen = false;
 			ToolTipService.SetToolTip(DockSplitterGrip, null);
@@ -115,7 +114,6 @@ namespace DragDock.WinUI
 				_dragging = true;
 				DragStarted?.Invoke(this, EventArgs.Empty);
 			}
-			DockLineTrace.Step("move", IsUpright, Along(e), moved, e); // line trace (temporary)
 			DragDelta?.Invoke(this, moved);
 			e.Handled = true;
 		}
@@ -124,7 +122,6 @@ namespace DragDock.WinUI
 		protected override void OnPointerReleased(PointerRoutedEventArgs e)
 		{
 			base.OnPointerReleased(e);
-			DockLineTrace.Step("release", IsUpright, Along(e), Moved(e), e); // line trace (temporary)
 			if (!_held) return;
 			EndDrag();
 			ReleasePointerCapture(e.Pointer);
@@ -135,7 +132,6 @@ namespace DragDock.WinUI
 		protected override void OnPointerCaptureLost(PointerRoutedEventArgs e)
 		{
 			base.OnPointerCaptureLost(e);
-			DockLineTrace.Step($"capture lost, held={_held}", IsUpright, Along(e), Moved(e), e); // line trace (temporary)
 			// Taken away mid-drag (Alt+Tab): the sizes reached are kept. After a normal release there is nothing left to end.
 			EndDrag();
 		}
@@ -146,7 +142,6 @@ namespace DragDock.WinUI
 			base.OnKeyDown(e);
 			var (back, on) = IsUpright ? (VirtualKey.Left, VirtualKey.Right) : (VirtualKey.Up, VirtualKey.Down);
 			if (_held || (e.Key != back && e.Key != on)) return;
-			DockLineTrace.Step($"key {e.Key}", IsUpright, 0, 0); // line trace (temporary)
 			DragStarted?.Invoke(this, EventArgs.Empty);
 			DragDelta?.Invoke(this, e.Key == on ? KeyStep : -KeyStep);
 			DragEnded?.Invoke(this, EventArgs.Empty);

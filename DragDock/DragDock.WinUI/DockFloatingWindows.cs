@@ -341,10 +341,8 @@ namespace DragDock.WinUI
 				? new SizeInt32(last.Width, last.Height)
 				: window.AppWindow.Size;
 			window.AppWindow.MoveAndResize(new RectInt32(OffScreenSpot, OffScreenSpot, size.Width, size.Height));
-			var id = item.Id; // not the item: the window would keep it
 			window.Frame.Loaded += (_, _) =>
 			{
-				DockTrace.Write($"prepare {id}: content loaded");
 				// Unless a drag or Float took the window in the meantime.
 				_owner?.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
 				{
@@ -358,7 +356,6 @@ namespace DragDock.WinUI
 		{
 			if (_owner is null) return;
 			var item = group.Front;
-			DockTrace.Write($"show {item.Id}: begins, {group.Items.Count} in it, made ahead={_ready.ContainsKey(item)}");
 			if (_ready.Remove(item, out var window)) ShowGroup(window, holds.Tree, group);
 			else window = MakeWindow(holds.Tree, group);
 			var appWindow = window.AppWindow;
@@ -390,28 +387,26 @@ namespace DragDock.WinUI
 			window.Window.Activate();
 			ShowInUse(); // it may have been in use already, docked
 			SetCaptionInset(window.Window);
-			RevealWhenDrawn(item, window.Window, window.Hwnd);
-			DockTrace.Write($"show {item.Id}: shown");
+			RevealWhenDrawn(window.Window, window.Hwnd);
 		}
 
 		private double OwnerScale => (_owner?.Content as FrameworkElement)?.XamlRoot?.RasterizationScale ?? 1.0;
 
 		// Lifts the cloak once the content's drawing has reached the screen compositor.
-		private static async void RevealWhenDrawn(DockItem item, Window window, IntPtr hwnd)
+		private static async void RevealWhenDrawn(Window window, IntPtr hwnd)
 		{
 			try
 			{
 				window.Content.UpdateLayout();
 				await ElementCompositionPreview.GetElementVisual(window.Content).Compositor.RequestCommitAsync();
 			}
-			catch (Exception e)
+			catch (Exception)
 			{
-				DockTrace.Write($"show {item.Id}: waiting for the drawing failed, {e.Message}");
+				// The drawing could not be waited for: it shows as it is.
 			}
 			finally
 			{
 				NativeMethods.SetCloaked(hwnd, false); // always: a window left cloaked could never be seen
-				DockTrace.Write($"show {item.Id}: revealed");
 			}
 		}
 
@@ -426,7 +421,6 @@ namespace DragDock.WinUI
 		// Makes a window with these items in it, not yet shown or placed. It lives until it has been shown and put away, or the owner closes.
 		private DockFloatingWindow MakeWindow(DockTree tree, DockGroup group)
 		{
-			DockTrace.Write($"make {group.Front.Id}: begins");
 			// The window shell has to be made in code (a Window cannot be declared inside another window's XAML); what it
 			// shows is declared in DockFloatingFrame.xaml and the app's templates.
 			var frame = new DockFloatingFrame(_host!);
@@ -480,7 +474,6 @@ namespace DragDock.WinUI
 			{
 				if (e.DidPositionChange || e.DidSizeChange) ReportBounds(window);
 			};
-			DockTrace.Write($"make {group.Front.Id}: made, hwnd={window.Hwnd:X}");
 			return window;
 		}
 
@@ -681,11 +674,6 @@ namespace DragDock.WinUI
 
 		private IntPtr OnSubclassMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam, UIntPtr id, UIntPtr refData)
 		{
-			// WM_CONTEXTMENU, WM_NCLBUTTONDBLCLK, WM_NCRBUTTONUP, WM_ACTIVATE, WM_CLOSE, WM_DESTROY, WM_NCDESTROY, WM_CAPTURECHANGED, WM_ENTERSIZEMOVE, WM_EXITSIZEMOVE.
-			if (msg is 0x007B or 0x00A3 or 0x00A5 or 0x0006 or 0x0010 or 0x0002 or 0x0082 or 0x0215 or 0x0231 or 0x0232)
-			{
-				DockTrace.Write($"message {msg:X4} to {hWnd:X}, wParam={wParam:X}");
-			}
 			switch (msg)
 			{
 				case NativeMethods.WM_ENTERSIZEMOVE:
@@ -905,7 +893,6 @@ namespace DragDock.WinUI
 			if (_owner is not null && !_ownerClosed && NativeMethods.GetForegroundWindow() == window.Hwnd) _owner.Activate();
 			window.AppWindow.Hide();
 			CloseSoon(window);
-			DockTrace.Write($"hide {window.Hwnd:X}: hidden, closing");
 		}
 
 		// In a later turn: this can be running inside the window's own click or Close.
@@ -915,9 +902,7 @@ namespace DragDock.WinUI
 			window.Window.DispatcherQueue.TryEnqueue(() =>
 			{
 				if (!_leaving.Remove(window)) return;
-				DockTrace.WriteClosing(window);
 				window.Window.Close();
-				DockTrace.Write($"closed {window.Hwnd:X}");
 			});
 		}
 	}

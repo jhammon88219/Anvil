@@ -59,7 +59,8 @@ Smaller:
   - `DockItem.Title` cannot change after `Add`, so no renaming and no change of language
   - (done 2026-12-30: `DockHost.Words`, a `DockWords` with every phrase, which took over the host's four hints; `DockItem.Title` can
     be set at any time; both checked in a small test app, not in Anvil by hand)
-- [ ] 2.7 **Leftover tracing.** `DockTrace` (public) and `DockLineTrace` were added to chase two bugs. See decision A.
+- [x] 2.7 **Leftover tracing.** `DockTrace` (public) and `DockLineTrace` were added to chase two bugs. See decision A.
+  (done 2026-12-30: both deleted, and Anvil's code that wrote the file)
 - [ ] 2.8 **Several main windows.** `DockFloatingWindows` keeps two static lists (`s_byItem`, `s_prepareAsked`) that are never
   cleared when a main window closes. A small leak.
 
@@ -100,7 +101,7 @@ After sections 2 and 3, so the guide does not have to explain workarounds.
 
 ## Decisions for DevJohn
 
-- [ ] A. Tracing (2.7): delete it, or keep it as an official troubleshooting switch? `DockLineTrace` was to stay until you confirm
+- [x] A. (decided 2026-12-30: delete both) Tracing (2.7): delete it, or keep it as an official troubleshooting switch? `DockLineTrace` was to stay until you confirm
   that no section shuts by itself any more.
 - [ ] B. Which of section 3 moves into DragDock, and do the Layouts menu and dialogs come along or only the list behind them?
 - [ ] C. The license. Anvil's is the AGPL, which generally requires apps built on the code to share their source too, so many

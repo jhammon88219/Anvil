@@ -41,9 +41,7 @@ namespace DragDock.WinUI
 		internal void Prepare()
 		{
 			if (_closed || _window is not null) return;
-			DockTrace.Write("guides: make begins");
 			_window = new DockGuidesWindow(_owner);
-			DockTrace.Write("guides: made");
 		}
 
 		/// <summary>The pointer moved (physical px) while dragging this. Ctrl held = no guides, Visual Studio's rule.</summary>

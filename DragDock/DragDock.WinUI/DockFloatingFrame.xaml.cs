@@ -97,9 +97,7 @@ namespace DragDock.WinUI
 
 		private void OnDockClick(object sender, RoutedEventArgs e)
 		{
-			DockTrace.Write("dock button: click begins");
 			if (All is { } all) all.Front.Layout.DockBack(all);
-			DockTrace.Write("dock button: click ends");
 		}
 	}
 }
