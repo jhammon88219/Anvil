@@ -113,7 +113,6 @@ After sections 2 and 3, so the guide does not have to explain workarounds.
 
 ## Found along the way
 
-- [ ] F.1 **A closed floating window stays in memory.** Its empty frame is not freed after the window closes. It holds no section any
-  more (2.3), so each one is small, but they add up in an app that floats a lot. Cause not found: letting go of its `AppWindow`
-  events did not help. Seen again in 2.8: the frame also keeps its emptied `DockFloatingWindows`, but no longer the main window, the
-  layout or the sections.
+- [x] F.1 (2026-12-30) **A closed floating window stayed in memory.** WinUI never lets go of the `Closed` and `Activated` handlers of a
+  closed `Window`, and ours held its frame. A floating window now takes its own handlers off as it closes (`MakeWindow` in
+  `DockFloatingWindows.cs`). A new handler on a `Window` that refers to its content must be taken off the same way.

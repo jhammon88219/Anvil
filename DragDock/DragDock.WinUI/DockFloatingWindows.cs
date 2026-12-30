@@ -488,36 +488,51 @@ namespace DragDock.WinUI
 			_byHwnd[window.Hwnd] = window;
 			NativeMethods.SetWindowSubclass(window.Hwnd, _subclassProc, UIntPtr.Zero, UIntPtr.Zero);
 
+			window.AppWindow.Closing += OnClosing;
+			window.AppWindow.Changed += OnChanged;
+			shell.Closed += OnClosed;
+			shell.Activated += OnActivated;
+			shell.Activated += OnShellActivated;
+			frame.ActualThemeChanged += (_, _) => ShowInUse();
+			frame.Loaded += (_, _) => SetCaptionInset(shell);
+			return window;
+
 			// The user's Close HIDES (the app's menu brings it back), and the window goes with the last item (Sync).
-			window.AppWindow.Closing += (_, e) =>
+			void OnClosing(AppWindow sender, AppWindowClosingEventArgs e)
 			{
 				if (_ownerClosed) return;
 				e.Cancel = true;
 				if (window.Holds is { } holds && GroupIn(holds) is { } shown) _layout!.Hide(shown);
-			};
-			shell.Closed += (_, _) =>
+			}
+
+			void OnChanged(AppWindow sender, AppWindowChangedEventArgs e)
 			{
+				if (e.DidPositionChange || e.DidSizeChange) ReportBounds(window);
+			}
+
+			void OnClosed(object sender, WindowEventArgs e)
+			{
+				// Important: WinUI never lets go of the Closed and Activated handlers of a closed Window, and these hold the frame. Without
+				// this, every frame would stay in memory until the app ends.
+				shell.Closed -= OnClosed;
+				shell.Activated -= OnActivated;
+				shell.Activated -= OnShellActivated;
+				window.AppWindow.Closing -= OnClosing;
+				window.AppWindow.Changed -= OnChanged;
 				_leaving.Remove(window);
 				_showing.Remove(window);
 				foreach (var item in _ready.Where(r => r.Value == window).Select(r => r.Key).ToList()) _ready.Remove(item);
 				window.Holds = null;
 				_keys?.StopHearing(frame);
 				frame.Detach();
-			};
-			shell.Activated += OnActivated;
-			shell.Activated += (_, e) =>
+			}
+
+			void OnShellActivated(object sender, WindowActivatedEventArgs e)
 			{
 				// Not while it loads unseen, nor on its way out.
 				if (e.WindowActivationState != WindowActivationState.Deactivated && !_ownerClosed && window.Holds is { } holds
 					&& GroupIn(holds) is { } shown) _layout!.Use(shown.Front);
-			};
-			frame.ActualThemeChanged += (_, _) => ShowInUse();
-			frame.Loaded += (_, _) => SetCaptionInset(shell);
-			window.AppWindow.Changed += (_, e) =>
-			{
-				if (e.DidPositionChange || e.DidSizeChange) ReportBounds(window);
-			};
-			return window;
+			}
 		}
 
 		// The user's moves and sizes are saved; ours, while the window is hidden or being placed, are not. Nor is filling the monitor.
