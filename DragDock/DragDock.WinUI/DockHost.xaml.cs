@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
@@ -130,7 +131,9 @@ namespace DragDock.WinUI
 
 		// -- WHAT THE APP SETS --
 
-		/// <summary>The items and where they are. Set once, after every item is added.</summary>
+		/// <summary>The items and where they are. Items can be added and removed later too.</summary>
+		/// <remarks>Each item needs a DataTemplate named <c>DockItem&lt;id&gt;</c> in the application's resources (App.xaml, or a file merged
+		/// there), not in the window's or a page's: see <see cref="DockTemplates"/>. A section without one says so in its place.</remarks>
 		public DockLayout? Layout
 		{
 			get => (DockLayout?)GetValue(LayoutProperty);
@@ -415,6 +418,16 @@ namespace DragDock.WinUI
 
 			foreach (var list in new[] { DockHostRooms, DockHostCells, DockHostContents, DockHostLines }) list.ItemsPanelRoot?.InvalidateMeasure();
 			Arranged?.Invoke(this, EventArgs.Empty);
+			if (!IsInWindow && layout.Items.Any(IsLost)) DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, TellLost);
+		}
+
+		// It should show, and has nowhere to.
+		private bool IsLost(DockItem item) => item is { IsDocked: true, IsAvailable: true } && Layout?.HasPlace(item) == false;
+
+		// A moment later: an app that has just added an item is about to dock it.
+		private void TellLost()
+		{
+			foreach (var item in Layout?.Items.Where(IsLost) ?? []) DockProblems.Tell(DockProblems.NoPlace(item));
 		}
 
 		private void ShowEmptyCenter(DockRect? center)

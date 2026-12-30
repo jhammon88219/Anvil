@@ -279,6 +279,41 @@ namespace DragDock.Tests
 			Assert.Contains(nameof(DockItem.IsVisible), names);
 		}
 
+		[Fact]
+		public void It_says_which_items_have_nowhere_to_show()
+		{
+			var layout = new DockLayout();
+			var notes = layout.Add("notes", "Notes", null);
+			var files = layout.Add("files", "Files", null);
+			Assert.False(layout.HasPlace(notes));                     // no arrangement at all yet
+			layout.Tree.SetDefault(DockNodeState.Row(DockNodeState.Tabs(1, "notes", "Files"), DockNodeState.Background(3)));
+
+			Assert.True(layout.HasPlace(notes));
+			Assert.False(layout.HasPlace(files));                     // misspelled there
+			notes.Hide();
+			files.Hide();
+			Assert.True(layout.HasPlace(notes));
+			Assert.False(layout.HasPlace(files));
+			files.Float();
+			Assert.True(layout.HasPlace(files));
+			layout.Remove(notes);
+			Assert.False(layout.HasPlace(notes));
+		}
+
+		[Fact]
+		public void An_item_waiting_in_the_center_has_a_place_and_so_has_the_backgrounds_own_if_it_was_given_one()
+		{
+			var layout = new DockLayout();
+			var page = layout.AddBackground("page", "Page", null);
+			layout.Tree.SetDefault(DockNodeState.Background(1, "files"));
+			var files = layout.Add("files", "Files", null);
+			Assert.True(files.IsWaiting && layout.HasPlace(files));
+			page.Dock();
+			Assert.False(layout.HasPlace(page));                      // the arrangement does not name it
+			layout.PutInCenter(page);
+			Assert.True(layout.HasPlace(page));
+		}
+
 		private static DockLayoutState Saved(params (string Id, DockLayoutItemState State)[] items) =>
 			new(DockLayoutState.CurrentVersion, items.ToDictionary(i => i.Id, i => i.State));
 	}

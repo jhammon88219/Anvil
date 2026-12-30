@@ -196,6 +196,10 @@ namespace DragDock
 		/// <summary>True if the item's own view is on screen: in front of its tabs, and not shut to its title row.</summary>
 		public bool IsOpen(DockItem item) => TreeOf(item)?.IsOpen(item.Id) == true;
 
+		/// <summary>True if there is somewhere for the item to show: a place in the <see cref="Tree"/> while it is docked, and always while it
+		/// floats. For a hidden one, the same of where it was. False = the app has given it none, so it shows nowhere.</summary>
+		public bool HasPlace(DockItem item) => _items.Contains(item) && (item.ShownState == DockItemState.Floating || Tree.Contains(item.Id));
+
 		private static List<string> IdsOf(DockGroup group) => group.Items.Select(i => i.Id).ToList();
 
 		// False for a group from before one of it was removed: a menu that was open, say. Moving it would bring back a place for nothing.
@@ -318,7 +322,8 @@ namespace DragDock
 
 		/// <summary>Adds an item, docked unless a saved state for its id says otherwise. Its place is the <see cref="Tree"/>'s. At any time,
 		/// also while the window is open (see the remarks).</summary>
-		/// <param name="id">A stable id, unique in this layout. It is what the item is saved under.</param>
+		/// <param name="id">A stable id, unique in this layout. It is what the item is saved under, and its view is the app's template named
+		/// <c>DockItem&lt;id&gt;</c> (DockTemplates in DragDock.WinUI).</param>
 		/// <param name="title">The name shown on the item's header and floating window.</param>
 		/// <param name="viewModel">What the app's DataTemplate is applied to.</param>
 		/// <param name="group">The part of the app the item belongs to, shown before the title. Empty = none.</param>

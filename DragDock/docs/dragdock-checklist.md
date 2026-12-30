@@ -45,8 +45,10 @@ Smaller:
 - [x] 2.3 **Remove a section.** There is no way to. An app with open documents needs 2.2 and 2.3. (done 2026-12-30:
   `DockLayout.Remove(item, forget)` and `ItemRemoved`; forget also clears it from the layouts per mode and the named layouts;
   checked in a small test app, memory included, not by removing one in the middle of a drag)
-- [ ] 2.4 **Say what is wrong.** A missing or misspelled `DockItem<id>` template gives no error, and neither does an item that is
+- [x] 2.4 **Say what is wrong.** A missing or misspelled `DockItem<id>` template gives no error, and neither does an item that is
   missing from the starting layout (`SetDefault`). Templates must be in the Application's resources, which nothing says.
+  (done 2026-12-30: the section shows the first one in its place, and both go to Visual Studio's Output window, once each; the
+  resources rule is on `DockHost.Layout` too; checked in a small test app)
 - [ ] 2.5 **One "save now" event.** Saving takes four (`Changed`, `Tree.Changed`, `Floats.Changed`, `Arranged`) and an
   `IsArranging` check, while `DockLayout`'s own comment says to listen to `Changed` only.
 - [ ] 2.6 **Wording the app can set.** Fixed in English now:

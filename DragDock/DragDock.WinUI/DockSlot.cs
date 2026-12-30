@@ -110,7 +110,8 @@ namespace DragDock.WinUI
 				if (Content is null)
 				{
 					ContentTemplate = IsFloating ? DockTemplates.ForFloating(item) : DockTemplates.ForSlot(item);
-					Content = item.ViewModel;
+					// Nothing at all without a template (DockHost says so there): a ContentControl would write the view model's type name.
+					Content = ContentTemplate is null ? null : item.ViewModel;
 				}
 				Visibility = Visibility.Visible;
 				return;

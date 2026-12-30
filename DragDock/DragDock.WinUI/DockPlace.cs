@@ -166,6 +166,9 @@ namespace DragDock.WinUI
 			Host = host;
 			Item = item;
 			_slotItem = item;
+			if ((host.IsInWindow ? DockTemplates.ForFloating(item) : DockTemplates.ForSlot(item)) is not null) return;
+			Problem = DockProblems.NoTemplate(item);
+			DockProblems.Tell(Problem);
 		}
 
 		public DockHost Host { get; }
@@ -179,6 +182,9 @@ namespace DragDock.WinUI
 
 		/// <summary>Its view goes. The slot listens to the item and holds it, and unless it stops, neither they nor the view ever leave memory.</summary>
 		public void LetGo() => SlotItem = null;
+
+		/// <summary>Why there is no view, shown where it would be. Empty = there is one.</summary>
+		public string Problem { get; } = "";
 
 		/// <summary>What last had the keyboard in the view (<see cref="DockHost"/>).</summary>
 		public WeakReference<DependencyObject>? LastFocus { get; set; }
