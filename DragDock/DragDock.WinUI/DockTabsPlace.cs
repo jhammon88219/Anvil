@@ -35,7 +35,7 @@ namespace DragDock.WinUI
 		{
 			HasTabs = items.Count > 0;
 			// Reused in order, so a tab being dragged along keeps its element, and the pointer with it.
-			while (Tabs.Count > items.Count) Tabs.RemoveAt(Tabs.Count - 1);
+			while (Tabs.Count > items.Count) RemoveLast();
 			while (Tabs.Count < items.Count) Tabs.Add(new DockTabPlace(this));
 			for (int i = 0; i < items.Count; i++)
 			{
@@ -45,6 +45,19 @@ namespace DragDock.WinUI
 			}
 			if (!HasTabs) HasMoreTabs = false; // no strip is laid out to say so
 			Panel?.InvalidateMeasure(); // which is in front can change who has a place, and no size changes with it
+		}
+
+		/// <summary>The strip goes: it keeps no item in memory.</summary>
+		public void LetGo()
+		{
+			while (Tabs.Count > 0) RemoveLast();
+		}
+
+		private void RemoveLast()
+		{
+			// First: its element's bindings listen to these tabs for as long as they are there, and would keep the item in memory.
+			Tabs[^1].Item = null;
+			Tabs.RemoveAt(Tabs.Count - 1);
 		}
 
 		public static void BringToFront(DockItem item)

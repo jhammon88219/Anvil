@@ -28,6 +28,10 @@ namespace DragDock
 	/// where the <see cref="Tree"/> has a place for its id, saved or from <see cref="DockTree.SetDefault"/>. One the tree has no place for
 	/// shows nowhere until the app gives it one with <see cref="Dock(DockItem, DockTarget)"/>, or floats it.
 	/// </para>
+	/// <para>
+	/// TAKING ONE OUT (<see cref="Remove"/>) remembers its state and place, for a feature that can be switched on again, or forgets them,
+	/// for a document that was closed. To have an item out of sight for a while, hide it or set <see cref="DockItem.IsAvailable"/>.
+	/// </para>
 	/// </remarks>
 	public sealed class DockLayout
 	{
@@ -70,6 +74,7 @@ namespace DragDock
 		/// <returns>False if it cannot dock there, and nothing changed.</returns>
 		public bool Dock(DockGroup group, DockTarget target)
 		{
+			if (!HasAll(group)) return false;
 			using var _ = Arranging();
 			if (!Tree.Dock(IdsOf(group), group.Front.Id, target, group.Arrangement)) return false;
 			foreach (var item in group.Items) item.Dock();
@@ -84,7 +89,7 @@ namespace DragDock
 		/// <returns>False if it cannot dock there, and nothing changed.</returns>
 		public bool DockIn(DockFloat window, DockGroup group, DockTarget target)
 		{
-			if (!CanFloat(group)) return false;
+			if (!CanFloat(group) || !HasAll(group)) return false;
 			using var _ = Arranging();
 			var frame = Floats.ActiveIn(window) is { } id ? Find(id)?.FloatingBounds : null;
 			if (!Floats.Dock(IdsOf(group), group.Front.Id, window, target, group.Arrangement)) return false;
@@ -100,6 +105,7 @@ namespace DragDock
 		/// the center while the background shows there goes to the right of it instead, as it would be out of sight.</summary>
 		public void DockBack(DockGroup group)
 		{
+			if (!HasAll(group)) return;
 			using var _ = Arranging();
 			var fronts = group.Items.Where(i => TreeOf(i) is { } tree && tree.TabsOf(i.Id) is { } tabs && tree.ActiveIn(tabs) == i.Id).ToList();
 			var waiting = group.Items.Select(i => i.Id).Where(Tree.IsWaiting).ToList();
@@ -115,7 +121,7 @@ namespace DragDock
 		/// them that cannot float stays where it is, and if that is the one in front, nothing happens.</summary>
 		public void Float(DockGroup group)
 		{
-			if (!group.Front.CanFloat) return;
+			if (!group.Front.CanFloat || !HasAll(group)) return;
 			if (!CanFloat(group)) group = new DockGroup(group.Items.Where(i => i.CanFloat).ToList(), group.Front);
 			using var _ = Arranging();
 			var ids = IdsOf(group);
@@ -191,6 +197,9 @@ namespace DragDock
 		public bool IsOpen(DockItem item) => TreeOf(item)?.IsOpen(item.Id) == true;
 
 		private static List<string> IdsOf(DockGroup group) => group.Items.Select(i => i.Id).ToList();
+
+		// False for a group from before one of it was removed: a menu that was open, say. Moving it would bring back a place for nothing.
+		private bool HasAll(DockGroup group) => group.Items.All(_items.Contains);
 
 		// -- SEVERAL CHANGES AT ONCE --
 
@@ -281,7 +290,7 @@ namespace DragDock
 			return tabs[(at + (back ? tabs.Count - 1 : 1)) % tabs.Count];
 		}
 
-		private static bool CanBeInUse(DockItem item) => item is { IsVisible: true, IsAvailable: true };
+		private bool CanBeInUse(DockItem item) => item is { IsVisible: true, IsAvailable: true } && _items.Contains(item);
 
 		// It went away: nothing is in use until the user picks another. Floating or docking it is not going away.
 		private void OnMayHaveGone(object? sender, EventArgs e)
@@ -293,13 +302,13 @@ namespace DragDock
 		private void RefreshWaiting()
 		{
 			if (IsArranging) return; // once, when they are all there
-			foreach (var item in _items) item.RefreshWaiting();
+			foreach (var item in _items.ToList()) item.RefreshWaiting(); // a copy: the app may add or remove one when it hears of this
 			OnMayHaveGone(InUse, EventArgs.Empty);
 		}
 
 		/// <summary>
-		/// Raised when any item's state or floating frame changes, including changes made by <see cref="Load"/>. The app
-		/// saves here.
+		/// Raised when any item's state or floating frame changes, including changes made by <see cref="Load"/>, and when one is removed
+		/// and forgotten. The app saves here.
 		/// </summary>
 		public event EventHandler<DockItem>? Changed;
 
@@ -357,6 +366,50 @@ namespace DragDock
 			item.AvailabilityChanged += OnMayHaveGone;
 			_items.Add(item);
 			return item;
+		}
+
+		/// <summary>An item was removed: it is not in <see cref="Items"/> any more. Only a forgotten one is something to save, and
+		/// <see cref="Changed"/> says that next.</summary>
+		public event EventHandler<DockItem>? ItemRemoved;
+
+		// An id's saved state and place are to go everywhere: the arrangements kept of this layout hold it too (DockLayoutSet, DockNamedLayouts).
+		internal event Action<string>? Forgetting;
+
+		/// <summary>Takes an item out of the layout, at any time: its view goes, and its floating window if nothing else is in it. The item is
+		/// of no use after this. <see cref="Add"/> with the same id makes a new one.</summary>
+		/// <param name="item">The item.</param>
+		/// <param name="forget">False = its state and place are kept, and saved, so an item added with its id later is where this one was.
+		/// True = nothing of it is left, here or in the arrangements a <see cref="DockLayoutSet"/> and <see cref="DockNamedLayouts"/> keep, for one
+		/// that does not come back, such as a document. Its id in <see cref="DockTree.SetDefault"/>'s arrangement stays, as that is the app's.</param>
+		/// <returns>False if it is not in this layout (any more), and nothing changed.</returns>
+		public bool Remove(DockItem item, bool forget = false)
+		{
+			if (!_items.Remove(item)) return false;
+			item.StateChanged -= OnItemChanged;
+			item.FloatingBoundsChanged -= OnItemChanged;
+			item.StateChanged -= OnMayHaveGone;
+			item.AvailabilityChanged -= OnMayHaveGone;
+			if (ReferenceEquals(BackgroundItem, item)) BackgroundItem = null;
+
+			if (forget)
+			{
+				Tree.Remove(item.Id);
+				Floats.Settle(item.Id, floats: false);
+			}
+			else
+			{
+				_waitingStates[item.Id] = item.ToSaved(); // as if it had not been added yet
+			}
+			if (ReferenceEquals(InUse, item)) Use(null);
+			_lastUsed.Remove(item);
+			RefreshWaiting(); // it may have been the background's
+			ItemRemoved?.Invoke(this, item);
+			if (forget)
+			{
+				Forgetting?.Invoke(item.Id);
+				Changed?.Invoke(this, item);
+			}
+			return true;
 		}
 
 		/// <summary>The item with this id, or null.</summary>

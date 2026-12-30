@@ -305,14 +305,12 @@ namespace DragDock.WinUI
 				old.InUseChanged -= OnInUseChanged;
 				old.Arranged -= OnChanged;
 				old.ItemAdded -= OnItemAdded;
-				foreach (var item in old.Items)
-				{
-					item.StateChanged -= OnChanged;
-					item.AvailabilityChanged -= OnChanged;
-				}
+				old.ItemRemoved -= OnItemRemoved;
+				foreach (var item in old.Items) Unfollow(item);
+				LetGoFrom(0);
 				Cells.Clear();
 				Rooms.Clear();
-				Contents.Clear();
+				foreach (var content in Contents.ToList()) Drop(content);
 				Lines.Clear();
 			}
 			if (e.NewValue is DockLayout shown) shown.InUseChanged += OnInUseChanged;
@@ -321,6 +319,7 @@ namespace DragDock.WinUI
 				layout.Tree.Changed += OnChanged;
 				layout.Arranged += OnChanged;
 				layout.ItemAdded += OnItemAdded;
+				layout.ItemRemoved += OnItemRemoved;
 				foreach (var item in layout.Items) Follow(item);
 			}
 			Refresh();
@@ -330,6 +329,21 @@ namespace DragDock.WinUI
 		{
 			item.StateChanged += OnChanged;
 			item.AvailabilityChanged += OnChanged;
+		}
+
+		private void Unfollow(DockItem item)
+		{
+			item.StateChanged -= OnChanged;
+			item.AvailabilityChanged -= OnChanged;
+		}
+
+		private void OnItemRemoved(object? sender, DockItem item)
+		{
+			Unfollow(item);
+			if (Contents.FirstOrDefault(c => ReferenceEquals(c.Item, item)) is { } content) Drop(content);
+			_lastBounds.Remove(item.Id);
+			DockFloatingWindows.ForgetPrepare(item); // here: an app may have no floating windows at all
+			Refresh();
 		}
 
 		// Placed a moment later, not now: the app sets the item's own properties, and often its place, once it has it from Add.
@@ -381,6 +395,7 @@ namespace DragDock.WinUI
 			_backgroundRect = (arranged.Background ?? arranged.EmptyCenter) is { } b ? ToHostEdge(b) : arranged.Cells.Count == 0 ? all : null;
 			_backgroundView = _backgroundFrame = null;
 
+			LetGoFrom(arranged.Cells.Count);
 			SetCount(Cells, arranged.Cells.Count, () => new DockCellPlace(this));
 			var shown = new HashSet<string>(StringComparer.Ordinal);
 			for (int i = 0; i < Cells.Count; i++) PlaceCell(layout, arranged.Cells[i], Cells[i], shown);
@@ -440,7 +455,24 @@ namespace DragDock.WinUI
 		private void DropGone(DockArrangement arranged)
 		{
 			var here = arranged.Cells.SelectMany(c => c.ItemIds).ToHashSet(StringComparer.Ordinal);
-			foreach (var gone in Contents.Where(c => !here.Contains(c.Item.Id)).ToList()) Contents.Remove(gone);
+			// The second: removed from the layout, and another was added with its id.
+			foreach (var gone in Contents.Where(c => !here.Contains(c.Item.Id) || !ReferenceEquals(Layout!.Find(c.Item.Id), c.Item)).ToList()) Drop(gone);
+		}
+
+		// Frames that go: XAML can keep one for good, and then it must not keep an item too.
+		private void LetGoFrom(int count)
+		{
+			foreach (var cell in Cells.Skip(count))
+			{
+				cell.Item = null;
+				cell.Tabs.LetGo();
+			}
+		}
+
+		private void Drop(DockContentPlace content)
+		{
+			content.LetGo();
+			Contents.Remove(content);
 		}
 
 		private void PlaceCell(DockLayout layout, DockCell cell, DockCellPlace place, HashSet<string> shown)

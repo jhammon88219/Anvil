@@ -42,7 +42,9 @@ Smaller:
 - [x] 2.2 **Add a section later.** One added after `DockHost.Layout` is set and `DockFloatingWindows.Attach` is called is not
   followed: it does not refresh or float. (done 2026-12-30: `DockLayout.ItemAdded`, which the host and the floating windows follow;
   checked in a small test app, not by dragging a late section by hand)
-- [ ] 2.3 **Remove a section.** There is no way to. An app with open documents needs 2.2 and 2.3.
+- [x] 2.3 **Remove a section.** There is no way to. An app with open documents needs 2.2 and 2.3. (done 2026-12-30:
+  `DockLayout.Remove(item, forget)` and `ItemRemoved`; forget also clears it from the layouts per mode and the named layouts;
+  checked in a small test app, memory included, not by removing one in the middle of a drag)
 - [ ] 2.4 **Say what is wrong.** A missing or misspelled `DockItem<id>` template gives no error, and neither does an item that is
   missing from the starting layout (`SetDefault`). Templates must be in the Application's resources, which nothing says.
 - [ ] 2.5 **One "save now" event.** Saving takes four (`Changed`, `Tree.Changed`, `Floats.Changed`, `Arranged`) and an
@@ -101,4 +103,6 @@ After sections 2 and 3, so the guide does not have to explain workarounds.
 
 ## Found along the way
 
-(nothing yet)
+- [ ] F.1 **A closed floating window stays in memory.** Its empty frame is not freed after the window closes. It holds no section any
+  more (2.3), so each one is small, but they add up in an app that floats a lot. Cause not found: letting go of its `AppWindow`
+  events did not help.

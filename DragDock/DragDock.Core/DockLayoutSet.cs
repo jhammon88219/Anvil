@@ -23,7 +23,8 @@ namespace DragDock
 	/// <para>
 	/// SAVING: store <see cref="CurrentKey"/> and <see cref="Remembered"/> in <see cref="Switched"/>, and hand them to
 	/// <see cref="Load"/> at the next start. The current layout's live state is <see cref="DockLayout.Save"/>'s, saved as it
-	/// changes, so its entry in <see cref="Remembered"/> may be out of date until the next switch.
+	/// changes, so its entry in <see cref="Remembered"/> may be out of date until the next switch. An app that forgets items
+	/// (<see cref="DockLayout.Remove"/>) stores <see cref="Remembered"/> then too: they are gone from it.
 	/// </para>
 	/// </remarks>
 	public sealed class DockLayoutSet
@@ -39,6 +40,10 @@ namespace DragDock
 		{
 			_layout = layout ?? throw new ArgumentNullException(nameof(layout));
 			_itemIdsOf = itemIdsOf ?? throw new ArgumentNullException(nameof(itemIdsOf));
+			_layout.Forgetting += id =>
+			{
+				foreach (var (key, state) in _remembered.ToList()) _remembered[key] = state.Without(id);
+			};
 		}
 
 		/// <summary>Whose layout is on screen. Empty until the first <see cref="Switch"/>, unless <see cref="Load"/> gave one.</summary>

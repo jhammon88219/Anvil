@@ -165,11 +165,20 @@ namespace DragDock.WinUI
 		{
 			Host = host;
 			Item = item;
+			_slotItem = item;
 		}
 
 		public DockHost Host { get; }
 
 		public DockItem Item { get; }
+
+		/// <summary><see cref="Item"/>, for its <see cref="DockSlot"/>, until <see cref="LetGo"/>.</summary>
+		public DockItem? SlotItem { get => _slotItem; private set => Set(ref _slotItem, value); }
+
+		private DockItem? _slotItem;
+
+		/// <summary>Its view goes. The slot listens to the item and holds it, and unless it stops, neither they nor the view ever leave memory.</summary>
+		public void LetGo() => SlotItem = null;
 
 		/// <summary>What last had the keyboard in the view (<see cref="DockHost"/>).</summary>
 		public WeakReference<DependencyObject>? LastFocus { get; set; }

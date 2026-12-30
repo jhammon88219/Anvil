@@ -56,7 +56,7 @@
 
         <DataTemplate x:Key="DockHostContentTemplate" x:DataType="local:DockContentPlace">
             <Grid Visibility="{x:Bind ShownWhen(IsShown), Mode=OneWay}">
-                <local:DockSlot IsFloating="{x:Bind Host.IsInWindow}" Item="{x:Bind Item}" Shape="{x:Bind Shape, Mode=OneWay}" Loaded="OnContentLoaded"/>
+                <local:DockSlot IsFloating="{x:Bind Host.IsInWindow}" Item="{x:Bind SlotItem, Mode=OneWay}" Shape="{x:Bind Shape, Mode=OneWay}" Loaded="OnContentLoaded"/>
                 <local:SectionEdgeScroller Margin="{x:Bind ScrollerMargin(IsAlone), Mode=OneWay}" IsOn="{x:Bind Host.UsesEdgeScrollers, Mode=OneWay}"
                                            SurfaceBrush="{x:Bind ScrollerSurface(IsAlone, Host.SurfaceBrush), Mode=OneWay}"/>
             </Grid>

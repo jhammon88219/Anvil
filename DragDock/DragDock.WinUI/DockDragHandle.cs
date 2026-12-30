@@ -106,7 +106,18 @@ namespace DragDock.WinUI
 
 		/// <summary>Identifies <see cref="Item"/>.</summary>
 		public static readonly DependencyProperty ItemProperty =
-			DependencyProperty.Register(nameof(Item), typeof(DockItem), typeof(DockDragHandle), new PropertyMetadata(null, (d, _) => ((DockDragHandle)d).Prepare()));
+			DependencyProperty.Register(nameof(Item), typeof(DockItem), typeof(DockDragHandle), new PropertyMetadata(null, (d, _) => ((DockDragHandle)d).OnItemChanged()));
+
+		private void OnItemChanged()
+		{
+			// One that was removed from its layout: this handle goes on with another, and must not keep it in memory.
+			if (IsRemoved(_held)) _held = null;
+			if (IsRemoved(_lastPress?.Item)) _lastPress = null;
+			if (ContextFlyout is DockMenu menu && menu.Group?.Items.Any(IsRemoved) == true) menu.Group = null;
+			Prepare();
+		}
+
+		private static bool IsRemoved(DockItem? item) => item is not null && !ReferenceEquals(item.Layout.Find(item.Id), item);
 
 		/// <summary>The background while the pointer is on the handle (the app's theme brush). Null = no change.</summary>
 		public Brush? HoverBackground

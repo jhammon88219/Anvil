@@ -76,7 +76,7 @@ namespace DragDock.WinUI
 		internal static readonly DependencyProperty IsFloatingProperty =
 			DependencyProperty.Register(nameof(IsFloating), typeof(bool), typeof(DockSlot), new PropertyMetadata(false, (d, _) =>
 			{
-				((DockSlot)d).Content = null;
+				((DockSlot)d).Empty();
 				((DockSlot)d).Refresh();
 			}));
 
@@ -85,7 +85,7 @@ namespace DragDock.WinUI
 			var slot = (DockSlot)d;
 			if (e.OldValue is DockItem oldItem) oldItem.PropertyChanged -= slot.OnItemPropertyChanged;
 			if (e.NewValue is DockItem newItem) newItem.PropertyChanged += slot.OnItemPropertyChanged;
-			slot.Content = null;
+			slot.Empty();
 			slot.Refresh();
 			slot.ShowEnabled();
 		}
@@ -116,8 +116,15 @@ namespace DragDock.WinUI
 				return;
 			}
 
-			Content = null;
+			Empty();
 			Visibility = Visibility.Collapsed;
+		}
+
+		// The template too: with only its content cleared, WinUI keeps that content in memory for as long as the control has the template.
+		private void Empty()
+		{
+			Content = null;
+			ContentTemplate = null;
 		}
 	}
 }

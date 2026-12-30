@@ -53,8 +53,15 @@ namespace DragDock.WinUI
 			if (buttons is not null) DockFloatingFrameTitleButtons.Content = titled!.ViewModel;
 		}
 
-		/// <summary>The window has closed: lets go of the layout, which lives on.</summary>
-		internal void Detach() => DockFloatingFrameHost.Layout = null;
+		/// <summary>The window has closed: lets go of the layout, which lives on, and of the items, which may be removed.</summary>
+		internal void Detach()
+		{
+			DockFloatingFrameHost.Layout = null;
+			_front = _titled = null;
+			DockFloatingFrameMenu.Group = null;
+			DockFloatingFrameTitleButtons.Content = null;
+			DockFloatingFrameTitleButtons.ContentTemplate = null;
+		}
 
 		/// <summary>The part of the title row that drags the window (handed to Window.SetTitleBar).</summary>
 		internal UIElement DragArea => DockFloatingFrameDragArea;

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace DragDock
 {
@@ -20,6 +21,23 @@ namespace DragDock
 
 		/// <summary>The floating windows that hold several items (<see cref="DockFloats"/>). Null = none do.</summary>
 		public List<DockFloatState>? Floats { get; init; }
+
+		/// <summary>The same with nothing of this item in it.</summary>
+		internal DockLayoutState Without(string itemId)
+		{
+			bool Stays(string id) => id != itemId;
+			return this with
+			{
+				Items = Items.Where(i => Stays(i.Key)).ToDictionary(i => i.Key, i => i.Value),
+				Tree = Tree?.Only(Stays),
+				Floats = Floats?.OfType<DockFloatState>().Select(f => new DockFloatState
+				{
+					Tree = f.Tree?.Only(Stays),
+					ItemIds = f.ItemIds?.Where(Stays).ToList(),
+					ActiveId = f.ActiveId == itemId ? null : f.ActiveId,
+				}).ToList(),
+			};
+		}
 	}
 
 	/// <summary>What one floating window holds, saved.</summary>

@@ -86,16 +86,21 @@ namespace DragDock
 			_ => (Children ?? new()).Any(c => c is { HoldsBackground: true }),
 		};
 
+		// The one in front once only these are left: the same one, or the first if that is not among them.
+		private string? FrontOf(List<string> left) => ActiveId is not null && left.Contains(ActiveId) ? ActiveId : left.FirstOrDefault();
+
 		/// <summary>The same arrangement with only these items in it, or null if nothing is left.</summary>
 		internal DockNodeState? Only(Func<string, bool> keep)
 		{
 			switch (Kind)
 			{
 				case DockNodeKind.Background:
-					return ItemIds is null ? this : this with { ItemIds = ItemIds.Where(keep).ToList() is { Count: > 0 } left ? left : null };
+					if (ItemIds is null) return this;
+					var center = ItemIds.Where(keep).ToList();
+					return this with { ItemIds = center.Count > 0 ? center : null, ActiveId = FrontOf(center) };
 				case DockNodeKind.Tabs:
 					var ids = (ItemIds ?? new()).Where(keep).ToList();
-					return ids.Count == 0 && !IsRoom ? null : this with { ItemIds = ids };
+					return ids.Count == 0 && !IsRoom ? null : this with { ItemIds = ids, ActiveId = FrontOf(ids) };
 				default:
 					var children = new List<DockNodeState>();
 					double leftOut = 0;

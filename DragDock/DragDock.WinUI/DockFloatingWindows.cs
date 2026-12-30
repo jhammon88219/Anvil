@@ -158,6 +158,7 @@ namespace DragDock.WinUI
 				Follow(item);
 				SyncSoon(); // not now: the app sets the item's own properties once it has it from Add
 			};
+			layout.ItemRemoved += (_, item) => OnItemRemoved(item);
 			layout.InUseChanged += (_, _) => ShowInUse();
 			layout.Floats.Changed += (_, _) => Sync();
 			layout.Arranged += (_, _) => Sync();
@@ -182,6 +183,30 @@ namespace DragDock.WinUI
 			item.FloatingBoundsChanged += OnItemFloatingBoundsChanged;
 			item.PropertyChanged += OnItemPropertyChanged;
 			s_byItem[item] = this;
+		}
+
+		// Its window goes, or shows the others in it, and the one made ahead for it is not wanted any more.
+		private void OnItemRemoved(DockItem item)
+		{
+			item.StateChanged -= OnItemStateChanged;
+			item.AvailabilityChanged -= OnItemStateChanged;
+			item.FloatingBoundsChanged -= OnItemFloatingBoundsChanged;
+			item.PropertyChanged -= OnItemPropertyChanged;
+			s_byItem.Remove(item);
+			s_prepareAsked.Remove(item);
+			_boundsBeforeDragOut.Remove(item);
+			if (_dragInPlace?.Items.Contains(item) == true)
+			{
+				_dragInPlace = null;
+				CompositionTarget.Rendering -= OnDragInPlaceFrame;
+				_guides!.Hide();
+			}
+			if (_ready.Remove(item, out var ahead) && !_ownerClosed)
+			{
+				ahead.AppWindow.Hide(); // it may be loading still, off screen
+				CloseSoon(ahead);
+			}
+			Sync();
 		}
 
 		// Low priority: after the owner's first show, so the windows have a placed, visible owner.
@@ -280,14 +305,18 @@ namespace DragDock.WinUI
 		/// (DockDragHandle calls this when it appears). Does nothing if it is already made.</summary>
 		internal static void Prepare(DockItem item)
 		{
+			if (!ReferenceEquals(item.Layout.Find(item.Id), item)) return; // removed: nothing may hold on to it
 			s_prepareAsked.Add(item);
 			if (s_byItem.TryGetValue(item, out var manager)) manager.PrepareSoon(item);
 		}
 
+		/// <summary>The item was removed: it is not kept for <see cref="Prepare"/>.</summary>
+		internal static void ForgetPrepare(DockItem item) => s_prepareAsked.Remove(item);
+
 		// Not for a feature that is off: its window may never be wanted, and costs half a second to build. Nor for an item that has a
 		// window to itself.
 		private bool CanPrepare(DockItem item) =>
-			!_ownerClosed && item.IsAvailable && item.CanFloat && !_ready.ContainsKey(item) &&
+			!_ownerClosed && s_byItem.ContainsKey(item) && item.IsAvailable && item.CanFloat && !_ready.ContainsKey(item) &&
 			!(item.IsFloating && _layout!.Floats.Of(item.Id) is { } window && GroupIn(window)?.Items.Count == 1);
 
 		// In later turns of the dispatcher, so input and drawing get in between the guides' window and the item's.
@@ -312,9 +341,10 @@ namespace DragDock.WinUI
 				? new SizeInt32(last.Width, last.Height)
 				: window.AppWindow.Size;
 			window.AppWindow.MoveAndResize(new RectInt32(OffScreenSpot, OffScreenSpot, size.Width, size.Height));
+			var id = item.Id; // not the item: the window would keep it
 			window.Frame.Loaded += (_, _) =>
 			{
-				DockTrace.Write($"prepare {item.Id}: content loaded");
+				DockTrace.Write($"prepare {id}: content loaded");
 				// Unless a drag or Float took the window in the meantime.
 				_owner?.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
 				{
@@ -813,7 +843,7 @@ namespace DragDock.WinUI
 		/// its view.</summary>
 		public void GoTo(DockItem item)
 		{
-			if (_layout is null || _ownerClosed) return;
+			if (_layout is null || _ownerClosed || !ReferenceEquals(_layout.Find(item.Id), item)) return;
 			_layout.BringToFront(item);
 			_layout.Use(item);
 			if (WindowOf(item) is { } window)
@@ -874,8 +904,14 @@ namespace DragDock.WinUI
 			// Give it back to the owner first, so the app stays in front.
 			if (_owner is not null && !_ownerClosed && NativeMethods.GetForegroundWindow() == window.Hwnd) _owner.Activate();
 			window.AppWindow.Hide();
+			CloseSoon(window);
+			DockTrace.Write($"hide {window.Hwnd:X}: hidden, closing");
+		}
+
+		// In a later turn: this can be running inside the window's own click or Close.
+		private void CloseSoon(DockFloatingWindow window)
+		{
 			_leaving.Add(window);
-			// In a later turn: this can be running inside the window's own click or Close.
 			window.Window.DispatcherQueue.TryEnqueue(() =>
 			{
 				if (!_leaving.Remove(window)) return;
@@ -883,7 +919,6 @@ namespace DragDock.WinUI
 				window.Window.Close();
 				DockTrace.Write($"closed {window.Hwnd:X}");
 			});
-			DockTrace.Write($"hide {window.Hwnd:X}: hidden, closing");
 		}
 	}
 }

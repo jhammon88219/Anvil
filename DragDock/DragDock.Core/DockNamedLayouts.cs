@@ -54,6 +54,7 @@ namespace DragDock
 			_layout.Tree.Changed += (_, _) => OnMoved();
 			_layout.Floats.Changed += (_, _) => OnMoved();
 			_layout.Arranged += (_, _) => OnMoved();
+			_layout.Forgetting += OnForgetting; // after the set, which was made before this and has let go of it by now
 			_set.Switched += OnSwitched;
 			_set.Applied += OnApplied;
 		}
@@ -231,6 +232,15 @@ namespace DragDock
 			if (now == HasChanges) return;
 			HasChanges = now;
 			Changed?.Invoke(this, EventArgs.Empty);
+		}
+
+		// An item is gone for good, so no layout has it any more. That alone is no change of the user's: a layout with none stays so.
+		private void OnForgetting(string itemId)
+		{
+			if (!_all.SelectMany(l => l.Saved.Values).Any(s => s.Items.ContainsKey(itemId))) return;
+			foreach (var layout in _all) layout.Saved = layout.Saved.ToDictionary(s => s.Key, s => s.Value.Without(itemId), StringComparer.Ordinal);
+			if (!HasChanges) Current.Saved = _set.TakeAll();
+			Finish();
 		}
 
 		private bool FindChanges() =>
