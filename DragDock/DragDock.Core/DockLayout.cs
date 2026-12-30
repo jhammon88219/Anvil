@@ -23,6 +23,11 @@ namespace DragDock
 	/// never added (a feature switched off for now) is kept and written back by <see cref="Save"/>, so turning the
 	/// feature on again finds its old state.
 	/// </para>
+	/// <para>
+	/// ADDING ONE LATER, while the window is open, works the same way: the WinUI side hears of it (<see cref="ItemAdded"/>). Docked, it shows
+	/// where the <see cref="Tree"/> has a place for its id, saved or from <see cref="DockTree.SetDefault"/>. One the tree has no place for
+	/// shows nowhere until the app gives it one with <see cref="Dock(DockItem, DockTarget)"/>, or floats it.
+	/// </para>
 	/// </remarks>
 	public sealed class DockLayout
 	{
@@ -298,13 +303,24 @@ namespace DragDock
 		/// </summary>
 		public event EventHandler<DockItem>? Changed;
 
-		/// <summary>Adds an item, docked unless a saved state for its id says otherwise. Its place is the <see cref="Tree"/>'s.</summary>
+		/// <summary>An item was added, and has its saved state if there was one. Not a layout change: nothing to save. The app may not have
+		/// set the item's own properties yet (<see cref="DockItem.Compact"/>), as it gets the item only after this.</summary>
+		public event EventHandler<DockItem>? ItemAdded;
+
+		/// <summary>Adds an item, docked unless a saved state for its id says otherwise. Its place is the <see cref="Tree"/>'s. At any time,
+		/// also while the window is open (see the remarks).</summary>
 		/// <param name="id">A stable id, unique in this layout. It is what the item is saved under.</param>
 		/// <param name="title">The name shown on the item's header and floating window.</param>
 		/// <param name="viewModel">What the app's DataTemplate is applied to.</param>
 		/// <param name="group">The part of the app the item belongs to, shown before the title. Empty = none.</param>
 		/// <exception cref="ArgumentException">An id or title is empty, or the id is already in use.</exception>
-		public DockItem Add(string id, string title, object? viewModel, string group = "") => Add(id, title, viewModel, group, isBackground: false);
+		public DockItem Add(string id, string title, object? viewModel, string group = "")
+		{
+			var item = Add(id, title, viewModel, group, isBackground: false);
+			item.RefreshWaiting(); // its place may be in the center, out of sight
+			ItemAdded?.Invoke(this, item);
+			return item;
+		}
 
 		/// <summary>Adds the item that stands for the app's own background (<see cref="BackgroundItem"/>), so that the user can make it a
 		/// section. It starts hidden, so as the background, unless a saved state says otherwise, and it never floats: the app's own element
@@ -315,6 +331,7 @@ namespace DragDock
 			if (BackgroundItem is not null) throw new InvalidOperationException("The layout has an item for the background already.");
 			BackgroundItem = Add(id, title, viewModel, "", isBackground: true);
 			RefreshWaiting();
+			ItemAdded?.Invoke(this, BackgroundItem);
 			return BackgroundItem;
 		}
 

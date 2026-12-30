@@ -139,7 +139,7 @@ namespace DragDock.WinUI
 
 		/// <summary>
 		/// Starts managing the layout's floating windows, owned by <paramref name="owner"/>. Items already floating (a
-		/// restored layout) open as soon as the owner has shown. Call once, on the UI thread, after every item is added.
+		/// restored layout) open as soon as the owner has shown. Call once, on the UI thread. Items added later are followed too.
 		/// <paramref name="host"/> is the place in the owner where items dock.
 		/// </summary>
 		public void Attach(Window owner, DockLayout layout, DockHost host)
@@ -152,14 +152,12 @@ namespace DragDock.WinUI
 			_keys = new DockKeys(layout, host, this);
 			_keys.Hear(owner.Content);
 			owner.Activated += OnActivated;
-			foreach (var item in layout.Items)
+			foreach (var item in layout.Items) Follow(item);
+			layout.ItemAdded += (_, item) =>
 			{
-				item.StateChanged += OnItemStateChanged;
-				item.AvailabilityChanged += OnItemStateChanged;
-				item.FloatingBoundsChanged += OnItemFloatingBoundsChanged;
-				item.PropertyChanged += OnItemPropertyChanged;
-				s_byItem[item] = this;
-			}
+				Follow(item);
+				SyncSoon(); // not now: the app sets the item's own properties once it has it from Add
+			};
 			layout.InUseChanged += (_, _) => ShowInUse();
 			layout.Floats.Changed += (_, _) => Sync();
 			layout.Arranged += (_, _) => Sync();
@@ -174,12 +172,20 @@ namespace DragDock.WinUI
 				// Closed while the owner still exists: an owned window torn down with its owner can take the process down.
 				_guides.Close();
 			};
-			// Low priority: after the owner's first show, so the windows have a placed, visible owner.
-			owner.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
-			{
-				Sync();
-			});
+			SyncSoon();
 		}
+
+		private void Follow(DockItem item)
+		{
+			item.StateChanged += OnItemStateChanged;
+			item.AvailabilityChanged += OnItemStateChanged;
+			item.FloatingBoundsChanged += OnItemFloatingBoundsChanged;
+			item.PropertyChanged += OnItemPropertyChanged;
+			s_byItem[item] = this;
+		}
+
+		// Low priority: after the owner's first show, so the windows have a placed, visible owner.
+		private void SyncSoon() => _owner!.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, Sync);
 
 		/// <summary>Ctrl+Alt and a number, 1 to 9, was pressed in the main window or a floating one: Visual Studio's keys for the named
 		/// layouts. The app picks that one of its <see cref="DockNamedLayouts"/>, asking first if changes would be lost.</summary>

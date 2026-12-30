@@ -202,6 +202,83 @@ namespace DragDock.Tests
 			Assert.Equal(layout.Save().Items.Single().Value, back.Items["notes"]);
 		}
 
+		// -- ADDED LATER, while the window is open --
+
+		[Fact]
+		public void Adding_an_item_says_so_once_it_has_its_saved_state_and_is_nothing_to_save()
+		{
+			var layout = new DockLayout();
+			layout.Load(Saved(("notes", new DockLayoutItemState(DockItemState.Floating, DockItemState.Floating, SomeBounds))));
+			var added = new List<(DockItem Item, DockItemState State, bool IsFound, bool HasWindow)>();
+			var saves = 0;
+			layout.ItemAdded += (_, item) => added.Add((item, item.State, layout.Find(item.Id) == item, layout.Floats.Of(item.Id) is not null));
+			layout.Changed += (_, _) => saves++;
+			layout.Tree.Changed += (_, _) => saves++;
+			layout.Floats.Changed += (_, _) => saves++;
+
+			var notes = layout.Add("notes", "Notes", null);
+
+			Assert.Equal((notes, DockItemState.Floating, true, true), Assert.Single(added));
+			Assert.Equal(0, saves);
+		}
+
+		[Fact]
+		public void Adding_the_background_says_so_once_it_is_the_background()
+		{
+			var layout = new DockLayout();
+			var added = new List<bool>();
+			layout.ItemAdded += (_, item) => added.Add(item.IsBackground);
+
+			layout.AddBackground("page", "Page", null);
+
+			Assert.True(Assert.Single(added));
+		}
+
+		[Fact]
+		public void An_item_added_later_shows_in_the_place_kept_for_it()
+		{
+			var layout = new DockLayout();
+			layout.Add("notes", "Notes", null);
+			layout.Tree.SetDefault(DockNodeState.Row(DockNodeState.Tabs(1, "notes"), DockNodeState.Background(3), DockNodeState.Tabs(1, "files")));
+			Assert.Single(layout.Tree.Shown);
+
+			layout.Add("files", "Files", null);
+
+			Assert.Equal(new[] { "notes", "files" }, layout.Tree.Shown.SelectMany(layout.Tree.ShownIn));
+		}
+
+		[Fact]
+		public void An_item_added_later_with_no_place_shows_once_it_is_given_one()
+		{
+			var layout = new DockLayout();
+			layout.Add("notes", "Notes", null);
+			layout.Tree.SetDefault(DockNodeState.Row(DockNodeState.Tabs(1, "notes"), DockNodeState.Background(3)));
+
+			var files = layout.Add("files", "Files", null);
+			Assert.False(layout.IsOpen(files));
+
+			Assert.True(layout.Dock(files, DockTarget.Item("notes", DockSide.Center)));
+			Assert.True(layout.IsOpen(files));
+			Assert.Equal(2, layout.GroupOf(files).Items.Count);
+		}
+
+		[Fact]
+		public void An_item_added_later_in_the_closed_center_says_when_it_can_be_seen()
+		{
+			var layout = new DockLayout();
+			var page = layout.AddBackground("page", "Page", null);
+			layout.Tree.SetDefault(DockNodeState.Background(1, "files"));
+			var files = layout.Add("files", "Files", null);
+			Assert.True(files.IsWaiting);
+			var names = new List<string?>();
+			files.PropertyChanged += (_, e) => names.Add(e.PropertyName);
+
+			page.Dock();
+
+			Assert.True(files.IsVisible);
+			Assert.Contains(nameof(DockItem.IsVisible), names);
+		}
+
 		private static DockLayoutState Saved(params (string Id, DockLayoutItemState State)[] items) =>
 			new(DockLayoutState.CurrentVersion, items.ToDictionary(i => i.Id, i => i.State));
 	}

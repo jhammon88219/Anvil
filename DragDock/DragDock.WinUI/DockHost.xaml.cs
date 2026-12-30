@@ -304,6 +304,7 @@ namespace DragDock.WinUI
 				old.Tree.Changed -= OnChanged;
 				old.InUseChanged -= OnInUseChanged;
 				old.Arranged -= OnChanged;
+				old.ItemAdded -= OnItemAdded;
 				foreach (var item in old.Items)
 				{
 					item.StateChanged -= OnChanged;
@@ -319,13 +320,23 @@ namespace DragDock.WinUI
 			{
 				layout.Tree.Changed += OnChanged;
 				layout.Arranged += OnChanged;
-				foreach (var item in layout.Items)
-				{
-					item.StateChanged += OnChanged;
-					item.AvailabilityChanged += OnChanged;
-				}
+				layout.ItemAdded += OnItemAdded;
+				foreach (var item in layout.Items) Follow(item);
 			}
 			Refresh();
+		}
+
+		private void Follow(DockItem item)
+		{
+			item.StateChanged += OnChanged;
+			item.AvailabilityChanged += OnChanged;
+		}
+
+		// Placed a moment later, not now: the app sets the item's own properties, and often its place, once it has it from Add.
+		private void OnItemAdded(object? sender, DockItem item)
+		{
+			Follow(item);
+			DispatcherQueue.TryEnqueue(Refresh);
 		}
 
 		private void OnChanged(object? sender, EventArgs e) => Refresh();
