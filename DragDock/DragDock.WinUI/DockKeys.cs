@@ -52,6 +52,14 @@ namespace DragDock.WinUI
 			content.PreviewKeyUp += OnPreviewKeyUp;
 		}
 
+		/// <summary>The window has closed. Its content can stay in memory, and must not keep the main window's sections there.</summary>
+		public void StopHearing(UIElement content)
+		{
+			content.PreviewKeyDown -= OnPreviewKeyDown;
+			content.KeyDown -= OnKeyDown;
+			content.PreviewKeyUp -= OnPreviewKeyUp;
+		}
+
 		private void OnPreviewKeyDown(object sender, KeyRoutedEventArgs e)
 		{
 			if (e.Handled) return;

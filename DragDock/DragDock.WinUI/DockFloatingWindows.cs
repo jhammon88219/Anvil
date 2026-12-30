@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -72,10 +73,11 @@ namespace DragDock.WinUI
 	/// </remarks>
 	public sealed class DockFloatingWindows
 	{
-		// Which instance runs each item's windows, for DockDragHandle, which only knows its item.
+		// Which instance runs each item's windows, for DockDragHandle, which only knows its item. Until its main window closes (LetGo).
 		private static readonly Dictionary<DockItem, DockFloatingWindows> s_byItem = new();
-		// Items whose drag handle has appeared, kept for a handle that appears before Attach.
-		private static readonly HashSet<DockItem> s_prepareAsked = new();
+		// Items whose drag handle has appeared, kept for a handle that appears before Attach. Weak: an app may never call Attach, and then
+		// nothing would take them out.
+		private static readonly ConditionalWeakTable<DockItem, object> s_prepareAsked = new();
 
 		// Where a window loads its content unseen, physical px.
 		private const int OffScreenSpot = -32000;
@@ -142,9 +144,14 @@ namespace DragDock.WinUI
 		/// restored layout) open as soon as the owner has shown. Call once, on the UI thread. Items added later are followed too.
 		/// <paramref name="host"/> is the place in the owner where items dock.
 		/// </summary>
+		/// <remarks>
+		/// When the owner closes, this lets go of the layout and empties <paramref name="host"/>, so the window can leave memory while the
+		/// layout lives on, and the layout can be shown in a new window with a new host and a new one of these. An app that refuses to
+		/// close from <see cref="Window.Closed"/> (Handled) must add its handler before it calls this.
+		/// </remarks>
 		public void Attach(Window owner, DockLayout layout, DockHost host)
 		{
-			if (_owner is not null) throw new InvalidOperationException("DockFloatingWindows is already attached.");
+			if (_owner is not null || _ownerClosed) throw new InvalidOperationException("DockFloatingWindows is already attached.");
 			_owner = owner;
 			_host = host;
 			_layout = layout;
@@ -153,28 +160,61 @@ namespace DragDock.WinUI
 			_keys.Hear(owner.Content);
 			owner.Activated += OnActivated;
 			foreach (var item in layout.Items) Follow(item);
-			layout.ItemAdded += (_, item) =>
-			{
-				Follow(item);
-				SyncSoon(); // not now: the app sets the item's own properties once it has it from Add
-			};
-			layout.ItemRemoved += (_, item) => OnItemRemoved(item);
-			layout.InUseChanged += (_, _) => ShowInUse();
-			layout.Floats.Changed += (_, _) => Sync();
-			layout.Arranged += (_, _) => Sync();
+			layout.ItemAdded += OnItemAdded;
+			layout.ItemRemoved += OnItemRemoved;
+			layout.InUseChanged += OnInUseChanged;
+			layout.Floats.Changed += OnFloatsChanged;
+			layout.Arranged += OnFloatsChanged;
 			_uiSettings.ColorValuesChanged += OnSystemColorsChanged;
-			owner.Closed += (_, _) =>
-			{
-				_ownerClosed = true;
-				_uiSettings.ColorValuesChanged -= OnSystemColorsChanged;
-				EndDragOut();
-				_guides.Hide();
-				foreach (var window in _byHwnd.Values.ToList()) window.Window.Close();
-				// Closed while the owner still exists: an owned window torn down with its owner can take the process down.
-				_guides.Close();
-			};
+			owner.Closed += OnOwnerClosed;
 			SyncSoon();
 		}
+
+		private void OnOwnerClosed(object sender, WindowEventArgs e)
+		{
+			if (e.Handled) return; // the app keeps it open
+			_ownerClosed = true;
+			_uiSettings.ColorValuesChanged -= OnSystemColorsChanged;
+			EndDragOut();
+			_guides!.Hide();
+			foreach (var window in _byHwnd.Values.ToList()) window.Window.Close();
+			// Closed while the owner still exists: an owned window torn down with its owner can take the process down.
+			_guides.Close();
+			LetGo();
+		}
+
+		// The layout can live on, in the app or in another window, and must not keep this one. Nor may this keep the owner: Windows can hold on
+		// to a closed window's handlers, and those hold this.
+		private void LetGo()
+		{
+			_layout!.ItemAdded -= OnItemAdded;
+			_layout.ItemRemoved -= OnItemRemoved;
+			_layout.InUseChanged -= OnInUseChanged;
+			_layout.Floats.Changed -= OnFloatsChanged;
+			_layout.Arranged -= OnFloatsChanged;
+			foreach (var item in _layout.Items) Unfollow(item);
+			_host!.LetGo();
+			_owner!.Activated -= OnActivated;
+			_owner.Closed -= OnOwnerClosed;
+			_owner = null;
+			_host = null;
+			_layout = null;
+			_guides = null;
+			_keys = null;
+			_partOf = null;
+			_windowBeforeDragOut = null;
+			_boundsBeforeDragOut.Clear();
+		}
+
+		private void OnItemAdded(object? sender, DockItem item)
+		{
+			Follow(item);
+			SyncSoon(); // not now: the app sets the item's own properties once it has it from Add
+		}
+
+		private void OnInUseChanged(object? sender, EventArgs e) => ShowInUse();
+
+		private void OnFloatsChanged(object? sender, EventArgs e) => Sync();
 
 		private void Follow(DockItem item)
 		{
@@ -185,15 +225,20 @@ namespace DragDock.WinUI
 			s_byItem[item] = this;
 		}
 
-		// Its window goes, or shows the others in it, and the one made ahead for it is not wanted any more.
-		private void OnItemRemoved(DockItem item)
+		private void Unfollow(DockItem item)
 		{
 			item.StateChanged -= OnItemStateChanged;
 			item.AvailabilityChanged -= OnItemStateChanged;
 			item.FloatingBoundsChanged -= OnItemFloatingBoundsChanged;
 			item.PropertyChanged -= OnItemPropertyChanged;
-			s_byItem.Remove(item);
-			s_prepareAsked.Remove(item);
+			// Not if a newer window shows the same layout: it is that one's now.
+			if (s_byItem.GetValueOrDefault(item) == this) s_byItem.Remove(item);
+		}
+
+		// Its window goes, or shows the others in it, and the one made ahead for it is not wanted any more.
+		private void OnItemRemoved(object? sender, DockItem item)
+		{
+			Unfollow(item);
 			_boundsBeforeDragOut.Remove(item);
 			if (_dragInPlace?.Items.Contains(item) == true)
 			{
@@ -289,7 +334,7 @@ namespace DragDock.WinUI
 			ShowInUse();
 			foreach (var item in layout.Items)
 			{
-				if (s_prepareAsked.Contains(item)) PrepareSoon(item); // docked again, or its feature was just switched on
+				if (s_prepareAsked.TryGetValue(item, out _)) PrepareSoon(item); // docked again, or its feature was just switched on
 			}
 		}
 
@@ -305,13 +350,10 @@ namespace DragDock.WinUI
 		/// (DockDragHandle calls this when it appears). Does nothing if it is already made.</summary>
 		internal static void Prepare(DockItem item)
 		{
-			if (!ReferenceEquals(item.Layout.Find(item.Id), item)) return; // removed: nothing may hold on to it
-			s_prepareAsked.Add(item);
+			if (!ReferenceEquals(item.Layout.Find(item.Id), item)) return; // removed
+			s_prepareAsked.TryAdd(item, item.Id);
 			if (s_byItem.TryGetValue(item, out var manager)) manager.PrepareSoon(item);
 		}
-
-		/// <summary>The item was removed: it is not kept for <see cref="Prepare"/>.</summary>
-		internal static void ForgetPrepare(DockItem item) => s_prepareAsked.Remove(item);
 
 		// Not for a feature that is off: its window may never be wanted, and costs half a second to build. Nor for an item that has a
 		// window to itself.
@@ -459,6 +501,7 @@ namespace DragDock.WinUI
 				_showing.Remove(window);
 				foreach (var item in _ready.Where(r => r.Value == window).Select(r => r.Key).ToList()) _ready.Remove(item);
 				window.Holds = null;
+				_keys?.StopHearing(frame);
 				frame.Detach();
 			};
 			shell.Activated += OnActivated;
@@ -873,7 +916,7 @@ namespace DragDock.WinUI
 		// Another window, or another app, came to the front with the list open.
 		private void OnActivated(object sender, WindowActivatedEventArgs e)
 		{
-			if (e.WindowActivationState == WindowActivationState.Deactivated) _keys!.CloseList();
+			if (e.WindowActivationState == WindowActivationState.Deactivated) _keys?.CloseList();
 		}
 
 		/// <summary>Opens the menu of the section's title, which in a window with only that section is the window's.</summary>

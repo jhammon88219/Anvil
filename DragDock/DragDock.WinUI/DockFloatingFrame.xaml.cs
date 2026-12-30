@@ -20,8 +20,8 @@ namespace DragDock.WinUI
 			InitializeComponent();
 		}
 
-		/// <summary>The place in the main window its items dock in, for what the app set there.</summary>
-		internal DockHost Host { get; }
+		/// <summary>The place in the main window its items dock in, for what the app set there. Null once the window has closed.</summary>
+		internal DockHost? Host { get; private set; }
 
 		/// <summary>The place its own sections are in.</summary>
 		internal DockHost Sections => DockFloatingFrameHost;
@@ -53,10 +53,13 @@ namespace DragDock.WinUI
 			if (buttons is not null) DockFloatingFrameTitleButtons.Content = titled!.ViewModel;
 		}
 
-		/// <summary>The window has closed: lets go of the layout, which lives on, and of the items, which may be removed.</summary>
+		/// <summary>The window has closed: lets go of the layout, which lives on, of the items, which may be removed, and of the main window's
+		/// host, which may close.</summary>
 		internal void Detach()
 		{
-			DockFloatingFrameHost.Layout = null;
+			Bindings.StopTracking();
+			Host = null;
+			DockFloatingFrameHost.LetGo();
 			_front = _titled = null;
 			DockFloatingFrameMenu.Group = null;
 			DockFloatingFrameTitleButtons.Content = null;

@@ -61,8 +61,9 @@ Smaller:
     be set at any time; both checked in a small test app, not in Anvil by hand)
 - [x] 2.7 **Leftover tracing.** `DockTrace` (public) and `DockLineTrace` were added to chase two bugs. See decision A.
   (done 2026-12-30: both deleted, and Anvil's code that wrote the file)
-- [ ] 2.8 **Several main windows.** `DockFloatingWindows` keeps two static lists (`s_byItem`, `s_prepareAsked`) that are never
-  cleared when a main window closes. A small leak.
+- [x] 2.8 (2026-12-30) **Several main windows.** `DockFloatingWindows` keeps two static lists (`s_byItem`, `s_prepareAsked`) that are never
+  cleared when a main window closes. A small leak. Now a closed main window lets go of its sections, its layout and its `DockWords`,
+  and is freed. Its layout can be shown again in a new window. An app that refuses to close keeps its floating windows.
 
 ## 3. General work still in Anvil
 
@@ -111,4 +112,5 @@ After sections 2 and 3, so the guide does not have to explain workarounds.
 
 - [ ] F.1 **A closed floating window stays in memory.** Its empty frame is not freed after the window closes. It holds no section any
   more (2.3), so each one is small, but they add up in an app that floats a lot. Cause not found: letting go of its `AppWindow`
-  events did not help.
+  events did not help. Seen again in 2.8: the frame also keeps its emptied `DockFloatingWindows`, but no longer the main window, the
+  layout or the sections.

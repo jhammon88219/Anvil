@@ -131,6 +131,15 @@ namespace DragDock.WinUI
 			else Refresh();
 		}
 
+		/// <summary>Its window has closed: empties it and lets go of what can live on, the layout, a floating window's tree, and the words, which
+		/// know every host that shows them.</summary>
+		internal void LetGo()
+		{
+			Layout = null;
+			_windowTree = null;
+			Words = new DockWords();
+		}
+
 		// -- WHAT THE APP SETS --
 
 		/// <summary>The items and where they are. Items can be added and removed later too.</summary>
@@ -320,7 +329,6 @@ namespace DragDock.WinUI
 			Unfollow(item);
 			if (Contents.FirstOrDefault(c => ReferenceEquals(c.Item, item)) is { } content) Drop(content);
 			_lastBounds.Remove(item.Id);
-			DockFloatingWindows.ForgetPrepare(item); // here: an app may have no floating windows at all
 			Refresh();
 		}
 
