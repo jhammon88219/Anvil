@@ -1,5 +1,6 @@
 using DragDock.Sample.Dialogs;
 using DragDock.WinUI;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -18,6 +19,7 @@ namespace DragDock.Sample
 			Workspace = new Workspace(); // first: the XAML binds to it
 			InitializeComponent();
 			AppWindow.Resize(new(1400, 900));
+			AppWindow.TitleBar.PreferredTheme = TitleBarTheme.UseDefaultAppMode; // light or dark, as Windows is
 
 			Closed += (_, _) => Workspace.Save();
 			_floating.Attach(this, Workspace.Layout, Sections);
@@ -35,8 +37,12 @@ namespace DragDock.Sample
 		private void OnThemeClick(object sender, RoutedEventArgs e) =>
 			Root.RequestedTheme = Root.ActualTheme == ElementTheme.Dark ? ElementTheme.Light : ElementTheme.Dark;
 
-		// Floating windows do not follow by themselves.
-		private void OnThemeChanged(FrameworkElement sender, object args) => _floating.ApplyOwnerTheme();
+		// Floating windows and the title bar do not follow by themselves.
+		private void OnThemeChanged(FrameworkElement sender, object args)
+		{
+			_floating.ApplyOwnerTheme();
+			AppWindow.TitleBar.PreferredTheme = Root.ActualTheme == ElementTheme.Dark ? TitleBarTheme.Dark : TitleBarTheme.Light;
+		}
 
 		// -- WORK MODES --
 

@@ -80,7 +80,7 @@ Smaller:
 
 After sections 2 and 3, so the guide does not have to explain workarounds.
 
-- [ ] 4.1 README: what it is, a picture, what it can do, what it needs
+- [x] 4.1 (2026-12-30) README: what it is, a picture, what it can do, what it needs, and the least code to start with (built and run as written)
 - [ ] 4.2 Getting started: from an empty WinUI app to two docked sections
 - [ ] 4.3 How-to pages: saving, floating windows, a background, a layout per mode, named layouts, sections that change shape with
   their size, snap sizes, keys, colors
