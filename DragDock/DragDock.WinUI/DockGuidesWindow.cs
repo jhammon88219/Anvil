@@ -17,8 +17,8 @@ namespace DragDock.WinUI
 	/// in windows of their own for the same reason).
 	/// </para>
 	/// <para>
-	/// WHY ONLY ONE (2026-12-24): each guide used to have its own window. Nine took half a second to make, and over six with the
-	/// debugger attached, which froze the app at start whenever a section had been left floating.
+	/// WHY ONLY ONE, not one for each guide: nine windows take half a second to make, and over six seconds with the
+	/// debugger attached, which freezes the app at start whenever a section was left floating.
 	/// </para>
 	/// <para>
 	/// OWNED BY THE MAIN WINDOW, never by a floating one: Windows destroys owned windows with their owner, and a floating

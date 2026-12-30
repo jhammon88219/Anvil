@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- DockList - the list that Ctrl+Tab and Alt+F7 hold open (canvas option 9A, the user's pick, 2026-12-27; after Visual Studio's): every section
+<!-- DockList - the list that Ctrl+Tab and Alt+F7 hold open (after Visual Studio's): every section
      that is open and the app's background, the last used first. On top the full name of the picked one, below it one row each: the
      item's group, its title, and "Behind a tab" when it is not in front where it is. DockHost opens it, DockKeys steps through it.
      The rows are buttons, not a ListView: a click with Ctrl held takes a ListView's selection away. None of it ever takes the focus. -->

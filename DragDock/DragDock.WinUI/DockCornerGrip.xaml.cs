@@ -172,7 +172,7 @@ namespace DragDock.WinUI
 		}
 
 		// Important: a mouse is read from the real cursor, never from the event, whose position is now and then false while sections are
-		// laid out again under it (DockSplitter, docs/bugs.md U22).
+		// laid out again under it (DockSplitter.Moved has the whole reason).
 		private Point Moved(PointerRoutedEventArgs e)
 		{
 			if (_pressCursor is { } from && DockSplitter.Cursor(e) is { } now)

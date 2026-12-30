@@ -166,7 +166,7 @@ namespace DragDock.WinUI
 		// How far the pointer has gone since the press, along the way the line moves.
 		// Important: a mouse is read from the REAL CURSOR, never from the event. While sections are laid out again under the pointer,
 		// WinUI now and then sends a move with a false position (10 or 13, with the cursor hundreds of px away). Obeying one shut the
-		// section, and it stayed shut if that was the last move before the release (docs/bugs.md U22).
+		// section, and it stayed shut if that was the last move before the release.
 		private double Moved(PointerRoutedEventArgs e)
 		{
 			if (_pressCursor is not { } from || Cursor(e) is not { } now) return Along(e) - _pressAt;

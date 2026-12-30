@@ -14,25 +14,25 @@ No behavior changes. Keep each reason and drop only where it came from: a warnin
 
 They name Anvil:
 
-- [ ] 1.1 `DragDock.Core/DockItem.cs:14` - "Anvil's docs/research"
-- [ ] 1.2 `DragDock.Core/DragDock.Core.csproj:5` - "Anvil.Core"
-- [ ] 1.3 `DragDock.WinUI/DockFloatingWindows.cs:36` - "Anvil's docs/bugs.md, U22 to U24"
-- [ ] 1.4 `DragDock.WinUI/DockFloatingWindows.cs:53` - "Anvil's docs/research DragDock write-up"
+- [x] 1.1 `DragDock.Core/DockItem.cs:14` - "Anvil's docs/research" (done 2026-12-30)
+- [x] 1.2 `DragDock.Core/DragDock.Core.csproj:5` - "Anvil.Core" (done 2026-12-30)
+- [x] 1.3 `DragDock.WinUI/DockFloatingWindows.cs:36` - "Anvil's docs/bugs.md, U22 to U24" (done 2026-12-30)
+- [x] 1.4 `DragDock.WinUI/DockFloatingWindows.cs:53` - "Anvil's docs/research DragDock write-up" (done 2026-12-30)
 
 They only make sense inside Anvil:
 
-- [ ] 1.5 `DragDock.WinUI/DockCornerGrip.xaml.cs:175` - docs/bugs.md U22
-- [ ] 1.6 `DragDock.WinUI/DockSplitter.xaml.cs:169` - docs/bugs.md U22
-- [ ] 1.7 `DragDock.Tests/DockLayoutSetTests.cs:161` - bugs.md
-- [ ] 1.8 `DragDock.WinUI/DockLineTrace.cs:8` - PastCast's Activity (gone anyway if 2.7 deletes the file)
-- [ ] 1.9 `DragDock.WinUI/DockList.xaml:2` - canvas option 9A, "the user's pick"
-- [ ] 1.10 `DragDock.WinUI/SectionEdgeScroller.xaml:3` - "the user's design; mock-up canvas row 8"
+- [x] 1.5 `DragDock.WinUI/DockCornerGrip.xaml.cs:175` - docs/bugs.md U22 (done 2026-12-30)
+- [x] 1.6 `DragDock.WinUI/DockSplitter.xaml.cs:169` - docs/bugs.md U22 (done 2026-12-30)
+- [x] 1.7 `DragDock.Tests/DockLayoutSetTests.cs:161` - bugs.md (done 2026-12-30)
+- [x] 1.8 `DragDock.WinUI/DockLineTrace.cs:8` - PastCast's Activity (gone anyway if 2.7 deletes the file) (done 2026-12-30)
+- [x] 1.9 `DragDock.WinUI/DockList.xaml:2` - canvas option 9A, "the user's pick" (done 2026-12-30)
+- [x] 1.10 `DragDock.WinUI/SectionEdgeScroller.xaml:3` - "the user's design; mock-up canvas row 8" (done 2026-12-30)
 
 Smaller:
 
-- [ ] 1.11 Dated history notes: `DockFloatingWindows.cs:31`, `DockGuidesWindow.cs:20`, `DockTrace.cs:9`, `DockLineTrace.cs:7-11`
-- [ ] 1.12 Test sample names "Warning Cards" and "NowCast": 17 lines in `DockItemTests.cs` and `DockLayoutTests.cs`
-- [ ] 1.13 Search all of DragDock once more for Anvil, its mode names, bugs.md, docs/ and canvas (this file aside)
+- [x] 1.11 Dated history notes: `DockFloatingWindows.cs:31`, `DockGuidesWindow.cs:20`, `DockTrace.cs:9`, `DockLineTrace.cs:7-11` (done 2026-12-30)
+- [x] 1.12 Test sample names "Warning Cards" and "NowCast": 17 lines in `DockItemTests.cs` and `DockLayoutTests.cs`; also "Storm Reports", now Notes and Files (done 2026-12-30)
+- [x] 1.13 Search all of DragDock once more for Anvil, its mode names, bugs.md, docs/ and canvas (this file aside) (done 2026-12-30)
 
 ## 2. Fix what would trip up another developer
 

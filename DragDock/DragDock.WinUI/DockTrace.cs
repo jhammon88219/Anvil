@@ -6,7 +6,7 @@ using Microsoft.UI.Xaml.Media;
 namespace DragDock.WinUI
 {
 	/// <summary>
-	/// DOCK TRACE (bolt-on, 2026-12-21): step-by-step lines for the crash inside Window.Close when docking. The library
+	/// DOCK TRACE (temporary): step-by-step lines for the crash inside Window.Close when docking. The library
 	/// only raises the lines; the app decides where they go. To unhook: delete this file, every DockTrace line the build
 	/// then names, and the app's sink.
 	/// </summary>

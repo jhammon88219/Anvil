@@ -20,7 +20,7 @@ namespace DragDock.Tests
 			Assert.Equal(0, saves);
 		}
 
-		private static DockItem NewItem() => new DockLayout().Add("cards", "Warning Cards", viewModel: null);
+		private static DockItem NewItem() => new DockLayout().Add("notes", "Notes", viewModel: null);
 
 		[Fact]
 		public void A_new_item_starts_docked_and_visible()
@@ -143,7 +143,7 @@ namespace DragDock.Tests
 		public void Availability_changes_leave_the_state_alone_and_are_not_layout_changes()
 		{
 			var layout = new DockLayout();
-			var item = layout.Add("cards", "Warning Cards", viewModel: null);
+			var item = layout.Add("notes", "Notes", viewModel: null);
 			item.Float();
 			var layoutChanges = 0;
 			var availabilityChanges = 0;
@@ -167,7 +167,7 @@ namespace DragDock.Tests
 		public void Disabling_an_item_leaves_its_place_alone_and_is_not_a_layout_change()
 		{
 			var layout = new DockLayout();
-			var item = layout.Add("cards", "Warning Cards", viewModel: null);
+			var item = layout.Add("notes", "Notes", viewModel: null);
 			item.Float();
 			var layoutChanges = 0;
 			var names = new List<string?>();
@@ -187,7 +187,7 @@ namespace DragDock.Tests
 		public void Loading_another_layout_never_gives_a_new_frame_to_a_window_about_to_close()
 		{
 			var layout = new DockLayout();
-			var item = layout.Add("cards", "Warning Cards", viewModel: null);
+			var item = layout.Add("notes", "Notes", viewModel: null);
 			item.FloatingBounds = new DockItemBounds(9, 9, 90, 90);
 			var docked = layout.Save();
 			item.FloatingBounds = new DockItemBounds(1, 1, 10, 10);
@@ -206,13 +206,13 @@ namespace DragDock.Tests
 		public void Availability_is_not_saved()
 		{
 			var layout = new DockLayout();
-			var item = layout.Add("cards", "Warning Cards", viewModel: null);
+			var item = layout.Add("notes", "Notes", viewModel: null);
 			item.Float();
 			item.IsAvailable = false;
 
 			var restored = new DockLayout();
 			restored.Load(layout.Save());
-			var again = restored.Add("cards", "Warning Cards", viewModel: null);
+			var again = restored.Add("notes", "Notes", viewModel: null);
 
 			Assert.True(again.IsAvailable);
 			Assert.Equal(DockItemState.Floating, again.State);

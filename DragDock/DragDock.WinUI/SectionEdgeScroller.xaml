@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SectionEdgeScroller - a scrollbar that takes no room: a lit part of the section's own frame, on its right side, that moves as
-     the section scrolls (the user's design; mock-up canvas row 8, look 8C, 2026-12-26). DragDock lays one over every section, docked
+     the section scrolls. DragDock lays one over every section, docked
      (DockHost) and floating (DockFloatingFrame). It draws nothing until a ScrollViewer in that section asks for it:
      SectionEdgeScroller.IsFollowed="True" on the ScrollViewer. DockHost.UsesEdgeScrollers="False" turns them all off, and the
      ScrollViewers get their own bars back.

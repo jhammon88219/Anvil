@@ -28,12 +28,12 @@ namespace DragDock.WinUI
 	/// items (<see cref="DockItem.FloatingBounds"/>) as the user moves or sizes it, so the layout's save point covers it.
 	/// </para>
 	/// <para>
-	/// MADE AHEAD, USED ONCE (2026-12-26): a window and its content take half a second or more to build, and building them
+	/// MADE AHEAD, USED ONCE: a window and its content take half a second or more to build, and building them
 	/// once the pull had begun left the user dragging an empty frame. So a docked item with a drag handle gets its window
 	/// made in the background (<see cref="Prepare"/>), content loaded, and hidden; pulling the item out only places and
 	/// shows it. Docking or hiding CLOSES it, and a fresh one is made ahead for the next time. Important: never keep a window that has
 	/// been used, hidden: WinUI goes on replaying the last pointer position it heard there, and all of an app's windows share one
-	/// mouse, so hover came and went all over the main window and a drag there jumped (Anvil's docs/bugs.md, U22 to U24). The floating view therefore EXISTS WHILE
+	/// mouse, so hover comes and goes all over the main window and a drag there jumps. The floating view therefore EXISTS WHILE
 	/// THE ITEM IS DOCKED, beside the docked view. An app's view must follow its view model at all times, not read it
 	/// once on loading.
 	/// </para>
@@ -50,7 +50,7 @@ namespace DragDock.WinUI
 	/// <para>
 	/// DRAG OUT (<see cref="DockDragHandle"/>), of a docked group, a docked tab, or a part of a floating window: it floats with its window's title bar under the pointer, and OUR loop
 	/// moves the window with the cursor every frame until the button comes up (WinUI cannot hand a press in its content to
-	/// Windows' own title-bar move; see Anvil's docs/research DragDock write-up). Esc puts it back where it was.
+	/// Windows' own title-bar move). Esc puts it back where it was.
 	/// </para>
 	/// <para>
 	/// DRAG BACK: a floating window is dragged by its title bar, which is Windows' own move. A subclass on the window hears it

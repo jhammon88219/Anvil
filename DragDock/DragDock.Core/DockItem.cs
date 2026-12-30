@@ -11,7 +11,7 @@ namespace DragDock
 	/// <para>
 	/// An item is DATA, never a UI element. Wherever it shows (docked, or in a floating window), the WinUI side builds a
 	/// fresh view from <see cref="ViewModel"/> through the app's DataTemplate. WinUI cannot move one live element between
-	/// windows safely, so DragDock never tries (see the research write-up in Anvil's docs/research).
+	/// windows safely, so DragDock never tries.
 	/// </para>
 	/// <para>
 	/// Items are made by <see cref="DockLayout.Add"/>, which also restores any saved state for the item's id.

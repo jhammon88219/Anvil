@@ -4,14 +4,12 @@ using Microsoft.UI.Xaml.Input;
 namespace DragDock.WinUI
 {
 	/// <summary>
-	/// LINE TRACE (bolt-on, 2026-12-25): every step of dragging a line, and whatever opens or shuts a section, written through
-	/// <see cref="DockTrace"/>. WHY: PastCast's Activity, shut to its title row, was dragged open and shut again by itself almost at
-	/// once. The sizing rules replayed on that same layout keep it open, so the question is what the pointer reported, or who else
-	/// shut it. WHAT IT FOUND
-	/// (read 2026-12-26): seven moves of 1822 said the pointer was at 10 while the cursor was elsewhere, and each shut the section.
+	/// LINE TRACE (temporary): every step of dragging a line, and whatever opens or shuts a section, written through
+	/// <see cref="DockTrace"/>. WHY: a section shut to its title row could be dragged open and shut again by itself almost at once.
+	/// WHAT IT FOUND: seven moves of 1822 said the pointer was at 10 while the cursor was elsewhere, and each shut the section.
 	/// <see cref="DockSplitter"/> now follows the cursor. A false move is still written, as FALSE, with what sent it: where they come
-	/// from inside WinUI is not known. It stays hooked until the user confirms that nothing shuts by itself any more.
-	/// To unhook: delete the call sites marked "line trace (temporary)". This file stays, for the history.
+	/// from inside WinUI is not known.
+	/// To unhook: delete this file and the call sites marked "line trace (temporary)".
 	/// </summary>
 	internal static class DockLineTrace
 	{

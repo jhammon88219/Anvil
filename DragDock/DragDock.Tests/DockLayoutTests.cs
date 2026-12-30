@@ -14,12 +14,12 @@ namespace DragDock.Tests
 		{
 			var layout = new DockLayout();
 			var vm = new object();
-			var cards = layout.Add("cards", "Warning Cards", vm);
-			var reports = layout.Add("reports", "Storm Reports", null);
+			var notes = layout.Add("notes", "Notes", vm);
+			var files = layout.Add("files", "Files", null);
 
-			Assert.Equal(new[] { cards, reports }, layout.Items);
-			Assert.Same(cards, layout.Find("cards"));
-			Assert.Same(vm, cards.ViewModel);
+			Assert.Equal(new[] { notes, files }, layout.Items);
+			Assert.Same(notes, layout.Find("notes"));
+			Assert.Same(vm, notes.ViewModel);
 			Assert.Null(layout.Find("nope"));
 		}
 
@@ -28,8 +28,8 @@ namespace DragDock.Tests
 		{
 			var layout = new DockLayout();
 
-			Assert.Equal("NowCast", layout.Add("cards", "Warning Cards", null, "NowCast").Group);
-			Assert.Equal("", layout.Add("reports", "Storm Reports", null).Group);
+			Assert.Equal("Editor", layout.Add("notes", "Notes", null, "Editor").Group);
+			Assert.Equal("", layout.Add("files", "Files", null).Group);
 		}
 
 		[Theory]
@@ -44,9 +44,9 @@ namespace DragDock.Tests
 		public void Add_refuses_a_duplicate_id()
 		{
 			var layout = new DockLayout();
-			layout.Add("cards", "Warning Cards", null);
+			layout.Add("notes", "Notes", null);
 
-			Assert.Throws<ArgumentException>(() => layout.Add("cards", "Again", null));
+			Assert.Throws<ArgumentException>(() => layout.Add("notes", "Again", null));
 		}
 
 		[Fact]
@@ -69,7 +69,7 @@ namespace DragDock.Tests
 			var seen = new List<DockItem>();
 			layout.Changed += (_, item) => seen.Add(item);
 
-			var item = layout.Add("cards", "Warning Cards", null);
+			var item = layout.Add("notes", "Notes", null);
 			Assert.Empty(seen);
 
 			item.Float();
@@ -82,8 +82,8 @@ namespace DragDock.Tests
 		public void Save_then_load_into_a_new_layout_restores_every_item()
 		{
 			var first = new DockLayout();
-			var floating = first.Add("cards", "Warning Cards", null);
-			var hidden = first.Add("reports", "Storm Reports", null);
+			var floating = first.Add("notes", "Notes", null);
+			var hidden = first.Add("files", "Files", null);
 			first.Add("docked", "Docked", null);
 			floating.Float();
 			floating.FloatingBounds = SomeBounds;
@@ -91,31 +91,31 @@ namespace DragDock.Tests
 			hidden.Hide();
 
 			var second = new DockLayout();
-			var cards = second.Add("cards", "Warning Cards", null);
-			var reports = second.Add("reports", "Storm Reports", null);
+			var notes = second.Add("notes", "Notes", null);
+			var files = second.Add("files", "Files", null);
 			var docked = second.Add("docked", "Docked", null);
 			second.Load(first.Save());
 
-			Assert.Equal(DockItemState.Floating, cards.State);
-			Assert.Equal(SomeBounds, cards.FloatingBounds);
-			Assert.Equal(DockItemState.Hidden, reports.State);
-			Assert.Equal(DockItemState.Floating, reports.ShownState);
+			Assert.Equal(DockItemState.Floating, notes.State);
+			Assert.Equal(SomeBounds, notes.FloatingBounds);
+			Assert.Equal(DockItemState.Hidden, files.State);
+			Assert.Equal(DockItemState.Floating, files.ShownState);
 			Assert.Equal(DockItemState.Docked, docked.State);
 		}
 
 		[Fact]
 		public void Load_before_add_waits_and_applies_on_add_without_raising_changed()
 		{
-			var saved = Saved(("cards", new DockLayoutItemState(DockItemState.Floating, DockItemState.Floating, SomeBounds)));
+			var saved = Saved(("notes", new DockLayoutItemState(DockItemState.Floating, DockItemState.Floating, SomeBounds)));
 			var layout = new DockLayout();
 			var raised = 0;
 			layout.Changed += (_, _) => raised++;
 
 			layout.Load(saved);
-			var cards = layout.Add("cards", "Warning Cards", null);
+			var notes = layout.Add("notes", "Notes", null);
 
-			Assert.Equal(DockItemState.Floating, cards.State);
-			Assert.Equal(SomeBounds, cards.FloatingBounds);
+			Assert.Equal(DockItemState.Floating, notes.State);
+			Assert.Equal(SomeBounds, notes.FloatingBounds);
 			Assert.Equal(0, raised);
 		}
 
@@ -123,13 +123,13 @@ namespace DragDock.Tests
 		public void Load_after_add_raises_changed_so_the_ui_follows()
 		{
 			var layout = new DockLayout();
-			var cards = layout.Add("cards", "Warning Cards", null);
+			var notes = layout.Add("notes", "Notes", null);
 			var raised = 0;
 			layout.Changed += (_, _) => raised++;
 
-			layout.Load(Saved(("cards", new DockLayoutItemState(DockItemState.Floating, DockItemState.Floating, null))));
+			layout.Load(Saved(("notes", new DockLayoutItemState(DockItemState.Floating, DockItemState.Floating, null))));
 
-			Assert.Equal(DockItemState.Floating, cards.State);
+			Assert.Equal(DockItemState.Floating, notes.State);
 			Assert.True(raised > 0);
 		}
 
@@ -139,25 +139,25 @@ namespace DragDock.Tests
 			var parked = new DockLayoutItemState(DockItemState.Floating, DockItemState.Floating, SomeBounds);
 			var layout = new DockLayout();
 			layout.Load(Saved(("switched-off", parked)));
-			layout.Add("cards", "Warning Cards", null);
+			layout.Add("notes", "Notes", null);
 
 			var state = layout.Save();
 
 			Assert.Equal(parked, state.Items["switched-off"]);
-			Assert.True(state.Items.ContainsKey("cards"));
+			Assert.True(state.Items.ContainsKey("notes"));
 		}
 
 		[Fact]
 		public void Load_ignores_null_and_unknown_versions()
 		{
 			var layout = new DockLayout();
-			var cards = layout.Add("cards", "Warning Cards", null);
+			var notes = layout.Add("notes", "Notes", null);
 			var floating = new DockLayoutItemState(DockItemState.Floating, DockItemState.Floating, null);
 
 			layout.Load(null);
-			layout.Load(new DockLayoutState(99, new() { ["cards"] = floating }));
+			layout.Load(new DockLayoutState(99, new() { ["notes"] = floating }));
 
-			Assert.Equal(DockItemState.Docked, cards.State);
+			Assert.Equal(DockItemState.Docked, notes.State);
 		}
 
 		[Fact]
@@ -189,17 +189,17 @@ namespace DragDock.Tests
 		public void Saved_state_round_trips_through_system_text_json()
 		{
 			var layout = new DockLayout();
-			var cards = layout.Add("cards", "Warning Cards", null);
-			cards.Float();
-			cards.FloatingBounds = SomeBounds;
-			cards.Hide();
+			var notes = layout.Add("notes", "Notes", null);
+			notes.Float();
+			notes.FloatingBounds = SomeBounds;
+			notes.Hide();
 
 			var json = JsonSerializer.Serialize(layout.Save());
 			var back = JsonSerializer.Deserialize<DockLayoutState>(json);
 
 			Assert.NotNull(back);
 			Assert.Equal(DockLayoutState.CurrentVersion, back!.Version);
-			Assert.Equal(layout.Save().Items.Single().Value, back.Items["cards"]);
+			Assert.Equal(layout.Save().Items.Single().Value, back.Items["notes"]);
 		}
 
 		private static DockLayoutState Saved(params (string Id, DockLayoutItemState State)[] items) =>

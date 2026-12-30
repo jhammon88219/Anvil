@@ -158,7 +158,7 @@ namespace DragDock.Tests
 			Assert.False(_set.IsApplying);
 		}
 
-		// -- THE SIZES, when an item another key covers has moved (bugs.md, the side that came back wider) --
+		// -- THE SIZES, when an item another key covers has moved: a side must not come back wider --
 
 		// a on the left and b on the right of the background, or whatever is given, with a set of "one" (a) and "both".
 		private static (DockLayout Layout, DockLayoutSet Set) Sized(DockNodeState? start = null)
