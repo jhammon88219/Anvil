@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One view for each section, named DockItem and the section's id (Workspace.cs gives the ids). DragDock makes a new one for each
+<!-- One view for each section, named DockItem and the section's id, or the view name it was added with (Workspace.cs). DragDock makes a new one for each
      place a section shows in, docked or floating, so a view keeps nothing of its own: what must last is in its view model.
      The page has no view here: it is the app's background, and MainWindow has it. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -12,6 +12,6 @@
     <DataTemplate x:Key="DockItemoutput"><views:OutputView ViewModel="{Binding}"/></DataTemplate>
     <DataTemplate x:Key="DockItemtools"><views:ToolsView ViewModel="{Binding}"/></DataTemplate>
 
-    <!-- For every open document. Their ids are only known once they open, so Workspace gives this one each document's name then. -->
-    <DataTemplate x:Key="DocumentTemplate"><views:DocumentView ViewModel="{Binding}"/></DataTemplate>
+    <!-- For every open document. Workspace adds them with "document" as the name of their view. -->
+    <DataTemplate x:Key="DockItemdocument"><views:DocumentView ViewModel="{Binding}"/></DataTemplate>
 </ResourceDictionary>

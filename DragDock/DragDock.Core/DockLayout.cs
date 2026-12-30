@@ -341,14 +341,16 @@ namespace DragDock
 		/// <summary>Adds an item, docked unless a saved state for its id says otherwise. Its place is the <see cref="Tree"/>'s. At any time,
 		/// also while the window is open (see the remarks).</summary>
 		/// <param name="id">A stable id, unique in this layout. It is what the item is saved under, and its view is the app's template named
-		/// <c>DockItem&lt;id&gt;</c> (DockTemplates in DragDock.WinUI).</param>
+		/// <c>DockItem&lt;id&gt;</c> (DockTemplates in DragDock.WinUI) unless <paramref name="view"/> says otherwise.</param>
 		/// <param name="title">The name shown on the item's header and floating window. <see cref="DockItem.Title"/> can change it later.</param>
 		/// <param name="viewModel">What the app's DataTemplate is applied to.</param>
 		/// <param name="group">The part of the app the item belongs to, shown before the title. Empty = none.</param>
-		/// <exception cref="ArgumentException">An id or title is empty, or the id is already in use.</exception>
-		public DockItem Add(string id, string title, object? viewModel, string group = "")
+		/// <param name="view">The name its view goes by in place of the id, for items that share one, such as open documents: with
+		/// "document" it is the template <c>DockItemdocument</c>. Null = the id.</param>
+		/// <exception cref="ArgumentException">An id, title or view name is empty, or the id is already in use.</exception>
+		public DockItem Add(string id, string title, object? viewModel, string group = "", string? view = null)
 		{
-			var item = Add(id, title, viewModel, group, isBackground: false);
+			var item = Add(id, title, viewModel, group, view ?? id, isBackground: false);
 			item.RefreshWaiting(); // its place may be in the center, out of sight
 			ItemAdded?.Invoke(this, item);
 			return item;
@@ -361,19 +363,20 @@ namespace DragDock
 		public DockItem AddBackground(string id, string title, object? viewModel)
 		{
 			if (BackgroundItem is not null) throw new InvalidOperationException("The layout has an item for the background already.");
-			BackgroundItem = Add(id, title, viewModel, "", isBackground: true);
+			BackgroundItem = Add(id, title, viewModel, "", id, isBackground: true);
 			RefreshWaiting();
 			ItemAdded?.Invoke(this, BackgroundItem);
 			return BackgroundItem;
 		}
 
-		private DockItem Add(string id, string title, object? viewModel, string group, bool isBackground)
+		private DockItem Add(string id, string title, object? viewModel, string group, string view, bool isBackground)
 		{
 			if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("A dock item needs an id.", nameof(id));
 			if (string.IsNullOrWhiteSpace(title)) throw new ArgumentException("A dock item needs a title.", nameof(title));
+			if (string.IsNullOrWhiteSpace(view)) throw new ArgumentException("A dock item's view needs a name.", nameof(view));
 			if (Find(id) is not null) throw new ArgumentException($"A dock item with id '{id}' is already in this layout.", nameof(id));
 
-			var item = new DockItem(this, id, title, viewModel, group) { CanFloat = !isBackground };
+			var item = new DockItem(this, id, title, viewModel, group, view) { CanFloat = !isBackground };
 			if (isBackground) item.Restore(new DockLayoutItemState(DockItemState.Hidden, DockItemState.Docked, null));
 			if (_waitingStates.TryGetValue(id, out var saved))
 			{

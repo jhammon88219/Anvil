@@ -117,6 +117,6 @@ After sections 2 and 3, so the guide does not have to explain workarounds.
 - [x] F.1 (2026-12-30) **A closed floating window stayed in memory.** WinUI never lets go of the `Closed` and `Activated` handlers of a
   closed `Window`, and ours held its frame. A floating window now takes its own handlers off as it closes (`MakeWindow` in
   `DockFloatingWindows.cs`). A new handler on a `Window` that refers to its content must be taken off the same way.
-- [ ] F.2 **One view for many sections.** A view is found by the section's id only, so an app with documents has to add the same template
-  again under each document's name while it runs (`AddDocument` in the sample's `Workspace.cs`). A `DockItem` that can name its
-  template would do away with that.
+- [x] F.2 (2026-12-30) **One view for many sections.** A view was found by the section's id only, so an app with documents had to add the
+  same template again under each document's name while it ran. Now `DockLayout.Add` takes a `view` name that sections can share
+  (`DockItem.View`), and the sample's documents use it.

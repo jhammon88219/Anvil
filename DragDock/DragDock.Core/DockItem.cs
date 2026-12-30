@@ -31,13 +31,14 @@ namespace DragDock
 		private string _title;
 		private string _group;
 
-		internal DockItem(DockLayout layout, string id, string title, object? viewModel, string group = "")
+		internal DockItem(DockLayout layout, string id, string title, object? viewModel, string group, string view)
 		{
 			Layout = layout;
 			Id = id;
 			_title = title;
 			_group = group;
 			ViewModel = viewModel;
+			View = view;
 		}
 
 		/// <summary>The layout it is part of.</summary>
@@ -80,6 +81,10 @@ namespace DragDock
 
 		/// <summary>What the app's DataTemplate is applied to, docked and in a floating window alike.</summary>
 		public object? ViewModel { get; }
+
+		/// <summary>Which of the app's views it shows: the name after <c>DockItem</c> in the DataTemplate's. The <see cref="Id"/>, unless
+		/// <see cref="DockLayout.Add"/> was given another, which is how several items share one. Never saved.</summary>
+		public string View { get; }
 
 		/// <summary>The sizes this item snaps to while a line beside it is dragged, instead of <see cref="DockLayout.Snaps"/>. Null = the
 		/// layout's. Never saved.</summary>

@@ -1,6 +1,4 @@
-using DragDock.WinUI;
 using Microsoft.UI.Dispatching;
-using Microsoft.UI.Xaml;
 
 namespace DragDock.Sample
 {
@@ -141,13 +139,8 @@ namespace DragDock.Sample
 
 		private DockItem AddDocument(string name)
 		{
-			var id = DocumentPrefix + name;
-			// Its view: the same template for every document, under each one's own name. It stays there when the document closes, for the next time.
-			var resources = Application.Current.Resources;
-			var view = DockTemplates.Prefix + id;
-			if (!resources.ContainsKey(view)) resources.Add(view, resources["DocumentTemplate"]);
-
-			var item = Layout.Add(id, name, new DocumentViewModel(name), "Document");
+			// Each has an id of its own, and all share one view: DockItemdocument.
+			var item = Layout.Add(DocumentPrefix + name, name, new DocumentViewModel(name), "Document", view: "document");
 			// Hiding a document closes it. A moment later, when DragDock is done with hiding it.
 			item.StateChanged += (_, _) =>
 			{

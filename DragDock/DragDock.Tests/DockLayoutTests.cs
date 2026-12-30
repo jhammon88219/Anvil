@@ -32,6 +32,21 @@ namespace DragDock.Tests
 			Assert.Equal("", layout.Add("files", "Files", null).Group);
 		}
 
+		[Fact]
+		public void An_items_view_is_named_by_its_id_unless_it_is_given_one_and_items_can_share_it()
+		{
+			var layout = new DockLayout();
+			var one = layout.Add("document-1", "One", null, view: "document");
+			var two = layout.Add("document-2", "Two", null, view: "document");
+
+			Assert.Equal("notes", layout.Add("notes", "Notes", null).View);
+			Assert.Equal("page", layout.AddBackground("page", "Page", null).View);
+			Assert.Equal(("document", "document"), (one.View, two.View));
+			Assert.Same(two, layout.Find("document-2"));
+			Assert.Throws<ArgumentException>(() => layout.Add("document-3", "Three", null, view: " "));
+			Assert.Null(layout.Find("document-3"));
+		}
+
 		[Theory]
 		[InlineData("", "Title")]
 		[InlineData("id", " ")]

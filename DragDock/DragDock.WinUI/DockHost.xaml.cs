@@ -146,7 +146,7 @@ namespace DragDock.WinUI
 
 		/// <summary>The items and where they are. Items can be added and removed later too.</summary>
 		/// <remarks>Each item needs a DataTemplate named <c>DockItem&lt;id&gt;</c> in the application's resources (App.xaml, or a file merged
-		/// there), not in the window's or a page's: see <see cref="DockTemplates"/>. A section without one says so in its place.</remarks>
+		/// there), not in the window's or a page's. Items can share one: see <see cref="DockTemplates"/>. A section without one says so in its place.</remarks>
 		public DockLayout? Layout
 		{
 			get => (DockLayout?)GetValue(LayoutProperty);

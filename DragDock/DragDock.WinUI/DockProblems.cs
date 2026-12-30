@@ -10,7 +10,7 @@ namespace DragDock.WinUI
 
 		/// <summary>What the section shows in place of the view it has no template for.</summary>
 		public static string NoTemplate(DockItem item) =>
-			$"No DataTemplate named \"{DockTemplates.Prefix}{item.Id}\" for the section \"{item.Title}\". Add it to the resources in App.xaml, or to a file merged there.";
+			$"No DataTemplate named \"{DockTemplates.Prefix}{item.View}\" for the section \"{item.Title}\". Add it to the resources in App.xaml, or to a file merged there.";
 
 		public static string NoPlace(DockItem item) =>
 			$"The section \"{item.Id}\" has no place in the layout, so it does not show. Add it to DockTree.SetDefault's arrangement, or call Dock or Float.";
