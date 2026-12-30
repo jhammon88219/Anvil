@@ -13,6 +13,7 @@
     <Project Path="NativeMaps/NativeMaps.WinUI/NativeMaps.WinUI.csproj" />
   </Folder>
   <Folder Name="/DragDock/">
+    <File Path="DragDock/README.md" />
     <Project Path="DragDock/DragDock.Core/DragDock.Core.csproj" />
     <Project Path="DragDock/DragDock.Sample/DragDock.Sample.csproj">
       <Platform Solution="*|ARM64" Project="ARM64" />
@@ -21,6 +22,12 @@
     </Project>
     <Project Path="DragDock/DragDock.Tests/DragDock.Tests.csproj" />
     <Project Path="DragDock/DragDock.WinUI/DragDock.WinUI.csproj" />
+  </Folder>
+  <Folder Name="/DragDock/docs/">
+    <File Path="DragDock/docs/dragdock-checklist.md" />
+  </Folder>
+  <Folder Name="/DragDock/docs/images/">
+    <File Path="DragDock/docs/images/sample.png" />
   </Folder>
   <Project Path="Anvil.App/Anvil.App.csproj">
     <Platform Solution="*|ARM64" Project="ARM64" />
