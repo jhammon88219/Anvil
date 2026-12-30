@@ -68,11 +68,12 @@ Smaller:
 ## 3. General work still in Anvil
 
 - [ ] 3.1 **The background as a section.** Anvil's `MainWindow.Layout.cs` `PlaceMap()` keeps the map in its section's room. Every
-  app with a background section would have to write that again. See decision B.
-- [ ] 3.2 **Named layouts.** The list behind the Layouts menu (Anvil's `NamedLayoutsViewModel`) has nothing about weather in it.
-  The menu and its Save / Manage / Unsaved dialogs could come too. See decision B.
-- [ ] 3.3 **Floating templates.** Anvil's `DockItemTemplates.xaml` repeats a `DockItemFloating<id>` wrapper that only adds a
-  background and padding.
+  app with a background section would have to write that again. To move (decision B).
+- [x] 3.2 (decided 2026-12-30: stays in Anvil) **Named layouts.** The list behind the Layouts menu (Anvil's `NamedLayoutsViewModel`) has nothing about weather in it.
+  The menu and its Save / Manage / Unsaved dialogs could come too. But they are about how one menu and one dialog look, and
+  `DockNamedLayouts` already does the work, so apps get an example menu to copy instead (4.4).
+- [x] 3.3 (2026-12-30) **Floating templates.** Anvil's `DockItemTemplates.xaml` repeats a `DockItemFloating<id>` wrapper that only adds a
+  background and padding. Now `DockHost.FloatingPadding` does it: 12 of the 13 are gone. Map Tools keeps one, for 3 px more at its sides.
 
 ## 4. Document it
 
@@ -82,7 +83,8 @@ After sections 2 and 3, so the guide does not have to explain workarounds.
 - [ ] 4.2 Getting started: from an empty WinUI app to two docked sections
 - [ ] 4.3 How-to pages: saving, floating windows, a background, a layout per mode, named layouts, sections that change shape with
   their size, snap sizes, keys, colors
-- [ ] 4.4 Sample app. DevJohn creates the project, then Claude writes the code in it.
+- [ ] 4.4 Sample app. DevJohn creates the project, then Claude writes the code in it. With a simple Layouts menu over
+  `DockNamedLayouts` that developers can copy (3.2).
 - [ ] 4.5 Run the sample and try everything by hand: DragDock has never been run outside Anvil
 - [ ] 4.6 Doc comments for the 11 public members without one: `DockCorners` (constructor, `IsShownProperty`), `DockNodeKind`'s 4
   values, `DockSide`'s 5 values. Then turn on `GenerateDocumentationFile` in both projects so the build reports new gaps.
@@ -104,7 +106,7 @@ After sections 2 and 3, so the guide does not have to explain workarounds.
 
 - [x] A. (decided 2026-12-30: delete both) Tracing (2.7): delete it, or keep it as an official troubleshooting switch? `DockLineTrace` was to stay until you confirm
   that no section shuts by itself any more.
-- [ ] B. Which of section 3 moves into DragDock, and do the Layouts menu and dialogs come along or only the list behind them?
+- [x] B. (decided 2026-12-30: 3.1 and 3.3 move, 3.2 stays) Which of section 3 moves into DragDock, and do the Layouts menu and dialogs come along or only the list behind them?
 - [ ] C. The license. Anvil's is the AGPL, which generally requires apps built on the code to share their source too, so many
   developers would pass on it.
 

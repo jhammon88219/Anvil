@@ -249,6 +249,19 @@ namespace DragDock.WinUI
 		public static readonly DependencyProperty SurfaceBrushProperty =
 			DependencyProperty.Register(nameof(SurfaceBrush), typeof(Brush), typeof(DockHost), new PropertyMetadata(null));
 
+		/// <summary>The room around a section's view in a floating window: there is no title row or frame of its own there to keep it off the
+		/// window's edges. Not for an item with a floating template (<see cref="DockTemplates.FloatingPrefix"/>), which sets its own. None
+		/// until the app sets it.</summary>
+		public Thickness FloatingPadding
+		{
+			get => (Thickness)GetValue(FloatingPaddingProperty);
+			set => SetValue(FloatingPaddingProperty, value);
+		}
+
+		/// <summary>Identifies <see cref="FloatingPadding"/>.</summary>
+		public static readonly DependencyProperty FloatingPaddingProperty =
+			DependencyProperty.Register(nameof(FloatingPadding), typeof(Thickness), typeof(DockHost), new PropertyMetadata(default(Thickness)));
+
 		/// <summary>The frame around each section that is not in use. The one in use has the live accent. Until the app sets it: the line
 		/// WinUI has around its own dialogs, which follows the theme (<see cref="SurfaceBrush"/> has the note on Styles).</summary>
 		public Brush? FrameBrush

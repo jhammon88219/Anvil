@@ -8,8 +8,8 @@ namespace DragDock.WinUI
 	/// <list type="bullet">
 	/// <item><c>DockItem&lt;id&gt;</c>: the item's view, used while it is docked and, when there is no floating one, in its floating
 	/// window too. It paints no background: the host's surface is behind it.</item>
-	/// <item><c>DockItemFloating&lt;id&gt;</c> (optional): the view used in the floating window, for an item that needs a
-	/// background or padding of its own there.</item>
+	/// <item><c>DockItemFloating&lt;id&gt;</c> (optional): the view used in the floating window, for an item that needs another one there,
+	/// or room of its own around it. For the same room around all of them, set <see cref="DockHost.FloatingPadding"/>.</item>
 	/// <item><c>DockItemTitleButtons&lt;id&gt;</c> (optional): buttons of the item's own for its floating window's title row,
 	/// left of the Dock button. Make each 46 by 32, a caption button's size.</item>
 	/// <item><c>DockItemDockedButtons&lt;id&gt;</c> (optional): the same for its title row while docked, left of the Float button. That
@@ -46,6 +46,9 @@ namespace DragDock.WinUI
 
 		/// <summary>The item's floating view template, falling back to its ordinary one.</summary>
 		public static DataTemplate? ForFloating(DockItem item) => Find(FloatingPrefix + item.Id) ?? ForSlot(item);
+
+		/// <summary>The app declared a floating view for the item.</summary>
+		internal static bool HasFloating(DockItem item) => Find(FloatingPrefix + item.Id) is not null;
 
 		private static DataTemplate? Find(string key) =>
 			Application.Current?.Resources is { } resources ? Lookup(resources, key) as DataTemplate : null;

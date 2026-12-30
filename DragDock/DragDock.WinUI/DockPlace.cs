@@ -203,6 +203,8 @@ namespace DragDock.WinUI
 
 		// -- x:Bind helpers --
 
+		public Thickness SlotPadding(Thickness floating) => Host.IsInWindow && !DockTemplates.HasFloating(Item) ? floating : default;
+
 		// On the frame itself, which is 1 px outside the view's room. Alone in a window, Windows draws the edge: just inside that.
 		public Thickness ScrollerMargin(bool isAlone) => new(0, 0, isAlone ? 1 : -1, 0);
 

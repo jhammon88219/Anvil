@@ -62,6 +62,7 @@
         <!-- As the app set the one in the main window. The least width is lower: the user picks how wide this window is. -->
         <local:DockHost x:Name="DockFloatingFrameHost" Grid.Row="1" LeastWidth="120"
                         SurfaceBrush="{x:Bind Host.SurfaceBrush, Mode=OneWay}" FrameBrush="{x:Bind Host.FrameBrush, Mode=OneWay}"
+                        FloatingPadding="{x:Bind Host.FloatingPadding, Mode=OneWay}"
                         UsesEdgeScrollers="{x:Bind Host.UsesEdgeScrollers, Mode=OneWay}"
                         Words="{x:Bind Host.Words, Mode=OneWay}"/>
     </Grid>

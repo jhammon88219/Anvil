@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- DockItemTemplates - the views of Anvil's DragDock items (DragDock/DragDock.WinUI DockTemplates), merged into App.xaml.
      Important: they live in APPLICATION resources because a floating window is its own XAML tree and sees nothing of the
-     main window's. Each key is "DockItem" + the item's id (MapViewModel's DockLayout), "DockItemFloating" + the id for
-     the floating window's version, "DockItemTitleButtons" + the id for buttons of the item's own in that window's title row,
-     and "DockItemDockedButtons" + the id for the same in the docked title row; renaming an id means renaming its keys here.
+     main window's. Each key is "DockItem" + the item's id (MapViewModel's DockLayout), docked and floating,
+     "DockItemFloating" + the id only for a section that differs in its floating window, "DockItemTitleButtons" + the id for
+     buttons of the item's own in that window's title row, and "DockItemDockedButtons" + the id for the same in the docked title
+     row; renaming an id means renaming its keys here.
      Each use builds a fresh view bound to the item's view model (the MapViewModel), so the docked place and a floating window
      never share an element. {Binding}, not x:Bind: a template in a plain resource dictionary has no code-behind to bind with.
 
      DOCKED, a view is as wide as its section, edge to edge: 16 px sides here = the title row's own. The title row's 4 px gap and
-     the frame around it are DragDock's. FLOATING, the window is the sizer, on the section surface. A view that scrolls has the same sides
+     the frame around it are DragDock's. FLOATING, the window is the sizer, on the section surface, with the
+     room around the view that MainWindow's DockHost sets (FloatingPadding). A view that scrolls has the same sides
      as any other: its scrollbar is a lit part of the section's own frame (DragDock's SectionEdgeScroller, asked for with IsFollowed on the
      ScrollViewer) and takes no room. One IsFollowed a section. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -22,21 +24,11 @@
     <DataTemplate x:Key="DockItemWarningCards">
         <tp:TemporalPaneNowCastWarningCards ViewModel="{Binding}"/>
     </DataTemplate>
-    <DataTemplate x:Key="DockItemFloatingWarningCards">
-        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="0,4,0,6">
-            <tp:TemporalPaneNowCastWarningCards ViewModel="{Binding}"/>
-        </Grid>
-    </DataTemplate>
 
     <!-- PASTCAST'S CASTING: what plays, and the two ways to pick it. Its title row also holds the radar / reports mode.
          The room round it is the view's own, as it changes with the section's shape. -->
     <DataTemplate x:Key="DockItemPastCastCasting">
         <tp:TemporalPanePastCastCasting ViewModel="{Binding}"/>
-    </DataTemplate>
-    <DataTemplate x:Key="DockItemFloatingPastCastCasting">
-        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="0,4,0,6">
-            <tp:TemporalPanePastCastCasting ViewModel="{Binding}"/>
-        </Grid>
     </DataTemplate>
     <DataTemplate x:Key="DockItemDockedButtonsPastCastCasting">
         <tp:TemporalPanePastCastCastingMode ViewModel="{Binding}"/>
@@ -50,44 +42,19 @@
     <DataTemplate x:Key="DockItemNowCastSelectedDetails">
         <tp:TemporalPaneSelectedDetailsContent ViewModel="{Binding}"/>
     </DataTemplate>
-    <DataTemplate x:Key="DockItemFloatingNowCastSelectedDetails">
-        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="0,4,0,6">
-            <tp:TemporalPaneSelectedDetailsContent ViewModel="{Binding}"/>
-        </Grid>
-    </DataTemplate>
     <DataTemplate x:Key="DockItemPastCastSelectedDetails">
         <tp:TemporalPaneSelectedDetailsContent ViewModel="{Binding}"/>
-    </DataTemplate>
-    <DataTemplate x:Key="DockItemFloatingPastCastSelectedDetails">
-        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="0,4,0,6">
-            <tp:TemporalPaneSelectedDetailsContent ViewModel="{Binding}"/>
-        </Grid>
     </DataTemplate>
 
     <!-- THE LAYERS: each mode's whole layer list. No bottom room: the list scrolls to the edge. -->
     <DataTemplate x:Key="DockItemNowCastLayers">
         <tl:TemporalPaneNowCastLayers ViewModel="{Binding}"/>
     </DataTemplate>
-    <DataTemplate x:Key="DockItemFloatingNowCastLayers">
-        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="0,4,0,6">
-            <tl:TemporalPaneNowCastLayers ViewModel="{Binding}"/>
-        </Grid>
-    </DataTemplate>
     <DataTemplate x:Key="DockItemForeCastLayers">
         <tl:TemporalPaneForeCastLayers ViewModel="{Binding}"/>
     </DataTemplate>
-    <DataTemplate x:Key="DockItemFloatingForeCastLayers">
-        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="0,4,0,6">
-            <tl:TemporalPaneForeCastLayers ViewModel="{Binding}"/>
-        </Grid>
-    </DataTemplate>
     <DataTemplate x:Key="DockItemPastCastLayers">
         <tl:TemporalPanePastCastLayers ViewModel="{Binding}"/>
-    </DataTemplate>
-    <DataTemplate x:Key="DockItemFloatingPastCastLayers">
-        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="0,4,0,6">
-            <tl:TemporalPanePastCastLayers ViewModel="{Binding}"/>
-        </Grid>
     </DataTemplate>
 
     <!-- ACTIVITY: what Anvil is working on for each mode, a view each. The room around it is the view's own, as it changes with the
@@ -95,26 +62,11 @@
     <DataTemplate x:Key="DockItemNowCastActivity">
         <tp:TemporalPaneNowCastActivity Activity="{Binding NowCastActivity}"/>
     </DataTemplate>
-    <DataTemplate x:Key="DockItemFloatingNowCastActivity">
-        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="0,4,0,6">
-            <tp:TemporalPaneNowCastActivity Activity="{Binding NowCastActivity}"/>
-        </Grid>
-    </DataTemplate>
     <DataTemplate x:Key="DockItemForeCastActivity">
         <tp:TemporalPaneForeCastActivity Activity="{Binding ForeCastActivity}"/>
     </DataTemplate>
-    <DataTemplate x:Key="DockItemFloatingForeCastActivity">
-        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="0,4,0,6">
-            <tp:TemporalPaneForeCastActivity Activity="{Binding ForeCastActivity}"/>
-        </Grid>
-    </DataTemplate>
     <DataTemplate x:Key="DockItemPastCastActivity">
         <tp:TemporalPanePastCastActivity Activity="{Binding PastCastActivity}"/>
-    </DataTemplate>
-    <DataTemplate x:Key="DockItemFloatingPastCastActivity">
-        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="0,4,0,6">
-            <tp:TemporalPanePastCastActivity Activity="{Binding PastCastActivity}"/>
-        </Grid>
     </DataTemplate>
 
     <!-- THE RADAR CONSOLE: the clock, the scrubber and the transport, for every mode. The room around them is the view's own, as it changes
@@ -122,29 +74,20 @@
     <DataTemplate x:Key="DockItemRadarConsole">
         <comp:RadarConsole ViewModel="{Binding}"/>
     </DataTemplate>
-    <DataTemplate x:Key="DockItemFloatingRadarConsole">
-        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="0,4,0,6">
-            <comp:RadarConsole ViewModel="{Binding}"/>
-        </Grid>
-    </DataTemplate>
 
     <!-- PRODUCTS AND TILTS: a row for each map pane that is up, with its name, product and tilt. The room round it is the view's own, as it
          changes with the section's shape. -->
     <DataTemplate x:Key="DockItemProductsAndTilts">
         <comp:ProductsAndTilts Section="{Binding ProductsAndTilts}" Keys="{Binding PaneKeys}"/>
     </DataTemplate>
-    <DataTemplate x:Key="DockItemFloatingProductsAndTilts">
-        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="0,4,0,6">
-            <comp:ProductsAndTilts Section="{Binding ProductsAndTilts}" Keys="{Binding PaneKeys}"/>
-        </Grid>
-    </DataTemplate>
 
-    <!-- MAP TOOLS: the room around the tools is the view's own, as it changes with the section's shape. -->
+    <!-- MAP TOOLS: the room around the tools is the view's own, as it changes with the section's shape. The one section with a floating
+         template: it has 3 px more at the sides there than the rest (MainWindow's DockHost, FloatingPadding). -->
     <DataTemplate x:Key="DockItemMapTools">
         <comp:MapControlsStrip ViewModel="{Binding}"/>
     </DataTemplate>
     <DataTemplate x:Key="DockItemFloatingMapTools">
-        <Grid Background="{ThemeResource TemporalPaneSurfaceBrush}" Padding="3,4,3,6">
+        <Grid Padding="3,4,3,6">
             <comp:MapControlsStrip ViewModel="{Binding}"/>
         </Grid>
     </DataTemplate>
