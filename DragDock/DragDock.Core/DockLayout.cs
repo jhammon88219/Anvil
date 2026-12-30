@@ -342,7 +342,7 @@ namespace DragDock
 		/// also while the window is open (see the remarks).</summary>
 		/// <param name="id">A stable id, unique in this layout. It is what the item is saved under, and its view is the app's template named
 		/// <c>DockItem&lt;id&gt;</c> (DockTemplates in DragDock.WinUI).</param>
-		/// <param name="title">The name shown on the item's header and floating window.</param>
+		/// <param name="title">The name shown on the item's header and floating window. <see cref="DockItem.Title"/> can change it later.</param>
 		/// <param name="viewModel">What the app's DataTemplate is applied to.</param>
 		/// <param name="group">The part of the app the item belongs to, shown before the title. Empty = none.</param>
 		/// <exception cref="ArgumentException">An id or title is empty, or the id is already in use.</exception>

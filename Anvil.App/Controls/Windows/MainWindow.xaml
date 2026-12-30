@@ -637,13 +637,17 @@
         <Grid x:Name="TemporalPaneLayer">
             <dd:DockHost x:Name="DockHost" Layout="{x:Bind ViewModel.DockLayout}"
                          BackgroundElement="{x:Bind MapSurface}" BackgroundTitle="Map"
-                         BackgroundKey="M" EmptyCenterHint="The map is docked elsewhere"
+                         BackgroundKey="M"
                          LeastWidth="390"
                          AreSectionsShown="{x:Bind ViewModel.AreSectionsShown, Mode=OneWay}"
                          SurfaceBrush="{ThemeResource TemporalPaneSurfaceBrush}"
-                         FrameBrush="{ThemeResource SectionFrameBrush}"
-                         LineHint="Drag to resize; all the way shuts a section to its title. Hold Ctrl for no snapping"
-                         HideHint="Hide (the View menu brings it back)"/>
+                         FrameBrush="{ThemeResource SectionFrameBrush}">
+                <dd:DockHost.Words>
+                    <dd:DockWords EmptyCenter="The map is docked elsewhere"
+                                  LineHint="Drag to resize; all the way shuts a section to its title. Hold Ctrl for no snapping"
+                                  HideButton="Hide (the View menu brings it back)"/>
+                </dd:DockHost.Words>
+            </dd:DockHost>
 
             <!-- ===== THE CHROME HAIRLINE (canvas option 7A, the user's pick, 2026-12-26; a frame around the map with corners before
                  that) =====

@@ -52,6 +52,6 @@ namespace DragDock.WinUI
 
 		public double GripAngle(DockShape shape) => shape == DockShape.Column ? 90 : 0;
 
-		public string GripHint(string? title) => $"{title}: drag to move, right-click for more";
+		public string GripHint(string words, string? title) => DockWords.Fill(words, title);
 	}
 }

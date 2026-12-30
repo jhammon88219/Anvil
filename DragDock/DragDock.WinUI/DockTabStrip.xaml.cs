@@ -21,6 +21,16 @@ namespace DragDock.WinUI
 		public static readonly DependencyProperty TabsProperty =
 			DependencyProperty.Register(nameof(Tabs), typeof(DockTabsPlace), typeof(DockTabStrip), new PropertyMetadata(null));
 
+		/// <summary>The host's words.</summary>
+		public DockWords? Words
+		{
+			get => (DockWords?)GetValue(WordsProperty);
+			set => SetValue(WordsProperty, value);
+		}
+
+		public static readonly DependencyProperty WordsProperty =
+			DependencyProperty.Register(nameof(Words), typeof(DockWords), typeof(DockTabStrip), new PropertyMetadata(null));
+
 		// -- x:Bind helpers --
 
 		public Visibility ShownWhen(bool on) => on ? Visibility.Visible : Visibility.Collapsed;

@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 
 namespace DragDock.WinUI
 {
@@ -17,6 +18,7 @@ namespace DragDock.WinUI
 		private void OnOpening(object? sender, object e)
 		{
 			if (Target is DockDragHandle handle) Group = handle.Group;
+			ShowWords((HostAround(Target) ?? (Group is { } about ? DockFloatingWindows.HostOf(about.Front) : null))?.Words ?? new DockWords());
 			// What is not all of a floating window can still float by itself.
 			DockMenuFloat.IsEnabled = Group is { Front: { } front } group && (!front.IsFloating
 				|| front.Layout.Floats.Of(front.Id) is { } window && group.Items.Count < front.Layout.AllIn(window)?.Items.Count);
@@ -29,6 +31,24 @@ namespace DragDock.WinUI
 			if (!isBackground) return;
 			DockMenuCenter.IsEnabled = !Group!.Front.Layout.Tree.IsInCenter(Group.Front.Id);
 			DockMenuBackground.KeyboardAcceleratorTextOverride = DockFloatingWindows.HostOf(Group.Front)?.BackgroundKeyText ?? "";
+		}
+
+		private void ShowWords(DockWords words)
+		{
+			DockMenuCenter.Text = words.PutInCenter;
+			DockMenuFloat.Text = words.Float;
+			DockMenuDock.Text = words.Dock;
+			DockMenuFloat.KeyboardAcceleratorTextOverride = DockMenuDock.KeyboardAcceleratorTextOverride = words.FloatKeys;
+			DockMenuHide.Text = words.Hide;
+			DockMenuHide.KeyboardAcceleratorTextOverride = words.HideKeys;
+			DockMenuBackground.Text = words.MakeBackground;
+		}
+
+		// The host it opens in. A floating window's own title bar is in none: the app's host has the words then.
+		private static DockHost? HostAround(DependencyObject? at)
+		{
+			while (at is not null and not DockHost) at = VisualTreeHelper.GetParent(at);
+			return at as DockHost;
 		}
 
 		private void OnCenterClick(object sender, RoutedEventArgs e)

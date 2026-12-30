@@ -72,10 +72,12 @@ namespace DragDock.WinUI
 
 		/// <param name="item">The item, or null for the background.</param>
 		/// <param name="backgroundTitle">What the background is called.</param>
-		internal DockListRow(DockItem? item, string backgroundTitle)
+		/// <param name="behindTab">What it says of an item with another tab in front.</param>
+		internal DockListRow(DockItem? item, string backgroundTitle, string behindTab)
 		{
 			Item = item;
 			Title = item?.Title ?? backgroundTitle;
+			BehindTab = behindTab;
 			IsBehindTab = item is not null && item.Layout.GroupOf(item).Front != item;
 		}
 
@@ -91,6 +93,9 @@ namespace DragDock.WinUI
 
 		/// <summary>Another tab is in front of it.</summary>
 		public bool IsBehindTab { get; }
+
+		/// <summary>The words for that.</summary>
+		public string BehindTab { get; }
 
 		/// <summary>The same for every row, so that the titles line up. Set before the rows show.</summary>
 		public double GroupWidth { get; set; }

@@ -250,10 +250,10 @@ namespace DragDock.WinUI
 
 		private void OnItemStateChanged(object? sender, EventArgs e) => Sync();
 
-		// Its window's title says the group.
+		// Its window's title says both.
 		private void OnItemPropertyChanged(object? sender, PropertyChangedEventArgs e)
 		{
-			if (e.PropertyName == nameof(DockItem.Group) && sender is DockItem { IsFloating: true }) Sync();
+			if (e.PropertyName is nameof(DockItem.Title) or nameof(DockItem.Group) && sender is DockItem { IsFloating: true }) Sync();
 		}
 
 		// The frame of a window the user moved is being written to its items.

@@ -53,7 +53,8 @@
             <Button x:Name="DockFloatingFrameDockButton" Grid.Column="2" Width="46" Height="32" MinWidth="0" MinHeight="0"
                     Padding="0" CornerRadius="0" BorderThickness="0" Background="Transparent"
                     Click="OnDockClick"
-                    ToolTipService.ToolTip="Dock back in place" AutomationProperties.Name="Dock back in place">
+                    ToolTipService.ToolTip="{x:Bind Host.Words.DockButton, Mode=OneWay}"
+                    AutomationProperties.Name="{x:Bind Host.Words.DockButton, Mode=OneWay}">
                 <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="14" Glyph="&#xE90C;"/>
             </Button>
         </Grid>
@@ -62,6 +63,6 @@
         <local:DockHost x:Name="DockFloatingFrameHost" Grid.Row="1" LeastWidth="120"
                         SurfaceBrush="{x:Bind Host.SurfaceBrush, Mode=OneWay}" FrameBrush="{x:Bind Host.FrameBrush, Mode=OneWay}"
                         UsesEdgeScrollers="{x:Bind Host.UsesEdgeScrollers, Mode=OneWay}"
-                        LineHint="{x:Bind Host.LineHint, Mode=OneWay}" HideHint="{x:Bind Host.HideHint, Mode=OneWay}"/>
+                        Words="{x:Bind Host.Words, Mode=OneWay}"/>
     </Grid>
 </UserControl>

@@ -28,13 +28,14 @@ namespace DragDock
 		private DockItemBounds? _floatingBounds;
 		private bool _isAvailable = true;
 		private bool _isEnabled = true;
+		private string _title;
 		private string _group;
 
 		internal DockItem(DockLayout layout, string id, string title, object? viewModel, string group = "")
 		{
 			Layout = layout;
 			Id = id;
-			Title = title;
+			_title = title;
 			_group = group;
 			ViewModel = viewModel;
 		}
@@ -45,8 +46,22 @@ namespace DragDock
 		/// <summary>The stable id this item is saved under. Never change it once users have saved layouts.</summary>
 		public string Id { get; }
 
-		/// <summary>The name shown on the item's header and its floating window's title bar.</summary>
-		public string Title { get; }
+		/// <summary>
+		/// The name shown on the item's header, its tab and its floating window's title bar. The app may change it at any time: a document
+		/// saved under a name, another language. Never saved, and an item is found by its <see cref="Id"/>, so a new title moves nothing.
+		/// </summary>
+		/// <exception cref="ArgumentException">It is empty.</exception>
+		public string Title
+		{
+			get => _title;
+			set
+			{
+				if (string.IsNullOrWhiteSpace(value)) throw new ArgumentException("A dock item needs a title.", nameof(value));
+				if (_title == value) return;
+				_title = value;
+				OnPropertyChanged();
+			}
+		}
 
 		/// <summary>
 		/// The part of the app the item belongs to, shown before the title so a moved item still says where it is from.

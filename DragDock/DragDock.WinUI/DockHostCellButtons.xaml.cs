@@ -41,6 +41,9 @@ namespace DragDock.WinUI
 
 		public Visibility BackgroundWhen(DockItem? item) => ShownWhen(item is { IsBackground: true });
 
+		// With its keys, if it has any. They are given only so that x:Bind asks again when their words change.
+		public string BackgroundHint(string words, string keys) => Cell?.Host.BackgroundKeyText is { Length: > 0 } text ? $"{words} ({text})" : words;
+
 		public DataTemplate? ButtonsTemplate(DockItem? item, bool isOn) => item is null || !isOn ? null : DockTemplates.ForDockedButtons(item);
 
 		// Nothing at all without a template: a ContentControl would write the view model's type name.

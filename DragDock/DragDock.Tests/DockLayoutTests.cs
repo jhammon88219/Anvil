@@ -314,6 +314,38 @@ namespace DragDock.Tests
 			Assert.True(layout.HasPlace(page));
 		}
 
+		// -- ANOTHER TITLE --
+
+		[Fact]
+		public void A_title_can_change_and_is_nothing_to_save()
+		{
+			var layout = new DockLayout();
+			var item = layout.Add("doc1", "Untitled", null);
+			var told = new List<string?>();
+			var saves = 0;
+			item.PropertyChanged += (_, e) => told.Add(e.PropertyName);
+			layout.SaveNeeded += (_, _) => saves++;
+
+			item.Title = "Budget.txt";
+			item.Title = "Budget.txt";
+
+			Assert.Equal("Budget.txt", item.Title);
+			Assert.Equal([nameof(DockItem.Title)], told);
+			Assert.Equal(0, saves);
+			Assert.Same(item, layout.Find("doc1"));
+		}
+
+		[Theory]
+		[InlineData("")]
+		[InlineData("  ")]
+		[InlineData(null)]
+		public void A_title_cannot_become_empty(string? title)
+		{
+			var item = new DockLayout().Add("doc1", "Untitled", null);
+			Assert.Throws<ArgumentException>(() => item.Title = title!);
+			Assert.Equal("Untitled", item.Title);
+		}
+
 		// -- WHEN TO SAVE --
 
 		// notes and files on the left as tabs, more on the right.

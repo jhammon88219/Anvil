@@ -81,7 +81,8 @@
                         <local:DockMenu/>
                     </local:DockDragHandle.ContextFlyout>
                 </local:DockDragHandle>
-                <local:DockTabStrip x:Name="DockHostCellTopTabStrip" Margin="0,0,24,0" Tabs="{x:Bind Cell.Tabs, Mode=OneWay}"/>
+                <local:DockTabStrip x:Name="DockHostCellTopTabStrip" Margin="0,0,24,0" Tabs="{x:Bind Cell.Tabs, Mode=OneWay}"
+                                    Words="{x:Bind Cell.Host.Words, Mode=OneWay}"/>
                 <local:DockHostCellButtons x:Name="DockHostCellTopTabsButtons" Grid.Column="1" Margin="0,0,16,0" VerticalAlignment="Center"
                                            Cell="{x:Bind Cell, Mode=OneWay}" IsOn="{x:Bind Cell.HasTopTabs, Mode=OneWay}"/>
             </Grid>
@@ -94,7 +95,7 @@
                                   Visibility="{x:Bind ShownWhen(Cell.HasGrip), Mode=OneWay}"
                                   Item="{x:Bind Cell.Item, Mode=OneWay}"
                                   HoverBackground="{ThemeResource SubtleFillColorSecondaryBrush}"
-                                  ToolTipService.ToolTip="{x:Bind GripHint(Cell.Item.Title), Mode=OneWay}"
+                                  ToolTipService.ToolTip="{x:Bind GripHint(Cell.Host.Words.GripHint, Cell.Item.Title), Mode=OneWay}"
                                   AutomationProperties.Name="{x:Bind Cell.Item.Title, Mode=OneWay}">
                 <local:DockDragHandle.ContextFlyout>
                     <local:DockMenu/>
@@ -109,6 +110,7 @@
             </local:DockDragHandle>
 
             <local:DockTabStrip x:Name="DockHostCellTabs" Grid.Row="2" Tabs="{x:Bind Cell.Tabs, Mode=OneWay}" Margin="{x:Bind Cell.TabsMargin, Mode=OneWay}"
+                                Words="{x:Bind Cell.Host.Words, Mode=OneWay}"
                                 Visibility="{x:Bind FootTabsWhen(Cell.Tabs.HasTabs, Cell.HasTopTabs), Mode=OneWay}"/>
 
             <Path x:Name="DockHostCellFrame" Grid.RowSpan="3" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False"

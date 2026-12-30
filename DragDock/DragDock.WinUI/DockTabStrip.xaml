@@ -43,8 +43,8 @@
         <!-- One tab in the menu of those with no room. -->
         <DataTemplate x:Key="DockTabStripMoreTabTemplate" x:DataType="local:DockTabPlace">
             <StackPanel Orientation="Horizontal" Spacing="6">
-                <TextBlock Text="{x:Bind Item.Group}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                <TextBlock Text="{x:Bind Item.Title}"/>
+                <TextBlock Text="{x:Bind Item.Group, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                <TextBlock Text="{x:Bind Item.Title, Mode=OneWay}"/>
             </StackPanel>
         </DataTemplate>
     </UserControl.Resources>
@@ -60,7 +60,7 @@
                 Width="28" Height="26" MinWidth="0" MinHeight="0" Padding="0" Background="Transparent" BorderThickness="0"
                 AllowFocusOnInteraction="False"
                 Visibility="{x:Bind ShownWhen(Tabs.HasMoreTabs), Mode=OneWay}"
-                ToolTipService.ToolTip="More tabs" AutomationProperties.Name="More tabs">
+                ToolTipService.ToolTip="{x:Bind Words.MoreTabs, Mode=OneWay}" AutomationProperties.Name="{x:Bind Words.MoreTabs, Mode=OneWay}">
             <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="10" Glyph="&#xE70D;"
                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
             <Button.Flyout>

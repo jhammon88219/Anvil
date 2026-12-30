@@ -117,7 +117,7 @@ namespace DragDock.WinUI
 		private bool OpenList(VirtualKey heldKey, bool back)
 		{
 			var rows = _layout.LastUsed(_host.AreSectionsShown).Where(i => i is not null || _host.BackgroundTitle.Length > 0)
-				.Select(i => new DockListRow(i, _host.BackgroundTitle)).ToList();
+				.Select(i => new DockListRow(i, _host.BackgroundTitle, _host.Words.BehindTab)).ToList();
 			if (rows.Count == 0) return false;
 			// The first is where the user is, unless that is a background with no row.
 			var next = ReferenceEquals(rows[0].Item, _layout.InUse) && rows.Count > 1 ? 1 : 0;

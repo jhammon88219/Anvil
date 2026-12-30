@@ -52,11 +52,13 @@ Smaller:
 - [x] 2.5 **One "save now" event.** Saving takes four (`Changed`, `Tree.Changed`, `Floats.Changed`, `Arranged`) and an
   `IsArranging` check, while `DockLayout`'s own comment says to listen to `Changed` only. (done 2026-12-30:
   `DockLayout.SaveNeeded`; Anvil and `DockNamedLayouts` use it; the four stay for other uses; checked by tests, not by hand)
-- [ ] 2.6 **Wording the app can set.** Fixed in English now:
+- [x] 2.6 **Wording the app can set.** Fixed in English now:
   - Buttons: "Float in its own window", "Dock back in place", "Make it the background", "Bring it back", "More tabs"
   - `DockMenu`: "Put back in the middle", "Float", "Dock", "Hide", "Make it the background"
   - Elsewhere: "Behind a tab" (`DockList`), "drag to move, right-click for more" (`DockHostCell`), the names screen readers say
   - `DockItem.Title` cannot change after `Add`, so no renaming and no change of language
+  - (done 2026-12-30: `DockHost.Words`, a `DockWords` with every phrase, which took over the host's four hints; `DockItem.Title` can
+    be set at any time; both checked in a small test app, not in Anvil by hand)
 - [ ] 2.7 **Leftover tracing.** `DockTrace` (public) and `DockLineTrace` were added to chase two bugs. See decision A.
 - [ ] 2.8 **Several main windows.** `DockFloatingWindows` keeps two static lists (`s_byItem`, `s_prepareAsked`) that are never
   cleared when a main window closes. A small leak.

@@ -68,7 +68,7 @@
         <DataTemplate x:Key="DockHostLineTemplate" x:DataType="local:DockLinePlace">
             <local:DockSplitter IsUpright="{x:Bind IsUpright, Mode=OneWay}"
                                 SurfaceBrush="{x:Bind Host.SurfaceBrush, Mode=OneWay}"
-                                Hint="{x:Bind Host.LineHint, Mode=OneWay}"
+                                Hint="{x:Bind Host.Words.LineHint, Mode=OneWay}"
                                 DragStarted="OnLineDragStarted" DragDelta="OnLineDragDelta" DragEnded="OnLineDragEnded"/>
         </DataTemplate>
     </UserControl.Resources>
@@ -79,9 +79,9 @@
             <Rectangle x:Name="DockHostEmptyCenterOutline" Stroke="{ThemeResource TextFillColorTertiaryBrush}" Opacity="0.5" StrokeThickness="1"
                        StrokeDashArray="4,3" RadiusX="6" RadiusY="6"/>
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="2">
-                <TextBlock Text="{x:Bind EmptyCenterHint, Mode=OneWay}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                <TextBlock Text="{x:Bind Words.EmptyCenter, Mode=OneWay}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
                            Style="{ThemeResource BodyTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                <HyperlinkButton x:Name="DockHostBringBackButton" Content="Bring it back" HorizontalAlignment="Center" Padding="8,3"
+                <HyperlinkButton x:Name="DockHostBringBackButton" Content="{x:Bind Words.BringBack, Mode=OneWay}" HorizontalAlignment="Center" Padding="8,3"
                                  Click="OnBringBackClick"/>
             </StackPanel>
         </Grid>
@@ -95,13 +95,13 @@
         <ItemsControl x:Name="DockHostContents" IsTabStop="False" ItemsSource="{x:Bind Contents}"
                       ItemsPanel="{StaticResource DockHostPlacePanel}" ItemTemplate="{StaticResource DockHostContentTemplate}"/>
 
-        <local:DockCornerGrip x:Name="DockHostCornerTopLeft" Visibility="Collapsed" Hint="{x:Bind CornerHint, Mode=OneWay}"
+        <local:DockCornerGrip x:Name="DockHostCornerTopLeft" Visibility="Collapsed" Hint="{x:Bind Words.CornerHint, Mode=OneWay}"
                               DragStarted="OnCornerDragStarted" DragDelta="OnCornerDragDelta" DragEnded="OnCornerDragEnded" FillRequested="OnCornerFillRequested"/>
-        <local:DockCornerGrip x:Name="DockHostCornerTopRight" Visibility="Collapsed" IsRight="True" Hint="{x:Bind CornerHint, Mode=OneWay}"
+        <local:DockCornerGrip x:Name="DockHostCornerTopRight" Visibility="Collapsed" IsRight="True" Hint="{x:Bind Words.CornerHint, Mode=OneWay}"
                               DragStarted="OnCornerDragStarted" DragDelta="OnCornerDragDelta" DragEnded="OnCornerDragEnded" FillRequested="OnCornerFillRequested"/>
-        <local:DockCornerGrip x:Name="DockHostCornerBottomLeft" Visibility="Collapsed" IsBottom="True" Hint="{x:Bind CornerHint, Mode=OneWay}"
+        <local:DockCornerGrip x:Name="DockHostCornerBottomLeft" Visibility="Collapsed" IsBottom="True" Hint="{x:Bind Words.CornerHint, Mode=OneWay}"
                               DragStarted="OnCornerDragStarted" DragDelta="OnCornerDragDelta" DragEnded="OnCornerDragEnded" FillRequested="OnCornerFillRequested"/>
-        <local:DockCornerGrip x:Name="DockHostCornerBottomRight" Visibility="Collapsed" IsRight="True" IsBottom="True" Hint="{x:Bind CornerHint, Mode=OneWay}"
+        <local:DockCornerGrip x:Name="DockHostCornerBottomRight" Visibility="Collapsed" IsRight="True" IsBottom="True" Hint="{x:Bind Words.CornerHint, Mode=OneWay}"
                               DragStarted="OnCornerDragStarted" DragDelta="OnCornerDragDelta" DragEnded="OnCornerDragEnded" FillRequested="OnCornerFillRequested"/>
 
         <Grid x:Name="DockHostPreview" Visibility="Collapsed" IsHitTestVisible="False"

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -73,6 +74,7 @@ namespace DragDock.WinUI
 		/// <summary>Makes an empty host.</summary>
 		public DockHost()
 		{
+			Words = new DockWords(); // one each: a property's default value would be shared by every host
 			InitializeComponent();
 			SizeChanged += (_, _) => Refresh();
 			_onPressed = (_, e) => OnPressed(e.OriginalSource as DependencyObject, e.GetCurrentPoint(this).Position);
@@ -212,20 +214,19 @@ namespace DragDock.WinUI
 		/// and the floating ones. None = there is no key.</summary>
 		public Windows.System.VirtualKey BackgroundKey { get; set; }
 
-		internal string BackgroundKeyText => BackgroundKey == Windows.System.VirtualKey.None ? "" : $"Ctrl+Alt+{BackgroundKey}";
+		internal string BackgroundKeyText => BackgroundKey == Windows.System.VirtualKey.None ? "" : DockWords.Fill(Words.BackgroundKeys, BackgroundKey.ToString());
 
-		internal string BackgroundButtonHint => BackgroundKeyText.Length == 0 ? "Make it the background" : $"Make it the background ({BackgroundKeyText})";
-
-		/// <summary>What the center says while nothing is in it: the app can name its background.</summary>
-		public string EmptyCenterHint
+		/// <summary>The words DragDock itself shows, here and in the floating windows, menus and list: English until the app sets its own. Null
+		/// = English again.</summary>
+		public DockWords Words
 		{
-			get => (string)GetValue(EmptyCenterHintProperty);
-			set => SetValue(EmptyCenterHintProperty, value);
+			get => (DockWords)GetValue(WordsProperty);
+			set => SetValue(WordsProperty, value ?? new DockWords());
 		}
 
-		/// <summary>Identifies <see cref="EmptyCenterHint"/>.</summary>
-		public static readonly DependencyProperty EmptyCenterHintProperty =
-			DependencyProperty.Register(nameof(EmptyCenterHint), typeof(string), typeof(DockHost), new PropertyMetadata("Nothing is here"));
+		/// <summary>Identifies <see cref="Words"/>.</summary>
+		public static readonly DependencyProperty WordsProperty =
+			DependencyProperty.Register(nameof(Words), typeof(DockWords), typeof(DockHost), new PropertyMetadata(null));
 
 		/// <summary>What the sections are painted on, docked and floating. Until the app sets it: WinUI's own window color, which follows
 		/// the theme. The default comes from the host's Style, so an app that gives the host a Style of its own sets this there too.</summary>
@@ -263,40 +264,6 @@ namespace DragDock.WinUI
 		public static readonly DependencyProperty UsesEdgeScrollersProperty =
 			DependencyProperty.Register(nameof(UsesEdgeScrollers), typeof(bool), typeof(DockHost), new PropertyMetadata(true));
 
-		/// <summary>The tooltip of the gaps between sections, which are dragged to resize them.</summary>
-		public string LineHint
-		{
-			get => (string)GetValue(LineHintProperty);
-			set => SetValue(LineHintProperty, value);
-		}
-
-		/// <summary>Identifies <see cref="LineHint"/>.</summary>
-		public static readonly DependencyProperty LineHintProperty =
-			DependencyProperty.Register(nameof(LineHint), typeof(string), typeof(DockHost), new PropertyMetadata("Drag to resize"));
-
-		/// <summary>The tooltip of the corners of the background's own section.</summary>
-		public string CornerHint
-		{
-			get => (string)GetValue(CornerHintProperty);
-			set => SetValue(CornerHintProperty, value);
-		}
-
-		/// <summary>Identifies <see cref="CornerHint"/>.</summary>
-		public static readonly DependencyProperty CornerHintProperty =
-			DependencyProperty.Register(nameof(CornerHint), typeof(string), typeof(DockHost),
-				new PropertyMetadata("Drag to resize. Double-click to take back the open room beside it"));
-
-		/// <summary>The Hide button's tooltip: the app can say where to bring a section back.</summary>
-		public string HideHint
-		{
-			get => (string)GetValue(HideHintProperty);
-			set => SetValue(HideHintProperty, value);
-		}
-
-		/// <summary>Identifies <see cref="HideHint"/>.</summary>
-		public static readonly DependencyProperty HideHintProperty =
-			DependencyProperty.Register(nameof(HideHint), typeof(string), typeof(DockHost), new PropertyMetadata("Hide"));
-
 		private static DependencyProperty Refreshing(string name, Type type, object value) =>
 			DependencyProperty.Register(name, type, typeof(DockHost), new PropertyMetadata(value, (d, _) => ((DockHost)d).Refresh()));
 
@@ -332,12 +299,20 @@ namespace DragDock.WinUI
 		{
 			item.StateChanged += OnChanged;
 			item.AvailabilityChanged += OnChanged;
+			item.PropertyChanged += OnItemPropertyChanged;
 		}
 
 		private void Unfollow(DockItem item)
 		{
 			item.StateChanged -= OnChanged;
 			item.AvailabilityChanged -= OnChanged;
+			item.PropertyChanged -= OnItemPropertyChanged;
+		}
+
+		// Its texts follow by themselves. The room its tab needs, and which tabs have the same title, are worked out here.
+		private void OnItemPropertyChanged(object? sender, PropertyChangedEventArgs e)
+		{
+			if (e.PropertyName is nameof(DockItem.Title) or nameof(DockItem.Group)) Refresh();
 		}
 
 		private void OnItemRemoved(object? sender, DockItem item)

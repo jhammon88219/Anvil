@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- DockList - the list that Ctrl+Tab and Alt+F7 hold open (after Visual Studio's): every section
      that is open and the app's background, the last used first. On top the full name of the picked one, below it one row each: the
-     item's group, its title, and "Behind a tab" when it is not in front where it is. DockHost opens it, DockKeys steps through it.
+     item's group, its title, and a word (DockWords.BehindTab) when it is not in front where it is. DockHost opens it, DockKeys steps through it.
      The rows are buttons, not a ListView: a click with Ctrl held takes a ListView's selection away. None of it ever takes the focus. -->
 <UserControl x:Class="DragDock.WinUI.DockList"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -30,7 +30,7 @@
                         <TextBlock Width="{x:Bind GroupWidth}" Text="{x:Bind Group}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                         <TextBlock Grid.Column="1" Text="{x:Bind Title}" TextTrimming="CharacterEllipsis"
                                    Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
-                        <TextBlock Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center" Text="Behind a tab"
+                        <TextBlock Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center" Text="{x:Bind BehindTab}"
                                    Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                    Visibility="{x:Bind ShownWhen(IsBehindTab)}"/>
                     </Grid>

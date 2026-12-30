@@ -32,25 +32,28 @@
                         Content="{x:Bind ButtonsContent(Cell.Item, IsOn), Mode=OneWay}"/>
         <Button x:Name="DockHostCellFloatButton" Style="{StaticResource DockHostCellButtonStyle}" Click="OnFloatClick"
                 Visibility="{x:Bind FloatWhen(Cell.Host.IsInWindow, Cell.Item), Mode=OneWay}"
-                ToolTipService.ToolTip="Float in its own window" AutomationProperties.Name="Float in its own window">
+                ToolTipService.ToolTip="{x:Bind Cell.Host.Words.FloatButton, Mode=OneWay}"
+                AutomationProperties.Name="{x:Bind Cell.Host.Words.FloatButton, Mode=OneWay}">
             <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="13" Glyph="&#xE8A7;"
                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
         </Button>
         <Button x:Name="DockHostCellDockButton" Style="{StaticResource DockHostCellButtonStyle}" Click="OnDockClick"
                 Visibility="{x:Bind ShownWhen(Cell.Host.IsInWindow), Mode=OneWay}"
-                ToolTipService.ToolTip="Dock back in place" AutomationProperties.Name="Dock back in place">
+                ToolTipService.ToolTip="{x:Bind Cell.Host.Words.DockButton, Mode=OneWay}"
+                AutomationProperties.Name="{x:Bind Cell.Host.Words.DockButton, Mode=OneWay}">
             <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="13" Glyph="&#xE90C;"
                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
         </Button>
         <Button x:Name="DockHostCellHideButton" Style="{StaticResource DockHostCellButtonStyle}" Click="OnHideClick"
                 Visibility="{x:Bind HideWhen(Cell.Item), Mode=OneWay}"
-                ToolTipService.ToolTip="{x:Bind Cell.Host.HideHint, Mode=OneWay}" AutomationProperties.Name="Hide">
+                ToolTipService.ToolTip="{x:Bind Cell.Host.Words.HideButton, Mode=OneWay}" AutomationProperties.Name="{x:Bind Cell.Host.Words.Hide, Mode=OneWay}">
             <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="13" Glyph="&#xED1A;"
                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
         </Button>
         <Button x:Name="DockHostCellBackgroundButton" Style="{StaticResource DockHostCellButtonStyle}" Click="OnHideClick"
                 Visibility="{x:Bind BackgroundWhen(Cell.Item), Mode=OneWay}"
-                ToolTipService.ToolTip="{x:Bind Cell.Host.BackgroundButtonHint}" AutomationProperties.Name="Make it the background">
+                ToolTipService.ToolTip="{x:Bind BackgroundHint(Cell.Host.Words.MakeBackground, Cell.Host.Words.BackgroundKeys), Mode=OneWay}"
+                AutomationProperties.Name="{x:Bind Cell.Host.Words.MakeBackground, Mode=OneWay}">
             <!-- Drawn: no system icon says "a section, or all of the window". A box inside four corners. -->
             <Viewbox Width="14" Height="14">
                 <Path Width="24" Height="24" Data="M8,8 L16,8 L16,16 L8,16 Z M3,7 L3,3 L7,3 M17,3 L21,3 L21,7 M21,17 L21,21 L17,21 M7,21 L3,21 L3,17"
