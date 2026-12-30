@@ -8,7 +8,6 @@ using Windows.System;
 using Windows.UI.Core;
 using Anvil.Models;
 using Anvil.ViewModels;
-using DragDock;
 using DragDock.WinUI;
 using DispatcherQueueTimer = Microsoft.UI.Dispatching.DispatcherQueueTimer;
 
@@ -25,22 +24,16 @@ namespace Anvil.Controls.TemporalPanes
 		public TemporalPaneNowCastWarningCards()
 		{
 			InitializeComponent();
-			foreach (var tile in TemporalPaneNowCastWarningTilePanel.Children.OfType<TemporalPaneNowCastWarningTile>()) { tile.CountChanged += (_, _) => ShowLayout(); }
-			// In code because XAML's own size trigger looks at the whole window, and this follows its section.
-			SizeChanged += (_, _) => ShowLayout();
+			_slot = new DockSlotWatcher(this, ShowLayout);
+			foreach (var tile in TemporalPaneNowCastWarningTilePanel.Children.OfType<TemporalPaneNowCastWarningTile>()) { tile.CountChanged += (_, _) => _slot.Update(); }
 			_settle = DispatcherQueue.CreateTimer();
 			_settle.Interval = TimeSpan.FromMilliseconds(150);
 			_settle.IsRepeating = false;
 			_settle.Tick += (_, _) => Settle();
 			TemporalPaneNowCastWarningCardsScroller.ViewChanged += (_, e) => { if (!e.IsIntermediate) { _settle.Start(); } };
-			Loaded += (_, _) =>
-			{
-				FollowSlot(DockSlot.Of(this));
-				ApplySavedState();
-			};
+			Loaded += (_, _) => ApplySavedState();
 			Unloaded += (_, _) =>
 			{
-				FollowSlot(null);
 				_settle.Stop();
 				if (_followed is not null) { _followed.NowCastWarningCardsOrderChanged -= OnOrderChanged; }
 				_followed = null;
@@ -50,23 +43,12 @@ namespace Anvil.Controls.TemporalPanes
 
 		// -- What shows: by its size, whether the section has a title row or a grip, and what is in effect --
 
-		private DockSlot? _slot;
+		private readonly DockSlotWatcher _slot;
 		private WarningCardsLayout? _layout;
-
-		private void FollowSlot(DockSlot? slot)
-		{
-			if (_slot is not null) { _slot.ShapeChanged -= OnShapeChanged; }
-			_slot = slot;
-			if (_slot is not null) { _slot.ShapeChanged += OnShapeChanged; }
-			ShowLayout();
-		}
-
-		private void OnShapeChanged(object? sender, EventArgs e) => ShowLayout();
 
 		private void ShowLayout()
 		{
-			if (ActualWidth <= 0 || ActualHeight <= 0) { return; }
-			var isStrip = _slot?.Shape == DockShape.Strip;
+			var isStrip = _slot.Size.IsStrip;
 			VisualStateManager.GoToState(this, isStrip ? "Strip" : "Section", false);
 			var left = isStrip ? WarningCardsLayout.StripLeft : WarningCardsLayout.SectionSide;
 			var right = isStrip ? WarningCardsLayout.StripRight : WarningCardsLayout.SectionSide;
@@ -115,7 +97,7 @@ namespace Anvil.Controls.TemporalPanes
 		private void OnOrderChanged(object? sender, EventArgs e)
 		{
 			TemporalPaneNowCastWarningTilePanel.ApplyOrder(ViewModel.NowCastWarningCardsOrder);
-			ShowLayout();
+			_slot.Update();
 		}
 
 		// Once per load; while the copy lives, every change is saved as it happens and the order follows the other copy's.
@@ -126,7 +108,7 @@ namespace Anvil.Controls.TemporalPanes
 			_followed = ViewModel;
 			_followed.NowCastWarningCardsOrderChanged += OnOrderChanged;
 			TemporalPaneNowCastWarningTilePanel.ApplyOrder(ViewModel.NowCastWarningCardsOrder);
-			ShowLayout();
+			_slot.Update();
 		}
 
 		// A card dragged to a new place (the panel owns that drag): save the order.

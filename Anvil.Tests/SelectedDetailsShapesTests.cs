@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Anvil.Models;
+using DragDock;
 using Xunit;
 
 namespace Anvil.Tests
@@ -8,9 +9,12 @@ namespace Anvil.Tests
 	/// <summary>What Selected Details shows at each size (canvas row 23), and the words the small ones take from a popup.</summary>
 	public class SelectedDetailsShapesTests
 	{
-		// A whole section of this height, less its title row and frame.
+		// A whole section of this height, and a whole strip.
 		private static SelectedDetailsShape Section(double height, bool band = true, double width = 380, bool details = true) =>
-			SelectedDetailsShapes.For(width - 2, height - 33, false, details, band);
+			SelectedDetailsShapes.For(DockViewSize.In(DockShape.Section, width, height), details, band);
+
+		private static SelectedDetailsShape Strip(double width, double height, bool details, bool band) =>
+			SelectedDetailsShapes.For(DockViewSize.In(DockShape.Strip, width, height), details, band);
 
 		[Theory]
 		[InlineData(70, SelectedDetailsShape.Line)]
@@ -47,9 +51,9 @@ namespace Anvil.Tests
 		[Fact]
 		public void A_strip_is_one_line_whatever_its_height()
 		{
-			Assert.Equal(SelectedDetailsShape.Line, SelectedDetailsShapes.For(355, 38, true, true, true));
-			Assert.Equal(SelectedDetailsShape.LineWide, SelectedDetailsShapes.For(615, 68, true, true, false));
-			Assert.Equal(SelectedDetailsShape.EmptyLine, SelectedDetailsShapes.For(1100, 68, true, false, false));
+			Assert.Equal(SelectedDetailsShape.Line, Strip(380, 40, details: true, band: true));
+			Assert.Equal(SelectedDetailsShape.LineWide, Strip(640, 69, details: true, band: false));
+			Assert.Equal(SelectedDetailsShape.EmptyLine, Strip(1136, 69, details: false, band: false));
 		}
 
 		[Fact]

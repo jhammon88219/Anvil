@@ -1,11 +1,9 @@
-using System;
 using System.ComponentModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Anvil.Models;
 using Anvil.ViewModels;
-using DragDock;
 using DragDock.WinUI;
 
 namespace Anvil.Controls.TemporalPanes
@@ -17,25 +15,16 @@ namespace Anvil.Controls.TemporalPanes
 	public sealed partial class TemporalPanePastCastActivity : UserControl
 	{
 		private TemporalActivityViewModel? _activity;
-		private DockSlot? _slot;
+		private readonly DockSlotWatcher _slot;
 
 		public TemporalPanePastCastActivity()
 		{
 			InitializeComponent();
-			// In code because XAML's own size trigger looks at the whole window, and this follows its section.
-			SizeChanged += (_, _) => ShowShape();
+			_slot = new DockSlotWatcher(this, ShowShape);
 			// Follow on Loaded too: the visual states only apply once the control is in the tree, and one that is unloaded and
 			// loaded again keeps the same Activity (no property change to follow it again).
-			Loaded += (_, _) =>
-			{
-				FollowSlot(DockSlot.Of(this));
-				FollowActivity(Activity);
-			};
-			Unloaded += (_, _) =>
-			{
-				FollowSlot(null);
-				FollowActivity(null);
-			};
+			Loaded += (_, _) => FollowActivity(Activity);
+			Unloaded += (_, _) => FollowActivity(null);
 		}
 
 		/// <summary>PastCast's activity (MapViewModel.PastCastActivity).</summary>
@@ -68,20 +57,9 @@ namespace Anvil.Controls.TemporalPanes
 
 		// -- What shows: by its size, and by whether the section has a title row or a grip --
 
-		private void FollowSlot(DockSlot? slot)
-		{
-			if (_slot is not null) _slot.ShapeChanged -= OnShapeChanged;
-			_slot = slot;
-			if (_slot is not null) _slot.ShapeChanged += OnShapeChanged;
-			ShowShape();
-		}
-
-		private void OnShapeChanged(object? sender, EventArgs e) => ShowShape();
-
 		private void ShowShape()
 		{
-			if (ActualWidth <= 0 || ActualHeight <= 0) return;
-			var shape = PastCastActivityShapes.For(ActualHeight, _slot?.Shape == DockShape.Strip);
+			var shape = PastCastActivityShapes.For(_slot.Size);
 			VisualStateManager.GoToState(this, shape.ToString(), false);
 			VisualStateManager.GoToState(this, PastCastActivityShapes.HasEventBeside(shape, ActualWidth) ? "EventBeside" : "EventAway", false);
 		}

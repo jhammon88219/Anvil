@@ -19,30 +19,17 @@ namespace Anvil.Controls.Composites
 	/// </remarks>
 	public sealed partial class MapControlsStrip : UserControl
 	{
-		private DockSlot? _slot;
+		private readonly DockSlotWatcher _slot;
 
 		public MapControlsStrip()
 		{
 			InitializeComponent();
-			Loaded += (_, _) => Follow(DockSlot.Of(this));
-			Unloaded += (_, _) => Follow(null);
+			_slot = new DockSlotWatcher(this, ShowShape);
 		}
-
-		// The section it is in says which shape it has now.
-		private void Follow(DockSlot? slot)
-		{
-			if (_slot is not null) _slot.ShapeChanged -= OnShapeChanged;
-			_slot = slot;
-			if (slot is null) return;
-			slot.ShapeChanged += OnShapeChanged;
-			ShowShape();
-		}
-
-		private void OnShapeChanged(object? sender, EventArgs e) => ShowShape();
 
 		private void ShowShape()
 		{
-			var shape = _slot?.Shape ?? DockShape.Section;
+			var shape = _slot.Shape;
 			IsColumn = shape == DockShape.Column;
 			VisualStateManager.GoToState(this, shape switch
 			{
@@ -64,7 +51,7 @@ namespace Anvil.Controls.Composites
 		private void ShowRows()
 		{
 			if (MapToolsScroller.ActualHeight <= 0) return;
-			bool isSection = (_slot?.Shape ?? DockShape.Section) == DockShape.Section;
+			bool isSection = _slot.Shape == DockShape.Section;
 			var padding = MapToolsScroller.Padding;
 			double width = MapToolsScroller.ActualWidth - padding.Left - padding.Right;
 			double height = MapToolsScroller.ActualHeight - padding.Top - padding.Bottom;

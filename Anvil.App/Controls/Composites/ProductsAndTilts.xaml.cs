@@ -1,8 +1,6 @@
-using System;
 using System.ComponentModel;
 using Anvil.Models;
 using Anvil.ViewModels;
-using DragDock;
 using DragDock.WinUI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -15,24 +13,15 @@ namespace Anvil.Controls.Composites
 	/// </summary>
 	public sealed partial class ProductsAndTilts : UserControl
 	{
-		private DockSlot? _slot;
+		private readonly DockSlotWatcher _slot;
 		private ProductsAndTiltsViewModel? _followed;
 
 		public ProductsAndTilts()
 		{
 			InitializeComponent();
-			// In code because XAML's own size trigger looks at the whole window, and this follows its section.
-			SizeChanged += (_, _) => ShowArrangement();
-			Loaded += (_, _) =>
-			{
-				FollowSlot(DockSlot.Of(this));
-				FollowSection(Section);
-			};
-			Unloaded += (_, _) =>
-			{
-				FollowSlot(null);
-				FollowSection(null);
-			};
+			_slot = new DockSlotWatcher(this, ShowArrangement);
+			Loaded += (_, _) => FollowSection(Section);
+			Unloaded += (_, _) => FollowSection(null);
 		}
 
 		/// <summary>The panes, a row each; the section's template binds it.</summary>
@@ -80,35 +69,25 @@ namespace Anvil.Controls.Composites
 
 		// -- What shows: by its size, whether the section has a title row or a grip, and how many panes are up --
 
-		private void FollowSlot(DockSlot? slot)
-		{
-			if (_slot is not null) { _slot.ShapeChanged -= OnSlotShapeChanged; }
-			_slot = slot;
-			if (_slot is not null) { _slot.ShapeChanged += OnSlotShapeChanged; }
-			ShowArrangement();
-		}
-
-		private void OnSlotShapeChanged(object? sender, EventArgs e) => ShowArrangement();
-
 		private void FollowSection(ProductsAndTiltsViewModel? section)
 		{
 			if (_followed is not null) { _followed.PropertyChanged -= OnSectionPropertyChanged; }
 			_followed = section;
 			if (_followed is not null) { _followed.PropertyChanged += OnSectionPropertyChanged; }
-			ShowArrangement();
+			_slot.Update();
 		}
 
 		private void OnSectionPropertyChanged(object? sender, PropertyChangedEventArgs e)
 		{
-			if (e.PropertyName == nameof(ProductsAndTiltsViewModel.RowCount)) { ShowArrangement(); }
+			if (e.PropertyName == nameof(ProductsAndTiltsViewModel.RowCount)) { _slot.Update(); }
 		}
 
 		private void ShowArrangement()
 		{
-			if (ActualWidth <= 0 || ActualHeight <= 0 || Section is not { } section) { return; }
-			var isStrip = _slot?.Shape == DockShape.Strip;
-			VisualStateManager.GoToState(this, isStrip ? "Strip" : "Titled", false);
-			var arrangement = ProductsAndTiltsLayout.For(ActualWidth, ActualHeight, isStrip, section.RowCount);
+			if (Section is not { } section) { return; }
+			var size = _slot.Size;
+			VisualStateManager.GoToState(this, size.IsStrip ? "Strip" : "Titled", false);
+			var arrangement = ProductsAndTiltsLayout.For(size, section.RowCount);
 			if (arrangement != Arrangement) { Arrangement = arrangement; }
 		}
 	}

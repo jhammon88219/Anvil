@@ -1,4 +1,5 @@
 using System;
+using DragDock;
 
 namespace Anvil.Models
 {
@@ -50,17 +51,22 @@ namespace Anvil.Models
 		// A row of keys is 28 high and 4 from the next. 5 over the rows' own height leaves room for the last one's opacity line to grow.
 		private const double KeyRow = 32, KeysMore = 5;
 
-		/// <param name="width">How wide the view is.</param>
-		/// <param name="height">How high the view is.</param>
-		/// <param name="isStrip">The section has no title row (DragDock's strip): one row of keys, whatever the height.</param>
-		/// <param name="layers">How many layers the mode has, ghost rows not counted.</param>
-		public static LayerKeysLayout For(double width, double height, bool isStrip, int layers)
-		{
-			var count = Math.Max(1, layers);
-			var room = height + Slack;
-			if (!isStrip && room >= Math.Min(ListRows, count) * ListRow - ListLess) { return new(LayerKeysForm.List, 1); }
+		/// <summary>How high the view has to be for this many rows of keys.</summary>
+		public static double KeysHeight(int rows) => rows * KeyRow + KeysMore;
 
-			var across = width + Slack - (isStrip ? StripEnds : SectionEnds) + Gap;
+		/// <summary>How high it has to be for this many rows of the list.</summary>
+		public static double ListHeight(int rows) => rows * ListRow - ListLess;
+
+		/// <param name="view">The room it has. A strip is one row of keys, whatever its height.</param>
+		/// <param name="layers">How many layers the mode has, ghost rows not counted.</param>
+		public static LayerKeysLayout For(DockViewSize view, int layers)
+		{
+			var isStrip = view.IsStrip;
+			var count = Math.Max(1, layers);
+			var room = view.Height + Slack;
+			if (!isStrip && room >= ListHeight(Math.Min(ListRows, count))) { return new(LayerKeysForm.List, 1); }
+
+			var across = view.Width + Slack - (isStrip ? StripEnds : SectionEnds) + Gap;
 			var each = across / count - Gap;
 			if (each >= FullNameWidth) { return new(LayerKeysForm.FullNames, count); }
 			if (each >= NameWidth) { return new(LayerKeysForm.Names, count); }
@@ -69,7 +75,7 @@ namespace Anvil.Models
 			if (!isStrip && inRow > 0)
 			{
 				var rows = (count + inRow - 1) / inRow;
-				if (room >= rows * KeyRow + KeysMore) { return new(LayerKeysForm.Names, inRow); }
+				if (room >= KeysHeight(rows)) { return new(LayerKeysForm.Names, inRow); }
 			}
 			return new(LayerKeysForm.Icons, count);
 		}

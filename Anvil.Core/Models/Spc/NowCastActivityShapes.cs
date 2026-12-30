@@ -1,3 +1,5 @@
+using DragDock;
+
 namespace Anvil.Models
 {
 	/// <summary>What NowCast's Activity section shows. Each is a visual state of TemporalPaneNowCastActivity (App), by the same name.</summary>
@@ -34,22 +36,21 @@ namespace Anvil.Models
 		// Sizes come from the section's share of the window, so one meant to fit exactly can be a hair too small.
 		private const double Slack = 1;
 
-		// A section of 96, 122 and 180 px, less its title row and frame (33).
-		private const double TwoFrom = 63, ThreeFrom = 89, TableFrom = 147;
+		/// <summary>How high the section is from the second line on, the third, and the table's first rows. It snaps to them.</summary>
+		public const double TwoFrom = 96, ThreeFrom = 122, TableFrom = 180;
 
-		// A strip of 640 and 760 px, less its grip and frame (25).
-		private const double WideFrom = 615, WidestFrom = 735;
+		// How wide a strip is.
+		private const double WideFrom = 640, WidestFrom = 760;
 
+		// How wide the view is.
 		private const double ArrowsFrom = 315;
 
-		/// <param name="width">How wide the view is.</param>
-		/// <param name="height">How high.</param>
-		/// <param name="isStrip">The section has no title row (DragDock's strip): one line, whatever the height.</param>
-		public static NowCastActivityShape For(double width, double height, bool isStrip) => isStrip
-			? width >= WidestFrom ? NowCastActivityShape.StripWidest
-				: width >= WideFrom ? NowCastActivityShape.StripWide
+		/// <param name="view">The room it has. A strip is one line, whatever its height.</param>
+		public static NowCastActivityShape For(DockViewSize view) => view.IsStrip
+			? view.SectionWidth >= WidestFrom ? NowCastActivityShape.StripWidest
+				: view.SectionWidth >= WideFrom ? NowCastActivityShape.StripWide
 				: NowCastActivityShape.Strip
-			: (height + Slack) switch
+			: (view.SectionHeight + Slack) switch
 			{
 				>= TableFrom => NowCastActivityShape.Table,
 				>= ThreeFrom => NowCastActivityShape.ThreeLines,

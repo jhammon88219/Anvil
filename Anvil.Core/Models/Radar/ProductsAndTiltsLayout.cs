@@ -1,4 +1,5 @@
 using System;
+using DragDock;
 
 namespace Anvil.Models
 {
@@ -38,27 +39,25 @@ namespace Anvil.Models
 		// What a row's words and pickers need. The tilt is the widest there is, "19.5°".
 		private const double CardFrom = 234, LineFrom = 166, NamedFrom = 220, KeyTiltFrom = 80;
 
-		// A strip of 960 px less its grip and frame (25), and a section less its frame.
-		private const double StripScaleFrom = 935, ScaleFrom = 958;
+		// How wide the section is, strip or not.
+		private const double ScaleFrom = 960;
 
 		// What a section keeps free under its rows.
 		private const double Foot = 5;
 
+		/// <summary>How high the view has to be for this many rows, one under the other.</summary>
+		public static double HeightOf(int rows, double rowHeight) => rows * rowHeight + (rows - 1) * RowGap + Foot;
+
 		/// <summary>Picks it for the room the view has (canvas row 24, 2026-12-29).</summary>
-		/// <param name="width">How wide the view is.</param>
-		/// <param name="height">How high.</param>
-		/// <param name="isStrip">The section has no title row (DragDock's strip): one line, whatever the height.</param>
+		/// <param name="view">That room. A strip is one line, whatever its height.</param>
 		/// <param name="panes">How many map panes are up: 1, 2 or 4.</param>
-		public static ProductsAndTiltsLayout For(double width, double height, bool isStrip, int panes)
+		public static ProductsAndTiltsLayout For(DockViewSize view, int panes)
 		{
 			panes = Math.Max(1, panes);
-			var inner = width - (isStrip ? StripSides : SectionSides);
+			var isStrip = view.IsStrip;
+			var inner = view.Width - (isStrip ? StripSides : SectionSides);
 			double Cell(int across, double gap) => (inner - gap * (across - 1)) / across;
-			bool Fits(int across, double rowHeight)
-			{
-				var rows = (panes + across - 1) / across;
-				return height + Slack >= rows * rowHeight + (rows - 1) * RowGap + Foot;
-			}
+			bool Fits(int across, double rowHeight) => view.Height + Slack >= HeightOf((panes + across - 1) / across, rowHeight);
 
 			if (!isStrip)
 			{
@@ -78,7 +77,7 @@ namespace Anvil.Models
 				: new(ProductsAndTiltsForm.Key, panes, HasTilt: Cell(panes, KeyGap) >= KeyTiltFrom);
 
 			ProductsAndTiltsLayout Line(int across) => new(ProductsAndTiltsForm.Line, across, Cell(across, Gap) >= NamedFrom,
-				width + Slack >= (isStrip ? StripScaleFrom : ScaleFrom));
+				view.SectionWidth + Slack >= ScaleFrom);
 		}
 
 		/// <summary>The room between rows side by side.</summary>

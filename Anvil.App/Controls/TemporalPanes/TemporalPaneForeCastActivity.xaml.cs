@@ -1,11 +1,9 @@
-using System;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Anvil.Models;
 using Anvil.ViewModels;
-using DragDock;
 using DragDock.WinUI;
 
 namespace Anvil.Controls.TemporalPanes
@@ -17,25 +15,16 @@ namespace Anvil.Controls.TemporalPanes
 	public sealed partial class TemporalPaneForeCastActivity : UserControl
 	{
 		private TemporalActivityViewModel? _activity;
-		private DockSlot? _slot;
+		private readonly DockSlotWatcher _slot;
 
 		public TemporalPaneForeCastActivity()
 		{
 			InitializeComponent();
-			// In code because XAML's own size trigger looks at the whole window, and this follows its section.
-			SizeChanged += (_, _) => ShowShape();
+			_slot = new DockSlotWatcher(this, ShowShape);
 			// Follow on Loaded too: the visual states only apply once the control is in the tree, and one that is unloaded and
 			// loaded again keeps the same Activity (no property change to follow it again).
-			Loaded += (_, _) =>
-			{
-				FollowSlot(DockSlot.Of(this));
-				FollowActivity(Activity);
-			};
-			Unloaded += (_, _) =>
-			{
-				FollowSlot(null);
-				FollowActivity(null);
-			};
+			Loaded += (_, _) => FollowActivity(Activity);
+			Unloaded += (_, _) => FollowActivity(null);
 		}
 
 		/// <summary>ForeCast's activity (MapViewModel.ForeCastActivity).</summary>
@@ -55,20 +44,9 @@ namespace Anvil.Controls.TemporalPanes
 
 		// -- What shows: by its size, whether the section has a title row or a grip, and how many feeds there are --
 
-		private void FollowSlot(DockSlot? slot)
-		{
-			if (_slot is not null) _slot.ShapeChanged -= OnShapeChanged;
-			_slot = slot;
-			if (_slot is not null) _slot.ShapeChanged += OnShapeChanged;
-			ShowShape();
-		}
-
-		private void OnShapeChanged(object? sender, EventArgs e) => ShowShape();
-
 		private void ShowShape()
 		{
-			if (ActualWidth <= 0 || ActualHeight <= 0) return;
-			var shape = ForeCastActivityShapes.For(ActualWidth, ActualHeight, _slot?.Shape == DockShape.Strip, Activity?.Feeds.Count ?? 0);
+			var shape = ForeCastActivityShapes.For(_slot.Size, Activity?.Feeds.Count ?? 0);
 			VisualStateManager.GoToState(this, shape.ToString(), false);
 		}
 
@@ -88,11 +66,11 @@ namespace Anvil.Controls.TemporalPanes
 				_activity.Feeds.CollectionChanged += OnFeedsChanged;
 			}
 			ApplyFailedStates();
-			ShowShape();
+			_slot.Update();
 		}
 
 		// Short Range brings the HRRR's row and takes it away.
-		private void OnFeedsChanged(object? sender, NotifyCollectionChangedEventArgs e) => ShowShape();
+		private void OnFeedsChanged(object? sender, NotifyCollectionChangedEventArgs e) => _slot.Update();
 
 		private void OnActivityPropertyChanged(object? sender, PropertyChangedEventArgs e)
 		{

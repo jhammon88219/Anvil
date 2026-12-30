@@ -1,4 +1,5 @@
 using System;
+using DragDock;
 
 namespace Anvil.Models
 {
@@ -39,26 +40,24 @@ namespace Anvil.Models
 		// Sizes come from the section's share of the window, so one meant to fit exactly can be a hair too small.
 		private const double Slack = 1;
 
-		// A section of 96, 110 and 150 px, less its title row and frame (33). 150 = the heading and two lines of text.
-		private const double ShortHeadingFrom = 63, HeadingFrom = 77, TextFrom = 117;
+		/// <summary>How high the section is from a warning's short heading on, its whole one, and the text (two lines of it). It snaps to them.</summary>
+		public const double ShortHeadingFrom = 96, HeadingFrom = 110, TextFrom = 150;
 
-		// A strip of 640 px less its grip and frame (25), and a section less its frame.
-		private const double StripWideFrom = 615, WideFrom = 638;
+		// How wide the section is, strip or not.
+		private const double WideFrom = 640;
 
 		/// <summary>One line of the text. Facts are as high, so whatever is in view is whole lines.</summary>
 		public const double TextLine = 16;
 
-		/// <param name="width">How wide the view is.</param>
-		/// <param name="height">How high.</param>
-		/// <param name="isStrip">The section has no title row (DragDock's strip): one line, whatever the height.</param>
+		/// <param name="view">The room it has. A strip is one line, whatever its height.</param>
 		/// <param name="hasDetails">Something is selected.</param>
 		/// <param name="hasBand">It has a hazard's band (a warning, a watch): two more lines of heading. The others get to their facts sooner.</param>
-		public static SelectedDetailsShape For(double width, double height, bool isStrip, bool hasDetails, bool hasBand)
+		public static SelectedDetailsShape For(DockViewSize view, bool hasDetails, bool hasBand)
 		{
-			var room = height + Slack;
-			var isLine = isStrip || room < ShortHeadingFrom;
+			var room = view.SectionHeight + Slack;
+			var isLine = view.IsStrip || room < ShortHeadingFrom;
 			if (!hasDetails) { return isLine ? SelectedDetailsShape.EmptyLine : SelectedDetailsShape.Empty; }
-			var isWide = width + Slack >= (isStrip ? StripWideFrom : WideFrom);
+			var isWide = view.SectionWidth + Slack >= WideFrom;
 			if (isLine) { return isWide ? SelectedDetailsShape.LineWide : SelectedDetailsShape.Line; }
 			if (hasBand && room < HeadingFrom) { return SelectedDetailsShape.ShortHeading; }
 			if (isWide) { return SelectedDetailsShape.Beside; }

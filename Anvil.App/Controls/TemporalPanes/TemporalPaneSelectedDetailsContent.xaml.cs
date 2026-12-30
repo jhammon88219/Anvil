@@ -2,7 +2,6 @@ using System;
 using System.ComponentModel;
 using Anvil.Models;
 using Anvil.ViewModels;
-using DragDock;
 using DragDock.WinUI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -12,24 +11,15 @@ namespace Anvil.Controls.TemporalPanes
 	/// <summary>What the Selected Details section shows, docked or floating (see the XAML header).</summary>
 	public sealed partial class TemporalPaneSelectedDetailsContent : UserControl
 	{
-		private DockSlot? _slot;
+		private readonly DockSlotWatcher _slot;
 		private MapViewModel? _followed;
 
 		public TemporalPaneSelectedDetailsContent()
 		{
 			InitializeComponent();
-			// In code because XAML's own size trigger looks at the whole window, and this follows its section.
-			SizeChanged += (_, _) => ShowShape();
-			Loaded += (_, _) =>
-			{
-				FollowSlot(DockSlot.Of(this));
-				FollowDetails(ViewModel);
-			};
-			Unloaded += (_, _) =>
-			{
-				FollowSlot(null);
-				FollowDetails(null);
-			};
+			_slot = new DockSlotWatcher(this, ShowShape);
+			Loaded += (_, _) => FollowDetails(ViewModel);
+			Unloaded += (_, _) => FollowDetails(null);
 		}
 
 		public MapViewModel? ViewModel
@@ -62,36 +52,25 @@ namespace Anvil.Controls.TemporalPanes
 
 		// -- What shows: by its size, whether the section has a title row or a grip, and what is selected --
 
-		private void FollowSlot(DockSlot? slot)
-		{
-			if (_slot is not null) _slot.ShapeChanged -= OnSlotShapeChanged;
-			_slot = slot;
-			if (_slot is not null) _slot.ShapeChanged += OnSlotShapeChanged;
-			ShowShape();
-		}
-
-		private void OnSlotShapeChanged(object? sender, EventArgs e) => ShowShape();
-
 		private void FollowDetails(MapViewModel? viewModel)
 		{
 			if (_followed is not null) _followed.PropertyChanged -= OnViewModelPropertyChanged;
 			_followed = viewModel;
 			if (_followed is not null) _followed.PropertyChanged += OnViewModelPropertyChanged;
-			ShowShape();
+			_slot.Update();
 		}
 
 		private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
 		{
-			if (e.PropertyName == nameof(MapViewModel.ClickedDetails)) ShowShape();
+			if (e.PropertyName == nameof(MapViewModel.ClickedDetails)) _slot.Update();
 		}
 
 		private void ShowShape()
 		{
-			if (ActualWidth <= 0 || ActualHeight <= 0) return;
-			var isStrip = _slot?.Shape == DockShape.Strip;
-			VisualStateManager.GoToState(this, isStrip ? "Strip" : "Section", false);
+			var size = _slot.Size;
+			VisualStateManager.GoToState(this, size.IsStrip ? "Strip" : "Section", false);
 			var details = ViewModel?.ClickedDetails;
-			Shape = SelectedDetailsShapes.For(ActualWidth, ActualHeight, isStrip, details is not null, details is { HasBand: true });
+			Shape = SelectedDetailsShapes.For(size, details is not null, details is { HasBand: true });
 		}
 
 		// -- x:Bind helpers --

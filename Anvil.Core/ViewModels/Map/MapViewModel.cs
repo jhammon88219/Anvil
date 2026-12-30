@@ -1028,40 +1028,44 @@ namespace Anvil.ViewModels
 			Heights = [DragDock.DockSize.Part(0.25), DragDock.DockSize.Part(1.0 / 3), DragDock.DockSize.Part(0.5), DragDock.DockSize.Part(2.0 / 3)],
 		};
 
+		// A section just high enough for its view to be this high, under its title row.
+		private static DragDock.DockSize Around(double viewHeight) => DragDock.DockSize.Px(DragDock.DockViewSize.SectionHeightFor(viewHeight));
+
 		// The radar console gets as low as Map Tools (RadarConsoleLayout), a strip under 70 high, but is never a column (0): the user's
 		// call, 2026-12-28. 640 by 46 = all of it but the scan line on one line in a window of its own.
 		private static DragDock.DockCompact RadarConsoleCompact { get; } = new(Thickness: 40, TitleFromHeight: 70, TitleFromWidth: 0, ViewWidth: 640, ViewHeight: 46);
 
-		// Its own sizes: as low as it gets, then just high enough for the title and one row, two, three and four (RadarConsoleShapes).
+		// Its own sizes: as low as it gets, then just high enough for the title and one row, two, three and four (RadarConsoleShapes), and
+		// 1 px over.
 		private static DragDock.DockSnaps RadarConsoleSnaps { get; } = new()
 		{
 			Widths = SectionSnaps.Widths,
-			Heights = [DragDock.DockSize.Px(RadarConsoleCompact.Thickness), DragDock.DockSize.Px(RadarConsoleCompact.TitleFromHeight), DragDock.DockSize.Px(96), DragDock.DockSize.Px(120), DragDock.DockSize.Px(138), .. SectionSnaps.Heights],
+			Heights = [DragDock.DockSize.Px(RadarConsoleCompact.Thickness), DragDock.DockSize.Px(RadarConsoleCompact.TitleFromHeight), Around(RadarConsoleShapes.Two + 1), Around(RadarConsoleShapes.Three + 1), Around(RadarConsoleShapes.Four + 1), .. SectionSnaps.Heights],
 		};
 
 		// Each mode's Activity gets as low as those, never a column either. 420 by 46 = its line (NowCast's with its arrows).
 		private static DragDock.DockCompact ActivityCompact { get; } = new(Thickness: 40, TitleFromHeight: 70, TitleFromWidth: 0, ViewWidth: 420, ViewHeight: 46);
 
 		// NowCast's own sizes: as low as it gets, the title and one line, two, three, then the table's first rows (NowCastActivityShapes), and all
-		// of it: 322, or 348 with the site returns' row.
+		// of it: 289 under the title, or 315 with the site returns' row.
 		private static DragDock.DockSnaps NowCastActivitySnaps { get; } = new()
 		{
 			Widths = SectionSnaps.Widths,
-			Heights = [DragDock.DockSize.Px(ActivityCompact.Thickness), DragDock.DockSize.Px(ActivityCompact.TitleFromHeight), DragDock.DockSize.Px(96), DragDock.DockSize.Px(122), DragDock.DockSize.Px(180), DragDock.DockSize.Px(322), DragDock.DockSize.Px(348), .. SectionSnaps.Heights],
+			Heights = [DragDock.DockSize.Px(ActivityCompact.Thickness), DragDock.DockSize.Px(ActivityCompact.TitleFromHeight), DragDock.DockSize.Px(NowCastActivityShapes.TwoFrom), DragDock.DockSize.Px(NowCastActivityShapes.ThreeFrom), DragDock.DockSize.Px(NowCastActivityShapes.TableFrom), Around(289), Around(315), .. SectionSnaps.Heights],
 		};
 
 		// PastCast's: as low as it gets, the title and one line, two, then the table's first rows (PastCastActivityShapes), and all nine.
 		private static DragDock.DockSnaps PastCastActivitySnaps { get; } = new()
 		{
 			Widths = SectionSnaps.Widths,
-			Heights = [DragDock.DockSize.Px(ActivityCompact.Thickness), DragDock.DockSize.Px(ActivityCompact.TitleFromHeight), DragDock.DockSize.Px(96), DragDock.DockSize.Px(153), DragDock.DockSize.Px(341), .. SectionSnaps.Heights],
+			Heights = [DragDock.DockSize.Px(ActivityCompact.Thickness), DragDock.DockSize.Px(ActivityCompact.TitleFromHeight), DragDock.DockSize.Px(PastCastActivityShapes.TwoFrom), DragDock.DockSize.Px(PastCastActivityShapes.TableFrom), Around(308), .. SectionSnaps.Heights],
 		};
 
 		// ForeCast's: as low as it gets, the title and one line, two (ForeCastActivityShapes).
 		private static DragDock.DockSnaps ForeCastActivitySnaps { get; } = new()
 		{
 			Widths = SectionSnaps.Widths,
-			Heights = [DragDock.DockSize.Px(ActivityCompact.Thickness), DragDock.DockSize.Px(ActivityCompact.TitleFromHeight), DragDock.DockSize.Px(96), .. SectionSnaps.Heights],
+			Heights = [DragDock.DockSize.Px(ActivityCompact.Thickness), DragDock.DockSize.Px(ActivityCompact.TitleFromHeight), DragDock.DockSize.Px(ForeCastActivityShapes.TwoFrom), .. SectionSnaps.Heights],
 		};
 
 		// So does Warning Cards, but it starts high enough for its cards. 360 by 46 = three counts.
@@ -1072,8 +1076,12 @@ namespace Anvil.ViewModels
 		private static DragDock.DockSnaps WarningCardsSnaps { get; } = new()
 		{
 			Widths = SectionSnaps.Widths,
-			Heights = [DragDock.DockSize.Px(WarningCardsCompact.Thickness), DragDock.DockSize.Px(WarningCardsCompact.TitleFromHeight), DragDock.DockSize.Px(102), DragDock.DockSize.Px(122), DragDock.DockSize.Px(219), DragDock.DockSize.Px(304), DragDock.DockSize.Px(441), .. SectionSnaps.Heights],
+			Heights = [DragDock.DockSize.Px(WarningCardsCompact.Thickness), DragDock.DockSize.Px(WarningCardsCompact.TitleFromHeight),
+				AroundCards(WarningCardsLayout.TwoRowsFrom), AroundCards(WarningCardsLayout.LinesFrom), AroundCards(WarningCardsLayout.CardsFrom),
+				AroundCards(WarningCardsLayout.CardsHeight(2)), AroundCards(WarningCardsLayout.CardsHeight(3)), .. SectionSnaps.Heights],
 		};
+
+		private static DragDock.DockSize AroundCards(double height) => Around(height + WarningCardsLayout.SectionFoot);
 
 		// And Selected Details, NowCast's and PastCast's. It starts high enough for its text. 360 by 46 = a title and its key fact.
 		private static DragDock.DockCompact SelectedDetailsCompact { get; } = new(Thickness: 40, TitleFromHeight: 70, TitleFromWidth: 0, ViewWidth: 360, ViewHeight: 46);
@@ -1082,7 +1090,7 @@ namespace Anvil.ViewModels
 		private static DragDock.DockSnaps SelectedDetailsSnaps { get; } = new()
 		{
 			Widths = SectionSnaps.Widths,
-			Heights = [DragDock.DockSize.Px(SelectedDetailsCompact.Thickness), DragDock.DockSize.Px(SelectedDetailsCompact.TitleFromHeight), DragDock.DockSize.Px(96), DragDock.DockSize.Px(110), DragDock.DockSize.Px(150), .. SectionSnaps.Heights],
+			Heights = [DragDock.DockSize.Px(SelectedDetailsCompact.Thickness), DragDock.DockSize.Px(SelectedDetailsCompact.TitleFromHeight), DragDock.DockSize.Px(SelectedDetailsShapes.ShortHeadingFrom), DragDock.DockSize.Px(SelectedDetailsShapes.HeadingFrom), DragDock.DockSize.Px(SelectedDetailsShapes.TextFrom), .. SectionSnaps.Heights],
 		};
 
 		// And PastCast's Casting. It starts high enough for its card. 360 by 46 = the two choices with their names.
@@ -1092,7 +1100,7 @@ namespace Anvil.ViewModels
 		private static DragDock.DockSnaps CastingSnaps { get; } = new()
 		{
 			Widths = SectionSnaps.Widths,
-			Heights = [DragDock.DockSize.Px(CastingCompact.Thickness), DragDock.DockSize.Px(CastingCompact.TitleFromHeight), DragDock.DockSize.Px(96), DragDock.DockSize.Px(126), DragDock.DockSize.Px(160), .. SectionSnaps.Heights],
+			Heights = [DragDock.DockSize.Px(CastingCompact.Thickness), DragDock.DockSize.Px(CastingCompact.TitleFromHeight), DragDock.DockSize.Px(PastCastCastingShapes.TwoFrom), DragDock.DockSize.Px(PastCastCastingShapes.NamedFrom), DragDock.DockSize.Px(PastCastCastingShapes.CardFrom), .. SectionSnaps.Heights],
 		};
 
 		// And each mode's Layers. They start high enough for their list. 360 by 46 = a key for each layer.
@@ -1103,31 +1111,36 @@ namespace Anvil.ViewModels
 		private static DragDock.DockSnaps NowCastLayersSnaps { get; } = new()
 		{
 			Widths = SectionSnaps.Widths,
-			Heights = [DragDock.DockSize.Px(LayersCompact.Thickness), DragDock.DockSize.Px(LayersCompact.TitleFromHeight), DragDock.DockSize.Px(102), DragDock.DockSize.Px(182), DragDock.DockSize.Px(296), .. SectionSnaps.Heights],
+			Heights = [DragDock.DockSize.Px(LayersCompact.Thickness), DragDock.DockSize.Px(LayersCompact.TitleFromHeight), Around(LayerKeysLayout.KeysHeight(2)), Around(LayerKeysLayout.ListHeight(4)), Around(LayerKeysLayout.ListHeight(7)), .. SectionSnaps.Heights],
 		};
 
 		private static DragDock.DockSnaps PastCastLayersSnaps { get; } = new()
 		{
 			Widths = SectionSnaps.Widths,
-			Heights = [DragDock.DockSize.Px(LayersCompact.Thickness), DragDock.DockSize.Px(LayersCompact.TitleFromHeight), DragDock.DockSize.Px(134), DragDock.DockSize.Px(182), DragDock.DockSize.Px(372), .. SectionSnaps.Heights],
+			Heights = [DragDock.DockSize.Px(LayersCompact.Thickness), DragDock.DockSize.Px(LayersCompact.TitleFromHeight), Around(LayerKeysLayout.KeysHeight(3)), Around(LayerKeysLayout.ListHeight(4)), Around(LayerKeysLayout.ListHeight(9)), .. SectionSnaps.Heights],
 		};
 
 		private static DragDock.DockSnaps ForeCastLayersSnaps { get; } = new()
 		{
 			Widths = SectionSnaps.Widths,
-			Heights = [DragDock.DockSize.Px(LayersCompact.Thickness), DragDock.DockSize.Px(LayersCompact.TitleFromHeight), DragDock.DockSize.Px(106), .. SectionSnaps.Heights],
+			Heights = [DragDock.DockSize.Px(LayersCompact.Thickness), DragDock.DockSize.Px(LayersCompact.TitleFromHeight), Around(LayerKeysLayout.ListHeight(2)), .. SectionSnaps.Heights],
 		};
 
 		// So does Products and Tilts. It starts high enough for four panes' cards. 360 by 46 = a key for each of four panes.
 		private static DragDock.DockCompact ProductsAndTiltsCompact { get; } = new(Thickness: 40, TitleFromHeight: 70, TitleFromWidth: 0, ViewWidth: 360, ViewHeight: 46);
 
 		// Its own sizes (ProductsAndTiltsLayout): as low as it gets, the title and one line, one pane's card, two lines, two cards, four
-		// lines, four cards.
+		// lines, four cards. The lines have 2 px over.
 		private static DragDock.DockSnaps ProductsAndTiltsSnaps { get; } = new()
 		{
 			Widths = SectionSnaps.Widths,
-			Heights = [DragDock.DockSize.Px(ProductsAndTiltsCompact.Thickness), DragDock.DockSize.Px(ProductsAndTiltsCompact.TitleFromHeight), DragDock.DockSize.Px(80), DragDock.DockSize.Px(100), DragDock.DockSize.Px(126), DragDock.DockSize.Px(164), DragDock.DockSize.Px(218), .. SectionSnaps.Heights],
+			Heights = [DragDock.DockSize.Px(ProductsAndTiltsCompact.Thickness), DragDock.DockSize.Px(ProductsAndTiltsCompact.TitleFromHeight),
+				AroundPaneCards(1), AroundPaneLines(2), AroundPaneCards(2), AroundPaneLines(4), AroundPaneCards(4), .. SectionSnaps.Heights],
 		};
+
+		private static DragDock.DockSize AroundPaneCards(int rows) => Around(ProductsAndTiltsLayout.HeightOf(rows, ProductsAndTiltsLayout.CardHeight));
+
+		private static DragDock.DockSize AroundPaneLines(int rows) => Around(ProductsAndTiltsLayout.HeightOf(rows, ProductsAndTiltsLayout.LineHeight) + 2);
 
 		// Map Tools gets as thin as a toolbar (MapControlsStrip): a strip under 70 high, a column under 165 wide. 384 by 46 = all its tools
 		// on one line in a window of its own.
@@ -1138,7 +1151,7 @@ namespace Anvil.ViewModels
 		private static DragDock.DockSnaps MapToolsSnaps { get; } = new()
 		{
 			Widths = [DragDock.DockSize.Px(MapToolsCompact.Thickness), .. SectionSnaps.Widths],
-			Heights = [DragDock.DockSize.Px(MapToolsCompact.Thickness), DragDock.DockSize.Px(MapToolsCompact.TitleFromHeight), DragDock.DockSize.Px(106), DragDock.DockSize.Px(142), DragDock.DockSize.Px(225), DragDock.DockSize.Px(353), .. SectionSnaps.Heights],
+			Heights = [DragDock.DockSize.Px(MapToolsCompact.Thickness), DragDock.DockSize.Px(MapToolsCompact.TitleFromHeight), Around(73), Around(109), Around(192), Around(320), .. SectionSnaps.Heights],
 		};
 
 		private void OnDockLayoutChanged()

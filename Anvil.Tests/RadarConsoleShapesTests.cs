@@ -6,11 +6,12 @@ namespace Anvil.Tests
 {
 	public class RadarConsoleShapesTests
 	{
-		// What DragDock leaves for the view: a section has its frame's line at each side, a title row of 32 on top and a line at the foot.
-		private static RadarConsoleShape Section(double width, double height) => RadarConsoleShapes.For(width - 2, height - 33, false);
+		// A whole section of this size, and a whole strip.
+		private static RadarConsoleShape Section(double width, double height) =>
+			RadarConsoleShapes.For(DragDock.DockViewSize.In(DragDock.DockShape.Section, width, height));
 
-		// A strip has its grip at the left end.
-		private static RadarConsoleShape Strip(double width, double height = 40) => RadarConsoleShapes.For(width - 25, height - 2, true);
+		private static RadarConsoleShape Strip(double width, double height = 40) =>
+			RadarConsoleShapes.For(DragDock.DockViewSize.In(DragDock.DockShape.Strip, width, height));
 
 		[Theory]
 		[InlineData(70, LineShort)]

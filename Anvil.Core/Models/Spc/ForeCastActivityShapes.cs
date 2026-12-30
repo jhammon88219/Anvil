@@ -1,3 +1,5 @@
+using DragDock;
+
 namespace Anvil.Models
 {
 	/// <summary>What ForeCast's Activity section shows. Each is a visual state of TemporalPaneForeCastActivity (App), by the same name.</summary>
@@ -28,26 +30,24 @@ namespace Anvil.Models
 		// Sizes come from the section's share of the window, so one meant to fit exactly can be a hair too small.
 		private const double Slack = 1;
 
-		// A section of 96 px, less its title row and frame (33).
-		private const double TwoFrom = 63;
+		/// <summary>How high the section is from the second line on. It snaps to it.</summary>
+		public const double TwoFrom = 96;
 
-		// A strip of 640 px, less its grip and frame (25).
-		private const double WideFrom = 615;
+		// How wide a strip is, and a section, which has no grip beside its view.
+		private const double StripWideFrom = 640, WideFrom = 617;
 
-		// The table's own lines and labels, then each feed's row.
+		// How high the view is: the table's own lines and labels, then each feed's row.
 		private const double TableHeight = 99, RowHeight = 26;
 
-		/// <param name="width">How wide the view is.</param>
-		/// <param name="height">How high.</param>
-		/// <param name="isStrip">The section has no title row (DragDock's strip): one line, whatever the height.</param>
+		/// <param name="view">The room it has. A strip is one line, whatever its height.</param>
 		/// <param name="feeds">How many feeds there are. One needs no table: the lines say all of it. The HRRR is a second.</param>
-		public static ForeCastActivityShape For(double width, double height, bool isStrip, int feeds)
+		public static ForeCastActivityShape For(DockViewSize view, int feeds)
 		{
-			var isWide = width >= WideFrom;
-			if (isStrip) { return isWide ? ForeCastActivityShape.StripWide : ForeCastActivityShape.Strip; }
-			if (feeds > 1 && height + Slack >= TableHeight + RowHeight * feeds) { return ForeCastActivityShape.Table; }
+			var isWide = view.SectionWidth >= (view.IsStrip ? StripWideFrom : WideFrom);
+			if (view.IsStrip) { return isWide ? ForeCastActivityShape.StripWide : ForeCastActivityShape.Strip; }
+			if (feeds > 1 && view.Height + Slack >= TableHeight + RowHeight * feeds) { return ForeCastActivityShape.Table; }
 			if (isWide) { return ForeCastActivityShape.Wide; }
-			return height + Slack >= TwoFrom ? ForeCastActivityShape.TwoLines : ForeCastActivityShape.OneLine;
+			return view.SectionHeight + Slack >= TwoFrom ? ForeCastActivityShape.TwoLines : ForeCastActivityShape.OneLine;
 		}
 	}
 }

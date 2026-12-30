@@ -1,9 +1,10 @@
 using Anvil.Models;
+using DragDock;
 using Xunit;
 
 namespace Anvil.Tests
 {
-	/// <summary>What DragDock leaves for the view: a section's height less 33, a strip's width less 25.</summary>
+	/// <summary>Sizes are whole sections' and strips'.</summary>
 	public class PastAndForeCastActivityShapesTests
 	{
 		[Theory]
@@ -15,8 +16,8 @@ namespace Anvil.Tests
 		[InlineData(900, PastCastActivityShape.Table)]
 		public void Pastcast_shows_more_with_height(double height, PastCastActivityShape shape)
 		{
-			Assert.Equal(shape, PastCastActivityShapes.For(height - 33, false));
-			Assert.Equal(PastCastActivityShape.Strip, PastCastActivityShapes.For(height - 33, true));
+			Assert.Equal(shape, PastCastActivityShapes.For(DockViewSize.In(DockShape.Section, 390, height)));
+			Assert.Equal(PastCastActivityShape.Strip, PastCastActivityShapes.For(DockViewSize.In(DockShape.Strip, 390, height)));
 		}
 
 		[Fact]
@@ -35,8 +36,8 @@ namespace Anvil.Tests
 		[InlineData(900, ForeCastActivityShape.TwoLines)]
 		public void Forecast_with_one_feed_has_no_table(double height, ForeCastActivityShape shape)
 		{
-			Assert.Equal(shape, ForeCastActivityShapes.For(388, height - 33, false, 1));
-			Assert.Equal(ForeCastActivityShape.Wide, ForeCastActivityShapes.For(1134, height - 33, false, 1));
+			Assert.Equal(shape, ForeCastActivityShapes.For(DockViewSize.In(DockShape.Section, 390, height), 1));
+			Assert.Equal(ForeCastActivityShape.Wide, ForeCastActivityShapes.For(DockViewSize.In(DockShape.Section, 1136, height), 1));
 		}
 
 		[Theory]
@@ -45,7 +46,13 @@ namespace Anvil.Tests
 		[InlineData(3, 208, ForeCastActivityShape.TwoLines)]
 		[InlineData(3, 210, ForeCastActivityShape.Table)]
 		public void Forecast_with_more_feeds_has_a_table_where_all_of_it_fits(int feeds, double height, ForeCastActivityShape shape) =>
-			Assert.Equal(shape, ForeCastActivityShapes.For(388, height - 33, false, feeds));
+			Assert.Equal(shape, ForeCastActivityShapes.For(DockViewSize.In(DockShape.Section, 390, height), feeds));
+
+		[Theory]
+		[InlineData(616, ForeCastActivityShape.OneLine)]
+		[InlineData(617, ForeCastActivityShape.Wide)]
+		public void A_forecast_section_is_wide_where_its_view_is_as_wide_as_a_wide_strips(double width, ForeCastActivityShape shape) =>
+			Assert.Equal(shape, ForeCastActivityShapes.For(DockViewSize.In(DockShape.Section, width, 70), 1));
 
 		[Theory]
 		[InlineData(380, ForeCastActivityShape.Strip)]
@@ -53,8 +60,8 @@ namespace Anvil.Tests
 		[InlineData(640, ForeCastActivityShape.StripWide)]
 		public void A_forecast_strip_shows_more_with_width(double width, ForeCastActivityShape shape)
 		{
-			Assert.Equal(shape, ForeCastActivityShapes.For(width - 25, 38, true, 1));
-			Assert.Equal(shape, ForeCastActivityShapes.For(width - 25, 67, true, 2));
+			Assert.Equal(shape, ForeCastActivityShapes.For(DockViewSize.In(DockShape.Strip, width, 40), 1));
+			Assert.Equal(shape, ForeCastActivityShapes.For(DockViewSize.In(DockShape.Strip, width, 69), 2));
 		}
 	}
 }

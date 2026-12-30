@@ -1,3 +1,5 @@
+using DragDock;
+
 namespace Anvil.Models
 {
 	/// <summary>What PastCast's Casting section shows. Each but <see cref="Card"/> is a visual state of
@@ -32,25 +34,23 @@ namespace Anvil.Models
 		// Sizes come from the section's share of the window, so one meant to fit exactly can be a hair too small.
 		private const double Slack = 1;
 
-		// A section of 96, 126 and 160 px, less its title row and frame (33).
-		private const double TwoFrom = 63, NamedFrom = 93, CardFrom = 127;
+		/// <summary>How high the section is from the second line on, the named buttons, and the card. It snaps to them.</summary>
+		public const double TwoFrom = 96, NamedFrom = 126, CardFrom = 160;
 
-		// A strip of 800 px, less its grip and frame (25).
-		private const double WideFrom = 775;
+		// How wide a strip is, and a section, which has no grip beside its view.
+		private const double StripWideFrom = 800, WideFrom = 777;
 
 		// "Nothing yet" and the two choices with their names on one line, and what the view keeps clear at its ends: 6 and 8 in a strip,
 		// 15 and 15 in a section.
 		private const double NothingNamedFrom = 330, StripEnds = 14, SectionEnds = 30;
 
-		/// <param name="width">How wide the view is.</param>
-		/// <param name="height">How high the view is.</param>
-		/// <param name="isStrip">The section has no title row (DragDock's strip): one line, whatever the height.</param>
+		/// <param name="view">The room it has. A strip is one line, whatever its height.</param>
 		/// <param name="face">What the section has to say. With nothing loaded there is no second line to show.</param>
-		public static PastCastCastingShape For(double width, double height, bool isStrip, PastCastCastingFace face)
+		public static PastCastCastingShape For(DockViewSize view, PastCastCastingFace face)
 		{
-			var isWide = width + Slack >= WideFrom;
-			if (isStrip) { return isWide ? PastCastCastingShape.StripWide : PastCastCastingShape.Strip; }
-			var room = height + Slack;
+			var isWide = view.SectionWidth + Slack >= (view.IsStrip ? StripWideFrom : WideFrom);
+			if (view.IsStrip) { return isWide ? PastCastCastingShape.StripWide : PastCastCastingShape.Strip; }
+			var room = view.SectionHeight + Slack;
 			if (room >= CardFrom) { return PastCastCastingShape.Card; }
 			if (isWide) { return PastCastCastingShape.Wide; }
 			if (face == PastCastCastingFace.Nothing) { return PastCastCastingShape.OneLine; }

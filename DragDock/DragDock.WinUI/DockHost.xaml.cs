@@ -37,7 +37,7 @@ namespace DragDock.WinUI
 	{
 		// A section's frame, logical px (DockHostCell.xaml): the title row with the room around it, which is all of a shut one; and the
 		// tabs, which hang under the frame's foot. The gap between two frames is DockSplitter's, and at the window's edge EdgeGap.
-		private const double TitleRowHeight = 32;
+		private const double TitleRowHeight = DockViewSize.TitleRoom;
 		internal const double TabsHeight = 26;
 		private const double EdgeGap = 4;
 
@@ -45,7 +45,7 @@ namespace DragDock.WinUI
 		internal const double TopTabsHeight = 30;
 
 		// What the grip of a strip or a column takes, from the frame's outside to the view.
-		private const double GripRoom = 24;
+		private const double GripRoom = DockViewSize.GripRoom;
 
 		// Round the tabs of a section that is all of a floating window: clear of the window's round corners.
 		private const double AloneTabsSide = 8;
@@ -454,7 +454,7 @@ namespace DragDock.WinUI
 			ShowFrame(place);
 
 			// Inside the frame's own line, which the view would cover.
-			var line = IsAlone ? 0 : 1;
+			var line = IsAlone ? 0 : DockViewSize.LineRoom;
 			var left = frame.X + (place.HasGrip && shape == DockShape.Strip ? GripRoom : line);
 			var top = frame.Y + (place.HasGrip && shape == DockShape.Column ? GripRoom : isOnTop ? TopTabsHeight : place.HasTitle ? titleHeight : line);
 			var middle = new Rect(left, top, Math.Max(0, frame.Right - line - left), Math.Max(0, frame.Bottom - (hasTabs && !isOnTop ? TabsHeight : 0) - line - top));

@@ -53,7 +53,7 @@
                 <RowDefinition Height="Auto"/> <!-- the tabs -->
             </Grid.RowDefinitions>
 
-            <!-- 32 with its margins: DockHost's TitleRowHeight. Margin 10 and padding 6 = the name on the section's 16 px edge, with the hover fill reaching a little past it. -->
+            <!-- 32 with its margins: DockViewSize.TitleRoom. Margin 10 and padding 6 = the name on the section's 16 px edge, with the hover fill reaching a little past it. -->
             <local:DockDragHandle x:Name="DockHostCellTitle" Height="24" Padding="6,0,0,0" CornerRadius="4"
                                   Margin="10,4,16,4" Visibility="{x:Bind ShownWhen(Cell.HasTitle), Mode=OneWay}"
                                   Item="{x:Bind Cell.Item, Mode=OneWay}"
@@ -86,7 +86,7 @@
                                            Cell="{x:Bind Cell, Mode=OneWay}" IsOn="{x:Bind Cell.HasTopTabs, Mode=OneWay}"/>
             </Grid>
 
-            <!-- 24 with its margin of 3 and the room to the view: DockHost's GripRoom. One mark, turned on its side for a column. -->
+            <!-- 24 with its margin of 3 and the room to the view: DockViewSize.GripRoom. One mark, turned on its side for a column. -->
             <local:DockDragHandle x:Name="DockHostCellGrip" Grid.RowSpan="3" CornerRadius="4" Margin="3"
                                   Width="{x:Bind GripWidth(Cell.Shape), Mode=OneWay}" Height="{x:Bind GripHeight(Cell.Shape), Mode=OneWay}"
                                   HorizontalAlignment="{x:Bind GripAcross(Cell.Shape), Mode=OneWay}"

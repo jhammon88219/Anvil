@@ -4,7 +4,6 @@ using System.Linq;
 using Anvil.Controls.TemporalPanes.DragMoveLayerExpanders;
 using Anvil.Layout;
 using Anvil.Models;
-using DragDock;
 using DragDock.WinUI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -20,7 +19,7 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneLayers
 		private readonly DispatcherTimer _timer = new();
 		private TemporalPaneLayerKey? _pointed;
 		private DragMoveLayerExpanderHost? _followed;
-		private DockSlot? _slot;
+		private readonly DockSlotWatcher _slot;
 		private ColumnsPanel? _panel;
 		private LayerKeysLayout _layout = new(LayerKeysForm.Icons, 1);
 
@@ -28,18 +27,12 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneLayers
 		{
 			InitializeComponent();
 			_timer.Tick += (_, _) => OpenOrClose();
-			// In code because XAML's own size trigger looks at the whole window, and this follows its section.
-			SizeChanged += (_, _) => PickLayout();
-			Loaded += (_, _) =>
-			{
-				FollowHost(Host);
-				FollowSlot(DockSlot.Of(this));
-			};
+			_slot = new DockSlotWatcher(this, PickLayout);
+			Loaded += (_, _) => FollowHost(Host);
 			Unloaded += (_, _) =>
 			{
 				Close();
 				FollowHost(null);
-				FollowSlot(null);
 			};
 		}
 
@@ -99,27 +92,17 @@ namespace Anvil.Controls.TemporalPanes.TemporalPaneLayers
 				else if (at != i) { Items.Move(at, i); }
 			}
 			while (Items.Count > rows.Count) { Items.RemoveAt(Items.Count - 1); }
-			PickLayout();
+			_slot.Update();
 		}
 
 		// -- What shows --
 
-		private void FollowSlot(DockSlot? slot)
-		{
-			if (_slot is not null) { _slot.ShapeChanged -= OnShapeChanged; }
-			_slot = slot;
-			if (_slot is not null) { _slot.ShapeChanged += OnShapeChanged; }
-			PickLayout();
-		}
-
-		private void OnShapeChanged(object? sender, EventArgs e) => PickLayout();
-
 		private void PickLayout()
 		{
-			if (ActualWidth <= 0 || ActualHeight <= 0 || Items.Count == 0) { return; }
-			var isStrip = _slot?.Shape == DockShape.Strip;
-			VisualStateManager.GoToState(this, isStrip ? "Strip" : "Titled", false);
-			var layout = LayerKeysLayout.For(ActualWidth, ActualHeight, isStrip, Items.Count);
+			if (Items.Count == 0) { return; }
+			var size = _slot.Size;
+			VisualStateManager.GoToState(this, size.IsStrip ? "Strip" : "Titled", false);
+			var layout = LayerKeysLayout.For(size, Items.Count);
 			if (layout.Form != LayerKeysForm.Icons) { Close(); }
 			_layout = layout;
 			foreach (var item in Items) { item.Form = layout.Form; }

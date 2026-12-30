@@ -1,3 +1,5 @@
+using DragDock;
+
 namespace Anvil.Models
 {
 	/// <summary>What PastCast's Activity section shows. Each is a visual state of TemporalPanePastCastActivity (App), by the same name.</summary>
@@ -22,17 +24,16 @@ namespace Anvil.Models
 		// Sizes come from the section's share of the window, so one meant to fit exactly can be a hair too small.
 		private const double Slack = 1;
 
-		// A section of 96 and 153 px, less its title row and frame (33).
-		private const double TwoFrom = 63, TableFrom = 120;
+		/// <summary>How high the section is from the second line on, and the table's first rows. It snaps to them.</summary>
+		public const double TwoFrom = 96, TableFrom = 153;
 
 		// Room for "All 9 layers loaded" and the event on one line.
 		private const double EventFrom = 300;
 
-		/// <param name="height">How high the view is.</param>
-		/// <param name="isStrip">The section has no title row (DragDock's strip): one line, whatever the height.</param>
-		public static PastCastActivityShape For(double height, bool isStrip) => isStrip
+		/// <param name="view">The room it has. A strip is one line, whatever its height.</param>
+		public static PastCastActivityShape For(DockViewSize view) => view.IsStrip
 			? PastCastActivityShape.Strip
-			: (height + Slack) switch
+			: (view.SectionHeight + Slack) switch
 			{
 				>= TableFrom => PastCastActivityShape.Table,
 				>= TwoFrom => PastCastActivityShape.TwoLines,

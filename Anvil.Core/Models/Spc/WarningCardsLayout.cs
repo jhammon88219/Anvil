@@ -36,7 +36,7 @@ namespace Anvil.Models
 	/// </remarks>
 	public sealed class WarningCardsLayout
 	{
-		/// <summary>The room each side of the view, and under it, in a section (its title row and frame take 33 more).</summary>
+		/// <summary>The room each side of the view, and under it, in a section.</summary>
 		public const double SectionSide = 15, SectionFoot = 5;
 
 		/// <summary>The room left and right of the view in a strip.</summary>
@@ -50,9 +50,14 @@ namespace Anvil.Models
 		private const int MostLineColumns = 3;
 		private const double CardLeastWidth = 112, CardGap = 8;
 
-		// A section of 102, 122 and 219 px.
-		private const double TwoRowsFrom = 2 * CountRow, LinesFrom = 3 * LineRow;
-		private static readonly double CardsFrom = CardHeight(3);
+		/// <summary>How high it is from two rows of counts on, the lines, and the cards.</summary>
+		public const double TwoRowsFrom = 2 * CountRow, LinesFrom = 3 * LineRow;
+
+		/// <inheritdoc cref="TwoRowsFrom"/>
+		public static double CardsFrom => CardHeight(3);
+
+		/// <summary>How high it has to be for this many rows of cards, each with one state line.</summary>
+		public static double CardsHeight(int rows) => rows * (CardHeight(1) + CardGap) - CardGap;
 
 		/// <summary>A card's band, its count's line, and one of its state lines.</summary>
 		public const double CardBand = 30, CardCount = 46, CardLine = 26;

@@ -1,6 +1,4 @@
-using System;
 using Anvil.Models;
-using DragDock;
 using DragDock.WinUI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -13,35 +11,20 @@ namespace Anvil.Controls.Composites
 	/// </summary>
 	public sealed partial class RadarConsoleLayout : UserControl
 	{
-		private DockSlot? _slot;
+		private readonly DockSlotWatcher _slot;
 
 		public RadarConsoleLayout()
 		{
 			InitializeComponent();
-			// In code because XAML's own size trigger looks at the whole window, and this follows its section.
-			SizeChanged += (_, _) => ShowShape();
-			Loaded += (_, _) => Follow(DockSlot.Of(this));
-			Unloaded += (_, _) => Follow(null);
+			_slot = new DockSlotWatcher(this, ShowShape);
 		}
 
-		// The section it is in says whether it has a title row or a grip.
-		private void Follow(DockSlot? slot)
-		{
-			if (_slot is not null) _slot.ShapeChanged -= OnShapeChanged;
-			_slot = slot;
-			if (slot is null) return;
-			slot.ShapeChanged += OnShapeChanged;
-			ShowShape();
-		}
-
-		private void OnShapeChanged(object? sender, EventArgs e) => ShowShape();
-
+		// Not called while the other console is on screen: this one has no size then.
 		private void ShowShape()
 		{
-			if (ActualWidth <= 0 || ActualHeight <= 0) return; // the other console is on screen
-			bool isStrip = _slot?.Shape == DockShape.Strip;
-			VisualStateManager.GoToState(this, isStrip ? "BesideAGrip" : "UnderATitle", false);
-			VisualStateManager.GoToState(this, RadarConsoleShapes.For(ActualWidth, ActualHeight, isStrip).ToString(), false);
+			var size = _slot.Size;
+			VisualStateManager.GoToState(this, size.IsStrip ? "BesideAGrip" : "UnderATitle", false);
+			VisualStateManager.GoToState(this, RadarConsoleShapes.For(size).ToString(), false);
 		}
 
 		/// <summary>What is playing: the scan line, or the model and its run.</summary>

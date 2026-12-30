@@ -1,10 +1,8 @@
-using System;
 using System.ComponentModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Anvil.Models;
 using Anvil.ViewModels;
-using DragDock;
 using DragDock.WinUI;
 
 namespace Anvil.Controls.TemporalPanes
@@ -13,23 +11,14 @@ namespace Anvil.Controls.TemporalPanes
 	public sealed partial class TemporalPanePastCastCasting : UserControl
 	{
 		private PastCastCastingViewModel? _casting;
-		private DockSlot? _slot;
+		private readonly DockSlotWatcher _slot;
 
 		public TemporalPanePastCastCasting()
 		{
 			InitializeComponent();
-			// In code because XAML's own size trigger looks at the whole window, and this follows its section.
-			SizeChanged += (_, _) => PickShape();
-			Loaded += (_, _) =>
-			{
-				FollowSlot(DockSlot.Of(this));
-				FollowCasting(ViewModel?.Casting);
-			};
-			Unloaded += (_, _) =>
-			{
-				FollowSlot(null);
-				FollowCasting(null);
-			};
+			_slot = new DockSlotWatcher(this, PickShape);
+			Loaded += (_, _) => FollowCasting(ViewModel?.Casting);
+			Unloaded += (_, _) => FollowCasting(null);
 		}
 
 		/// <summary>The coordinator view model; set by the template (Controls/DockItemTemplates.xaml).</summary>
@@ -66,35 +55,24 @@ namespace Anvil.Controls.TemporalPanes
 		public bool IsCard(PastCastCastingShape shape) => shape == PastCastCastingShape.Card;
 		public bool IsLine(PastCastCastingShape shape) => shape != PastCastCastingShape.Card;
 
-		private void FollowSlot(DockSlot? slot)
-		{
-			if (_slot is not null) _slot.ShapeChanged -= OnShapeChanged;
-			_slot = slot;
-			if (_slot is not null) _slot.ShapeChanged += OnShapeChanged;
-			PickShape();
-		}
-
-		private void OnShapeChanged(object? sender, EventArgs e) => PickShape();
-
 		private void FollowCasting(PastCastCastingViewModel? casting)
 		{
 			if (_casting is not null) _casting.PropertyChanged -= OnCastingChanged;
 			_casting = casting;
 			if (_casting is not null) _casting.PropertyChanged += OnCastingChanged;
-			PickShape();
+			_slot.Update();
 		}
 
 		// With nothing loaded there is no second line, so what is casting has a say in the shape.
 		private void OnCastingChanged(object? sender, PropertyChangedEventArgs e)
 		{
-			if (e.PropertyName == nameof(PastCastCastingViewModel.Words)) PickShape();
+			if (e.PropertyName == nameof(PastCastCastingViewModel.Words)) _slot.Update();
 		}
 
 		private void PickShape()
 		{
-			if (ActualWidth <= 0 || ActualHeight <= 0) return;
 			var face = ViewModel?.Casting.Words.Face ?? PastCastCastingFace.Nothing;
-			Shape = PastCastCastingShapes.For(ActualWidth, ActualHeight, _slot?.Shape == DockShape.Strip, face);
+			Shape = PastCastCastingShapes.For(_slot.Size, face);
 			HasChoiceNames = PastCastCastingShapes.HasChoiceNames(Shape, ActualWidth, face);
 		}
 	}

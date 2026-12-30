@@ -1,4 +1,5 @@
 using Anvil.Models;
+using DragDock;
 using Xunit;
 using static Anvil.Models.ProductsAndTiltsForm;
 
@@ -7,12 +8,12 @@ namespace Anvil.Tests
 	/// <summary>What Products and Tilts shows at each size (canvas row 24).</summary>
 	public class ProductsAndTiltsLayoutTests
 	{
-		// A whole section of this size, less its title row and frame; a whole strip, less its grip and frame.
+		// A whole section of this size, and a whole strip.
 		private static ProductsAndTiltsLayout Section(int panes, double height, double width = 380) =>
-			ProductsAndTiltsLayout.For(width - 2, height - 33, false, panes);
+			ProductsAndTiltsLayout.For(DockViewSize.In(DockShape.Section, width, height), panes);
 
 		private static ProductsAndTiltsLayout Strip(int panes, double width, double height = 40) =>
-			ProductsAndTiltsLayout.For(width - 25, height - 2, true, panes);
+			ProductsAndTiltsLayout.For(DockViewSize.In(DockShape.Strip, width, height), panes);
 
 		[Theory]
 		[InlineData(4, 70, Key, 4)]

@@ -1,3 +1,5 @@
+using DragDock;
+
 namespace Anvil.Models
 {
 	/// <summary>How the radar console's parts are placed. Each is a visual state of RadarConsoleLayout (App), by the same name.</summary>
@@ -49,7 +51,9 @@ namespace Anvil.Models
 		// The heights of the rows, as RadarConsoleLayout.xaml has them.
 		private const double Clock = 32, Scrubber = 22, Ends = 18, Buttons = 32, Facts = 24;
 
-		private const double Two = 62, Three = Clock + Scrubber + Buttons, Four = Three + Ends;
+		/// <summary>How high the view is with two rows, three and four.</summary>
+		public const double Two = 62, Three = Clock + Scrubber + Buttons, Four = Three + Ends;
+
 		private const double NarrowFour = Three + Facts, NarrowFive = NarrowFour + Ends;
 
 		// The buttons and the scan line go beside each other from this width on.
@@ -58,13 +62,12 @@ namespace Anvil.Models
 		// The narrowest each kind of line works at.
 		private const double WidestFrom = 1360, WideFrom = 1075, LineFrom = 575, ShortFrom = 275;
 
-		/// <param name="width">How wide the view is.</param>
-		/// <param name="height">How high.</param>
-		/// <param name="isStrip">The section has no title row (DragDock's strip): one line, whatever the height.</param>
-		public static RadarConsoleShape For(double width, double height, bool isStrip)
+		/// <param name="view">The room it has. A strip is one line, whatever its height.</param>
+		public static RadarConsoleShape For(DockViewSize view)
 		{
-			height += Slack;
-			if (!isStrip)
+			var width = view.Width;
+			var height = view.Height + Slack;
+			if (!view.IsStrip)
 			{
 				if (width < NarrowUnder)
 				{

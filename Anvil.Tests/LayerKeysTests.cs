@@ -1,4 +1,5 @@
 using Anvil.Models;
+using DragDock;
 using Xunit;
 using static Anvil.Models.LayerKeysForm;
 
@@ -7,12 +8,12 @@ namespace Anvil.Tests
 	/// <summary>What a Layers section shows at each size (canvas row 27). NowCast has 7 layers, PastCast 9, ForeCast 2.</summary>
 	public class LayerKeysTests
 	{
-		// A whole section of this size, less its title row and frame; a whole strip, less its grip and frame.
+		// A whole section of this size, and a whole strip.
 		private static LayerKeysLayout Section(int layers, double height, double width = 380) =>
-			LayerKeysLayout.For(width - 2, height - 33, false, layers);
+			LayerKeysLayout.For(DockViewSize.In(DockShape.Section, width, height), layers);
 
 		private static LayerKeysLayout Strip(int layers, double width, double height = 40) =>
-			LayerKeysLayout.For(width - 25, height - 2, true, layers);
+			LayerKeysLayout.For(DockViewSize.In(DockShape.Strip, width, height), layers);
 
 		[Theory]
 		[InlineData(7, 70, Icons, 7)]
@@ -52,7 +53,7 @@ namespace Anvil.Tests
 				for (var width = 60.0; width < 1400; width += 7)
 					for (var height = 1.0; height < 200; height += 3)
 					{
-						var layout = LayerKeysLayout.For(width, height, false, layers);
+						var layout = LayerKeysLayout.For(new DockViewSize(DockShape.Section, width, height), layers);
 						if (layout.Form != Names || layout.Across == layers) continue;
 						var rows = (layers + layout.Across - 1) / layout.Across;
 						Assert.True(rows * 32 - 4 <= height, $"{layers} layers, {width} by {height}: {rows} rows");

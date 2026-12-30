@@ -1,18 +1,18 @@
 using System;
 using Anvil.Models;
+using DragDock;
 using Xunit;
 
 namespace Anvil.Tests
 {
-	/// <summary>PastCast's Casting section: which form a size takes, and its words in the low forms. DragDock leaves the view a section's
-	/// height less 33 and width less 2, a strip's width less 25.</summary>
+	/// <summary>PastCast's Casting section: which form a size takes, and its words in the low forms.</summary>
 	public class PastCastCastingTests
 	{
 		private static PastCastCastingShape Section(double width, double height, PastCastCastingFace face = PastCastCastingFace.Event) =>
-			PastCastCastingShapes.For(width - 2, height - 33, false, face);
+			PastCastCastingShapes.For(DockViewSize.In(DockShape.Section, width, height), face);
 
 		private static PastCastCastingShape Strip(double width, double height = 40) =>
-			PastCastCastingShapes.For(width - 25, height - 2, true, PastCastCastingFace.Event);
+			PastCastCastingShapes.For(DockViewSize.In(DockShape.Strip, width, height), PastCastCastingFace.Event);
 
 		[Theory]
 		[InlineData(70, PastCastCastingShape.OneLine)]
@@ -42,6 +42,8 @@ namespace Anvil.Tests
 			Assert.Equal(PastCastCastingShape.Strip, Strip(380));
 			Assert.Equal(PastCastCastingShape.Strip, Strip(798));
 			Assert.Equal(PastCastCastingShape.StripWide, Strip(800));
+			Assert.Equal(PastCastCastingShape.OneLine, Section(775, 70));
+			Assert.Equal(PastCastCastingShape.Wide, Section(777, 70)); // its view is as wide as that strip's
 			Assert.Equal(PastCastCastingShape.Wide, Section(900, 70));
 			Assert.Equal(PastCastCastingShape.Wide, Section(900, 126));
 			Assert.Equal(PastCastCastingShape.Card, Section(900, 160));

@@ -1,5 +1,6 @@
 using System.Linq;
 using Anvil.Models;
+using DragDock;
 using Xunit;
 using static Anvil.Models.WarningCardsShape;
 
@@ -10,12 +11,15 @@ namespace Anvil.Tests
 		private static readonly int[] Usual = [2, 8, 1, 0, 0, 0, 0, 0, 0];
 		private static readonly int[] Busy = [2, 8, 1, 0, 0, 0, 0, 0, 2]; // the last one too
 
-		// What DragDock and the view's own margins leave: a section has a frame line at each side, a title row of 32 and a line at the foot.
+		// A whole section of this size, and a whole strip, less the view's own margins.
 		private static WarningCardsLayout Section(double width, double height, int[]? counts = null) =>
-			WarningCardsLayout.For(width - 2 - 2 * WarningCardsLayout.SectionSide, height - 33 - WarningCardsLayout.SectionFoot, false, counts ?? Usual);
+			For(DockViewSize.In(DockShape.Section, width, height), 2 * WarningCardsLayout.SectionSide, WarningCardsLayout.SectionFoot, counts);
 
 		private static WarningCardsLayout Strip(double width, int[]? counts = null, double height = 40) =>
-			WarningCardsLayout.For(width - 25 - WarningCardsLayout.StripLeft - WarningCardsLayout.StripRight, height - 2, true, counts ?? Usual);
+			For(DockViewSize.In(DockShape.Strip, width, height), WarningCardsLayout.StripLeft + WarningCardsLayout.StripRight, 0, counts);
+
+		private static WarningCardsLayout For(DockViewSize view, double sides, double foot, int[]? counts) =>
+			WarningCardsLayout.For(view.Width - sides, view.Height - foot, view.IsStrip, counts ?? Usual);
 
 		private static int[] Shown(WarningCardsLayout layout) =>
 			Enumerable.Range(0, layout.Slots.Count).Where(i => layout.Slots[i].IsShown).ToArray();
