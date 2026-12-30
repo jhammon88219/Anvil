@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NotesView - a box to type in. The text is the view model's, so it is still there after the section floats or docks. -->
+<UserControl x:Class="DragDock.Sample.Views.NotesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <TextBox Margin="8,0,8,8" AcceptsReturn="True" TextWrapping="Wrap" AutomationProperties.Name="Notes"
+             Text="{x:Bind ViewModel.Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+             PlaceholderText="Type something, then float this section: the text stays."/>
+</UserControl>

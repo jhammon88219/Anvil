@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AskDialog - a question before something is lost. The caller gives the words. -->
+<ContentDialog x:Class="DragDock.Sample.Dialogs.AskDialog"
+               xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+               CloseButtonText="Cancel" DefaultButton="Primary">
+    <TextBlock x:Name="AskDialogText" TextWrapping="Wrap" MaxWidth="420"/>
+</ContentDialog>

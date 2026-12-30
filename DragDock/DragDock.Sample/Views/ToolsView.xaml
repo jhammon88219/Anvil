@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ToolsView - a section that changes shape with its size (DockItem.Compact): a strip while it is low, a column while it is narrow,
+     and with a title row and names on its buttons otherwise. DragDock gives it the shape, and the view has a state for each, named after
+     DockShape's values. -->
+<UserControl x:Class="DragDock.Sample.Views.ToolsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="ShapeStates">
+                <VisualState x:Name="Section"/>
+                <VisualState x:Name="Strip">
+                    <VisualState.Setters>
+                        <Setter Target="ModeName.Visibility" Value="Collapsed"/>
+                        <Setter Target="PageName.Visibility" Value="Collapsed"/>
+                        <Setter Target="FloatName.Visibility" Value="Collapsed"/>
+                        <Setter Target="Buttons.Margin" Value="4,0"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Column">
+                    <VisualState.Setters>
+                        <Setter Target="ModeName.Visibility" Value="Collapsed"/>
+                        <Setter Target="PageName.Visibility" Value="Collapsed"/>
+                        <Setter Target="FloatName.Visibility" Value="Collapsed"/>
+                        <Setter Target="Buttons.Orientation" Value="Vertical"/>
+                        <Setter Target="Buttons.HorizontalAlignment" Value="Center"/>
+                        <Setter Target="Buttons.VerticalAlignment" Value="Top"/>
+                        <Setter Target="Buttons.Margin" Value="0,4"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <StackPanel x:Name="Buttons" Orientation="Horizontal" Spacing="4" Margin="8,0" VerticalAlignment="Center">
+            <Button Click="OnModeClick" Height="32" Padding="8,0" Background="Transparent" BorderThickness="0"
+                    ToolTipService.ToolTip="Switch between Write and Review" AutomationProperties.Name="Switch between Write and Review">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE8AB;" FontSize="14"/>
+                    <TextBlock x:Name="ModeName" Text="Mode"/>
+                </StackPanel>
+            </Button>
+            <Button Click="OnPageClick" Height="32" Padding="8,0" Background="Transparent" BorderThickness="0"
+                    ToolTipService.ToolTip="Make the page a section, or the background" AutomationProperties.Name="Make the page a section, or the background">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE7C3;" FontSize="14"/>
+                    <TextBlock x:Name="PageName" Text="Page"/>
+                </StackPanel>
+            </Button>
+            <Button Click="OnFloatClick" Height="32" Padding="8,0" Background="Transparent" BorderThickness="0"
+                    ToolTipService.ToolTip="Float or dock Notes, or Details" AutomationProperties.Name="Float or dock Notes, or Details">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE8A7;" FontSize="14"/>
+                    <TextBlock x:Name="FloatName" Text="Float"/>
+                </StackPanel>
+            </Button>
+        </StackPanel>
+    </Grid>
+</UserControl>

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MainWindow - a menu bar, and under it the app's own page with DragDock's sections over it.
+
+     THE PAGE IS THE BACKGROUND: declared first, in the same Grid cell as the DockHost and stretched, so that it is behind the sections.
+     Nothing moves it to another parent. When the user makes it a section (View, Page as a section) the DockHost keeps it in that
+     section's room by itself.
+     THE CORNERS (DockCorners) show while the layout has changes that are not saved, which needs "Save changes as I make them" off. -->
+<Window x:Class="DragDock.Sample.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:dd="using:DragDock.WinUI"
+        xmlns:local="using:DragDock.Sample"
+        xmlns:views="using:DragDock.Sample.Views"
+        Title="DragDock sample">
+    <Grid x:Name="Root" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" ActualThemeChanged="OnThemeChanged">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Orientation="Horizontal">
+            <MenuBar>
+                <!-- A section's IsVisible is made for this: a tick shows it where it was, and no tick hides it. -->
+                <MenuBarItem Title="View">
+                    <ToggleMenuFlyoutItem Text="Files" IsChecked="{x:Bind Workspace.Files.IsVisible, Mode=TwoWay}"/>
+                    <ToggleMenuFlyoutItem Text="Tools" IsChecked="{x:Bind Workspace.Tools.IsVisible, Mode=TwoWay}"/>
+                    <ToggleMenuFlyoutItem Text="Notes" IsChecked="{x:Bind Workspace.Notes.IsVisible, Mode=TwoWay}"
+                                          IsEnabled="{x:Bind Workspace.IsWriting, Mode=OneWay}"/>
+                    <ToggleMenuFlyoutItem Text="Details" IsChecked="{x:Bind Workspace.Details.IsVisible, Mode=TwoWay}"
+                                          IsEnabled="{x:Bind Workspace.IsReviewing, Mode=OneWay}"/>
+                    <ToggleMenuFlyoutItem Text="Output" IsChecked="{x:Bind Workspace.Output.IsVisible, Mode=TwoWay}"
+                                          IsEnabled="{x:Bind Workspace.IsReviewing, Mode=OneWay}"/>
+                    <MenuFlyoutSeparator/>
+                    <ToggleMenuFlyoutItem Text="Page as a section" KeyboardAcceleratorTextOverride="Ctrl+Alt+P"
+                                          IsChecked="{x:Bind Workspace.Page.IsVisible, Mode=TwoWay}"/>
+                    <MenuFlyoutSeparator/>
+                    <MenuFlyoutItem Text="Switch between light and dark" Click="OnThemeClick"/>
+                </MenuBarItem>
+                <MenuBarItem Title="Mode">
+                    <RadioMenuFlyoutItem Text="Write" GroupName="Mode" IsChecked="{x:Bind Workspace.IsWriting, Mode=OneWay}" Click="OnWriteClick"/>
+                    <RadioMenuFlyoutItem Text="Review" GroupName="Mode" IsChecked="{x:Bind Workspace.IsReviewing, Mode=OneWay}" Click="OnReviewClick"/>
+                </MenuBarItem>
+            </MenuBar>
+            <DropDownButton Content="Layouts" Background="Transparent" BorderThickness="0" VerticalAlignment="Center">
+                <DropDownButton.Flyout>
+                    <Flyout x:Name="LayoutsFlyout" Placement="BottomEdgeAlignedLeft">
+                        <local:LayoutsMenu ViewModel="{x:Bind Workspace.Layouts}" Acted="OnLayoutsMenuActed" PickRequested="OnLayoutPickRequested"
+                                           SaveAsRequested="OnLayoutSaveAsRequested" ResetRequested="OnLayoutResetRequested"
+                                           DeleteRequested="OnLayoutDeleteRequested"/>
+                    </Flyout>
+                </DropDownButton.Flyout>
+            </DropDownButton>
+        </StackPanel>
+
+        <views:PageView x:Name="Page" Grid.Row="1"/>
+        <dd:DockHost x:Name="Sections" Grid.Row="1" Layout="{x:Bind Workspace.Layout}" LeastWidth="160"
+                     BackgroundElement="{x:Bind Page}" BackgroundTitle="Page" BackgroundKey="P" Arranged="OnSectionsArranged"/>
+
+        <dd:DockCorners Grid.RowSpan="2" IsShown="{x:Bind Workspace.Layouts.HasChanges, Mode=OneWay}"/>
+    </Grid>
+</Window>

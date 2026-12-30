@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LayoutsMenu - an example menu for named layouts, to copy. The body of a Flyout: a MenuFlyout cannot list a collection.
+     Every layout with a tick on the one on screen, then what can be done with that one. Save and Go back are gray while there is nothing
+     to save, so always while changes are saved as they are made.
+     The host closes the flyout on Acted, and asks first where something would be lost (MainWindow.xaml.cs). -->
+<UserControl x:Class="DragDock.Sample.LayoutsMenu"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:DragDock.Sample">
+    <UserControl.Resources>
+        <Style x:Key="LayoutsMenuRowStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="12,7"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        </Style>
+    </UserControl.Resources>
+
+    <StackPanel Width="280" XYFocusKeyboardNavigation="Enabled">
+        <ItemsControl ItemsSource="{x:Bind ViewModel.Rows, Mode=OneWay}" IsTabStop="False">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="local:LayoutRow">
+                    <Button Style="{StaticResource DefaultButtonStyle}" Background="Transparent" BorderThickness="0" Padding="12,7"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Click="OnLayoutClick">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <FontIcon Glyph="&#xE73E;" FontSize="12" Opacity="{x:Bind TickOpacity}"/>
+                            <TextBlock Grid.Column="1" Text="{x:Bind Name}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Grid.Column="2" Text="{x:Bind Shortcut}" Style="{StaticResource CaptionTextBlockStyle}"
+                                       VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        </Grid>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <MenuFlyoutSeparator/>
+        <Button Style="{StaticResource LayoutsMenuRowStyle}" Click="OnSaveClick" IsEnabled="{x:Bind ViewModel.HasChanges, Mode=OneWay}">
+            <TextBlock Margin="24,0,0,0" Text="Save"/>
+        </Button>
+        <Button Style="{StaticResource LayoutsMenuRowStyle}" Click="OnGoBackClick" IsEnabled="{x:Bind ViewModel.HasChanges, Mode=OneWay}">
+            <TextBlock Margin="24,0,0,0" Text="Go back to saved"/>
+        </Button>
+        <Button Style="{StaticResource LayoutsMenuRowStyle}" Click="OnSaveAsClick">
+            <TextBlock Margin="24,0,0,0" Text="Save as a new layout..."/>
+        </Button>
+        <Button Style="{StaticResource LayoutsMenuRowStyle}" Click="OnResetClick">
+            <TextBlock Margin="24,0,0,0" Text="Reset..."/>
+        </Button>
+        <Button Style="{StaticResource LayoutsMenuRowStyle}" Click="OnDeleteClick" IsEnabled="{x:Bind ViewModel.CanDelete, Mode=OneWay}">
+            <TextBlock Margin="24,0,0,0" Text="Delete..."/>
+        </Button>
+
+        <MenuFlyoutSeparator/>
+        <CheckBox Margin="12,0,0,0" Content="Save changes as I make them" IsChecked="{x:Bind ViewModel.IsAutoSaved, Mode=OneWay}" Click="OnAutoSaveClick"/>
+    </StackPanel>
+</UserControl>

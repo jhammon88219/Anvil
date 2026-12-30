@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SaveLayoutDialog - asks for a new layout's name, and says so if there is one with that name already. -->
+<ContentDialog x:Class="DragDock.Sample.Dialogs.SaveLayoutDialog"
+               xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+               Title="Save as a new layout" PrimaryButtonText="Save" CloseButtonText="Cancel" DefaultButton="Primary"
+               IsPrimaryButtonEnabled="False">
+    <StackPanel Width="340" Spacing="8">
+        <TextBox x:Name="SaveLayoutDialogName" Header="Name" MaxLength="40" TextChanged="OnNameChanged"/>
+        <TextBlock x:Name="SaveLayoutDialogTaken" Text="There is a layout with this name. It will be replaced." TextWrapping="Wrap"
+                   Foreground="{ThemeResource SystemFillColorCautionBrush}" Visibility="Collapsed"/>
+    </StackPanel>
+</ContentDialog>

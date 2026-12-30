@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FilesView - the files; a click opens one as a section of its own.
+     It scrolls with DragDock's own scrollbar, which is a lit part of the section's frame (SectionEdgeScroller.IsFollowed). -->
+<UserControl x:Class="DragDock.Sample.Views.FilesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dd="using:DragDock.WinUI">
+    <ScrollViewer dd:SectionEdgeScroller.IsFollowed="True" VerticalScrollBarVisibility="Auto">
+        <ItemsControl ItemsSource="{x:Bind ViewModel.Names, Mode=OneWay}" IsTabStop="False" Margin="8,0,8,8">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                    <Button Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                            Content="{x:Bind}" Click="OnFileClick"/>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </ScrollViewer>
+</UserControl>

@@ -14,6 +14,11 @@
   </Folder>
   <Folder Name="/DragDock/">
     <Project Path="DragDock/DragDock.Core/DragDock.Core.csproj" />
+    <Project Path="DragDock/DragDock.Sample/DragDock.Sample.csproj">
+      <Platform Solution="*|ARM64" Project="ARM64" />
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
     <Project Path="DragDock/DragDock.Tests/DragDock.Tests.csproj" />
     <Project Path="DragDock/DragDock.WinUI/DragDock.WinUI.csproj" />
   </Folder>

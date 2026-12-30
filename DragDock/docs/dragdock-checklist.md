@@ -84,8 +84,9 @@ After sections 2 and 3, so the guide does not have to explain workarounds.
 - [ ] 4.2 Getting started: from an empty WinUI app to two docked sections
 - [ ] 4.3 How-to pages: saving, floating windows, a background, a layout per mode, named layouts, sections that change shape with
   their size, snap sizes, keys, colors
-- [ ] 4.4 Sample app. DevJohn creates the project, then Claude writes the code in it. With a simple Layouts menu over
-  `DockNamedLayouts` that developers can copy (3.2).
+- [x] 4.4 (2026-12-30) **Sample app.** `DragDock.Sample`: set it as the startup project and press F5. Two work modes, documents that open as
+  sections, a background page, a tool strip, saving, and a Layouts menu to copy (3.2). `Workspace.cs` is the part to read first.
+  It uses only what is public. Run by a script, not yet by hand (4.5).
 - [ ] 4.5 Run the sample and try everything by hand: DragDock has never been run outside Anvil
 - [ ] 4.6 Doc comments for the 11 public members without one: `DockCorners` (constructor, `IsShownProperty`), `DockNodeKind`'s 4
   values, `DockSide`'s 5 values. Then turn on `GenerateDocumentationFile` in both projects so the build reports new gaps.
@@ -116,3 +117,6 @@ After sections 2 and 3, so the guide does not have to explain workarounds.
 - [x] F.1 (2026-12-30) **A closed floating window stayed in memory.** WinUI never lets go of the `Closed` and `Activated` handlers of a
   closed `Window`, and ours held its frame. A floating window now takes its own handlers off as it closes (`MakeWindow` in
   `DockFloatingWindows.cs`). A new handler on a `Window` that refers to its content must be taken off the same way.
+- [ ] F.2 **One view for many sections.** A view is found by the section's id only, so an app with documents has to add the same template
+  again under each document's name while it runs (`AddDocument` in the sample's `Workspace.cs`). A `DockItem` that can name its
+  template would do away with that.

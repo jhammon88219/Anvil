@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DetailsView - about the section in use, the one with the accent color around it. -->
+<UserControl x:Class="DragDock.Sample.Views.DetailsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Margin="12,0,12,12" Spacing="4">
+        <TextBlock Text="{x:Bind ViewModel.Title, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" TextWrapping="Wrap"/>
+        <TextBlock Text="{x:Bind ViewModel.State, Mode=OneWay}"/>
+        <TextBlock Text="{x:Bind ViewModel.Id, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+    </StackPanel>
+</UserControl>

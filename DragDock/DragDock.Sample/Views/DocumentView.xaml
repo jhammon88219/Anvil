@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DocumentView - one open document. -->
+<UserControl x:Class="DragDock.Sample.Views.DocumentView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <TextBox Margin="8,0,8,8" AcceptsReturn="True" TextWrapping="Wrap" AutomationProperties.Name="Document"
+             Text="{x:Bind ViewModel.Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+</UserControl>
