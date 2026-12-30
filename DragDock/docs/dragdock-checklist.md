@@ -36,8 +36,9 @@ Smaller:
 
 ## 2. Fix what would trip up another developer
 
-- [ ] 2.1 **Default colors.** `DockHost.SurfaceBrush` and `FrameBrush` start as null, so sections are see-through with no frame
-  until the app sets both.
+- [x] 2.1 **Default colors.** `DockHost.SurfaceBrush` and `FrameBrush` start as null, so sections are see-through with no frame
+  until the app sets both. (done 2026-12-30: WinUI's own colors, from a Style in `DockHost.xaml`; checked in light and dark in a
+  small test app, not in high contrast or a floating window)
 - [ ] 2.2 **Add a section later.** One added after `DockHost.Layout` is set and `DockFloatingWindows.Attach` is called is not
   followed: it does not refresh or float.
 - [ ] 2.3 **Remove a section.** There is no way to. An app with open documents needs 2.2 and 2.3.

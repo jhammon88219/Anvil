@@ -10,7 +10,7 @@ namespace DragDock.WinUI
 {
 	/// <summary>
 	/// The docked side of a <see cref="DockLayout"/> on screen (see the XAML header). The app sets <see cref="Layout"/>, the
-	/// smallest sizes and its two brushes, hands it to <see cref="DockFloatingWindows.Attach"/>, and reads
+	/// smallest sizes and, for colors of its own, its two brushes, hands it to <see cref="DockFloatingWindows.Attach"/>, and reads
 	/// <see cref="BackgroundBounds"/> to keep its own controls clear of the sections.
 	/// </summary>
 	/// <remarks>
@@ -224,7 +224,8 @@ namespace DragDock.WinUI
 		public static readonly DependencyProperty EmptyCenterHintProperty =
 			DependencyProperty.Register(nameof(EmptyCenterHint), typeof(string), typeof(DockHost), new PropertyMetadata("Nothing is here"));
 
-		/// <summary>What the sections are painted on.</summary>
+		/// <summary>What the sections are painted on, docked and floating. Until the app sets it: WinUI's own window color, which follows
+		/// the theme. The default comes from the host's Style, so an app that gives the host a Style of its own sets this there too.</summary>
 		public Brush? SurfaceBrush
 		{
 			get => (Brush?)GetValue(SurfaceBrushProperty);
@@ -235,7 +236,8 @@ namespace DragDock.WinUI
 		public static readonly DependencyProperty SurfaceBrushProperty =
 			DependencyProperty.Register(nameof(SurfaceBrush), typeof(Brush), typeof(DockHost), new PropertyMetadata(null));
 
-		/// <summary>The frame around each section that is not in use. The one in use has the live accent.</summary>
+		/// <summary>The frame around each section that is not in use. The one in use has the live accent. Until the app sets it: the line
+		/// WinUI has around its own dialogs, which follows the theme (<see cref="SurfaceBrush"/> has the note on Styles).</summary>
 		public Brush? FrameBrush
 		{
 			get => (Brush?)GetValue(FrameBrushProperty);

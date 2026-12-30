@@ -29,6 +29,15 @@
              mc:Ignorable="d"
              IsTabStop="False">
 
+    <!-- The colors until the app sets its own: WinUI's, so they follow light, dark and high contrast. In a Style, not as the
+         properties' default values, because only XAML can follow the theme. What the app sets on the host itself wins. -->
+    <UserControl.Style>
+        <Style TargetType="local:DockHost">
+            <Setter Property="SurfaceBrush" Value="{ThemeResource SolidBackgroundFillColorBaseBrush}"/>
+            <Setter Property="FrameBrush" Value="{ThemeResource SurfaceStrokeColorDefaultBrush}"/>
+        </Style>
+    </UserControl.Style>
+
     <UserControl.Resources>
         <ItemsPanelTemplate x:Key="DockHostPlacePanel">
             <local:DockPlacePanel/>
