@@ -99,7 +99,8 @@ namespace DragDock.WinUI
 
 		/// <summary>The room no section covers, in this control's own coordinates. All of it when no section is docked, none when the
 		/// tree has no background. While the background is a section (<see cref="DockLayout.BackgroundItem"/>): the room of its view, also
-		/// while that is behind another tab. The app keeps its own element there, as what is around it is painted over.</summary>
+		/// while that is behind another tab. The app's own element is kept there (<see cref="BackgroundElement"/>), as what is around it is
+		/// painted over.</summary>
 		public Rect BackgroundBounds { get; private set; }
 
 		/// <summary>The app's background is a section now, docked somewhere in this host.</summary>
@@ -136,6 +137,7 @@ namespace DragDock.WinUI
 		internal void LetGo()
 		{
 			Layout = null;
+			FollowPlace(false);
 			_windowTree = null;
 			Words = new DockWords();
 		}
@@ -197,7 +199,10 @@ namespace DragDock.WinUI
 		public static readonly DependencyProperty AreSectionsShownProperty = Refreshing(nameof(AreSectionsShown), typeof(bool), true);
 
 		/// <summary>The app's own element behind the sections (a document, a map). It gets the keyboard when the user leaves the sections with
-		/// Esc. Null = Esc only leaves them.</summary>
+		/// Esc. Null = Esc only leaves them. While the background is a section (<see cref="DockLayout.AddBackground"/>) it is kept in that
+		/// section's room, by its Margin; its own Margin is back when it is the background again.</summary>
+		/// <remarks>Leave its alignments at Stretch, in a Grid cell the host is over. What lies on it and has to go along says so with
+		/// <see cref="BackgroundOfProperty"/>.</remarks>
 		public UIElement? BackgroundElement
 		{
 			get => (UIElement?)GetValue(BackgroundElementProperty);
@@ -206,7 +211,24 @@ namespace DragDock.WinUI
 
 		/// <summary>Identifies <see cref="BackgroundElement"/>.</summary>
 		public static readonly DependencyProperty BackgroundElementProperty =
-			DependencyProperty.Register(nameof(BackgroundElement), typeof(UIElement), typeof(DockHost), new PropertyMetadata(null));
+			DependencyProperty.Register(nameof(BackgroundElement), typeof(UIElement), typeof(DockHost), new PropertyMetadata(null, (d, e) =>
+				((DockHost)d).OnBackgroundPartChanged(e.OldValue as FrameworkElement, e.NewValue as FrameworkElement)));
+
+		/// <summary>For something of the app's that lies on its background (a loading screen, labels): it is kept where the
+		/// <see cref="BackgroundElement"/> of this host is, in the same way.</summary>
+		public static readonly DependencyProperty BackgroundOfProperty =
+			DependencyProperty.RegisterAttached("BackgroundOf", typeof(DockHost), typeof(DockHost), new PropertyMetadata(null, (d, e) =>
+			{
+				if (d is not FrameworkElement part) return;
+				(e.OldValue as DockHost)?.OnBackgroundPartChanged(part, null);
+				(e.NewValue as DockHost)?.OnBackgroundPartChanged(null, part);
+			}));
+
+		/// <summary>Gets <see cref="BackgroundOfProperty"/>.</summary>
+		public static DockHost? GetBackgroundOf(FrameworkElement element) => (DockHost?)element.GetValue(BackgroundOfProperty);
+
+		/// <summary>Sets <see cref="BackgroundOfProperty"/>.</summary>
+		public static void SetBackgroundOf(FrameworkElement element, DockHost? value) => element.SetValue(BackgroundOfProperty, value);
 
 		/// <summary>What the app calls its background, for its row in the list of Ctrl+Tab ("Map", say). Empty = it has none.</summary>
 		public string BackgroundTitle
@@ -410,10 +432,56 @@ namespace DragDock.WinUI
 			BackgroundBounds = _backgroundView ?? _backgroundRect ?? default;
 			ShowEmptyCenter(arranged.EmptyCenter);
 			ShowInUse();
+			FollowPlace(IsBackgroundASection);
+			PlaceBackground(); // before Arranged: the app places what is on it then
 
 			foreach (var list in new[] { DockHostRooms, DockHostCells, DockHostContents, DockHostLines }) list.ItemsPanelRoot?.InvalidateMeasure();
 			Arranged?.Invoke(this, EventArgs.Empty);
 			if (!IsInWindow && layout.Items.Any(IsLost)) DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, TellLost);
+		}
+
+		// -- THE APP'S OWN BACKGROUND: see BackgroundElement --
+
+		// Each with the Margin the app gave it, which it has while it is the background.
+		private readonly Dictionary<FrameworkElement, Thickness> _backgroundParts = new();
+		private bool _isFollowingPlace;
+
+		private void OnBackgroundPartChanged(FrameworkElement? old, FrameworkElement? now)
+		{
+			if (old is not null && _backgroundParts.Remove(old, out var own)) old.Margin = own;
+			if (now is not null) _backgroundParts.TryAdd(now, now.Margin);
+			PlaceBackground();
+		}
+
+		// This control can move without a change of size, and a part can show for the first time, while no section changes.
+		private void FollowPlace(bool on)
+		{
+			if (on == _isFollowingPlace) return;
+			_isFollowingPlace = on;
+			if (on) LayoutUpdated += OnLayoutUpdated;
+			else LayoutUpdated -= OnLayoutUpdated;
+		}
+
+		private void OnLayoutUpdated(object? sender, object e) => PlaceBackground();
+
+		private void PlaceBackground()
+		{
+			foreach (var (part, own) in _backgroundParts)
+			{
+				if ((IsBackgroundASection ? MarginInSection(part) : own) is { } margin && part.Margin != margin) part.Margin = margin;
+			}
+		}
+
+		// What keeps it in the section's room, or null while it is not on screen. Counted from the room its panel gives it, which its Margin
+		// does not change.
+		private Thickness? MarginInSection(FrameworkElement part)
+		{
+			if (XamlRoot is null || !ReferenceEquals(part.XamlRoot, XamlRoot) || VisualTreeHelper.GetParent(part) is not UIElement parent) return null;
+			var given = LayoutInformation.GetLayoutSlot(part);
+			if (given.Width <= 0 || given.Height <= 0) return null;
+			var corner = TransformToVisual(parent).TransformPoint(new Point(BackgroundBounds.X, BackgroundBounds.Y));
+			double left = corner.X - given.X, top = corner.Y - given.Y;
+			return new Thickness(left, top, Math.Max(0, given.Width - left - BackgroundBounds.Width), Math.Max(0, given.Height - top - BackgroundBounds.Height));
 		}
 
 		// It should show, and has nowhere to.

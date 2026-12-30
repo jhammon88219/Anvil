@@ -67,8 +67,9 @@ Smaller:
 
 ## 3. General work still in Anvil
 
-- [ ] 3.1 **The background as a section.** Anvil's `MainWindow.Layout.cs` `PlaceMap()` keeps the map in its section's room. Every
-  app with a background section would have to write that again. To move (decision B).
+- [x] 3.1 (2026-12-30) **The background as a section.** Anvil's `MainWindow.Layout.cs` `PlaceMap()` keeps the map in its section's room. Every
+  app with a background section would have to write that again. Now `DockHost` keeps its `BackgroundElement` there, and whatever says
+  `DockHost.BackgroundOf`. `PlaceMap()` is gone.
 - [x] 3.2 (decided 2026-12-30: stays in Anvil) **Named layouts.** The list behind the Layouts menu (Anvil's `NamedLayoutsViewModel`) has nothing about weather in it.
   The menu and its Save / Manage / Unsaved dialogs could come too. But they are about how one menu and one dialog look, and
   `DockNamedLayouts` already does the work, so apps get an example menu to copy instead (4.4).

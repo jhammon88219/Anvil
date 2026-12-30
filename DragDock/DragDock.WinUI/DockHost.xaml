@@ -13,8 +13,8 @@
         hiding a section never builds its view again. Over the lines, which reach a little over the frames: on the thumb, the
         thumb has the pointer.
      4. DockHostPreview: where an item being dragged would land, in the live accent.
-     The app's background can be a section too (DockLayout.BackgroundItem). Its element stays where the app has it, behind this control, and
-     the app moves it to BackgroundBounds: the section has a frame and a title, and a hole where its view would be (DockHostCell). The center is
+     The app's background can be a section too (DockLayout.BackgroundItem). Its element (BackgroundElement) stays behind this control, and
+     is kept in the room of its section: the section has a frame and a title, and a hole where its view would be (DockHostCell). The center is
      then a place like any other, with its tabs on top, and while nothing is in it DockHostEmptyCenter shows there.
      That section alone can be made smaller by its corners (DockCornerGrip, over the lines and views). The room it gives up stays open for
      other sections: a dim dotted outline each (DockHostRooms, under the frames).

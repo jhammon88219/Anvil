@@ -32,21 +32,9 @@ namespace Anvil.Controls.Windows
 		}
 
 		// ===== THE MAP AS A SECTION (MapViewModel.MapDock, 2026-12-29) =====
-		// The map fills the window behind the sections, or keeps to the room of its own section. So does all that lies on it: the pane
-		// name tags' grid and the loading screen. Its spot and zoom stay: NativeMaps keeps its centre through any resize.
-		private void PlaceMap()
-		{
-			var at = new Thickness(0);
-			if (DockHost.IsBackgroundASection)
-			{
-				var room = DockHost.BackgroundBounds;
-				at = new Thickness(room.X, BarFoot + room.Y, Math.Max(0, DockHost.ActualWidth - room.Right), Math.Max(0, DockHost.ActualHeight - room.Bottom));
-			}
-			if (NativeMapHost.Margin == at) return;
-			NativeMapHost.Margin = at;
-			PaneNotchLayer.Margin = at;
-			LoopGate.Margin = at;
-		}
+		// The map fills the window behind the sections, or keeps to the room of its own section. DragDock does that (DockHost's
+		// BackgroundElement), also for all that lies on the map: the pane name tags' grid and the loading screen say so in
+		// MainWindow.xaml (dd:DockHost.BackgroundOf). Its spot and zoom stay: NativeMaps keeps its centre through any resize.
 
 		// The top bar's foot, or the screen's top while full screen overlays the bar: where the sections' layer starts.
 		private double BarFoot => IsTopBarOverlaid ? 0 : TopChrome.SurfaceHeight; // FULL-SCREEN (bolt-on): bar overlaid
@@ -95,8 +83,6 @@ namespace Anvil.Controls.Windows
 
 		private void PlacePaneNameTags()
 		{
-			PlaceMap(); // the tags' grid goes with it
-
 			if (PaneNotchLayer.ActualWidth <= 0)
 			{
 				return;

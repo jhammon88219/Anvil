@@ -356,7 +356,7 @@ namespace DragDock
 
 		/// <summary>Adds the item that stands for the app's own background (<see cref="BackgroundItem"/>), so that the user can make it a
 		/// section. It starts hidden, so as the background, unless a saved state says otherwise, and it never floats: the app's own element
-		/// stays where it is, and shows through at the item's place.</summary>
+		/// is never moved to another parent. It is kept in the room of the item's place, and shows through there.</summary>
 		/// <exception cref="InvalidOperationException">There is one already.</exception>
 		public DockItem AddBackground(string id, string title, object? viewModel)
 		{
