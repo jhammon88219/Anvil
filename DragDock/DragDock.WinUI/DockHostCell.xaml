@@ -4,10 +4,10 @@
      room in the middle, so regrouping sections never builds a view again (DockHost.xaml).
 
      THE TITLE ROW: "group | TITLE", then the item's own docked buttons if the app gave it any (DockItemDockedButtons<id>),
-     then Float and Hide. All of the row drags the section out, with everything tabbed with it; the buttons keep their clicks.
+     then the style switch if it has styles (DockStyleSwitch), Float and Hide. All of the row drags the section out, with everything tabbed with it; the buttons keep their clicks.
      Ctrl+double-click floats it too, and a right click has its menu (DockMenu).
      THE GRIP: a section that may get thinner than its title (DockItem.Compact) has it in the title row's place when it is, at the left end
-     of a strip or on top of a column. It does all the title row does; Float and Hide are in its menu. With tabs there is no grip: the
+     of a strip or on top of a column. It does all the title row does; its menu has what the buttons do. With tabs there is no grip: the
      tab names the section and moves it.
      THE FRAME: one thin line with round corners around the section and its front tab, in the host's FrameBrush, or the live accent
      while the section is in use. Code works out its shape (DockFrame); it is 1 px inside everything, so nothing moves when its

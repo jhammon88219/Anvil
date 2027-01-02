@@ -41,6 +41,18 @@ namespace DragDock.WinUI
 		/// <see cref="Hide"/>.</summary>
 		public string HideButton { get; set => Set(ref field, value); } = "Hide";
 
+		/// <summary>The switch that keeps a section's style at every size (<see cref="DockItem.IsStyleFrozen"/>), and its line in the menu.</summary>
+		public string FreezeStyle { get; set => Set(ref field, value); } = "Freeze Layout Style";
+
+		/// <summary>The second line of its tooltip.</summary>
+		public string FreezeStyleHint { get; set => Set(ref field, value); } = "Keep this style in more sizes";
+
+		/// <summary>Its tooltip while it is on.</summary>
+		public string UnfreezeStyle { get; set => Set(ref field, value); } = "Unfreeze Layout Style";
+
+		/// <summary>The second line of its tooltip while it is on.</summary>
+		public string UnfreezeStyleHint { get; set => Set(ref field, value); } = "Let the style change with size";
+
 		/// <summary>The button that lists the tabs there is no room for.</summary>
 		public string MoreTabs { get; set => Set(ref field, value); } = "More tabs";
 

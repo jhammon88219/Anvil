@@ -49,6 +49,11 @@ namespace DragDock.WinUI
 
 		private bool _hasTitle = true;
 
+		/// <summary>It is wide enough for a <see cref="DockStyleSwitch"/> beside its title.</summary>
+		public bool HasSwitchRoom { get => _hasSwitchRoom; set => Set(ref _hasSwitchRoom, value); }
+
+		private bool _hasSwitchRoom = true;
+
 		/// <summary>Its tabs are on top, in the title row's place: only in the center, as in Visual Studio (<see cref="DockCell.IsCenter"/>).</summary>
 		public bool HasTopTabs { get => _hasTopTabs; set => Set(ref _hasTopTabs, value); }
 

@@ -22,7 +22,7 @@ namespace DragDock
 		}
 
 		private static bool AreSame(DockLayoutItemState a, DockLayoutItemState b) =>
-			a.State == b.State && a.ShownState == b.ShownState
+			a.State == b.State && a.ShownState == b.ShownState && a.FrozenStyle == b.FrozenStyle
 			&& (a.State != DockItemState.Floating || a.FloatingBounds == b.FloatingBounds);
 
 		// allA and allB: what the shares of all the parts beside it add up to.

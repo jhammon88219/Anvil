@@ -120,3 +120,8 @@ After sections 2 and 3, so the guide does not have to explain workarounds.
 - [x] F.2 (2026-12-30) **One view for many sections.** A view was found by the section's id only, so an app with documents had to add the
   same template again under each document's name while it ran. Now `DockLayout.Add` takes a `view` name that sections can share
   (`DockItem.View`), and the sample's documents use it.
+- [x] F.3 (2027-01-01) **Freeze a style.** A view with several styles asks `DockSlotWatcher.StyleFor(bySize)`, and its section gets a small
+  switch (`DockStyleSwitch`, title rows 240 px wide or more) and a line in its menu. The frozen style's name is saved with the layout, so each
+  mode and named layout has its own, and Reset lets go of it. Only the copy of a view that is on screen says which style the section has:
+  floating windows are made ahead, with a view in them. Hide's button is an X now. Tried in the sample by a script, in dark only.
+  The sections how-to (4.3) should cover it.

@@ -4,7 +4,8 @@
 
      The title row is drawn here because the window extends its content into the title bar: the DockTitle on the left (the
      only part that drags the window, DockFloatingFrameDragArea), the item's own buttons if the app gave it any
-     (DockItemTitleButtons<id>), the Dock button, then a gap kept clear for the system
+     (DockItemTitleButtons<id>), the switch that freezes its style if it has styles (DockStyleSwitch), the Dock button, then a gap
+     kept clear for the system
      Close button (its width is set by DockFloatingWindows from the window's real caption inset). There is no minimize or
      maximize button: the window has no taskbar button to come back from, and a double-click on the title fills the monitor.
      The row stands for all the window holds: dragging and docking take it all.
@@ -30,9 +31,10 @@
             <RowDefinition Height="*"/>    <!-- the sections -->
         </Grid.RowDefinitions>
 
-        <Grid x:Name="DockFloatingFrameTitleBar" Grid.Row="0">
+        <Grid x:Name="DockFloatingFrameTitleBar" Grid.Row="0" SizeChanged="OnTitleBarSizeChanged">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition x:Name="DockFloatingFrameCaptionColumn" Width="46"/>
@@ -49,8 +51,10 @@
 
             <ContentControl x:Name="DockFloatingFrameTitleButtons" Grid.Column="1" IsTabStop="False"/>
 
+            <local:DockStyleSwitch x:Name="DockFloatingFrameStyleSwitch" Grid.Column="2" VerticalAlignment="Center" Words="{x:Bind Host.Words, Mode=OneWay}"/>
+
             <!-- Dock: puts what is in the window back in its place. Sized like a system caption button so it reads as one. -->
-            <Button x:Name="DockFloatingFrameDockButton" Grid.Column="2" Width="46" Height="32" MinWidth="0" MinHeight="0"
+            <Button x:Name="DockFloatingFrameDockButton" Grid.Column="3" Width="46" Height="32" MinWidth="0" MinHeight="0"
                     Padding="0" CornerRadius="0" BorderThickness="0" Background="Transparent"
                     Click="OnDockClick"
                     ToolTipService.ToolTip="{x:Bind Host.Words.DockButton, Mode=OneWay}"

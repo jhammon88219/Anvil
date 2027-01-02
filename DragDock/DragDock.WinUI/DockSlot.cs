@@ -94,7 +94,14 @@ namespace DragDock.WinUI
 		{
 			if (e.PropertyName == nameof(DockItem.IsDocked)) Refresh();
 			if (e.PropertyName == nameof(DockItem.IsEnabled)) ShowEnabled();
+			if (e.PropertyName is nameof(DockItem.FrozenStyle) or nameof(DockItem.IsDocked)) StyleMayChange?.Invoke(this, EventArgs.Empty);
 		}
+
+		/// <summary>Its item's <see cref="DockItem.FrozenStyle"/> has changed, or <see cref="IsOnScreen"/> may have.</summary>
+		internal event EventHandler? StyleMayChange;
+
+		/// <summary>It is where its item is. A floating window is made ahead, so a docked item can have a view in one too.</summary>
+		internal bool IsOnScreen => Item is { } item && item.IsFloating == IsFloating;
 
 		private void ShowEnabled()
 		{

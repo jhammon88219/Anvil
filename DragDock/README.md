@@ -16,6 +16,7 @@ first release: there is no NuGet package yet, and names in the code can still ch
 - Float a section, or a whole group of tabs, in a window of its own. A floating window can hold tabs and splits too.
 - Resize by dragging the gap between two sections. It can take hold at sizes you choose, and Ctrl goes past them.
 - Hide a section and bring it back where it was.
+- Freeze a section's look: one that changes its style with its size can be told to keep the one it has, with a small switch in its title.
 - Do it from the keyboard, with Visual Studio's keys: Ctrl+Tab lists the sections, Alt+F6 goes to the next one, and Shift+Esc hides
   the one in use.
 
@@ -27,6 +28,8 @@ first release: there is no NuGet package yet, and names in the code can still ch
 - Let users save layouts under names, and pick one with Ctrl+Alt+1 to 9.
 - Add and remove sections while the app runs, such as open documents. They can share one view.
 - Make a section that gets as thin as a toolbar, and changes shape with its size.
+- Give a section several styles. Ask `DockSlotWatcher.StyleFor` which one to show, and it gets the switch that freezes one. The sample's
+  [FilesView](DragDock.Sample/Views/FilesView.xaml.cs) does.
 - Change its colors, its sizes, and every word it shows.
 
 ## What it needs

@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DockStyleSwitch - the small switch in a section's title row that freezes the style its view has now (DockItem.IsStyleFrozen): on, the
+     view keeps that style and fits it to every size. It is there only for a section whose view has styles (DockItem.HasStyles), and
+     not in a narrow one, where the title needs the room; the menu (DockMenu) can do it there too.
+     THE LOOK: a switch seen from above, a round knob on top of one thin line. No border. The knob slides to the right end and has the
+     accent while it is on. The colors are its own and solid, as the line would show through a see-through knob.
+     A ToggleButton with a template of its own, so the keyboard and screen readers have it as a switch. -->
+<UserControl x:Class="DragDock.WinUI.DockStyleSwitch"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             IsTabStop="False" Width="28" Height="24" Visibility="Collapsed"
+             PointerEntered="OnPointerEntered" PointerExited="OnPointerExited">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Default">
+                    <SolidColorBrush x:Key="DockStyleSwitchKnobBrush" Color="#B4B4B4"/>
+                    <SolidColorBrush x:Key="DockStyleSwitchLineBrush" Color="#565656"/>
+                    <SolidColorBrush x:Key="DockStyleSwitchKnobHoverBrush" Color="#FFFFFF"/>
+                    <SolidColorBrush x:Key="DockStyleSwitchLineHoverBrush" Color="#6E6E6E"/>
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="DockStyleSwitchKnobBrush" Color="#6A6A6A"/>
+                    <SolidColorBrush x:Key="DockStyleSwitchLineBrush" Color="#BDBDBD"/>
+                    <SolidColorBrush x:Key="DockStyleSwitchKnobHoverBrush" Color="#1B1B1B"/>
+                    <SolidColorBrush x:Key="DockStyleSwitchLineHoverBrush" Color="#A8A8A8"/>
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="HighContrast">
+                    <SolidColorBrush x:Key="DockStyleSwitchKnobBrush" Color="{ThemeResource SystemColorButtonTextColor}"/>
+                    <SolidColorBrush x:Key="DockStyleSwitchLineBrush" Color="{ThemeResource SystemColorButtonTextColor}"/>
+                    <SolidColorBrush x:Key="DockStyleSwitchKnobHoverBrush" Color="{ThemeResource SystemColorHighlightColor}"/>
+                    <SolidColorBrush x:Key="DockStyleSwitchLineHoverBrush" Color="{ThemeResource SystemColorHighlightColor}"/>
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid>
+        <ToggleButton x:Name="DockStyleSwitchButton" Width="28" Height="24" MinWidth="0" MinHeight="0" Padding="0"
+                      HorizontalContentAlignment="Left" VerticalContentAlignment="Top" CornerRadius="4"
+                      AllowFocusOnInteraction="False" UseSystemFocusVisuals="True" Click="OnClick"
+                      AutomationProperties.Name="{x:Bind Words.FreezeStyle, Mode=OneWay}"
+                      AutomationProperties.HelpText="{x:Bind Words.FreezeStyleHint, Mode=OneWay}">
+            <ToggleButton.Template>
+                <ControlTemplate TargetType="ToggleButton">
+                    <ContentPresenter Background="Transparent" CornerRadius="{TemplateBinding CornerRadius}"/>
+                </ControlTemplate>
+            </ToggleButton.Template>
+            <ToolTipService.ToolTip>
+                <ToolTip>
+                    <StackPanel>
+                        <TextBlock x:Name="DockStyleSwitchTip" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="DockStyleSwitchTipHint" TextWrapping="Wrap" Opacity="0.75"/>
+                    </StackPanel>
+                </ToolTip>
+            </ToolTipService.ToolTip>
+            <Grid Width="28" Height="24">
+                <Rectangle x:Name="DockStyleSwitchLine" Width="22" Height="2" RadiusX="1" RadiusY="1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Fill="{ThemeResource DockStyleSwitchLineBrush}"/>
+                <!-- At the left end. The code moves it to the right one, 12 px on. -->
+                <Ellipse x:Name="DockStyleSwitchKnob" Width="10" Height="10" Margin="3,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
+                         Fill="{ThemeResource DockStyleSwitchKnobBrush}"/>
+            </Grid>
+        </ToggleButton>
+
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="LookStates">
+                <VisualState x:Name="Off"/>
+                <VisualState x:Name="OffPointerOver">
+                    <VisualState.Setters>
+                        <Setter Target="DockStyleSwitchLine.Fill" Value="{ThemeResource DockStyleSwitchLineHoverBrush}"/>
+                        <Setter Target="DockStyleSwitchKnob.Fill" Value="{ThemeResource DockStyleSwitchKnobHoverBrush}"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="On">
+                    <VisualState.Setters>
+                        <Setter Target="DockStyleSwitchLine.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                        <Setter Target="DockStyleSwitchLine.Opacity" Value="0.45"/>
+                        <Setter Target="DockStyleSwitchKnob.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+    </Grid>
+</UserControl>

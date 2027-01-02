@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- DockHostCellButtons - the buttons at the end of a docked section's title row, or of the row its tabs are in: the item's own if the
-     app gave it any (DockItemDockedButtons<id>), then Float, or Dock in a floating window, then Hide. From a title row Float and Dock take
-     everything tabbed there; from tabs on top only the one in front.
+     app gave it any (DockItemDockedButtons<id>), then the switch that freezes its style if it has styles (DockStyleSwitch), then Float, or
+     Dock in a floating window, then Hide, an X. From a title row Float and Dock take everything tabbed there; from tabs on top only the
+     one in front. The switch and Hide are always about the one in front.
      THE APP'S BACKGROUND AS A SECTION (DockItem.IsBackground) does not float, and in Hide's place has the way back to being the
      background. That is what hiding it does, so Shift+Esc does it too. -->
 <UserControl x:Class="DragDock.WinUI.DockHostCellButtons"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:DragDock.WinUI"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -30,6 +32,8 @@
         <ContentControl x:Name="DockHostCellOwnButtons" IsTabStop="False" VerticalAlignment="Center"
                         ContentTemplate="{x:Bind ButtonsTemplate(Cell.Item, IsOn), Mode=OneWay}"
                         Content="{x:Bind ButtonsContent(Cell.Item, IsOn), Mode=OneWay}"/>
+        <local:DockStyleSwitch x:Name="DockHostCellStyleSwitch" Margin="2,0" Item="{x:Bind Cell.Item, Mode=OneWay}"
+                               HasRoom="{x:Bind Cell.HasSwitchRoom, Mode=OneWay}" Words="{x:Bind Cell.Host.Words, Mode=OneWay}"/>
         <Button x:Name="DockHostCellFloatButton" Style="{StaticResource DockHostCellButtonStyle}" Click="OnFloatClick"
                 Visibility="{x:Bind FloatWhen(Cell.Host.IsInWindow, Cell.Item), Mode=OneWay}"
                 ToolTipService.ToolTip="{x:Bind Cell.Host.Words.FloatButton, Mode=OneWay}"
@@ -47,7 +51,7 @@
         <Button x:Name="DockHostCellHideButton" Style="{StaticResource DockHostCellButtonStyle}" Click="OnHideClick"
                 Visibility="{x:Bind HideWhen(Cell.Item), Mode=OneWay}"
                 ToolTipService.ToolTip="{x:Bind Cell.Host.Words.HideButton, Mode=OneWay}" AutomationProperties.Name="{x:Bind Cell.Host.Words.Hide, Mode=OneWay}">
-            <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="13" Glyph="&#xED1A;"
+            <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="11" Glyph="&#xE8BB;"
                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
         </Button>
         <Button x:Name="DockHostCellBackgroundButton" Style="{StaticResource DockHostCellButtonStyle}" Click="OnHideClick"

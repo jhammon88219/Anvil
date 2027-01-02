@@ -4,11 +4,16 @@
      From the title bar of a floating window with several places, all three take everything in it.
      THE APP'S BACKGROUND AS A SECTION (DockItem.IsBackground) neither floats nor hides: it has a way back to the center in Float's place,
      and in Hide's it is made the background again.
+     A SECTION WITH STYLES (DockItem.HasStyles) has one line more, on top: the same as the switch in its title row (DockStyleSwitch), for
+     when that is not there, as in a strip or a column. The code takes it out of the menu for the others: even a collapsed one
+     would have all the lines make room for its check mark.
      THE TEXTS are the host's DockWords, put in as it opens. -->
 <MenuFlyout x:Class="DragDock.WinUI.DockMenu"
             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
             Opening="OnOpening">
+    <ToggleMenuFlyoutItem x:Name="DockMenuFreeze" Click="OnFreezeClick"/>
+    <MenuFlyoutSeparator x:Name="DockMenuFreezeRule"/>
     <MenuFlyoutItem x:Name="DockMenuCenter" Click="OnCenterClick"/>
     <MenuFlyoutItem x:Name="DockMenuFloat" Click="OnFloatClick"/>
     <MenuFlyoutItem x:Name="DockMenuDock" Click="OnDockClick"/>

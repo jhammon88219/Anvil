@@ -19,6 +19,7 @@ namespace DragDock.WinUI
 		{
 			if (Target is DockDragHandle handle) Group = handle.Group;
 			ShowWords((HostAround(Target) ?? (Group is { } about ? DockFloatingWindows.HostOf(about.Front) : null))?.Words ?? new DockWords());
+			ShowFreeze();
 			// What is not all of a floating window can still float by itself.
 			DockMenuFloat.IsEnabled = Group is { Front: { } front } group && (!front.IsFloating
 				|| front.Layout.Floats.Of(front.Id) is { } window && group.Items.Count < front.Layout.AllIn(window)?.Items.Count);
@@ -33,8 +34,32 @@ namespace DragDock.WinUI
 			DockMenuBackground.KeyboardAcceleratorTextOverride = DockFloatingWindows.HostOf(Group.Front)?.BackgroundKeyText ?? "";
 		}
 
+		// Not for several places at once, as each has a style of its own.
+		private void ShowFreeze()
+		{
+			var has = Group is { Arrangement: null, Front.HasStyles: true };
+			if (has) DockMenuFreeze.IsChecked = Group!.Front.IsStyleFrozen;
+			if (has == Items.Contains(DockMenuFreeze)) return;
+			if (has)
+			{
+				Items.Insert(0, DockMenuFreeze);
+				Items.Insert(1, DockMenuFreezeRule);
+			}
+			else
+			{
+				Items.Remove(DockMenuFreeze);
+				Items.Remove(DockMenuFreezeRule);
+			}
+		}
+
+		private void OnFreezeClick(object sender, RoutedEventArgs e)
+		{
+			if (Group is { } group) group.Front.IsStyleFrozen = !group.Front.IsStyleFrozen;
+		}
+
 		private void ShowWords(DockWords words)
 		{
+			DockMenuFreeze.Text = words.FreezeStyle;
 			DockMenuCenter.Text = words.PutInCenter;
 			DockMenuFloat.Text = words.Float;
 			DockMenuDock.Text = words.Dock;

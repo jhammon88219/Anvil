@@ -17,8 +17,8 @@ namespace DragDock.WinUI
 
 		/// <summary>Watches the section this view is in, for as long as the view is loaded.</summary>
 		/// <param name="view">The item's own view, or any part of it.</param>
-		/// <param name="show">Shows what fits. Called when the view is loaded, and when its size or its section's shape changes; never while it
-		/// has no size.</param>
+		/// <param name="show">Shows what fits. Called when the view is loaded, and when its size, its section's shape or its frozen style changes;
+		/// never while it has no size.</param>
 		public DockSlotWatcher(FrameworkElement view, Action show)
 		{
 			_view = view;
@@ -39,6 +39,12 @@ namespace DragDock.WinUI
 		/// <summary>The room it has now.</summary>
 		public DockViewSize Size => new(Shape, _view.ActualWidth, _view.ActualHeight);
 
+		/// <summary>For a view with more than one style: the one to show, which is the one the user froze if there is one
+		/// (<see cref="DockItem.StyleFor"/>). Ask each time in what you gave as show. Asking is what gives the section its switch, so a view with
+		/// one style does not. Fit the style you get to <see cref="Size"/>: it can be any size.</summary>
+		/// <param name="bySize">The style you would pick by its size.</param>
+		public T StyleFor<T>(T bySize) where T : struct, Enum => _slot?.Item is { } item ? item.StyleFor(bySize, _slot.IsOnScreen) : bySize;
+
 		/// <summary>Has it look again, for a reason of the view's own: what it shows has changed. Does nothing while it has no size.</summary>
 		public void Update()
 		{
@@ -47,11 +53,17 @@ namespace DragDock.WinUI
 
 		private void Follow(DockSlot? slot)
 		{
-			if (_slot is not null) _slot.ShapeChanged -= OnShapeChanged;
+			if (_slot is not null)
+			{
+				_slot.ShapeChanged -= OnSlotChanged;
+				_slot.StyleMayChange -= OnSlotChanged;
+			}
 			_slot = slot;
-			if (_slot is not null) _slot.ShapeChanged += OnShapeChanged;
+			if (_slot is null) return;
+			_slot.ShapeChanged += OnSlotChanged;
+			_slot.StyleMayChange += OnSlotChanged;
 		}
 
-		private void OnShapeChanged(object? sender, EventArgs e) => Update();
+		private void OnSlotChanged(object? sender, EventArgs e) => Update();
 	}
 }

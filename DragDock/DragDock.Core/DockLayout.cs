@@ -388,6 +388,7 @@ namespace DragDock
 			// Hooked AFTER the restore: adding an item is not a change worth saving.
 			item.StateChanged += OnItemChanged;
 			item.FloatingBoundsChanged += OnItemChanged;
+			item.FrozenStyleChanged += OnFrozenStyleChanged;
 			item.StateChanged += OnMayHaveGone;
 			item.AvailabilityChanged += OnMayHaveGone;
 			_items.Add(item);
@@ -413,6 +414,7 @@ namespace DragDock
 			if (!_items.Remove(item)) return false;
 			item.StateChanged -= OnItemChanged;
 			item.FloatingBoundsChanged -= OnItemChanged;
+			item.FrozenStyleChanged -= OnFrozenStyleChanged;
 			item.StateChanged -= OnMayHaveGone;
 			item.AvailabilityChanged -= OnMayHaveGone;
 			if (ReferenceEquals(BackgroundItem, item)) BackgroundItem = null;
@@ -488,8 +490,11 @@ namespace DragDock
 			if (state != DockItemState.Hidden) shown = state;
 
 			var bounds = saved.FloatingBounds is { Width: > 0, Height: > 0 } b ? b : null;
-			return new DockLayoutItemState(state, shown, bounds);
+			return saved with { State = state, ShownState = shown, FloatingBounds = bounds };
 		}
+
+		// It is saved, but nothing moved.
+		private void OnFrozenStyleChanged(object? sender, EventArgs e) => RaiseSaveNeeded();
 
 		private void OnItemChanged(object? sender, EventArgs e)
 		{

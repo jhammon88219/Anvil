@@ -57,5 +57,9 @@ namespace DragDock
 	/// <param name="State">Where the item was: docked, floating or hidden.</param>
 	/// <param name="ShownState">Where it goes when shown (docked or floating), which matters when it was saved hidden.</param>
 	/// <param name="FloatingBounds">Its floating window's last frame, or null if it never floated.</param>
-	public sealed record DockLayoutItemState(DockItemState State, DockItemState ShownState, DockItemBounds? FloatingBounds);
+	public sealed record DockLayoutItemState(DockItemState State, DockItemState ShownState, DockItemBounds? FloatingBounds)
+	{
+		/// <summary><see cref="DockItem.FrozenStyle"/>. Null = none, also in what was saved before there was one.</summary>
+		public string? FrozenStyle { get; init; }
+	}
 }

@@ -222,6 +222,73 @@ namespace DragDock
 			}
 		}
 
+		// -- STYLES: a view that looks different at each size, and the look the user wants to keep --
+
+		/// <summary>The style its view has now, as the view last said (<see cref="StyleFor"/>). Null = its view has no styles, or has not been
+		/// shown yet. Never saved.</summary>
+		public string? Style
+		{
+			get => _style;
+			private set
+			{
+				if (_style == value) return;
+				_style = value;
+				OnPropertyChanged();
+				OnPropertyChanged(nameof(HasStyles));
+				OnPropertyChanged(nameof(IsStyleFrozen));
+			}
+		}
+
+		private string? _style;
+
+		/// <summary>The user can freeze its style: its view has more than one.</summary>
+		public bool HasStyles => _style is not null;
+
+		/// <summary>The style to keep at every size. Null = the view picks one by its size. Saved with the layout.</summary>
+		public string? FrozenStyle
+		{
+			get => _frozenStyle;
+			private set
+			{
+				if (_frozenStyle == value) return;
+				_frozenStyle = value;
+				OnPropertyChanged();
+				OnPropertyChanged(nameof(IsStyleFrozen));
+				FrozenStyleChanged?.Invoke(this, EventArgs.Empty);
+			}
+		}
+
+		private string? _frozenStyle;
+
+		/// <summary>True while it keeps one style. Setting it to true keeps the one it has now, and does nothing without one. A frozen style
+		/// its view does not have (any more) does not count.</summary>
+		public bool IsStyleFrozen
+		{
+			get => _frozenStyle is not null && _frozenStyle == _style;
+			set
+			{
+				if (value && _style is null) return;
+				FrozenStyle = value ? _style : null;
+			}
+		}
+
+		/// <summary>Raised when <see cref="FrozenStyle"/> changes.</summary>
+		public event EventHandler? FrozenStyleChanged;
+
+		/// <summary>For a view with more than one style: gives the one to show, which is the frozen one if there is one. Calling it is also
+		/// what tells DragDock that the view has styles. The view then fits that style to the room it has.</summary>
+		/// <typeparam name="T">The view's styles. Their names are saved, so renaming one forgets that it was frozen.</typeparam>
+		/// <param name="bySize">The style the view would pick by its size.</param>
+		/// <param name="isOnScreen">False for a copy of the view that is not on screen, such as one made ahead in a floating window. It gets its
+		/// style too, but the one on screen says which the section has.</param>
+		public T StyleFor<T>(T bySize, bool isOnScreen = true) where T : struct, Enum
+		{
+			// The name must match too: TryParse also takes a number.
+			var style = Enum.TryParse<T>(_frozenStyle, out var frozen) && frozen.ToString() == _frozenStyle ? frozen : bySize;
+			if (isOnScreen) Style = style.ToString();
+			return style;
+		}
+
 		/// <summary>Raised when <see cref="State"/> changes.</summary>
 		public event EventHandler? StateChanged;
 
@@ -258,6 +325,7 @@ namespace DragDock
 		{
 			var shown = CanFloat ? saved.ShownState : DockItemState.Docked;
 			var state = saved.State == DockItemState.Hidden ? DockItemState.Hidden : shown;
+			FrozenStyle = string.IsNullOrWhiteSpace(saved.FrozenStyle) ? null : saved.FrozenStyle; // first, so a view that opens has it
 			ShownState = shown;
 			// The frame goes in while the item is NOT floating where it can: a window about to close must not jump first, and one
 			// about to open must open there.
@@ -267,7 +335,7 @@ namespace DragDock
 		}
 
 		/// <summary>The item's state in the form an app saves.</summary>
-		internal DockLayoutItemState ToSaved() => new(_state, _shownState, _floatingBounds);
+		internal DockLayoutItemState ToSaved() => new(_state, _shownState, _floatingBounds) { FrozenStyle = _frozenStyle };
 
 		private void MoveTo(DockItemState shown)
 		{

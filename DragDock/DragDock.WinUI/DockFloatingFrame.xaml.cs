@@ -45,7 +45,7 @@ namespace DragDock.WinUI
 			FullTitle = titled is null ? string.Join(", ", all.Items.Select(i => i.Title)) : $"{titled.Group} {titled.Title}".Trim();
 
 			if (ReferenceEquals(titled, _titled)) return;
-			_titled = titled;
+			DockFloatingFrameStyleSwitch.Item = _titled = titled;
 			// Nothing at all without a template: a ContentControl would write the view model's type name.
 			var buttons = titled is null ? null : DockTemplates.ForTitleButtons(titled);
 			DockFloatingFrameTitleButtons.Content = null;
@@ -60,7 +60,8 @@ namespace DragDock.WinUI
 			Bindings.StopTracking();
 			Host = null;
 			DockFloatingFrameHost.LetGo();
-			_front = _titled = null;
+			DockFloatingFrameStyleSwitch.Item = _front = _titled = null;
+			DockFloatingFrameStyleSwitch.Words = null;
 			DockFloatingFrameMenu.Group = null;
 			DockFloatingFrameTitleButtons.Content = null;
 			DockFloatingFrameTitleButtons.ContentTemplate = null;
@@ -97,6 +98,9 @@ namespace DragDock.WinUI
 		}
 
 		private DockGroup? All => _front?.Layout is { } layout && layout.Floats.Of(_front.Id) is { } window ? layout.AllIn(window) : null;
+
+		private void OnTitleBarSizeChanged(object sender, SizeChangedEventArgs e) =>
+			DockFloatingFrameStyleSwitch.HasRoom = e.NewSize.Width >= DockStyleSwitch.LeastSectionWidth;
 
 		private void OnDockClick(object sender, RoutedEventArgs e)
 		{

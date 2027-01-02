@@ -13,6 +13,7 @@
             <TextBlock TextWrapping="Wrap" Text="Drop a section on the middle of another for tabs. Drag a tab to move only that one."/>
             <TextBlock TextWrapping="Wrap" Text="Click a file to open it as a section. Hide its section to close it."/>
             <TextBlock TextWrapping="Wrap" Text="Drag Tools to the left or right side: it becomes a column. Make it bigger, and its buttons get names."/>
+            <TextBlock TextWrapping="Wrap" Text="Make Files wider: the list turns into tiles. Turn on the small switch in its title, and it keeps the look it has at every size."/>
             <TextBlock TextWrapping="Wrap" Text="Press Ctrl+Alt+P: this page becomes a section too. Pull in one of its corners."/>
             <TextBlock TextWrapping="Wrap" Text="Switch between Write and Review in the Mode menu. Each remembers its own arrangement."/>
             <TextBlock TextWrapping="Wrap" Text="Save a layout of your own in the Layouts menu, and pick it with Ctrl+Alt+2."/>

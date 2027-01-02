@@ -609,7 +609,7 @@ namespace DragDock.WinUI
 			}
 			var width = appWindow.Size.Width;
 			var edge = Px(8, scale);
-			var buttons = Px((DockTemplates.ForTitleButtons(item) is null ? 2 : 3) * 46, scale);
+			var buttons = Px((DockTemplates.ForTitleButtons(item) is null ? 2 : 3) * 46 + (item.HasStyles ? DockStyleSwitch.RoomAcross : 0), scale);
 			_grabX = Math.Clamp(_grabX, edge, Math.Max(edge, width - buttons - edge));
 			_grabY = Px(TitleHeight / 2, scale);
 			NativeMethods.GetCursorPos(out var p);

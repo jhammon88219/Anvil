@@ -1,18 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- FilesView - the files; a click opens one as a section of its own.
+     TWO STYLES: a list while the section is narrow, tiles from 300 px on. The user can freeze either with the switch in the title row,
+     so each fits any size: as many columns as there is room for. See ShowStyle.
      It scrolls with DragDock's own scrollbar, which is a lit part of the section's frame (SectionEdgeScroller.IsFollowed). -->
 <UserControl x:Class="DragDock.Sample.Views.FilesView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:dd="using:DragDock.WinUI">
-    <ScrollViewer dd:SectionEdgeScroller.IsFollowed="True" VerticalScrollBarVisibility="Auto">
-        <ItemsControl ItemsSource="{x:Bind ViewModel.Names, Mode=OneWay}" IsTabStop="False" Margin="8,0,8,8">
-            <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="x:String">
-                    <Button Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                            Content="{x:Bind}" Click="OnFileClick"/>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
-    </ScrollViewer>
+    <Grid>
+        <VisualStateManager.VisualStateGroups>
+            <!-- Named as in FilesStyle. -->
+            <VisualStateGroup x:Name="StyleStates">
+                <VisualState x:Name="List"/>
+                <VisualState x:Name="Tiles">
+                    <VisualState.Setters>
+                        <Setter Target="FilesList.Visibility" Value="Collapsed"/>
+                        <Setter Target="FilesTiles.Visibility" Value="Visible"/>
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <ScrollViewer dd:SectionEdgeScroller.IsFollowed="True" VerticalScrollBarVisibility="Auto">
+            <Grid Margin="8,0,8,8">
+                <ItemsRepeater x:Name="FilesList" ItemsSource="{x:Bind ViewModel.Names, Mode=OneWay}">
+                    <ItemsRepeater.Layout>
+                        <UniformGridLayout MinItemWidth="200" MinItemHeight="32" ItemsStretch="Fill"/>
+                    </ItemsRepeater.Layout>
+                    <ItemsRepeater.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                            <Button Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                    Tag="{x:Bind}" Content="{x:Bind}" Click="OnFileClick"/>
+                        </DataTemplate>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
+
+                <ItemsRepeater x:Name="FilesTiles" ItemsSource="{x:Bind ViewModel.Names, Mode=OneWay}" Visibility="Collapsed">
+                    <ItemsRepeater.Layout>
+                        <UniformGridLayout MinItemWidth="88" MinItemHeight="72" MinColumnSpacing="6" MinRowSpacing="6" ItemsStretch="Fill"/>
+                    </ItemsRepeater.Layout>
+                    <ItemsRepeater.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                            <Button HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Padding="4" Tag="{x:Bind}" Click="OnFileClick"
+                                    AutomationProperties.Name="{x:Bind}">
+                                <StackPanel Spacing="6">
+                                    <FontIcon FontFamily="Segoe Fluent Icons,Segoe MDL2 Assets" FontSize="20" Glyph="&#xE8A5;"/>
+                                    <TextBlock Text="{x:Bind}" Style="{StaticResource CaptionTextBlockStyle}" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
 </UserControl>

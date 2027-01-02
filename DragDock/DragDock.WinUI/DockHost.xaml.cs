@@ -561,6 +561,7 @@ namespace DragDock.WinUI
 			// In the center the tabs take the title row's place.
 			var isOnTop = place.HasTopTabs = place.Tabs.IsOnTop = cell.IsCenter && cell.ItemIds.Count > 1;
 			place.HasTitle = !IsAlone && shape == DockShape.Section && !isOnTop;
+			place.HasSwitchRoom = frame.Width >= DockStyleSwitch.LeastSectionWidth;
 			// With tabs, a tab does what the grip does.
 			place.HasGrip = shape != DockShape.Section && cell.ItemIds.Count == 1;
 			var titleHeight = place.HasTitle ? TitleRowHeight : 0;
